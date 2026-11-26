@@ -15,9 +15,10 @@ yet.
 | reddit | Reddit API | app OAuth or public JSON | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | credentials missing | subreddit/search posts | terms; rate limits |
 | rawg | RAWG | official API | `RAWG_API_KEY` | live | game search + cover art | gaming only |
 | news | Polygon/Kotaku/RPS/Eurogamer RSS | RSS/Atom | none | live | titles matching a game | news volume ≠ demand |
-| gdelt | GDELT | documented feeds/API | none | **not integrated** | global news events | needs connector work |
+| rss | BBC Tech/Business/Science, Al Jazeera + gaming set | RSS/Atom | none | built (`connectors.py`), not live-verified here | niche topic evidence | initial registry must be re-verified before review date |
+| gdelt | GDELT DOC 2.0 ArtList | official API | none | built, not live-verified here | global news events with date/domain/language/country | availability/timeouts; no absolute demand |
+| hn | HN Algolia search API | official public API | none | built, not live-verified here | technology/business conversation | volume ≠ worldwide demand |
 | wikimedia | Wikimedia Analytics | official API | none | **not integrated** | pageviews by language/region | needs connector work |
-| hn | Firebase HN API | official API | none | **not integrated** | community conversation | volume ≠ demand |
 | trends | Google Trends | approved access only | none | **unavailable** | relative search interest | may require approval; manual import fallback |
 | tiktok | TikTok API | official approval | none | **disabled** | platform-native signals | authorization needed |
 | meta | Meta Graph API | official approval | none | **disabled** | Reels signals | authorization needed |

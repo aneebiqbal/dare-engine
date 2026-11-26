@@ -1,5 +1,38 @@
 # Progress
 
+## 2026-11-26 (later) — live research orchestration + no-fake-fallback
+
+**P0 fake fallbacks removed.** `/ai/clip-review` no longer invents `60/30`: it
+returns an explicit assessment (`UNRATED`, `PARTIALLY_EVALUATED`, `EVALUATED`,
+`REJECTED`) and a null score when the model produced none. `tests/unit/
+test_no_fabricated_scores.py` guards the source text, the schema and the empty
+pipeline.
+
+**General-purpose intelligence (new capability).** Gaming is no longer the
+architectural centre:
+- migration `0028_intelligence.sql`: `topics` (multi-category, keywords, region,
+  language), `evidence_items` with full provenance + unique fingerprint, topic
+  ownership on research runs plus persisted `counters`/`result`.
+- `api/app/connectors.py`: independent connectors — YouTube search (with a
+  publication window), Hacker News (Algolia), GDELT DOC 2.0, RSS/Atom with a
+  curated multi-niche registry. Every destination passes an SSRF guard (scheme,
+  credentials, private/loopback/link-local/reserved ranges) and a byte cap.
+- `api/app/intelligence.py`: plan → retrieve → verify → cluster → qualify →
+  ideate → validate → save, with real counters written as it moves; deterministic
+  keyword clustering; lifecycle qualification from prior run observations;
+  schema-constrained local/AI angle generation requiring real citations; an
+  evidence-only editorial block per candidate (unevidenced dimensions stay 0).
+- `api/app/topics.py`: admin topic CRUD, research trigger, topic detail with
+  evidence + runs, public enabled list. Router registered; contract regenerated
+  (142 paths).
+- Interrupted research runs are marked **failed**, never completed, at boot
+  (`research.recover_interrupted`).
+
+**Not done yet:** UI for topics/Discover, durable cross-restart research runner
+(currently a daemon thread like the game runs; recovery marks interruption
+honestly), script generation, creator profiles/OAuth, platform-rule store,
+acceptance/browser runs (no Docker daemon).
+
 ## 2026-11-26 — audit + deterministic editorial core
 
 **Audit.** Re-read the API, worker, web, contracts, migrations and docs; ran the
