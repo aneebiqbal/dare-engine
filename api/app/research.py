@@ -28,6 +28,8 @@ import zoneinfo
 
 import jsonschema
 
+from editorial import score_card as editorial_score
+
 from . import db
 from .ai import run_ai
 from .config import settings
@@ -328,6 +330,11 @@ def store_ideas(game_id: str, ideas: list[dict], sources: list[dict]) -> int:
                     "source_video_ids": [known[u].get("external_id") for u in idea["source_urls"] if known[u].get("external_id")],
                 }
                 card["policy"] = {"spoiler": False, "online_exploit": False}
+                # The engine scores the evidence it has; unevidenced dimensions
+                # stay at zero rather than being guessed.
+                card["editorial"] = editorial_score(
+                    card, [known[u] for u in idea["source_urls"]]
+                )
                 jsonschema.validate(card, CARD_SCHEMA)
                 cur.execute(
                     "INSERT INTO missions (id, card, status, game_id) "

@@ -2010,6 +2010,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /editorial/spec:
+    get:
+      summary: Spec
+      operationId: spec_editorial_spec_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /editorial/score:
+    post:
+      summary: Score
+      operationId: score_editorial_score_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScoreIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /editorial/lifecycle:
+    post:
+      summary: Lifecycle
+      operationId: lifecycle_editorial_lifecycle_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LifecycleIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /client-error:
     post:
       summary: Report
@@ -3037,6 +3091,25 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
+    LifecycleIn:
+      properties:
+        points:
+          items:
+            items:
+              anyOf:
+              - type: string
+              - type: 'null'
+            type: array
+          type: array
+          title: Points
+          default: []
+        now:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Now
+      type: object
+      title: LifecycleIn
     MissionIn:
       properties:
         mission_id:
@@ -3094,6 +3167,29 @@ components:
       - token
       - new_password
       title: ResetPassword
+    ScoreIn:
+      properties:
+        ratings:
+          additionalProperties:
+            type: number
+          type: object
+          title: Ratings
+        evidence:
+          additionalProperties:
+            type: boolean
+          type: object
+          title: Evidence
+          default: {}
+        gates:
+          additionalProperties:
+            type: boolean
+          type: object
+          title: Gates
+          default: {}
+      type: object
+      required:
+      - ratings
+      title: ScoreIn
     SignIn:
       properties:
         email:

@@ -92,6 +92,24 @@
         "spoiler": { "type": "boolean" },
         "online_exploit": { "type": "boolean" }
       }
+    },
+    "editorial": {
+      "type": "object",
+      "description": "Deterministic Editorial Opportunity Score, attached by the engine.",
+      "additionalProperties": false,
+      "required": ["algorithm_version", "score", "verdict", "coverage", "uncertainty"],
+      "properties": {
+        "algorithm_version": { "type": "string" },
+        "score": { "type": "number", "minimum": 0, "maximum": 100 },
+        "score_max": { "type": "number", "minimum": 1 },
+        "verdict": { "type": "string", "enum": ["PROMISING", "VIABLE", "WEAK", "REJECTED"] },
+        "rejected": { "type": "boolean" },
+        "rejection_gates": { "type": "array", "items": { "type": "string" } },
+        "coverage": { "type": "number", "minimum": 0, "maximum": 1 },
+        "uncertainty": { "type": "number", "minimum": 0, "maximum": 1 },
+        "breakdown": { "type": "object" },
+        "rules_applied": { "type": "array", "items": { "type": "string" } }
+      }
     }
   }
 }

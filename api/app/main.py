@@ -14,6 +14,7 @@ from .calendar import router as calendar_router
 from .clips import router as clips_router
 from .community import router as community_router
 from .config import settings
+from .editorial import router as editorial_router
 from .errors import router as errors_router
 from .engine import router as engine_router
 from .games import router as games_router
@@ -91,6 +92,7 @@ for router in (
     account_router,
     admin_router,
     ai_router,
+    editorial_router,
     errors_router,
     engine_router,
     games_router,
