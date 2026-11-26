@@ -453,6 +453,11 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict) -> dict:
         raise
 
 
+def should_dedupe(status: str) -> bool:
+    """A brief is one-per-day while running or delivered; failures may retry."""
+    return status in ("running", "done", "partially_completed")
+
+
 def start_topic_run(topic_id: str, user: dict) -> dict:
     if get_topic(topic_id) is None:
         raise ValueError("topic not found")
@@ -467,13 +472,15 @@ def start_topic_run(topic_id: str, user: dict) -> dict:
                 (topic_id,),
             )
             existing = cur.fetchone()
-    if existing:
+    if existing and should_dedupe(existing[1]):
+        # Never duplicate a brief in progress or already delivered today.
         return {
             "run_id": str(existing[0]),
             "status": existing[1],
             "stage": None,
             "duplicate": True,
         }
+    # A failed run (including one marked failed at boot) may be retried.
     run_id = _start_run(topic_id)
     threading.Thread(
         target=execute_topic_run, args=(run_id, topic_id, user),

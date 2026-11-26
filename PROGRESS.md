@@ -33,8 +33,9 @@ topics, creates them from categories/keywords/region/language, starts research,
 polls live stage/counters while running, and shows ranked ideas with citations,
 editorial score, coverage/uncertainty plus the stored evidence with provenance.
 `tsc --noEmit` clean; `npm run build` succeeds (route present). `Research now` is
-idempotent: one brief per topic per day, a running run is returned rather than
-duplicated.
+idempotent: one brief per topic per day, a running or delivered run is returned
+rather than duplicated, while a failed run (including one marked failed at boot)
+can be retried.
 
 **Not done yet:** durable cross-restart research runner
 (currently a daemon thread like the game runs; recovery marks interruption

@@ -130,6 +130,13 @@ def test_collect_evidence_uses_no_sample_data(monkeypatch):
     assert "sample" not in json.dumps(records).lower()
 
 
+def test_daily_research_dedupes_delivered_but_allows_retry():
+    assert intelligence.should_dedupe("running") is True
+    assert intelligence.should_dedupe("done") is True
+    assert intelligence.should_dedupe("partially_completed") is True
+    assert intelligence.should_dedupe("failed") is False
+
+
 def test_clusters_group_similar_titles():
     def rec(title):
         return {"title": title, "provider": "rss", "source_url": f"https://x/{title}",
