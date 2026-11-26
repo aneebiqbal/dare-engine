@@ -1,5 +1,40 @@
 # Progress
 
+## 2026-11-26 — audit + deterministic editorial core
+
+**Audit.** Re-read the API, worker, web, contracts, migrations and docs; ran the
+unit suite; inspected key presence. Baseline here: **unit 145 passed, 1 skipped**
+(73 s); Docker daemon absent, so no acceptance/DB/browser run. `docs/audit.md`
+is superseded — the W1 YouTube-key bug it lists is already fixed in
+`api/app/research.py` and covered by tests. New ranked audit:
+`docs/CURRENT_STATE_AUDIT.md`.
+
+**Implemented: Clipdesk Creator Intelligence Engine, deterministic core.**
+- `shared/editorial.py` — `score_opportunity` (8-dimension, 100-point rubric,
+  0-4 anchors, hard rejection gates, coverage/uncertainty computed from
+  evidenced weights), `classify_lifecycle` (explicit missing observations,
+  momentum/acceleration thresholds), `extract_features` (fills only what
+  sources prove). Pure, shared by API and worker.
+- Sourced research cards now carry an `editorial` block (`research.store_ideas`);
+  unevidenced dimensions stay 0 instead of being guessed. Schema extended.
+- API contract: `GET /editorial/spec`, `POST /editorial/score`,
+  `POST /editorial/lifecycle`; router registered; `contracts/openapi.yaml`
+  regenerated (137 paths).
+- `tests/unit/test_editorial.py`: 19 tests, all green; `test_editorial` +
+  `test_research` + `test_platforms` = 32 passed.
+
+**Docs reconciled (mandated set, no duplicates):** `PRODUCT_VISION`,
+`CURRENT_STATE_AUDIT`, `RESEARCH_REGISTRY`, `PLATFORM_RULES`,
+`ALGORITHM_SPECIFICATION`, `DATA_SOURCE_REGISTRY`, `MODEL_REGISTRY`,
+`MODEL_BENCHMARKS`, `CLIP_EVALUATION`, `SECURITY_MODEL`, `RELEASE_CHECKLIST`,
+`HUMAN_BLOCKERS`. Existing `architecture.md`/`decisions.md`/`BUILD_STATE.md`
+remain the canonical equivalents.
+
+**Not done (honest scope):** versioned `platform_rules` table, general
+multi-niche trend connectors, creator/channel profiles + OAuth, UI display of
+the editorial score, web type regeneration (`make types`), acceptance/browser
+runs (no Docker). See `docs/HUMAN_BLOCKERS.md` and `docs/RELEASE_CHECKLIST.md`.
+
 ## 2026-11-25 — gamer section rebuild
 
 The admin section was left alone. Every gamer route was audited and rebuilt on

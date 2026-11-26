@@ -74,6 +74,9 @@ Last updated after the research-brain sprint.
 | One model resident at a time (shared lane lease, unload verified) | yes | yes | yes (unit + real bridge memory readout) | — |
 | Resume from the last completed stage after a kill/pause | yes | yes | yes (acceptance) | — |
 | User timestamps added without replacing AI suggestions | yes | yes | yes (acceptance) | — |
+| Editorial Opportunity Score (deterministic rubric + gates) | yes | yes (19 unit tests) | partial (scores sourced cards; no human calibration) | human ratings + labels |
+| Trend lifecycle classification (explicit missing values) | yes | yes (unit) | no live multi-source observations yet | trend connectors |
+| Platform rules knowledge system (versioned, evidence-backed) | spec only | — | no | owner review of `docs/PLATFORM_RULES.md` |
 
 ## Blocked on the user (cannot be closed by code)
 
