@@ -456,6 +456,24 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict) -> dict:
 def start_topic_run(topic_id: str, user: dict) -> dict:
     if get_topic(topic_id) is None:
         raise ValueError("topic not found")
+    # Idempotency: one brief per topic per day. A still-running run is returned,
+    # never duplicated by a second click.
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, status FROM research_runs "
+                "WHERE topic_id = %s AND created_at::date = current_date "
+                "ORDER BY created_at DESC LIMIT 1",
+                (topic_id,),
+            )
+            existing = cur.fetchone()
+    if existing:
+        return {
+            "run_id": str(existing[0]),
+            "status": existing[1],
+            "stage": None,
+            "duplicate": True,
+        }
     run_id = _start_run(topic_id)
     threading.Thread(
         target=execute_topic_run, args=(run_id, topic_id, user),

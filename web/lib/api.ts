@@ -32,6 +32,9 @@ import type {
   MissionCard,
   PoolEntry,
   ResearchRun,
+  Topic,
+  TopicDetail,
+  TopicRun,
   Results,
   ReviewResult,
   Settings,
@@ -90,6 +93,9 @@ export type {
   MissionCard,
   PoolEntry,
   ResearchRun,
+  Topic,
+  TopicDetail,
+  TopicRun,
   Results,
   ReviewResult,
   Settings,
@@ -440,6 +446,17 @@ export const api = {
       `/admin/games/${id}/research`,
       {},
     ),
+  topics: () => get<{ items: Topic[] }>("/admin/topics"),
+  topicDetail: (id: string) => get<TopicDetail>(`/admin/topics/${id}`),
+  createTopic: (fields: Record<string, unknown>) =>
+    post<Topic>("/admin/topics", fields),
+  updateTopic: (id: string, fields: Record<string, unknown>) =>
+    patch<Topic>(`/admin/topics/${id}`, fields),
+  deleteTopic: (id: string) => del(`/admin/topics/${id}`),
+  runTopicResearch: (id: string) =>
+    post<{ run_id: string; status: string }>(`/admin/topics/${id}/research`, {}),
+  topicRun: (runId: string) => get<TopicRun>(`/admin/research-runs/${runId}`),
+
   cardImageUrl: (id: string) => `${browserBase()}/missions/${id}/card.svg`,
 
   // --- studio -----------------------------------------------------------

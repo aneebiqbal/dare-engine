@@ -2945,6 +2945,29 @@ paths:
           content:
             application/json:
               schema: {}
+  /admin/research-runs/{run_id}:
+    get:
+      summary: Research Run
+      operationId: research_run_admin_research_runs__run_id__get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /topics:
     get:
       summary: Enabled Topics

@@ -9,6 +9,7 @@ const LINKS: [string, string][] = [
   ["/results", "Results"],
   ["/settings", "Settings"],
   ["/admin", "Admin"],
+  ["/admin/topics", "Topics"],
   ["/welcome", "Home"],
 ];
 

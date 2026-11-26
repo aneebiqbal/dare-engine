@@ -86,6 +86,84 @@ export type GameSearchEntry = {
   art_url: string | null;
 };
 
+export type EditorialBlock = {
+  algorithm_version: string;
+  score: number;
+  verdict: "PROMISING" | "VIABLE" | "WEAK" | "REJECTED";
+  rejected: boolean;
+  coverage: number;
+  uncertainty: number;
+  breakdown?: Record<string, { rating: number; weight: number; evidenced: boolean }>;
+};
+
+export type TopicCandidate = {
+  title: string;
+  angle: string;
+  audience: string;
+  why_now: string;
+  hook: string;
+  promise: string;
+  sources: string[];
+  editorial: EditorialBlock;
+};
+
+export type TopicResult = {
+  topic_id: string;
+  topic_name: string;
+  counters: Record<string, unknown>;
+  lifecycle: Record<string, unknown>;
+  clusters: { key: string; title: string; members: number; providers: string[] }[];
+  candidates: TopicCandidate[];
+  ai_fallback: boolean;
+};
+
+export type Topic = {
+  id: string;
+  slug: string;
+  name: string;
+  categories: string[];
+  keywords: string[];
+  region: string | null;
+  language: string | null;
+  enabled: boolean;
+};
+
+export type EvidenceItem = {
+  provider: string;
+  method: string;
+  source_url: string;
+  external_id: string | null;
+  title: string;
+  summary: string | null;
+  published_at: string | null;
+  retrieved_at: string | null;
+  allowed_usage: string;
+  fingerprint: string;
+};
+
+export type TopicRun = {
+  id: string;
+  topic_id: string | null;
+  status: string;
+  stage: string | null;
+  detail: string | null;
+  counters: Record<string, number>;
+  source_counts: Record<string, number>;
+  ideas_count: number;
+  fallback: boolean;
+  error: string | null;
+  result: TopicResult | null;
+  created_at: string | null;
+  finished_at: string | null;
+};
+
+export type TopicDetail = {
+  topic: Topic;
+  evidence: EvidenceItem[];
+  runs: TopicRun[];
+  qualification: Record<string, unknown>;
+};
+
 export type ResearchRun = {
   id: string;
   game_id: string;

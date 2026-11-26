@@ -28,7 +28,15 @@ architectural centre:
 - Interrupted research runs are marked **failed**, never completed, at boot
   (`research.recover_interrupted`).
 
-**Not done yet:** UI for topics/Discover, durable cross-restart research runner
+**Topics workspace (UI).** `/admin/topics` (`web/components/topics.tsx`) lists
+topics, creates them from categories/keywords/region/language, starts research,
+polls live stage/counters while running, and shows ranked ideas with citations,
+editorial score, coverage/uncertainty plus the stored evidence with provenance.
+`tsc --noEmit` clean; `npm run build` succeeds (route present). `Research now` is
+idempotent: one brief per topic per day, a running run is returned rather than
+duplicated.
+
+**Not done yet:** durable cross-restart research runner
 (currently a daemon thread like the game runs; recovery marks interruption
 honestly), script generation, creator profiles/OAuth, platform-rule store,
 acceptance/browser runs (no Docker daemon).

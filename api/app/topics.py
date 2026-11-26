@@ -74,6 +74,14 @@ def research_runs(request: Request):
     return {"items": intelligence.recent_runs()}
 
 
+@router.get("/admin/research-runs/{run_id}", dependencies=[Depends(require_admin)])
+def research_run(run_id: str):
+    run = intelligence.get_run(run_id)
+    if run is None:
+        raise HTTPException(404, "run not found")
+    return run
+
+
 @router.get("/topics")
 def enabled_topics(request: Request):
     current_user(request)
