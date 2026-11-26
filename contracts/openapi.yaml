@@ -2804,6 +2804,157 @@ paths:
           content:
             application/json:
               schema: {}
+  /admin/topics:
+    get:
+      summary: Admin Topics
+      operationId: admin_topics_admin_topics_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+    post:
+      summary: Create Topic
+      operationId: create_topic_admin_topics_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: true
+              type: object
+              title: Payload
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/topics/{topic_id}:
+    patch:
+      summary: Patch Topic
+      operationId: patch_topic_admin_topics__topic_id__patch
+      parameters:
+      - name: topic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Topic Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      summary: Delete Topic
+      operationId: delete_topic_admin_topics__topic_id__delete
+      parameters:
+      - name: topic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Topic Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      summary: Topic Detail
+      operationId: topic_detail_admin_topics__topic_id__get
+      parameters:
+      - name: topic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Topic Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/topics/{topic_id}/research:
+    post:
+      summary: Research Topic
+      operationId: research_topic_admin_topics__topic_id__research_post
+      parameters:
+      - name: topic_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Topic Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/research/runs:
+    get:
+      summary: Research Runs
+      operationId: research_runs_admin_research_runs_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /topics:
+    get:
+      summary: Enabled Topics
+      operationId: enabled_topics_topics_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /tours:
     get:
       summary: All Progress

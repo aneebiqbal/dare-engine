@@ -631,6 +631,19 @@ def card_with_sources(cur, mission_id: str) -> dict:
     }
 
 
+def recover_interrupted() -> int:
+    """Mark runs still `running` at boot as failed. An interrupted run is not a
+    completed one; the owner can retry it deliberately."""
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE research_runs SET status = 'failed', "
+                "error = 'interrupted before completion', finished_at = now() "
+                "WHERE status = 'running'"
+            )
+            return cur.rowcount
+
+
 def start_scheduler() -> None:
     """A small DB-gated daily loop. No extra dependency; the date gate makes it
     safe to run in every API replica."""

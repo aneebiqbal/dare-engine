@@ -1,0 +1,169 @@
+"""Connectors, provenance, dedup, clustering and the no-fake-fallback rule."""
+import datetime
+import json
+import pathlib
+import sys
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "api"))
+sys.path.insert(0, str(ROOT / "shared"))
+
+from app import connectors, intelligence  # noqa: E402
+
+
+# --- destination safety ---------------------------------------------------
+
+@pytest.mark.parametrize("bad", [
+    "file:///etc/passwd",
+    "ftp://example.com/x",
+    "http://user:pw@example.com/",
+    "http://127.0.0.1/admin",
+    "http://169.254.169.254/latest/meta-data",
+    "http://10.0.0.5/",
+    "http://[::1]/",
+])
+def test_private_and_non_http_destinations_are_refused(bad):
+    with pytest.raises(connectors.UnsafeDestination):
+        connectors.validate_destination(bad)
+
+
+# --- normalized records ---------------------------------------------------
+
+def test_youtube_search_records_provenance(monkeypatch):
+    payload = {"items": [{
+        "id": {"videoId": "abc"},
+        "snippet": {"title": "A real trend", "publishedAt": "2026-11-20T00:00:00Z",
+                    "description": "d"},
+    }]}
+    seen = {}
+
+    def fake_fetch(url):
+        seen["url"] = url
+        return payload
+
+    monkeypatch.setattr(connectors, "fetch_json", fake_fetch)
+    monkeypatch.setattr(connectors, "resolve", lambda name: "key")
+    out = connectors.youtube_search("AI news", published_after="2026-11-01T00:00:00+00:00")
+    assert len(out) == 1
+    record = out[0]
+    assert record["provider"] == "youtube"
+    assert record["source_url"] == "https://www.youtube.com/watch?v=abc"
+    assert record["external_id"] == "abc"
+    assert record["fingerprint"]
+    assert "publishedAfter=2026-11-01" in seen["url"]
+
+
+def test_hackernews_search(monkeypatch):
+    monkeypatch.setattr(connectors, "fetch_json", lambda url: {"hits": [{
+        "objectID": "1", "title": "Show HN: thing", "url": "https://x.test",
+        "created_at": "2026-11-21T10:00:00.000Z",
+    }]})
+    out = connectors.hackernews_search("AI")
+    assert out[0]["provider"] == "hackernews"
+    assert out[0]["external_id"] == "1"
+
+
+def test_gdelt_parses_its_compact_date(monkeypatch):
+    monkeypatch.setattr(connectors, "fetch_json", lambda url: {"articles": [{
+        "title": "Pakistan economy", "url": "https://news.test/a",
+        "seendate": "20261121T120000Z", "language": "English", "country": "Pakistan",
+        "domain": "news.test",
+    }]})
+    out = connectors.gdelt_articles("Pakistan economy")
+    assert out[0]["published_at"].startswith("2026-11-21T12:00:00")
+    assert out[0]["summary"] == "English Pakistan"
+
+
+def test_feed_filters_by_keyword_and_keeps_missing_dates(monkeypatch):
+    xml = """<?xml version="1.0"?><rss><channel>
+      <item><title>AI chip breakthrough</title><link>https://f.test/1</link>
+        <pubDate>Wed, 25 Nov 2026 09:00:00 GMT</pubDate></item>
+      <item><title>Cooking with lentils</title><link>https://f.test/2</link></item>
+    </channel></rss>"""
+    monkeypatch.setattr(connectors, "fetch_text", lambda url: xml)
+    out = connectors.feed_items("https://f.test/rss", keywords=["AI"])
+    assert [r["source_url"] for r in out] == ["https://f.test/1"]
+    assert out[0]["published_at"].startswith("2026-11-25T09:00:00")
+
+
+def test_dedupe_counts_repeats():
+    a = connectors._record("rss", "feed.entry", "https://x/1", "One")
+    b = connectors._record("rss", "feed.entry", "https://x/1", "One again")
+    c = connectors._record("gdelt", "doc.artlist", "https://x/2", "Two")
+    unique, removed = connectors.dedupe([a, b, c])
+    assert len(unique) == 2 and removed == 1
+
+
+def test_curated_feed_registry_is_multi_niche():
+    categories = {c for c, _ in connectors.curated_for(
+        ["technology", "business", "gaming", "unknown"])}
+    assert {"technology", "business", "gaming"} <= categories
+    urls = [u for _, u in connectors.curated_for(["gaming"])]
+    assert len(urls) == len(set(urls))
+
+
+# --- pipeline -------------------------------------------------------------
+
+def test_collect_evidence_uses_no_sample_data(monkeypatch):
+    def fake(query):
+        return [{
+            "provider": "hackernews", "method": "algolia.search",
+            "source_url": f"https://hn.test/{query}", "external_id": query,
+            "title": f"HN {query}", "summary": None,
+            "published_at": "2026-11-21T00:00:00+00:00",
+            "fingerprint": connectors.hashlib.sha256(
+                f"hackernews:https://hn.test/{query}".encode()).hexdigest(),
+        }]
+    monkeypatch.setattr(connectors, "hackernews_search", fake)
+    monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: [])
+    monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: [])
+    monkeypatch.setattr(connectors, "curated_for", lambda cats: [])
+    records, counters = intelligence.collect_evidence({
+        "name": "Artificial intelligence", "keywords": ["LLM"],
+        "categories": [], "region": None, "language": None,
+    })
+    assert records
+    assert counters["duplicates_removed"] >= 0
+    assert counters["providers"]["hackernews"] == len(records)
+    assert "sample" not in json.dumps(records).lower()
+
+
+def test_clusters_group_similar_titles():
+    def rec(title):
+        return {"title": title, "provider": "rss", "source_url": f"https://x/{title}",
+                "fingerprint": title}
+    records = [
+        rec("OpenAI releases new model"),
+        rec("OpenAI unveils another model"),
+        rec("Weather forecast for Karachi"),
+    ]
+    clusters = intelligence.cluster_records(records)
+    sizes = sorted(c["members"] for c in clusters)
+    assert sizes == [1, 2]
+
+
+def test_score_candidate_leaves_subjective_dimensions_unevidenced():
+    candidate = {
+        "title": "A specific angle", "sources": ["https://x/1"],
+    }
+    records = [{"source_url": "https://x/1", "provider": "gdelt",
+                "published_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}]
+    block = intelligence.score_candidate(candidate, records)
+    assert block["score"] < 100
+    assert block["coverage"] < 1.0
+    assert block["breakdown"]["hook_packaging_potential"]["evidenced"] is False
+    assert block["breakdown"]["hook_packaging_potential"]["rating"] == 0
+
+
+def test_candidate_schema_requires_a_citation():
+    schema = intelligence.CANDIDATE_SCHEMA
+    good = {"title": "t" * 10, "angle": "a" * 20, "audience": "audience",
+            "why_now": "w" * 10, "hook": "a real hook", "promise": "payoff",
+            "source_ids": ["e1"]}
+    bad = {**good, "source_ids": []}
+    import jsonschema
+    jsonschema.validate({"candidates": [good]}, schema)
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({"candidates": [bad]}, schema)

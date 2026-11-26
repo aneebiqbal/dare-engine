@@ -31,6 +31,7 @@ from .provider import router as provider_router
 from .ratelimit import RateLimitMiddleware
 from .ssd import router as ssd_router
 from .studio import router as studio_router
+from .topics import router as topics_router
 from .tours import router as tours_router
 from .users import csrf_protect
 from .wizard import router as wizard_router
@@ -41,6 +42,13 @@ async def lifespan(app: FastAPI):
     if settings.dev_auth_enabled and settings.app_env == "production":
         raise RuntimeError("DEV_AUTH_ENABLED must never be set in production")
     db.migrate()
+    # A run still marked running at boot was interrupted; never report it done.
+    try:
+        from .research import recover_interrupted
+
+        recover_interrupted()
+    except Exception:
+        pass
     storage.ensure_bucket()
     try:
         from .retention import sweep
@@ -103,6 +111,7 @@ for router in (
     provider_router,
     ssd_router,
     studio_router,
+    topics_router,
     tours_router,
     wizard_router,
 ):

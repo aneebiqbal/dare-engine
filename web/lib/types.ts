@@ -279,9 +279,18 @@ export type EditorResult = {
   notice?: string;
 };
 
+export type ReviewAssessment =
+  | "UNRATED"
+  | "PARTIALLY_EVALUATED"
+  | "EVALUATED"
+  | "REJECTED"
+  | "EVALUATION_FAILED";
+
 export type ReviewResult = {
   hook_line: string;
-  score: number;
+  /** null when no model produced a score; never an invented number. */
+  score: number | null;
+  assessment: ReviewAssessment;
   weaknesses: string[];
   beats: { start: number; end: number }[];
   fallback: boolean;
