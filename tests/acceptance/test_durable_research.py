@@ -5,6 +5,7 @@ no key or model is required. The interruption is simulated honestly: the run row
 is moved back to `running` with a real checkpoint, and the job lease is dead.
 """
 import time
+import uuid
 
 from helpers import dev_sign_in, sql
 
@@ -19,11 +20,9 @@ def _wait_run(client, run_id, timeout=180):
     raise AssertionError(f"run {run_id} did not finish")
 
 
-def _topic(client, name="Durable research test"):
-    items = client.get("/admin/topics")["items"]
-    for topic in items:
-        if topic["name"] == name:
-            return topic
+def _topic(client):
+    # A unique name per test: the daily idempotency gate is part of the product.
+    name = f"Durable research {uuid.uuid4().hex[:8]}"
     return client.post("/admin/topics", {
         "name": name, "categories": ["technology"], "keywords": ["software"],
         "region": "global", "language": "en",
@@ -38,12 +37,13 @@ def test_interrupted_run_resumes_without_refetching():
     first = _wait_run(admin, run_id)
     assert "retrieve" in (first.get("checkpoints") or [])
 
-    # Simulate a crash after retrieval: the run is live in the DB but its job
-    # lease is dead, so recovery marks it interrupted rather than done.
+    # Simulate a crash after retrieval: boot recovery marks the run interrupted
+    # and its job lease is dead.
     sql(f"UPDATE jobs SET state='failed' WHERE id='{started.get('job_id')}'")
     sql(
-        f"UPDATE research_runs SET status='running', stage='retrieve', "
-        f"checkpoints='[\"plan\",\"retrieve\"]'::jsonb, error=NULL WHERE id='{run_id}'"
+        f"UPDATE research_runs SET status='interrupted', stage='retrieve', "
+        f"checkpoints='[\"plan\",\"retrieve\"]'::jsonb, error='interrupted before completion' "
+        f"WHERE id='{run_id}'"
     )
     requests_before = (first.get("counters") or {}).get("requests", 0)
 

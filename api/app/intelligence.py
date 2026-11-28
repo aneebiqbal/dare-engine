@@ -316,6 +316,41 @@ def qualify(topic_id: str) -> dict:
 
 # --- ideation -------------------------------------------------------------
 
+_GENERIC = re.compile(
+    r"\b(future of|what (we|to) can expect|everything you need|top \d+|"
+    r"the ultimate guide|a comprehensive guide)\b",
+    re.I,
+)
+
+
+def quality_filter(candidates: list[dict]) -> tuple[list[dict], int]:
+    """Deterministic rejection of vague and near-duplicate angles.
+
+    The model proposes; this filter refuses generic packaging and repeats so a
+    weak candidate cannot hide behind a citation. A heuristic, labelled as such.
+    """
+    kept: list[dict] = []
+    seen: list[set[str]] = []
+    rejected = 0
+    for candidate in candidates:
+        title = (candidate.get("title") or "").strip()
+        angle = (candidate.get("angle") or "").strip()
+        hook = (candidate.get("hook") or "").strip()
+        if len(title) < 12 or len(hook) < 10 or _GENERIC.search(title) or _GENERIC.search(angle):
+            rejected += 1
+            continue
+        tokens = _tokens(title)
+        if any(
+            tokens and len(tokens & other) / max(len(tokens), 1) >= 0.75
+            for other in seen
+        ):
+            rejected += 1
+            continue
+        seen.append(tokens)
+        kept.append(candidate)
+    return kept, rejected
+
+
 def generate_with_user(user: dict, topic: dict, records: list[dict]) -> tuple[list[dict], bool]:
     """Return (candidates, fallback). Every candidate cites stored evidence."""
     if not records:
@@ -649,6 +684,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("ideate", "Asking the model for original angles…", counters=counters)
             generated, ideate_fallback = generate_with_user(user, topic, records)
             ai_fallback = ai_fallback or ideate_fallback
+            generated, rejected = quality_filter(generated)
+            counters["rejected_generic"] = rejected
             candidates = []
             for candidate in generated:
                 entry = dict(candidate)
@@ -835,9 +872,22 @@ def resume_topic_run(run_id: str, user: dict) -> dict:
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE research_runs SET cancel_requested = false, error = NULL "
-                "WHERE id = %s", (run_id,),
+                "UPDATE research_runs SET cancel_requested = false, error = NULL, "
+                "status = 'running', stage = 'queued' WHERE id = %s", (run_id,),
             )
+            # Never run two jobs for one run at once: the second would repeat
+            # work the first already checkpointed.
+            cur.execute(
+                "SELECT id, state FROM jobs WHERE payload->>'run_id' = %s "
+                "AND state IN ('queued', 'running') ORDER BY created_at LIMIT 1",
+                (run_id,),
+            )
+            active = cur.fetchone()
+    if active:
+        return {
+            "run_id": run_id, "job_id": str(active[0]), "status": active[1],
+            "stage": run["stage"] or "queued", "duplicate": True,
+        }
     job_id = _enqueue(run_id, run["topic_id"], user["id"], resume=True)
     audit(user["id"], "research.resume", "research_run", run_id,
           {"from": run["checkpoints"][-1]})

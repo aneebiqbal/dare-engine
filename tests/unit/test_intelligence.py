@@ -167,6 +167,21 @@ def test_score_candidate_leaves_subjective_dimensions_unevidenced():
     assert block["breakdown"]["hook_packaging_potential"]["rating"] == 0
 
 
+def test_quality_filter_rejects_generic_and_duplicate_angles():
+    candidates = [
+        {"title": "The future of AI", "angle": "what we can expect next", "hook": "short"},
+        {"title": "A real specific angle on model evaluation", "angle": "measuring reasoning", "hook": "Wait until you see this result"},
+        {"title": "A real specific angle on model evaluation", "angle": "a copy of the last one", "hook": "Another hook that is long enough"},
+        {"title": "AI in Education: Enhancing Learning Experiences", "angle": "classroom tools", "hook": "A real hook worth saying out loud"},
+    ]
+    kept, rejected = intelligence.quality_filter(candidates)
+    assert rejected == 2
+    assert [c["title"] for c in kept] == [
+        "A real specific angle on model evaluation",
+        "AI in Education: Enhancing Learning Experiences",
+    ]
+
+
 def test_candidate_schema_requires_a_citation():
     schema = intelligence.CANDIDATE_SCHEMA
     good = {"title": "t" * 10, "angle": "a" * 20, "audience": "audience",
