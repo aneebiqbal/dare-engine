@@ -39,3 +39,14 @@ MODEL=qwen2.5-coder:14b .venv/bin/python scripts/benchmark_local_model.py
 Heavy inference runs are serialized: only one benchmark should drive Ollama at
 a time. The script unloads the model between cold runs and samples resident
 memory; it never downloads a model.
+
+## Measured (2026-11-29, M3 Max 36 GB)
+
+| Config | Task/variant | Median wall | Output tokens | Schema valid | Peak resident |
+| --- | --- | --- | --- | --- | --- |
+| qwen2.5-coder-16k:latest | script/full (3 runs) | 29.68 s | 760 | 1.0 | 11.9 GB |
+| qwen2.5-coder-16k:latest | script/compact (3 runs) | 17.29 s | 468 | 1.0 (assembly 1.0) | 11.9 GB |
+| qwen2.5-coder:14b | script/full (3 runs) | 39.28 s | 766 | 1.0 | 15.2 GB |
+
+Result JSON: `results/gen-script-*.json`. Compare with
+`scripts/compare_experiments.py --allow-variant <full.json> <compact.json>`.
