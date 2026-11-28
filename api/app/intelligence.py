@@ -157,20 +157,23 @@ def collect_evidence(topic: dict) -> tuple[list[dict], dict]:
         - datetime.timedelta(days=RESEARCH_WINDOW_DAYS)
     ).isoformat()
     raw: list[dict] = []
-    attempts = {}
+    attempts: dict[str, int] = {}
+    req_counts: dict[str, int] = {}
     for query in _queries(topic):
         for name, fetch in (
             ("youtube", lambda q: connectors.youtube_search(q, published_after=after)),
-            ("hackernews", connectors.hackernews_search),
+            ("hackernews", lambda q: connectors.hackernews_search(q, since_days=RESEARCH_WINDOW_DAYS)),
             ("gdelt", connectors.gdelt_articles),
         ):
             attempts[name] = attempts.get(name, 0) + 1
+            req_counts[name] = req_counts.get(name, 0) + 1
             try:
                 raw.extend(fetch(query) or [])
             except connectors.UnsafeDestination:
                 continue
         for category, url in connectors.curated_for(topic.get("categories") or []):
             attempts[f"rss:{category}"] = attempts.get(f"rss:{category}", 0) + 1
+            req_counts["rss"] = req_counts.get("rss", 0) + 1
             try:
                 raw.extend(connectors.feed_items(url, keywords=[topic["name"]]) or [])
             except connectors.UnsafeDestination:
@@ -186,8 +189,26 @@ def collect_evidence(topic: dict) -> tuple[list[dict], dict]:
         "duplicates_removed": duplicates,
         "evidence": len(unique),
         "providers": counts,
+        "requests_by_provider": req_counts,
     }
     return unique, counters
+
+
+def record_usage(counters: dict) -> None:
+    """Ledger every permitted request. YouTube search.list costs 100 units."""
+    reqs = counters.get("requests_by_provider", {})
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            for provider, requests in reqs.items():
+                units = requests * 100 if provider == "youtube" else 0
+                cur.execute(
+                    "INSERT INTO provider_usage (provider, day, requests, units) "
+                    "VALUES (%s, current_date, %s, %s) "
+                    "ON CONFLICT (provider, day) DO UPDATE SET "
+                    "requests = provider_usage.requests + EXCLUDED.requests, "
+                    "units = provider_usage.units + EXCLUDED.units",
+                    (provider, requests, units),
+                )
 
 
 def store_evidence(cur, topic_id: str, records: list[dict]) -> int:
@@ -393,6 +414,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict) -> dict:
         _set_stage(run_id, "verify",
                    f"{counters['evidence']} records from {len(counters['providers'])} providers; "
                    f"{counters['duplicates_removed']} duplicates removed", counters)
+        record_usage(counters)
         with db.session() as conn:
             with conn.cursor() as cur:
                 counters["stored"] = store_evidence(cur, topic_id, records)

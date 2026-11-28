@@ -66,11 +66,13 @@ def test_hackernews_search(monkeypatch):
 
 
 def test_gdelt_parses_its_compact_date(monkeypatch):
-    monkeypatch.setattr(connectors, "fetch_json", lambda url: {"articles": [{
+    monkeypatch.setattr(connectors, "_last_gdelt_call", 0.0)
+    monkeypatch.setattr(connectors.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(connectors, "_fetch", lambda url: json.dumps({"articles": [{
         "title": "Pakistan economy", "url": "https://news.test/a",
         "seendate": "20261121T120000Z", "language": "English", "country": "Pakistan",
         "domain": "news.test",
-    }]})
+    }]}).encode())
     out = connectors.gdelt_articles("Pakistan economy")
     assert out[0]["published_at"].startswith("2026-11-21T12:00:00")
     assert out[0]["summary"] == "English Pakistan"
@@ -82,6 +84,7 @@ def test_feed_filters_by_keyword_and_keeps_missing_dates(monkeypatch):
         <pubDate>Wed, 25 Nov 2026 09:00:00 GMT</pubDate></item>
       <item><title>Cooking with lentils</title><link>https://f.test/2</link></item>
     </channel></rss>"""
+    monkeypatch.setattr(connectors, "validate_destination", lambda url: url)
     monkeypatch.setattr(connectors, "fetch_text", lambda url: xml)
     out = connectors.feed_items("https://f.test/rss", keywords=["AI"])
     assert [r["source_url"] for r in out] == ["https://f.test/1"]
@@ -107,7 +110,7 @@ def test_curated_feed_registry_is_multi_niche():
 # --- pipeline -------------------------------------------------------------
 
 def test_collect_evidence_uses_no_sample_data(monkeypatch):
-    def fake(query):
+    def fake(query, **kwargs):
         return [{
             "provider": "hackernews", "method": "algolia.search",
             "source_url": f"https://hn.test/{query}", "external_id": query,

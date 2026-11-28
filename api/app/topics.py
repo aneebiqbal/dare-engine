@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from . import intelligence
+from . import connectors, intelligence
 from .users import current_user, require_admin
 
 router = APIRouter()
@@ -72,6 +72,34 @@ def research_topic(topic_id: str, request: Request):
 @router.get("/admin/research/runs", dependencies=[Depends(require_admin)])
 def research_runs(request: Request):
     return {"items": intelligence.recent_runs()}
+
+
+@router.get("/admin/research/health", dependencies=[Depends(require_admin)])
+def research_health(request: Request):
+    """Honest provider status: only what the connectors actually observed."""
+    return {"providers": connectors.health()}
+
+
+@router.get("/admin/research/quota", dependencies=[Depends(require_admin)])
+def research_quota(request: Request):
+    with intelligence.db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT provider, day::text, requests, units FROM provider_usage "
+                "WHERE day >= current_date - 7 ORDER BY day DESC, provider"
+            )
+            rows = cur.fetchall()
+    return {
+        "defaults": {
+            "youtube_search_units": 100,
+            "daily_unit_budget": 10000,
+            "note": "project quotas may differ; verify in Google Cloud Console",
+        },
+        "usage": [
+            {"provider": r[0], "day": r[1], "requests": r[2], "units": r[3]}
+            for r in rows
+        ],
+    }
 
 
 @router.get("/admin/research-runs/{run_id}", dependencies=[Depends(require_admin)])

@@ -2945,6 +2945,27 @@ paths:
           content:
             application/json:
               schema: {}
+  /admin/research/health:
+    get:
+      summary: Research Health
+      description: 'Honest provider status: only what the connectors actually observed.'
+      operationId: research_health_admin_research_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /admin/research/quota:
+    get:
+      summary: Research Quota
+      operationId: research_quota_admin_research_quota_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /admin/research-runs/{run_id}:
     get:
       summary: Research Run

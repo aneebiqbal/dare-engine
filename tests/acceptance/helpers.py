@@ -10,7 +10,7 @@ import urllib.request
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-API = "http://localhost:8000"
+API = os.environ.get("CLIPDESK_API_URL", "http://localhost:8000")
 WEB = "http://localhost:3100"
 
 

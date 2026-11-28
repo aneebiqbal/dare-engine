@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from helpers import create_user_with_invite, make_admin, seed_mission, truncate, upload_recording
+from helpers import API, create_user_with_invite, make_admin, seed_mission, truncate, upload_recording
 
 
 def _voice_ready() -> bool:
@@ -51,7 +51,7 @@ def test_voice_over_re_renders_with_speech(seeded):
     creator.post(f"/clips/{clip['id']}/voice-over", {"enabled": True, "voice": "en_US-amy-medium"})
     voiced = _wait(creator, clip["id"], want_voice=True)
     assert voiced["voice"] == "en_US-amy-medium"
-    with creator.opener.open(f"http://localhost:8000{voiced['download_url']}", timeout=60) as resp:
+    with creator.opener.open(f"{API}{voiced['download_url']}", timeout=60) as resp:
         data = resp.read()
     assert len(data) > 1000
     out = pathlib.Path(tempfile.mkdtemp(prefix="voiced-")) / "short.mp4"
@@ -77,6 +77,6 @@ def test_voice_preview_is_a_wav(seeded):
             break
         time.sleep(2)
     assert status and status["audio_url"]
-    with creator.opener.open(f"http://localhost:8000{status['audio_url']}", timeout=60) as resp:
+    with creator.opener.open(f"{API}{status['audio_url']}", timeout=60) as resp:
         head = resp.read(4)
     assert head == b"RIFF"

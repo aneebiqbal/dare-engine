@@ -5,6 +5,7 @@ import time
 import urllib.error
 
 from helpers import (
+    API,
     ROOT,
     make_admin,
     seed_mission,
@@ -20,7 +21,6 @@ SUFFIX = int(time.time())
 
 def _email(name: str) -> str:
     return f"{name}-{SUFFIX}@example.com"
-API = "http://localhost:8000"
 
 
 def _wait_ready(client, clip_id, timeout=420):

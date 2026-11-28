@@ -25,13 +25,44 @@ import xml.etree.ElementTree as ET
 
 from .keys import resolve
 
+import time
+
 USER_AGENT = "clipdesk-research/0.2"
 MAX_BYTES = 2_000_000
 DEFAULT_TIMEOUT = 10
+GDELT_MIN_INTERVAL = 5.5  # GDELT asks for at most one request every 5 seconds
+
+# Last observed outcome per provider, for honest health reporting. Never a
+# fabricated success: an unreachable provider stays `unreachable`.
+LAST_STATUS: dict[str, dict] = {}
+_last_gdelt_call = 0.0
+
+
+def _status(provider: str, ok: bool, detail: str) -> None:
+    LAST_STATUS[provider] = {
+        "ok": ok,
+        "checked_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "detail": detail[:300],
+    }
 
 
 class UnsafeDestination(ValueError):
     """The URL must not be fetched (scheme, credentials or private range)."""
+
+
+def health() -> list[dict]:
+    """Live-ish provider status. Only reports what a connector actually saw."""
+    providers = []
+    for name in ("youtube", "hackernews", "gdelt", "rss"):
+        seen = LAST_STATUS.get(name)
+        providers.append({
+            "provider": name,
+            "configured": bool(resolve(name)) if name == "youtube" else True,
+            "ok": seen["ok"] if seen else None,
+            "checked_at": seen["checked_at"] if seen else None,
+            "detail": seen["detail"] if seen else "not attempted yet",
+        })
+    return providers
 
 
 # --- destination safety ---------------------------------------------------
@@ -127,6 +158,8 @@ def youtube_search(query: str, published_after: str | None = None,
         params["publishedAfter"] = published_after
     url = "https://www.googleapis.com/youtube/v3/search?" + urllib.parse.urlencode(params)
     data = fetch_json(url)
+    _status("youtube", data is not None,
+            f"{len((data or {}).get('items', []))} items" if data else "no response")
     out = []
     for item in (data or {}).get("items", []):
         video_id = (item.get("id") or {}).get("videoId")
@@ -145,19 +178,31 @@ def youtube_search(query: str, published_after: str | None = None,
 
 # --- Hacker News ----------------------------------------------------------
 
-def hackernews_search(query: str, max_results: int = 15) -> list[dict]:
-    url = "https://hn.algolia.com/api/v1/search?" + urllib.parse.urlencode({
-        "query": query, "tags": "story", "hitsPerPage": max_results,
-    })
+def hackernews_search(query: str, max_results: int = 15,
+                      since_days: int | None = None) -> list[dict]:
+    # `search_by_date` plus a created_at filter keeps the window honest; the
+    # default relevance sort otherwise returns months-old stories.
+    params = {"query": query, "tags": "story", "hitsPerPage": max_results}
+    endpoint = "search"
+    if since_days:
+        endpoint = "search_by_date"
+        params["numericFilters"] = f"created_at_i>{int(time.time() - since_days * 86400)}"
+    url = f"https://hn.algolia.com/api/v1/{endpoint}?" + urllib.parse.urlencode(params)
     data = fetch_json(url)
+    _status("hackernews", data is not None,
+            f"{len((data or {}).get('hits', []))} hits" if data else "no response")
     out = []
+    cutoff = time.time() - since_days * 86400 if since_days else None
     for hit in (data or {}).get("hits", []):
         title = hit.get("title")
         link = hit.get("url") or f"https://news.ycombinator.com/item?id={hit.get('objectID')}"
         if not title:
             continue
+        created = hit.get("created_at_i")
+        if cutoff and (not created or created < cutoff):
+            continue
         out.append(_record(
-            "hackernews", "algolia.search", link, title,
+            "hackernews", f"algolia.{endpoint}", link, title,
             external_id=hit.get("objectID"), summary=hit.get("story_text"),
             published_at=hit.get("created_at"),
         ))
@@ -180,11 +225,24 @@ def _gdelt_date(value: str | None) -> str | None:
 
 
 def gdelt_articles(query: str, max_records: int = 60) -> list[dict]:
+    global _last_gdelt_call
+    # GDELT rate-limits to one request per five seconds and answers a plain-text
+    # warning when exceeded; wait our turn instead of hammering it.
+    wait = GDELT_MIN_INTERVAL - (time.monotonic() - _last_gdelt_call)
+    if wait > 0:
+        time.sleep(wait)
+    _last_gdelt_call = time.monotonic()
     url = "https://api.gdeltproject.org/api/v2/doc/doc?" + urllib.parse.urlencode({
         "query": query, "mode": "ArtList", "format": "json",
         "maxrecords": max_records, "sort": "DateDesc",
     })
-    data = fetch_json(url)
+    try:
+        body = _fetch(url).decode("utf-8", "replace")
+        data = json.loads(body)
+    except (urllib.error.URLError, ValueError):
+        _status("gdelt", False, "rate limited or non-JSON response")
+        return []
+    _status("gdelt", True, f"{len((data or {}).get('articles', []))} articles")
     out = []
     for article in (data or {}).get("articles", []):
         title = article.get("title")
@@ -204,8 +262,14 @@ def gdelt_articles(query: str, max_records: int = 60) -> list[dict]:
 
 def feed_items(url: str, keywords: list[str] | None = None,
                max_items: int = 30) -> list[dict]:
+    try:
+        validate_destination(url)
+    except UnsafeDestination:
+        _status("rss", False, f"blocked destination {url}")
+        raise
     text = fetch_text(url)
     if not text:
+        _status("rss", False, "no response")
         return []
     try:
         root = ET.fromstring(text)
@@ -239,6 +303,7 @@ def feed_items(url: str, keywords: list[str] | None = None,
                            published_at=parsed))
         if len(out) >= max_items:
             break
+    _status("rss", True, f"{len(out)} items")
     return out
 
 
