@@ -40,10 +40,29 @@ dialog with claim warning, script editor (V2 saved), production panel.
 6. The dev server's `.next` was corrupted by running a production build
    concurrently; a clean restart removed the hydration errors.
 
+## Production `next start` certification (Cycle 5)
+
+Built with `npm run build` (exit 0), then served with `next start` on port 3203
+against the native API on 18000 and the isolated test database. Signed in as the
+same real admin. The earlier React hydration error #418 did **not** reappear:
+`/create` rendered server and client markup with an empty browser console.
+
+Routes exercised in production mode, all with zero console errors and no failed
+network requests observed: `/create`, `/today`, `/clips`, `/live`, `/results`,
+`/history`, `/settings`, `/leaderboard`, `/admin`, `/admin/platform-rules`.
+Opening the top opportunity rendered the idea dialog, hook, narrative, claim
+badges and production panel without a hydration mismatch.
+
+Not certified in production mode: the live research journey against the new
+backend (the API process used for this pass predated the Cycle 5 retrieval and
+claim-resolution changes), reduced motion, keyboard-only traversal and the
+viewport matrix.
+
 ## Not certified
 
 - Reduced-motion and keyboard-only traversal.
 - 1280x800 / 1440x900 / 1920x1080 / narrow viewport matrix.
 - Clip Studio, Games library and Live workspace pages.
-- Production `next start` build (dev server used for certification; the
-  production build itself passes `npm run build`).
+- Light theme (the product ships one dark Editorial Graphite theme).
+- Urdu RTL rendered captions (no owner media; see
+  `docs/transcription-benchmarks.md`).
