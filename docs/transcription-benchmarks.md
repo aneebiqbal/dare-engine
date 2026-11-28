@@ -42,11 +42,12 @@ code-switching or semantic preservation.
 
 | Item | Status |
 | --- | --- |
-| English fixture through MLX bridge | NOT MEASURED (no permissioned fixture this cycle) |
-| Urdu | NOT MEASURED (no owner recordings) |
-| Urdu-English code-switching | NOT MEASSED |
+| English synthetic speech (macOS `say`, labelled synthetic) | **WER 0.0, CER 0.0**, 3.76 s wall for ~4 s audio on MLX large-v3 |
+| English owner fixture | NOT MEASURED (no owner recordings) |
+| Urdu | NOT MEASURED (no licensed Urdu fixture or Urdu TTS voice on this machine) |
+| Urdu-English code-switching | NOT MEASURED |
 | Technical vocabulary / proper names / noise / multi-speaker | NOT MEASURED |
-| WER/CER/alignment/runtime/memory | NOT MEASURED |
+| Peak memory | NOT MEASURED |
 
 ## Certification blocker
 

@@ -55,16 +55,36 @@ def cer(reference: str, hypothesis: str, language: str | None = None) -> float:
     return sum(1 for _ in difflib.ndiff(ref, hyp) if _.startswith(("+", "-"))) / len(ref)
 
 
-def transcribe(path: pathlib.Path) -> dict:
+def transcribe(path: pathlib.Path, language: str | None = None) -> dict:
     url = os.environ.get("MLX_WHISPER_URL", "")
     if url:
-        body = json.dumps({"audio": str(path)}).encode()
+        # The host bridge accepts raw audio bytes plus filename/language headers,
+        # exactly like the worker client.
+        headers = {
+            "Content-Type": "application/octet-stream",
+            "X-Filename": path.name,
+        }
+        if language:
+            headers["X-Language"] = language
         req = urllib.request.Request(
-            url.rstrip("/") + "/transcribe", data=body,
-            headers={"Content-Type": "application/json"},
+            url.rstrip("/") + "/transcribe", data=path.read_bytes(),
+            headers=headers, method="POST",
         )
         with urllib.request.urlopen(req, timeout=1800) as resp:
-            return json.load(resp)
+            data = json.load(resp)
+        if data.get("error"):
+            raise RuntimeError(data["error"])
+        words = data.get("words") or []
+        text = data.get("text")
+        if text is None:
+            text = " ".join(w.get("text", "") for w in words).strip()
+        return {
+            "text": text,
+            # The bridge returns word timestamps, not segments; keep the key the
+            # benchmark expects and report one segment per continuous utterance.
+            "segments": data.get("segments") or ([{"words": words}] if words else []),
+            "runtime_seconds": data.get("elapsed_s"),
+        }
     try:
         import mlx_whisper  # type: ignore
     except ImportError:
@@ -95,7 +115,7 @@ def main() -> int:
             print(f"BLOCKED: no reference transcript for {path.name}")
             return 2
         try:
-            out = transcribe(path)
+            out = transcribe(path, ref.get("language"))
         except Exception as exc:
             print(f"BLOCKED: transcription engine unavailable for {path.name}: {exc}")
             return 2
