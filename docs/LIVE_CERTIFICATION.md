@@ -5,7 +5,7 @@ Measured on this machine, 2026-11-28. Reproduce with:
 ```sh
 make certify-sources   # real HTTP connectors, no Docker
 make certify-model     # local Ollama inference
-make native-upNative-test-stack (isolated clipdesk_test DB)
+make native-up          # native stack on the isolated clipdesk_test DB
 ```
 
 ## Cycle 3 — durable run end to end (local model)

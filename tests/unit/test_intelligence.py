@@ -107,6 +107,16 @@ def test_curated_feed_registry_is_multi_niche():
     assert len(urls) == len(set(urls))
 
 
+def test_curated_registry_covers_the_requested_verticals():
+    required = {
+        "technology", "programming", "business", "education", "science",
+        "entertainment", "lifestyle", "food", "sports", "gaming", "finance",
+        "regional", "world",
+    }
+    assert required <= set(connectors.CURATED_FEEDS)
+    assert len(connectors.CURATED_FEEDS["gaming"]) < len(connectors.CURATED_FEEDS)
+
+
 # --- pipeline -------------------------------------------------------------
 
 def test_collect_evidence_uses_no_sample_data(monkeypatch):

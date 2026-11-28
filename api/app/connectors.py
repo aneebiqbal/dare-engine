@@ -326,9 +326,24 @@ def feed_items(url: str, keywords: list[str] | None = None,
 # before its review date (docs/DATA_SOURCE_REGISTRY.md).
 CURATED_FEEDS: dict[str, list[str]] = {
     "technology": ["https://feeds.bbci.co.uk/news/technology/rss.xml"],
-    "business": ["https://feeds.bbci.co.uk/news/business/rss.xml"],
+    "programming": ["https://news.ycombinator.com/rss"],
+    "business": [
+        "https://feeds.bbci.co.uk/news/business/rss.xml",
+        "https://www.theguardian.com/business/rss",
+    ],
+    "finance": ["https://www.theguardian.com/business/markets/rss"],
     "science": ["https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"],
-    "world": ["https://www.aljazeera.com/xml/rss/all.xml"],
+    "education": ["https://www.theguardian.com/education/rss"],
+    "entertainment": ["https://www.theguardian.com/culture/rss"],
+    "lifestyle": ["https://www.theguardian.com/lifeandstyle/rss"],
+    "food": ["https://www.theguardian.com/food/rss"],
+    "sports": ["https://www.theguardian.com/sport/rss"],
+    "world": [
+        "https://www.aljazeera.com/xml/rss/all.xml",
+        "https://www.theguardian.com/world/rss",
+    ],
+    "regional": ["https://www.bbc.co.uk/news/world/rss.xml"],
+    # Gaming is one optional vertical among many, never the default centre.
     "gaming": [
         "https://www.polygon.com/rss/index.xml",
         "https://kotaku.com/rss",
