@@ -1,7 +1,28 @@
 # Build state
 
-Updated 2026-11-29 (cycle 5, in progress). Evidence over claims: every line below
+Updated 2026-11-29 (cycle 6, in progress). Evidence over claims: every line below
 was run on this machine.
+
+## Cycle 6 verified now
+
+| Gate | Result | Command |
+| --- | --- | --- |
+| Unit suite | **266 passed, 1 skipped** | `pytest tests/unit -q` |
+| Pipeline acceptance | pass natively (49 s stand-in run) | `pytest tests/acceptance/test_pipeline.py::test_upload_starts_a_run_and_finishes_with_shorts` |
+| Clip Studio page | pass against production build | `CLIPDESK_WEB_URL=http://127.0.0.1:3203 pytest tests/acceptance/test_studio_page.py` |
+| Generation benchmark (16k full, 3 runs) | median 29.68 s / 760 tokens / schema 1.0 / 11.9 GB | `scripts/benchmark_generation.py` |
+| Compact payload experiment | median 17.29 s / 468 tokens / assembly 1.0 (−41.7 %) | `scripts/compare_experiments.py --allow-variant ...` |
+| Live retrieval sessions | 23.7 s/48, 23.4 s/20, 25.0 s/94 records | see `docs/cycle-6-report.md` |
+| Claim authentic queue | 10 live-run claims pending human review; 2 defects fixed | `scripts/evaluate_claim_validator.py` |
+| TypeScript | clean | `web/node_modules/.bin/tsc --noEmit` |
+| Production build | exit 0 | `cd web && npm run build` |
+
+## Cycle 6 open items
+
+- Relay end-to-end acceptance re-run after the control-URL fix.
+- Full local brief duration not yet measured with the new scheduler.
+- Modality fusion ablation and owner-media certification remain blocked.
+- Clip review queue exported from real runs but unlabelled by the owner.
 
 ## Cycle 5 verified now
 

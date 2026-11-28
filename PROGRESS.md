@@ -1,5 +1,42 @@
 # Progress
 
+## 2026-11-29 (cycle 6) — measured AI R&D, pipeline repair, creator feedback
+
+**Pipeline was broken and is fixed.** `_stage_regions` referenced `language`
+before assignment, so every run died at scan; the native worker also could not
+resolve `host.docker.internal`, silently disabling vision,
+the scoring model and relay status. Pipeline + Clip Studio acceptance now pass
+natively (`docs/cycle-6-report.md`).
+
+**Retrieval v2 certified live.** Three authorized sessions: 23.7 s / 48 records,
+23.4 s / 20, 25.0 s / 94 (deadline hit, partial results kept, GDELT
+rate-limit/circuit recorded). Two consecutive provider failures now open a
+circuit instead of repeating identical requests.
+
+**Model lab produced real numbers.** Identical-input script benchmark (3 runs):
+`qwen2.5-coder-16k:latest` full 29.68 s / 760 tokens / schema 1.0 / 11.9 GB;
+compact payload 17.29 s / 468 tokens / assembly completeness 1.0 (−41.7 %
+latency); `qwen2.5-coder:14b` 39.28 s / 15.2 GB. Compact generation is wired
+behind `script_compact` (default off) pending creator review. Prompt budgets:
+−26.5 % script, −45 % ideation.
+
+**Claim validator v3 on authentic data.** A 10-claim live-run queue (explicitly
+pending human review) exposed two real defects — universal "only" scope and
+spaced-number formatting — both fixed and unit-tested. Synthetic suite stays
+190 pairs / exact 1.0.
+
+**Creator feedback.** Rejection reasons persist; bounded preference adjustments
+(±1 clamp, 20-entry history, disable/reset) feed a small ranking tie-breaker;
+readiness states distinguish verified claims from creator-supplied information;
+UI has rejection-reason controls.
+
+**Media.** Five labelled moment generators plus deterministic boundary repair
+with bounded expansion; dense real footage produced 10 candidates / 6 ready
+clips; a real unlabelled clip-review queue and recording tool exist.
+
+**Certification so far:** unit 265 passed / 1 skipped (final rerun pending);
+pipeline/studio acceptance green; production build exit 0; TypeScript clean.
+
 ## 2026-11-29 (cycle 5) — performance bounds, claim resolution, media generality
 
 **Retrieval is now bounded and concurrent.** `intelligence.collect_evidence`
