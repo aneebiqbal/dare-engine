@@ -1,5 +1,62 @@
 # Progress
 
+## 2026-11-29 (cycle 5) — performance bounds, claim resolution, media generality
+
+**Retrieval is now bounded and concurrent.** `intelligence.collect_evidence`
+runs independent providers in a worker pool under one deadline
+(`retrieval_deadline`, 25 s) with per-request timeouts; a source that misses the
+deadline is recorded as `deadline_exceeded` while healthy sources are kept, and
+empty results are distinguished from network/rate-limit/policy failures. The
+reproducible harness `scripts/benchmark_retrieval.py` measures median 1.006 s
+against a 4.0 s sequential lower bound on an identical synthetic workload, and
+0.406 s under a short deadline with four recorded failures. Stage timings for
+retrieve/cluster/ideate/script are persisted in `research_runs.counters`.
+
+**Claim validation got three real fixes.** Unicode-aware term comparison (Urdu
+claims were previously scored as empty), universal-quantifier claims require
+near-complete citation coverage, and "this week" claims may not rest on evidence
+older than the freshness window. The evaluation dataset is version 2: 190
+synthetic pairs across 19 categories (added causality, comparison, scope,
+forecast-as-fact, stale-evidence, paraphrase, Urdu) plus 10 real pairs pending
+human review. Measured recall 1.0, precision 1.0, false acceptance 0.0, false
+rejection 0.0, exact 1.0; the old false-rejection metric formula was wrong and is
+fixed.
+
+**Approval integrity.** A creator can now remove/rewrite/re-source/supply/
+personally-verify/reclassify a flagged claim through an audited
+`claim_resolutions` ledger (`0036`). Resolutions clear the workflow gate but
+never rewrite the external validation status; `attached_evidence` is the only
+path that changes a status, via deterministic revalidation. Personal stories,
+comedy, opinion and creative demonstrations can be approved as claim-free with
+an explicit recorded reason instead of inventing a claim. Acceptance tests cover
+both paths, and production Chromium confirmed the badge stays UNSUPPORTED after
+a creator-supplied resolution.
+
+**Real defects found by the full suite.** The recorded and stub LLM providers
+rejected the router's `model` override (`TypeError`), silently downgrading every
+recorded-mode AI call to a fallback; both now accept it and games research passes
+again. OpenAPI was two routes behind the implementation; regenerated to 165 paths
+with frontend types refreshed.
+
+**Media intelligence.** New `worker/clip/content.py` detects content type from
+the transcript and injects type-specific guidance into beat selection, rubric
+scoring and the sampled vision prompt; the pipeline no longer assumes every
+recording is gameplay. Progressive delivery reloads emerging opportunities as
+each script is saved instead of waiting for the whole brief. Platform-rule
+statements and source URLs are shown on each idea; `docs/platform-rules-audit.md`
+records what is enforced versus merely documented.
+
+**Certification.** Unit suite 241+ passed / 1 skipped; targeted acceptance
+(contract, durable research, production lifecycle) 9 passed post-change; games
+research 2 passed after the provider fix; production `next start` hydration is
+clean across ten routes with zero console errors. The exposed GitHub token was
+removed from the `origin` remote URL (revocation still required).
+
+**Not done / blocked:** full local research still takes minutes (speed target
+not met); Playwright/WEB-container and MLX-bridge acceptance cases remain
+environment-limited; Urdu/English transcription has benchmark infrastructure but
+no licensed fixtures; physical SSD and Google OAuth remain unverified.
+
 ## 2026-11-29 (cycle 4) — claim integrity, research quality, production lifecycle
 
 **Highest-priority fix: evidence-plan-bound scripts.** Cycle 3's 21 unsupported
