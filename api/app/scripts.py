@@ -133,7 +133,9 @@ _YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 _ENTITY = re.compile(r"\b[A-Z][A-Za-z0-9]+(?:\s+[A-Z][A-Za-z0-9]+)+\b")
 # A claim about "all/every" needs full citation coverage; a "this week" claim may
 # not rest on evidence older than the freshness window.
-_UNIVERSAL = re.compile(r"\b(all|every|always|none|never)\b", re.I)
+_UNIVERSAL = re.compile(
+    r"\b(all|every|always|none|never|(?<!not )\bonly)\b", re.I
+)
 _CURRENT = re.compile(
     r"\b(today|this week|this month|just released|recently|latest)\b", re.I
 )
@@ -141,7 +143,10 @@ FRESHNESS_DAYS = 14
 
 
 def _numbers(text: str) -> set[str]:
-    return {re.sub(r"[,.]", "", match) for match in _NUMBER.findall(text or "")}
+    # "13 . 5 %" and "13.5%" are the same number; punctuation spacing from
+    # transcript formatting must not create a false mismatch.
+    normalised = re.sub(r"\s+([,.])\s+", r"\1", text or "")
+    return {re.sub(r"[,.]", "", match) for match in _NUMBER.findall(normalised)}
 
 
 def _parse_time(value) -> datetime.datetime | None:

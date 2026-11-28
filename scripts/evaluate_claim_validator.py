@@ -29,7 +29,35 @@ for _src, _name in ((ROOT / "shared" / "llm.py", "llm_shared"),
 from app import scripts  # noqa: E402
 
 DATASET = ROOT / "fixtures" / "claim_eval" / "dataset.json"
+REAL_QUEUE = ROOT / "fixtures" / "claim_eval" / "real_queue_v1.json"
 OUT = ROOT / "docs" / "claim-validation-evaluation.md"
+
+
+def evaluate_real() -> dict:
+    """Authentic live-run claims. Reported, never folded into accuracy."""
+    data = json.loads(REAL_QUEUE.read_text())
+    rows = []
+    for item in data["items"]:
+        records = item.get("evidence") or []
+        claim = {"text": item["claim"], "source_ids": item.get("source_ids") or []}
+        verdict = scripts.validate_claims([claim], records)[0]
+        rows.append({
+            "id": item["id"],
+            "claim": item["claim"][:70],
+            "deterministic_status": verdict["status"],
+            "reason": verdict.get("reason"),
+            "note": item.get("note"),
+        })
+    counts: dict[str, int] = {}
+    for row in rows:
+        counts[row["deterministic_status"]] = counts.get(row["deterministic_status"], 0) + 1
+    return {
+        "version": data["version"],
+        "provenance": data["provenance"],
+        "n": len(rows),
+        "counts": counts,
+        "rows": rows,
+    }
 
 
 def evaluate() -> dict:
@@ -78,6 +106,7 @@ def evaluate() -> dict:
         "exact_accuracy": round(exact, 3),
         "per_category": per_category,
         "rows": rows,
+        "real_queue": evaluate_real() if REAL_QUEUE.exists() else None,
     }
 
 
@@ -109,6 +138,24 @@ def render(metrics: dict) -> str:
     ]
     for category, stats in metrics["per_category"].items():
         lines.append(f"| {category} | {stats['n']} | {stats['exact']:.2f} |")
+    if metrics.get("real_queue"):
+        real = metrics["real_queue"]
+        lines += [
+            "",
+            "## Authentic live-run queue (pending human review)",
+            "",
+            f"{real['n']} claims extracted from a real research run. The deterministic",
+            "statuses below are observations, **not accuracy labels**; no human has",
+            "certified them yet.",
+            "",
+            "| id | claim | deterministic status | note |",
+            "| --- | --- | --- | --- |",
+        ]
+        for row in real["rows"]:
+            note = (row.get("note") or "").replace("|", "/")
+            lines.append(
+                f"| {row['id']} | {row['claim']} | {row['deterministic_status']} | {note} |"
+            )
     lines += [
         "",
         "Labels are heuristics, not human judgments. Real pairs remain",
@@ -121,7 +168,12 @@ def render(metrics: dict) -> str:
 def main() -> None:
     metrics = evaluate()
     OUT.write_text(render(metrics))
-    print(json.dumps({k: v for k, v in metrics.items() if k != "rows"}, indent=2))
+    display = dict(metrics)
+    if metrics.get("real_queue"):
+        display["real_queue"] = {
+            k: v for k, v in metrics["real_queue"].items() if k != "rows"
+        }
+    print(json.dumps({k: v for k, v in display.items() if k != "rows"}, indent=2))
 
 
 if __name__ == "__main__":

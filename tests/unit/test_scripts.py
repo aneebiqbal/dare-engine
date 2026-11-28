@@ -133,6 +133,28 @@ def test_fingerprint_is_stable_and_topic_scoped():
     assert a != c
 
 
+def test_only_scope_is_a_universal_claim():
+    records = [{"id": "e1", "provider": "rss",
+                "title": "AI agents clock in at Chinese farms, factories, firms",
+                "summary": "English"}]
+    out = scripts.validate_claims(
+        [{"text": "AI agents are used only in Chinese farms, factories and firms.",
+          "source_ids": ["e1"]}], records
+    )
+    assert out[0]["status"] == "UNSUPPORTED"
+
+
+def test_spaced_number_formatting_does_not_create_a_false_mismatch():
+    records = [{"id": "e1", "provider": "rss",
+                "title": "Corporate profits hit roughly 13 . 5 % of GDP.",
+                "summary": "English"}]
+    out = scripts.validate_claims(
+        [{"text": "Corporate profits hit roughly 13.5% of GDP.",
+          "source_ids": ["e1"]}], records
+    )
+    assert out[0]["status"] == "SUPPORTED"
+
+
 def test_urdu_claim_and_evidence_are_compared_not_discarded():
     records = [{
         "id": "e1", "provider": "rss",
