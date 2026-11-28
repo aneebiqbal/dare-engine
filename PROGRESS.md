@@ -1,5 +1,83 @@
 # Progress
 
+## 2026-11-28 (cycle 3) — durable research, complete scripts, creator workspace
+
+**Environment.** Colima/Docker is up; the supported path is still native
+(`make native-up` / `make native-accept`) against the throwaway
+`clipdesk_test` database on 15432. Ollama is local (`qwen2.5-coder:14b`,
+`qwen2.5vl:7b`, `qwen3.8:27b-mlx` installed). Production Neon is never touched
+by tests. One real defect found and fixed here: the media worker claimed
+`research_topic` jobs it had no handler for and marked them failed; the worker
+now excludes API-owned kinds (`worker/worker_app/jobs.py`).
+
+**Durable research execution (implemented).** Topic research now runs through
+the existing Postgres `jobs` queue with atomic `FOR UPDATE SKIP LOCKED` claims,
+lease heartbeats, stage checkpoints, bounded retries, cancellation, and partial
+results. `research_runs.checkpoints` records completed stages; a resumed run
+reuses stored evidence instead of refetching. Interrupted orphan runs are
+marked `interrupted` at boot, never done. Verified by
+`tests/acceptance/test_durable_research.py` (3 passed): resume after a
+simulated crash does not repeat the retrieval request budget, cancellation is
+durable, and ideas are readable from `/ideas`.
+
+**Complete scripts and claim validation (implemented).** `api/app/scripts.py`
+generates a full recordable script (title, hook + alternatives, 4-24 spoken
+beats with visuals, payoff, shot list, B-roll/demo needs, thumbnail, alt
+titles, effort, claims). Every claim cites evidence ids and receives a
+deterministic status: `SUPPORTED`, `PARTIALLY_SUPPORTED`, `DISPUTED`,
+`UNSUPPORTED`, `CREATOR_VERIFICATION_REQUIRED`. Approval is refused with 409
+while `UNSUPPORTED`/`DISPUTED` claims remain unless the creator explicitly
+acknowledges them. Ideas and immutable script versions live in
+`video_ideas` / `video_idea_versions`; a creator edit or regeneration appends a
+version and never overwrites an edited field.
+
+**Live measured run (local model).** Topic "Artificial intelligence", run
+`4b7862b1-10f5-4dfb-9306-cb91bd10afea`: 12 permitted requests, 73 stored
+evidence records (YouTube 30, Hacker News 43; GDELT unavailable), 44 clusters,
+7 cited candidates, **7 complete scripts**, 1131 s end to end. Claim ledger:
+1 supported, 3 partially supported, 3 creator-verification, 21 unsupported —
+the invalid ones stay visible and block approval. GDELT still fails from this
+network (rate-limit text then TLS timeout) and is reported unavailable rather
+than replaced.
+
+**Local inference benchmark.** `scripts/benchmark_local_model.py` (now samples
+Ollama resident memory): `qwen2.5-coder:14b` cold 48.5 s, warm 59.4 s,
+19.9/20.1 tok/s, JSON valid, peak resident 15.2 GB — measured while the live
+research run was competing for the GPU, so treat as a lower bound.
+
+**Creator profiles and channels (implemented).** `creator_profiles` and
+`creator_channels` with public-reference resolution through the YouTube Data
+API (never claims ownership) and a real read-only OAuth authorization-code +
+PKCE flow with encrypted tokens, state expiry, refresh, disconnect and delete.
+No client credentials are present, so `/me/channels` reports
+`oauth_configured: false` honestly instead of faking success. Personalisation
+uses the profile (expertise, interests, audience, language, region, production
+resources, avoid-topics) and is passed into script generation.
+
+**Creator workspace (implemented).** `/create` is the "What is worth creating
+today?" surface: current date, topic picker, Research now, live stage/counter
+progress with cancel/resume, highest-ranked opportunity with evidence and
+claim states, other opportunities, emerging subjects, production queue, and a
+full idea dialog (inspect, edit script beats, version history, approve/reject/
+archive, regenerate). It uses the existing Editorial Graphite + Burnt Coral
+tokens and `WorkHeader`/`Section` components. `web/lib/api-types.ts` and
+`contracts/openapi.yaml` were regenerated (163 paths). `tsc --noEmit` clean,
+`npm run build` exit 0.
+
+**Security.** Connector SSRF now re-validates every redirect hop, sends
+`Accept-Encoding: identity`, keeps the 2 MB read cap, and refuses non-public
+IPv4/IPv6. New tests cover redirect-to-metadata, oversized responses,
+decompression refusal, and prompt injection from source text. Generic and
+near-duplicate angles are rejected deterministically before scoring.
+
+**Honest gaps.** GDELT not live; no YouTube OAuth credentials; no human quality
+labels; SSD/Urdu/clip-engine generalisation untouched this cycle (existing code
+and tests preserved); the full acceptance suite is not green (one studio test
+expects the dev Docker project's storage path, a known environment case).
+
+Commits: `c54dfa1` (durable research, scripts, workspace), `efcbbd6` (resume,
+generic rejection, duplicate-job guard).
+
 ## 2026-11-28 — live certification, environment unblock, platform rules
 
 **Environment.** Colima was stopped; started it (`colima start --cpu 4 --memory 8`)

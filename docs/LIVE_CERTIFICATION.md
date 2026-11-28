@@ -5,7 +5,29 @@ Measured on this machine, 2026-11-28. Reproduce with:
 ```sh
 make certify-sources   # real HTTP connectors, no Docker
 make certify-model     # local Ollama inference
+make native-upNative-test-stack (isolated clipdesk_test DB)
 ```
+
+## Cycle 3 — durable run end to end (local model)
+
+Run `4b7862b1-10f5-4dfb-9306-cb91bd10afea`, topic "Artificial intelligence",
+`qwen2.5-coder:14b` through the shared OpenAI-compatible client.
+
+| Measurement | Value |
+| --- | --- |
+| Wall time | 1131 s |
+| Permitted requests | 12 (YouTube 3, Hacker News 3, GDELT 3, RSS 3) |
+| Evidence stored | 73 (YouTube 30, Hacker News 43; GDELT unavailable) |
+| Clusters / candidates / scripts | 44 / 7 / 7 |
+| Claim ledger | 1 SUPPORTED, 3 PARTIALLY_SUPPORTED, 3 CREATOR_VERIFICATION_REQUIRED, 21 UNSUPPORTED |
+
+The 21 unsupported claims stayed visible and block approval; none was silently
+dropped. A second, recorded-provider run verified checkpointed resume: after a
+simulated crash, retrieval was reused and the request budget did not grow.
+
+Local inference (`scripts/benchmark_local_model.py`, Ollama resident sampler):
+`qwen2.5-coder:14b` cold 48.5 s, warm 59.4 s, 19.9 / 20.1 tok/s, JSON valid,
+peak resident 15.2 GB while the live run competed for the GPU.
 
 ## Research sources (live)
 

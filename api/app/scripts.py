@@ -197,7 +197,9 @@ def validate_claims(claims: list[dict], records: list[dict]) -> list[dict]:
 def _labelled(records: list[dict]) -> list[dict]:
     """Evidence ids stay stable between ideation and scripting."""
     out = []
-    for i, record in enumerate(records[:25]):
+    # Keep the same e-ids the ideation prompt used (records[:40]) so a citation
+    # the model already made is not silently dropped as unknown.
+    for i, record in enumerate(records[:40]):
         out.append({
             "id": f"e{i + 1}",
             "provider": record.get("provider"),
@@ -247,7 +249,7 @@ def generate_script(user: dict, topic: dict, candidate: dict, records: list[dict
     if fallback or not result:
         return None, True
     # Candidate citations are the gate; a script may only rest on stored evidence.
-    known = {f"e{i + 1}" for i in range(min(len(records), 25))}
+    known = {f"e{i + 1}" for i in range(min(len(records), 40))}
     claims = []
     for claim in result.get("claims") or []:
         fixed = dict(claim)
