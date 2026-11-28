@@ -36,6 +36,12 @@ import type {
   Topic,
   TopicDetail,
   TopicRun,
+  Channel,
+  Claim,
+  CreatorOverview,
+  CreatorProfile,
+  VideoIdea,
+  VideoScript,
   Results,
   ReviewResult,
   Settings,
@@ -98,6 +104,12 @@ export type {
   Topic,
   TopicDetail,
   TopicRun,
+  Channel,
+  Claim,
+  CreatorOverview,
+  CreatorProfile,
+  VideoIdea,
+  VideoScript,
   Results,
   ReviewResult,
   Settings,
@@ -477,6 +489,42 @@ export const api = {
   runTopicResearch: (id: string) =>
     post<{ run_id: string; status: string }>(`/admin/topics/${id}/research`, {}),
   topicRun: (runId: string) => get<TopicRun>(`/admin/research-runs/${runId}`),
+  resumeResearchRun: (runId: string) =>
+    post<{ run_id: string; job_id: string; status: string }>(
+      `/admin/research-runs/${runId}/resume`,
+      {},
+    ),
+  cancelResearchRun: (runId: string) =>
+    post<{ run_id: string; cancel_requested: boolean }>(
+      `/admin/research-runs/${runId}/cancel`,
+      {},
+    ),
+  enabledTopics: () => get<{ items: Topic[] }>("/topics"),
+
+  // --- creator intelligence ---------------------------------------------
+  creatorOverview: () => get<CreatorOverview>("/creator/overview"),
+  ideas: (params = "") => get<{ items: VideoIdea[] }>(`/ideas${params}`),
+  idea: (id: string) =>
+    get<VideoIdea & { versions: NonNullable<VideoIdea["versions"]>; blocking_claims: Claim[] }>(
+      `/ideas/${id}`,
+    ),
+  updateIdea: (id: string, fields: Record<string, unknown>) =>
+    patch<VideoIdea>(`/ideas/${id}`, fields),
+  regenerateIdea: (id: string) => post<VideoIdea>(`/ideas/${id}/regenerate`, {}),
+  profile: () => get<{ profile: CreatorProfile | null }>("/me/profile"),
+  saveProfile: (fields: Record<string, unknown>) =>
+    put<{ profile: CreatorProfile }>("/me/profile", fields),
+  channels: () =>
+    get<{ items: Channel[]; oauth_configured: boolean }>("/me/channels"),
+  attachChannel: (channel_ref: string) =>
+    post<Channel>("/me/channels", { channel_ref }),
+  deleteChannel: (id: string) => del(`/me/channels/${id}`),
+  disconnectChannel: (id: string) =>
+    post<{ ok: boolean }>(`/me/channels/${id}/disconnect`, {}),
+  connectUrl: (id: string) =>
+    get<{ url: string; state: string; expires_in_seconds: number }>(
+      `/me/channels/${id}/connect-url`,
+    ),
 
   cardImageUrl: (id: string) => `${browserBase()}/missions/${id}/card.svg`,
 

@@ -69,6 +69,28 @@ def research_topic(topic_id: str, request: Request):
         raise HTTPException(404, "topic not found")
 
 
+@router.post("/admin/research-runs/{run_id}/resume", dependencies=[Depends(require_admin)])
+def resume_research_run(run_id: str, request: Request):
+    user = current_user(request)
+    try:
+        return intelligence.resume_topic_run(run_id, user)
+    except ValueError as exc:
+        if "not found" in str(exc):
+            raise HTTPException(404, str(exc))
+        raise HTTPException(409, str(exc))
+
+
+@router.post("/admin/research-runs/{run_id}/cancel", dependencies=[Depends(require_admin)])
+def cancel_research_run(run_id: str, request: Request):
+    user = current_user(request)
+    try:
+        return intelligence.cancel_topic_run(run_id, user)
+    except ValueError as exc:
+        if "not found" in str(exc):
+            raise HTTPException(404, str(exc))
+        raise HTTPException(409, str(exc))
+
+
 @router.get("/admin/research/runs", dependencies=[Depends(require_admin)])
 def research_runs(request: Request):
     return {"items": intelligence.recent_runs()}

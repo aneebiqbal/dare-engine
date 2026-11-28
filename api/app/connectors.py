@@ -88,10 +88,25 @@ def validate_destination(url: str) -> str:
     return url
 
 
+class _ValidatedRedirect(urllib.request.HTTPRedirectHandler):
+    """Every hop is re-validated: a public host may not bounce us to 169.254."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        validate_destination(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_ValidatedRedirect())
+
+
 def _fetch(url: str, headers: dict | None = None) -> bytes:
     validate_destination(url)
-    req = urllib.request.Request(url, headers=headers or {"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=DEFAULT_TIMEOUT) as resp:
+    # `identity` keeps a server from hiding a decompression bomb behind gzip;
+    # the byte cap is enforced on what we actually read.
+    merged = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
+    merged.update(headers or {})
+    req = urllib.request.Request(url, headers=merged)
+    with _OPENER.open(req, timeout=DEFAULT_TIMEOUT) as resp:
         body = resp.read(MAX_BYTES + 1)
     if len(body) > MAX_BYTES:
         raise ValueError("response too large")

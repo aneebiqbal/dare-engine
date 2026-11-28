@@ -96,6 +96,13 @@ class Settings(BaseSettings):
     research_hour: int = 5
     research_timezone: str = "UTC"
 
+    # --- Creator channel OAuth -------------------------------------------
+    # Read-only YouTube connection. Without these the connect endpoint reports
+    # an honest "not configured" state; it never fakes authorization.
+    youtube_oauth_client_id: str = ""
+    youtube_oauth_client_secret: str = ""
+    youtube_oauth_redirect_uri: str = ""
+
     # --- Relay -----------------------------------------------------------
     # Optional shared secret for relay hooks; the stream key is always checked.
     relay_hook_secret: str = ""

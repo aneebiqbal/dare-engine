@@ -657,6 +657,12 @@ def start_scheduler() -> None:
                 daily_research()
             except Exception:
                 pass
+            try:
+                from .intelligence import daily_topic_research
+
+                daily_topic_research()
+            except Exception:
+                pass
             time.sleep(300)
 
     threading.Thread(target=loop, name="research-scheduler", daemon=True).start()

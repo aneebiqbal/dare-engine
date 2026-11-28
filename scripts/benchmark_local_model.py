@@ -10,11 +10,29 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 import time
 import urllib.request
 
 URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434/api/generate")
+PS_URL = os.environ.get("OLLAMA_PS_URL", "http://127.0.0.1:11434/api/ps")
 MODEL = os.environ.get("MODEL", "qwen2.5-coder:14b")
+
+
+def _sample_memory(stop: threading.Event, model: str) -> dict:
+    """Sample Ollama's reported resident size; a snapshot series, not a guess."""
+    peak = 0
+    while not stop.is_set():
+        try:
+            with urllib.request.urlopen(PS_URL, timeout=2) as resp:
+                data = json.load(resp)
+            for item in data.get("models", []):
+                if item.get("name", "").split(":")[0] == model.split(":")[0]:
+                    peak = max(peak, int(item.get("size") or 0))
+        except Exception:
+            pass
+        time.sleep(0.2)
+    return {"peak_resident_bytes": peak}
 PROMPT = (
     'Return JSON only with keys topic (string), angles (array of 2 strings), '
     "claims (array of {text:string,status:string})."
@@ -33,6 +51,9 @@ def call(payload: dict) -> tuple[dict, float]:
 
 def main() -> int:
     out = {"model": MODEL, "runs": []}
+    stop = threading.Event()
+    sampler = threading.Thread(target=lambda: out.update(_sample_memory(stop, MODEL)))
+    sampler.start()
     for label in ("cold", "warm"):
         try:
             data, wall = call({
@@ -58,6 +79,8 @@ def main() -> int:
             "tokens_per_second": round(tokens / (duration / 1e9), 2) if duration else 0,
             "json_valid": valid,
         })
+    stop.set()
+    sampler.join(timeout=2)
     print(json.dumps(out, indent=2))
     return 0 if all(r.get("json_valid") for r in out["runs"] if "json_valid" in r) else 1
 

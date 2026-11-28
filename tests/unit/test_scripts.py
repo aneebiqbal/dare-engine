@@ -1,0 +1,126 @@
+"""Script generation contract and deterministic claim validation."""
+import datetime
+import pathlib
+import sys
+
+import jsonschema
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "api"))
+sys.path.insert(0, str(ROOT / "shared"))
+
+from app import scripts  # noqa: E402
+
+
+def _records():
+    return [
+        {"id": "e1", "provider": "hackernews", "title": "OpenAI releases new model",
+         "summary": "A new model was released with improved reasoning.", "source_url": "https://x/1"},
+        {"id": "e2", "provider": "gdelt", "title": "Markets fall on inflation report",
+         "summary": "Inflation rose last month.", "source_url": "https://x/2"},
+    ]
+
+
+def test_claim_without_citation_is_unsupported():
+    out = scripts.validate_claims([{"text": "The moon is made of cheese"}], [])
+    assert out[0]["status"] == "UNSUPPORTED"
+
+
+def test_unknown_citation_is_unsupported():
+    out = scripts.validate_claims(
+        [{"text": "A new model was released", "source_ids": ["e99"]}], _records()
+    )
+    assert out[0]["status"] == "UNSUPPORTED"
+    assert out[0]["reason"] == "no stored evidence cited"
+
+
+def test_supported_claim_needs_real_text_overlap():
+    out = scripts.validate_claims(
+        [{"text": "A new model was released with improved reasoning",
+          "source_ids": ["e1"]}],
+        _records(),
+    )
+    assert out[0]["status"] == "SUPPORTED"
+    assert out[0]["evidence_overlap"] > 0.5
+
+
+def test_real_citation_that_does_not_support_the_claim_is_invalid():
+    out = scripts.validate_claims(
+        [{"text": "Inflation fell sharply according to the report",
+          "source_ids": ["e1"]}],
+        _records(),
+    )
+    assert out[0]["status"] == "UNSUPPORTED"
+
+
+def test_first_person_claim_is_never_invented_as_verified():
+    out = scripts.validate_claims(
+        [{"text": "I built this in my garage last weekend",
+          "source_ids": ["e1"]}],
+        _records(),
+    )
+    assert out[0]["status"] == "CREATOR_VERIFICATION_REQUIRED"
+
+
+def test_disputing_source_marks_claim_disputed():
+    records = _records() + [
+        {"id": "e3", "provider": "rss", "title": "No evidence the model improved",
+         "summary": "Independent tests found no improvement.", "source_url": "https://x/3"}
+    ]
+    out = scripts.validate_claims(
+        [{"text": "The model clearly improved", "source_ids": ["e1", "e3"]}], records
+    )
+    assert out[0]["status"] in ("DISPUTED", "PARTIALLY_SUPPORTED")
+
+
+def test_script_schema_demands_a_complete_recordable_script():
+    good = {
+        "title": "A real title", "why_now": "It matters today because of the release",
+        "audience": "builders",
+        "angle": "a specific angle nobody has covered yet", "hook": "Wait until you see this",
+        "alternative_hooks": ["another hook", "a third hook"],
+        "narrative": [
+            {"beat": f"beat {i}", "narration": "say something useful " * 3,
+             "visual": "screen recording", "duration_seconds": 10}
+            for i in range(4)
+        ],
+        "payoff": "You leave with a working result", "shot_list": ["camera", "screen"],
+        "thumbnail_concept": "before/after split",
+        "alternative_titles": ["one two three four", "another real title"],
+        "estimated_minutes": 12, "production_effort": "low", "claims": [],
+    }
+    jsonschema.validate(good, scripts.SCRIPT_SCHEMA)
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({**good, "narrative": good["narrative"][:1]},
+                            scripts.SCRIPT_SCHEMA)
+
+
+def test_fingerprint_is_stable_and_topic_scoped():
+    a = scripts.idea_fingerprint("t1", "Title", "Angle")
+    b = scripts.idea_fingerprint("t1", "title ", " angle ")
+    c = scripts.idea_fingerprint("t2", "Title", "Angle")
+    assert a == b
+    assert a != c
+
+
+def test_prompt_carries_creator_context():
+    prompt = scripts.build_prompt(
+        {"name": "AI news", "region": None, "language": None},
+        {"title": "t" * 12, "angle": "a" * 20},
+        _records(),
+        {"expertise": ["ml"], "avoid_topics": ["crypto scams"], "language": "ur"},
+    )
+    assert "ml" in prompt and "crypto scams" in prompt and "ur" in prompt
+
+
+def test_generate_script_returns_fallback_without_records(monkeypatch):
+    called = {}
+
+    def fake_run_ai(*args, **kwargs):
+        called["yes"] = True
+        return {"ok": True}, False
+
+    monkeypatch.setattr(scripts, "run_ai", fake_run_ai)
+    out, fallback = scripts.generate_script({"id": "u"}, {"name": "t"}, {}, [])
+    assert out is None and fallback is True and not called

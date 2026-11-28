@@ -1,0 +1,708 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  api,
+  type Claim,
+  type CreatorOverview,
+  type Topic,
+  type TopicRun,
+  type VideoIdea,
+  type VideoScript,
+} from "@/lib/api";
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  Eyebrow,
+  Field,
+  Input,
+  Notice,
+  PageState,
+  Select,
+  Textarea,
+  useToast,
+} from "@/components/ui";
+import { LiveDot, Section, WorkHeader } from "@/components/work";
+import { CreatorProfile } from "./creator-profile";
+
+const STAGE_ORDER = [
+  "plan", "retrieve", "cluster", "qualify", "ideate", "script", "validate", "save",
+];
+
+type Run = TopicRun & {
+  checkpoints: string[];
+  job_id: string | null;
+  cancel_requested: boolean;
+};
+
+function claimTone(status?: string): "success" | "danger" | "needs" | "muted" | "accent" {
+  switch (status) {
+    case "SUPPORTED":
+      return "success";
+    case "PARTIALLY_SUPPORTED":
+      return "accent";
+    case "CREATOR_VERIFICATION_REQUIRED":
+      return "needs";
+    default:
+      return "danger";
+  }
+}
+
+function ClaimList({ claims }: { claims: Claim[] }) {
+  if (!claims.length) return <p className="text-xs text-muted">No factual claims were asserted.</p>;
+  return (
+    <ul className="flex flex-col gap-2">
+      {claims.map((claim, i) => (
+        <li key={i} className="rounded-md bg-surface-2 p-3 ring-surface">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <p className="text-sm text-text">{claim.text}</p>
+            <Badge tone={claimTone(claim.status)}>{claim.status ?? "UNCHECKED"}</Badge>
+          </div>
+          {claim.reason ? <p className="mt-1 text-xs text-muted">{claim.reason}</p> : null}
+          {claim.source_ids?.length ? (
+            <p className="mt-1 font-mono text-[10px] text-muted">
+              cites {claim.source_ids.join(", ")}
+            </p>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function IdeaDialog({
+  idea,
+  onClose,
+  onChanged,
+}: {
+  idea: VideoIdea;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const toast = useToast();
+  const [detail, setDetail] = useState(idea);
+  const [viewVersion, setViewVersion] = useState<number | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [acknowledge, setAcknowledge] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const shown: VideoScript | null =
+    viewVersion === null
+      ? detail.script
+      : (detail.versions?.find((v) => v.version === viewVersion)?.script ?? detail.script);
+  const shownClaims = viewVersion === null ? detail.claims : [];
+  const current = detail.current_version;
+
+  useEffect(() => {
+    api.idea(idea.id).then(setDetail).catch(() => {});
+  }, [idea.id]);
+
+  async function patch(fields: Record<string, unknown>) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const updated = await api.updateIdea(detail.id, fields);
+      setDetail(updated);
+      onChanged();
+      toast("Saved", "success");
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Save failed";
+      setNotice(message);
+      toast(message, "danger");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setStatus(status: string) {
+    await patch(
+      status === "approved" && detail.blocking_claims?.length
+        ? { status, acknowledge_claims: acknowledge }
+        : { status },
+    );
+  }
+
+  function updateBeat(index: number, field: keyof VideoScript["narrative"][number], value: string) {
+    if (!shown) return;
+    const narrative = shown.narrative.map((beat, i) =>
+      i === index
+        ? { ...beat, [field]: field === "duration_seconds" ? Number(value) : value }
+        : beat,
+    );
+    setDetail({ ...detail, script: { ...shown, narrative } });
+  }
+
+  return (
+    <Dialog open onClose={onClose} title={detail.title}>
+      <div className="flex max-h-[75vh] flex-col gap-4 overflow-y-auto pr-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={detail.status === "approved" ? "success" : detail.status === "rejected" ? "danger" : "accent"}>
+            {detail.status}
+          </Badge>
+          {detail.editorial?.score != null ? (
+            <Badge tone="muted">editorial {detail.editorial.score.toFixed(0)}/100</Badge>
+          ) : null}
+          <Badge tone="muted">v{detail.current_version}</Badge>
+          {detail.versions && detail.versions.length > 1 ? (
+            <Select
+              value={String(viewVersion ?? current)}
+              onChange={(e) =>
+                setViewVersion(e.target.value === "current" ? null : Number(e.target.value))
+              }
+              className="ml-auto"
+            >
+              <option value="current">current</option>
+              {detail.versions.map((v) => (
+                <option key={v.id} value={String(v.version)}>
+                  v{v.version}
+                </option>
+              ))}
+            </Select>
+          ) : null}
+        </div>
+
+        {notice ? <Notice tone="warn">{notice}</Notice> : null}
+        {detail.blocking_claims?.length ? (
+          <Notice tone="warn">
+            {detail.blocking_claims.length} claim(s) still need correction or explicit
+            acknowledgement.
+          </Notice>
+        ) : null}
+
+        <div className="flex flex-col gap-1">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Hook</span>
+          {editing ? (
+            <Textarea value={shown?.hook ?? ""} onChange={(e) => setDetail({ ...detail, script: { ...shown!, hook: e.target.value } })} />
+          ) : (
+            <p className="text-lg font-medium">{shown?.hook}</p>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+              Narrative
+            </span>
+            {!editing ? (
+              <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+                Edit script
+              </Button>
+            ) : (
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setEditing(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={busy || !shown}
+                  onClick={() =>
+                    patch({
+                      script: shown,
+                      title: detail.title,
+                      hook: shown?.hook,
+                    })
+                  }
+                >
+                  Save new version
+                </Button>
+              </div>
+            )}
+          </div>
+          {(shown?.narrative ?? []).map((beat, i) => (
+            <div key={i} className="rounded-md bg-surface-2 p-3 ring-surface">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold">{beat.beat}</p>
+                <span className="font-mono text-[10px] text-muted">
+                  {beat.duration_seconds}s
+                </span>
+              </div>
+              {editing ? (
+                <>
+                  <Textarea
+                    className="mt-2"
+                    value={beat.narration}
+                    onChange={(e) => updateBeat(i, "narration", e.target.value)}
+                  />
+                  <Input
+                    className="mt-2"
+                    value={beat.visual}
+                    onChange={(e) => updateBeat(i, "visual", e.target.value)}
+                  />
+                </>
+              ) : (
+                <>
+                  <p className="mt-1 text-sm text-text">{beat.narration}</p>
+                  <p className="mt-1 text-xs text-muted">Visual: {beat.visual}</p>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+              Shot list
+            </span>
+            <ul className="mt-2 flex flex-col gap-1 text-sm">
+              {(shown?.shot_list ?? []).map((shot, i) => (
+                <li key={i}>· {shot}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+              Claims
+            </span>
+            <div className="mt-2">
+              <ClaimList claims={shownClaims} />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+          {detail.blocking_claims?.length && detail.status !== "approved" ? (
+            <label className="flex items-center gap-2 text-xs text-muted">
+              <input
+                type="checkbox"
+                checked={acknowledge}
+                onChange={(e) => setAcknowledge(e.target.checked)}
+              />
+              I have checked these claims myself
+            </label>
+          ) : null}
+          <div className="ml-auto flex flex-wrap gap-2">
+            {detail.status !== "approved" ? (
+              <Button size="sm" disabled={busy} onClick={() => setStatus("approved")}>
+                Approve for production
+              </Button>
+            ) : null}
+            {detail.status !== "rejected" ? (
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => setStatus("rejected")}>
+                Reject
+              </Button>
+            ) : null}
+            {detail.status !== "archived" ? (
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => setStatus("archived")}>
+                Archive
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  setDetail(await api.regenerateIdea(detail.id));
+                  onChanged();
+                  toast("New version generated", "success");
+                } catch (e) {
+                  setNotice(e instanceof Error ? e.message : "Regeneration unavailable");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Regenerate script
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+export function Create() {
+  const [overview, setOverview] = useState<CreatorOverview | null>(null);
+  const [topics, setTopics] = useState<Topic[]>([]);
+  const [topicId, setTopicId] = useState("");
+  const [run, setRun] = useState<Run | null>(null);
+  const [openIdea, setOpenIdea] = useState<VideoIdea | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [ov, tp] = await Promise.all([api.creatorOverview(), api.enabledTopics()]);
+      setOverview(ov);
+      setTopics(tp.items);
+      if (!topicId && tp.items.length) setTopicId(tp.items[0].id);
+      const running = ov.topics.find((t) => t.latest_run.status === "running");
+      if (running) {
+        setTopicId(running.topic_id ?? topicId);
+        setRun({
+          ...running.latest_run,
+          counters: running.latest_run.counters ?? {},
+          checkpoints: running.latest_run.checkpoints ?? [],
+          job_id: running.latest_run.job_id ?? null,
+          cancel_requested: false,
+        } as Run);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load the workspace");
+    } finally {
+      setLoading(false);
+    }
+  }, [topicId]);
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!run || run.status !== "running") return;
+    const timer = setInterval(async () => {
+      try {
+        const fresh = (await api.topicRun(run.id)) as Run;
+        setRun(fresh);
+        if (fresh.status !== "running") {
+          clearInterval(timer);
+          setNotice(
+            fresh.status === "done"
+              ? "Research complete. Ranked opportunities are ready."
+              : `Research ${fresh.status}${fresh.error ? `: ${fresh.error}` : ""}.`,
+          );
+          await load();
+        }
+      } catch {
+        /* keep polling; the next tick retries */
+      }
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [run?.id, run?.status, load]);
+
+  const ideas = useMemo(
+    () => [...(overview?.top_opportunities ?? [])].sort(
+      (a, b) => (b.editorial?.score ?? 0) - (a.editorial?.score ?? 0),
+    ),
+    [overview],
+  );
+  const top = ideas[0];
+  const rest = ideas.slice(1);
+
+  async function researchNow() {
+    if (!topicId) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const started = await api.runTopicResearch(topicId);
+      const fresh = (await api.topicRun(started.run_id)) as Run;
+      setRun(fresh);
+      toast("Research started", "success");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not start research");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelRun() {
+    if (!run) return;
+    try {
+      await api.cancelResearchRun(run.id);
+      setRun({ ...run, cancel_requested: true });
+      toast("Cancellation requested", "info");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Cancel failed", "danger");
+    }
+  }
+
+  async function resumeRun() {
+    if (!run) return;
+    setBusy(true);
+    try {
+      const resumed = await api.resumeResearchRun(run.id);
+      setRun({ ...run, id: resumed.run_id, status: "running", checkpoints: run.checkpoints });
+      toast("Resuming from the last checkpoint", "success");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Resume failed", "danger");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function openIdeaById(idea: VideoIdea) {
+    setOpenIdea(idea);
+  }
+
+  const completedStages = run?.checkpoints?.filter((key) =>
+    STAGE_ORDER.includes(key),
+  ).length;
+
+  return (
+    <div className="flex flex-col gap-8">
+      <WorkHeader
+        eyebrow={`Create · ${overview?.date ?? ""}`}
+        title="What is worth creating today?"
+        status={
+          run?.status === "running"
+            ? "running"
+            : ideas.length
+              ? "needs"
+              : "idle"
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              value={topicId}
+              onChange={(e) => setTopicId(e.target.value)}
+              aria-label="Research topic"
+            >
+              {topics.map((topic) => (
+                <option key={topic.id} value={topic.id}>
+                  {topic.name}
+                </option>
+              ))}
+            </Select>
+            <Button onClick={researchNow} disabled={busy || !topicId || run?.status === "running"}>
+              Research now
+            </Button>
+          </div>
+        }
+      />
+
+      <PageState loading={loading} error={error}>
+        {notice ? <Notice tone="info">{notice}</Notice> : null}
+
+        {run && ["running", "failed", "interrupted", "cancelled", "partially_completed"].includes(run.status) ? (
+          <Card className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  {run.status === "running" ? <LiveDot tone="accent" label="research running" /> : null}
+                  <h2 className="text-base font-semibold">
+                    {run.status === "running"
+                      ? `Researching: ${run.stage ?? "starting"}`
+                      : `Last run ${run.status}`}
+                  </h2>
+                </div>
+                <p className="text-sm text-muted">{run.detail}</p>
+                {run.error ? <p className="text-xs text-danger">{run.error}</p> : null}
+              </div>
+              <div className="flex gap-2">
+                {run.status === "running" ? (
+                  <Button size="sm" variant="outline" onClick={cancelRun}>
+                    Cancel
+                  </Button>
+                ) : (
+                  <Button size="sm" onClick={resumeRun} disabled={busy || !run.checkpoints.length}>
+                    Resume from checkpoint
+                  </Button>
+                )}
+              </div>
+            </div>
+            {run.status === "running" ? (
+              <div className="flex flex-wrap items-center gap-2" data-testid="research-progress">
+                {STAGE_ORDER.map((stage) => {
+                  const done = run.checkpoints?.includes(stage);
+                  const active = run.stage === stage;
+                  return (
+                    <span
+                      key={stage}
+                      className={`rounded-sm px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] ${
+                        done
+                          ? "bg-success-soft text-success"
+                          : active
+                            ? "bg-accent-soft text-accent"
+                            : "bg-surface-2 text-muted"
+                      }`}
+                    >
+                      {stage}
+                    </span>
+                  );
+                })}
+                <span className="ml-auto font-mono text-xs text-muted">
+                  {completedStages ?? 0}/{STAGE_ORDER.length} stages
+                </span>
+              </div>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {[
+                ["requests", run.counters.requests],
+                ["evidence", run.counters.evidence],
+                ["providers", run.counters.providers ? Object.keys(run.counters.providers).length : 0],
+                ["clusters", run.counters.clusters],
+                ["candidates", run.counters.candidates],
+                ["scripts", run.counters.scripts],
+                ["flagged claims", run.counters.flagged_claims],
+              ].map(([label, value]) => (
+                <span key={String(label)} className="rounded-sm bg-surface-2 px-2 py-1 font-mono text-[10px] text-muted">
+                  {label} {value ?? 0}
+                </span>
+              ))}
+            </div>
+          </Card>
+        ) : null}
+
+        {top ? (
+          <section className="flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <Eyebrow>Highest-ranked opportunity</Eyebrow>
+              <Badge tone="accent">
+                {top.editorial?.verdict ?? "unrated"} · {top.editorial?.score?.toFixed(0) ?? "—"}/100
+              </Badge>
+            </div>
+            <Card className="flex flex-col gap-4 ring-1 ring-accent/30">
+              <div className="flex flex-col gap-2">
+                <h3 className="text-xl font-semibold leading-tight">{top.title}</h3>
+                <p className="text-sm text-muted">{top.angle}</p>
+                <p className="text-sm">{top.why_now}</p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                    Why watch
+                  </span>
+                  <p className="mt-1 text-sm">{top.promise}</p>
+                </div>
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                    Evidence coverage
+                  </span>
+                  <p className="mt-1 text-sm">
+                    {top.sources.length} cited source(s) ·{" "}
+                    {Math.round((top.editorial?.coverage ?? 0) * 100)}% evidenced
+                  </p>
+                  <ul className="mt-2 flex flex-col gap-1">
+                    {top.sources.slice(0, 4).map((source) => (
+                      <li key={source} className="truncate text-xs">
+                        <a href={source} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                          {source}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                    Claims
+                  </span>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {top.claims.slice(0, 4).map((claim, i) => (
+                      <Badge key={i} tone={claimTone(claim.status)}>
+                        {claim.status ?? "unchecked"}
+                      </Badge>
+                    ))}
+                    {!top.claims.length ? <span className="text-xs text-muted">none asserted</span> : null}
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+                <Button size="sm" onClick={() => openIdeaById(top)}>
+                  Open the idea
+                </Button>
+                {top.status !== "approved" ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      try {
+                        await api.updateIdea(top.id, { status: "approved" });
+                        await load();
+                        toast("Approved for production", "success");
+                      } catch (e) {
+                        toast(e instanceof Error ? e.message : "Approval blocked", "danger");
+                      }
+                    }}
+                  >
+                    Approve
+                  </Button>
+                ) : null}
+              </div>
+            </Card>
+          </section>
+        ) : (
+          <Card>
+            <p className="text-sm text-muted">
+              No qualified opportunities yet. Choose a topic and run research to get the first
+              ranked brief.
+            </p>
+          </Card>
+        )}
+
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <Section title="Other opportunities" count={rest.length}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {rest.map((idea) => (
+                <Card key={idea.id} className="flex flex-col gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-semibold leading-snug">{idea.title}</h3>
+                    <Badge tone={idea.editorial?.verdict === "PROMISING" ? "success" : "muted"}>
+                      {idea.editorial?.score?.toFixed(0) ?? "—"}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted">{idea.angle}</p>
+                  <div className="mt-auto flex gap-2 pt-2">
+                    <Button size="sm" variant="outline" onClick={() => openIdeaById(idea)}>
+                      Open
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </Section>
+
+          <div className="flex flex-col gap-8">
+            <Section title="Emerging subjects" count={overview?.emerging.length}>
+              <Card>
+                {overview?.emerging.length ? (
+                  <ul className="flex flex-col gap-2">
+                    {overview.emerging.map((cluster, i) => (
+                      <li key={i} className="flex items-center justify-between gap-2 text-sm">
+                        <span className="truncate">{cluster.title}</span>
+                        <span className="font-mono text-[10px] text-muted">
+                          {cluster.members} records
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted">Not enough comparable evidence yet.</p>
+                )}
+              </Card>
+            </Section>
+            <Section title="Production queue" count={overview?.production_queue.length}>
+              <Card>
+                {overview?.production_queue.length ? (
+                  <ul className="flex flex-col gap-2">
+                    {overview.production_queue.map((idea) => (
+                      <li key={idea.id}>
+                        <button
+                          className="w-full text-left text-sm text-accent hover:underline"
+                          onClick={() => openIdeaById(idea)}
+                        >
+                          {idea.title}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted">Approve an idea to add it here.</p>
+                )}
+              </Card>
+            </Section>
+          </div>
+        </div>
+      </PageState>
+
+      <CreatorProfile />
+
+      {openIdea ? (
+        <IdeaDialog
+          idea={openIdea}
+          onClose={() => setOpenIdea(null)}
+          onChanged={() => load()}
+        />
+      ) : null}
+    </div>
+  );
+}

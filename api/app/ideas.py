@@ -1,0 +1,442 @@
+"""Persistent video ideas, versioned scripts and claim gates.
+
+An idea is a first-class row so it can be opened, inspected, edited, approved
+and archived. Scripts are immutable versions: a regeneration appends a version
+instead of overwriting one, and a creator-edited field is never silently
+replaced by the model.
+"""
+from __future__ import annotations
+
+import datetime
+import json
+
+import jsonschema
+from fastapi import APIRouter, Depends, HTTPException, Request
+
+from . import db, scripts
+from .users import audit, current_user
+
+router = APIRouter()
+
+IDEA_COLUMNS = (
+    "id, topic_id, run_id, fingerprint, title, angle, audience, why_now, hook, "
+    "promise, platform, duration_seconds, language, production_effort, "
+    "thumbnail_concept, alternative_titles, sources, editorial, rules_applied, "
+    "claims, script, status, current_version, edited_fields, created_at, updated_at"
+)
+
+EDITABLE = {
+    "title", "angle", "audience", "why_now", "hook", "promise", "platform",
+    "duration_seconds", "language", "production_effort", "thumbnail_concept",
+    "alternative_titles", "status", "script",
+}
+STATUSES = ("candidate", "approved", "rejected", "archived")
+
+
+def _idea(row) -> dict:
+    return {
+        "id": str(row[0]),
+        "topic_id": str(row[1]) if row[1] else None,
+        "run_id": str(row[2]) if row[2] else None,
+        "fingerprint": row[3],
+        "title": row[4],
+        "angle": row[5],
+        "audience": row[6],
+        "why_now": row[7],
+        "hook": row[8],
+        "promise": row[9],
+        "platform": row[10],
+        "duration_seconds": row[11],
+        "language": row[12],
+        "production_effort": row[13],
+        "thumbnail_concept": row[14],
+        "alternative_titles": row[15] or [],
+        "sources": row[16] or [],
+        "editorial": row[17] or {},
+        "rules_applied": row[18] or [],
+        "claims": row[19] or [],
+        "script": row[20],
+        "status": row[21],
+        "current_version": row[22],
+        "edited_fields": row[23] or [],
+        "created_at": row[24].isoformat() if row[24] else None,
+        "updated_at": row[25].isoformat() if row[25] else None,
+    }
+
+
+def get_idea(idea_id: str) -> dict | None:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(f"SELECT {IDEA_COLUMNS} FROM video_ideas WHERE id = %s", (idea_id,))
+            row = cur.fetchone()
+    return _idea(row) if row else None
+
+
+def list_ideas(status: str | None = None, topic_id: str | None = None,
+               run_id: str | None = None, limit: int = 50) -> list[dict]:
+    where, params = [], []
+    if status:
+        where.append("status = %s")
+        params.append(status)
+    if topic_id:
+        where.append("topic_id = %s")
+        params.append(topic_id)
+    if run_id:
+        where.append("run_id = %s")
+        params.append(run_id)
+    query = f"SELECT {IDEA_COLUMNS} FROM video_ideas "
+    query += f"WHERE {' AND '.join(where)} " if where else ""
+    # A missing or malformed score sorts last; never invented.
+    query += "ORDER BY (editorial->>'score')::numeric DESC NULLS LAST, created_at DESC LIMIT %s"
+    params.append(limit)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query, params)
+            rows = cur.fetchall()
+    return [_idea(r) for r in rows]
+
+
+def count_for_run(run_id: str) -> int:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT count(*) FROM video_ideas WHERE run_id = %s", (run_id,))
+            return int(cur.fetchone()[0])
+
+
+def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
+              editorial: dict, rules_applied: list, creator: dict | None = None):
+    """Insert the opportunity and its first script version. Idempotent.
+
+    Returns (idea_id, created). A resumed run finds the existing row and does
+    not duplicate the recommendation.
+    """
+    fingerprint = scripts.idea_fingerprint(
+        topic_id, candidate.get("title", ""), candidate.get("angle", "")
+    )
+    # generate_script already validated against the real evidence; never
+    # re-validate against an empty record set, which would mark everything
+    # unsupported.
+    claims = script.get("claim_validation")
+    if claims is None:
+        claims = [
+            {**c, "status": "UNSUPPORTED", "reason": "not checked against evidence"}
+            for c in (script.get("claims") or [])
+        ]
+    cur.execute(
+        "INSERT INTO video_ideas (topic_id, run_id, fingerprint, title, angle, "
+        "audience, why_now, hook, promise, platform, duration_seconds, language, "
+        "production_effort, thumbnail_concept, alternative_titles, sources, "
+        "editorial, rules_applied, claims, script, status, current_version) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,"
+        "'candidate',1) ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
+        (
+            topic_id, run_id, fingerprint,
+            candidate.get("title"), candidate.get("angle"),
+            candidate.get("audience"), candidate.get("why_now"),
+            script.get("hook") or candidate.get("hook"),
+            candidate.get("promise"),
+            candidate.get("platform") or "youtube_long",
+            script.get("estimated_minutes"),
+            (creator or {}).get("language"),
+            script.get("production_effort"),
+            script.get("thumbnail_concept"),
+            json.dumps(script.get("alternative_titles") or []),
+            json.dumps(candidate.get("sources") or []),
+            json.dumps(editorial or {}),
+            json.dumps(rules_applied or []),
+            json.dumps(claims),
+            json.dumps(script),
+        ),
+    )
+    row = cur.fetchone()
+    if row is None:
+        cur.execute("SELECT id FROM video_ideas WHERE fingerprint = %s", (fingerprint,))
+        existing = cur.fetchone()
+        return (str(existing[0]) if existing else None), False
+    idea_id = str(row[0])
+    cur.execute(
+        "INSERT INTO video_idea_versions (idea_id, version, script, claims, edit_note) "
+        "VALUES (%s, 1, %s, %s, %s)",
+        (idea_id, json.dumps(script), json.dumps(claims), "generated"),
+    )
+    return idea_id, True
+
+
+def _records_for_topic(topic_id: str) -> list[dict]:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT provider, method, source_url, external_id, title, summary, "
+                "published_at, fingerprint FROM evidence_items "
+                "WHERE topic_id = %s ORDER BY retrieved_at DESC LIMIT 200",
+                (topic_id,),
+            )
+            rows = cur.fetchall()
+    return [
+        {
+            "provider": r[0], "method": r[1], "source_url": r[2],
+            "external_id": r[3], "title": r[4], "summary": r[5],
+            "published_at": r[6].isoformat() if r[6] else None,
+            "fingerprint": r[7],
+        }
+        for r in rows
+    ]
+
+
+def _blocking_claims(idea: dict) -> list[dict]:
+    return [
+        c for c in (idea.get("claims") or [])
+        if c.get("status") in ("UNSUPPORTED", "DISPUTED")
+    ]
+
+
+# --- API ------------------------------------------------------------------
+
+@router.get("/ideas")
+def ideas_index(request: Request, status: str | None = None,
+                topic_id: str | None = None, run_id: str | None = None):
+    current_user(request)
+    if status and status not in STATUSES:
+        raise HTTPException(422, "unknown status")
+    return {"items": list_ideas(status=status, topic_id=topic_id, run_id=run_id)}
+
+
+@router.get("/ideas/{idea_id}")
+def idea_detail(idea_id: str, request: Request):
+    current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, version, script, claims, edit_note, created_at "
+                "FROM video_idea_versions WHERE idea_id = %s ORDER BY version",
+                (idea_id,),
+            )
+            versions = [
+                {
+                    "id": str(r[0]), "version": r[1], "script": r[2],
+                    "claims": r[3], "edit_note": r[4],
+                    "created_at": r[5].isoformat() if r[5] else None,
+                }
+                for r in cur.fetchall()
+            ]
+    return {**idea, "versions": versions, "blocking_claims": _blocking_claims(idea)}
+
+
+@router.patch("/ideas/{idea_id}")
+def patch_idea(idea_id: str, request: Request, payload: dict):
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    changed = [k for k in payload if k in EDITABLE and payload[k] != idea.get(k)]
+    if not changed:
+        return idea
+    if "status" in changed:
+        new_status = payload["status"]
+        if new_status not in STATUSES:
+            raise HTTPException(422, "unknown status")
+        if new_status == "approved":
+            blocking = _blocking_claims(idea)
+            if blocking and not payload.get("acknowledge_claims"):
+                raise HTTPException(
+                    409,
+                    "unsupported or disputed claims must be corrected, removed or "
+                    "explicitly acknowledged before approval",
+                )
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            sets, params = [], []
+            for field in changed:
+                if field == "script":
+                    continue
+                sets.append(f"{field} = %s")
+                params.append(json.dumps(payload[field]) if isinstance(payload[field], (list, dict)) else payload[field])
+            if sets:
+                cur.execute(
+                    f"UPDATE video_ideas SET {', '.join(sets)}, updated_at = now(), "
+                    "edited_fields = array_distinct(edited_fields || %s) WHERE id = %s",
+                    params + [json.dumps(changed), idea_id],
+                )
+            if "script" in changed:
+                _store_version(cur, idea, payload["script"], user["id"], "creator edit")
+    audit(user["id"], "idea.update", "video_idea", idea_id, {"fields": changed})
+    return get_idea(idea_id)
+
+
+def _store_version(cur, idea: dict, script: dict, user_id: str, note: str) -> int:
+    try:
+        jsonschema.validate(script, scripts.SCRIPT_SCHEMA)
+    except jsonschema.ValidationError as exc:
+        raise HTTPException(422, f"script does not match the schema: {exc.message}")
+    claims = scripts.validate_claims(
+        script.get("claims") or [],
+        [
+            {"id": f"e{i + 1}", "title": r.get("title"), "summary": r.get("summary")}
+            for i, r in enumerate(_records_for_topic(str(idea.get("topic_id"))))
+        ],
+    )
+    script = {**script, "claim_validation": claims, "sources": sorted({
+        sid for c in claims for sid in c.get("source_ids", [])
+    })}
+    version = int(idea.get("current_version") or 0) + 1
+    cur.execute(
+        "INSERT INTO video_idea_versions (idea_id, version, script, claims, edit_note, edited_by) "
+        "VALUES (%s, %s, %s, %s, %s, %s)",
+        (idea["id"], version, json.dumps(script), json.dumps(claims), note, user_id),
+    )
+    cur.execute(
+        "UPDATE video_ideas SET script = %s, claims = %s, current_version = %s, "
+        "updated_at = now(), edited_fields = array_distinct(edited_fields || %s) "
+        "WHERE id = %s",
+        (json.dumps(script), json.dumps(claims), version, json.dumps(["script"]), idea["id"]),
+    )
+    return version
+
+
+@router.post("/ideas/{idea_id}/regenerate")
+def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None):
+    """Append a new AI version; creator-edited fields survive the rewrite."""
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not idea.get("topic_id"):
+        raise HTTPException(422, "this idea has no stored evidence to regenerate from")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id, slug, name, region, language FROM topics WHERE id = %s",
+                        (idea["topic_id"],))
+            topic_row = cur.fetchone()
+    if topic_row is None:
+        raise HTTPException(422, "topic no longer exists")
+    topic = {
+        "id": str(topic_row[0]), "slug": topic_row[1], "name": topic_row[2],
+        "region": topic_row[3], "language": topic_row[4],
+    }
+    candidate = {
+        "title": idea["title"], "angle": idea["angle"], "audience": idea["audience"],
+        "why_now": idea["why_now"], "hook": idea["hook"], "promise": idea["promise"],
+        "platform": idea["platform"], "sources": idea.get("sources") or [],
+    }
+    script, fallback = scripts.generate_script(
+        user, topic, candidate, _records_for_topic(topic["id"]), None
+    )
+    if fallback or not script:
+        raise HTTPException(
+            503, "the local AI produced no valid script; nothing was overwritten"
+        )
+    protected = set(idea.get("edited_fields") or [])
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            # Re-apply creator edits onto the fresh script instead of losing them.
+            for field in ("title", "hook", "angle", "audience", "why_now", "promise",
+                          "thumbnail_concept", "alternative_titles", "production_effort",
+                          "platform", "duration_seconds", "language"):
+                if field in protected and field in script:
+                    script[field] = idea.get(field)
+            _store_version(cur, idea, script, user["id"], "ai regeneration")
+    audit(user["id"], "idea.regenerate", "video_idea", idea_id, {})
+    return get_idea(idea_id)
+
+
+@router.get("/creator/overview")
+def creator_overview(request: Request):
+    """Everything the 'what is worth creating today' workspace needs in one read."""
+    user = current_user(request)
+    today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT display_name, expertise, interests, audience, language, region, "
+                "goals, preferred_formats, weekly_recording_minutes, avoid_topics, "
+                "research_timezone, research_hour, daily_research_enabled "
+                "FROM creator_profiles WHERE user_id = %s",
+                (user["id"],),
+            )
+            profile_row = cur.fetchone()
+            cur.execute(
+                "SELECT id, platform, channel_ref, resolved_handle, display_name, "
+                "subscriber_count, connection_method, verified_ownership "
+                "FROM creator_channels WHERE profile_id IN "
+                "(SELECT id FROM creator_profiles WHERE user_id = %s)",
+                (user["id"],),
+            )
+            channels = [
+                {
+                    "id": str(r[0]), "platform": r[1], "channel_ref": r[2],
+                    "handle": r[3], "display_name": r[4], "subscribers": r[5],
+                    "connection_method": r[6], "verified_ownership": bool(r[7]),
+                }
+                for r in cur.fetchall()
+            ]
+            cur.execute(
+                "SELECT id, topic_id, status, stage, detail, counters, "
+                "source_counts, ideas_count, error, created_at, finished_at "
+                "FROM research_runs WHERE topic_id IS NOT NULL "
+                "ORDER BY created_at DESC LIMIT 20"
+            )
+            runs = [
+                {
+                    "id": str(r[0]), "topic_id": str(r[1]) if r[1] else None,
+                    "status": r[2], "stage": r[3], "detail": r[4],
+                    "counters": r[5] or {}, "source_counts": r[6] or {},
+                    "ideas_count": r[7], "error": r[8],
+                    "created_at": r[9].isoformat() if r[9] else None,
+                    "finished_at": r[10].isoformat() if r[10] else None,
+                }
+                for r in cur.fetchall()
+            ]
+    latest: dict[str, dict] = {}
+    for run in runs:
+        tid = run["topic_id"]
+        if tid and tid not in latest:
+            latest[tid] = run
+    topics = []
+    for tid, run in latest.items():
+        topics.append({"topic_id": tid, "latest_run": run})
+    candidates = list_ideas(status="candidate", limit=6)
+    approved = list_ideas(status="approved", limit=12)
+    emerging = []
+    for run in runs:
+        if run["status"] not in ("done", "partially_completed"):
+            continue
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT result FROM research_runs WHERE id = %s", (run["id"],))
+                row = cur.fetchone()
+        result = (row[0] if row else None) or {}
+        for cluster in result.get("clusters") or []:
+            if cluster.get("members", 0) >= 2:
+                emerging.append({
+                    "topic_id": run["topic_id"],
+                    "title": cluster.get("title"),
+                    "members": cluster.get("members"),
+                    "providers": cluster.get("providers"),
+                    "newest": cluster.get("newest"),
+                })
+    emerging = sorted(emerging, key=lambda c: c.get("newest") or "", reverse=True)[:6]
+    return {
+        "date": today,
+        "profile": (
+            None if profile_row is None else {
+                "display_name": profile_row[0], "expertise": profile_row[1] or [],
+                "interests": profile_row[2] or [], "audience": profile_row[3],
+                "language": profile_row[4], "region": profile_row[5],
+                "goals": profile_row[6] or [], "preferred_formats": profile_row[7] or [],
+                "weekly_recording_minutes": profile_row[8],
+                "avoid_topics": profile_row[9] or [],
+                "research_timezone": profile_row[10],
+                "research_hour": profile_row[11],
+                "daily_research_enabled": bool(profile_row[12]),
+            }
+        ),
+        "channels": channels,
+        "topics": topics,
+        "top_opportunities": candidates,
+        "production_queue": approved,
+        "emerging": emerging,
+        "recent_activity": [],
+    }

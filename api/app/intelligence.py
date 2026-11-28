@@ -16,14 +16,15 @@ import re
 import threading
 import time
 
-from . import connectors, db, platform_rules
+from . import connectors, db, ideas, platform_rules, scripts
 from .ai import run_ai
 from .editorial import ALGORITHM_VERSION, classify_lifecycle, score_opportunity
 from .users import audit
 
 RESEARCH_WINDOW_DAYS = 14
 STAGES = (
-    "plan", "retrieve", "verify", "cluster", "qualify", "ideate", "validate", "save",
+    "plan", "retrieve", "verify", "cluster", "qualify", "ideate",
+    "script", "validate", "save",
 )
 
 SYSTEM = (
@@ -378,14 +379,159 @@ def score_candidate(candidate: dict, records: list[dict]) -> dict:
 
 # --- runs -----------------------------------------------------------------
 
-def _set_stage(run_id: str, stage: str, detail: str, counters: dict | None = None) -> None:
+class ResearchCancelled(Exception):
+    """The owner asked for the run to stop. Completed work stays visible."""
+
+
+def _run_row(run_id: str) -> dict | None:
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE research_runs SET stage = %s, detail = %s, counters = %s "
-                "WHERE id = %s",
-                (stage, detail, json.dumps(counters or {}), run_id),
+                "SELECT id, topic_id, status, stage, detail, counters, "
+                "source_counts, ideas_count, fallback, source_fallback, "
+                "ai_fallback, error, result, created_at, finished_at, "
+                "cancel_requested, job_id, checkpoints "
+                "FROM research_runs WHERE id = %s",
+                (run_id,),
             )
+            row = cur.fetchone()
+    if row is None:
+        return None
+    return {
+        "id": str(row[0]),
+        "topic_id": str(row[1]) if row[1] else None,
+        "status": row[2],
+        "stage": row[3],
+        "detail": row[4],
+        "counters": row[5] or {},
+        "source_counts": row[6] or {},
+        "ideas_count": row[7] or 0,
+        "fallback": bool(row[8]),
+        "source_fallback": bool(row[9]),
+        "ai_fallback": bool(row[10]),
+        "error": row[11],
+        "result": row[12] or {},
+        "created_at": row[13],
+        "finished_at": row[14],
+        "cancel_requested": bool(row[15]),
+        "job_id": str(row[16]) if row[16] else None,
+        "checkpoints": list(row[17] or []),
+    }
+
+
+def _heartbeat(job_id: str | None, stage: str) -> None:
+    """Keep the lease fresh; a long script call must not look like a crash."""
+    if not job_id:
+        return
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE jobs SET stage = %s, heartbeat_at = now(), "
+                    "updated_at = now() WHERE id = %s",
+                    (stage[:80], job_id),
+                )
+    except Exception:
+        pass
+
+
+def _progress(run_id, *, stage=None, detail=None, counters=None,
+              checkpoint=None, result=None, job_id=None) -> None:
+    """Write progress in one transaction, then log it durably."""
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT counters, result, checkpoints FROM research_runs WHERE id = %s",
+                (run_id,),
+            )
+            row = cur.fetchone()
+            if row is None:
+                return
+            cur_counters = row[0] or {}
+            cur_result = row[1] or {}
+            checkpoints = list(row[2] or [])
+            if counters is not None:
+                cur_counters = counters
+            if result is not None:
+                cur_result = result
+            if checkpoint and checkpoint not in checkpoints:
+                checkpoints.append(checkpoint)
+            sets = ["counters = %s", "result = %s", "checkpoints = %s"]
+            params = [
+                json.dumps(cur_counters), json.dumps(cur_result), json.dumps(checkpoints)
+            ]
+            if stage is not None:
+                sets.append("stage = %s")
+                params.append(stage)
+            if detail is not None:
+                sets.append("detail = %s")
+                params.append(detail[:2000])
+            cur.execute(
+                f"UPDATE research_runs SET {', '.join(sets)} WHERE id = %s",
+                params + [run_id],
+            )
+    if checkpoint:
+        audit(None, "research.stage", "research_run", run_id, {"stage": checkpoint})
+    _heartbeat(job_id, stage or "")
+
+
+def _cancelled(run_id: str) -> bool:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT cancel_requested FROM research_runs WHERE id = %s", (run_id,)
+            )
+            row = cur.fetchone()
+    return bool(row and row[0])
+
+
+def _counts(records: list[dict]) -> dict:
+    providers: dict[str, int] = {}
+    for record in records:
+        providers[record["provider"]] = providers.get(record["provider"], 0) + 1
+    return {"providers": providers, "evidence": len(records)}
+
+
+def _stored_records(topic_id: str) -> list[dict]:
+    """Evidence already retrieved. A resumed run never pays for it twice."""
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT provider, method, source_url, external_id, title, summary, "
+                "published_at, fingerprint FROM evidence_items "
+                "WHERE topic_id = %s ORDER BY retrieved_at DESC LIMIT 200",
+                (topic_id,),
+            )
+            rows = cur.fetchall()
+    return [
+        {
+            "provider": r[0], "method": r[1], "source_url": r[2],
+            "external_id": r[3], "title": r[4], "summary": r[5],
+            "published_at": r[6].isoformat() if r[6] else None,
+            "fingerprint": r[7],
+        }
+        for r in rows
+    ]
+
+
+def _creator_context(user: dict) -> dict | None:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT expertise, interests, audience, language, region, goals, "
+                "preferred_formats, production_resources, avoid_topics "
+                "FROM creator_profiles WHERE user_id = %s",
+                (user["id"],),
+            )
+            row = cur.fetchone()
+    if row is None:
+        return None
+    return {
+        "expertise": row[0] or [], "interests": row[1] or [],
+        "audience": row[2], "language": row[3], "region": row[4],
+        "goals": row[5] or [], "preferred_formats": row[6] or [],
+        "production_resources": row[7] or {}, "avoid_topics": row[8] or [],
+    }
 
 
 def _start_run(topic_id: str) -> str:
@@ -399,58 +545,203 @@ def _start_run(topic_id: str) -> str:
             return str(cur.fetchone()[0])
 
 
-def execute_topic_run(run_id: str, topic_id: str, user: dict) -> dict:
+def _enqueue(run_id: str, topic_id: str, user_id: str | None,
+             resume: bool = False) -> str:
+    """Use the existing Postgres job queue; no second queue system."""
+    import uuid
+
+    payload = {
+        "run_id": run_id, "topic_id": topic_id,
+        "user_id": user_id, "resume": resume,
+    }
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO jobs (kind, payload, idempotency_key) "
+                "VALUES ('research_topic', %s, %s) RETURNING id",
+                (json.dumps(payload), f"research:{run_id}:{uuid.uuid4().hex}"),
+            )
+            job_id = str(cur.fetchone()[0])
+            cur.execute(
+                "UPDATE research_runs SET job_id = %s WHERE id = %s", (job_id, run_id)
+            )
+    return job_id
+
+
+def execute_topic_run(run_id: str, topic_id: str, user: dict,
+                      resume: bool = False, job_id: str | None = None) -> dict:
+    """Bounded, checkpointed research execution. Safe to interrupt and resume.
+
+    Completed stages are skipped on resume, evidence is reused from storage
+    rather than fetched again, and each finished script is persisted before the
+    next one starts. Counters report completed operations only.
+    """
     topic = get_topic(topic_id)
     if topic is None:
         raise ValueError("topic not found")
+    run = _run_row(run_id)
+    if run is None:
+        raise ValueError("run not found")
     started = time.monotonic()
-    counters: dict = {}
-    source_fallback = False
-    ai_fallback = False
+    counters = dict(run.get("counters") or {})
+    cache = dict(run.get("result") or {})
+    checkpoints = list(run.get("checkpoints") or [])
+    ai_fallback = bool(cache.get("ai_fallback"))
+    failures: list = list(cache.get("script_failures") or [])
+    saved_ids: list = list(cache.get("idea_ids") or [])
+    clusters: list = []
+    lifecycle: dict = {}
+
+    def progress(stage, detail, **kw):
+        _progress(run_id, stage=stage, detail=detail, job_id=job_id, **kw)
+
     try:
-        _set_stage(run_id, "plan", f"Planning research for {topic['name']}…", counters)
-        _set_stage(run_id, "retrieve", "Fetching permitted sources…", counters)
-        records, counters = collect_evidence(topic)
-        _set_stage(run_id, "verify",
-                   f"{counters['evidence']} records from {len(counters['providers'])} providers; "
-                   f"{counters['duplicates_removed']} duplicates removed", counters)
-        record_usage(counters)
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                counters["stored"] = store_evidence(cur, topic_id, records)
-        _set_stage(run_id, "cluster", "Finding related subjects…", counters)
-        clusters = cluster_records(records)
-        counters["clusters"] = len(clusters)
-        _set_stage(run_id, "qualify", "Qualifying opportunities…", counters)
-        lifecycle = qualify(topic_id)
-        _set_stage(run_id, "ideate", "Asking the model for original angles…", counters)
-        candidates, ai_fallback = generate_with_user(user, topic, records)
-        scored = []
-        for candidate in candidates:
-            entry = dict(candidate)
-            entry["editorial"] = score_candidate(candidate, records)
-            # Record the exact published rule versions actually applied, so a
-            # recommendation can be reproduced later.
-            applied = platform_rules.evaluate(
-                "topic_candidate", candidate.get("title")
+        if "plan" not in checkpoints:
+            progress("plan", f"Planning research for {topic['name']}…",
+                     counters=counters, checkpoint="plan")
+            checkpoints.append("plan")
+
+        if "retrieve" in checkpoints:
+            records = _stored_records(topic_id)
+            counters.update(_counts(records))
+            progress("retrieve",
+                     f"Resuming from checkpoint: {len(records)} stored record(s)",
+                     counters=counters)
+        else:
+            progress("retrieve", "Fetching permitted sources…", counters=counters)
+            records, counters = collect_evidence(topic)
+            record_usage(counters)
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    counters["stored"] = store_evidence(cur, topic_id, records)
+            progress(
+                "verify",
+                f"{counters['evidence']} record(s) from "
+                f"{len(counters['providers'])} provider(s); "
+                f"{counters['duplicates_removed']} duplicate(s) removed",
+                counters=counters, checkpoint="retrieve",
             )
-            entry["rules_applied"] = [
-                {"slug": v["slug"], "version": v["version"]} for v in applied
-            ]
-            scored.append(entry)
-        scored.sort(key=lambda c: c["editorial"]["score"], reverse=True)
-        counters["candidates"] = len(scored)
-        _set_stage(run_id, "validate", "Checking citations…", counters)
-        valid = [c for c in scored if c.get("sources")]
-        _set_stage(run_id, "save", f"Saving {len(valid)} validated idea(s)…", counters)
+            checkpoints.append("retrieve")
+
+        if "cluster" not in checkpoints:
+            progress("cluster", "Finding related subjects…", counters=counters)
+            clusters = cluster_records(records)
+            counters["clusters"] = len(clusters)
+            cache["clusters"] = clusters
+            progress("cluster", f"{len(clusters)} related subject cluster(s)",
+                     counters=counters, checkpoint="cluster", result=cache)
+            checkpoints.append("cluster")
+        else:
+            clusters = cache.get("clusters") or []
+
+        if "qualify" not in checkpoints:
+            progress("qualify", "Qualifying opportunities…", counters=counters)
+            lifecycle = qualify(topic_id)
+            cache["lifecycle"] = lifecycle
+            progress("qualify", f"Lifecycle: {lifecycle.get('lifecycle')}",
+                     counters=counters, checkpoint="qualify", result=cache)
+            checkpoints.append("qualify")
+        else:
+            lifecycle = cache.get("lifecycle") or {}
+
+        candidates = list(cache.get("candidates") or [])
+        if "ideate" not in checkpoints:
+            progress("ideate", "Asking the model for original angles…", counters=counters)
+            generated, ideate_fallback = generate_with_user(user, topic, records)
+            ai_fallback = ai_fallback or ideate_fallback
+            candidates = []
+            for candidate in generated:
+                entry = dict(candidate)
+                entry["editorial"] = score_candidate(entry, records)
+                # Record the exact published rule versions actually applied.
+                applied = platform_rules.evaluate(
+                    "topic_candidate", entry.get("title")
+                )
+                entry["rules_applied"] = [
+                    {"slug": v["slug"], "version": v["version"]} for v in applied
+                ]
+                candidates.append(entry)
+            candidates.sort(key=lambda c: c["editorial"]["score"], reverse=True)
+            counters["candidates"] = len(candidates)
+            cache["candidates"] = candidates
+            cache["ai_fallback"] = ai_fallback
+            progress("ideate", f"{len(candidates)} cited angle(s) scored",
+                     counters=counters, checkpoint="ideate", result=cache)
+            checkpoints.append("ideate")
+
+        total = len(candidates)
+        for index, candidate in enumerate(candidates):
+            key = f"script:{index}"
+            if key in checkpoints:
+                continue
+            if _cancelled(run_id):
+                raise ResearchCancelled()
+            progress("script",
+                     f"Writing script {index + 1}/{total}: "
+                     f"{candidate.get('title', '')[:80]}",
+                     counters=counters)
+            script, script_fallback = scripts.generate_script(
+                user, topic, candidate, records, _creator_context(user)
+            )
+            if script_fallback or not script:
+                ai_fallback = True
+                failures.append({
+                    "index": index, "title": candidate.get("title"),
+                    "reason": "the AI produced no valid script",
+                })
+                cache["script_failures"] = failures
+                progress("script",
+                         f"Script {index + 1}/{total}: unavailable (labelled AI fallback)",
+                         counters=counters, result=cache)
+                continue
+            creator = _creator_context(user)
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    idea_id, created = ideas.save_idea(
+                        cur, topic_id=topic_id, run_id=run_id,
+                        candidate=candidate, script=script,
+                        editorial=candidate.get("editorial") or {},
+                        rules_applied=candidate.get("rules_applied") or [],
+                        creator=creator,
+                    )
+            if idea_id:
+                saved_ids.append(idea_id)
+            cache["idea_ids"] = saved_ids
+            counters["scripts"] = len(saved_ids)
+            progress("script", f"Script {index + 1}/{total} written and saved",
+                     counters=counters, checkpoint=key, result=cache)
+            checkpoints.append(key)
+
+        if "validate" not in checkpoints:
+            flagged = 0
+            for idea_id in saved_ids:
+                with db.session() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "SELECT claims FROM video_ideas WHERE id = %s", (idea_id,)
+                        )
+                        row = cur.fetchone()
+                if row and row[0]:
+                    flagged += sum(
+                        1 for c in row[0]
+                        if c.get("status") in ("UNSUPPORTED", "DISPUTED")
+                    )
+            counters["flagged_claims"] = flagged
+            progress("validate", f"{flagged} unsupported or disputed claim(s) flagged",
+                     counters=counters, checkpoint="validate")
+            checkpoints.append("validate")
+
+        ideas_count = ideas.count_for_run(run_id)
+        status = "done" if candidates and not failures else "partially_completed"
         result = {
             "topic_id": topic_id,
             "topic_name": topic["name"],
             "counters": counters,
             "lifecycle": lifecycle,
             "clusters": clusters,
-            "candidates": valid,
-            "source_fallback": source_fallback,
+            "candidates": candidates,
+            "idea_ids": saved_ids,
+            "source_fallback": False,
             "ai_fallback": ai_fallback,
             "algorithm_version": ALGORITHM_VERSION,
             "latency_ms": int((time.monotonic() - started) * 1000),
@@ -463,22 +754,37 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict) -> dict:
                     "source_fallback = %s, ai_fallback = %s, counters = %s, "
                     "result = %s, finished_at = now() WHERE id = %s",
                     (
-                        "done" if valid else "partially_completed",
-                        json.dumps(counters.get("providers", {})), len(valid),
-                        source_fallback or ai_fallback, source_fallback, ai_fallback,
+                        status, json.dumps(counters.get("providers", {})),
+                        ideas_count, ai_fallback, False, ai_fallback,
                         json.dumps(counters), json.dumps(result), run_id,
                     ),
                 )
+        progress("save", f"Saved {ideas_count} complete idea(s)", counters=counters,
+                 checkpoint="save")
         audit(user["id"], "research.topic", "topic", topic_id,
-              {"candidates": len(valid), "providers": counters.get("providers")})
+              {"ideas": ideas_count, "providers": counters.get("providers")})
         return result
+    except ResearchCancelled:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE research_runs SET status = 'cancelled', "
+                    "error = 'cancelled by owner', finished_at = now()', "
+                    "counters = %s, result = %s WHERE id = %s",
+                    (json.dumps(counters), json.dumps(cache), run_id),
+                )
+        audit(user["id"], "research.cancel", "research_run", run_id, {})
+        return {
+            "topic_id": topic_id, "status": "cancelled",
+            "counters": counters, "idea_ids": saved_ids,
+        }
     except Exception as exc:
         with db.session() as conn:
             with conn.cursor() as cur:
                 cur.execute(
                     "UPDATE research_runs SET status = 'failed', error = %s, "
-                    "finished_at = now(), counters = %s WHERE id = %s",
-                    (str(exc)[-2000:], json.dumps(counters), run_id),
+                    "finished_at = now(), counters = %s, result = %s WHERE id = %s",
+                    (str(exc)[-2000:], json.dumps(counters), json.dumps(cache), run_id),
                 )
         raise
 
@@ -503,20 +809,116 @@ def start_topic_run(topic_id: str, user: dict) -> dict:
             )
             existing = cur.fetchone()
     if existing and should_dedupe(existing[1]):
-        # Never duplicate a brief in progress or already delivered today.
         return {
             "run_id": str(existing[0]),
             "status": existing[1],
             "stage": None,
             "duplicate": True,
         }
-    # A failed run (including one marked failed at boot) may be retried.
     run_id = _start_run(topic_id)
-    threading.Thread(
-        target=execute_topic_run, args=(run_id, topic_id, user),
-        name=f"topic-research-{run_id}", daemon=True,
-    ).start()
-    return {"run_id": run_id, "status": "running", "stage": "queued"}
+    job_id = _enqueue(run_id, topic_id, user["id"])
+    return {
+        "run_id": run_id, "job_id": job_id,
+        "status": "running", "stage": "queued",
+    }
+
+
+def resume_topic_run(run_id: str, user: dict) -> dict:
+    """Re-queue an interrupted/failed run from its last valid checkpoint."""
+    run = _run_row(run_id)
+    if run is None:
+        raise ValueError("run not found")
+    if run["status"] in ("running", "done", "partially_completed"):
+        raise ValueError("this run cannot be resumed")
+    if not run["checkpoints"]:
+        raise ValueError("no completed checkpoint to resume from")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE research_runs SET cancel_requested = false, error = NULL "
+                "WHERE id = %s", (run_id,),
+            )
+    job_id = _enqueue(run_id, run["topic_id"], user["id"], resume=True)
+    audit(user["id"], "research.resume", "research_run", run_id,
+          {"from": run["checkpoints"][-1]})
+    return {
+        "run_id": run_id, "job_id": job_id, "status": "running",
+        "stage": run["stage"] or "queued", "resumed_from": run["checkpoints"][-1],
+    }
+
+
+def cancel_topic_run(run_id: str, user: dict) -> dict:
+    run = _run_row(run_id)
+    if run is None:
+        raise ValueError("run not found")
+    if run["status"] != "running":
+        raise ValueError("only a running run can be cancelled")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE research_runs SET cancel_requested = true WHERE id = %s",
+                (run_id,),
+            )
+    audit(user["id"], "research.cancel", "research_run", run_id, {})
+    return {"run_id": run_id, "cancel_requested": True}
+
+
+def daily_topic_research() -> list[str]:
+    """Daily scheduling for creator topics.
+
+    One brief per topic per day is shared by every creator (public intelligence
+    is not repeated per channel); a run missed while the machine was off is
+    caught up once the local preferred hour has passed. Honest limit: a powered
+    -off machine cannot run anything, and no cloud worker is assumed.
+    """
+    import zoneinfo
+
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT user_id, research_timezone, research_hour "
+                "FROM creator_profiles WHERE daily_research_enabled = true"
+            )
+            profiles = cur.fetchall()
+            cur.execute("SELECT id FROM topics WHERE enabled = true ORDER BY name")
+            topic_ids = [str(r[0]) for r in cur.fetchall()]
+    ran: list[str] = []
+    for user_id, tz_name, hour in profiles:
+        try:
+            now = datetime.datetime.now(zoneinfo.ZoneInfo(tz_name))
+        except Exception:
+            now = datetime.datetime.now(datetime.timezone.utc)
+        if now.hour < int(hour or 9):
+            continue
+        for topic_id in topic_ids:
+            try:
+                result = start_topic_run(topic_id, {"id": str(user_id)})
+            except Exception:
+                continue
+            if not result.get("duplicate"):
+                ran.append(topic_id)
+    return ran
+
+
+def recover_interrupted() -> int:
+    """Mark orphan runs interrupted; a run with a live lease belongs to a worker.
+
+    The job itself is reaped back to ``queued`` by the research runner, so a
+    completed stage is never executed twice.
+    """
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE research_runs r SET status = 'interrupted', "
+                "error = 'interrupted before completion', finished_at = now() "
+                "WHERE r.status = 'running' AND r.topic_id IS NOT NULL "
+                "AND NOT EXISTS ("
+                "  SELECT 1 FROM jobs j WHERE j.id = r.job_id AND j.state = 'running' "
+                "  AND (j.heartbeat_at IS NULL "
+                "       OR j.heartbeat_at > now() - interval '15 minutes')"
+                ")"
+            )
+            return cur.rowcount
 
 
 def _serialize_run(row) -> dict:
@@ -536,13 +938,17 @@ def _serialize_run(row) -> dict:
         "result": row[12],
         "created_at": row[13].isoformat() if row[13] else None,
         "finished_at": row[14].isoformat() if row[14] else None,
+        "cancel_requested": bool(row[15]) if len(row) > 15 else False,
+        "job_id": str(row[16]) if len(row) > 16 and row[16] else None,
+        "checkpoints": list(row[17]) if len(row) > 17 and row[17] else [],
     }
 
 
 RUN_SELECT = (
     "r.id, r.topic_id, r.status, r.stage, r.detail, r.counters, r.source_counts, "
     "r.ideas_count, r.fallback, r.source_fallback, r.ai_fallback, r.error, "
-    "r.result, r.created_at, r.finished_at"
+    "r.result, r.created_at, r.finished_at, r.cancel_requested, r.job_id, "
+    "r.checkpoints"
 )
 
 
