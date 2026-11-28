@@ -58,6 +58,9 @@ class LocalStorage:
     def size(self, key: str) -> int:
         return self._path(key).stat().st_size
 
+    def read_text(self, key: str) -> str:
+        return self._path(key).read_text()
+
     def usage_bytes(self) -> int:
         return sum(p.stat().st_size for p in self.root.rglob("*") if p.is_file())
 
@@ -116,6 +119,10 @@ class S3Storage:
     def size(self, key: str) -> int:
         return int(self.client.head_object(Bucket=self.bucket, Key=key)["ContentLength"])
 
+    def read_text(self, key: str) -> str:
+        obj = self.client.get_object(Bucket=self.bucket, Key=key)
+        return obj["Body"].read().decode("utf-8", "replace")
+
     def usage_bytes(self) -> int:
         paginator = self.client.get_paginator("list_objects_v2")
         total = 0
@@ -156,6 +163,10 @@ def exists(key: str) -> bool:
 
 def list_keys(prefix: str = "") -> list[str]:
     return get_storage().list_keys(prefix)
+
+
+def read_text(key: str) -> str:
+    return get_storage().read_text(key)
 
 
 def ensure_bucket() -> None:

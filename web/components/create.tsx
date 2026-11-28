@@ -31,6 +31,19 @@ const STAGE_ORDER = [
   "plan", "retrieve", "cluster", "qualify", "ideate", "script", "validate", "save",
 ];
 
+// Mirrors the backend transition table; publishing is never automatic.
+const PRODUCTION_NEXT: Record<string, string[]> = {
+  idea: ["approved", "rejected", "archived"],
+  approved: ["ready_to_record", "archived"],
+  ready_to_record: ["recorded", "archived"],
+  recorded: ["editing", "archived"],
+  editing: ["ready_to_publish", "archived"],
+  ready_to_publish: ["published", "archived"],
+  published: ["learning", "archived"],
+  learning: ["archived"],
+  archived: ["idea"],
+};
+
 type Run = TopicRun & {
   checkpoints: string[];
   job_id: string | null;
@@ -263,6 +276,119 @@ function IdeaDialog({
           </div>
         </div>
 
+        <div className="flex flex-col gap-3 border-t border-border pt-3">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+            Production
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="accent">{detail.production_status || "idea"}</Badge>
+            {(PRODUCTION_NEXT[detail.production_status] || []).map((next) => (
+              <Button
+                key={next}
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => patch({ production_status: next })}
+              >
+                {next.replace(/_/g, " ")}
+              </Button>
+            ))}
+            {detail.production_status === "ready_to_record" ? (
+              <Input
+                className="max-w-xs"
+                placeholder="recording id"
+                value={detail.recording_id ?? ""}
+                onChange={(e) =>
+                  setDetail({ ...detail, recording_id: e.target.value || null })
+                }
+              />
+            ) : null}
+          </div>
+          <Textarea
+            value={detail.production_notes ?? ""}
+            placeholder="Production notes (shots, guests, locations, deadlines)"
+            onChange={(e) =>
+              setDetail({ ...detail, production_notes: e.target.value })
+            }
+            onBlur={() => patch({ production_notes: detail.production_notes })}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            {Object.entries(detail.checklist || {}).map(([item, done]) => (
+              <label key={item} className="flex items-center gap-1 text-xs text-muted">
+                <input
+                  type="checkbox"
+                  checked={Boolean(done)}
+                  onChange={() =>
+                    patch({
+                      checklist: { ...detail.checklist, [item]: !done },
+                    })
+                  }
+                />
+                {item}
+              </label>
+            ))}
+            <Input
+              className="max-w-[12rem]"
+              placeholder="add checklist item"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && e.currentTarget.value.trim()) {
+                  patch({
+                    checklist: {
+                      ...detail.checklist,
+                      [e.currentTarget.value.trim()]: false,
+                    },
+                  });
+                  e.currentTarget.value = "";
+                }
+              }}
+            />
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {["youtube_long", "youtube_shorts", "tiktok", "instagram_reels"].map(
+              (platform) => {
+                const draft = detail.platform_drafts?.[platform] || {};
+                return (
+                  <div key={platform} className="rounded-md bg-surface-2 p-2 ring-surface">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                      {platform}
+                    </span>
+                    <Input
+                      className="mt-1"
+                      placeholder="title"
+                      value={draft.title ?? ""}
+                      onChange={(e) =>
+                        setDetail({
+                          ...detail,
+                          platform_drafts: {
+                            ...detail.platform_drafts,
+                            [platform]: { ...draft, title: e.target.value },
+                          },
+                        })
+                      }
+                      onBlur={() => patch({ platform_drafts: detail.platform_drafts })}
+                    />
+                    <Textarea
+                      className="mt-1"
+                      placeholder="description"
+                      value={draft.description ?? ""}
+                      onChange={(e) =>
+                        setDetail({
+                          ...detail,
+                          platform_drafts: {
+                            ...detail.platform_drafts,
+                            [platform]: { ...draft, description: e.target.value },
+                          },
+                        })
+                      }
+                      onBlur={() => patch({ platform_drafts: detail.platform_drafts })}
+                    />
+                  </div>
+                );
+              },
+            )}
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
           {detail.blocking_claims?.length && detail.status !== "approved" ? (
             <label className="flex items-center gap-2 text-xs text-muted">
@@ -380,12 +506,16 @@ export function Create() {
     return () => clearInterval(timer);
   }, [run?.id, run?.status, load]);
 
-  const ideas = useMemo(
-    () => [...(overview?.top_opportunities ?? [])].sort(
+  const ideas = useMemo(() => {
+    const pool = overview?.top_opportunities ?? [];
+    // While a topic is selected, show that topic's opportunities first; fall
+    // back to the shared pool only when it has none yet.
+    const forTopic = topicId ? pool.filter((i) => i.topic_id === topicId) : pool;
+    const use = forTopic.length ? forTopic : pool;
+    return [...use].sort(
       (a, b) => (b.editorial?.score ?? 0) - (a.editorial?.score ?? 0),
-    ),
-    [overview],
-  );
+    );
+  }, [overview, topicId]);
   const top = ideas[0];
   const rest = ideas.slice(1);
 

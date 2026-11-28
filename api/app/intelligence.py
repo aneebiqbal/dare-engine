@@ -16,9 +16,11 @@ import re
 import threading
 import time
 
+from . import claims as claim_plan
 from . import connectors, db, ideas, platform_rules, scripts
 from .ai import run_ai
-from .editorial import ALGORITHM_VERSION, classify_lifecycle, score_opportunity
+from .config import settings
+from .editorial import ALGORITHM_VERSION, DIMENSIONS, classify_lifecycle, score_opportunity
 from .users import audit
 
 RESEARCH_WINDOW_DAYS = 14
@@ -53,12 +55,30 @@ CANDIDATE_SCHEMA = {
                         "type": "array", "minItems": 1, "maxItems": 4,
                         "items": {"type": "string", "minLength": 1},
                     },
+                    "ratings": {
+                        "type": "object",
+                        "properties": {
+                            dim: {
+                                "type": "object",
+                                "additionalProperties": False,
+                                "properties": {
+                                    "rating": {"type": "number", "minimum": 0, "maximum": 4},
+                                    "rationale": {"type": "string", "minLength": 10, "maxLength": 120},
+                                    "evidence_ids": {
+                                        "type": "array", "items": {"type": "string"}, "maxItems": 4,
+                                    },
+                                },
+                                "required": ["rating", "rationale"],
+                            }
+                            for dim in DIMENSIONS
+                        },
+                    },
                 },
                 "required": [
                     "title", "angle", "audience", "why_now", "hook", "promise", "source_ids",
                 ],
             },
-            "maxItems": 7,
+            "maxItems": 5,
         }
     },
     "required": ["candidates"],
@@ -234,6 +254,15 @@ def store_evidence(cur, topic_id: str, records: list[dict]) -> int:
 
 _STOP = {"the", "a", "an", "of", "to", "in", "on", "for", "and", "or", "is", "are", "how", "what", "why"}
 
+# A public, editable list of domains treated as an authority *signal*. This is
+# a heuristic, not a truth ranking, and it is reported as such.
+AUTHORITY_DOMAINS = (
+    "bbc.co.uk", "bbc.com", "reuters.com", "apnews.com", "nature.com",
+    "science.org", "arxiv.org", ".edu", ".gov", "github.com", "openai.com",
+    "anthropic.com", "deepmind.google", "microsoft.com", "googleblog.com",
+    "stanford.edu", "mit.edu",
+)
+
 
 def _tokens(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 3 and w not in _STOP}
@@ -256,24 +285,57 @@ def cluster_records(records: list[dict]) -> list[dict]:
                 "tokens": tokens,
                 "titles": [],
                 "providers": set(),
+                "urls": [],
                 "newest": None,
             })
             best = clusters[-1]
         best["titles"].append(record["title"])
         best["providers"].add(record["provider"])
+        best["urls"].append(record.get("source_url") or "")
         published = record.get("published_at")
         if published and (best["newest"] is None or published > best["newest"]):
             best["newest"] = published
-    return [
-        {
+    ranked = []
+    for c in clusters:
+        authority = sum(
+            1 for url in c["urls"]
+            if any(domain in (url or "").lower() for domain in AUTHORITY_DOMAINS)
+        )
+        providers = sorted(c["providers"])
+        age_days = None
+        if c["newest"]:
+            try:
+                newest = datetime.datetime.fromisoformat(
+                    str(c["newest"]).replace("Z", "+00:00")
+                )
+                age_days = (
+                    datetime.datetime.now(datetime.timezone.utc) - newest
+                ).total_seconds() / 86400
+            except ValueError:
+                age_days = None
+        freshness = (
+            5 if age_days is not None and age_days <= 1
+            else 3 if age_days is not None and age_days <= 3
+            else 2 if age_days is not None and age_days <= 7
+            else 1 if age_days is not None and age_days <= 14
+            else 0
+        )
+        corroboration = len(providers) * 2 + min(len(c["titles"]), 5)
+        score = corroboration * 3 + freshness + authority * 2
+        ranked.append({
             "key": c["key"],
             "title": (sorted(c["titles"], key=len) or [""])[0],
             "members": len(c["titles"]),
-            "providers": sorted(c["providers"]),
+            "providers": providers,
             "newest": c["newest"],
-        }
-        for c in clusters
-    ]
+            "age_days": round(age_days, 2) if age_days is not None else None,
+            "authority_signals": authority,
+            "corroboration": corroboration,
+            "freshness": freshness,
+            "score": score,
+        })
+    ranked.sort(key=lambda c: c["score"], reverse=True)
+    return ranked
 
 
 def _observations(topic_id: str) -> list[tuple[datetime.datetime, float]]:
@@ -318,7 +380,8 @@ def qualify(topic_id: str) -> dict:
 
 _GENERIC = re.compile(
     r"\b(future of|what (we|to) can expect|everything you need|top \d+|"
-    r"the ultimate guide|a comprehensive guide)\b",
+    r"the ultimate guide|a comprehensive guide|beginner'?s guide|"
+    r"a guide to|introduction to)\b",
     re.I,
 )
 
@@ -339,9 +402,9 @@ def quality_filter(candidates: list[dict]) -> tuple[list[dict], int]:
         if len(title) < 12 or len(hook) < 10 or _GENERIC.search(title) or _GENERIC.search(angle):
             rejected += 1
             continue
-        tokens = _tokens(title)
+        tokens = _tokens(f"{title} {angle}")
         if any(
-            tokens and len(tokens & other) / max(len(tokens), 1) >= 0.75
+            tokens and len(tokens & other) / max(len(tokens), 1) >= 0.7
             for other in seen
         ):
             rejected += 1
@@ -351,8 +414,14 @@ def quality_filter(candidates: list[dict]) -> tuple[list[dict], int]:
     return kept, rejected
 
 
-def generate_with_user(user: dict, topic: dict, records: list[dict]) -> tuple[list[dict], bool]:
-    """Return (candidates, fallback). Every candidate cites stored evidence."""
+def generate_with_user(user: dict, topic: dict, records: list[dict],
+                       clusters: list[dict] | None = None,
+                       creator: dict | None = None) -> tuple[list[dict], bool]:
+    """Return (candidates, fallback). Every candidate cites stored evidence.
+
+    The model sees corroborated clusters first (not every headline) and rates
+    each editorial dimension with a rationale; scoring stays deterministic.
+    """
     if not records:
         return [], True
     labelled = [
@@ -362,15 +431,51 @@ def generate_with_user(user: dict, topic: dict, records: list[dict]) -> tuple[li
             "title": r["title"],
             "url": r["source_url"],
             "published_at": r.get("published_at"),
+            "summary": (r.get("summary") or "")[:120],
         }
-        for i, r in enumerate(records[:40])
+        for i, r in enumerate(records[: settings.research_evidence_limit])
     ]
+    context = ""
+    if creator:
+        context = (
+            f"Creator expertise: {', '.join(creator.get('expertise') or []) or 'unspecified'}\n"
+            f"Creator interests: {', '.join(creator.get('interests') or []) or 'unspecified'}\n"
+            f"Audience: {creator.get('audience') or 'unspecified'}\n"
+            f"Topics to avoid: {', '.join(creator.get('avoid_topics') or []) or 'none'}\n"
+        )
+    cluster_block = ""
+    if clusters:
+        cluster_block = (
+            "Strongest corroborated subjects (members, providers, freshness, "
+            "authority signals — a heuristic ranking, not a truth score):\n"
+            + json.dumps(
+                [
+                    {
+                        "key": c["key"], "title": c["title"], "members": c["members"],
+                        "providers": c["providers"], "age_days": c.get("age_days"),
+                        "authority_signals": c.get("authority_signals"),
+                        "score": c.get("score"),
+                    }
+                    for c in clusters[:8]
+                ],
+                ensure_ascii=False,
+            )
+            + "\n\n"
+        )
     prompt = (
+        f"{context}"
         f"Topic: {topic['name']}\nRegion: {topic.get('region') or 'unspecified'}\n"
         f"Language: {topic.get('language') or 'unspecified'}\n\n"
-        "Evidence (cite ids exactly):\n" + json.dumps(labelled, ensure_ascii=False)
+        + cluster_block
+        + "Evidence (cite ids exactly):\n" + json.dumps(labelled, ensure_ascii=False)
+        + "\n\nRate every editorial dimension 0-4 with an anchored rationale and "
+          "the evidence ids it rests on. A trending subject is not automatically "
+          "a valuable video; prefer a specific, recordable opportunity."
     )
-    result, fallback = run_ai(user, "topics", "topic_candidates", SYSTEM, prompt, CANDIDATE_SCHEMA)
+    result, fallback = run_ai(
+        user, "topics", "topic_candidates", SYSTEM, prompt, CANDIDATE_SCHEMA,
+        model=settings.script_model or None,
+    )
     # A provider that answers with an unexpected shape is a failure, not an
     # empty idea list presented as success.
     if fallback or not result or "candidates" not in result:
@@ -387,29 +492,96 @@ def generate_with_user(user: dict, topic: dict, records: list[dict]) -> tuple[li
 
 
 def score_candidate(candidate: dict, records: list[dict]) -> dict:
-    """Deterministic evidence-only score for a generated angle."""
+    """Deterministic score for a generated angle.
+
+    Objective dimensions are computed from evidence. Subjective dimensions may
+    be proposed by the model with an anchored rationale; they count as evidenced
+    only when the rationale cites evidence ids, and the deterministic total is
+    still computed in shared/editorial.py.
+    """
     cited = {url for url in candidate.get("sources", [])}
     cited_records = [r for r in records if r["source_url"] in cited]
     stamps = [r["published_at"] for r in cited_records if r.get("published_at")]
-    ratings = {dim: 0 for dim in (
-        "audience_relevance", "verified_current_demand", "originality_differentiation",
-        "hook_packaging_potential", "viewer_value_payoff", "creator_production_fit",
-        "timeliness", "evidence_quality",
-    )}
-    evidence = {dim: False for dim in ratings}
+    ratings = {dim: 0 for dim in DIMENSIONS}
+    evidence = {dim: False for dim in DIMENSIONS}
     if stamps:
         newest = max(stamps)
         age = (datetime.datetime.now(datetime.timezone.utc)
-               - datetime.datetime.fromisoformat(newest)).total_seconds() / 86400
+               - datetime.datetime.fromisoformat(newest.replace("Z", "+00:00"))).total_seconds() / 86400
         ratings["timeliness"] = 3 if age <= 1 else 2 if age <= 7 else 1 if age <= 30 else 0
         evidence["timeliness"] = True
     providers = {r["provider"] for r in cited_records}
-    ratings["evidence_quality"] = 3 if len(providers) >= 3 else 2 if providers else 0
+    authority = sum(
+        1 for r in cited_records
+        if any(domain in (r.get("source_url") or "").lower() for domain in AUTHORITY_DOMAINS)
+    )
+    ratings["evidence_quality"] = (
+        3 if len(providers) >= 3 and authority else 2 if len(providers) >= 2 else 1 if providers else 0
+    )
     evidence["evidence_quality"] = bool(providers)
-    if len(cited_records) >= 3:
-        ratings["verified_current_demand"] = 2
+    if len(cited_records) >= 3 and len(providers) >= 2:
+        ratings["verified_current_demand"] = 3
         evidence["verified_current_demand"] = True
-    return score_opportunity(ratings, evidence)
+    elif len(cited_records) >= 2:
+        ratings["verified_current_demand"] = 1
+        evidence["verified_current_demand"] = True
+    result = score_opportunity(ratings, evidence)
+    # The model's own dimension ratings are advisory metadata, never evidence:
+    # a model cannot raise its own score by asserting confidence.
+    advisory = {}
+    for dim, payload in (candidate.get("ratings") or {}).items():
+        if dim in DIMENSIONS and isinstance(payload, dict):
+            advisory[dim] = {
+                "rating": payload.get("rating"),
+                "rationale": payload.get("rationale"),
+                "evidence_ids": payload.get("evidence_ids") or [],
+                "source": "model_self_assessment",
+            }
+    if advisory:
+        result["advisory_ratings"] = advisory
+    return result
+
+
+def opportunity_signal(candidate: dict, records: list[dict]) -> dict:
+    """Deterministic corroboration/freshness/authority signals for ranking.
+
+    No search-volume or growth numbers are invented; a subject with more
+    independent providers and newer evidence ranks higher.
+    """
+    cited = {url for url in candidate.get("sources", [])}
+    cited_records = [r for r in records if r["source_url"] in cited]
+    providers = {r["provider"] for r in cited_records}
+    authority = sum(
+        1 for r in cited_records
+        if any(domain in (r.get("source_url") or "").lower() for domain in AUTHORITY_DOMAINS)
+    )
+    stamps = [r["published_at"] for r in cited_records if r.get("published_at")]
+    age_days = None
+    if stamps:
+        try:
+            newest = max(stamps)
+            age_days = (
+                datetime.datetime.now(datetime.timezone.utc)
+                - datetime.datetime.fromisoformat(newest.replace("Z", "+00:00"))
+            ).total_seconds() / 86400
+        except ValueError:
+            age_days = None
+    freshness = (
+        5 if age_days is not None and age_days <= 1
+        else 3 if age_days is not None and age_days <= 3
+        else 2 if age_days is not None and age_days <= 7
+        else 1 if age_days is not None
+        else 0
+    )
+    corroboration = len(providers) * 2 + min(len(cited_records), 5)
+    return {
+        "score": corroboration * 3 + freshness + authority * 2,
+        "providers": len(providers),
+        "records": len(cited_records),
+        "authority_signals": authority,
+        "age_days": round(age_days, 2) if age_days is not None else None,
+        "freshness": freshness,
+    }
 
 
 # --- runs -----------------------------------------------------------------
@@ -569,6 +741,24 @@ def _creator_context(user: dict) -> dict | None:
     }
 
 
+def _warm_model() -> None:
+    """One tiny call so the first script does not pay cold-load latency.
+
+    Best-effort: a warm-up failure never blocks research.
+    """
+    try:
+        from .llm import get_llm
+
+        get_llm().complete_json(
+            "Warm-up.", "Reply with JSON.",
+            {"type": "object", "properties": {"ok": {"type": "boolean"}},
+             "required": ["ok"]},
+            kind="warmup",
+        )
+    except Exception:
+        pass
+
+
 def _start_run(topic_id: str) -> str:
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -682,7 +872,9 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         candidates = list(cache.get("candidates") or [])
         if "ideate" not in checkpoints:
             progress("ideate", "Asking the model for original angles…", counters=counters)
-            generated, ideate_fallback = generate_with_user(user, topic, records)
+            generated, ideate_fallback = generate_with_user(
+                user, topic, records, clusters, _creator_context(user)
+            )
             ai_fallback = ai_fallback or ideate_fallback
             generated, rejected = quality_filter(generated)
             counters["rejected_generic"] = rejected
@@ -690,6 +882,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             for candidate in generated:
                 entry = dict(candidate)
                 entry["editorial"] = score_candidate(entry, records)
+                entry["signal"] = opportunity_signal(entry, records)
                 # Record the exact published rule versions actually applied.
                 applied = platform_rules.evaluate(
                     "topic_candidate", entry.get("title")
@@ -698,7 +891,10 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     {"slug": v["slug"], "version": v["version"]} for v in applied
                 ]
                 candidates.append(entry)
-            candidates.sort(key=lambda c: c["editorial"]["score"], reverse=True)
+            candidates.sort(
+                key=lambda c: (c["editorial"]["score"], c["signal"]["score"]),
+                reverse=True,
+            )
             counters["candidates"] = len(candidates)
             cache["candidates"] = candidates
             cache["ai_fallback"] = ai_fallback
@@ -706,19 +902,35 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                      counters=counters, checkpoint="ideate", result=cache)
             checkpoints.append("ideate")
 
-        total = len(candidates)
-        for index, candidate in enumerate(candidates):
+        total = min(len(candidates), settings.script_limit)
+        if settings.warm_model:
+            _warm_model()
+        plans = dict(cache.get("plans") or {})
+        for index, candidate in enumerate(candidates[:total]):
             key = f"script:{index}"
             if key in checkpoints:
                 continue
             if _cancelled(run_id):
                 raise ResearchCancelled()
+            fingerprint = scripts.idea_fingerprint(
+                topic_id, candidate.get("title", ""), candidate.get("angle", "")
+            )
             progress("script",
                      f"Writing script {index + 1}/{total}: "
                      f"{candidate.get('title', '')[:80]}",
                      counters=counters)
+            stage_started = time.monotonic()
+            creator = _creator_context(user)
+            plan = plans.get(fingerprint)
+            if plan is None:
+                plan, plan_fallback = claim_plan.plan_evidence(
+                    user, topic, candidate, records, creator
+                )
+                if not plan_fallback:
+                    plans[fingerprint] = plan
+                    cache["plans"] = plans
             script, script_fallback = scripts.generate_script(
-                user, topic, candidate, records, _creator_context(user)
+                user, topic, candidate, records, creator, plan
             )
             if script_fallback or not script:
                 ai_fallback = True
@@ -731,15 +943,20 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                          f"Script {index + 1}/{total}: unavailable (labelled AI fallback)",
                          counters=counters, result=cache)
                 continue
-            creator = _creator_context(user)
+            claim_list = claim_plan.script_claims(script, plan or {"facts": []}, records)
+            if settings.claim_llm_verification:
+                claim_list = claim_plan.verify_claims_batch(user, claim_list, records)
+            counters.setdefault("stage_seconds", {})[f"script:{index}"] = round(
+                time.monotonic() - stage_started, 2
+            )
             with db.session() as conn:
                 with conn.cursor() as cur:
                     idea_id, created = ideas.save_idea(
                         cur, topic_id=topic_id, run_id=run_id,
-                        candidate=candidate, script=script,
+                        candidate=candidate, script=script, claims=claim_list,
                         editorial=candidate.get("editorial") or {},
                         rules_applied=candidate.get("rules_applied") or [],
-                        creator=creator,
+                        creator=creator, owner_id=user["id"],
                     )
             if idea_id:
                 saved_ids.append(idea_id)

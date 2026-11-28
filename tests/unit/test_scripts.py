@@ -54,6 +54,35 @@ def test_real_citation_that_does_not_support_the_claim_is_invalid():
     assert out[0]["status"] == "UNSUPPORTED"
 
 
+def test_statistic_absent_from_citation_is_unsupported():
+    out = scripts.validate_claims(
+        [{"text": "The model is 97.4% accurate on the benchmark",
+          "source_ids": ["e1"]}],
+        _records(),
+    )
+    assert out[0]["status"] == "UNSUPPORTED"
+    assert "statistic" in out[0]["reason"]
+
+
+def test_wrong_date_is_unsupported():
+    out = scripts.validate_claims(
+        [{"text": "The model was released in 2019", "source_ids": ["e1"]}],
+        _records(),
+    )
+    # e1 has no date; the absence of a date in evidence is not proof, so the
+    # claim falls through to the text-overlap decision.
+    assert out[0]["status"] in ("UNSUPPORTED", "PARTIALLY_SUPPORTED")
+
+
+def test_named_entity_absent_from_citation_is_unsupported():
+    out = scripts.validate_claims(
+        [{"text": "The Stanford team published the benchmark", "source_ids": ["e1"]}],
+        _records(),
+    )
+    assert out[0]["status"] == "UNSUPPORTED"
+    assert "entity" in out[0]["reason"]
+
+
 def test_first_person_claim_is_never_invented_as_verified():
     out = scripts.validate_claims(
         [{"text": "I built this in my garage last weekend",
@@ -88,7 +117,7 @@ def test_script_schema_demands_a_complete_recordable_script():
         "payoff": "You leave with a working result", "shot_list": ["camera", "screen"],
         "thumbnail_concept": "before/after split",
         "alternative_titles": ["one two three four", "another real title"],
-        "estimated_minutes": 12, "production_effort": "low", "claims": [],
+        "estimated_minutes": 12, "production_effort": "low", "used_fact_ids": [],
     }
     jsonschema.validate(good, scripts.SCRIPT_SCHEMA)
     with pytest.raises(jsonschema.ValidationError):

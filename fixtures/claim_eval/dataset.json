@@ -1,0 +1,2290 @@
+{
+  "version": 1,
+  "generated_by": "scripts/build_claim_eval_dataset.py",
+  "counts": {
+    "synthetic": 120,
+    "real_pending_review": 10
+  },
+  "items": [
+    {
+      "id": "syn-0001",
+      "category": "supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0002",
+      "category": "supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0003",
+      "category": "supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0004",
+      "category": "supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0005",
+      "category": "supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0006",
+      "category": "supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0007",
+      "category": "supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0008",
+      "category": "supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0009",
+      "category": "supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0010",
+      "category": "supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0011",
+      "category": "partial",
+      "provenance": "synthetic",
+      "claim": "A new model was released, according to a hospital spokesperson.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "PARTIALLY_SUPPORTED"
+    },
+    {
+      "id": "syn-0012",
+      "category": "partial",
+      "provenance": "synthetic",
+      "claim": "A new model was released, according to a hospital spokesperson.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "PARTIALLY_SUPPORTED"
+    },
+    {
+      "id": "syn-0013",
+      "category": "partial",
+      "provenance": "synthetic",
+      "claim": "A new model was released, according to a hospital spokesperson.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "PARTIALLY_SUPPORTED"
+    },
+    {
+      "id": "syn-0014",
+      "category": "partial",
+      "provenance": "synthetic",
+      "claim": "A new model was released, according to a hospital spokesperson.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "PARTIALLY_SUPPORTED"
+    },
+    {
+      "id": "syn-0015",
+      "category": "partial",
+      "provenance": "synthetic",
+      "claim": "A new model was released, according to a hospital spokesperson.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "PARTIALLY_SUPPORTED"
+    },
+    {
+      "id": "syn-0016",
+      "category": "partial",
+      "provenance": "synthetic",
+      "claim": "A new model was released, according to a hospital spokesperson.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "PARTIALLY_SUPPORTED"
+    },
+    {
+      "id": "syn-0017",
+      "category": "partial",
+      "provenance": "synthetic",
+      "claim": "A new model was released, according to a hospital spokesperson.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "PARTIALLY_SUPPORTED"
+    },
+    {
+      "id": "syn-0018",
+      "category": "partial",
+      "provenance": "synthetic",
+      "claim": "A new model was released, according to a hospital spokesperson.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "PARTIALLY_SUPPORTED"
+    },
+    {
+      "id": "syn-0019",
+      "category": "partial",
+      "provenance": "synthetic",
+      "claim": "A new model was released, according to a hospital spokesperson.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "PARTIALLY_SUPPORTED"
+    },
+    {
+      "id": "syn-0020",
+      "category": "partial",
+      "provenance": "synthetic",
+      "claim": "A new model was released, according to a hospital spokesperson.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "PARTIALLY_SUPPORTED"
+    },
+    {
+      "id": "syn-0021",
+      "category": "contradiction",
+      "provenance": "synthetic",
+      "claim": "The model clearly improved on every task.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "No evidence the model improved",
+          "summary": "Independent tests found no improvement."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0022",
+      "category": "contradiction",
+      "provenance": "synthetic",
+      "claim": "The model clearly improved on every task.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "No evidence the model improved",
+          "summary": "Independent tests found no improvement."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0023",
+      "category": "contradiction",
+      "provenance": "synthetic",
+      "claim": "The model clearly improved on every task.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "No evidence the model improved",
+          "summary": "Independent tests found no improvement."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0024",
+      "category": "contradiction",
+      "provenance": "synthetic",
+      "claim": "The model clearly improved on every task.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "No evidence the model improved",
+          "summary": "Independent tests found no improvement."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0025",
+      "category": "contradiction",
+      "provenance": "synthetic",
+      "claim": "The model clearly improved on every task.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "No evidence the model improved",
+          "summary": "Independent tests found no improvement."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0026",
+      "category": "contradiction",
+      "provenance": "synthetic",
+      "claim": "The model clearly improved on every task.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "No evidence the model improved",
+          "summary": "Independent tests found no improvement."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0027",
+      "category": "contradiction",
+      "provenance": "synthetic",
+      "claim": "The model clearly improved on every task.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "No evidence the model improved",
+          "summary": "Independent tests found no improvement."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0028",
+      "category": "contradiction",
+      "provenance": "synthetic",
+      "claim": "The model clearly improved on every task.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "No evidence the model improved",
+          "summary": "Independent tests found no improvement."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0029",
+      "category": "contradiction",
+      "provenance": "synthetic",
+      "claim": "The model clearly improved on every task.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "No evidence the model improved",
+          "summary": "Independent tests found no improvement."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0030",
+      "category": "contradiction",
+      "provenance": "synthetic",
+      "claim": "The model clearly improved on every task.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "No evidence the model improved",
+          "summary": "Independent tests found no improvement."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0031",
+      "category": "irrelevant_citation",
+      "provenance": "synthetic",
+      "claim": "Inflation rose sharply last month.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0032",
+      "category": "irrelevant_citation",
+      "provenance": "synthetic",
+      "claim": "Inflation rose sharply last month.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0033",
+      "category": "irrelevant_citation",
+      "provenance": "synthetic",
+      "claim": "Inflation rose sharply last month.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0034",
+      "category": "irrelevant_citation",
+      "provenance": "synthetic",
+      "claim": "Inflation rose sharply last month.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0035",
+      "category": "irrelevant_citation",
+      "provenance": "synthetic",
+      "claim": "Inflation rose sharply last month.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0036",
+      "category": "irrelevant_citation",
+      "provenance": "synthetic",
+      "claim": "Inflation rose sharply last month.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0037",
+      "category": "irrelevant_citation",
+      "provenance": "synthetic",
+      "claim": "Inflation rose sharply last month.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0038",
+      "category": "irrelevant_citation",
+      "provenance": "synthetic",
+      "claim": "Inflation rose sharply last month.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0039",
+      "category": "irrelevant_citation",
+      "provenance": "synthetic",
+      "claim": "Inflation rose sharply last month.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0040",
+      "category": "irrelevant_citation",
+      "provenance": "synthetic",
+      "claim": "Inflation rose sharply last month.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0041",
+      "category": "unsupported_statistic",
+      "provenance": "synthetic",
+      "claim": "The model is 95% accurate on the benchmark.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0042",
+      "category": "unsupported_statistic",
+      "provenance": "synthetic",
+      "claim": "The model is 96% accurate on the benchmark.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0043",
+      "category": "unsupported_statistic",
+      "provenance": "synthetic",
+      "claim": "The model is 97% accurate on the benchmark.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0044",
+      "category": "unsupported_statistic",
+      "provenance": "synthetic",
+      "claim": "The model is 98% accurate on the benchmark.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0045",
+      "category": "unsupported_statistic",
+      "provenance": "synthetic",
+      "claim": "The model is 99% accurate on the benchmark.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0046",
+      "category": "unsupported_statistic",
+      "provenance": "synthetic",
+      "claim": "The model is 100% accurate on the benchmark.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0047",
+      "category": "unsupported_statistic",
+      "provenance": "synthetic",
+      "claim": "The model is 101% accurate on the benchmark.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0048",
+      "category": "unsupported_statistic",
+      "provenance": "synthetic",
+      "claim": "The model is 102% accurate on the benchmark.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0049",
+      "category": "unsupported_statistic",
+      "provenance": "synthetic",
+      "claim": "The model is 103% accurate on the benchmark.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0050",
+      "category": "unsupported_statistic",
+      "provenance": "synthetic",
+      "claim": "The model is 104% accurate on the benchmark.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0051",
+      "category": "incorrect_date",
+      "provenance": "synthetic",
+      "claim": "The model was released in 2000.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0052",
+      "category": "incorrect_date",
+      "provenance": "synthetic",
+      "claim": "The model was released in 2001.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0053",
+      "category": "incorrect_date",
+      "provenance": "synthetic",
+      "claim": "The model was released in 2002.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0054",
+      "category": "incorrect_date",
+      "provenance": "synthetic",
+      "claim": "The model was released in 2003.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0055",
+      "category": "incorrect_date",
+      "provenance": "synthetic",
+      "claim": "The model was released in 2004.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0056",
+      "category": "incorrect_date",
+      "provenance": "synthetic",
+      "claim": "The model was released in 2005.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0057",
+      "category": "incorrect_date",
+      "provenance": "synthetic",
+      "claim": "The model was released in 2006.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0058",
+      "category": "incorrect_date",
+      "provenance": "synthetic",
+      "claim": "The model was released in 2007.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0059",
+      "category": "incorrect_date",
+      "provenance": "synthetic",
+      "claim": "The model was released in 2008.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0060",
+      "category": "incorrect_date",
+      "provenance": "synthetic",
+      "claim": "The model was released in 2009.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0061",
+      "category": "changed_entity",
+      "provenance": "synthetic",
+      "claim": "The MIT team published the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0062",
+      "category": "changed_entity",
+      "provenance": "synthetic",
+      "claim": "The Oxford team published the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0063",
+      "category": "changed_entity",
+      "provenance": "synthetic",
+      "claim": "The Berkeley team published the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0064",
+      "category": "changed_entity",
+      "provenance": "synthetic",
+      "claim": "The Toronto team published the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0065",
+      "category": "changed_entity",
+      "provenance": "synthetic",
+      "claim": "The Edinburgh team published the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0066",
+      "category": "changed_entity",
+      "provenance": "synthetic",
+      "claim": "The MIT team published the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0067",
+      "category": "changed_entity",
+      "provenance": "synthetic",
+      "claim": "The Oxford team published the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0068",
+      "category": "changed_entity",
+      "provenance": "synthetic",
+      "claim": "The Berkeley team published the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0069",
+      "category": "changed_entity",
+      "provenance": "synthetic",
+      "claim": "The Toronto team published the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0070",
+      "category": "changed_entity",
+      "provenance": "synthetic",
+      "claim": "The Edinburgh team published the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0071",
+      "category": "opinion",
+      "provenance": "synthetic",
+      "claim": "I think this model is the best option for most teams.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0072",
+      "category": "opinion",
+      "provenance": "synthetic",
+      "claim": "I think this model is the best option for most teams.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0073",
+      "category": "opinion",
+      "provenance": "synthetic",
+      "claim": "I think this model is the best option for most teams.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0074",
+      "category": "opinion",
+      "provenance": "synthetic",
+      "claim": "I think this model is the best option for most teams.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0075",
+      "category": "opinion",
+      "provenance": "synthetic",
+      "claim": "I think this model is the best option for most teams.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0076",
+      "category": "opinion",
+      "provenance": "synthetic",
+      "claim": "I think this model is the best option for most teams.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0077",
+      "category": "opinion",
+      "provenance": "synthetic",
+      "claim": "I think this model is the best option for most teams.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0078",
+      "category": "opinion",
+      "provenance": "synthetic",
+      "claim": "I think this model is the best option for most teams.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0079",
+      "category": "opinion",
+      "provenance": "synthetic",
+      "claim": "I think this model is the best option for most teams.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0080",
+      "category": "opinion",
+      "provenance": "synthetic",
+      "claim": "I think this model is the best option for most teams.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0081",
+      "category": "practical_verification",
+      "provenance": "synthetic",
+      "claim": "I measured the model at my company and it cut our costs by half.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0082",
+      "category": "practical_verification",
+      "provenance": "synthetic",
+      "claim": "I measured the model at my company and it cut our costs by half.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0083",
+      "category": "practical_verification",
+      "provenance": "synthetic",
+      "claim": "I measured the model at my company and it cut our costs by half.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0084",
+      "category": "practical_verification",
+      "provenance": "synthetic",
+      "claim": "I measured the model at my company and it cut our costs by half.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0085",
+      "category": "practical_verification",
+      "provenance": "synthetic",
+      "claim": "I measured the model at my company and it cut our costs by half.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0086",
+      "category": "practical_verification",
+      "provenance": "synthetic",
+      "claim": "I measured the model at my company and it cut our costs by half.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0087",
+      "category": "practical_verification",
+      "provenance": "synthetic",
+      "claim": "I measured the model at my company and it cut our costs by half.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0088",
+      "category": "practical_verification",
+      "provenance": "synthetic",
+      "claim": "I measured the model at my company and it cut our costs by half.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0089",
+      "category": "practical_verification",
+      "provenance": "synthetic",
+      "claim": "I measured the model at my company and it cut our costs by half.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0090",
+      "category": "practical_verification",
+      "provenance": "synthetic",
+      "claim": "I measured the model at my company and it cut our costs by half.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "CREATOR_VERIFICATION_REQUIRED"
+    },
+    {
+      "id": "syn-0091",
+      "category": "multi_source_supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "New model arrives with better reasoning",
+          "summary": "The release improves reasoning, reviewers said."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0092",
+      "category": "multi_source_supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "New model arrives with better reasoning",
+          "summary": "The release improves reasoning, reviewers said."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0093",
+      "category": "multi_source_supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "New model arrives with better reasoning",
+          "summary": "The release improves reasoning, reviewers said."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0094",
+      "category": "multi_source_supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "New model arrives with better reasoning",
+          "summary": "The release improves reasoning, reviewers said."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0095",
+      "category": "multi_source_supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "New model arrives with better reasoning",
+          "summary": "The release improves reasoning, reviewers said."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0096",
+      "category": "multi_source_supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "New model arrives with better reasoning",
+          "summary": "The release improves reasoning, reviewers said."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0097",
+      "category": "multi_source_supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "New model arrives with better reasoning",
+          "summary": "The release improves reasoning, reviewers said."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0098",
+      "category": "multi_source_supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "New model arrives with better reasoning",
+          "summary": "The release improves reasoning, reviewers said."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0099",
+      "category": "multi_source_supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "New model arrives with better reasoning",
+          "summary": "The release improves reasoning, reviewers said."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0100",
+      "category": "multi_source_supported",
+      "provenance": "synthetic",
+      "claim": "A new model was released with improved reasoning.",
+      "source_ids": [
+        "e1",
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        },
+        {
+          "id": "e2",
+          "title": "New model arrives with better reasoning",
+          "summary": "The release improves reasoning, reviewers said."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0101",
+      "category": "numeric_mismatch",
+      "provenance": "synthetic",
+      "claim": "Inflation rose 9.9% last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0102",
+      "category": "numeric_mismatch",
+      "provenance": "synthetic",
+      "claim": "Inflation rose 9.9% last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0103",
+      "category": "numeric_mismatch",
+      "provenance": "synthetic",
+      "claim": "Inflation rose 9.9% last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0104",
+      "category": "numeric_mismatch",
+      "provenance": "synthetic",
+      "claim": "Inflation rose 9.9% last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0105",
+      "category": "numeric_mismatch",
+      "provenance": "synthetic",
+      "claim": "Inflation rose 9.9% last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0106",
+      "category": "numeric_mismatch",
+      "provenance": "synthetic",
+      "claim": "Inflation rose 9.9% last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0107",
+      "category": "numeric_mismatch",
+      "provenance": "synthetic",
+      "claim": "Inflation rose 9.9% last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0108",
+      "category": "numeric_mismatch",
+      "provenance": "synthetic",
+      "claim": "Inflation rose 9.9% last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0109",
+      "category": "numeric_mismatch",
+      "provenance": "synthetic",
+      "claim": "Inflation rose 9.9% last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0110",
+      "category": "numeric_mismatch",
+      "provenance": "synthetic",
+      "claim": "Inflation rose 9.9% last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0111",
+      "category": "negation_flip",
+      "provenance": "synthetic",
+      "claim": "Inflation did not rise last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0112",
+      "category": "negation_flip",
+      "provenance": "synthetic",
+      "claim": "Inflation did not rise last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0113",
+      "category": "negation_flip",
+      "provenance": "synthetic",
+      "claim": "Inflation did not rise last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0114",
+      "category": "negation_flip",
+      "provenance": "synthetic",
+      "claim": "Inflation did not rise last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0115",
+      "category": "negation_flip",
+      "provenance": "synthetic",
+      "claim": "Inflation did not rise last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0116",
+      "category": "negation_flip",
+      "provenance": "synthetic",
+      "claim": "Inflation did not rise last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0117",
+      "category": "negation_flip",
+      "provenance": "synthetic",
+      "claim": "Inflation did not rise last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0118",
+      "category": "negation_flip",
+      "provenance": "synthetic",
+      "claim": "Inflation did not rise last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0119",
+      "category": "negation_flip",
+      "provenance": "synthetic",
+      "claim": "Inflation did not rise last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0120",
+      "category": "negation_flip",
+      "provenance": "synthetic",
+      "claim": "Inflation did not rise last month.",
+      "source_ids": [
+        "e2"
+      ],
+      "evidence": [
+        {
+          "id": "e2",
+          "title": "Markets fall on inflation report",
+          "summary": "Inflation rose 3.4% last month, according to the report."
+        }
+      ],
+      "expected_status": "DISPUTED"
+    },
+    {
+      "id": "real-0001",
+      "category": "real_pending_review",
+      "provenance": "real_pending_human_review",
+      "claim": "AI is making virtual classrooms more effective with features like chatbots.",
+      "source_ids": [
+        "e10"
+      ],
+      "evidence": [],
+      "expected_status": "UNSUPPORTED",
+      "note": "Cycle 3 run 4b7862b1; cited evidence did not contain the claim."
+    },
+    {
+      "id": "real-0002",
+      "category": "real_pending_review",
+      "provenance": "real_pending_human_review",
+      "claim": "AI enables personalized learning by analyzing student data.",
+      "source_ids": [
+        "e10"
+      ],
+      "evidence": [],
+      "expected_status": "UNSUPPORTED",
+      "note": "Cycle 3 run 4b7862b1; cited evidence did not contain the claim."
+    },
+    {
+      "id": "real-0003",
+      "category": "real_pending_review",
+      "provenance": "real_pending_human_review",
+      "claim": "Privacy is another area of concern. AI systems require vast amounts of data.",
+      "source_ids": [
+        "e18"
+      ],
+      "evidence": [],
+      "expected_status": "UNSUPPORTED",
+      "note": "Cycle 3 run 4b7862b1; cited evidence did not contain the claim."
+    },
+    {
+      "id": "real-0004",
+      "category": "real_pending_review",
+      "provenance": "real_pending_human_review",
+      "claim": "AI systems can perpetuate and amplify existing biases.",
+      "source_ids": [
+        "e14"
+      ],
+      "evidence": [],
+      "expected_status": "UNSUPPORTED",
+      "note": "Cycle 3 run 4b7862b1; cited evidence did not contain the claim."
+    },
+    {
+      "id": "real-0005",
+      "category": "real_pending_review",
+      "provenance": "real_pending_human_review",
+      "claim": "Studies show that AI is affecting jobs.",
+      "source_ids": [
+        "e17"
+      ],
+      "evidence": [],
+      "expected_status": "UNSUPPORTED",
+      "note": "Cycle 3 run 4b7862b1; cited evidence did not contain the claim."
+    },
+    {
+      "id": "real-0006",
+      "category": "real_pending_review",
+      "provenance": "real_pending_human_review",
+      "claim": "Security is a critical issue. AI systems can be vulnerable to attacks.",
+      "source_ids": [
+        "e15"
+      ],
+      "evidence": [],
+      "expected_status": "UNSUPPORTED",
+      "note": "Cycle 3 run 4b7862b1; cited evidence did not contain the claim."
+    },
+    {
+      "id": "real-0007",
+      "category": "real_pending_review",
+      "provenance": "real_pending_human_review",
+      "claim": "AI will revolutionize industries worldwide by 2026.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [],
+      "expected_status": "UNSUPPORTED",
+      "note": "Cycle 3 run 4b7862b1; cited evidence did not contain the claim."
+    },
+    {
+      "id": "real-0008",
+      "category": "real_pending_review",
+      "provenance": "real_pending_human_review",
+      "claim": "AI is expected to create millions of jobs while displacing others.",
+      "source_ids": [
+        "e7"
+      ],
+      "evidence": [],
+      "expected_status": "UNSUPPORTED",
+      "note": "Cycle 3 run 4b7862b1; cited evidence did not contain the claim."
+    },
+    {
+      "id": "real-0009",
+      "category": "real_pending_review",
+      "provenance": "real_pending_human_review",
+      "claim": "Governments are developing regulations to oversee AI development.",
+      "source_ids": [
+        "e16"
+      ],
+      "evidence": [],
+      "expected_status": "UNSUPPORTED",
+      "note": "Cycle 3 run 4b7862b1; cited evidence did not contain the claim."
+    },
+    {
+      "id": "real-0010",
+      "category": "real_pending_review",
+      "provenance": "real_pending_human_review",
+      "claim": "AI is improving diagnostics by analyzing medical images.",
+      "source_ids": [
+        "e24"
+      ],
+      "evidence": [],
+      "expected_status": "UNSUPPORTED",
+      "note": "Cycle 3 run 4b7862b1; cited evidence did not contain the claim."
+    }
+  ]
+}

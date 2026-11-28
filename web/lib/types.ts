@@ -903,6 +903,12 @@ export type VideoIdea = {
   status: "candidate" | "approved" | "rejected" | "archived";
   current_version: number;
   edited_fields: string[];
+  production_status: string;
+  production_notes: string | null;
+  checklist: Record<string, boolean>;
+  platform_drafts: Record<string, { title?: string; description?: string }>;
+  recording_id: string | null;
+  owner_id: string | null;
   created_at: string | null;
   updated_at: string | null;
   versions?: { id: string; version: number; script: VideoScript; claims: Claim[]; edit_note: string | null; created_at: string | null }[];

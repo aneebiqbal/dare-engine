@@ -1,5 +1,7 @@
 """The SSD bridge: list/probe a mounted volume, import locally, refuse escapes."""
+import os
 import pathlib
+import shutil
 import sys
 
 import pytest
@@ -42,6 +44,22 @@ def test_import_copies_into_the_shared_inbox(tmp_path, monkeypatch):
     copied = inbox / out["filename"]
     assert copied.exists() and copied.stat().st_size == FIXTURE.stat().st_size
     assert out["name"] == "clip.mp4"
+
+
+def test_flags_inprogress_files_and_duplicate_fingerprints(tmp_path, monkeypatch):
+    volume = tmp_path / "TestSSD"
+    volume.mkdir()
+    _video(volume / "a.mp4")
+    shutil.copy2(volume / "a.mp4", volume / "b.mp4")
+    recent = volume / "c.mp4"
+    _video(recent)
+    os.utime(recent, None)
+    monkeypatch.setattr(ssd_bridge, "MOUNT", tmp_path)
+    drives = ssd_bridge.drives()
+    videos = {v["name"]: v for v in drives[0]["videos"]}
+    assert videos["c.mp4"]["incomplete"] is True
+    assert videos["a.mp4"]["fingerprint"]
+    assert drives[0]["duplicates"], "identical size+mtime files must be reported"
 
 
 def test_import_refuses_a_path_outside_the_mount(tmp_path, monkeypatch):

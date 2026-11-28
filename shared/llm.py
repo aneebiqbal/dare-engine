@@ -36,10 +36,11 @@ class OpenAICompatibleLLM:
         self._log_usage = log_usage
         self.last_usage: dict = {}
 
-    def _report(self, kind, started, fallback, prompt_tokens=0, completion_tokens=0):
+    def _report(self, kind, started, fallback, prompt_tokens=0, completion_tokens=0,
+                model: str | None = None):
         self.last_usage = {
             "provider": self.provider,
-            "model": self.model,
+            "model": model or self.model,
             "prompt_tokens": prompt_tokens,
             "completion_tokens": completion_tokens,
             "latency_ms": int((time.monotonic() - started) * 1000),
@@ -55,9 +56,9 @@ class OpenAICompatibleLLM:
                 fallback=fallback,
             )
 
-    def _post(self, messages: list[dict]) -> dict:
+    def _post(self, messages: list[dict], model: str | None = None) -> dict:
         body = {
-            "model": self.model,
+            "model": model or self.model,
             "messages": messages,
             "temperature": 0,
             "response_format": {"type": "json_object"},
@@ -98,7 +99,8 @@ class OpenAICompatibleLLM:
             raise LLMError("LLM returned JSON that is not an object")
         return parsed
 
-    def complete_json(self, system: str, user: str, schema: dict | None = None, kind: str | None = None) -> dict:
+    def complete_json(self, system: str, user: str, schema: dict | None = None,
+                      kind: str | None = None, model: str | None = None) -> dict:
         prompt = f"{system}\n\n{user}\n\nReturn JSON only."
         if schema:
             prompt += f"\nSchema: {json.dumps(schema)}"
@@ -115,7 +117,7 @@ class OpenAICompatibleLLM:
                     {"role": "user", "content": "Your last answer was not valid JSON for the schema. Return only valid JSON."}
                 )
             try:
-                data = self._post(messages)
+                data = self._post(messages, model=model)
                 parsed = self._parse(data)
                 if schema is not None:
                     jsonschema.validate(parsed, schema)
@@ -124,6 +126,7 @@ class OpenAICompatibleLLM:
                     kind, started, False,
                     int(usage.get("prompt_tokens") or 0),
                     int(usage.get("completion_tokens") or 0),
+                    model=model,
                 )
                 return parsed
             except LLMError as exc:

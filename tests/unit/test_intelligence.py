@@ -192,6 +192,25 @@ def test_quality_filter_rejects_generic_and_duplicate_angles():
     ]
 
 
+def test_model_self_ratings_do_not_inflate_the_editorial_score():
+    from editorial import DIMENSIONS
+    records = [{"source_url": "https://x/1", "provider": "gdelt",
+                "published_at": "2026-11-27T00:00:00+00:00"}]
+    base = {"title": "A specific angle", "sources": ["https://x/1"]}
+    rated = {
+        **base,
+        "ratings": {
+            dim: {"rating": 4, "rationale": "strong because of the evidence",
+                  "evidence_ids": ["e1"]}
+            for dim in DIMENSIONS
+        },
+    }
+    with_ratings = intelligence.score_candidate(rated, records)
+    without = intelligence.score_candidate(base, records)
+    assert with_ratings["score"] == without["score"]
+    assert with_ratings["advisory_ratings"]
+
+
 def test_candidate_schema_requires_a_citation():
     schema = intelligence.CANDIDATE_SCHEMA
     good = {"title": "t" * 10, "angle": "a" * 20, "audience": "audience",

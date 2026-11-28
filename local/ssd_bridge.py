@@ -17,6 +17,7 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -26,6 +27,7 @@ INBOX = pathlib.Path(
 )
 VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".m4v", ".avi", ".webm", ".mpg", ".mpeg"}
 MAX_FILES = 400
+INCOMPLETE_SECONDS = 5.0
 PORT = int(os.environ.get("SSD_BRIDGE_PORT", "8799"))
 
 
@@ -74,13 +76,24 @@ def _videos(root: pathlib.Path) -> list[dict]:
         try:
             stat = path.stat()
         except OSError:
+            # Unreadable file (permissions, vanished drive): skip, never abort
+            # the whole scan.
             continue
-        found.append({
+        # A file modified in the last few seconds is likely still being
+        # written; report it as in-progress instead of importing a truncated
+        # recording.
+        incomplete = (time.time() - stat.st_mtime) < INCOMPLETE_SECONDS
+        record = {
             "name": str(path.relative_to(root)),
             "path": str(path),
             "size_bytes": stat.st_size,
+            # Cheap identity: size + mtime. Strong content hashing of
+            # hundreds of GB is not worth the scan cost.
+            "fingerprint": f"{stat.st_size}:{int(stat.st_mtime)}",
+            "incomplete": incomplete,
             **probe(path),
-        })
+        }
+        found.append(record)
     return found
 
 
@@ -93,7 +106,21 @@ def drives() -> list[dict]:
     for volume in volumes:
         if volume.name == "Macintosh HD":
             continue
-        out.append({"name": volume.name, "path": str(volume), "videos": _videos(volume)})
+        videos = _videos(volume)
+        seen = {}
+        duplicates = []
+        for video in videos:
+            fp = video.get("fingerprint")
+            if not fp:
+                continue
+            if fp in seen:
+                duplicates.append({"fingerprint": fp, "paths": [seen[fp], video["path"]]})
+            else:
+                seen[fp] = video["path"]
+        out.append({
+            "name": volume.name, "path": str(volume), "videos": videos,
+            "duplicates": duplicates,
+        })
     return out
 
 

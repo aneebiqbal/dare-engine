@@ -12,6 +12,7 @@ import json
 import re
 
 from .ai import run_ai
+from .config import settings
 
 CLAIM_STATUSES = (
     "SUPPORTED",
@@ -31,6 +32,11 @@ _STOP = {
 
 _NEGATION = re.compile(
     r"\b(no|not|never|false|debunk|myth|incorrect|untrue|deny|denies|refute[sd]?)\b",
+    re.I,
+)
+_CLAIM_NEGATION = re.compile(
+    r"\b(not|never|no longer|did not|does not|do not|is not|are not|was not|were not|"
+    r"cannot|can't|won't|didn't|doesn't|isn't|aren't)\b",
     re.I,
 )
 _FIRST_PERSON = re.compile(r"\b(i|me|my|mine|we|our|us)\b", re.I)
@@ -75,33 +81,28 @@ SCRIPT_SCHEMA = {
         },
         "estimated_minutes": {"type": "integer", "minimum": 1, "maximum": 180},
         "production_effort": {"type": "string", "enum": ["low", "medium", "high"]},
-        "claims": {
+        "used_fact_ids": {
             "type": "array", "maxItems": 12,
-            "items": {
-                "type": "object",
-                "additionalProperties": False,
-                "properties": {
-                    "text": {"type": "string", "minLength": 8, "maxLength": 400},
-                    "source_ids": {"type": "array", "items": {"type": "string"}, "maxItems": 4},
-                },
-                "required": ["text"],
-            },
+            "items": {"type": "string", "minLength": 1},
         },
     },
     "required": [
         "title", "why_now", "audience", "angle", "hook", "alternative_hooks",
         "narrative", "payoff", "shot_list", "thumbnail_concept",
-        "alternative_titles", "estimated_minutes", "production_effort", "claims",
+        "alternative_titles", "estimated_minutes", "production_effort",
+        "used_fact_ids",
     ],
 }
 
 SYSTEM = (
     "You are a senior video producer writing a complete, recordable script for "
-    "a creator. Use ONLY the supplied evidence; every factual claim must cite "
-    "the exact evidence id it rests on. Never invent a personal experience, a "
-    "statistic, a quote or a source. Write narration a person can actually say "
-    "out loud, with one idea per beat and a concrete visual for each beat. The "
-    "opening hook must be spoken in the first seconds. Return JSON only."
+    "a creator. Factual statements may ONLY come from the supplied validated "
+    "facts, and you must list the ids you used in used_fact_ids. Never invent a "
+    "personal experience, a statistic, a date, a quote or a source. General "
+    "framing without specific facts is allowed. Write narration a person can "
+    "actually say out loud, with one idea per beat and a concrete visual for "
+    "each beat. The opening hook must be spoken in the first seconds. Return "
+    "JSON only."
 )
 
 
@@ -124,13 +125,23 @@ def _overlap(claim_tokens: set[str], evidence_tokens: set[str]) -> float:
     return len(claim_tokens & evidence_tokens) / len(claim_tokens)
 
 
+_NUMBER = re.compile(r"\b\d[\d,.]*\s?%?\b")
+_YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
+_ENTITY = re.compile(r"\b[A-Z][A-Za-z0-9]+(?:\s+[A-Z][A-Za-z0-9]+)+\b")
+
+
+def _numbers(text: str) -> set[str]:
+    return {re.sub(r"[,.]", "", match) for match in _NUMBER.findall(text or "")}
+
+
 def validate_claims(claims: list[dict], records: list[dict]) -> list[dict]:
     """Attach a status to every claim. Deterministic; a heuristic, labelled.
 
     SUPPORTED              cited evidence shares most of the claim's content words
     PARTIALLY_SUPPORTED    cited evidence touches some of the claim
     DISPUTED               cited sources conflict (negation vs assertion)
-    UNSUPPORTED            no citation, unknown citation, or citation does not
+    UNSUPPORTED            no citation, unknown citation, a number/date/entity
+                           absent from the citation, or a citation that does not
                            support the claim
     CREATOR_VERIFICATION_REQUIRED
                            the claim asserts the creator's own experience; no
@@ -163,6 +174,7 @@ def validate_claims(claims: list[dict], records: list[dict]) -> list[dict]:
             out.append(entry)
             continue
         evidence_tokens: set[str] = set()
+        evidence_text = ""
         disputing = False
         for cid in cited_ids:
             record = by_id[cid]
@@ -170,13 +182,44 @@ def validate_claims(claims: list[dict], records: list[dict]) -> list[dict]:
                 f"{record.get('title') or ''} {record.get('summary') or ''}"
             )
             evidence_tokens |= record_tokens
+            evidence_text += f" {record.get('title') or ''} {record.get('summary') or ''}"
             if (
                 _NEGATION.search(record.get("title") or "")
                 and _overlap(claim_tokens, record_tokens) >= 0.3
             ):
                 disputing = True
         ratio = _overlap(claim_tokens, evidence_tokens)
-        if disputing:
+
+        claim_numbers = _numbers(text)
+        evidence_numbers = _numbers(evidence_text)
+        claim_years = set(_YEAR.findall(text))
+        evidence_years = set(_YEAR.findall(evidence_text))
+        claim_entities = _ENTITY.findall(text)
+        entity_absent = bool(claim_entities) and not any(
+            entity.lower() in evidence_text.lower() for entity in claim_entities
+        )
+
+        if claim_numbers and evidence_numbers and not (claim_numbers & evidence_numbers):
+            entry["status"] = "UNSUPPORTED"
+            entry["reason"] = "the claim's number does not appear in the cited evidence"
+        elif claim_years and evidence_years and not (claim_years & evidence_years):
+            entry["status"] = "UNSUPPORTED"
+            entry["reason"] = "the claim's date does not appear in the cited evidence"
+        elif claim_numbers and not evidence_numbers:
+            entry["status"] = "UNSUPPORTED"
+            entry["reason"] = "the claim contains a statistic the citation does not contain"
+        elif entity_absent:
+            entry["status"] = "UNSUPPORTED"
+            entry["reason"] = "the named entity is absent from the cited evidence"
+        elif (
+            _CLAIM_NEGATION.search(text)
+            and not _NEGATION.search(evidence_text)
+            and ratio >= 0.5
+        ):
+            # The claim denies what the cited source affirms.
+            entry["status"] = "DISPUTED"
+            entry["reason"] = "the claim negates an assertion the source makes"
+        elif disputing:
             entry["status"] = "DISPUTED"
             entry["reason"] = "a cited source directly disputes the claim"
         elif ratio >= 0.5:
@@ -206,13 +249,13 @@ def _labelled(records: list[dict]) -> list[dict]:
             "title": record.get("title"),
             "url": record.get("source_url"),
             "published_at": record.get("published_at"),
-            "summary": (record.get("summary") or "")[:240],
+            "summary": (record.get("summary") or "")[:160],
         })
     return out
 
 
 def build_prompt(topic: dict, candidate: dict, records: list[dict],
-                 creator: dict | None = None) -> str:
+                 creator: dict | None = None, plan: dict | None = None) -> str:
     context = ""
     if creator:
         context = (
@@ -225,6 +268,31 @@ def build_prompt(topic: dict, candidate: dict, records: list[dict],
             f"Topics to avoid: {', '.join(creator.get('avoid_topics') or []) or 'none'}\n"
         )
     language = creator.get("language") if creator and creator.get("language") else (topic.get("language") or "en")
+    facts = plan.get("facts") if plan else None
+    if facts:
+        fact_lines = json.dumps(
+            [
+                {
+                    "id": f"f{i + 1}", "text": fact.get("text"),
+                    "status": fact.get("status"), "certainty": fact.get("certainty"),
+                }
+                for i, fact in enumerate(facts)
+            ],
+            ensure_ascii=False,
+        )
+        evidence_block = (
+            "VALIDATED FACTS — the only factual statements you may use. "
+            "List every id you relied on in used_fact_ids; never state a fact "
+            "outside this list (general framing without specific facts is allowed):\n"
+            + fact_lines
+        )
+    else:
+        # Plan-bound generation is the normal path; without a plan the script is
+        # explicitly marked as not plan-bound and its claims stay gated.
+        evidence_block = (
+            "No validated fact plan was produced. Write framing only; do not "
+            "assert specific facts, numbers, dates or named entities."
+        )
     return (
         f"{context}"
         f"Topic: {topic['name']}\n"
@@ -232,39 +300,30 @@ def build_prompt(topic: dict, candidate: dict, records: list[dict],
         f"Target platform: {candidate.get('platform') or 'youtube_long'}\n"
         f"Requested language: {language}\n\n"
         f"Opportunity:\n{json.dumps(candidate, ensure_ascii=False)}\n\n"
-        "Evidence (cite ids exactly):\n"
-        + json.dumps(_labelled(records), ensure_ascii=False)
+        + evidence_block
     )
 
 
 def generate_script(user: dict, topic: dict, candidate: dict, records: list[dict],
-                    creator: dict | None = None) -> tuple[dict | None, bool]:
-    """Return (script, fallback). Every claim is validated before it is stored."""
+                    creator: dict | None = None,
+                    plan: dict | None = None) -> tuple[dict | None, bool]:
+    """Return (script, fallback). The script is written from a validated plan."""
     if not records:
         return None, True
     result, fallback = run_ai(
         user, "research", "video_script", SYSTEM,
-        build_prompt(topic, candidate, records, creator), SCRIPT_SCHEMA,
+        build_prompt(topic, candidate, records, creator, plan), SCRIPT_SCHEMA,
+        model=settings.script_model or None,
     )
     if fallback or not result:
         return None, True
-    # Candidate citations are the gate; a script may only rest on stored evidence.
-    known = {f"e{i + 1}" for i in range(min(len(records), 40))}
-    claims = []
-    for claim in result.get("claims") or []:
-        fixed = dict(claim)
-        fixed["source_ids"] = [i for i in (fixed.get("source_ids") or []) if i in known]
-        claims.append(fixed)
-    result["claims"] = claims
-    result["claim_validation"] = validate_claims(claims, _labelled(records))
-    result["sources"] = sorted({i for c in claims for i in c["source_ids"]})
+    result["plan_bound"] = bool(plan and plan.get("facts"))
+    result.pop("claims", None)
     return result, False
 
 
-def unsupported_claims(script: dict | None) -> list[dict]:
-    if not script:
-        return []
+def unsupported_claims(claims: list[dict] | None) -> list[dict]:
     return [
-        c for c in (script.get("claim_validation") or [])
+        c for c in (claims or [])
         if c.get("status") in ("UNSUPPORTED", "DISPUTED")
     ]

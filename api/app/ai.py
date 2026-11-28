@@ -97,21 +97,33 @@ def _schema(kind: str) -> dict | None:
     return None
 
 
-def run_ai(user: dict, page: str, kind: str, system: str, prompt: str, schema: dict | None = None):
-    """Return (result, fallback). Never raises: a failure is a visible fallback."""
+def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
+           schema: dict | None = None, model: str | None = None):
+    """Return (result, fallback). Never raises: a failure is a visible fallback.
+
+    `model` is an explicit per-stage routing override; the default is the
+    configured model.
+    """
     llm = get_llm()
+    error = None
     try:
-        result = llm.complete_json(system, prompt, schema or _schema(kind), kind=kind)
+        result = llm.complete_json(
+            system, prompt, schema or _schema(kind), kind=kind, model=model
+        )
         fallback = False
-    except LLMError:
+    except LLMError as exc:
         result, fallback = None, True
+        error = str(exc)[:500]
+    except Exception as exc:
+        result, fallback = None, True
+        error = f"{type(exc).__name__}: {exc}"[:500]
     usage = getattr(llm, "last_usage", {})
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO ai_usage (user_id, page, kind, provider, model, "
-                "prompt_tokens, completion_tokens, latency_ms, fallback) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                "prompt_tokens, completion_tokens, latency_ms, fallback, error) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (
                     user["id"], page, kind,
                     usage.get("provider", getattr(llm, "provider", "unknown")),
@@ -120,6 +132,7 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str, schema: d
                     usage.get("completion_tokens", 0),
                     usage.get("latency_ms", 0),
                     fallback,
+                    error,
                 ),
             )
     return result, fallback

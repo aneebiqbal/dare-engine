@@ -22,15 +22,35 @@ IDEA_COLUMNS = (
     "id, topic_id, run_id, fingerprint, title, angle, audience, why_now, hook, "
     "promise, platform, duration_seconds, language, production_effort, "
     "thumbnail_concept, alternative_titles, sources, editorial, rules_applied, "
-    "claims, script, status, current_version, edited_fields, created_at, updated_at"
+    "claims, script, status, current_version, edited_fields, created_at, "
+    "updated_at, production_status, production_notes, checklist, "
+    "platform_drafts, recording_id, owner_id"
 )
 
 EDITABLE = {
     "title", "angle", "audience", "why_now", "hook", "promise", "platform",
     "duration_seconds", "language", "production_effort", "thumbnail_concept",
-    "alternative_titles", "status", "script",
+    "alternative_titles", "status", "script", "production_status",
+    "production_notes", "checklist", "platform_drafts", "recording_id",
 }
 STATUSES = ("candidate", "approved", "rejected", "archived")
+PRODUCTION_STATUSES = (
+    "idea", "approved", "ready_to_record", "recorded", "editing",
+    "ready_to_publish", "published", "learning",
+)
+# Allowed forward transitions. `archived` is reachable from any state and can
+# be recovered back to `idea`; publishing is never automatic.
+TRANSITIONS = {
+    "idea": {"approved", "rejected", "archived"},
+    "approved": {"ready_to_record", "archived"},
+    "ready_to_record": {"recorded", "archived"},
+    "recorded": {"editing", "archived"},
+    "editing": {"ready_to_publish", "archived"},
+    "ready_to_publish": {"published", "archived"},
+    "published": {"learning", "archived"},
+    "learning": {"archived"},
+    "archived": {"idea"},
+}
 
 
 def _idea(row) -> dict:
@@ -61,6 +81,12 @@ def _idea(row) -> dict:
         "edited_fields": row[23] or [],
         "created_at": row[24].isoformat() if row[24] else None,
         "updated_at": row[25].isoformat() if row[25] else None,
+        "production_status": row[26],
+        "production_notes": row[27],
+        "checklist": row[28] or {},
+        "platform_drafts": row[29] or {},
+        "recording_id": str(row[30]) if row[30] else None,
+        "owner_id": str(row[31]) if row[31] else None,
     }
 
 
@@ -73,11 +99,15 @@ def get_idea(idea_id: str) -> dict | None:
 
 
 def list_ideas(status: str | None = None, topic_id: str | None = None,
-               run_id: str | None = None, limit: int = 50) -> list[dict]:
+               run_id: str | None = None, owner_id: str | None = None,
+               limit: int = 50) -> list[dict]:
     where, params = [], []
     if status:
         where.append("status = %s")
         params.append(status)
+    if owner_id:
+        where.append("(owner_id = %s OR owner_id IS NULL)")
+        params.append(owner_id)
     if topic_id:
         where.append("topic_id = %s")
         params.append(topic_id)
@@ -104,31 +134,25 @@ def count_for_run(run_id: str) -> int:
 
 
 def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
-              editorial: dict, rules_applied: list, creator: dict | None = None):
+              claims: list, editorial: dict, rules_applied: list,
+              creator: dict | None = None, owner_id: str | None = None):
     """Insert the opportunity and its first script version. Idempotent.
 
     Returns (idea_id, created). A resumed run finds the existing row and does
-    not duplicate the recommendation.
+    not duplicate the recommendation. `claims` are already validated against
+    stored evidence by the caller.
     """
     fingerprint = scripts.idea_fingerprint(
         topic_id, candidate.get("title", ""), candidate.get("angle", "")
     )
-    # generate_script already validated against the real evidence; never
-    # re-validate against an empty record set, which would mark everything
-    # unsupported.
-    claims = script.get("claim_validation")
-    if claims is None:
-        claims = [
-            {**c, "status": "UNSUPPORTED", "reason": "not checked against evidence"}
-            for c in (script.get("claims") or [])
-        ]
     cur.execute(
         "INSERT INTO video_ideas (topic_id, run_id, fingerprint, title, angle, "
         "audience, why_now, hook, promise, platform, duration_seconds, language, "
         "production_effort, thumbnail_concept, alternative_titles, sources, "
-        "editorial, rules_applied, claims, script, status, current_version) "
+        "editorial, rules_applied, claims, script, status, current_version, "
+        "owner_id) "
         "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,"
-        "'candidate',1) ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
+        "'candidate',1,%s) ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
         (
             topic_id, run_id, fingerprint,
             candidate.get("title"), candidate.get("angle"),
@@ -146,6 +170,7 @@ def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
             json.dumps(rules_applied or []),
             json.dumps(claims),
             json.dumps(script),
+            owner_id,
         ),
     )
     row = cur.fetchone()
@@ -246,6 +271,30 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
                     "unsupported or disputed claims must be corrected, removed or "
                     "explicitly acknowledged before approval",
                 )
+            if not (idea.get("claims") or []):
+                raise HTTPException(
+                    409,
+                    "an evidence-backed idea needs at least one claim before approval",
+                )
+    if "production_status" in changed:
+        new_status = payload["production_status"]
+        if new_status not in PRODUCTION_STATUSES:
+            raise HTTPException(422, "unknown production status")
+        current = idea.get("production_status") or "idea"
+        if new_status != current and new_status not in TRANSITIONS.get(current, set()):
+            raise HTTPException(
+                409, f"cannot move production from {current} to {new_status}"
+            )
+        effective_recording = payload.get("recording_id", idea.get("recording_id"))
+        effective_drafts = payload.get("platform_drafts", idea.get("platform_drafts"))
+        if new_status == "ready_to_publish" and not effective_recording:
+            raise HTTPException(
+                409, "attach a recorded video before marking ready to publish"
+            )
+        if new_status == "published" and not effective_drafts:
+            raise HTTPException(
+                409, "write at least one platform draft before publishing"
+            )
     with db.session() as conn:
         with conn.cursor() as cur:
             sets, params = [], []
@@ -267,6 +316,9 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
 
 
 def _store_version(cur, idea: dict, script: dict, user_id: str, note: str) -> int:
+    # Legacy Cycle 3 scripts predate the plan-bound field; accept them on edit
+    # instead of locking a creator out of their own idea.
+    script = {**script, "used_fact_ids": script.get("used_fact_ids") or []}
     try:
         jsonschema.validate(script, scripts.SCRIPT_SCHEMA)
     except jsonschema.ValidationError as exc:
@@ -397,8 +449,12 @@ def creator_overview(request: Request):
     topics = []
     for tid, run in latest.items():
         topics.append({"topic_id": tid, "latest_run": run})
-    candidates = list_ideas(status="candidate", limit=6)
-    approved = list_ideas(status="approved", limit=12)
+    candidates = list_ideas(owner_id=user["id"], limit=20)
+    candidates = [i for i in candidates if i["status"] == "candidate"][:6]
+    approved = [
+        i for i in list_ideas(owner_id=user["id"], limit=50)
+        if (i.get("production_status") or "idea") != "idea"
+    ]
     emerging = []
     for run in runs:
         if run["status"] not in ("done", "partially_completed"):

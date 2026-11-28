@@ -330,6 +330,32 @@ def clip_detail(request: Request, clip_id: str):
     return _clip(row)
 
 
+@router.get("/clips/{clip_id}/metadata")
+def clip_metadata(request: Request, clip_id: str):
+    """The worker's render metadata, read through the storage driver.
+
+    Stack-independent: native, Compose and S3 all serve the same bytes, so
+    acceptance tests never need `docker exec`.
+    """
+    user = current_user(request)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT c.id FROM clips c LEFT JOIN assignments a ON a.id = c.assignment_id "
+                "WHERE c.id = %s AND (a.user_id = %s OR %s = 'admin')",
+                (clip_id, user["id"], user["role"]),
+            )
+            if cur.fetchone() is None:
+                raise HTTPException(404, "clip not found")
+    key = f"clips/{clip_id}/metadata.json"
+    if not storage.exists(key):
+        raise HTTPException(404, "metadata not found")
+    try:
+        return json.loads(storage.read_text(key))
+    except (ValueError, OSError):
+        raise HTTPException(404, "metadata not found")
+
+
 @router.get("/clips/{clip_id}/captions")
 def clip_captions(request: Request, clip_id: str):
     """The caption events an editor should show: the override, or the transcript

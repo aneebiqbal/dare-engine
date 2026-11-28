@@ -49,7 +49,9 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = ""
     llm_recorded_response: str = "/app/app/llm_recorded.json"
-    llm_timeout: int = 60
+    # Long structured research generations can take minutes on a local model;
+    # 60 s silently failed them. Still bounded.
+    llm_timeout: int = 300
 
     # --- Voice-over ------------------------------------------------------
     # Piper is MIT (rhasspy/piper). The voice model is downloaded separately.
@@ -95,6 +97,15 @@ class Settings(BaseSettings):
     research_enabled: bool = True
     research_hour: int = 5
     research_timezone: str = "UTC"
+    # Bounded context: more evidence does not reliably mean better ideas, and
+    # every extra record costs latency and memory.
+    research_evidence_limit: int = 14
+    script_limit: int = 5
+    # Empty = use the configured default model for that stage.
+    script_model: str = ""
+    verify_model: str = ""
+    claim_llm_verification: bool = False
+    warm_model: bool = False
 
     # --- Creator channel OAuth -------------------------------------------
     # Read-only YouTube connection. Without these the connect endpoint reports
