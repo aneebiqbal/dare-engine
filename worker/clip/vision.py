@@ -26,6 +26,8 @@ import tempfile
 import time
 import urllib.request
 
+from . import content
+
 SAMPLE_FPS = float(os.environ.get("VISION_SAMPLE_FPS", "0.2"))   # one frame / 5 s
 MAX_FRAMES = int(os.environ.get("VISION_MAX_FRAMES", "40"))
 WINDOW = 12.0
@@ -86,18 +88,22 @@ def _get(url: str, timeout: float = 10) -> dict:
         return json.loads(resp.read())
 
 
-def describe(frame_path: str, start: float, end: float, model: str = MODEL) -> dict:
+def describe(frame_path: str, start: float, end: float, model: str = MODEL,
+             content_type: str | None = None) -> dict:
     """Ask the host bridge's VLM about one frame. Never raises: a bad reply is a skip."""
     try:
         raw = pathlib.Path(frame_path).read_bytes()
     except OSError as exc:
         return {"error": f"{type(exc).__name__}: {exc}"}
+    prompt = PROMPT.format(start=start, end=end)
+    if content_type:
+        prompt += " " + content.guidance(content_type)
     try:
         return _post(
             BRIDGE + "/vlm",
             {
                 "image": base64.b64encode(raw).decode(),
-                "prompt": PROMPT.format(start=start, end=end),
+                "prompt": prompt,
                 "model": model,
             },
         )
@@ -150,6 +156,7 @@ def score_windows(
     unload_fn=None,
     thumb_dir: str | None = None,
     tmp_root: str | None = None,
+    content_type: str | None = None,
 ) -> tuple[list[dict], dict]:
     """Score only the given windows, a few frames each, with the VLM.
 
@@ -160,6 +167,12 @@ def score_windows(
     sampler = sampler or sample_window_frames
     describe_fn = describe_fn or describe
     unload_fn = unload_fn or unload
+    if content_type and describe_fn is not None:
+        base_describe = describe_fn
+
+        def describe_fn(frame, s, e, m, _base=base_describe, _ct=content_type):  # type: ignore[assignment]
+            return _base(frame, s, e, m, content_type=_ct)
+
     started = time.time()
     scored: list[dict] = []
     frames_seen = 0

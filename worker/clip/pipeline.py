@@ -33,6 +33,7 @@ from datetime import datetime, timezone
 from . import regions as regions_mod
 from . import select as select_mod
 from . import vision as vision_mod
+from .content import detect_content_type
 from platforms import get as platform_get
 from .detect import _audio_energy, _duration, _scene_changes
 from .engine import Result, codec_args, detect_encoder, render_cut
@@ -520,6 +521,12 @@ def _window_text(transcript: list[dict], start: float, end: float) -> str:
     ).strip()
 
 
+def _run_text(run: dict) -> str:
+    return " ".join(
+        (w.get("text") or "") for w in (run.get("transcript") or [])
+    )
+
+
 def clamp_window(start: float, end: float, max_seconds: float) -> tuple[float, float]:
     """A platform's maximum clip length, applied to a detected window."""
     return start, min(end, start + max_seconds)
@@ -597,6 +604,7 @@ def _stage_signals(ctx: Ctx) -> None:
             model=settings.vision_model,
             thumb_dir=os.path.join(ctx.work, "thumbs"),
             tmp_root=ctx.work,
+            content_type=detect_content_type(_run_text(run)),
         )
         by_window = {(round(s["start"], 3), round(s["end"], 3)): s for s in scored}
         for c in shortlist:
@@ -696,7 +704,8 @@ def _stage_score(ctx: Ctx) -> None:
         for i, c in enumerate(candidates):
             text = _window_text(transcript, float(c["start_seconds"]), float(c["end_seconds"]))
             try:
-                data = score_window(text, c.get("timeline") or "", language)
+                data = score_window(text, c.get("timeline") or "", language,
+                                    content_type=detect_content_type(_run_text(run)))
             except Exception as exc:  # noqa: BLE001 - degrade to cheap ranking, never hang
                 _append_note(
                     run["id"], f"scoring LLM failed on one candidate ({type(exc).__name__}); "

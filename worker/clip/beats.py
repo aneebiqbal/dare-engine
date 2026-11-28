@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 
+from . import content
 from .transcribe import Word
 
 SETUP_CLIP = 3.0
@@ -10,8 +11,8 @@ SETUP_COUNT = 3
 SETUP_GAP = 2.0
 
 SYSTEM = (
-    "You edit gameplay Shorts. Pick the short setup moments that best explain "
-    "what is about to happen. Return JSON only."
+    "You edit short videos, not only gameplay. {guidance} Pick the short setup "
+    "moments that best explain what is about to happen. Return JSON only."
 )
 SCHEMA = {
     "type": "object",
@@ -56,13 +57,13 @@ def _density_setup(words: list[Word], lo: float, hi: float) -> list[tuple[float,
 
 
 def select_setup(
-    words: list[Word], lo: float, hi: float, llm=None
+    words: list[Word], lo: float, hi: float, llm=None, content_type: str | None = None
 ) -> list[tuple[float, float]]:
     """LLM first; if it is missing or fails, fall back to word density."""
     if llm is not None and hi - lo >= SETUP_CLIP:
         try:
             result = llm.complete_json(
-                SYSTEM,
+                SYSTEM.format(guidance=content.guidance(content_type)),
                 f"Window {lo:.1f}s to {hi:.1f}s. Transcript: {transcript(words, lo, hi)}",
                 SCHEMA,
             )

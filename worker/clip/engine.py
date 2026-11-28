@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .beats import select_setup
 from .caption import write_ass, write_srt
+from .content import detect_content_type
 from .grammar import Beat, Template, build_beats, get_template, load_templates, pick_template
 from .layout import filtergraph
 from .policy import detect_letterbox, guard_window, title_flags
@@ -212,7 +213,10 @@ def _render_window(
         if preserve_story:
             beats = [Beat(0.0, file_duration, "story")]
         else:
-            setup = select_setup(words, 0.0, max(0.0, rel_payoff_lo), llm)
+            setup = select_setup(
+                words, 0.0, max(0.0, rel_payoff_lo), llm,
+                content_type=detect_content_type(" ".join(w.text for w in words)),
+            )
             context_range = None
             if setup:
                 s, e = setup[0]

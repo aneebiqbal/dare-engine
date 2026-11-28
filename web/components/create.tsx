@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   api,
   type Claim,
@@ -63,6 +63,13 @@ function claimTone(status?: string): "success" | "danger" | "needs" | "muted" | 
   }
 }
 
+const CLAIM_ACTION_LABELS: Record<string, string> = {
+  creator_supplied: "Creator-supplied",
+  personally_verified: "Personally verified",
+  opinion_hypothesis: "Opinion / hypothesis",
+  removed: "Will remove it",
+};
+
 function ClaimList({ claims }: { claims: Claim[] }) {
   if (!claims.length) return <p className="text-xs text-muted">No factual claims were asserted.</p>;
   return (
@@ -100,6 +107,7 @@ function IdeaDialog({
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [acknowledge, setAcknowledge] = useState(false);
+  const [claimFreeReason, setClaimFreeReason] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
 
   const shown: VideoScript | null =
@@ -136,6 +144,10 @@ function IdeaDialog({
         ? { status, acknowledge_claims: acknowledge }
         : { status },
     );
+  }
+
+  async function resolveClaim(text: string, action: string) {
+    await patch({ claim_actions: [{ text, action }] });
   }
 
   function updateBeat(index: number, field: keyof VideoScript["narrative"][number], value: string) {
@@ -292,6 +304,32 @@ function IdeaDialog({
             <div className="mt-2">
               <ClaimList claims={shownClaims} />
             </div>
+            {viewVersion === null && detail.blocking_claims?.length ? (
+              <div className="mt-2 flex flex-col gap-2">
+                {detail.blocking_claims.map((claim, i) => (
+                  <div
+                    key={i}
+                    className="flex flex-wrap items-center gap-1 rounded-md bg-surface-2 p-2 ring-surface"
+                  >
+                    <span className="w-full text-[10px] uppercase tracking-[0.14em] text-muted">
+                      resolve: {claim.text.slice(0, 60)}
+                      {claim.text.length > 60 ? "…" : ""}
+                    </span>
+                    {Object.entries(CLAIM_ACTION_LABELS).map(([action, label]) => (
+                      <Button
+                        key={action}
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => resolveClaim(claim.text, action)}
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -409,6 +447,30 @@ function IdeaDialog({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+          {detail.claims.length === 0 && detail.status !== "approved" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                value={claimFreeReason}
+                onChange={(e) => setClaimFreeReason(e.target.value)}
+              >
+                <option value="">Claim-free format…</option>
+                <option value="personal_story">Personal story</option>
+                <option value="comedy_sketch">Comedy sketch</option>
+                <option value="opinion">Opinion piece</option>
+                <option value="creative_demo">Creative demonstration</option>
+                <option value="other">Other</option>
+              </Select>
+              <Button
+                size="sm"
+                disabled={busy || !claimFreeReason}
+                onClick={() =>
+                  patch({ claim_free_reason: claimFreeReason, status: "approved" })
+                }
+              >
+                Approve as claim-free
+              </Button>
+            </div>
+          ) : null}
           {detail.blocking_claims?.length && detail.status !== "approved" ? (
             <label className="flex items-center gap-2 text-xs text-muted">
               <input
@@ -491,6 +553,9 @@ export function Create() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  // Progressive delivery: a script saved mid-run must appear without waiting
+  // for the whole brief to finish.
+  const deliveredScripts = useRef(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -535,7 +600,14 @@ export function Create() {
               ? "Research complete. Ranked opportunities are ready."
               : `Research ${fresh.status}${fresh.error ? `: ${fresh.error}` : ""}.`,
           );
+          deliveredScripts.current = 0;
           await load();
+        } else {
+          const saved = Number(fresh.counters?.scripts ?? 0);
+          if (saved !== deliveredScripts.current) {
+            deliveredScripts.current = saved;
+            load();
+          }
         }
       } catch {
         /* keep polling; the next tick retries */
@@ -692,6 +764,12 @@ export function Create() {
                   {completedStages ?? 0}/{STAGE_ORDER.length} stages
                 </span>
               </div>
+            ) : null}
+            {run.status === "running" ? (
+              <p className="text-xs text-muted">
+                Opportunities appear below as each script is validated; the brief
+                finishes when every ranked idea has a script.
+              </p>
             ) : null}
             <div className="flex flex-wrap gap-2">
               {[
