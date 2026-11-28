@@ -11,7 +11,7 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 API = os.environ.get("CLIPDESK_API_URL", "http://localhost:8000")
-WEB = "http://localhost:3100"
+WEB = os.environ.get("CLIPDESK_WEB_URL", "http://localhost:3100")
 
 
 def _load_env() -> None:

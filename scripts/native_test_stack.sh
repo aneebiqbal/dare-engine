@@ -12,6 +12,8 @@ export DATABASE_URL_DIRECT="$DATABASE_URL"
 export DEV_AUTH_ENABLED=true
 export APP_ENV=development
 export LLM_PROVIDER=recorded
+# Recorded responses live inside api/app; the container path is /app/app/...
+export LLM_RECORDED_RESPONSE="$ROOT/api/app/llm_recorded.json"
 export RATE_LIMIT_REQUESTS=100000
 export RATE_LIMIT_AUTH=100000
 export MLX_WHISPER_URL="${MLX_WHISPER_URL:-http://127.0.0.1:8798}"

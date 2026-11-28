@@ -65,15 +65,18 @@ def test_research_brain_to_gamer_today():
         assert len(profile["candidates"]) == run["ideas_count"]
         assert profile["runs"][0]["status"] == "done"
 
-        # Accuracy: every candidate cites a real source from the feed, and the
+        # Accuracy: every candidate cites a source the run actually stored
+        # (live when a key exists, the labelled sample feed otherwise), and the
         # card itself is schema-valid.
-        sample_urls = {
-            s["url"]
-            for s in json.loads((ROOT / "api" / "app" / "research_sample.json").read_text())["sources"]
+        ids = ",".join(f"'{entry['id']}'" for entry in profile["candidates"])
+        stored_urls = {
+            line.strip()
+            for line in sql(f"SELECT url FROM mission_sources WHERE mission_id IN ({ids})").splitlines()
+            if line.strip()
         }
         for entry in profile["candidates"]:
             assert entry["sources"], f"{entry['id']} has no source"
-            assert {s["url"] for s in entry["sources"]} <= sample_urls
+            assert {s["url"] for s in entry["sources"]} <= stored_urls
             card = dict(entry["card"])
             card.setdefault("status", "unverified")
             card.setdefault("evidence", {"askers": 0, "source_video_ids": []})

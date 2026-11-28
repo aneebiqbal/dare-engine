@@ -304,7 +304,8 @@ def generate_ideas(game: dict, sources: list[dict]) -> tuple[list[dict], bool]:
         except jsonschema.ValidationError:
             continue
         ideas.append({"card": card, "source_urls": cited})
-    return ideas, False
+    # No surviving idea is a failure to synthesize, reported as such.
+    return ideas, not ideas
 
 
 def _new_id(game_id: str, question: str, salt: int = 0) -> str:
@@ -408,7 +409,6 @@ def execute_research(run_id: str, game_id: str, actor_id: str | None) -> dict:
     source_fallback = False
     ai_fallback = False
     provider = (settings.llm_provider or "").lower()
-    provider_live = provider not in ("recorded", "stub")
     try:
         _set_stage(run_id, "fetch", "Fetching live YouTube, Reddit and gaming news…")
         sources, source_fallback = gather_sources(game)
@@ -416,20 +416,20 @@ def execute_research(run_id: str, game_id: str, actor_id: str | None) -> dict:
             counts[source["kind"]] = counts.get(source["kind"], 0) + 1
         kinds = ", ".join(sorted(counts)) or "no"
         origin = "sample feed" if source_fallback else f"live sources ({kinds})"
+        sample_output = provider in ("recorded", "stub")
         _set_stage(
             run_id, "write",
             f"{len(sources)} {origin} fetched — "
             + (
                 "the AI is writing ideas…"
-                if provider_live
-                else f"AI provider is '{provider or 'unset'}'; ideas need a live key"
+                if not sample_output
+                else f"AI provider is '{provider}' (labelled sample output) — writing ideas…"
             ),
         )
-        if provider_live:
-            ideas, ai_fallback = generate_ideas(game, sources)
-        else:
-            ideas = []
-            ai_fallback = True
+        # A recorded/stub provider is an explicitly labelled stand-in, not a
+        # failure: it may still write ideas from real fetched sources, and the
+        # run is flagged as sample output so it is never mistaken for live AI.
+        ideas, ai_fallback = generate_ideas(game, sources)
         _set_stage(run_id, "store", f"Storing {len(ideas)} sourced idea(s)…")
         stored = store_ideas(game_id, ideas, sources) if ideas else 0
         result = {
@@ -439,7 +439,8 @@ def execute_research(run_id: str, game_id: str, actor_id: str | None) -> dict:
             "ideas": stored,
             "source_fallback": source_fallback,
             "ai_fallback": ai_fallback,
-            "fallback": source_fallback or ai_fallback,
+            "ai_sample": sample_output,
+            "fallback": source_fallback or ai_fallback or sample_output,
             "provider": provider,
             "latency_ms": int((time.monotonic() - started) * 1000),
         }
@@ -447,6 +448,7 @@ def execute_research(run_id: str, game_id: str, actor_id: str | None) -> dict:
             run_id, "done", counts, stored,
             source_fallback, ai_fallback, result["fallback"], None,
         )
+        # `fallback` carries the sample-provider flag; ai_fallback stays strict.
         audit(actor_id, "research.run", "game", game_id, result)
         return result
     except Exception as exc:
