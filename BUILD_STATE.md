@@ -1,7 +1,27 @@
 # Build state
 
-Updated 2026-11-28 (cycle 3). Evidence over claims: every line below was run on
-this machine this cycle.
+Updated 2026-11-29 (cycle 4, in progress). Evidence over claims: every line below
+was run on this machine.
+
+## Cycle 4 verified now
+
+| Gate | Result | Command |
+| --- | --- | --- |
+| Unit suite | **217 passed, 1 skipped** | `pytest tests/unit -q` |
+| Claim evaluation (120 synthetic pairs) | recall 1.0, false acceptance 0.0, exact 1.0 | `scripts/evaluate_claim_validator.py` |
+| TypeScript | clean | `web/node_modules/.bin/tsc --noEmit` |
+| Production build | exit 0 | `cd web && npm run build` |
+| Browser (dev server, real Chromium) | launch, sign-in, live research, idea dialog, script editor, production panel observed | `docs/browser-certification.md` |
+| Journeys | 2 complete, 1 running | `docs/cycle-4-final-report.md` |
+
+## Cycle 4 open items
+
+- API restart pending to activate the array-parameter and legacy-script edits;
+  acceptance tests for durable research and production lifecycle re-run after.
+- Production `next start` build showed React hydration error #418; dev server
+  did not. Needs a clean production re-test.
+- Urdu/transcription and physical SSD certification remain blocked on fixtures
+  and hardware.
 
 ## Verified now
 

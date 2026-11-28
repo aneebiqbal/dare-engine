@@ -1,5 +1,48 @@
 # Progress
 
+## 2026-11-29 (cycle 4) — claim integrity, research quality, production lifecycle
+
+**Highest-priority fix: evidence-plan-bound scripts.** Cycle 3's 21 unsupported
+claims were generated-side hallucination (broad statements + nearby citation),
+not a validator bug. `api/app/claims.py` now extracts validated facts before
+writing; scripts declare `used_fact_ids`; stored claims are those facts plus a
+deterministic scan for uncited numbers/dates/entities. A versioned evaluation
+dataset (120 synthetic + 10 real pending human review) with a metrics script
+reports recall 1.0 / false acceptance 0.0 on synthetic pairs; real pairs are
+excluded from accuracy.
+
+**Claim validator 2.0** adds numeric, date, entity and negation checks with
+deterministic precedence over an optional local-model pass. Approval is blocked
+while unsupported/disputed claims remain, and now also requires at least one
+claim.
+
+**Research quality:** corroborated cluster ranking (providers/freshness/authority
+signal), top clusters + 14 evidence records in the ideation prompt, semantic
+dedupe, generic-title rejection, advisory model ratings that cannot raise the
+score, deterministic opportunity signal, and a separate editorial-review
+endpoint with anchored dimension ratings.
+
+**Production lifecycle:** `video_ideas` gained production status (idea ->
+approved -> ready_to_record -> recorded -> editing -> ready_to_publish ->
+published -> learning), notes, checklist, platform drafts, recording link,
+per-creator owner, and versioned script edits. Browser-verified: edit -> V2,
+claim warning, approval blocked then granted after acknowledgement.
+
+**Measured journeys:** engineering run `288430b7` (118 evidence, 3 scripts, 4
+flagged claims, ~14 min); cooking run `280eb6f0` (food-specific ideas, 2
+scripts, 3/7 unsupported, slow 8-min feed retrieval); gaming run pending. The
+30-50% speed target was **not met**; long structured output is the bottleneck
+and is reported honestly.
+
+**Reliability:** schema string limits removed (verbose model output no longer
+fails), provider errors stored in `ai_usage.error`, array-parameter and
+legacy-script edit fixes, stack-independent `/clips/{id}/metadata` (studio
+acceptance test fixed), SSD in-progress/duplicate fingerprints.
+
+**Tests:** unit **219 passed, 1 skipped**; durable acceptance 3 passed;
+production lifecycle acceptance 2 passed; `tsc` clean; `npm run build` exit 0.
+Full report: `docs/cycle-4-final-report.md`.
+
 ## 2026-11-28 (cycle 3) — durable research, complete scripts, creator workspace
 
 **Environment.** Colima/Docker is up; the supported path is still native

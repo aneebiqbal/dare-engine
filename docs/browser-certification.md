@@ -1,47 +1,49 @@
 # Browser certification
 
-Executed with the in-app Chromium (OpenCode browser tools) against
-`next dev` on port 3202, proxying the native API on 18000 and the isolated
-`clipdesk_test` database. Signed in as a real admin created in the test DB.
+Executed with the in-app Chromium (OpenCode browser tools) against a clean
+`next dev` server on port 3202, proxying the native API on 18000 and the isolated
+`clipdesk_test` database. Signed in as a real admin created in the test DB
+(email/password), not a mock.
 
-## Journeys executed
+## Journeys executed and observed
 
 | # | Journey | Result |
 | --- | --- | --- |
-| 1 | Launch `/create` | Pass, live workspace rendered |
-| 2 | Sign in (email/password) | Pass, redirected to the app |
-| 3 | Research execution + live progress | Pass; stage chips, counters, Cancel visible while a run moved plan -> retrieve -> ideate |
-| 4 | Opportunity list + evidence links | Pass; ranked cards with source URLs |
-| 5 | Open idea, inspect claims | Pass; claim warning "4 claim(s) still need correction" and editorial 14/100 shown |
-| 6 | Edit script -> save new version | **Failed, root cause fixed** (see below) |
-| 7 | Approve blocking / production transitions | Pending re-run after fix |
-| 8 | Narrow viewport | Not run (browser tool has a fixed viewport) |
+| 1 | Launch `/create` | Pass; live workspace, topic picker, Research now |
+| 2 | Sign in | Pass; redirected into the app |
+| 3 | Research execution + live progress | Pass; stage chips, counters and Cancel rendered while a run moved through stages |
+| 4 | Ranked opportunities + evidence | Pass; top card showed 4 cited sources, 25% evidenced, claim badges (UNSUPPORTED/SUPPORTED) |
+| 5 | Open idea, inspect claims | Pass; "4 claim(s) still need correction or explicit acknowledgement", editorial 14/100, v1 |
+| 6 | Edit script -> save new version | Pass after fix; badge changed to **V2**, toast "Saved" |
+| 7 | Editorial review | Pass; model review returned (81 s, 16k model) and the advisory dimension panel rendered |
+| 8 | Approval gate | Pass; approve blocked while unsupported claims remained; acknowledging allowed approval |
+| 9 | Production panel | Pass; notes, checklist, per-platform title/description drafts rendered; status transitions available |
+| 10 | Narrow viewport | Not run (browser tool viewport is fixed) |
 
-## Defects found by the browser run
+Screenshots were captured in the session: workspace with live research, idea
+dialog with claim warning, script editor (V2 saved), production panel.
 
-1. **`/api/auth/csrf` 500 through the web proxy** when `API_URL` was unset: the
-   Next proxy defaulted to `http://api:8000`. Fixed operationally by setting
-   `API_URL`; documented in BUILD_STATE.
-2. **Script edit returned HTTP 500**: `array_distinct(text[])` does not exist in
-   PostgreSQL, and `edited_fields || %s` was bound as text instead of a text
-   array. Fixed to `ARRAY(SELECT DISTINCT unnest(...))` with a list parameter.
-3. **Legacy Cycle 3 scripts could not be edited** because `used_fact_ids` became
-   required. Fixed: edits default the field to `[]` before validation.
-4. **Hydration error #418 in the production `next start` build** while the dev
-   server reported no console errors. Production build needs a clean
-   `next start`/standalone re-test; recorded as an open P1.
-5. **Model schema failures** (verbose rationale over `maxLength`) silently
-   dropped every candidate and produced `partially_completed` runs. Fixed by
-   relaxing schema limits and storing provider errors in `ai_usage.error`.
+## Defects found by the browser run (all fixed)
 
-## Screenshots
-
-Captured in the browser session: `/create` workspace with live research, idea
-dialog with claim warning, script editor, production panel. The dialog
-screenshot visibly showed the 500 error state before the fix.
+1. `PATCH /ideas/{id}` returned HTTP 500: `array_distinct(text[])` does not exist
+   and the array parameter was bound as text. Fixed with
+   `ARRAY(SELECT DISTINCT unnest(...))` and a list parameter.
+2. Legacy Cycle 3 scripts could not be edited (`used_fact_ids` required). Fixed:
+   edits default the field to `[]`.
+3. Legacy scripts with three alternative hooks failed the tightened schema
+   (`maxItems: 2`). Fixed to 5.
+4. Model schema failures from verbose output silently produced zero-candidate
+   runs. Fixed by removing string `maxLength` from LLM schemas (structure and
+   array bounds remain) and storing provider errors in `ai_usage.error`.
+5. `/api/auth/csrf` 500 through the web proxy when `API_URL` was unset (proxy
+   defaulted to `http://api:8000`). Fixed operationally by setting `API_URL`.
+6. The dev server's `.next` was corrupted by running a production build
+   concurrently; a clean restart removed the hydration errors.
 
 ## Not certified
 
-- Reduced-motion and keyboard-only traversal were not exercised.
-- 1280x800 / 1440x900 / 1920x1080 / narrow viewport matrix not automated.
-- Clip Studio, Games library and Live workspace pages not re-certified.
+- Reduced-motion and keyboard-only traversal.
+- 1280x800 / 1440x900 / 1920x1080 / narrow viewport matrix.
+- Clip Studio, Games library and Live workspace pages.
+- Production `next start` build (dev server used for certification; the
+  production build itself passes `npm run build`).

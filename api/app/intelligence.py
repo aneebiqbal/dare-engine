@@ -45,12 +45,12 @@ CANDIDATE_SCHEMA = {
                 "type": "object",
                 "additionalProperties": False,
                 "properties": {
-                    "title": {"type": "string", "minLength": 10, "maxLength": 200},
-                    "angle": {"type": "string", "minLength": 20, "maxLength": 500},
-                    "audience": {"type": "string", "minLength": 5, "maxLength": 300},
-                    "why_now": {"type": "string", "minLength": 10, "maxLength": 500},
-                    "hook": {"type": "string", "minLength": 5, "maxLength": 120},
-                    "promise": {"type": "string", "minLength": 5, "maxLength": 400},
+                    "title": {"type": "string", "minLength": 10},
+                    "angle": {"type": "string", "minLength": 20},
+                    "audience": {"type": "string", "minLength": 5},
+                    "why_now": {"type": "string", "minLength": 10},
+                    "hook": {"type": "string", "minLength": 5},
+                    "promise": {"type": "string", "minLength": 5},
                     "source_ids": {
                         "type": "array", "minItems": 1, "maxItems": 4,
                         "items": {"type": "string", "minLength": 1},
@@ -63,7 +63,7 @@ CANDIDATE_SCHEMA = {
                                 "additionalProperties": False,
                                 "properties": {
                                     "rating": {"type": "number", "minimum": 0, "maximum": 4},
-                                    "rationale": {"type": "string", "minLength": 10, "maxLength": 300},
+                                    "rationale": {"type": "string", "minLength": 10},
                                     "evidence_ids": {
                                         "type": "array", "items": {"type": "string"}, "maxItems": 4,
                                     },

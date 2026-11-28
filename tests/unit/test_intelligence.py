@@ -218,8 +218,8 @@ def test_candidate_schema_tolerates_verbose_model_output():
         "angle": "A detailed explanation " * 10,
         "audience": "builders",
         "why_now": "It matters today " * 12,
-        "hook": "Wait until you see this result",
-        "promise": "You leave with a working result " * 8,
+        "hook": "Wait until you see this result, and then try it yourself tonight " * 3,
+        "promise": "You leave with a working result " * 12,
         "source_ids": ["e1"],
         "ratings": {
             dim: {"rating": 3, "rationale": "r" * 200, "evidence_ids": ["e1"]}

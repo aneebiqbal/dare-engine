@@ -191,7 +191,10 @@ function IdeaDialog({
               Editorial review (advisory, model-rated)
             </span>
             <div className="grid gap-1 sm:grid-cols-2">
-              {Object.entries(detail.editorial_review.review).map(([dim, entry]) => (
+              {Object.entries(
+                (detail.editorial_review.review as { ratings?: Record<string, { rating: number; rationale: string }> })
+                  .ratings ?? {},
+              ).map(([dim, entry]) => (
                 <div key={dim} className="flex items-baseline justify-between gap-2 text-xs">
                   <span className="text-muted">{dim}</span>
                   <span className="font-mono">{entry.rating}/4</span>

@@ -36,9 +36,9 @@ REVIEW_SCHEMA = {
                     "additionalProperties": False,
                     "properties": {
                         "rating": {"type": "number", "minimum": 0, "maximum": 4},
-                        "rationale": {"type": "string", "minLength": 10, "maxLength": 300},
+                        "rationale": {"type": "string", "minLength": 10},
                         "evidence_ids": {"type": "array", "items": {"type": "string"}, "maxItems": 4},
-                        "limitations": {"type": "string", "maxLength": 200},
+                        "limitations": {"type": "string"},
                     },
                     "required": ["rating", "rationale"],
                 }
@@ -74,7 +74,7 @@ EDITABLE = {
 STATUSES = ("candidate", "approved", "rejected", "archived")
 PRODUCTION_STATUSES = (
     "idea", "approved", "ready_to_record", "recorded", "editing",
-    "ready_to_publish", "published", "learning",
+    "ready_to_publish", "published", "learning", "archived",
 )
 # Allowed forward transitions. `archived` is reachable from any state and can
 # be recovered back to `idea`; publishing is never automatic.
