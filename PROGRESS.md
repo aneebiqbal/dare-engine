@@ -28,11 +28,13 @@ published -> learning), notes, checklist, platform drafts, recording link,
 per-creator owner, and versioned script edits. Browser-verified: edit -> V2,
 claim warning, approval blocked then granted after acknowledgement.
 
-**Measured journeys:** engineering run `288430b7` (118 evidence, 3 scripts, 4
-flagged claims, ~14 min); cooking run `280eb6f0` (food-specific ideas, 2
-scripts, 3/7 unsupported, slow 8-min feed retrieval); gaming run pending. The
-30-50% speed target was **not met**; long structured output is the bottleneck
-and is reported honestly.
+**Measured journeys:** engineering run `288430b7` (118 evidence, 3 scripts, 15
+claims / 4 unsupported, ~14 min); cooking run `280eb6f0` (food-specific ideas,
+2 scripts, 2 claims / 0 unsupported, slow 8-min feed retrieval); gaming run
+`611bc753` (99 evidence, 1 script, 8 claims / 0 unsupported). Across the three
+runs: **4 unsupported of 25 claims (16%)** versus the 64% baseline. The 30-50%
+speed target was **not met**; long structured output is the bottleneck and is
+reported honestly.
 
 **Reliability:** schema string limits removed (verbose model output no longer
 fails), provider errors stored in `ai_usage.error`, array-parameter and

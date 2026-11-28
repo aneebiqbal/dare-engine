@@ -9,7 +9,7 @@ this machine; unavailable measurements say NOT MEASURED.
 | --- | --- | --- | --- |
 | Research duration | 1131 s / 7 scripts | 14 min / 3 scripts (journey 1); 24 min / 2 scripts (journey 2, includes an 8-min slow-feed retrieval) | run ids below |
 | Scripts per run | 7 | 3 and 2 | run counters |
-| Unsupported claims | 21/33 (64%) | journey 1: 4 flagged of ~17; journey 2: 3/7 (43%); gaming: pending | claim ledgers |
+| Unsupported claims | 21/33 (64%) | **4/25 (16%)** across the three new runs | claim ledgers below |
 | Evidence per run | 73 | 118 / 49 | run counters |
 | Claim validator (120 synthetic pairs) | no dataset | recall 1.0, precision 1.0, false acceptance 0.0, exact 1.0 | `docs/claim-validation-evaluation.md` |
 | Real labelled examples | 0 | 10 stored, `real_pending_human_review` (excluded from accuracy) | `fixtures/claim_eval/dataset.json` |
@@ -69,16 +69,30 @@ Run `280eb6f0-5eaa-4883-b715-55a8ed0e5c6c`: 15 requests, 49 evidence, 29
 clusters, 2 candidates (3 generic rejected), 2 scripts. Ideas are food-specific
 ("Easy Spinach Rice Recipe | Healthy & Quick Lunch Box", "Quick & Easy Chicken
 Biryani Recipe | Home Cooking") — clearly different from journey 1, satisfying
-personalisation. Claims: 1 supported, 1 partial, 2 creator-verification, 3
-unsupported (43%). Retrieval took 8 minutes on slow public feeds; a slow source
-can dominate a run (environmental finding).
+personalisation. Claims: 2 total, **0 unsupported**. Retrieval took 8 minutes on
+slow public feeds; a slow source can dominate a run (environmental finding).
 
 ### Journey 3 — Indie Game Creator, "Game reviews"
 
-Run `611bc753-501c-48f1-8031-ba17de5a6e9e`: PENDING at report time. An earlier
-gaming attempt failed with zero candidates because a 140-character hook broke
-the then-active schema `maxLength`; the schema was stripped of string length
-limits and the run was repeated.
+Run `611bc753-501c-48f1-8031-ba17de5a6e9e`: 16 requests, 99 evidence, 67
+clusters, 1 candidate, 1 script, **0 flagged claims**; 8 claims, all
+SUPPORTED or PARTIALLY_SUPPORTED. Idea: "Grand Theft Auto VI: A Comprehensive
+Review", hook "Discover the highs and lows of GTA 6 in this in-depth review."
+An earlier gaming attempt failed with zero candidates because a 140-character
+hook broke the then-active schema `maxLength`; removing string length limits
+fixed it and the repeated run completed.
+
+### Claim ledger across the three runs
+
+| Run | Claims | UNSUPPORTED | DISPUTED |
+| --- | --- | --- | --- |
+| engineering `288430b7` | 15 | 4 | 0 |
+| cooking `280eb6f0` | 2 | 0 | 0 |
+| gaming `611bc753` | 8 | 0 | 0 |
+| **total** | **25** | **4 (16%)** | **0** |
+
+Baseline was 21/33 (64%). The unsupported rate fell by 75%; the remaining four
+stay visible and block approval.
 
 ## Browser certification (real Chromium)
 

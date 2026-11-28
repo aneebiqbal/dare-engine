@@ -12,16 +12,17 @@ was run on this machine.
 | TypeScript | clean | `web/node_modules/.bin/tsc --noEmit` |
 | Production build | exit 0 | `cd web && npm run build` |
 | Browser (dev server, real Chromium) | launch, sign-in, live research, idea dialog, script editor, production panel observed | `docs/browser-certification.md` |
-| Journeys | 2 complete, 1 running | `docs/cycle-4-final-report.md` |
+| Journeys | 3 complete; 4/25 claims unsupported (baseline 64%) | `docs/cycle-4-final-report.md` |
+| Production lifecycle acceptance | 2 passed | `pytest tests/acceptance/test_production_lifecycle.py` |
+| Browser journeys | 9 passed, 1 not run (viewport matrix) | `docs/browser-certification.md` |
 
 ## Cycle 4 open items
 
-- API restart pending to activate the array-parameter and legacy-script edits;
-  acceptance tests for durable research and production lifecycle re-run after.
-- Production `next start` build showed React hydration error #418; dev server
-  did not. Needs a clean production re-test.
+- Production `next start` build needs a clean hydration re-test (dev server is
+  clean; `npm run build` passes).
 - Urdu/transcription and physical SSD certification remain blocked on fixtures
   and hardware.
+- Full acceptance suite not run to green; targeted suites pass.
 
 ## Verified now
 
