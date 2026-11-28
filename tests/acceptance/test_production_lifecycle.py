@@ -85,6 +85,62 @@ def test_transitions_persist_and_gates_hold():
     assert admin.get(f"/ideas/{idea_id}")["production_status"] == "idea"
 
 
+def test_claim_resolution_is_audited_and_never_rewrites_validation():
+    admin = dev_sign_in("admin")
+    row = sql(
+        "select id from video_ideas where status = 'candidate' "
+        "order by created_at desc limit 1"
+    ).strip()
+    assert row, "no candidate idea available"
+    idea_id = row
+    claim_text = "Unresolved fixture claim about an uncited product."
+    sql(
+        f"update video_ideas set claims = "
+        f"'[{{\"text\": \"{claim_text}\", \"source_ids\": [], "
+        f"\"status\": \"UNSUPPORTED\", \"reason\": \"fixture\"}}]'::jsonb, "
+        f"claim_resolutions = '[]'::jsonb where id = '{idea_id}'"
+    )
+    try:
+        admin.patch(f"/ideas/{idea_id}", {"status": "approved"})
+        raise AssertionError("an unresolved claim must block approval")
+    except Exception as exc:
+        assert "409" in str(exc) or "claim" in str(exc).lower()
+
+    idea = admin.patch(f"/ideas/{idea_id}", {
+        "claim_actions": [{"text": claim_text, "action": "creator_supplied"}],
+    })
+    assert idea["claims"][0]["status"] == "UNSUPPORTED"
+    assert idea["claim_resolutions"][0]["action"] == "creator_supplied"
+
+    idea = admin.patch(f"/ideas/{idea_id}", {"status": "approved"})
+    assert idea["status"] == "approved"
+
+
+def test_claim_free_creative_format_needs_an_explicit_reason():
+    admin = dev_sign_in("admin")
+    row = sql(
+        "select id from video_ideas where status = 'candidate' "
+        "order by created_at desc limit 1"
+    ).strip()
+    assert row, "no candidate idea available"
+    idea_id = row
+    sql(
+        f"update video_ideas set claims = '[]'::jsonb, "
+        f"claim_resolutions = '[]'::jsonb, status = 'candidate' where id = '{idea_id}'"
+    )
+    try:
+        admin.patch(f"/ideas/{idea_id}", {"status": "approved"})
+        raise AssertionError("zero-claim approval needs a recorded format reason")
+    except Exception as exc:
+        assert "409" in str(exc) or "claim" in str(exc).lower()
+
+    idea = admin.patch(f"/ideas/{idea_id}", {
+        "claim_free_reason": "personal_story", "status": "approved",
+    })
+    assert idea["status"] == "approved"
+    assert idea["claim_resolutions"][0]["action"] == "claim_free_format"
+
+
 def test_approval_is_blocked_without_claims():
     admin = dev_sign_in("admin")
     row = sql(
