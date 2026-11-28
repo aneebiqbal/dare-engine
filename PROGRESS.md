@@ -43,10 +43,18 @@ candidate evaluation records the exact versions applied. API
 `/platform-rules`, `/admin/platform-rules/*`; admin workspace
 `/admin/platform-rules`.
 
-**Acceptance status (in progress):** first fully-isolated run reached 33 passed /
-2 skipped / 36 failed / 23 errors, with failures dominated by media paths needing
-the MLX bridge (now wired to `host.docker.internal:8798`, bridge verified live)
-and by host port collisions (fixed). Not yet green.
+**Acceptance status.** Isolated runs: 33 passed (wrong port), then a first
+complete native pass of **52 passed, 2 skipped, 36 failed, 23 errors**
+(1 h 51 m). Root causes fixed: Docker-style `llm_recorded.json` path, port
+collisions, recorded-provider idea generation, configurable test URLs. Targeted
+reruns then passed: research 2/2, research+missions+captions 11/11, redesign etc.
+13/19, sprint2+m2 **13 passed / 3 failed** (loading skeleton ×2,
+playwright mission accept). Full suite is **not green**; remaining failures are
+named in `docs/LIVE_CERTIFICATION.md`. Unit suite **193 passed, 1 skipped**.
+
+**Environment caveat:** Docker builds cannot pull base images here (registry
+timeout); the supported certification path is native (`make native-up`,
+`make native-accept`) against a throwaway `clipdesk_test` database.
 
 ## 2026-11-26 (later) — live research orchestration + no-fake-fallback
 

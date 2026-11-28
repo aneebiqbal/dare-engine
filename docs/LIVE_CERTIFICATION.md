@@ -63,6 +63,29 @@ downloaded during certification.
 - ffmpeg 7.1.1 / ffprobe present. Python 3.14.6, Node v24.15.0.
 - Ollama server started locally (`ollama serve`), API on 127.0.0.1:11434.
 
+## Acceptance runs (measured)
+
+Environment notes: Colima was started this cycle (`colima start`), so Docker
+works. However the container **build** could not be completed here: Docker Hub
+base images (`python:3.12-slim`, `node:22-alpine`) are not cached in the VM and
+registry pulls time out (`failed to solve: DeadlineExceeded`). Host ports
+8000/8010/5433 are occupied by an SSH tunnel and another Python service, so test
+ports were moved to 18000/18001/13100/15432. Acceptance therefore ran through
+the native stack (`make native-up` / `make native-accept`): throwaway Postgres in
+Docker, API and worker on the host, web via `next start`.
+
+| Run | Result | Notes |
+| --- | --- | --- |
+| Isolated Compose attempt (stale code/port collision) | 33 passed, 2 skipped, 36 failed, 23 errors | diagnosed: wrong server on 8010 |
+| Native full suite, first complete pass | **52 passed, 2 skipped, 36 failed, 23 errors** (1 h 51 m) | recorded-provider path broken; media needs MLX |
+| Targeted after fixes: games research + missions + captions | **11 passed** (12.7 s research) | citations validated against stored sources |
+| Targeted: redesign/community/deletion/ship | 13 passed, 6 failed | remaining need web/playwright or storage |
+| Targeted: sprint2 UI + m2 missions | **13 passed, 3 failed** (28 m 41 s) | `test_loading_skeleton[phone|desktop]`, `test_playwright_accepts_one_mission` |
+
+Remaining failing tests at last run are named above; they are timing/flow or
+storage-path cases, not the research/intelligence path. The full suite has not
+been brought to green in this cycle.
+
 ## Not certified
 
 Google OAuth, native analytics, posting, Reddit (no app credentials), TikTok /
