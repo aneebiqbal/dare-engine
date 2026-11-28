@@ -39,7 +39,7 @@ def test_youtube_search_records_provenance(monkeypatch):
     }]}
     seen = {}
 
-    def fake_fetch(url):
+    def fake_fetch(url, timeout=None):
         seen["url"] = url
         return payload
 
@@ -56,7 +56,7 @@ def test_youtube_search_records_provenance(monkeypatch):
 
 
 def test_hackernews_search(monkeypatch):
-    monkeypatch.setattr(connectors, "fetch_json", lambda url: {"hits": [{
+    monkeypatch.setattr(connectors, "fetch_json", lambda url, timeout=None: {"hits": [{
         "objectID": "1", "title": "Show HN: thing", "url": "https://x.test",
         "created_at": "2026-11-21T10:00:00.000Z",
     }]})
@@ -68,7 +68,7 @@ def test_hackernews_search(monkeypatch):
 def test_gdelt_parses_its_compact_date(monkeypatch):
     monkeypatch.setattr(connectors, "_last_gdelt_call", 0.0)
     monkeypatch.setattr(connectors.time, "sleep", lambda seconds: None)
-    monkeypatch.setattr(connectors, "_fetch", lambda url: json.dumps({"articles": [{
+    monkeypatch.setattr(connectors, "_fetch", lambda url, timeout=None: json.dumps({"articles": [{
         "title": "Pakistan economy", "url": "https://news.test/a",
         "seendate": "20261121T120000Z", "language": "English", "country": "Pakistan",
         "domain": "news.test",
@@ -85,7 +85,7 @@ def test_feed_filters_by_keyword_and_keeps_missing_dates(monkeypatch):
       <item><title>Cooking with lentils</title><link>https://f.test/2</link></item>
     </channel></rss>"""
     monkeypatch.setattr(connectors, "validate_destination", lambda url: url)
-    monkeypatch.setattr(connectors, "fetch_text", lambda url: xml)
+    monkeypatch.setattr(connectors, "fetch_text", lambda url, timeout=None: xml)
     out = connectors.feed_items("https://f.test/rss", keywords=["AI"])
     assert [r["source_url"] for r in out] == ["https://f.test/1"]
     assert out[0]["published_at"].startswith("2026-11-25T09:00:00")
@@ -141,6 +141,60 @@ def test_collect_evidence_uses_no_sample_data(monkeypatch):
     assert counters["duplicates_removed"] >= 0
     assert counters["providers"]["hackernews"] == len(records)
     assert "sample" not in json.dumps(records).lower()
+
+
+def _record(url, provider="hackernews"):
+    return {
+        "provider": provider, "method": "test",
+        "source_url": url, "external_id": url,
+        "title": f"Trend at {url}", "summary": None,
+        "published_at": "2026-11-21T00:00:00+00:00",
+        "fingerprint": connectors.hashlib.sha256(f"{provider}:{url}".encode()).hexdigest(),
+    }
+
+
+def test_slow_provider_cannot_block_the_whole_retrieval(monkeypatch):
+    import time as _time
+
+    def slow(query, **kwargs):
+        _time.sleep(1.0)
+        return []
+
+    def fast(query, **kwargs):
+        return [_record(f"https://fast.test/{query}")]
+
+    monkeypatch.setattr(connectors, "hackernews_search", fast)
+    monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: [])
+    monkeypatch.setattr(connectors, "gdelt_articles", slow)
+    monkeypatch.setattr(connectors, "curated_for", lambda cats: [])
+    monkeypatch.setattr(intelligence.settings, "retrieval_deadline", 0.25)
+    started = _time.monotonic()
+    records, counters = intelligence.collect_evidence({
+        "name": "Artificial intelligence", "keywords": [],
+        "categories": [], "region": None, "language": None,
+    })
+    elapsed = _time.monotonic() - started
+    assert records, "the healthy source must survive a slow one"
+    assert elapsed < 0.9, f"retrieval was not bounded ({elapsed:.2f}s)"
+    assert counters["failures"]["gdelt"]["reason"] == "deadline_exceeded"
+
+
+def test_network_failure_is_recorded_distinct_from_no_matches(monkeypatch):
+    def down(query, **kwargs):
+        raise OSError("connection reset")
+
+    monkeypatch.setattr(connectors, "hackernews_search", lambda *a, **k: [
+        _record("https://fast.test/ok")
+    ])
+    monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: [])
+    monkeypatch.setattr(connectors, "gdelt_articles", down)
+    monkeypatch.setattr(connectors, "curated_for", lambda cats: [])
+    records, counters = intelligence.collect_evidence({
+        "name": "Artificial intelligence", "keywords": [],
+        "categories": [], "region": None, "language": None,
+    })
+    assert records
+    assert counters["failures"]["gdelt"]["reason"] == "network"
 
 
 def test_daily_research_dedupes_delivered_but_allows_retry():

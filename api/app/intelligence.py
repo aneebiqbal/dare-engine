@@ -15,6 +15,9 @@ import json
 import re
 import threading
 import time
+import urllib.error
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
+from concurrent.futures import as_completed
 
 from . import claims as claim_plan
 from . import connectors, db, ideas, platform_rules, scripts
@@ -171,34 +174,106 @@ def _queries(topic: dict) -> list[str]:
     return seen[:4]
 
 
+def _failure_detail(exc: BaseException) -> dict:
+    text = f"{type(exc).__name__}: {exc}"
+    if isinstance(exc, connectors.UnsafeDestination):
+        reason = "policy_restricted"
+    elif isinstance(exc, urllib.error.HTTPError) and exc.code in (401, 403):
+        reason = "unauthorized"
+    elif isinstance(exc, (urllib.error.URLError, TimeoutError, OSError)):
+        reason = "network"
+    else:
+        reason = "unknown"
+    return {"reason": reason, "detail": text[:200]}
+
+
+def _empty_provider_failure(provider: str) -> dict | None:
+    """Distinguish 'nothing matched' from 'the source was unreachable'."""
+    seen = connectors.LAST_STATUS.get(provider)
+    if not seen or seen.get("ok") is not False:
+        return None
+    detail = seen.get("detail") or ""
+    reason = "rate_limited" if "rate limit" in detail.lower() else "network"
+    return {"reason": reason, "detail": detail[:200]}
+
+
 def collect_evidence(topic: dict) -> tuple[list[dict], dict]:
-    """Fetch, validate and deduplicate. Returns (records, counters)."""
+    """Fetch, validate and deduplicate under a hard deadline.
+
+    Independent sources run concurrently so one slow feed cannot hold the brief.
+    A source that misses the deadline is reported as a failure; the healthy
+    sources are still returned. Returns (records, counters).
+    """
     after = (
         datetime.datetime.now(datetime.timezone.utc)
         - datetime.timedelta(days=RESEARCH_WINDOW_DAYS)
     ).isoformat()
+    timeout = int(getattr(settings, "retrieval_request_timeout", 10) or 10)
+    deadline = float(getattr(settings, "retrieval_deadline", 25) or 25)
+    workers = max(1, int(getattr(settings, "retrieval_workers", 6) or 6))
+
+    tasks: list[tuple[str, str, object]] = []
+    for query in _queries(topic):
+        tasks += [
+            ("youtube", "youtube",
+             lambda q=query: connectors.youtube_search(q, published_after=after,
+                                                       timeout=timeout)),
+            ("hackernews", "hackernews",
+             lambda q=query: connectors.hackernews_search(
+                 q, since_days=RESEARCH_WINDOW_DAYS, timeout=timeout)),
+            ("gdelt", "gdelt",
+             lambda q=query: connectors.gdelt_articles(q, timeout=timeout)),
+        ]
+        for category, url in connectors.curated_for(topic.get("categories") or []):
+            tasks.append((f"rss:{category}", "rss",
+                          lambda u=url: connectors.feed_items(
+                              u, keywords=[topic["name"]], timeout=timeout)))
+
     raw: list[dict] = []
+    failures: dict[str, dict] = {}
     attempts: dict[str, int] = {}
     req_counts: dict[str, int] = {}
-    for query in _queries(topic):
-        for name, fetch in (
-            ("youtube", lambda q: connectors.youtube_search(q, published_after=after)),
-            ("hackernews", lambda q: connectors.hackernews_search(q, since_days=RESEARCH_WINDOW_DAYS)),
-            ("gdelt", connectors.gdelt_articles),
-        ):
-            attempts[name] = attempts.get(name, 0) + 1
-            req_counts[name] = req_counts.get(name, 0) + 1
-            try:
-                raw.extend(fetch(query) or [])
-            except connectors.UnsafeDestination:
-                continue
-        for category, url in connectors.curated_for(topic.get("categories") or []):
-            attempts[f"rss:{category}"] = attempts.get(f"rss:{category}", 0) + 1
-            req_counts["rss"] = req_counts.get("rss", 0) + 1
-            try:
-                raw.extend(connectors.feed_items(url, keywords=[topic["name"]]) or [])
-            except connectors.UnsafeDestination:
-                continue
+
+    def note_failure(key: str, info: dict) -> None:
+        entry = failures.setdefault(key, {"reason": info["reason"], "count": 0,
+                                          "detail": info.get("detail", "")})
+        entry["count"] += 1
+
+    pool = ThreadPoolExecutor(max_workers=workers)
+    try:
+        futures = {}
+        for index, (key, provider, fn) in enumerate(tasks):
+            attempts[key] = attempts.get(key, 0) + 1
+            req_counts[provider] = req_counts.get(provider, 0) + 1
+            futures[index] = pool.submit(fn)
+        by_future = {id(f): i for i, f in futures.items()}
+        results: dict[int, list] = {}
+        try:
+            for future in as_completed(futures.values(), timeout=deadline):
+                index = by_future[id(future)]
+                key, provider, _ = tasks[index]
+                try:
+                    results[index] = list(future.result() or [])
+                except Exception as exc:  # noqa: BLE001 - reported, never fatal
+                    note_failure(key, _failure_detail(exc))
+        except FuturesTimeout:
+            pass
+        for index, (key, provider, _) in enumerate(tasks):
+            if index in results:
+                got = results[index]
+                if not got:
+                    empty_failure = _empty_provider_failure(provider)
+                    if empty_failure:
+                        note_failure(key, empty_failure)
+                else:
+                    raw.extend(got)
+            else:
+                futures[index].cancel()
+                note_failure(key, {"reason": "deadline_exceeded",
+                                   "detail": f"no answer within {deadline:.0f}s"})
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
     unique, duplicates = connectors.dedupe(raw)
     counts: dict[str, int] = {}
     for record in unique:
@@ -211,6 +286,7 @@ def collect_evidence(topic: dict) -> tuple[list[dict], dict]:
         "evidence": len(unique),
         "providers": counts,
         "requests_by_provider": req_counts,
+        "failures": failures,
     }
     return unique, counters
 

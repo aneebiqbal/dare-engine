@@ -101,6 +101,12 @@ class Settings(BaseSettings):
     # every extra record costs latency and memory.
     research_evidence_limit: int = 14
     script_limit: int = 5
+    # Retrieval is bounded twice: one request may not hang forever, and the whole
+    # source sweep may not hold the brief hostage. Sources that miss the second
+    # bound are reported as failures while the healthy ones are kept.
+    retrieval_request_timeout: int = 10
+    retrieval_deadline: int = 25
+    retrieval_workers: int = 6
     # Empty = use the configured default model for that stage.
     script_model: str = ""
     verify_model: str = ""

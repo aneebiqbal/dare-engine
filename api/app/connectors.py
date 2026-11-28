@@ -26,6 +26,7 @@ import xml.etree.ElementTree as ET
 from .keys import resolve
 
 import time
+import threading
 
 USER_AGENT = "clipdesk-research/0.2"
 MAX_BYTES = 2_000_000
@@ -99,30 +100,32 @@ class _ValidatedRedirect(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(_ValidatedRedirect())
 
 
-def _fetch(url: str, headers: dict | None = None) -> bytes:
+def _fetch(url: str, headers: dict | None = None, timeout: int | None = None) -> bytes:
     validate_destination(url)
     # `identity` keeps a server from hiding a decompression bomb behind gzip;
     # the byte cap is enforced on what we actually read.
     merged = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
     merged.update(headers or {})
     req = urllib.request.Request(url, headers=merged)
-    with _OPENER.open(req, timeout=DEFAULT_TIMEOUT) as resp:
+    with _OPENER.open(req, timeout=DEFAULT_TIMEOUT if timeout is None else timeout) as resp:
         body = resp.read(MAX_BYTES + 1)
     if len(body) > MAX_BYTES:
         raise ValueError("response too large")
     return body
 
 
-def fetch_json(url: str, headers: dict | None = None) -> dict | None:
+def fetch_json(url: str, headers: dict | None = None,
+               timeout: int | None = None) -> dict | None:
     try:
-        return json.loads(_fetch(url, headers))
+        return json.loads(_fetch(url, headers, timeout))
     except (urllib.error.URLError, ValueError, json.JSONDecodeError):
         return None
 
 
-def fetch_text(url: str, headers: dict | None = None) -> str | None:
+def fetch_text(url: str, headers: dict | None = None,
+               timeout: int | None = None) -> str | None:
     try:
-        return _fetch(url, headers).decode("utf-8", "replace")
+        return _fetch(url, headers, timeout).decode("utf-8", "replace")
     except urllib.error.URLError:
         return None
 
@@ -157,7 +160,7 @@ def dedupe(records: list[dict]) -> tuple[list[dict], int]:
 # --- YouTube Data API -----------------------------------------------------
 
 def youtube_search(query: str, published_after: str | None = None,
-                   max_results: int = 10) -> list[dict]:
+                   max_results: int = 10, timeout: int | None = None) -> list[dict]:
     api_key = resolve("youtube")
     if not api_key:
         return []
@@ -172,7 +175,7 @@ def youtube_search(query: str, published_after: str | None = None,
     if published_after:
         params["publishedAfter"] = published_after
     url = "https://www.googleapis.com/youtube/v3/search?" + urllib.parse.urlencode(params)
-    data = fetch_json(url)
+    data = fetch_json(url, timeout=timeout)
     _status("youtube", data is not None,
             f"{len((data or {}).get('items', []))} items" if data else "no response")
     out = []
@@ -194,7 +197,8 @@ def youtube_search(query: str, published_after: str | None = None,
 # --- Hacker News ----------------------------------------------------------
 
 def hackernews_search(query: str, max_results: int = 15,
-                      since_days: int | None = None) -> list[dict]:
+                      since_days: int | None = None,
+                      timeout: int | None = None) -> list[dict]:
     # `search_by_date` plus a created_at filter keeps the window honest; the
     # default relevance sort otherwise returns months-old stories.
     params = {"query": query, "tags": "story", "hitsPerPage": max_results}
@@ -203,7 +207,7 @@ def hackernews_search(query: str, max_results: int = 15,
         endpoint = "search_by_date"
         params["numericFilters"] = f"created_at_i>{int(time.time() - since_days * 86400)}"
     url = f"https://hn.algolia.com/api/v1/{endpoint}?" + urllib.parse.urlencode(params)
-    data = fetch_json(url)
+    data = fetch_json(url, timeout=timeout)
     _status("hackernews", data is not None,
             f"{len((data or {}).get('hits', []))} hits" if data else "no response")
     out = []
@@ -239,24 +243,30 @@ def _gdelt_date(value: str | None) -> str | None:
     return None
 
 
-def gdelt_articles(query: str, max_records: int = 60) -> list[dict]:
+_gdelt_lock = threading.Lock()
+
+
+def gdelt_articles(query: str, max_records: int = 60,
+                   timeout: int | None = None) -> list[dict]:
     global _last_gdelt_call
     # GDELT rate-limits to one request per five seconds and answers a plain-text
-    # warning when exceeded; wait our turn instead of hammering it.
-    wait = GDELT_MIN_INTERVAL - (time.monotonic() - _last_gdelt_call)
-    if wait > 0:
-        time.sleep(wait)
-    _last_gdelt_call = time.monotonic()
-    url = "https://api.gdeltproject.org/api/v2/doc/doc?" + urllib.parse.urlencode({
-        "query": query, "mode": "ArtList", "format": "json",
-        "maxrecords": max_records, "sort": "DateDesc",
-    })
-    try:
-        body = _fetch(url).decode("utf-8", "replace")
-        data = json.loads(body)
-    except (urllib.error.URLError, ValueError):
-        _status("gdelt", False, "rate limited or non-JSON response")
-        return []
+    # warning when exceeded; wait our turn instead of hammering it. The lock also
+    # serialises concurrent research threads sharing this process.
+    with _gdelt_lock:
+        wait = GDELT_MIN_INTERVAL - (time.monotonic() - _last_gdelt_call)
+        if wait > 0:
+            time.sleep(wait)
+        _last_gdelt_call = time.monotonic()
+        url = "https://api.gdeltproject.org/api/v2/doc/doc?" + urllib.parse.urlencode({
+            "query": query, "mode": "ArtList", "format": "json",
+            "maxrecords": max_records, "sort": "DateDesc",
+        })
+        try:
+            body = _fetch(url, timeout=timeout).decode("utf-8", "replace")
+            data = json.loads(body)
+        except (urllib.error.URLError, ValueError):
+            _status("gdelt", False, "rate limited or non-JSON response")
+            return []
     _status("gdelt", True, f"{len((data or {}).get('articles', []))} articles")
     out = []
     for article in (data or {}).get("articles", []):
@@ -276,13 +286,13 @@ def gdelt_articles(query: str, max_records: int = 60) -> list[dict]:
 # --- RSS / Atom -----------------------------------------------------------
 
 def feed_items(url: str, keywords: list[str] | None = None,
-               max_items: int = 30) -> list[dict]:
+               max_items: int = 30, timeout: int | None = None) -> list[dict]:
     try:
         validate_destination(url)
     except UnsafeDestination:
         _status("rss", False, f"blocked destination {url}")
         raise
-    text = fetch_text(url)
+    text = fetch_text(url, timeout=timeout)
     if not text:
         _status("rss", False, "no response")
         return []
