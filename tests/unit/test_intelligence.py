@@ -269,7 +269,31 @@ def test_quality_filter_rejects_generic_and_duplicate_angles():
     ]
 
 
-def test_model_self_ratings_do_not_inflate_the_editorial_score():
+def test_ideation_payload_drops_optional_self_ratings(monkeypatch):
+    captured = {}
+
+    def fake_run_ai(user, page, kind, system, prompt, schema, model=None):
+        captured["schema"] = schema
+        return {"candidates": [{
+            "title": "A specific angle", "angle": "a concrete differentiated take",
+            "audience": "developers", "why_now": "it matters this week",
+            "hook": "Wait until you see this", "promise": "you leave with a result",
+            "source_ids": ["e1"],
+        }]}, False
+
+    monkeypatch.setattr(intelligence, "run_ai", fake_run_ai)
+    records = [{"id": "e1", "provider": "gdelt", "title": "Real trend",
+                "summary": "Evidence", "source_url": "https://x/1",
+                "published_at": "2026-11-27T00:00:00+00:00"}]
+    out, fallback = intelligence.generate_with_user(
+        {"id": "u"}, {"name": "AI news"}, records, [], None
+    )
+    assert fallback is False and out
+    props = captured["schema"]["properties"]["candidates"]["items"]["properties"]
+    assert "ratings" not in props
+
+
+
     from editorial import DIMENSIONS
     records = [{"source_url": "https://x/1", "provider": "gdelt",
                 "published_at": "2026-11-27T00:00:00+00:00"}]

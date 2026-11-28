@@ -87,6 +87,15 @@ CANDIDATE_SCHEMA = {
 }
 
 
+# Optional self-ratings are advisory-only and were costing ~2,800 completion
+# tokens per ideation call. The required contract drops them; deterministic
+# scoring and the on-demand editorial review still cover those dimensions.
+CANDIDATE_GENERATE_SCHEMA = json.loads(json.dumps(CANDIDATE_SCHEMA))
+CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]["properties"].pop(
+    "ratings", None
+)
+
+
 # --- topics ---------------------------------------------------------------
 
 def _slug(name: str) -> str:
@@ -602,12 +611,12 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
         f"Language: {topic.get('language') or 'unspecified'}\n\n"
         + cluster_block
         + "Evidence (cite ids exactly):\n" + json.dumps(labelled, ensure_ascii=False)
-        + "\n\nRate every editorial dimension 0-4 with an anchored rationale and "
-          "the evidence ids it rests on. A trending subject is not automatically "
-          "a valuable video; prefer a specific, recordable opportunity."
+        + "\n\nA trending subject is not automatically a valuable video; prefer "
+          "a specific, recordable opportunity."
     )
     result, fallback = run_ai(
-        user, "topics", "topic_candidates", SYSTEM, prompt, CANDIDATE_SCHEMA,
+        user, "topics", "topic_candidates", SYSTEM, prompt,
+        CANDIDATE_GENERATE_SCHEMA,
         model=settings.script_model or None,
     )
     # A provider that answers with an unexpected shape is a failure, not an
