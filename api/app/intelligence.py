@@ -270,7 +270,7 @@ def collect_evidence(topic: dict) -> tuple[list[dict], dict]:
             else:
                 futures[index].cancel()
                 note_failure(key, {"reason": "deadline_exceeded",
-                                   "detail": f"no answer within {deadline:.0f}s"})
+                                   "detail": f"no answer within {deadline:.1f}s"})
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
 
@@ -910,7 +910,11 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                      counters=counters)
         else:
             progress("retrieve", "Fetching permitted sources…", counters=counters)
+            stage_started = time.monotonic()
             records, counters = collect_evidence(topic)
+            counters.setdefault("stage_seconds", {})["retrieve"] = round(
+                time.monotonic() - stage_started, 2
+            )
             record_usage(counters)
             with db.session() as conn:
                 with conn.cursor() as cur:
@@ -926,7 +930,11 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
 
         if "cluster" not in checkpoints:
             progress("cluster", "Finding related subjects…", counters=counters)
+            stage_started = time.monotonic()
             clusters = cluster_records(records)
+            counters.setdefault("stage_seconds", {})["cluster"] = round(
+                time.monotonic() - stage_started, 2
+            )
             counters["clusters"] = len(clusters)
             cache["clusters"] = clusters
             progress("cluster", f"{len(clusters)} related subject cluster(s)",
@@ -948,6 +956,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         candidates = list(cache.get("candidates") or [])
         if "ideate" not in checkpoints:
             progress("ideate", "Asking the model for original angles…", counters=counters)
+            stage_started = time.monotonic()
             generated, ideate_fallback = generate_with_user(
                 user, topic, records, clusters, _creator_context(user)
             )
@@ -972,6 +981,9 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 reverse=True,
             )
             counters["candidates"] = len(candidates)
+            counters.setdefault("stage_seconds", {})["ideate"] = round(
+                time.monotonic() - stage_started, 2
+            )
             cache["candidates"] = candidates
             cache["ai_fallback"] = ai_fallback
             progress("ideate", f"{len(candidates)} cited angle(s) scored",
