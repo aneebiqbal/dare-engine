@@ -57,6 +57,9 @@ def evaluate() -> dict:
     recall = tp / len(unsupported_expected) if unsupported_expected else 0.0
     precision = tp / (tp + fp) if (tp + fp) else 0.0
     exact = sum(1 for r in synthetic if r["actual"] == r["expected"]) / len(synthetic) if synthetic else 0.0
+    false_rejection = (
+        fp / len(supported_expected) if supported_expected else 0.0
+    )
     per_category = {}
     for category in sorted({r["category"] for r in synthetic}):
         subset = [r for r in synthetic if r["category"] == category]
@@ -71,7 +74,7 @@ def evaluate() -> dict:
         "unsupported_recall": round(recall, 3),
         "unsupported_precision": round(precision, 3),
         "false_acceptance": round(false_acceptance, 3),
-        "false_rejection": round(fn / len(unsupported_expected), 3) if unsupported_expected else 0.0,
+        "false_rejection": round(false_rejection, 3),
         "exact_accuracy": round(exact, 3),
         "per_category": per_category,
         "rows": rows,
@@ -108,9 +111,9 @@ def render(metrics: dict) -> str:
         lines.append(f"| {category} | {stats['n']} | {stats['exact']:.2f} |")
     lines += [
         "",
-        "Labels are heuristics, not human judgments. The 21 real Cycle 3 failures",
-        "remain `real_pending_human_review`; they are not used to tune this",
-        "report's accuracy.",
+        "Labels are heuristics, not human judgments. Real pairs remain",
+        "`real_pending_human_review`, are excluded from accuracy, and are never",
+        "used to tune this report.",
     ]
     return "\n".join(lines) + "\n"
 

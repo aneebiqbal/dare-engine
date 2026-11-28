@@ -62,7 +62,8 @@ IDEA_COLUMNS = (
     "thumbnail_concept, alternative_titles, sources, editorial, rules_applied, "
     "claims, script, status, current_version, edited_fields, created_at, "
     "updated_at, production_status, production_notes, checklist, "
-    "platform_drafts, recording_id, owner_id, editorial_review"
+    "platform_drafts, recording_id, owner_id, editorial_review, "
+    "claim_resolutions"
 )
 
 EDITABLE = {
@@ -75,6 +76,17 @@ STATUSES = ("candidate", "approved", "rejected", "archived")
 PRODUCTION_STATUSES = (
     "idea", "approved", "ready_to_record", "recorded", "editing",
     "ready_to_publish", "published", "learning", "archived",
+)
+# Explicit, auditable ways a creator may deal with a flagged claim. None of them
+# turns an unsupported assertion into externally verified evidence.
+CLAIM_ACTIONS = (
+    "removed", "rewritten", "creator_supplied", "personally_verified",
+    "opinion_hypothesis", "attached_evidence",
+)
+GATE_RESOLVING_ACTIONS = set(CLAIM_ACTIONS) | {"acknowledged"}
+# Formats that legitimately carry no externally checkable factual claim.
+CLAIM_FREE_REASONS = (
+    "personal_story", "comedy_sketch", "opinion", "creative_demo", "other",
 )
 # Allowed forward transitions. `archived` is reachable from any state and can
 # be recovered back to `idea`; publishing is never automatic.
@@ -126,6 +138,7 @@ def _idea(row) -> dict:
         "recording_id": str(row[30]) if row[30] else None,
         "owner_id": str(row[31]) if row[31] else None,
         "editorial_review": row[32],
+        "claim_resolutions": row[33] or [],
     }
 
 
@@ -247,11 +260,77 @@ def _records_for_topic(topic_id: str) -> list[dict]:
     ]
 
 
-def _blocking_claims(idea: dict) -> list[dict]:
+def blocking_claims(idea: dict) -> list[dict]:
+    """Flagged claims the creator has not yet resolved.
+
+    A resolution clears the approval gate; it never rewrites the original
+    external validation status, which stays on the claim and in version history.
+    """
+    resolved = {
+        r.get("claim") for r in (idea.get("claim_resolutions") or [])
+        if r.get("action") in GATE_RESOLVING_ACTIONS
+    }
     return [
         c for c in (idea.get("claims") or [])
         if c.get("status") in ("UNSUPPORTED", "DISPUTED")
+        and (c.get("text") or "") not in resolved
     ]
+
+
+def valid_claim_free_reason(reason: str | None) -> bool:
+    return reason in CLAIM_FREE_REASONS
+
+
+def apply_claim_actions(idea: dict, actions: list, actor_id: str,
+                        records: list[dict]) -> tuple[list, list]:
+    """Return (claims, resolutions) with each explicit action applied.
+
+    `attached_evidence` is the only action that can change a status, and it does
+    so by deterministic revalidation against real stored evidence. Every other
+    action is a recorded creator decision, not a verification.
+    """
+    claims = [dict(c) for c in (idea.get("claims") or [])]
+    resolutions = [dict(r) for r in (idea.get("claim_resolutions") or [])]
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    for action in actions or []:
+        name = action.get("action")
+        text = (action.get("text") or "").strip()
+        if name not in CLAIM_ACTIONS:
+            raise ValueError(f"unknown claim action: {name}")
+        match = next(
+            (c for c in claims if (c.get("text") or "").strip() == text), None
+        )
+        if match is None:
+            raise ValueError("claim not found")
+        if name == "attached_evidence":
+            extra = [i for i in (action.get("evidence_ids") or []) if i]
+            match["source_ids"] = sorted(
+                set((match.get("source_ids") or []) + extra)
+            )
+            revalidated = scripts.validate_claims([match], records)[0]
+            match["status"] = revalidated.get("status")
+            match["reason"] = revalidated.get("reason")
+            match["evidence_overlap"] = revalidated.get("evidence_overlap")
+            if revalidated.get("status") in ("UNSUPPORTED", "DISPUTED"):
+                continue  # a non-supporting citation is not a resolution
+        resolutions.append({
+            "claim": match.get("text"), "action": name,
+            "note": (action.get("note") or "")[:300],
+            "actor_id": actor_id, "created_at": now,
+        })
+    return claims, resolutions
+
+
+def apply_claim_free(idea: dict, reason: str, actor_id: str) -> list:
+    if not valid_claim_free_reason(reason):
+        raise ValueError("unknown claim-free format")
+    resolutions = [dict(r) for r in (idea.get("claim_resolutions") or [])]
+    resolutions.append({
+        "claim": None, "action": "claim_free_format", "note": reason,
+        "actor_id": actor_id,
+        "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    })
+    return resolutions
 
 
 # --- API ------------------------------------------------------------------
@@ -286,7 +365,7 @@ def idea_detail(idea_id: str, request: Request):
                 }
                 for r in cur.fetchall()
             ]
-    return {**idea, "versions": versions, "blocking_claims": _blocking_claims(idea)}
+    return {**idea, "versions": versions, "blocking_claims": blocking_claims(idea)}
 
 
 @router.patch("/ideas/{idea_id}")
@@ -296,25 +375,55 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
     if idea is None:
         raise HTTPException(404, "idea not found")
     changed = [k for k in payload if k in EDITABLE and payload[k] != idea.get(k)]
-    if not changed:
+    actions = payload.get("claim_actions")
+    claim_free = payload.get("claim_free_reason")
+    if not changed and not actions and not claim_free:
         return idea
+    effective_claims = [dict(c) for c in (idea.get("claims") or [])]
+    effective_res = [dict(r) for r in (idea.get("claim_resolutions") or [])]
+    if actions:
+        effective_claims, effective_res = apply_claim_actions(
+            {**idea, "claims": effective_claims, "claim_resolutions": effective_res},
+            actions, user["id"], _labelled_records(idea),
+        )
+    if claim_free:
+        effective_res = apply_claim_free(
+            {**idea, "claim_resolutions": effective_res}, claim_free, user["id"]
+        )
     if "status" in changed:
         new_status = payload["status"]
         if new_status not in STATUSES:
             raise HTTPException(422, "unknown status")
         if new_status == "approved":
-            blocking = _blocking_claims(idea)
+            effective = {
+                **idea, "claims": effective_claims,
+                "claim_resolutions": effective_res,
+            }
+            blocking = blocking_claims(effective)
             if blocking and not payload.get("acknowledge_claims"):
                 raise HTTPException(
                     409,
                     "unsupported or disputed claims must be corrected, removed or "
                     "explicitly acknowledged before approval",
                 )
-            if not (idea.get("claims") or []):
+            if not effective_claims and not any(
+                r.get("action") == "claim_free_format" for r in effective_res
+            ):
                 raise HTTPException(
                     409,
-                    "an evidence-backed idea needs at least one claim before approval",
+                    "an evidence-backed idea needs at least one claim, or an "
+                    "explicit claim-free format reason, before approval",
                 )
+            if payload.get("acknowledge_claims"):
+                # Acknowledgement clears the workflow gate only. The stored
+                # validation status stays UNSUPPORTED/DISPUTED and is audited.
+                now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                for claim in blocking:
+                    effective_res.append({
+                        "claim": claim.get("text"), "action": "acknowledged",
+                        "note": "creator acknowledged the unresolved claim",
+                        "actor_id": user["id"], "created_at": now,
+                    })
     if "production_status" in changed:
         new_status = payload["production_status"]
         if new_status not in PRODUCTION_STATUSES:
@@ -342,6 +451,11 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
                     continue
                 sets.append(f"{field} = %s")
                 params.append(json.dumps(payload[field]) if isinstance(payload[field], (list, dict)) else payload[field])
+            if actions or claim_free or payload.get("acknowledge_claims"):
+                sets.append("claims = %s")
+                params.append(json.dumps(effective_claims))
+                sets.append("claim_resolutions = %s")
+                params.append(json.dumps(effective_res))
             if sets:
                 cur.execute(
                     f"UPDATE video_ideas SET {', '.join(sets)}, updated_at = now(), "
@@ -355,6 +469,18 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
     return get_idea(idea_id)
 
 
+def _labelled_records(idea: dict) -> list[dict]:
+    """Evidence in the same e-id form the validator expects."""
+    rows = (
+        _records_for_topic(str(idea.get("topic_id")))
+        if idea.get("topic_id") else []
+    )
+    return [
+        {"id": f"e{i + 1}", "title": r.get("title"), "summary": r.get("summary")}
+        for i, r in enumerate(rows)
+    ]
+
+
 def _store_version(cur, idea: dict, script: dict, user_id: str, note: str) -> int:
     # Legacy Cycle 3 scripts predate the plan-bound field; accept them on edit
     # instead of locking a creator out of their own idea.
@@ -364,11 +490,7 @@ def _store_version(cur, idea: dict, script: dict, user_id: str, note: str) -> in
     except jsonschema.ValidationError as exc:
         raise HTTPException(422, f"script does not match the schema: {exc.message}")
     claims = scripts.validate_claims(
-        script.get("claims") or [],
-        [
-            {"id": f"e{i + 1}", "title": r.get("title"), "summary": r.get("summary")}
-            for i, r in enumerate(_records_for_topic(str(idea.get("topic_id"))))
-        ],
+        script.get("claims") or [], _labelled_records(idea),
     )
     script = {**script, "claim_validation": claims, "sources": sorted({
         sid for c in claims for sid in c.get("source_ids", [])

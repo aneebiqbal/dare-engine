@@ -133,6 +133,46 @@ def test_fingerprint_is_stable_and_topic_scoped():
     assert a != c
 
 
+def test_urdu_claim_and_evidence_are_compared_not_discarded():
+    records = [{
+        "id": "e1", "provider": "rss",
+        "title": "نئے ماڈل میں بہتر استدلال کی صلاحیت",
+        "summary": "نئے ماڈل میں بہتری آئی ہے اور لاگت کم ہوئی ہے.",
+    }]
+    out = scripts.validate_claims(
+        [{"text": "نئے ماڈل میں بہتر استدلال کی صلاحیت موجود ہے",
+          "source_ids": ["e1"]}], records
+    )
+    assert out[0]["status"] == "SUPPORTED"
+
+
+def test_universal_claim_needs_full_citation_coverage():
+    records = [{"id": "e1", "provider": "rss",
+                "title": "One team improved on some benchmark tasks",
+                "summary": "A benchmark covering 12 tasks."}]
+    out = scripts.validate_claims(
+        [{"text": "All twelve tasks improved dramatically in the benchmark",
+          "source_ids": ["e1"]}], records
+    )
+    assert out[0]["status"] == "UNSUPPORTED"
+    assert "universal" in out[0]["reason"]
+
+
+def test_present_tense_claim_cannot_rest_on_stale_evidence():
+    records = [{
+        "id": "e1", "provider": "rss",
+        "title": "OpenAI releases new model with improved reasoning",
+        "summary": "A new model was released with improved reasoning and lower cost.",
+        "published_at": "2026-01-02T00:00:00+00:00",
+    }]
+    out = scripts.validate_claims(
+        [{"text": "A new model was released this week with improved reasoning",
+          "source_ids": ["e1"]}], records
+    )
+    assert out[0]["status"] == "UNSUPPORTED"
+    assert "older" in out[0]["reason"]
+
+
 def test_hosting_framing_is_not_flagged_as_a_claim():
     flags = claims.detect_uncited_specifics(
         "Let's start with GitHub Copilot and see what it can do.", []

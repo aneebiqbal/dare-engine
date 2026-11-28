@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import datetime
 
 from .ai import run_ai
 from .config import settings
@@ -113,8 +114,10 @@ def idea_fingerprint(topic_id: str | None, title: str, angle: str) -> str:
 
 
 def _tokens(text: str) -> set[str]:
+    # Unicode letters and digits: Urdu/Arabic script must compare like English,
+    # otherwise every non-Latin claim looks unsupported.
     return {
-        w for w in re.findall(r"[a-z0-9]+", (text or "").lower())
+        w for w in re.findall(r"[^\W_]+", (text or "").lower(), re.UNICODE)
         if len(w) > 3 and w not in _STOP
     }
 
@@ -128,10 +131,37 @@ def _overlap(claim_tokens: set[str], evidence_tokens: set[str]) -> float:
 _NUMBER = re.compile(r"\b\d[\d,.]*\s?%?\b")
 _YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 _ENTITY = re.compile(r"\b[A-Z][A-Za-z0-9]+(?:\s+[A-Z][A-Za-z0-9]+)+\b")
+# A claim about "all/every" needs full citation coverage; a "this week" claim may
+# not rest on evidence older than the freshness window.
+_UNIVERSAL = re.compile(r"\b(all|every|always|none|never)\b", re.I)
+_CURRENT = re.compile(
+    r"\b(today|this week|this month|just released|recently|latest)\b", re.I
+)
+FRESHNESS_DAYS = 14
 
 
 def _numbers(text: str) -> set[str]:
     return {re.sub(r"[,.]", "", match) for match in _NUMBER.findall(text or "")}
+
+
+def _parse_time(value) -> datetime.datetime | None:
+    if not value:
+        return None
+    try:
+        parsed = datetime.datetime.fromisoformat(
+            str(value).replace("Z", "+00:00")
+        )
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=datetime.timezone.utc)
+    return parsed
+
+
+def _age_days(moment: datetime.datetime | None) -> int | None:
+    if moment is None:
+        return None
+    return (datetime.datetime.now(datetime.timezone.utc) - moment).days
 
 
 def validate_claims(claims: list[dict], records: list[dict]) -> list[dict]:
@@ -175,9 +205,14 @@ def validate_claims(claims: list[dict], records: list[dict]) -> list[dict]:
             continue
         evidence_tokens: set[str] = set()
         evidence_text = ""
+        cited_dates: list[datetime.datetime] = []
         disputing = False
         for cid in cited_ids:
             record = by_id[cid]
+            if record.get("published_at"):
+                parsed = _parse_time(record["published_at"])
+                if parsed:
+                    cited_dates.append(parsed)
             record_tokens = _tokens(
                 f"{record.get('title') or ''} {record.get('summary') or ''}"
             )
@@ -222,6 +257,20 @@ def validate_claims(claims: list[dict], records: list[dict]) -> list[dict]:
         elif disputing:
             entry["status"] = "DISPUTED"
             entry["reason"] = "a cited source directly disputes the claim"
+        elif _UNIVERSAL.search(text) and ratio < 0.8:
+            entry["status"] = "UNSUPPORTED"
+            entry["reason"] = (
+                "a universal claim needs near-complete citation coverage "
+                f"({ratio:.0%} of its terms)"
+            )
+        elif _CURRENT.search(text) and cited_dates and all(
+            _age_days(d) is not None and _age_days(d) > FRESHNESS_DAYS
+            for d in cited_dates
+        ):
+            entry["status"] = "UNSUPPORTED"
+            entry["reason"] = (
+                f"the cited evidence is older than {FRESHNESS_DAYS} days"
+            )
         elif ratio >= 0.5:
             entry["status"] = "SUPPORTED"
             entry["reason"] = f"cited evidence covers {ratio:.0%} of the claim terms"

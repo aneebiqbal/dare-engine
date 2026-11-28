@@ -1,8 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "generated_by": "scripts/build_claim_eval_dataset.py",
   "counts": {
-    "synthetic": 120,
+    "synthetic": 190,
     "real_pending_review": 10
   },
   "items": [
@@ -2165,6 +2165,1206 @@
         }
       ],
       "expected_status": "DISPUTED"
+    },
+    {
+      "id": "syn-0121",
+      "category": "unsupported_causality",
+      "provenance": "synthetic",
+      "claim": "The new model caused inflation to rise 1%.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0122",
+      "category": "unsupported_causality",
+      "provenance": "synthetic",
+      "claim": "The new model caused inflation to rise 2%.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0123",
+      "category": "unsupported_causality",
+      "provenance": "synthetic",
+      "claim": "The new model caused inflation to rise 3%.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0124",
+      "category": "unsupported_causality",
+      "provenance": "synthetic",
+      "claim": "The new model caused inflation to rise 4%.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0125",
+      "category": "unsupported_causality",
+      "provenance": "synthetic",
+      "claim": "The new model caused inflation to rise 5%.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0126",
+      "category": "unsupported_causality",
+      "provenance": "synthetic",
+      "claim": "The new model caused inflation to rise 6%.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0127",
+      "category": "unsupported_causality",
+      "provenance": "synthetic",
+      "claim": "The new model caused inflation to rise 7%.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0128",
+      "category": "unsupported_causality",
+      "provenance": "synthetic",
+      "claim": "The new model caused inflation to rise 8%.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0129",
+      "category": "unsupported_causality",
+      "provenance": "synthetic",
+      "claim": "The new model caused inflation to rise 9%.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0130",
+      "category": "unsupported_causality",
+      "provenance": "synthetic",
+      "claim": "The new model caused inflation to rise 10%.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0131",
+      "category": "misleading_comparison",
+      "provenance": "synthetic",
+      "claim": "The new model is twice as accurate as every older system.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0132",
+      "category": "misleading_comparison",
+      "provenance": "synthetic",
+      "claim": "The new model is twice as accurate as every older system.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0133",
+      "category": "misleading_comparison",
+      "provenance": "synthetic",
+      "claim": "The new model is twice as accurate as every older system.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0134",
+      "category": "misleading_comparison",
+      "provenance": "synthetic",
+      "claim": "The new model is twice as accurate as every older system.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0135",
+      "category": "misleading_comparison",
+      "provenance": "synthetic",
+      "claim": "The new model is twice as accurate as every older system.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0136",
+      "category": "misleading_comparison",
+      "provenance": "synthetic",
+      "claim": "The new model is twice as accurate as every older system.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0137",
+      "category": "misleading_comparison",
+      "provenance": "synthetic",
+      "claim": "The new model is twice as accurate as every older system.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0138",
+      "category": "misleading_comparison",
+      "provenance": "synthetic",
+      "claim": "The new model is twice as accurate as every older system.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0139",
+      "category": "misleading_comparison",
+      "provenance": "synthetic",
+      "claim": "The new model is twice as accurate as every older system.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0140",
+      "category": "misleading_comparison",
+      "provenance": "synthetic",
+      "claim": "The new model is twice as accurate as every older system.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0141",
+      "category": "scope_mismatch",
+      "provenance": "synthetic",
+      "claim": "All twelve tasks improved dramatically in the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0142",
+      "category": "scope_mismatch",
+      "provenance": "synthetic",
+      "claim": "All twelve tasks improved dramatically in the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0143",
+      "category": "scope_mismatch",
+      "provenance": "synthetic",
+      "claim": "All twelve tasks improved dramatically in the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0144",
+      "category": "scope_mismatch",
+      "provenance": "synthetic",
+      "claim": "All twelve tasks improved dramatically in the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0145",
+      "category": "scope_mismatch",
+      "provenance": "synthetic",
+      "claim": "All twelve tasks improved dramatically in the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0146",
+      "category": "scope_mismatch",
+      "provenance": "synthetic",
+      "claim": "All twelve tasks improved dramatically in the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0147",
+      "category": "scope_mismatch",
+      "provenance": "synthetic",
+      "claim": "All twelve tasks improved dramatically in the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0148",
+      "category": "scope_mismatch",
+      "provenance": "synthetic",
+      "claim": "All twelve tasks improved dramatically in the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0149",
+      "category": "scope_mismatch",
+      "provenance": "synthetic",
+      "claim": "All twelve tasks improved dramatically in the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0150",
+      "category": "scope_mismatch",
+      "provenance": "synthetic",
+      "claim": "All twelve tasks improved dramatically in the benchmark.",
+      "source_ids": [
+        "e3"
+      ],
+      "evidence": [
+        {
+          "id": "e3",
+          "title": "Stanford team publishes benchmark results",
+          "summary": "The Stanford team published a benchmark covering 12 tasks."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0151",
+      "category": "forecast_as_fact",
+      "provenance": "synthetic",
+      "claim": "The model will create 5 million jobs by 2030.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0152",
+      "category": "forecast_as_fact",
+      "provenance": "synthetic",
+      "claim": "The model will create 6 million jobs by 2030.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0153",
+      "category": "forecast_as_fact",
+      "provenance": "synthetic",
+      "claim": "The model will create 7 million jobs by 2030.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0154",
+      "category": "forecast_as_fact",
+      "provenance": "synthetic",
+      "claim": "The model will create 8 million jobs by 2030.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0155",
+      "category": "forecast_as_fact",
+      "provenance": "synthetic",
+      "claim": "The model will create 9 million jobs by 2030.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0156",
+      "category": "forecast_as_fact",
+      "provenance": "synthetic",
+      "claim": "The model will create 10 million jobs by 2030.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0157",
+      "category": "forecast_as_fact",
+      "provenance": "synthetic",
+      "claim": "The model will create 11 million jobs by 2030.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0158",
+      "category": "forecast_as_fact",
+      "provenance": "synthetic",
+      "claim": "The model will create 12 million jobs by 2030.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0159",
+      "category": "forecast_as_fact",
+      "provenance": "synthetic",
+      "claim": "The model will create 13 million jobs by 2030.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0160",
+      "category": "forecast_as_fact",
+      "provenance": "synthetic",
+      "claim": "The model will create 14 million jobs by 2030.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0161",
+      "category": "stale_evidence_as_current",
+      "provenance": "synthetic",
+      "claim": "A new model was released this week with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost.",
+          "published_at": "2026-01-02T00:00:00+00:00"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0162",
+      "category": "stale_evidence_as_current",
+      "provenance": "synthetic",
+      "claim": "A new model was released this week with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost.",
+          "published_at": "2026-01-02T00:00:00+00:00"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0163",
+      "category": "stale_evidence_as_current",
+      "provenance": "synthetic",
+      "claim": "A new model was released this week with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost.",
+          "published_at": "2026-01-02T00:00:00+00:00"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0164",
+      "category": "stale_evidence_as_current",
+      "provenance": "synthetic",
+      "claim": "A new model was released this week with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost.",
+          "published_at": "2026-01-02T00:00:00+00:00"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0165",
+      "category": "stale_evidence_as_current",
+      "provenance": "synthetic",
+      "claim": "A new model was released this week with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost.",
+          "published_at": "2026-01-02T00:00:00+00:00"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0166",
+      "category": "stale_evidence_as_current",
+      "provenance": "synthetic",
+      "claim": "A new model was released this week with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost.",
+          "published_at": "2026-01-02T00:00:00+00:00"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0167",
+      "category": "stale_evidence_as_current",
+      "provenance": "synthetic",
+      "claim": "A new model was released this week with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost.",
+          "published_at": "2026-01-02T00:00:00+00:00"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0168",
+      "category": "stale_evidence_as_current",
+      "provenance": "synthetic",
+      "claim": "A new model was released this week with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost.",
+          "published_at": "2026-01-02T00:00:00+00:00"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0169",
+      "category": "stale_evidence_as_current",
+      "provenance": "synthetic",
+      "claim": "A new model was released this week with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost.",
+          "published_at": "2026-01-02T00:00:00+00:00"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0170",
+      "category": "stale_evidence_as_current",
+      "provenance": "synthetic",
+      "claim": "A new model was released this week with improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost.",
+          "published_at": "2026-01-02T00:00:00+00:00"
+        }
+      ],
+      "expected_status": "UNSUPPORTED"
+    },
+    {
+      "id": "syn-0171",
+      "category": "legitimate_paraphrase",
+      "provenance": "synthetic",
+      "claim": "The new model improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0172",
+      "category": "legitimate_paraphrase",
+      "provenance": "synthetic",
+      "claim": "The new model improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0173",
+      "category": "legitimate_paraphrase",
+      "provenance": "synthetic",
+      "claim": "The new model improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0174",
+      "category": "legitimate_paraphrase",
+      "provenance": "synthetic",
+      "claim": "The new model improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0175",
+      "category": "legitimate_paraphrase",
+      "provenance": "synthetic",
+      "claim": "The new model improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0176",
+      "category": "legitimate_paraphrase",
+      "provenance": "synthetic",
+      "claim": "The new model improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0177",
+      "category": "legitimate_paraphrase",
+      "provenance": "synthetic",
+      "claim": "The new model improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0178",
+      "category": "legitimate_paraphrase",
+      "provenance": "synthetic",
+      "claim": "The new model improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0179",
+      "category": "legitimate_paraphrase",
+      "provenance": "synthetic",
+      "claim": "The new model improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0180",
+      "category": "legitimate_paraphrase",
+      "provenance": "synthetic",
+      "claim": "The new model improved reasoning.",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "OpenAI releases new model with improved reasoning",
+          "summary": "A new model was released with improved reasoning and lower cost."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0181",
+      "category": "urdu_supported",
+      "provenance": "synthetic",
+      "claim": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a \u0645\u0648\u062c\u0648\u062f \u06c1\u06d2",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a",
+          "summary": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631\u06cc \u0622\u0626\u06cc \u06c1\u06d2 \u0627\u0648\u0631 \u0644\u0627\u06af\u062a \u06a9\u0645 \u06c1\u0648\u0626\u06cc \u06c1\u06d2."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0182",
+      "category": "urdu_supported",
+      "provenance": "synthetic",
+      "claim": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a \u0645\u0648\u062c\u0648\u062f \u06c1\u06d2",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a",
+          "summary": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631\u06cc \u0622\u0626\u06cc \u06c1\u06d2 \u0627\u0648\u0631 \u0644\u0627\u06af\u062a \u06a9\u0645 \u06c1\u0648\u0626\u06cc \u06c1\u06d2."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0183",
+      "category": "urdu_supported",
+      "provenance": "synthetic",
+      "claim": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a \u0645\u0648\u062c\u0648\u062f \u06c1\u06d2",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a",
+          "summary": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631\u06cc \u0622\u0626\u06cc \u06c1\u06d2 \u0627\u0648\u0631 \u0644\u0627\u06af\u062a \u06a9\u0645 \u06c1\u0648\u0626\u06cc \u06c1\u06d2."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0184",
+      "category": "urdu_supported",
+      "provenance": "synthetic",
+      "claim": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a \u0645\u0648\u062c\u0648\u062f \u06c1\u06d2",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a",
+          "summary": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631\u06cc \u0622\u0626\u06cc \u06c1\u06d2 \u0627\u0648\u0631 \u0644\u0627\u06af\u062a \u06a9\u0645 \u06c1\u0648\u0626\u06cc \u06c1\u06d2."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0185",
+      "category": "urdu_supported",
+      "provenance": "synthetic",
+      "claim": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a \u0645\u0648\u062c\u0648\u062f \u06c1\u06d2",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a",
+          "summary": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631\u06cc \u0622\u0626\u06cc \u06c1\u06d2 \u0627\u0648\u0631 \u0644\u0627\u06af\u062a \u06a9\u0645 \u06c1\u0648\u0626\u06cc \u06c1\u06d2."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0186",
+      "category": "urdu_supported",
+      "provenance": "synthetic",
+      "claim": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a \u0645\u0648\u062c\u0648\u062f \u06c1\u06d2",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a",
+          "summary": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631\u06cc \u0622\u0626\u06cc \u06c1\u06d2 \u0627\u0648\u0631 \u0644\u0627\u06af\u062a \u06a9\u0645 \u06c1\u0648\u0626\u06cc \u06c1\u06d2."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0187",
+      "category": "urdu_supported",
+      "provenance": "synthetic",
+      "claim": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a \u0645\u0648\u062c\u0648\u062f \u06c1\u06d2",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a",
+          "summary": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631\u06cc \u0622\u0626\u06cc \u06c1\u06d2 \u0627\u0648\u0631 \u0644\u0627\u06af\u062a \u06a9\u0645 \u06c1\u0648\u0626\u06cc \u06c1\u06d2."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0188",
+      "category": "urdu_supported",
+      "provenance": "synthetic",
+      "claim": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a \u0645\u0648\u062c\u0648\u062f \u06c1\u06d2",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a",
+          "summary": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631\u06cc \u0622\u0626\u06cc \u06c1\u06d2 \u0627\u0648\u0631 \u0644\u0627\u06af\u062a \u06a9\u0645 \u06c1\u0648\u0626\u06cc \u06c1\u06d2."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0189",
+      "category": "urdu_supported",
+      "provenance": "synthetic",
+      "claim": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a \u0645\u0648\u062c\u0648\u062f \u06c1\u06d2",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a",
+          "summary": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631\u06cc \u0622\u0626\u06cc \u06c1\u06d2 \u0627\u0648\u0631 \u0644\u0627\u06af\u062a \u06a9\u0645 \u06c1\u0648\u0626\u06cc \u06c1\u06d2."
+        }
+      ],
+      "expected_status": "SUPPORTED"
+    },
+    {
+      "id": "syn-0190",
+      "category": "urdu_supported",
+      "provenance": "synthetic",
+      "claim": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a \u0645\u0648\u062c\u0648\u062f \u06c1\u06d2",
+      "source_ids": [
+        "e1"
+      ],
+      "evidence": [
+        {
+          "id": "e1",
+          "title": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631 \u0627\u0633\u062a\u062f\u0644\u0627\u0644 \u06a9\u06cc \u0635\u0644\u0627\u062d\u06cc\u062a",
+          "summary": "\u0646\u0626\u06d2 \u0645\u0627\u0688\u0644 \u0645\u06cc\u06ba \u0628\u06c1\u062a\u0631\u06cc \u0622\u0626\u06cc \u06c1\u06d2 \u0627\u0648\u0631 \u0644\u0627\u06af\u062a \u06a9\u0645 \u06c1\u0648\u0626\u06cc \u06c1\u06d2."
+        }
+      ],
+      "expected_status": "SUPPORTED"
     },
     {
       "id": "real-0001",

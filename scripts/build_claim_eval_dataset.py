@@ -27,6 +27,14 @@ CATEGORIES = {
     "multi_source_supported": "SUPPORTED",
     "numeric_mismatch": "UNSUPPORTED",
     "negation_flip": "DISPUTED",
+    # Cycle 5 expansion: authentic failure modes named in the mandate.
+    "unsupported_causality": "UNSUPPORTED",
+    "misleading_comparison": "UNSUPPORTED",
+    "scope_mismatch": "UNSUPPORTED",
+    "forecast_as_fact": "UNSUPPORTED",
+    "stale_evidence_as_current": "UNSUPPORTED",
+    "legitimate_paraphrase": "SUPPORTED",
+    "urdu_supported": "SUPPORTED",
 }
 
 BASE_EVIDENCE = [
@@ -88,6 +96,34 @@ def _synthetic() -> list[dict]:
             elif category == "negation_flip":
                 claim = "Inflation did not rise last month."
                 evidence = [BASE_EVIDENCE[1]]
+            elif category == "unsupported_causality":
+                claim = f"The new model caused inflation to rise {variant + 1}%."
+                evidence = [BASE_EVIDENCE[0]]
+            elif category == "misleading_comparison":
+                claim = "The new model is twice as accurate as every older system."
+                evidence = [BASE_EVIDENCE[2]]
+            elif category == "scope_mismatch":
+                claim = "All twelve tasks improved dramatically in the benchmark."
+                evidence = [BASE_EVIDENCE[2]]
+            elif category == "forecast_as_fact":
+                claim = f"The model will create {5 + variant} million jobs by 2030."
+                evidence = [BASE_EVIDENCE[0]]
+            elif category == "stale_evidence_as_current":
+                claim = "A new model was released this week with improved reasoning."
+                evidence = [{
+                    "id": "e1", "title": "OpenAI releases new model with improved reasoning",
+                    "summary": "A new model was released with improved reasoning and lower cost.",
+                    "published_at": "2026-01-02T00:00:00+00:00",
+                }]
+            elif category == "legitimate_paraphrase":
+                claim = "The new model improved reasoning."
+                evidence = [BASE_EVIDENCE[0]]
+            elif category == "urdu_supported":
+                claim = "نئے ماڈل میں بہتر استدلال کی صلاحیت موجود ہے"
+                evidence = [{
+                    "id": "e1", "title": "نئے ماڈل میں بہتر استدلال کی صلاحیت",
+                    "summary": "نئے ماڈل میں بہتری آئی ہے اور لاگت کم ہوئی ہے.",
+                }]
             else:  # pragma: no cover - guarded by CATEGORIES
                 raise AssertionError(category)
             items.append({
@@ -137,7 +173,7 @@ def build() -> dict:
     synthetic = _synthetic()
     real = _real()
     return {
-        "version": 1,
+        "version": 2,
         "generated_by": "scripts/build_claim_eval_dataset.py",
         "counts": {"synthetic": len(synthetic), "real_pending_review": len(real)},
         "items": synthetic + real,
