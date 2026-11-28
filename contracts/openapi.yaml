@@ -923,6 +923,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /clips/{clip_id}/metadata:
+    get:
+      summary: Clip Metadata
+      description: 'The worker''s render metadata, read through the storage driver.
+
+
+        Stack-independent: native, Compose and S3 all serve the same bytes, so
+
+        acceptance tests never need `docker exec`.'
+      operationId: clip_metadata_clips__clip_id__metadata_get
+      parameters:
+      - name: clip_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Clip Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /clips/{clip_id}/captions:
     get:
       summary: Clip Captions
@@ -2569,6 +2598,31 @@ paths:
                 additionalProperties: true
               - type: 'null'
               title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/review:
+    post:
+      summary: Review Idea
+      description: 'One bounded model review: anchored ratings with rationale and
+        evidence.'
+      operationId: review_idea_ideas__idea_id__review_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
       responses:
         '200':
           description: Successful Response

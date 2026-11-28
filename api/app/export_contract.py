@@ -12,6 +12,9 @@ import yaml
 from .main import app
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "contracts" / "openapi.yaml"
+if not OUT.parent.exists():
+    # Native host layout: the repo keeps contracts/ beside api/, not inside it.
+    OUT = pathlib.Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml"
 
 
 def main() -> None:
