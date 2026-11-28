@@ -593,7 +593,15 @@ def _stage_detect(ctx: Ctx) -> None:
             "cheap_score": round(w.prior, 4), "final_score": round(w.prior, 4),
             "reasons": (
                 ["you marked this"] if round(w.start, 2) in user_starts
-                else moment_reasons.get((round(w.start, 2), round(w.end, 2)), [])
+                else [
+                    label
+                    for (mstart, mend), labels in moment_reasons.items()
+                    if (
+                        max(0.0, min(w.end, mend) - max(w.start, mstart))
+                        / max(1e-6, min(w.end - w.start, mend - mstart))
+                    ) > 0.5
+                    for label in labels
+                ]
             ),
             "origin": "user" if round(w.start, 2) in user_starts else "ai",
             "selected": False,

@@ -145,6 +145,25 @@ def repair_boundaries(moment: Moment, sentences: list[Sentence], duration: float
     tail = [s for s in sentences if s.start < end < s.end]
     if tail:
         end = tail[0].end
+    # Bounded expansion: only real neighbouring sentences, never invented text.
+    guard = 0
+    while end - start < min_seconds and guard < len(sentences) + 2:
+        guard += 1
+        following = [
+            s for s in sentences
+            if s.start >= end - 1e-6 and s.start - end <= 1.6
+        ]
+        if following and following[0].end <= duration + 1e-6:
+            end = following[0].end
+            continue
+        preceding = [
+            s for s in sentences
+            if s.end <= start + 1e-6 and start - s.end <= 1.6
+        ]
+        if preceding:
+            start = preceding[-1].start
+            continue
+        break
     span = _clamp_span(start, end, 0.0, duration, min_seconds, max_seconds)
     if span is None:
         return None

@@ -53,6 +53,19 @@ def test_boundary_repair_snaps_to_sentence_edges():
     assert repaired.start == 0 and repaired.end == 6
 
 
+def test_short_moment_expands_through_neighbouring_sentences():
+    sentences = [s(0, 3, "First part of the explanation."),
+                 s(3.2, 6, "Second part continues it."),
+                 s(6.2, 9, "The result is clear now.")]
+    short = type("M", (), {"start": 1.0, "end": 2.0, "generator": "semantic",
+                           "label": "insight", "prior": 1.0})()
+    repaired = repair_boundaries(short, sentences, duration=20,
+                                 min_seconds=7, max_seconds=15)
+    assert repaired is not None
+    assert repaired.end - repaired.start >= 7
+    assert repaired.start == 0 and repaired.end in (6, 9)
+
+
 def test_boundary_repair_rejects_impossible_spans():
     sentences = [s(0, 1, "Short.")]
     base = type("M", (), {"start": 0, "end": 1, "generator": "semantic",
