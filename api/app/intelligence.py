@@ -16,8 +16,7 @@ import re
 import threading
 import time
 import urllib.error
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
-from concurrent.futures import as_completed
+from concurrent.futures import ThreadPoolExecutor, FIRST_COMPLETED, wait
 
 from . import claims as claim_plan
 from . import connectors, db, ideas, platform_rules, scripts
@@ -233,46 +232,104 @@ def collect_evidence(topic: dict) -> tuple[list[dict], dict]:
     failures: dict[str, dict] = {}
     attempts: dict[str, int] = {}
     req_counts: dict[str, int] = {}
+    skipped: dict[str, int] = {}
+    consecutive: dict[str, int] = {}
+    threshold = int(getattr(settings, "retrieval_circuit_threshold", 2) or 2)
 
-    def note_failure(key: str, info: dict) -> None:
+    def note_failure(key: str, provider: str, info: dict) -> None:
         entry = failures.setdefault(key, {"reason": info["reason"], "count": 0,
                                           "detail": info.get("detail", "")})
         entry["count"] += 1
+        entry["reason"] = info["reason"]
+        entry["detail"] = info.get("detail", "")
+        consecutive[provider] = consecutive.get(provider, 0) + 1
+
+    def note_success(provider: str) -> None:
+        consecutive.pop(provider, None)
 
     pool = ThreadPoolExecutor(max_workers=workers)
     try:
-        futures = {}
-        for index, (key, provider, fn) in enumerate(tasks):
-            attempts[key] = attempts.get(key, 0) + 1
-            req_counts[provider] = req_counts.get(provider, 0) + 1
-            futures[index] = pool.submit(fn)
-        by_future = {id(f): i for i, f in futures.items()}
+        futures: dict[int, object] = {}
         results: dict[int, list] = {}
-        try:
-            for future in as_completed(futures.values(), timeout=deadline):
-                index = by_future[id(future)]
+        inflight: dict[str, int] = {}
+
+        def submit_ready() -> None:
+            """Fill free slots; one in-flight request per provider at a time.
+
+            Serialising per provider keeps a failing source from filling the
+            pool with identical requests before the circuit can open.
+            """
+            while next_index[0] < len(tasks) and len(futures) < workers:
+                index = next_index[0]
+                key, provider, fn = tasks[index]
+                if inflight.get(provider, 0) >= 1:
+                    break
+                next_index[0] += 1
+                if consecutive.get(provider, 0) >= threshold:
+                    skipped[provider] = skipped.get(provider, 0) + 1
+                    note_failure(key, provider, {
+                        "reason": "circuit_open",
+                        "detail": f"skipped after {threshold} consecutive failures",
+                    })
+                    continue
+                attempts[key] = attempts.get(key, 0) + 1
+                req_counts[provider] = req_counts.get(provider, 0) + 1
+                inflight[provider] = inflight.get(provider, 0) + 1
+                futures[index] = pool.submit(fn)
+
+        next_index = [0]
+        submit_ready()
+        deadline_at = time.monotonic() + deadline
+        while futures:
+            remaining = deadline_at - time.monotonic()
+            if remaining <= 0:
+                break
+            done, pending = wait(list(futures.values()), timeout=remaining,
+                                 return_when=FIRST_COMPLETED)
+            if not done:
+                break
+            for future in done:
+                index = next((i for i, f in futures.items() if f is future), None)
+                if index is None:
+                    continue
                 key, provider, _ = tasks[index]
+                del futures[index]
+                inflight[provider] = max(0, inflight.get(provider, 0) - 1)
                 try:
                     results[index] = list(future.result() or [])
+                    note_success(provider)
                 except Exception as exc:  # noqa: BLE001 - reported, never fatal
-                    note_failure(key, _failure_detail(exc))
-        except FuturesTimeout:
-            pass
-        for index, (key, provider, _) in enumerate(tasks):
-            if index in results:
-                got = results[index]
-                if not got:
-                    empty_failure = _empty_provider_failure(provider)
-                    if empty_failure:
-                        note_failure(key, empty_failure)
-                else:
-                    raw.extend(got)
-            else:
-                futures[index].cancel()
-                note_failure(key, {"reason": "deadline_exceeded",
-                                   "detail": f"no answer within {deadline:.1f}s"})
+                    note_failure(key, provider, _failure_detail(exc))
+            submit_ready()
+        for index, future in list(futures.items()):
+            future.cancel()
+            key, provider, _ = tasks[index]
+            note_failure(key, provider, {
+                "reason": "deadline_exceeded",
+                "detail": f"no answer within {deadline:.1f}s",
+            })
+        futures.clear()
+        # Tasks never reached because the sweep ran out of time are reported too;
+        # circuit-skipped tasks were already recorded during submission.
+        for index in range(next_index[0], len(tasks)):
+            key, provider, _ = tasks[index]
+            note_failure(key, provider, {
+                "reason": "deadline_exceeded",
+                "detail": f"not started within {deadline:.1f}s",
+            })
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
+
+    for index, (key, provider, _) in enumerate(tasks):
+        if index not in results:
+            continue
+        got = results[index]
+        if not got:
+            empty_failure = _empty_provider_failure(provider)
+            if empty_failure:
+                note_failure(key, provider, empty_failure)
+        else:
+            raw.extend(got)
 
     unique, duplicates = connectors.dedupe(raw)
     counts: dict[str, int] = {}
@@ -287,6 +344,7 @@ def collect_evidence(topic: dict) -> tuple[list[dict], dict]:
         "providers": counts,
         "requests_by_provider": req_counts,
         "failures": failures,
+        "skipped": skipped,
     }
     return unique, counters
 

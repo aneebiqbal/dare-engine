@@ -169,6 +169,11 @@ def upload_recording(client: Client, marks: list[dict], filename: str = "recordi
 
 
 def storage_keys() -> set[str]:
+    api = os.environ.get("CLIPDESK_API_URL")
+    if api:
+        # Native acceptance path: the API process owns the storage directory.
+        client = make_admin()
+        return set(client.get("/admin/storage/keys")["items"])
     out = subprocess.run(
         ["docker", "compose", "exec", "-T", "api", "python", "-c",
          "from app import storage; print('\\n'.join(storage.list_keys()))"],

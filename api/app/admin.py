@@ -326,6 +326,12 @@ def storage_status(request: Request):
     return {"driver": settings.storage_driver, "bytes": store.usage_bytes()}
 
 
+@router.get("/admin/storage/keys")
+def storage_keys(request: Request):
+    """List stored object keys. Admin-only; used by acceptance and recovery."""
+    return {"items": storage.list_keys()}
+
+
 @router.get("/admin/setup")
 def setup_status(request: Request):
     """The same checks `make doctor` runs, for the admin Setup page."""

@@ -107,6 +107,9 @@ class Settings(BaseSettings):
     retrieval_request_timeout: int = 10
     retrieval_deadline: int = 25
     retrieval_workers: int = 6
+    # After this many consecutive failures a provider is skipped for the rest of
+    # the sweep instead of repeating an identical request into a rate limiter.
+    retrieval_circuit_threshold: int = 2
     # Empty = use the configured default model for that stage.
     script_model: str = ""
     verify_model: str = ""

@@ -197,6 +197,29 @@ def test_network_failure_is_recorded_distinct_from_no_matches(monkeypatch):
     assert counters["failures"]["gdelt"]["reason"] == "network"
 
 
+def test_repeated_provider_failure_opens_a_circuit(monkeypatch):
+    calls = {"youtube": 0}
+
+    def down(query, **kwargs):
+        calls["youtube"] += 1
+        raise OSError("connection reset")
+
+    monkeypatch.setattr(connectors, "youtube_search", down)
+    monkeypatch.setattr(connectors, "hackernews_search", lambda *a, **k: [
+        _record("https://fast.test/ok")
+    ])
+    monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: [])
+    monkeypatch.setattr(connectors, "curated_for", lambda cats: [])
+    records, counters = intelligence.collect_evidence({
+        "name": "Artificial intelligence", "keywords": ["LLM", "agents", "tools"],
+        "categories": [], "region": None, "language": None,
+    })
+    assert records
+    assert calls["youtube"] == 2, "the third identical failing call must be skipped"
+    assert counters["failures"]["youtube"]["reason"] == "circuit_open"
+    assert counters["skipped"]["youtube"] >= 1
+
+
 def test_daily_research_dedupes_delivered_but_allows_retry():
     assert intelligence.should_dedupe("running") is True
     assert intelligence.should_dedupe("done") is True
