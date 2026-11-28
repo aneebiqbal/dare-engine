@@ -13,6 +13,9 @@ was run on this machine.
 | Generation benchmark (16k full, 3 runs) | median 29.68 s / 760 tokens / schema 1.0 / 11.9 GB | `scripts/benchmark_generation.py` |
 | Compact payload experiment | median 17.29 s / 468 tokens / assembly 1.0 (−41.7 %) | `scripts/compare_experiments.py --allow-variant ...` |
 | Live retrieval sessions | 23.7 s/48, 23.4 s/20, 25.0 s/94 records | see `docs/cycle-6-report.md` |
+| Relay acceptance | pass in 31 s | `pytest tests/acceptance/test_m4_relay.py` |
+| Dense real media run | 11 candidates, generator labels on 8, 7 ready clips | internal fixture, timings in report |
+| English ASR (synthetic, labelled) | WER 0.0 / CER 0.0 / 3.76 s | `scripts/benchmark_transcription.py` |
 | Claim authentic queue | 10 live-run claims pending human review; 2 defects fixed | `scripts/evaluate_claim_validator.py` |
 | TypeScript | clean | `web/node_modules/.bin/tsc --noEmit` |
 | Production build | exit 0 | `cd web && npm run build` |

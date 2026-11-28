@@ -44,9 +44,20 @@ with VideoToolbox H.264. Unavailable measurements say NOT MEASURED.
   preferences visible in creator overview. Not a permanent rule from one reject.
 - **Media intelligence.** Five labelled moment generators (semantic, narrative,
   demonstration, interaction) plus sentence windows; deterministic boundary
-  repair with bounded expansion through neighbouring sentences. Dense real
-  footage produced 10 candidates and 6 ready clips; candidate labels from the
-  generators are merged into surviving rows.
+  repair with bounded expansion through neighbouring sentences. On an internal
+  dense trailer fixture the pipeline produced **11 candidates** (generator
+  rationale labels visible on 8 of them) and **7 rendered clips**, with measured
+  stage times: regions 38.3 s, signals 113.4 s, score 147.3 s, render 89.9 s for
+  four minutes of footage. The 11 candidates were exported into a real,
+  explicitly **unlabelled** review queue (`fixtures/clip_eval/review_queue_v1.json`).
+- **Relay repaired end to end.** Control URL was hard-coded to the Docker service
+  name and recordings lived in a container-only named volume; both are now
+  configurable/bind-mounted. The M4 stream-to-Short acceptance passes in 31 s.
+- **Transcription protocol fixed.** The benchmark client sent JSON while the MLX
+  bridge streams raw bytes; it now matches the worker protocol. English
+  synthetic speech (macOS `say`, labelled synthetic): **WER 0.0 / CER 0.0**,
+  3.76 s wall for ~4 s audio on MLX large-v3. Urdu remains NOT MEASURED (no
+  licensed fixture or Urdu voice on this machine).
 
 ## Performance
 
@@ -75,6 +86,20 @@ with VideoToolbox H.264. Unavailable measurements say NOT MEASURED.
 - Acceptance: pipeline + studio page pass natively; relay control path fixed;
   production-build Chromium journeys pass against `:3203`.
 - TypeScript clean; production build exit 0; OpenAPI regenerated.
+
+## Known gaps (honest)
+
+- Claim resolutions are an audited ledger plus approval gates; `removed` /
+  `rewritten` do **not** surgically rewrite the stored script automatically.
+  The creator edits the script in the existing versioned editor.
+- Research modes (quick/daily/deep) were not built; the existing pipeline has
+  one budget configuration.
+- No modality-fusion ablation was executed (no labelled clip set); vision runs
+  only on the cheap-score shortlist.
+- Compact generation is measured but default-off; its content quality needs a
+  creator verdict.
+- Owner audio/recordings, physical SSD, Google OAuth credentials and human
+  editorial labels remain unavailable.
 
 ## Blockers
 
