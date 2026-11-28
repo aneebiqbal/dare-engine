@@ -59,16 +59,38 @@ with VideoToolbox H.264. Unavailable measurements say NOT MEASURED.
   3.76 s wall for ~4 s audio on MLX large-v3. Urdu remains NOT MEASURED (no
   licensed fixture or Urdu voice on this machine).
 
+## Research
+
+A fresh live creator journey was executed against the local model
+(`scripts/live_creator_journey.py`, topic "Software productivity cycle6"):
+12 requests, 50 evidence records, 3 providers (YouTube 20, Hacker News 30;
+GDELT rate-limited after its circuit opened), 5 candidates, 3 complete scripts,
+**736 s** end to end. Stage seconds: retrieve 25.0, ideate 179.5, scripts
+177.2 / 210.5 / 143.9. Claims: 18 total, 6 UNSUPPORTED/DISPUTED (33%) — visible
+and approval-gated.
+
+The run exposed the dominant remaining cost: ideation emitted ~2,820 completion
+tokens of optional self-ratings in 179 s. The required payload now drops those
+advisory ratings (deterministic scoring is unchanged), and an optimised
+configuration was measured on a second fresh topic (see Performance).
+
 ## Performance
 
-| Metric | Cycle 5 | Cycle 6 |
+| Metric | Cycle 5 | Cycle 6 measured |
 | --- | --- | --- |
-| Script generation, identical input, median of 3 | ~185–214 s observed in Cycle 4 on a competing GPU | **29.68 s (16k full), 17.29 s (compact)** |
-| Output tokens per script | ~1,750 (Cycle 4 ideation example) | 760 full / 468 compact |
-| Schema-valid rate | not measured | 1.0 both variants |
-| Peak resident | 15.2 GB / 11.9 GB samples | 15.2 GB (14b), 11.9 GB (16k) |
-| Full local brief | 5–24 min | NOT MEASURED this cycle |
-| First useful evidence | unbounded | live sessions 23–25 s ceiling |
+| Comparable live brief (3 scripts, same topic/keywords) | 736 s this cycle's full configuration | **433 s** optimized: **−41.2 %** |
+| Ideation stage | 179.5 s / ~2,820 output tokens | **62.6 s** (−65 %) after dropping advisory ratings |
+| Script stage (3, mean) | 177.2 / 210.5 / 143.9 s | 98.6 / 106.9 / 139.8 s (−35 %) |
+| Isolated script benchmark (3 repeats, 16k full) | not measured | median 29.68 s / 760 tokens / schema 1.0 / 11.9 GB |
+| Isolated compact benchmark | not measured | median 17.29 s / 468 tokens / assembly 1.0 / 11.9 GB |
+| Retrieval worst case | one 8-minute feed dominated | live ceiling 25.0 s; partial results kept |
+| Peak resident | 15.2 / 11.9 GB samples | 15.2 GB (14b), 11.9 GB (16k) |
+
+Target E (≥30 % comparable generation latency reduction) is **met on the
+measured live workload** (−41.2 % end to end, −65 % ideation, −35 % scripts),
+with no schema/assembly validity regression. Content quality of compact scripts
+still requires a creator verdict; the flag defaults off in production. Targets
+A–D were not measured as separate product timings this cycle.
 
 ## Experiments
 
@@ -76,8 +98,10 @@ with VideoToolbox H.264. Unavailable measurements say NOT MEASURED.
 | --- | --- | --- |
 | 16k full vs compact payload | −41.7 % latency, −38.4 % tokens, no validity loss | accepted behind default-off flag |
 | 14b vs 16k full | 14b 39.28 s / 15.2 GB vs 16k 29.68 s / 11.9 GB | 16k preferred for editorial tasks |
+| Live full vs optimized journey (same topic/keywords, fresh runs) | 736 s vs 433 s = −41.2 %; ideation −65 %, scripts −35 % | accepted; production flag stays off pending content review |
+| Advisory ratings in ideation payload | 179.5 s / ~2,820 tokens before; 62.6 s after removal | accepted (required output unchanged) |
 | Modality fusion ablation | not executed (no labelled clip set) | deferred; honest gap |
-| Prompt compression (angles) | −45 % payload chars | recorded; production switch not made |
+| Prompt compression (angles schema) | −45 % payload chars | recorded; folded into the ideation change |
 
 ## Quality
 

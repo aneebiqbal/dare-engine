@@ -1854,6 +1854,17 @@ paths:
           content:
             application/json:
               schema: {}
+  /admin/storage/keys:
+    get:
+      summary: Storage Keys
+      description: List stored object keys. Admin-only; used by acceptance and recovery.
+      operationId: storage_keys_admin_storage_keys_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /admin/setup:
     get:
       summary: Setup Status
@@ -2623,6 +2634,39 @@ paths:
         schema:
           type: string
           title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/feedback:
+    post:
+      summary: Idea Feedback
+      description: Record an explicit rejection reason and apply a bounded preference
+        nudge.
+      operationId: idea_feedback_ideas__idea_id__feedback_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
       responses:
         '200':
           description: Successful Response
