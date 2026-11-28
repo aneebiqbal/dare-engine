@@ -90,9 +90,11 @@ def stream_status(request: Request, stream_id: str):
             row = cur.fetchone()
     if row is None:
         raise HTTPException(404, "stream not found")
+    from .config import settings
+
     try:
         with urllib.request.urlopen(
-            "http://relay:9997/v3/paths/list", timeout=5
+            settings.relay_control_url.rstrip("/") + "/v3/paths/list", timeout=5
         ) as resp:
             paths = __import__("json").load(resp)
     except Exception:

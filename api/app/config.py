@@ -127,6 +127,9 @@ class Settings(BaseSettings):
     # --- Relay -----------------------------------------------------------
     # Optional shared secret for relay hooks; the stream key is always checked.
     relay_hook_secret: str = ""
+    # MediaMTX control API. Containers use the service name; the native host
+    # stack overrides it to the published port.
+    relay_control_url: str = "http://relay:9997"
 
     @property
     def direct_url(self) -> str:
