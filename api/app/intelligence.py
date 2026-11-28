@@ -19,7 +19,7 @@ import urllib.error
 from concurrent.futures import ThreadPoolExecutor, FIRST_COMPLETED, wait
 
 from . import claims as claim_plan
-from . import connectors, db, ideas, platform_rules, scripts
+from . import connectors, db, ideas, personalization, platform_rules, scripts
 from .ai import run_ai
 from .config import settings
 from .editorial import ALGORITHM_VERSION, DIMENSIONS, classify_lifecycle, score_opportunity
@@ -875,6 +875,17 @@ def _creator_context(user: dict) -> dict | None:
     }
 
 
+def _creator_preferences(user_id: str) -> dict:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT preferences FROM creator_profiles WHERE user_id = %s",
+                (user_id,),
+            )
+            row = cur.fetchone()
+    return (row[0] if row else None) or {}
+
+
 def _warm_model() -> None:
     """One tiny call so the first script does not pay cold-load latency.
 
@@ -1022,10 +1033,19 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             generated, rejected = quality_filter(generated)
             counters["rejected_generic"] = rejected
             candidates = []
+            preferences = _creator_preferences(user["id"])
             for candidate in generated:
                 entry = dict(candidate)
                 entry["editorial"] = score_candidate(entry, records)
                 entry["signal"] = opportunity_signal(entry, records)
+                # Bounded explicit-feedback nudge, never an editorial override.
+                adjustment = personalization.ranking_boost(entry, preferences)
+                entry["personalization"] = {
+                    "ranking_adjustment": adjustment,
+                    "learning_enabled": bool(
+                        preferences.get("learning_enabled", True)
+                    ),
+                }
                 # Record the exact published rule versions actually applied.
                 applied = platform_rules.evaluate(
                     "topic_candidate", entry.get("title")
@@ -1035,7 +1055,11 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 ]
                 candidates.append(entry)
             candidates.sort(
-                key=lambda c: (c["editorial"]["score"], c["signal"]["score"]),
+                key=lambda c: (
+                    c["editorial"]["score"],
+                    c["signal"]["score"]
+                    + (c.get("personalization") or {}).get("ranking_adjustment", 0),
+                ),
                 reverse=True,
             )
             counters["candidates"] = len(candidates)

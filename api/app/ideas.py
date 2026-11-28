@@ -13,7 +13,7 @@ import json
 import jsonschema
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from . import db, platform_rules, scripts
+from . import db, platform_rules, scripts, personalization
 from .ai import run_ai
 from .config import settings
 from .users import audit, current_user
@@ -63,7 +63,7 @@ IDEA_COLUMNS = (
     "claims, script, status, current_version, edited_fields, created_at, "
     "updated_at, production_status, production_notes, checklist, "
     "platform_drafts, recording_id, owner_id, editorial_review, "
-    "claim_resolutions"
+    "claim_resolutions, rejection_reason"
 )
 
 EDITABLE = {
@@ -139,6 +139,7 @@ def _idea(row) -> dict:
         "owner_id": str(row[31]) if row[31] else None,
         "editorial_review": row[32],
         "claim_resolutions": row[33] or [],
+        "rejection_reason": row[34],
     }
 
 
@@ -300,6 +301,25 @@ def describe_applied_rules(rules_applied: list, versions: list[dict]) -> list[di
     return out
 
 
+def readiness(idea: dict) -> str:
+    """Explicit readiness state; creator assertions stay distinct from evidence."""
+    claims = idea.get("claims") or []
+    actions = {r.get("action") for r in (idea.get("claim_resolutions") or [])}
+    unresolved = blocking_claims(idea)
+    if unresolved:
+        return "BLOCKED" if any(
+            c.get("status") == "DISPUTED" for c in unresolved
+        ) else "NEEDS_FACT_CHECK"
+    if not claims and "claim_free_format" not in actions:
+        return "NEEDS_FACT_CHECK"
+    if actions & {
+        "creator_supplied", "personally_verified", "claim_free_format",
+        "opinion_hypothesis", "acknowledged",
+    }:
+        return "READY_WITH_CREATOR_VERIFIED_INFORMATION"
+    return "READY_WITH_VERIFIED_CLAIMS"
+
+
 def valid_claim_free_reason(reason: str | None) -> bool:
     return reason in CLAIM_FREE_REASONS
 
@@ -388,7 +408,8 @@ def idea_detail(idea_id: str, request: Request):
                 }
                 for r in cur.fetchall()
             ]
-    payload = {**idea, "versions": versions, "blocking_claims": blocking_claims(idea)}
+    payload = {**idea, "versions": versions, "blocking_claims": blocking_claims(idea),
+               "readiness": readiness(idea)}
     if idea.get("rules_applied"):
         payload["rules"] = describe_applied_rules(
             idea["rules_applied"],
@@ -625,6 +646,46 @@ def review_idea(idea_id: str, request: Request):
     return {"editorial_review": get_idea(idea_id)["editorial_review"]}
 
 
+@router.post("/ideas/{idea_id}/feedback")
+def idea_feedback(idea_id: str, request: Request, payload: dict):
+    """Record an explicit rejection reason and apply a bounded preference nudge."""
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    reason = payload.get("reason")
+    if reason not in personalization.REASONS:
+        raise HTTPException(422, "unknown rejection reason")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT preferences FROM creator_profiles WHERE user_id = %s",
+                (user["id"],),
+            )
+            row = cur.fetchone()
+    prefs = personalization.apply_feedback((row[0] if row else None) or {},
+                                           reason, payload.get("note"))
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO creator_profiles (user_id) VALUES (%s) "
+                "ON CONFLICT (user_id) DO NOTHING",
+                (user["id"],),
+            )
+            cur.execute(
+                "UPDATE creator_profiles SET preferences = %s WHERE user_id = %s",
+                (personalization.json_dumps(prefs), user["id"]),
+            )
+            cur.execute(
+                "UPDATE video_ideas SET status = 'rejected', "
+                "rejection_reason = %s, updated_at = now() WHERE id = %s",
+                (reason, idea_id),
+            )
+    audit(user["id"], "idea.feedback", "video_idea", idea_id,
+          {"reason": reason})
+    return {"idea": get_idea(idea_id), "preferences": prefs}
+
+
 @router.get("/creator/overview")
 def creator_overview(request: Request):
     """Everything the 'what is worth creating today' workspace needs in one read."""
@@ -635,8 +696,8 @@ def creator_overview(request: Request):
             cur.execute(
                 "SELECT display_name, expertise, interests, audience, language, region, "
                 "goals, preferred_formats, weekly_recording_minutes, avoid_topics, "
-                "research_timezone, research_hour, daily_research_enabled "
-                "FROM creator_profiles WHERE user_id = %s",
+                "research_timezone, research_hour, daily_research_enabled, "
+                "preferences FROM creator_profiles WHERE user_id = %s",
                 (user["id"],),
             )
             profile_row = cur.fetchone()
@@ -718,6 +779,7 @@ def creator_overview(request: Request):
                 "research_timezone": profile_row[10],
                 "research_hour": profile_row[11],
                 "daily_research_enabled": bool(profile_row[12]),
+                "preferences": profile_row[13] or {},
             }
         ),
         "channels": channels,

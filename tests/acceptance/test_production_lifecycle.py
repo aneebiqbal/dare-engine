@@ -8,7 +8,13 @@ def _idea(admin):
         "where status = 'candidate' and production_status = 'idea' "
         "order by created_at desc limit 1"
     ).strip()
-    assert row, "no candidate idea available"
+    if not row:
+        # Standalone lifecycle runs must not depend on another suite having
+        # created a candidate; reset the newest idea into the expected state.
+        row = sql("select id from video_ideas order by created_at desc limit 1").strip()
+        assert row, "no idea available"
+        sql(f"update video_ideas set status = 'candidate', "
+            f"production_status = 'idea' where id = '{row}'")
     idea_id = row
     # Deterministic fixture: one supported claim so the approval gate is about
     # the lifecycle, not about pre-existing model output.
@@ -85,14 +91,22 @@ def test_transitions_persist_and_gates_hold():
     assert admin.get(f"/ideas/{idea_id}")["production_status"] == "idea"
 
 
-def test_claim_resolution_is_audited_and_never_rewrites_validation():
-    admin = dev_sign_in("admin")
+def _candidate():
+    """A candidate idea, reset from the newest row so standalone runs work."""
     row = sql(
         "select id from video_ideas where status = 'candidate' "
         "order by created_at desc limit 1"
     ).strip()
-    assert row, "no candidate idea available"
-    idea_id = row
+    if not row:
+        row = sql("select id from video_ideas order by created_at desc limit 1").strip()
+        assert row, "no idea available"
+        sql(f"update video_ideas set status = 'candidate' where id = '{row}'")
+    return row
+
+
+def test_claim_resolution_is_audited_and_never_rewrites_validation():
+    admin = dev_sign_in("admin")
+    idea_id = _candidate()
     claim_text = "Unresolved fixture claim about an uncited product."
     sql(
         f"update video_ideas set claims = "
@@ -118,12 +132,7 @@ def test_claim_resolution_is_audited_and_never_rewrites_validation():
 
 def test_claim_free_creative_format_needs_an_explicit_reason():
     admin = dev_sign_in("admin")
-    row = sql(
-        "select id from video_ideas where status = 'candidate' "
-        "order by created_at desc limit 1"
-    ).strip()
-    assert row, "no candidate idea available"
-    idea_id = row
+    idea_id = _candidate()
     sql(
         f"update video_ideas set claims = '[]'::jsonb, "
         f"claim_resolutions = '[]'::jsonb, status = 'candidate' where id = '{idea_id}'"
@@ -139,6 +148,26 @@ def test_claim_free_creative_format_needs_an_explicit_reason():
     })
     assert idea["status"] == "approved"
     assert idea["claim_resolutions"][0]["action"] == "claim_free_format"
+
+
+def test_explicit_rejection_feedback_updates_bounded_preferences():
+    admin = dev_sign_in("admin")
+    idea_id = _candidate()
+    out = admin.post(f"/ideas/{idea_id}/feedback", {
+        "reason": "too_generic", "note": "same five-things list"
+    })
+    assert out["idea"]["status"] == "rejected"
+    assert out["idea"]["rejection_reason"] == "too_generic"
+    prefs = out["preferences"]
+    assert prefs["adjustments"]["originality_differentiation"] == -0.5
+    assert prefs["history"][0]["reason"] == "too_generic"
+    assert admin.get("/creator/overview")["profile"]["preferences"] == prefs
+
+    try:
+        admin.post(f"/ideas/{idea_id}/feedback", {"reason": "made_up_reason"})
+        raise AssertionError("unknown reasons must be rejected")
+    except Exception as exc:
+        assert "422" in str(exc)
 
 
 def test_approval_is_blocked_without_claims():

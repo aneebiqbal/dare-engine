@@ -81,3 +81,24 @@ def test_unknown_action_and_missing_claim_are_rejected():
 def test_claim_free_formats_need_an_explicit_allowed_reason():
     assert ideas.valid_claim_free_reason("personal_story") is True
     assert ideas.valid_claim_free_reason("because_i_want") is False
+
+
+def test_readiness_states_keep_creator_information_distinct():
+    unsupported = [{"text": "Uncited.", "status": "UNSUPPORTED", "source_ids": []}]
+    assert ideas.readiness({"claims": unsupported, "claim_resolutions": []}) == "NEEDS_FACT_CHECK"
+    assert ideas.readiness({
+        "claims": unsupported,
+        "claim_resolutions": [{"claim": "Uncited.", "action": "creator_supplied"}],
+    }) == "READY_WITH_CREATOR_VERIFIED_INFORMATION"
+    assert ideas.readiness({
+        "claims": [{"text": "Disputed.", "status": "DISPUTED", "source_ids": ["e1"]}],
+        "claim_resolutions": [],
+    }) == "BLOCKED"
+    assert ideas.readiness({
+        "claims": [{"text": "Cited.", "status": "SUPPORTED", "source_ids": ["e1"]}],
+        "claim_resolutions": [],
+    }) == "READY_WITH_VERIFIED_CLAIMS"
+    assert ideas.readiness({"claims": [], "claim_resolutions": []}) == "NEEDS_FACT_CHECK"
+    assert ideas.readiness({
+        "claims": [], "claim_resolutions": [{"claim": None, "action": "claim_free_format"}],
+    }) == "READY_WITH_CREATOR_VERIFIED_INFORMATION"
