@@ -28,6 +28,7 @@ from .overview import router as overview_router
 from .pipeline import router as pipeline_router
 from .projects import router as projects_router
 from .provider import router as provider_router
+from .rules import router as rules_router
 from .ratelimit import RateLimitMiddleware
 from .ssd import router as ssd_router
 from .studio import router as studio_router
@@ -47,6 +48,13 @@ async def lifespan(app: FastAPI):
         from .research import recover_interrupted
 
         recover_interrupted()
+    except Exception:
+        pass
+    # Curated platform rules are idempotent; a stale rule is surfaced, not hidden.
+    try:
+        from .platform_rules import seed as seed_rules
+
+        seed_rules()
     except Exception:
         pass
     storage.ensure_bucket()
@@ -109,6 +117,7 @@ for router in (
     overview_router,
     pipeline_router,
     provider_router,
+    rules_router,
     ssd_router,
     studio_router,
     topics_router,

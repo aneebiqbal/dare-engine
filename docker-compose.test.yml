@@ -9,8 +9,10 @@
 services:
   db:
     environment:
+      POSTGRES_USER: clipdesk
+      POSTGRES_PASSWORD: clipdesk
       POSTGRES_DB: clipdesk_test
-    ports:
+    ports: !override
       - "5433:5432"
 
   api:
@@ -23,7 +25,7 @@ services:
       RATE_LIMIT_AUTH: "100000"
       LLM_PROVIDER: recorded
       STORAGE_DRIVER: local
-    ports:
+    ports: !override
       - "8010:8000"
 
   worker:
@@ -32,7 +34,7 @@ services:
       DATABASE_URL_DIRECT: postgresql://clipdesk:clipdesk@db:5432/clipdesk_test
       MLX_WHISPER_URL: ""
       MODEL_BRIDGE_URL: ""
-    ports:
+    ports: !override
       - "8011:8001"
 
   web:
@@ -43,11 +45,10 @@ services:
     environment:
       NEXT_PUBLIC_DEV_AUTH: "1"
       NEXT_PUBLIC_API_URL: http://localhost:8010
-    ports:
+    ports: !override
       - "3200:3000"
 
+  # MediaMTX is not exercised by the acceptance suites and its RTMP/RTSP ports
+  # collide with a running local stack.
   relay:
-    ports:
-      - "1936:1935"
-      - "8555:8554"
-      - "19998:9997"
+    profiles: ["manual"]

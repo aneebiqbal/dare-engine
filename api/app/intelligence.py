@@ -16,7 +16,7 @@ import re
 import threading
 import time
 
-from . import connectors, db
+from . import connectors, db, platform_rules
 from .ai import run_ai
 from .editorial import ALGORITHM_VERSION, classify_lifecycle, score_opportunity
 from .users import audit
@@ -429,6 +429,14 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict) -> dict:
         for candidate in candidates:
             entry = dict(candidate)
             entry["editorial"] = score_candidate(candidate, records)
+            # Record the exact published rule versions actually applied, so a
+            # recommendation can be reproduced later.
+            applied = platform_rules.evaluate(
+                "topic_candidate", candidate.get("title")
+            )
+            entry["rules_applied"] = [
+                {"slug": v["slug"], "version": v["version"]} for v in applied
+            ]
             scored.append(entry)
         scored.sort(key=lambda c: c["editorial"]["score"], reverse=True)
         counters["candidates"] = len(scored)
