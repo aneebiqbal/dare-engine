@@ -10,6 +10,7 @@ const LINKS: [string, string][] = [
   ["/settings", "Settings"],
   ["/admin", "Admin"],
   ["/admin/topics", "Topics"],
+  ["/admin/platform-rules", "Platforms"],
   ["/welcome", "Home"],
 ];
 

@@ -1,5 +1,53 @@
 # Progress
 
+## 2026-11-28 — live certification, environment unblock, platform rules
+
+**Environment.** Colima was stopped; started it (`colima start --cpu 4 --memory 8`)
+→ Docker OK. The developer `.env` points at managed **Neon**, so acceptance now
+runs against an isolated Compose project (`clipdesk-test`) with its own throwaway
+`clipdesk_test` database on host port 15432 and services on 18000/18001/13100.
+Neon is never migrated or truncated by tests. Ports 8000/8010/5433 were already
+occupied on this machine by an SSH tunnel and another Python service — the test
+override had been silently hitting stale code until that was found.
+
+**Live source certification (measured, `make certify-sources`).**
+| Provider | Records | Status | Seconds |
+| --- | --- | --- | --- |
+| hackernews | 5 | ok | 0.69 |
+| rss (BBC Technology) | 3 | ok | 0.73 |
+| youtube | 5 | ok | 1.20 |
+| gdelt | 0 | **unavailable** | 10.24 |
+
+HN returned months-old stories until fixed (`search_by_date` + `created_at_i`
+filter; live re-test returned only 2026-11-27 items). GDELT rate-limited then
+TLS-timed-out from this network; the connector records an explicit unavailable
+state instead of inventing articles. Full evidence: `docs/LIVE_CERTIFICATION.md`.
+
+**Local inference (measured, `make certify-model`).** Ollama server started;
+installed models listed. Certified `qwen2.5-coder:14b`: JSON-mode generation is
+schema-valid cold (9.1 s) and warm (3.1 s) at ~28 tok/s; the shared client with
+`response_format` produced schema-valid output through the real schema path
+(cold 14.5 s / warm 13.8 s). Without JSON mode the same model emitted invalid
+JSON. Peak memory and Urdu quality: NOT MEASURED.
+
+**Provider health + quota ledger.** `connectors.health()` reports only observed
+outcomes; `/admin/research/health` exposes it. `provider_usage` ledger counts
+requests and YouTube search units (100/request); `/admin/research/quota` reads it.
+
+**Platform Intelligence engine (was spec-only).** Migration `0030`: immutable
+`platform_rule_versions`, stable `platform_rules`, `platform_rule_evaluations`.
+Curated seed (10 rules) grounded in cited official documents with evidence
+classes, weights, limitations and review dates; mandatory `POLICY_GATE`s are
+never preference-disableable. Publish supersedes prior versions; every topic
+candidate evaluation records the exact versions applied. API
+`/platform-rules`, `/admin/platform-rules/*`; admin workspace
+`/admin/platform-rules`.
+
+**Acceptance status (in progress):** first fully-isolated run reached 33 passed /
+2 skipped / 36 failed / 23 errors, with failures dominated by media paths needing
+the MLX bridge (now wired to `host.docker.internal:8798`, bridge verified live)
+and by host port collisions (fixed). Not yet green.
+
 ## 2026-11-26 (later) — live research orchestration + no-fake-fallback
 
 **P0 fake fallbacks removed.** `/ai/clip-review` no longer invents `60/30`: it

@@ -32,6 +32,7 @@ import type {
   MissionCard,
   PoolEntry,
   ResearchRun,
+  PlatformRule,
   Topic,
   TopicDetail,
   TopicRun,
@@ -93,6 +94,7 @@ export type {
   MissionCard,
   PoolEntry,
   ResearchRun,
+  PlatformRule,
   Topic,
   TopicDetail,
   TopicRun,
@@ -446,6 +448,25 @@ export const api = {
       `/admin/games/${id}/research`,
       {},
     ),
+  platformRules: () => get<{ items: PlatformRule[] }>("/platform-rules"),
+  adminPlatformRules: () =>
+    get<{ items: PlatformRule[]; statuses: string[]; enforcement_types: string[] }>(
+      "/admin/platform-rules"
+    ),
+  platformRuleVersions: (id: string) =>
+    get<{ rule: { id: string; slug: string; status: string }; items: PlatformRule[] }>(
+      `/admin/platform-rules/${id}/versions`
+    ),
+  proposePlatformRuleVersion: (id: string, fields: Record<string, unknown>) =>
+    post(`/admin/platform-rules/${id}/versions`, fields),
+  publishPlatformRule: (id: string, changeNote?: string) =>
+    post(`/admin/platform-rules/${id}/publish`, { change_note: changeNote }),
+  evaluatePlatformRules: (fields: Record<string, unknown>) =>
+    post<{ applied: { slug: string; version: number; enforcement_type: string }[] }>(
+      "/admin/platform-rules/evaluate",
+      fields
+    ),
+
   topics: () => get<{ items: Topic[] }>("/admin/topics"),
   topicDetail: (id: string) => get<TopicDetail>(`/admin/topics/${id}`),
   createTopic: (fields: Record<string, unknown>) =>

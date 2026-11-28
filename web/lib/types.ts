@@ -86,6 +86,30 @@ export type GameSearchEntry = {
   art_url: string | null;
 };
 
+export type PlatformRule = {
+  id: string;
+  rule_id: string;
+  slug: string;
+  platform: string;
+  format: string;
+  category: string;
+  version: number;
+  statement: string;
+  evidence_level: "A" | "B" | "C" | "D" | "E";
+  source_urls: string[];
+  verified_at: string | null;
+  review_due_at: string | null;
+  applicability: Record<string, unknown>;
+  default_weight: number;
+  configurable_weight: number;
+  enforcement_type: string;
+  limitations: string | null;
+  status: string;
+  change_note: string | null;
+  created_at: string | null;
+  published_at: string | null;
+};
+
 export type EditorialBlock = {
   algorithm_version: string;
   score: number;

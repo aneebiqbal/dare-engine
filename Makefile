@@ -11,7 +11,7 @@ PYTHON := $(VENV)/bin/python
 TEST_ENV := DEV_AUTH_ENABLED=true NEXT_PUBLIC_DEV_AUTH=1 LLM_PROVIDER=recorded \
 	RATE_LIMIT_REQUESTS=100000 RATE_LIMIT_AUTH=100000
 
-.PHONY: up down logs accept test check web-accept screens budgets doctor create-admin voice cleanup contract types research setup-engine research-local ssd-bridge mlx-bridge flow backup desktop vision-model vision-run pipeline-demo certify-sources certify-model certify
+.PHONY: up down logs accept test check web-accept screens budgets doctor create-admin voice cleanup contract types research setup-engine research-local ssd-bridge mlx-bridge flow backup desktop vision-model vision-run pipeline-demo certify-sources certify-model certify native-up native-down native-accept
 
 up:
 	docker compose up -d --wait --build
@@ -29,8 +29,8 @@ $(VENV)/bin/python:
 # Acceptance runs against an isolated Compose project and a throwaway database
 # (docker-compose.test.yml). It never touches the developer .env / Neon.
 COMPOSE_TEST := docker compose -p clipdesk-test -f docker-compose.yml -f docker-compose.test.yml
-TEST_DB_URL := postgresql://clipdesk:clipdesk@localhost:5433/clipdesk_test
-TEST_API_URL := http://localhost:8010
+TEST_DB_URL := postgresql://clipdesk:clipdesk@localhost:15432/clipdesk_test
+TEST_API_URL := http://localhost:18000
 
 # Acceptance tests are the definition of done.
 accept: $(VENV)/bin/python
@@ -52,7 +52,7 @@ licence: $(VENV)/bin/python
 web-accept: $(VENV)/bin/python
 	$(TEST_ENV) $(COMPOSE_TEST) up -d --wait --build
 	DATABASE_URL_DIRECT=$(TEST_DB_URL) CLIPDESK_API_URL=$(TEST_API_URL) $(TEST_ENV) $(PYTHON) -m pytest tests/acceptance/test_web_pages.py -v
-	CLIPDESK_WEB_URL=http://localhost:3200 $(VENV)/bin/python tests/screenshots/a11y.py
+	CLIPDESK_WEB_URL=http://localhost:13100 $(VENV)/bin/python tests/screenshots/a11y.py
 
 screens: $(VENV)/bin/python
 	NEXT_PUBLIC_API_MOCK=1 RATE_LIMIT_REQUESTS=100000 RATE_LIMIT_AUTH=100000 docker compose up -d --wait --build
@@ -152,6 +152,22 @@ certify-model:
 	MODEL=$(if $(MODEL),$(MODEL),qwen2.5-coder:14b) .venv/bin/python scripts/benchmark_local_model.py
 
 certify: certify-sources certify-model
+
+# Native acceptance path (no image build needed): throwaway Postgres + host API
+# and worker. Used when Docker Hub is unreachable.
+native-up:
+	bash scripts/native_test_stack.sh
+
+native-down:
+	-pkill -f "uvicorn app.main:app.*--port 18000" || true
+	-pkill -f "uvicorn worker_app.main:app.*--port 18001" || true
+	docker compose -p clipdesk-test -f docker-compose.yml -f docker-compose.test.yml down --remove-orphans
+
+native-accept: $(VENV)/bin/python
+	bash scripts/native_test_stack.sh
+	DATABASE_URL=$(TEST_DB_URL) DATABASE_URL_DIRECT=$(TEST_DB_URL) \
+	CLIPDESK_API_URL=$(TEST_API_URL) $(TEST_ENV) $(PYTHON) -m pytest tests/acceptance \
+	--ignore=tests/acceptance/test_web_pages.py -v
 
 # Host-side SSD bridge: lists /Volumes and copies a chosen video into the inbox.
 ssd-bridge:

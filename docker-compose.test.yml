@@ -13,7 +13,7 @@ services:
       POSTGRES_PASSWORD: clipdesk
       POSTGRES_DB: clipdesk_test
     ports: !override
-      - "5433:5432"
+      - "15432:5432"
 
   api:
     environment:
@@ -26,16 +26,15 @@ services:
       LLM_PROVIDER: recorded
       STORAGE_DRIVER: local
     ports: !override
-      - "8010:8000"
+      - "18000:8000"
 
   worker:
     environment:
       DATABASE_URL: postgresql://clipdesk:clipdesk@db:5432/clipdesk_test
       DATABASE_URL_DIRECT: postgresql://clipdesk:clipdesk@db:5432/clipdesk_test
-      MLX_WHISPER_URL: ""
-      MODEL_BRIDGE_URL: ""
+      MLX_WHISPER_URL: http://host.docker.internal:8798
     ports: !override
-      - "8011:8001"
+      - "18001:8001"
 
   web:
     build:
@@ -44,9 +43,9 @@ services:
         NEXT_PUBLIC_DEV_AUTH: "1"
     environment:
       NEXT_PUBLIC_DEV_AUTH: "1"
-      NEXT_PUBLIC_API_URL: http://localhost:8010
+      NEXT_PUBLIC_API_URL: http://localhost:18000
     ports: !override
-      - "3200:3000"
+      - "13100:3000"
 
   # MediaMTX is not exercised by the acceptance suites and its RTMP/RTSP ports
   # collide with a running local stack.
