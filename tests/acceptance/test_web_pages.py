@@ -7,14 +7,13 @@ from playwright.sync_api import sync_playwright
 
 from helpers import (
     ROOT,
+    WEB,
     dev_sign_in,
     make_admin,
     seed_mission,
     sql,
     upload_recording,
 )
-
-WEB = "http://localhost:3100"
 SIZES = [("phone", 390, 844), ("desktop", 1280, 900)]
 
 

@@ -8,7 +8,7 @@ import pathlib
 import jsonschema
 import pytest
 
-from helpers import ROOT, Client, make_admin, sql, truncate
+from helpers import ROOT, WEB, Client, make_admin, sql, truncate
 
 QUESTIONS = [
     "Can you outrun five stars on a bicycle?",
@@ -70,7 +70,7 @@ def test_playwright_accepts_one_mission():
         browser = p.chromium.launch()
         page = browser.new_page()
         try:
-            page.goto("http://localhost:3100/signin", wait_until="networkidle")
+            page.goto(f"{WEB}/signin", wait_until="networkidle")
             page.click('[data-testid="signin-alice"]')
             page.wait_for_selector("text=Your day", timeout=30000)
             try:
@@ -80,7 +80,7 @@ def test_playwright_accepts_one_mission():
             except Exception:
                 pass
 
-            page.goto("http://localhost:3100/today", wait_until="networkidle")
+            page.goto(f"{WEB}/today", wait_until="networkidle")
             page.wait_for_selector('[data-testid="accept-button"]', timeout=30000)
             page.click('[data-testid="accept-button"]')
             page.wait_for_selector('[data-testid="accepted"]', timeout=30000)

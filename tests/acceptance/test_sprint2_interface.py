@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import sync_playwright
 
 from helpers import (
+    WEB,
     dev_sign_in,
     make_admin,
     seed_mission,
@@ -14,8 +15,6 @@ from helpers import (
     truncate,
     upload_recording,
 )
-
-WEB = "http://localhost:3100"
 SIZES = [("phone", 390, 844), ("desktop", 1280, 900)]
 SUFFIX = int(time.time())
 
