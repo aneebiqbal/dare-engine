@@ -60,6 +60,7 @@ def test_ai_suggest_returns_three_cards(session):
 def test_playwright_accepts_one_mission():
     from playwright.sync_api import sync_playwright
 
+    truncate("mission_sources", "missions", "assignments")
     admin = make_admin()
     page_questions = "\n".join(QUESTIONS)
     admin.post("/admin/questions", {"questions": QUESTIONS})

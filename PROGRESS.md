@@ -46,11 +46,12 @@ each script is saved instead of waiting for the whole brief. Platform-rule
 statements and source URLs are shown on each idea; `docs/platform-rules-audit.md`
 records what is enforced versus merely documented.
 
-**Certification.** Unit suite 241+ passed / 1 skipped; targeted acceptance
-(contract, durable research, production lifecycle) 9 passed post-change; games
-research 2 passed after the provider fix; production `next start` hydration is
-clean across ten routes with zero console errors. The exposed GitHub token was
-removed from the `origin` remote URL (revocation still required).
+**Certification.** Unit suite **243 passed, 1 skipped**; post-change acceptance
+18 passed (contract, durable research, production lifecycle incl. claim
+resolution, games research, seven Chromium journeys against the production build);
+production `next start` hydration is clean across ten routes with zero console
+errors. The exposed GitHub token was removed from the `origin` remote URL
+(revocation still required).
 
 **Not done / blocked:** full local research still takes minutes (speed target
 not met); Playwright/WEB-container and MLX-bridge acceptance cases remain

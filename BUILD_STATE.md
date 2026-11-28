@@ -1,7 +1,45 @@
 # Build state
 
-Updated 2026-11-29 (cycle 4, in progress). Evidence over claims: every line below
+Updated 2026-11-29 (cycle 5, in progress). Evidence over claims: every line below
 was run on this machine.
+
+## Cycle 5 verified now
+
+| Gate | Result | Command |
+| --- | --- | --- |
+| Unit suite | **243 passed, 1 skipped** (skip: no hardware encoder on this machine) | `pytest tests/unit -q` |
+| Claim evaluation v2 (190 synthetic pairs) | recall 1.0, precision 1.0, false acceptance 0.0, false rejection 0.0, exact 1.0 | `scripts/evaluate_claim_validator.py` |
+| Retrieval scheduler benchmark | median 1.006 s vs 4.0 s sequential bound; short deadline 0.406 s | `scripts/benchmark_retrieval.py` |
+| Post-change acceptance | **18 passed**: contract, durable research, production lifecycle, games research, seven Chromium journeys against the production build | see `docs/cycle-5-report.md` |
+| TypeScript | clean | `web/node_modules/.bin/tsc --noEmit` |
+| Production build | exit 0 | `cd web && npm run build` |
+| Production `next start` hydration | ten routes + claim resolution, zero console errors | `docs/browser-certification.md` |
+| OpenAPI / web types | 165 paths, regenerated | `app.export_contract` + `openapi-typescript` |
+
+## Cycle 5 acceptance classification
+
+The full available suite (99 tests) was executed across two passes. Failures and
+their causes:
+
+- **Fixed application defects:** recorded/stub providers rejected the router's
+  `model` override; OpenAPI was two routes stale; a Playwright test assumed a
+  clean mission pool.
+- **Environmental, re-certified against the production build (`:3203`):**
+  `test_empty_states`, both `test_creator_page_flows`, `test_results_metric_entry`,
+  `test_admin_assign_flow`, `test_playwright_accepts_one_mission`, keyboard tour —
+  the stock `clipdesk-test-web` container points at an unresolvable `http://api:8000`;
+  all pass against `CLIPDESK_WEB_URL=http://127.0.0.1:3203`.
+- **Still environmental / blocked:** MLX transcription bridge absent for
+  `test_pipeline.py` and `studio_page` (CPU fallback exceeds the test wait);
+  synthetic-audio caption words differ from the stand-in script;
+  `test_m4_relay` stream-connect timeout.
+
+## Cycle 5 open items
+
+- Speed targets A-E are not met for full local runs; retrieval is bounded but
+  long structured generation still dominates.
+- Urdu/English transcription, physical SSD and Google OAuth end-to-end remain
+  blocked on fixtures/hardware/credentials.
 
 ## Cycle 4 verified now
 
