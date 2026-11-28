@@ -211,6 +211,29 @@ def test_model_self_ratings_do_not_inflate_the_editorial_score():
     assert with_ratings["advisory_ratings"]
 
 
+def test_candidate_schema_tolerates_verbose_model_output():
+    import jsonschema
+    good = {
+        "title": "A specific angle " * 4,
+        "angle": "A detailed explanation " * 10,
+        "audience": "builders",
+        "why_now": "It matters today " * 12,
+        "hook": "Wait until you see this result",
+        "promise": "You leave with a working result " * 8,
+        "source_ids": ["e1"],
+        "ratings": {
+            dim: {"rating": 3, "rationale": "r" * 200, "evidence_ids": ["e1"]}
+            for dim in (
+                "audience_relevance", "verified_current_demand",
+                "originality_differentiation", "hook_packaging_potential",
+                "viewer_value_payoff", "creator_production_fit", "timeliness",
+                "evidence_quality",
+            )
+        },
+    }
+    jsonschema.validate({"candidates": [good]}, intelligence.CANDIDATE_SCHEMA)
+
+
 def test_candidate_schema_requires_a_citation():
     schema = intelligence.CANDIDATE_SCHEMA
     good = {"title": "t" * 10, "angle": "a" * 20, "audience": "audience",

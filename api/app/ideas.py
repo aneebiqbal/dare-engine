@@ -306,8 +306,9 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
             if sets:
                 cur.execute(
                     f"UPDATE video_ideas SET {', '.join(sets)}, updated_at = now(), "
-                    "edited_fields = array_distinct(edited_fields || %s) WHERE id = %s",
-                    params + [json.dumps(changed), idea_id],
+                    "edited_fields = ARRAY(SELECT DISTINCT unnest(edited_fields || %s)) "
+                    "WHERE id = %s",
+                    params + [list(changed), idea_id],
                 )
             if "script" in changed:
                 _store_version(cur, idea, payload["script"], user["id"], "creator edit")
@@ -341,9 +342,10 @@ def _store_version(cur, idea: dict, script: dict, user_id: str, note: str) -> in
     )
     cur.execute(
         "UPDATE video_ideas SET script = %s, claims = %s, current_version = %s, "
-        "updated_at = now(), edited_fields = array_distinct(edited_fields || %s) "
+        "updated_at = now(), "
+        "edited_fields = ARRAY(SELECT DISTINCT unnest(edited_fields || %s)) "
         "WHERE id = %s",
-        (json.dumps(script), json.dumps(claims), version, json.dumps(["script"]), idea["id"]),
+        (json.dumps(script), json.dumps(claims), version, ["script"], idea["id"]),
     )
     return version
 
