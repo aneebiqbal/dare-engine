@@ -23,6 +23,24 @@ Metrics: precision@K, nDCG against graded labels, human pairwise agreement,
 duplicate rate, boundary accuracy, false-positive rate, creator acceptance rate,
 editing required after recommendation.
 
+## Cycle 6: real review queue
+
+`fixtures/clip_eval/review_queue_v1.json` is exported from an actual pipeline run
+(`scripts/export_clip_review_queue.py`) and every candidate starts **unlabelled**.
+Verdicts are recorded by a human with `scripts/record_clip_review.py`
+(`publish`, `publish_after_edit`, `do_not_publish`, plus flags such as
+`missing_context`, `weak_opening`, `incorrect_boundaries`). No model writes a
+label and no score is presented as a virality probability.
+
+Candidate generation now uses five labelled detectors (semantic question/answer,
+narrative setup/outcome, demonstration instruction/result, interaction
+exchange/reaction) plus sentence windows, with deterministic boundary repair and
+bounded expansion through neighbouring sentences. On an internal dense trailer
+fixture this produced 10 candidates and 6 rendered clips; the detected-moment
+labels are merged into surviving candidates so the selection rationale is
+visible. Candidate quality itself remains unlabelled until the owner reviews the
+queue.
+
 ## Current evidence status
 
 - The pipeline was measured on a publisher trailer and a synthetic stand-in; a
