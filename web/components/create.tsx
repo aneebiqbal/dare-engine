@@ -63,6 +63,14 @@ function claimTone(status?: string): "success" | "danger" | "needs" | "muted" | 
   }
 }
 
+type AppliedRule = {
+  slug: string;
+  version: number;
+  statement: string;
+  source_urls: string[];
+  enforcement_type: string;
+};
+
 const CLAIM_ACTION_LABELS: Record<string, string> = {
   creator_supplied: "Creator-supplied",
   personally_verified: "Personally verified",
@@ -116,6 +124,7 @@ function IdeaDialog({
       : (detail.versions?.find((v) => v.version === viewVersion)?.script ?? detail.script);
   const shownClaims = viewVersion === null ? detail.claims : [];
   const current = detail.current_version;
+  const appliedRules = (detail as unknown as { rules?: AppliedRule[] }).rules;
 
   useEffect(() => {
     api.idea(idea.id).then(setDetail).catch(() => {});
@@ -213,6 +222,36 @@ function IdeaDialog({
                 </div>
               ))}
             </div>
+          </div>
+        ) : null}
+
+        {appliedRules?.length ? (
+          <div className="flex flex-col gap-1 rounded-md bg-surface-2 p-3 ring-surface">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+              Applied platform rules (documented, not secret weights)
+            </span>
+            <ul className="flex flex-col gap-2 text-xs">
+              {appliedRules.map((rule) => (
+                  <li key={`${rule.slug}-v${rule.version}`}>
+                    <span className="font-mono text-muted">
+                      {rule.slug} v{rule.version} · {rule.enforcement_type}
+                    </span>
+                    <p className="text-text">{rule.statement}</p>
+                    {rule.source_urls.map((url) => (
+                      <a
+                        key={url}
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block truncate text-accent hover:underline"
+                      >
+                        {url}
+                      </a>
+                    ))}
+                  </li>
+                ),
+              )}
+            </ul>
           </div>
         ) : null}
 

@@ -13,7 +13,7 @@ import json
 import jsonschema
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from . import db, scripts
+from . import db, platform_rules, scripts
 from .ai import run_ai
 from .config import settings
 from .users import audit, current_user
@@ -277,6 +277,29 @@ def blocking_claims(idea: dict) -> list[dict]:
     ]
 
 
+def describe_applied_rules(rules_applied: list, versions: list[dict]) -> list[dict]:
+    """Attach the published statement and sources to each applied rule id."""
+    index = {
+        (v["slug"], int(v["version"])): v for v in versions
+    }
+    out = []
+    for item in rules_applied or []:
+        key = (item.get("slug"), int(item.get("version") or 0))
+        version = index.get(key)
+        if version is None:
+            continue
+        out.append({
+            "slug": version["slug"], "version": version["version"],
+            "platform": version["platform"], "format": version["format"],
+            "statement": version["statement"],
+            "evidence_level": version["evidence_level"],
+            "source_urls": version["source_urls"] or [],
+            "enforcement_type": version["enforcement_type"],
+            "limitations": version["limitations"],
+        })
+    return out
+
+
 def valid_claim_free_reason(reason: str | None) -> bool:
     return reason in CLAIM_FREE_REASONS
 
@@ -365,7 +388,13 @@ def idea_detail(idea_id: str, request: Request):
                 }
                 for r in cur.fetchall()
             ]
-    return {**idea, "versions": versions, "blocking_claims": blocking_claims(idea)}
+    payload = {**idea, "versions": versions, "blocking_claims": blocking_claims(idea)}
+    if idea.get("rules_applied"):
+        payload["rules"] = describe_applied_rules(
+            idea["rules_applied"],
+            platform_rules.list_versions(status="published"),
+        )
+    return payload
 
 
 @router.patch("/ideas/{idea_id}")

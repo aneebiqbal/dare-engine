@@ -52,6 +52,23 @@ def test_published_rule_past_review_date_is_flagged():
     assert platform_rules._version_row(row)["status"] == "review_required"
 
 
+def test_applied_rules_expose_statement_and_sources():
+    from app import ideas
+
+    versions = [{
+        "rule_id": "r1", "slug": "yt_shorts_comprehension", "platform": "youtube",
+        "format": "shorts", "version": 2, "statement": "Make it understandable fast.",
+        "evidence_level": "A", "source_urls": ["https://support.google.com/youtube/answer/1"],
+        "enforcement_type": "EDITORIAL_GUIDELINE", "limitations": None,
+    }]
+    out = ideas.describe_applied_rules(
+        [{"slug": "yt_shorts_comprehension", "version": 2}], versions
+    )
+    assert out[0]["statement"] == "Make it understandable fast."
+    assert out[0]["source_urls"] == ["https://support.google.com/youtube/answer/1"]
+    assert ideas.describe_applied_rules([{"slug": "missing", "version": 9}], versions) == []
+
+
 def test_current_rule_stays_published():
     today = datetime.date.today()
     future = today + datetime.timedelta(days=30)
