@@ -492,11 +492,11 @@ def _stage_regions(ctx: Ctx) -> None:
     unload()
     events.log("model_unload", "whisper")
     words_abs.sort(key=lambda w: w.start)
-    words_abs = _clean_words(words_abs, language)
-    transcript = [{"start": w.start, "end": w.end, "text": w.text} for w in words_abs]
     base_language = run.get("language") or "en"
     language = max(languages, key=languages.get) if languages else base_language
     language = sane_language(language, words_abs)
+    words_abs = _clean_words(words_abs, language)
+    transcript = [{"start": w.start, "end": w.end, "text": w.text} for w in words_abs]
     notes = []
     if len(languages) > 1:
         notes.append(f"mixed languages detected: {', '.join(sorted(languages))}; scoring in {language}")

@@ -55,10 +55,12 @@ def test_upload_starts_a_run_and_finishes_with_shorts(admin):
     assert run["progress"] == 100
     assert run["stage"] == "done"
     assert run["stage_timings"].keys() >= {
-        "ingest", "scan", "rank", "vision", "cut", "transcribe", "render",
+        "ingest", "scan", "regions", "detect", "signals", "score", "cut", "render",
     }
     assert state["candidates"], "the cheap scan produced no candidates"
-    assert len(state["clips"]) == 3, state["clips"]
+    # The quality bar may legitimately return fewer clips than top_n; it must
+    # never pad the quota with weak candidates.
+    assert 1 <= len(state["clips"]) <= 3, state["clips"]
     assert all(c["state"] == "ready" for c in state["clips"])
     assert run["compute_path"]
     assert run["finished_at"]

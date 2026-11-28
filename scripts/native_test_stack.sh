@@ -17,6 +17,10 @@ export LLM_RECORDED_RESPONSE="$ROOT/api/app/llm_recorded.json"
 export RATE_LIMIT_REQUESTS=100000
 export RATE_LIMIT_AUTH=100000
 export MLX_WHISPER_URL="${MLX_WHISPER_URL:-http://127.0.0.1:8798}"
+# On the host, `host.docker.internal` does not resolve; point the native worker
+# at the local bridges/Ollama explicitly. Containers keep their own defaults.
+export MODEL_BRIDGE_URL="${MODEL_BRIDGE_URL:-http://127.0.0.1:8798}"
+export OLLAMA_URL="${OLLAMA_URL:-http://127.0.0.1:11434}"
 LOG_DIR="${CLIPDESK_NATIVE_LOG:-/tmp/clipdesk-native}"
 mkdir -p "$LOG_DIR"
 export STORAGE_DRIVER=local
