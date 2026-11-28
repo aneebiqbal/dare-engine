@@ -131,7 +131,7 @@ services:
       WORKER_STALE_SECONDS: ${WORKER_STALE_SECONDS:-600}
     volumes:
       # The relay records here; the worker reads the same files.
-      - relayrecordings:/recordings:ro
+      - ${RELAY_RECORDINGS_DIR:-./relay-recordings}:/recordings:ro
       - storage-data:/data/storage
       - voices:/data/voices
     depends_on:
@@ -188,7 +188,7 @@ services:
       RELAY_HOOK_SECRET: ${RELAY_HOOK_SECRET:-}
     volumes:
       - ./relay/mediamtx.yml:/mediamtx.yml:ro
-      - relayrecordings:/recordings
+      - ${RELAY_RECORDINGS_DIR:-./relay-recordings}:/recordings
     ports:
       - "1935:1935"   # RTMP ingest
       - "8554:8554"   # RTSP
@@ -204,4 +204,3 @@ volumes:
   pgdata:
   storage-data:
   voices:
-  relayrecordings:

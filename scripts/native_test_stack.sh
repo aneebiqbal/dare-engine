@@ -22,6 +22,8 @@ export MLX_WHISPER_URL="${MLX_WHISPER_URL:-http://127.0.0.1:8798}"
 export MODEL_BRIDGE_URL="${MODEL_BRIDGE_URL:-http://127.0.0.1:8798}"
 export OLLAMA_URL="${OLLAMA_URL:-http://127.0.0.1:11434}"
 export RELAY_CONTROL_URL="${RELAY_CONTROL_URL:-http://127.0.0.1:19997}"
+export RELAY_RECORDINGS_DIR="${RELAY_RECORDINGS_DIR:-$ROOT/relay-recordings}"
+mkdir -p "$RELAY_RECORDINGS_DIR"
 LOG_DIR="${CLIPDESK_NATIVE_LOG:-/tmp/clipdesk-native}"
 mkdir -p "$LOG_DIR"
 export STORAGE_DRIVER=local

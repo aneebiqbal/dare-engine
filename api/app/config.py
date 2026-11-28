@@ -130,6 +130,9 @@ class Settings(BaseSettings):
     # MediaMTX control API. Containers use the service name; the native host
     # stack overrides it to the published port.
     relay_control_url: str = "http://relay:9997"
+    # Where the relay writes recorded stream segments. Containers use the
+    # in-container path; the native host stack points at the bind-mounted copy.
+    relay_recordings_dir: str = "/recordings"
 
     @property
     def direct_url(self) -> str:

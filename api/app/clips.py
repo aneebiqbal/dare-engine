@@ -878,7 +878,7 @@ def _enqueue_relay_clip(cur, user_id: str, assignment_id: str, payload: dict) ->
         start=float(payload["start"]),
         end=float(payload["end"]),
         result=payload.get("result", ""),
-        recording_dir=f"/recordings/{prefix}",
+        recording_dir=f"{settings.relay_recordings_dir}/{prefix}",
     )
 
 

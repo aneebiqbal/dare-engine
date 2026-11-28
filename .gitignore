@@ -74,3 +74,4 @@ api/app/clip_templates.json
 .vercel/
 .pm2/
 
+relay-recordings/
