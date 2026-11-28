@@ -14,32 +14,45 @@ import difflib
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.request
 
 VIDEO_EXTS = {".mp3", ".wav", ".m4a", ".flac", ".mp4", ".mov", ".mkv", ".webm"}
 
+# Arabic-script diacritics and tatweel are presentation, not lexical content;
+# transliteration differences are not factual transcription errors.
+_DIACRITICS = re.compile(r"[\u064b-\u0652\u0670\u0640]")
+_URDU_LANGUAGES = {"ur", "arabic", "ar", "fa", "ps", "sd"}
 
-def wer(reference: str, hypothesis: str) -> float:
-    ref = reference.split()
-    hyp = hypothesis.split()
+
+def normalize(text: str, language: str | None = None) -> str:
+    value = unicodedata.normalize("NFKC", text or "")
+    if (language or "").lower() in _URDU_LANGUAGES:
+        value = _DIACRITICS.sub("", value)
+        value = re.sub(r"[\u0622\u0623\u0625]", "\u0627", value)
+        value = value.replace("\u0649", "\u06cc")
+        value = value.replace("\u064a", "\u06cc").replace("\u0643", "\u06a9")
+    return " ".join(value.split())
+
+
+def wer(reference: str, hypothesis: str, language: str | None = None) -> float:
+    ref = normalize(reference, language).split()
+    hyp = normalize(hypothesis, language).split()
     if not ref:
         return 0.0 if not hyp else 1.0
-    return difflib.SequenceMatcher(None, ref, hyp).ratio() * 0 + (
-        sum(1 for _ in difflib.ndiff(ref, hyp) if _.startswith(("+", "-"))) / len(ref)
-    )
+    return sum(1 for _ in difflib.ndiff(ref, hyp) if _.startswith(("+", "-"))) / len(ref)
 
 
-def cer(reference: str, hypothesis: str) -> float:
-    ref = list(reference.replace(" ", ""))
-    hyp = list(hypothesis.replace(" ", ""))
+def cer(reference: str, hypothesis: str, language: str | None = None) -> float:
+    ref = list(normalize(reference, language).replace(" ", ""))
+    hyp = list(normalize(hypothesis, language).replace(" ", ""))
     if not ref:
         return 0.0 if not hyp else 1.0
-    return difflib.SequenceMatcher(None, ref, hyp).ratio() * 0 + (
-        sum(1 for _ in difflib.ndiff(ref, hyp) if _.startswith(("+", "-"))) / len(ref)
-    )
+    return sum(1 for _ in difflib.ndiff(ref, hyp) if _.startswith(("+", "-"))) / len(ref)
 
 
 def transcribe(path: pathlib.Path) -> dict:
@@ -90,8 +103,8 @@ def main() -> int:
         rows.append({
             "file": path.name,
             "language": ref.get("language"),
-            "wer": round(wer(ref["text"], hypothesis), 4),
-            "cer": round(cer(ref["text"], hypothesis), 4),
+            "wer": round(wer(ref["text"], hypothesis, ref.get("language")), 4),
+            "cer": round(cer(ref["text"], hypothesis, ref.get("language")), 4),
             "runtime_seconds": out.get("runtime_seconds"),
             "segments": len(out.get("segments") or []),
         })

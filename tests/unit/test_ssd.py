@@ -70,6 +70,24 @@ def test_import_refuses_a_path_outside_the_mount(tmp_path, monkeypatch):
         ssd_bridge.import_file(str(outside))
 
 
+def test_import_refuses_a_symlink_that_escapes_the_mount(tmp_path, monkeypatch):
+    outside = tmp_path / "secret.mp4"
+    _video(outside)
+    volume = tmp_path / "drive"
+    volume.mkdir()
+    (volume / "link.mp4").symlink_to(outside)
+    monkeypatch.setattr(ssd_bridge, "MOUNT", volume)
+    with pytest.raises(ValueError):
+        ssd_bridge.import_file(str(volume / "link.mp4"))
+
+
+def test_missing_mount_reports_an_error_instead_of_crashing(tmp_path, monkeypatch):
+    monkeypatch.setattr(ssd_bridge, "MOUNT", tmp_path / "gone")
+    drives = ssd_bridge.drives()
+    assert len(drives) == 1 and drives[0]["error"]
+    assert drives[0]["videos"] == []
+
+
 def test_api_reports_a_clear_error_when_the_bridge_is_down(monkeypatch):
     monkeypatch.setattr(ssd.settings, "ssd_bridge_url", "http://localhost:1")
     monkeypatch.setattr(ssd, "current_user", lambda request: {"id": "u", "role": "admin"})
