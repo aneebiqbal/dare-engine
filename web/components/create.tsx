@@ -71,6 +71,19 @@ type AppliedRule = {
   enforcement_type: string;
 };
 
+const REJECTION_REASONS: Record<string, string> = {
+  not_relevant_to_my_audience: "Not relevant to my audience",
+  already_covered_this: "Already covered this",
+  too_generic: "Too generic",
+  too_difficult_to_produce: "Too difficult to produce",
+  wrong_format: "Wrong format",
+  weak_opening: "Weak opening",
+  weak_payoff: "Weak payoff",
+  not_original_enough: "Not original enough",
+  incorrect_information: "Incorrect information",
+  other: "Other",
+};
+
 const CLAIM_ACTION_LABELS: Record<string, string> = {
   creator_supplied: "Creator-supplied",
   personally_verified: "Personally verified",
@@ -116,6 +129,7 @@ function IdeaDialog({
   const [busy, setBusy] = useState(false);
   const [acknowledge, setAcknowledge] = useState(false);
   const [claimFreeReason, setClaimFreeReason] = useState("");
+  const [rejectReason, setRejectReason] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
 
   const shown: VideoScript | null =
@@ -125,6 +139,15 @@ function IdeaDialog({
   const shownClaims = viewVersion === null ? detail.claims : [];
   const current = detail.current_version;
   const appliedRules = (detail as unknown as { rules?: AppliedRule[] }).rules;
+  const readiness = (
+    detail as unknown as {
+      readiness?:
+        | "READY_WITH_VERIFIED_CLAIMS"
+        | "READY_WITH_CREATOR_VERIFIED_INFORMATION"
+        | "NEEDS_FACT_CHECK"
+        | "BLOCKED";
+    }
+  ).readiness;
 
   useEffect(() => {
     api.idea(idea.id).then(setDetail).catch(() => {});
@@ -176,6 +199,21 @@ function IdeaDialog({
           <Badge tone={detail.status === "approved" ? "success" : detail.status === "rejected" ? "danger" : "accent"}>
             {detail.status}
           </Badge>
+          {readiness ? (
+            <Badge
+              tone={
+                readiness === "READY_WITH_VERIFIED_CLAIMS"
+                  ? "success"
+                  : readiness === "READY_WITH_CREATOR_VERIFIED_INFORMATION"
+                    ? "accent"
+                    : readiness === "BLOCKED"
+                      ? "danger"
+                      : "needs"
+              }
+            >
+              {readiness.replace(/_/g, " ").toLowerCase()}
+            </Badge>
+          ) : null}
           {detail.editorial?.score != null ? (
             <Badge tone="muted">editorial {detail.editorial.score.toFixed(0)}/100</Badge>
           ) : null}
@@ -519,6 +557,34 @@ function IdeaDialog({
               />
               I have checked these claims myself
             </label>
+          ) : null}
+          {detail.status !== "rejected" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+              >
+                <option value="">Rejection reason…</option>
+                {Object.entries(REJECTION_REASONS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy || !rejectReason}
+                onClick={async () => {
+                  const out = await api.rejectIdea(detail.id, rejectReason);
+                  setDetail(out.idea);
+                  onChanged();
+                  toast("Feedback recorded", "success");
+                }}
+              >
+                Reject with reason
+              </Button>
+            </div>
           ) : null}
           <div className="ml-auto flex flex-wrap gap-2">
             {detail.status !== "approved" ? (

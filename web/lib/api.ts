@@ -510,6 +510,11 @@ export const api = {
     ),
   updateIdea: (id: string, fields: Record<string, unknown>) =>
     patch<VideoIdea>(`/ideas/${id}`, fields),
+  rejectIdea: (id: string, reason: string, note = "") =>
+    post<{ idea: VideoIdea; preferences: Record<string, unknown> }>(
+      `/ideas/${id}/feedback`,
+      { reason, note },
+    ),
   regenerateIdea: (id: string) => post<VideoIdea>(`/ideas/${id}/regenerate`, {}),
   reviewIdea: (id: string) =>
     post<{ editorial_review: VideoIdea["editorial_review"] }>(`/ideas/${id}/review`, {}),
