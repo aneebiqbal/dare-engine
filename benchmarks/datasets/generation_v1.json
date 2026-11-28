@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "provenance": "hand-written synthetic fixture for latency comparison; not real evidence",
+  "topic": {"name": "Software productivity", "region": "global", "language": "en"},
+  "candidate": {
+    "title": "Free AI tools that replace expensive developer software",
+    "angle": "Show three concrete substitutions a solo developer can make this week",
+    "audience": "junior developers",
+    "why_now": "Subscription costs are rising while free alternatives matured.",
+    "hook": "You do not need to pay for those tools.",
+    "promise": "Leave with three working replacements and exact setup steps.",
+    "platform": "youtube_long",
+    "sources": ["e1", "e2", "e3"]
+  },
+  "creator": {
+    "expertise": ["software engineering", "developer tools"],
+    "interests": ["practical tutorials"],
+    "audience": "junior developers",
+    "language": "en",
+    "avoid_topics": ["crypto scams"]
+  },
+  "facts": [
+    {"id": "f1", "text": "A free AI code assistant now completes common boilerplate.", "source_ids": ["e1"], "status": "SUPPORTED", "certainty": "CONFIRMED"},
+    {"id": "f2", "text": "Three open-source editors support the same linting workflows.", "source_ids": ["e2"], "status": "SUPPORTED", "certainty": "CONFIRMED"},
+    {"id": "f3", "text": "A free terminal profiler replaced a paid monitoring dashboard in one migration.", "source_ids": ["e3"], "status": "PARTIALLY_SUPPORTED", "certainty": "UNCERTAIN"}
+  ],
+  "evidence": [
+    {"id": "e1", "title": "Free coding assistants improve boilerplate speed", "summary": "A measured test showed faster boilerplate completion with a free assistant."},
+    {"id": "e2", "title": "Open-source editors converge on linting", "summary": "Three editors now ship equivalent linting and formatting workflows."},
+    {"id": "e3", "title": "Teams replace paid dashboards with OSS profilers", "summary": "One engineering team documented replacing a paid dashboard with an open profiler."},
+    {"id": "e4", "title": "Developer subscription costs keep climbing", "summary": "Annual tool subscriptions rose for the third consecutive year."},
+    {"id": "e5", "title": "Self-hosted CI runner guide", "summary": "A step-by-step self-hosted runner setup for small teams."},
+    {"id": "e6", "title": "Static analysis without a licence", "summary": "Comparison of free static analysis engines on a mid-size codebase."},
+    {"id": "e7", "title": "Note-taking sync on a budget", "summary": "Offline-first notes synced across two devices without a subscription."},
+    {"id": "e8", "title": "Free vector database benchmark", "summary": "Latency and recall for three embedded vector stores."},
+    {"id": "e9", "title": "Browser-based design tool review", "summary": "A free design editor handled the majority of daily mockups."},
+    {"id": "e10", "title": "Terminal multiplexing basics", "summary": "Sessions, windows and detachable workflows explained."},
+    {"id": "e11", "title": "Open secret management for small teams", "summary": "A self-hosted vault replaced a paid plan for five engineers."},
+    {"id": "e12", "title": "Local screenshot sharing workflow", "summary": "A script shortened the screenshot-to-issue attachment loop."},
+    {"id": "e13", "title": "Free observability stack walkthrough", "summary": "Metrics, logs and traces wired with open components."},
+    {"id": "e14", "title": "Keyboard-driven debugging tutorial", "summary": "A practical debugger workflow without leaving the keyboard."}
+  ]
+}
