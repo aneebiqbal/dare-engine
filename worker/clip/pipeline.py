@@ -34,6 +34,7 @@ from . import regions as regions_mod
 from . import select as select_mod
 from . import vision as vision_mod
 from .content import detect_content_type
+from .generators import detect_moments, repair_boundaries
 from platforms import get as platform_get
 from .detect import _audio_energy, _duration, _scene_changes
 from .engine import Result, codec_args, detect_encoder, render_cut
@@ -544,10 +545,32 @@ def _stage_detect(ctx: Ctx) -> None:
     sentences = segment_sentences(words)
     min_seconds = float(run.get("min_seconds") or 14)
     max_seconds = float(platform_get(run.get("platform"))["max_seconds"])
+    duration = float(run["duration_seconds"])
     windows = [
         Window(*clamp_window(w.start, w.end, max_seconds), w.text, w.words, w.density, w.prior)
         for w in grow_windows(sentences, min_seconds=min_seconds)
     ]
+    # Independent moment generators (semantic/narrative/demonstration/
+    # interaction) with deterministic boundary repair. They widen recall on
+    # non-gaming footage; the rubric still decides quality.
+    moment_reasons: dict[tuple[float, float], list[str]] = {}
+    for moment in detect_moments(sentences):
+        repaired = repair_boundaries(
+            moment, sentences, duration, min_seconds, max_seconds
+        )
+        if repaired is None:
+            continue
+        key = (round(repaired.start, 2), round(repaired.end, 2))
+        moment_reasons.setdefault(key, []).append(
+            f"{repaired.generator}:{repaired.label}"
+        )
+        text = _window_text(transcript, repaired.start, repaired.end)
+        words_n = len(text.split())
+        windows.append(Window(
+            *clamp_window(repaired.start, repaired.end, max_seconds),
+            text, words_n, words_n / max(1.0, repaired.end - repaired.start),
+            repaired.prior,
+        ))
     # Exact user timestamps are added as high-priority candidates, never as a
     # replacement for the AI suggestions.
     user_starts: set[int] = set()
@@ -568,7 +591,10 @@ def _stage_detect(ctx: Ctx) -> None:
         {
             "start": w.start, "end": w.end,
             "cheap_score": round(w.prior, 4), "final_score": round(w.prior, 4),
-            "reasons": ["you marked this"] if round(w.start, 2) in user_starts else [],
+            "reasons": (
+                ["you marked this"] if round(w.start, 2) in user_starts
+                else moment_reasons.get((round(w.start, 2), round(w.end, 2)), [])
+            ),
             "origin": "user" if round(w.start, 2) in user_starts else "ai",
             "selected": False,
         }

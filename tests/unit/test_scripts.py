@@ -219,6 +219,36 @@ def test_prompt_carries_creator_context():
     assert "ml" in prompt and "crypto scams" in prompt and "ur" in prompt
 
 
+def test_compact_generation_is_assembled_into_a_complete_script(monkeypatch):
+    payload = {
+        "why_now": "w" * 20, "audience": "junior developers", "angle": "a" * 20,
+        "hook": "Wait until you see this result",
+        "narrative": [
+            {"beat": "beat one", "narration": "n" * 20,
+             "visual": "screen recording", "duration_seconds": 5}
+            for _ in range(4)
+        ],
+        "payoff": "p" * 20, "estimated_minutes": 5,
+        "production_effort": "moderate", "used_fact_ids": [],
+    }
+    captured = {}
+
+    def fake_run_ai(user, page, kind, system, prompt, schema, model=None):
+        captured["schema"] = schema
+        return dict(payload), False
+
+    monkeypatch.setattr(scripts, "run_ai", fake_run_ai)
+    out, fallback = scripts.generate_script(
+        {"id": "u"}, {"name": "t", "region": None, "language": None},
+        {"title": "A real specific title"}, [{"source_url": "https://x/1"}],
+        compact=True,
+    )
+    assert fallback is False
+    assert captured["schema"] is scripts.COMPACT_SCRIPT_SCHEMA
+    assert out["production_effort"] == "medium"
+    jsonschema.validate(out, scripts.SCRIPT_SCHEMA)
+
+
 def test_generate_script_returns_fallback_without_records(monkeypatch):
     called = {}
 

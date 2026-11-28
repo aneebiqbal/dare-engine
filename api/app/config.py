@@ -114,6 +114,7 @@ class Settings(BaseSettings):
     script_model: str = ""
     verify_model: str = ""
     claim_llm_verification: bool = False
+    script_compact: bool = False
     warm_model: bool = False
 
     # --- Creator channel OAuth -------------------------------------------

@@ -12,6 +12,8 @@ import json
 import re
 import datetime
 
+import jsonschema
+
 from .ai import run_ai
 from .config import settings
 
@@ -22,6 +24,68 @@ CLAIM_STATUSES = (
     "UNSUPPORTED",
     "CREATOR_VERIFICATION_REQUIRED",
 )
+
+# Compact generation contract: the model writes the spoken/creative payload;
+# deterministic packaging fields are assembled in code instead of generated.
+COMPACT_SCRIPT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "why_now": {"type": "string"},
+        "audience": {"type": "string"},
+        "angle": {"type": "string"},
+        "hook": {"type": "string"},
+        "narrative": {
+            "type": "array", "minItems": 4, "maxItems": 12,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "beat": {"type": "string"},
+                    "narration": {"type": "string"},
+                    "visual": {"type": "string"},
+                    "duration_seconds": {"type": "number"},
+                },
+                "required": ["beat", "narration", "visual", "duration_seconds"],
+            },
+        },
+        "payoff": {"type": "string"},
+        "estimated_minutes": {"type": "integer"},
+        "production_effort": {"type": "string", "enum": ["low", "medium", "high"]},
+        "used_fact_ids": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["why_now", "audience", "angle", "hook", "narrative", "payoff",
+                 "estimated_minutes", "production_effort", "used_fact_ids"],
+}
+
+_EFFORT_ALIASES = {"moderate": "medium", "high": "high", "low": "low"}
+
+
+def assemble_compact_script(raw: dict, candidate: dict | None = None) -> dict:
+    """Deterministically complete a compact script into the full domain shape."""
+    candidate = candidate or {}
+    title = candidate.get("title") or raw.get("title") or ""
+    hook = raw.get("hook") or ""
+    narrative = raw.get("narrative") or []
+    effort = str(raw.get("production_effort") or "").strip().lower()
+    return {
+        "title": title,
+        "why_now": raw.get("why_now"),
+        "audience": raw.get("audience"),
+        "angle": raw.get("angle"),
+        "hook": hook,
+        "alternative_hooks": [hook, f"{hook} — try it today"],
+        "narrative": narrative,
+        "payoff": raw.get("payoff"),
+        "shot_list": [b.get("visual", "") for b in narrative],
+        "broll_requirements": [],
+        "demo_requirements": [],
+        "thumbnail_concept": (
+            "Before/after split of the replaced paid tool and its free equivalent"
+        ),
+        "alternative_titles": [title, f"A practical guide: {(raw.get('angle') or '')[:80]}"],
+        "estimated_minutes": raw.get("estimated_minutes"),
+        "production_effort": _EFFORT_ALIASES.get(effort, effort),
+        "used_fact_ids": raw.get("used_fact_ids") or [],
+    }
 
 _STOP = {
     "the", "a", "an", "of", "to", "in", "on", "for", "and", "or", "is", "are",
@@ -360,17 +424,31 @@ def build_prompt(topic: dict, candidate: dict, records: list[dict],
 
 def generate_script(user: dict, topic: dict, candidate: dict, records: list[dict],
                     creator: dict | None = None,
-                    plan: dict | None = None) -> tuple[dict | None, bool]:
-    """Return (script, fallback). The script is written from a validated plan."""
+                    plan: dict | None = None,
+                    compact: bool | None = None) -> tuple[dict | None, bool]:
+    """Return (script, fallback). The script is written from a validated plan.
+
+    `compact` uses the measured compact payload (model writes the creative body;
+    packaging fields are assembled deterministically). It defaults to the
+    `script_compact` setting and never weakens grounding or editability.
+    """
     if not records:
         return None, True
+    use_compact = settings.script_compact if compact is None else compact
+    schema = COMPACT_SCRIPT_SCHEMA if use_compact else SCRIPT_SCHEMA
     result, fallback = run_ai(
         user, "research", "video_script", SYSTEM,
-        build_prompt(topic, candidate, records, creator, plan), SCRIPT_SCHEMA,
+        build_prompt(topic, candidate, records, creator, plan), schema,
         model=settings.script_model or None,
     )
     if fallback or not result:
         return None, True
+    if use_compact:
+        try:
+            result = assemble_compact_script(result, candidate)
+            jsonschema.validate(result, SCRIPT_SCHEMA)
+        except jsonschema.ValidationError as exc:
+            return None, True
     result["plan_bound"] = bool(plan and plan.get("facts"))
     result.pop("claims", None)
     return result, False

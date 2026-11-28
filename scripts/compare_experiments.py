@@ -19,6 +19,7 @@ METRICS = (
     ("median_output_tokens", "output tokens"),
     ("json_valid_rate", "JSON valid rate"),
     ("schema_valid_rate", "schema valid rate"),
+    ("assembled_complete_rate", "assembly completeness"),
 )
 
 
@@ -26,22 +27,31 @@ def load(path: str) -> dict:
     return json.loads(pathlib.Path(path).read_text())
 
 
-def comparable(a: dict, b: dict) -> bool:
-    return (
-        a["configuration"]["task"] == b["configuration"]["task"]
-        and a["configuration"]["variant"] == b["configuration"]["variant"]
-        and a["dataset_version"] == b["dataset_version"]
-        and a["input_fingerprint"] == b["input_fingerprint"]
-    )
+def comparable(a: dict, b: dict, allow_variant: bool = False) -> bool:
+    if a["dataset_version"] != b["dataset_version"]:
+        return False
+    if a["configuration"]["task"] != b["configuration"]["task"]:
+        return False
+    if a["configuration"]["variant"] == b["configuration"]["variant"]:
+        return a["input_fingerprint"] == b["input_fingerprint"]
+    return allow_variant
 
 
 def main() -> int:
-    if len(sys.argv) != 3:
+    if len(sys.argv) == 4 and sys.argv[1] == "--allow-variant":
+        path_a, path_b, allow = sys.argv[2], sys.argv[3], True
+    elif len(sys.argv) == 3:
+        path_a, path_b, allow = sys.argv[1], sys.argv[2], False
+    else:
         print(__doc__)
         return 2
-    base, cand = load(sys.argv[1]), load(sys.argv[2])
-    if not comparable(base, cand):
+    base, cand = load(path_a), load(path_b)
+    if not comparable(base, cand, allow):
         print("REFUSED: workloads differ (task/variant/dataset/input fingerprint).")
+        return 1
+    if not allow and base["configuration"]["variant"] != cand["configuration"]["variant"]:
+        print("REFUSED: variants differ; pass --allow-variant only for a documented "
+              "prompt-compression comparison.")
         return 1
     bs, cs = base["summary"], cand["summary"]
     n_base = len(base["runs"])
@@ -53,7 +63,10 @@ def main() -> int:
     print(f"{'metric':28} {'baseline':>12} {'candidate':>12} {'delta':>12} {'relative':>10}")
     for key, label in METRICS:
         b, c = bs.get(key), cs.get(key)
+        if b is None and c is None:
+            continue
         if b is None or c is None:
+            print(f"{label:28} {str(b):>12} {str(c):>12} {'n/a':>12} {'n/a':>10}")
             continue
         delta = c - b
         relative = (delta / b) if b else 0.0

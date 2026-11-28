@@ -47,35 +47,6 @@ RESULTS = ROOT / "benchmarks" / "results"
 TASKS = ("script", "angles", "claims", "rank")
 VARIANTS = ("full", "compact")
 
-COMPACT_SCRIPT_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "why_now": {"type": "string"},
-        "audience": {"type": "string"},
-        "angle": {"type": "string"},
-        "hook": {"type": "string"},
-        "narrative": {
-            "type": "array", "minItems": 4, "maxItems": 8,
-            "items": {
-                "type": "object",
-                "properties": {
-                    "beat": {"type": "string"},
-                    "narration": {"type": "string"},
-                    "visual": {"type": "string"},
-                    "duration_seconds": {"type": "number"},
-                },
-                "required": ["beat", "narration", "visual", "duration_seconds"],
-            },
-        },
-        "payoff": {"type": "string"},
-        "estimated_minutes": {"type": "integer"},
-        "production_effort": {"type": "string"},
-        "used_fact_ids": {"type": "array", "items": {"type": "string"}},
-    },
-    "required": ["why_now", "audience", "angle", "hook", "narrative", "payoff",
-                 "estimated_minutes", "production_effort", "used_fact_ids"],
-}
-
 RANK_DATASET = [
     {"id": "i1", "title": "Replace three paid tools with free equivalents", "angle": "concrete substitutions"},
     {"id": "i2", "title": "The future of developer tooling", "angle": "broad forecast"},
@@ -108,7 +79,7 @@ def build_task(task: str, variant: str, data: dict) -> tuple[str, str, dict, dic
             + evidence_block
         )
         if variant == "compact":
-            return scripts.SYSTEM, user, COMPACT_SCRIPT_SCHEMA, {"assemble": "script"}
+            return scripts.SYSTEM, user, scripts.COMPACT_SCRIPT_SCHEMA, {"assemble": "script"}
         return scripts.SYSTEM, user, scripts.SCRIPT_SCHEMA, None
     if task == "angles":
         labelled = [{"id": e["id"], "title": e["title"], "summary": e["summary"]}
@@ -156,29 +127,8 @@ def build_task(task: str, variant: str, data: dict) -> tuple[str, str, dict, dic
 
 
 def assemble_script(raw: dict, data: dict) -> dict:
-    """Deterministic domain assembly for the compact variant (experiment B)."""
-    candidate = data["candidate"]
-    return {
-        "title": candidate["title"],
-        "why_now": raw["why_now"],
-        "audience": raw["audience"],
-        "angle": raw["angle"],
-        "hook": raw["hook"],
-        "alternative_hooks": [raw["hook"], f"{raw['hook']} — try it today"],
-        "narrative": raw["narrative"],
-        "payoff": raw["payoff"],
-        "shot_list": [b["visual"] for b in raw["narrative"]],
-        "broll_requirements": [],
-        "demo_requirements": [],
-        "thumbnail_concept": "Before/after split of the replaced paid tool and its free equivalent",
-        "alternative_titles": [
-            candidate["title"],
-            f"A practical guide: {candidate['angle'][:80]}",
-        ],
-        "estimated_minutes": raw["estimated_minutes"],
-        "production_effort": raw["production_effort"],
-        "used_fact_ids": raw.get("used_fact_ids") or [],
-    }
+    """Deterministic domain assembly (shared implementation in app.scripts)."""
+    return scripts.assemble_compact_script(raw, data.get("candidate"))
 
 
 def _post(path: str, payload: dict, timeout: float = 1200) -> dict:
@@ -207,7 +157,9 @@ class MemorySampler:
     def _run(self):
         while not self._stop.is_set():
             try:
-                data = _post("/api/ps", {}, timeout=5)
+                req = urllib.request.Request(OLLAMA + "/api/ps")
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    data = json.load(resp)
                 for item in data.get("models", []):
                     if item.get("name", "").split(":")[0] == self.model.split(":")[0]:
                         self.peak = max(self.peak, int(item.get("size") or 0))
@@ -227,7 +179,7 @@ class MemorySampler:
 def run_once(model: str, system: str, user: str, schema: dict) -> tuple[dict, dict]:
     prompt = user + "\n\nSchema: " + json.dumps(schema)
     started = time.monotonic()
-    data = _post("/api/generate", {
+    data = _post("/api/chat", {
         "model": model,
         "messages": [
             {"role": "system", "content": system},
@@ -238,7 +190,7 @@ def run_once(model: str, system: str, user: str, schema: dict) -> tuple[dict, di
         "options": {"num_predict": 2000, "temperature": 0},
     })
     wall = round(time.monotonic() - started, 2)
-    text = data.get("response") or ""
+    text = (data.get("message") or {}).get("content") or ""
     parsed = None
     error = None
     try:
@@ -387,6 +339,11 @@ def main() -> int:
             "schema_valid_rate": sum(
                 1 for r in runs if r["quality"].get("schema_valid")
             ) / len(runs),
+            "assembled_complete_rate": (
+                sum(1 for r in runs if r["quality"].get("assembled_complete"))
+                / len([r for r in runs if "assembled_complete" in r["quality"]])
+                if any("assembled_complete" in r["quality"] for r in runs) else None
+            ),
             "peak_resident_bytes": sampler.peak,
         },
         "decision": None,

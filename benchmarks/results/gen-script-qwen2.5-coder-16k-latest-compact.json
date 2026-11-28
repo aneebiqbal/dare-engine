@@ -1,0 +1,82 @@
+{
+  "experiment_id": "gen-qwen2.5-coder-16k:latest-script-compact",
+  "git_commit": "dd667ab",
+  "date": "2026-11-28T22:43:17.924678+00:00",
+  "hardware": "Apple M3 Max",
+  "os": "macOS",
+  "runtime": "ollama",
+  "model": "qwen2.5-coder-16k:latest",
+  "quantization": "as reported by ollama",
+  "context_length": "model default",
+  "prompt_version": "generation_v1",
+  "dataset_version": 1,
+  "input_fingerprint": "90d0e6fada313236",
+  "seed": null,
+  "configuration": {
+    "task": "script",
+    "variant": "compact",
+    "repeats": 3,
+    "num_predict": 2000
+  },
+  "runs": [
+    {
+      "label": "cold",
+      "wall_seconds": 22.86,
+      "usage": {
+        "prompt_tokens": 685,
+        "output_tokens": 468,
+        "prompt_eval_ms": 2377.1,
+        "generation_ms": 16808.3
+      },
+      "parsed": "omitted",
+      "error": null,
+      "quality": {
+        "schema_valid": true,
+        "assembled_complete": true
+      }
+    },
+    {
+      "label": "warm",
+      "wall_seconds": 16.97,
+      "usage": {
+        "prompt_tokens": 685,
+        "output_tokens": 468,
+        "prompt_eval_ms": 54.3,
+        "generation_ms": 16904.7
+      },
+      "parsed": "omitted",
+      "error": null,
+      "quality": {
+        "schema_valid": true,
+        "assembled_complete": true
+      }
+    },
+    {
+      "label": "warm",
+      "wall_seconds": 17.29,
+      "usage": {
+        "prompt_tokens": 685,
+        "output_tokens": 468,
+        "prompt_eval_ms": 50.9,
+        "generation_ms": 17224.2
+      },
+      "parsed": "omitted",
+      "error": null,
+      "quality": {
+        "schema_valid": true,
+        "assembled_complete": true
+      }
+    }
+  ],
+  "summary": {
+    "median_wall_seconds": 17.29,
+    "min_wall_seconds": 16.97,
+    "max_wall_seconds": 22.86,
+    "median_output_tokens": 468,
+    "json_valid_rate": 1.0,
+    "schema_valid_rate": 1.0,
+    "assembled_complete_rate": 1.0,
+    "peak_resident_bytes": 11925224160
+  },
+  "decision": null
+}
