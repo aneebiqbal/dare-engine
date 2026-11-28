@@ -511,6 +511,8 @@ export const api = {
   updateIdea: (id: string, fields: Record<string, unknown>) =>
     patch<VideoIdea>(`/ideas/${id}`, fields),
   regenerateIdea: (id: string) => post<VideoIdea>(`/ideas/${id}/regenerate`, {}),
+  reviewIdea: (id: string) =>
+    post<{ editorial_review: VideoIdea["editorial_review"] }>(`/ideas/${id}/review`, {}),
   profile: () => get<{ profile: CreatorProfile | null }>("/me/profile"),
   saveProfile: (fields: Record<string, unknown>) =>
     put<{ profile: CreatorProfile }>("/me/profile", fields),

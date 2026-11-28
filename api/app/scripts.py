@@ -50,17 +50,17 @@ SCRIPT_SCHEMA = {
         "angle": {"type": "string", "minLength": 20, "maxLength": 500},
         "hook": {"type": "string", "minLength": 8, "maxLength": 120},
         "alternative_hooks": {
-            "type": "array", "minItems": 1, "maxItems": 3,
+            "type": "array", "minItems": 1, "maxItems": 2,
             "items": {"type": "string", "minLength": 8, "maxLength": 120},
         },
         "narrative": {
-            "type": "array", "minItems": 4, "maxItems": 24,
+            "type": "array", "minItems": 4, "maxItems": 12,
             "items": {
                 "type": "object",
                 "additionalProperties": False,
                 "properties": {
                     "beat": {"type": "string", "minLength": 3, "maxLength": 120},
-                    "narration": {"type": "string", "minLength": 20, "maxLength": 1200},
+                    "narration": {"type": "string", "minLength": 20, "maxLength": 700},
                     "visual": {"type": "string", "minLength": 3, "maxLength": 300},
                     "duration_seconds": {"type": "number", "minimum": 1, "maximum": 300},
                 },

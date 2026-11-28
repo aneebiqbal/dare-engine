@@ -909,6 +909,10 @@ export type VideoIdea = {
   platform_drafts: Record<string, { title?: string; description?: string }>;
   recording_id: string | null;
   owner_id: string | null;
+  editorial_review?: {
+    review: Record<string, { rating: number; rationale: string; evidence_ids?: string[]; limitations?: string }>;
+    algorithm_version: string;
+  } | null;
   created_at: string | null;
   updated_at: string | null;
   versions?: { id: string; version: number; script: VideoScript; claims: Claim[]; edit_note: string | null; created_at: string | null }[];

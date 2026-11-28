@@ -185,6 +185,22 @@ function IdeaDialog({
           </Notice>
         ) : null}
 
+        {detail.editorial_review?.review ? (
+          <div className="flex flex-col gap-1 rounded-md bg-surface-2 p-3 ring-surface">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+              Editorial review (advisory, model-rated)
+            </span>
+            <div className="grid gap-1 sm:grid-cols-2">
+              {Object.entries(detail.editorial_review.review).map(([dim, entry]) => (
+                <div key={dim} className="flex items-baseline justify-between gap-2 text-xs">
+                  <span className="text-muted">{dim}</span>
+                  <span className="font-mono">{entry.rating}/4</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         <div className="flex flex-col gap-1">
           <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Hook</span>
           {editing ? (
@@ -434,6 +450,25 @@ function IdeaDialog({
               }}
             >
               Regenerate script
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  const res = await api.reviewIdea(detail.id);
+                  setDetail({ ...detail, editorial_review: res.editorial_review });
+                  toast("Editorial review saved", "success");
+                } catch (e) {
+                  setNotice(e instanceof Error ? e.message : "Review unavailable");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Editorial review
             </Button>
           </div>
         </div>

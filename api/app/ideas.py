@@ -14,7 +14,45 @@ import jsonschema
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from . import db, scripts
+from .ai import run_ai
+from .config import settings
 from .users import audit, current_user
+
+REVIEW_SYSTEM = (
+    "You are a senior editorial reviewer. Rate each dimension 0-4 against its "
+    "anchor, give a short rationale and cite the evidence ids you used. Where "
+    "the creator must verify something, say so under limitations. Never invent "
+    "demand, growth or audience statistics. Return JSON only."
+)
+
+REVIEW_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "ratings": {
+            "type": "object",
+            "properties": {
+                dim: {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "properties": {
+                        "rating": {"type": "number", "minimum": 0, "maximum": 4},
+                        "rationale": {"type": "string", "minLength": 10, "maxLength": 300},
+                        "evidence_ids": {"type": "array", "items": {"type": "string"}, "maxItems": 4},
+                        "limitations": {"type": "string", "maxLength": 200},
+                    },
+                    "required": ["rating", "rationale"],
+                }
+                for dim in (
+                    "audience_relevance", "verified_current_demand",
+                    "originality_differentiation", "hook_packaging_potential",
+                    "viewer_value_payoff", "creator_production_fit", "timeliness",
+                    "evidence_quality",
+                )
+            },
+        }
+    },
+    "required": ["ratings"],
+}
 
 router = APIRouter()
 
@@ -24,7 +62,7 @@ IDEA_COLUMNS = (
     "thumbnail_concept, alternative_titles, sources, editorial, rules_applied, "
     "claims, script, status, current_version, edited_fields, created_at, "
     "updated_at, production_status, production_notes, checklist, "
-    "platform_drafts, recording_id, owner_id"
+    "platform_drafts, recording_id, owner_id, editorial_review"
 )
 
 EDITABLE = {
@@ -87,6 +125,7 @@ def _idea(row) -> dict:
         "platform_drafts": row[29] or {},
         "recording_id": str(row[30]) if row[30] else None,
         "owner_id": str(row[31]) if row[31] else None,
+        "editorial_review": row[32],
     }
 
 
@@ -394,6 +433,45 @@ def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None)
             _store_version(cur, idea, script, user["id"], "ai regeneration")
     audit(user["id"], "idea.regenerate", "video_idea", idea_id, {})
     return get_idea(idea_id)
+
+
+@router.post("/ideas/{idea_id}/review")
+def review_idea(idea_id: str, request: Request):
+    """One bounded model review: anchored ratings with rationale and evidence."""
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    records = _records_for_topic(str(idea["topic_id"])) if idea.get("topic_id") else []
+    labelled = [
+        {
+            "id": item["id"], "title": item["title"],
+            "summary": (item.get("summary") or "")[:160],
+            "published_at": item.get("published_at"),
+        }
+        for item in scripts._labelled(records)
+    ]
+    prompt = (
+        f"Opportunity: {idea['title']}\nAngle: {idea['angle']}\n"
+        f"Why now: {idea['why_now']}\nPromise: {idea['promise']}\n\n"
+        "Evidence (cite ids exactly):\n" + json.dumps(labelled, ensure_ascii=False)
+    )
+    result, fallback = run_ai(
+        user, "research", "editorial_review", REVIEW_SYSTEM, prompt, REVIEW_SCHEMA,
+        model=settings.verify_model or settings.script_model or None,
+    )
+    if fallback or not result:
+        raise HTTPException(503, "the local AI produced no valid editorial review")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE video_ideas SET editorial_review = %s, updated_at = now() "
+                "WHERE id = %s",
+                (json.dumps({"review": result, "algorithm_version": "ccie-editorial-1"}),
+                 idea_id),
+            )
+    audit(user["id"], "idea.review", "video_idea", idea_id, {})
+    return {"editorial_review": get_idea(idea_id)["editorial_review"]}
 
 
 @router.get("/creator/overview")
