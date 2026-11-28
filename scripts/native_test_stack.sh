@@ -11,7 +11,7 @@ export DATABASE_URL="${DATABASE_URL:-postgresql://clipdesk:clipdesk@localhost:15
 export DATABASE_URL_DIRECT="$DATABASE_URL"
 export DEV_AUTH_ENABLED=true
 export APP_ENV=development
-export LLM_PROVIDER=recorded
+export LLM_PROVIDER="${LLM_PROVIDER:-recorded}"
 # Recorded responses live inside api/app; the container path is /app/app/...
 export LLM_RECORDED_RESPONSE="$ROOT/api/app/llm_recorded.json"
 export RATE_LIMIT_REQUESTS=100000
