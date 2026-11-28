@@ -343,44 +343,34 @@
   "research": {
     "ideas": [
       {
-        "question": "Can you outrun five stars on a bicycle?",
-        "hook_text": "5 STARS. ONE BICYCLE.",
-        "setup": "Start in free roam on a bicycle with no wanted level, then trigger a five-star wanted level and try to lose it without leaving the bike.",
-        "win_condition": "Lose the wanted level without leaving the bicycle.",
-        "result_type": "time_seconds",
-        "est_minutes": 8,
-        "title_options": [
-          "Can you outrun five stars on a bicycle?",
-          "Five stars, one bicycle, no brakes"
-        ],
-        "mode": "free_roam",
-        "source_ids": ["s2", "s4"]
-      },
-      {
-        "question": "What is the funniest way to lose a five-star wanted level?",
-        "hook_text": "LOSE 5 STARS FAST.",
-        "setup": "Start a five-star wanted level in free roam and try the strangest escape route you can find.",
-        "win_condition": "Lose the wanted level and record the route you took.",
+        "question": "Can you beat the final boss without taking any damage?",
+        "hook_text": "NO DAMAGE RUN",
+        "setup": "Start at the boss gate with the loadout shown in the source video.",
+        "win_condition": "Defeat the boss with a full health bar.",
         "result_type": "pass_fail",
-        "est_minutes": 8,
+        "est_minutes": 10,
         "title_options": [
-          "What is the funniest way to lose a five-star wanted level?"
+          "Can you beat the final boss without damage?"
         ],
-        "mode": "free_roam",
-        "source_ids": ["s3"]
+        "mode": "mission_replay",
+        "source_ids": [
+          "s1"
+        ]
       },
       {
-        "question": "Can you survive a five-star wanted level on foot for three minutes?",
-        "hook_text": "FIVE STARS, NO CAR.",
-        "setup": "Trigger a five-star wanted level with no vehicle nearby and stay on foot.",
-        "win_condition": "Survive for three minutes without entering a vehicle.",
+        "question": "What happens when you sprint across the whole map in one run?",
+        "hook_text": "FULL MAP SPRINT",
+        "setup": "Begin at the northern marker and follow the road south.",
+        "win_condition": "Reach the southern marker without stopping.",
         "result_type": "time_seconds",
-        "est_minutes": 8,
+        "est_minutes": 6,
         "title_options": [
-          "Can you survive a five-star wanted level on foot?"
+          "Full map sprint challenge"
         ],
         "mode": "free_roam",
-        "source_ids": ["s1", "s5"]
+        "source_ids": [
+          "s2"
+        ]
       }
     ]
   }
