@@ -36,22 +36,29 @@ marked NOT MEASURED or BLOCKED.
 
 ### Journey 1 — Engineering Educator, topic "Software productivity"
 
-Run `PENDING` (see run log). Counters: 15 requests, 118 evidence records, 61
-clusters, 4 candidates (1 generic rejected), 3 scripts, 4 flagged claims.
-Duration ~14 min. Idea titles: "Free AI Tools to Boost Your Productivity",
-"Free Useful Tools for Developers", "Creating the Ultimate Productivity
-Dashboard". Hooks are specific ("Unlock productivity with free AI tools!").
-Claim ledger: SUPPORTED / PARTIALLY_SUPPORTED / CREATOR_VERIFICATION_REQUIRED /
-UNSUPPORTED all present; unsupported examples are narration references to tools
-absent from the cited evidence, which the gate blocks from approval.
+Run `288430b7-69ec-42a8-93a0-7f9f5c1aeec2`. Counters: 15 requests, 118
+evidence records, 61 clusters, 4 candidates (1 generic rejected), 3 scripts,
+4 flagged claims. Script stage seconds: 185.7 / 214.2 / 198.4. Ideas: "Free AI
+Tools to Boost Your Productivity", "Free Useful Tools for Developers", "Creating
+the Ultimate Productivity Dashboard". Hooks are specific ("Unlock productivity
+with free AI tools!"). Editorial scores are deliberately low (7.5 / 3.75 / 2.5)
+because only objectively evidenced dimensions count; model self-ratings are
+advisory and cannot raise them.
 
-### Journeys 2 and 3 — PENDING
+### Journey 2 — Home Cooking Creator, topic "Easy home cooking"
 
-Home cooking creator ("Easy home cooking") and indie game creator ("Indie game
-reviews") were still running at the time of writing; their measured results
-will be appended. A Culinary run already showed one environmental problem:
-retrieval took 8 minutes because several public feeds were slow; the connector
-timeout remains 10 s per request and a slow source can dominate a run.
+Run `280eb6f0-5eaa-4883-b715-55a8ed0e5c6c`. Counters: 15 requests, 49 evidence,
+29 clusters, 2 candidates (3 generic rejected), 2 scripts. Ideas are
+food-specific: "Easy Spinach Rice Recipe | Healthy & Quick Lunch Box" and
+"Quick & Easy Chicken Biryani Recipe | Home Cooking" — clearly different from
+the engineering ideas, which is the personalisation requirement. Claims: 1
+supported, 1 partial, 2 creator-verification, 3 unsupported (43%; baseline was
+64%). Retrieval took 8 minutes because public feeds were slow; a slow source can
+dominate a run. This is an environmental finding, not a model failure.
+
+### Journey 3 — Indie Game Creator, topic "Indie game reviews"
+
+PENDING at the time of writing.
 
 ## Security / reliability
 
