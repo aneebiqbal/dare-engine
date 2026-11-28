@@ -39,9 +39,21 @@ ideation call on the old 14b path took 382 s and 1750 completion tokens; after
 routing ideation to 16k and capping candidates at 5, comparable calls are tens of
 seconds. Exact per-run timings are in the final report.
 
+## Long-output behaviour (honest correction)
+
+The short benchmark above does not predict long generations. Observed on real
+research prompts: ideation with the verbose ratings block took 110-382 s on the
+14b model (one 1750-token call), and script generation ran 170-250 s per script.
+`qwen3.8:27b-mlx` was fast but produced invalid JSON and 22 GB resident, so it
+was rejected. Cycle 4 therefore also bounds output: candidates 5, script limit
+3, narrative 4-12 beats, narration 700 chars, evidence 14 records. Short prompts
+are not used as evidence of long-generation speed.
+
 ## Limits
 
 - Peak memory is Ollama's reported resident size sampled during the call, not a
   process peak.
 - Urdu script quality was not measured (no Urdu fixtures).
 - One-heavy-model-at-a-time is preserved: research concurrency is 1.
+- The 30-50% duration target is assessed on the final measured runs; short
+  benchmark deltas alone are not claimed as end-to-end savings.

@@ -158,10 +158,16 @@ def detect_uncited_specifics(text: str, covered_texts: list[str]) -> list[dict]:
     covered = " ".join(covered_texts).lower()
     covered_numbers = set(_NUM.findall(covered))
     covered_years = set(_YEAR.findall(covered))
+    framing = re.compile(
+        r"^\s*(let'?s|next|now|today|in this video|in this video,|we'?ll|we will|"
+        r"first|second|third|finally|by the way|so,|but|and)\b",
+        re.I,
+    )
     flags: list[dict] = []
     for sentence in re.split(r"(?<=[.!?])\s+", text or ""):
         sentence = sentence.strip()
-        if len(sentence) < 12:
+        if len(sentence) < 12 or framing.match(sentence):
+            # Transitions and hosting language are not factual claims.
             continue
         numbers = _NUM.findall(sentence)
         if numbers and not any(number in covered_numbers for number in numbers):

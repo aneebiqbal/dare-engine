@@ -58,6 +58,23 @@ engineering, AI/technology, education, lifestyle/food, consumer technology) with
 two contrasting creator profiles. Results and failures are in
 `docs/cycle-4-final-report.md`; no niche result is claimed without a run id.
 
+## Connector evaluation (Phase 1.2)
+
+| Connector | Decision | Reason |
+| --- | --- | --- |
+| YouTube Data API | kept | permitted key, quota ledger, publication window |
+| Hacker News (Algolia) | kept | free, date-filtered, normalized |
+| GDELT DOC 2.0 | kept, honestly unavailable | network rate-limits then TLS timeout; recorded unavailable |
+| RSS/Atom registry | expanded to 13 categories | key-free, provenance, SSRF-validated |
+| Reddit | scaffolded, no credentials | needs an app; not faked |
+| Google Trends | not implemented | no permitted public API; no scraping |
+| GitHub releases/trending | not implemented | no official trending API; HTML scraping is brittle and not permitted |
+| Steam announcements | not implemented | feed exists but no stable documented API; needs owner approval |
+| Esports / product-launch feeds | not implemented | would be additional RSS registry entries; no owner request |
+
+Every kept connector reports availability, last observed outcome, latency and
+failure reason through `/admin/research/health` and `provider_usage`.
+
 ## Known limits
 
 - GDELT is unavailable from this network; a run continues without it.

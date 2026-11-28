@@ -10,7 +10,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
 sys.path.insert(0, str(ROOT / "shared"))
 
-from app import scripts  # noqa: E402
+from app import claims, scripts  # noqa: E402
 
 
 def _records():
@@ -131,6 +131,20 @@ def test_fingerprint_is_stable_and_topic_scoped():
     c = scripts.idea_fingerprint("t2", "Title", "Angle")
     assert a == b
     assert a != c
+
+
+def test_hosting_framing_is_not_flagged_as_a_claim():
+    flags = claims.detect_uncited_specifics(
+        "Let's start with GitHub Copilot and see what it can do.", []
+    )
+    assert flags == []
+
+
+def test_concrete_uncited_sentence_is_flagged():
+    flags = claims.detect_uncited_specifics(
+        "Stanford University measured a 41% improvement in the benchmark.", []
+    )
+    assert flags and "number" in flags[0]["reason"]
 
 
 def test_prompt_carries_creator_context():
