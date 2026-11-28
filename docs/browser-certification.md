@@ -53,6 +53,12 @@ network requests observed: `/create`, `/today`, `/clips`, `/live`, `/results`,
 Opening the top opportunity rendered the idea dialog, hook, narrative, claim
 badges and production panel without a hydration mismatch.
 
+Also verified in production mode against the Cycle 5 backend: the "Applied
+platform rules" panel renders statements and source URLs, and clicking
+"Creator-supplied" on a flagged claim clears the blocking notice while the
+claim keeps its **UNSUPPORTED** badge — acknowledgement never rewrites the
+validation result. Zero console errors.
+
 Not certified in production mode: the live research journey against the new
 backend (the API process used for this pass predated the Cycle 5 retrieval and
 claim-resolution changes), reduced motion, keyboard-only traversal and the
