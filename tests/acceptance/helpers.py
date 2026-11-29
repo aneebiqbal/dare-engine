@@ -83,11 +83,29 @@ def dev_sign_in(name: str) -> Client:
     return client
 
 
+def _production_db() -> bool:
+    url = os.environ.get("DATABASE_URL_DIRECT") or os.environ.get("DATABASE_URL") or ""
+    return "neon.tech" in url
+
+
 def sql(statement: str) -> str:
-    """Run SQL against the app's database (DATABASE_URL_DIRECT from .env)."""
+    """Run SQL against the app's database (DATABASE_URL_DIRECT from .env).
+
+    Write statements are refused on a managed Neon URL unless the caller sets
+    CLIPDESK_ALLOW_PRODUCTION_DB=1; tests target the isolated test database.
+    """
     url = os.environ.get("DATABASE_URL_DIRECT") or os.environ.get("DATABASE_URL")
     if not url:
         raise RuntimeError("DATABASE_URL_DIRECT is not set in .env")
+    verb = statement.lstrip().split(None, 1)[0].upper() if statement.strip() else ""
+    if (
+        _production_db()
+        and verb in {"DELETE", "UPDATE", "DROP", "ALTER", "TRUNCATE", "INSERT"}
+        and os.environ.get("CLIPDESK_ALLOW_PRODUCTION_DB") != "1"
+    ):
+        raise RuntimeError(
+            f"refusing {verb} against a managed Neon database; use the test DB"
+        )
     return subprocess.run(
         ["psql", url, "-t", "-A", "-F", ",", "-c", statement],
         cwd=ROOT, capture_output=True, text=True, check=True,
@@ -95,6 +113,8 @@ def sql(statement: str) -> str:
 
 
 def truncate(*tables: str) -> None:
+    if _production_db() and os.environ.get("CLIPDESK_ALLOW_PRODUCTION_DB") != "1":
+        raise RuntimeError("refusing to TRUNCATE a managed Neon database")
     sql("TRUNCATE " + ", ".join(tables) + " RESTART IDENTITY CASCADE;")
 
 
