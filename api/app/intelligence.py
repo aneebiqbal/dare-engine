@@ -559,7 +559,8 @@ def quality_filter(candidates: list[dict]) -> tuple[list[dict], int]:
 
 def generate_with_user(user: dict, topic: dict, records: list[dict],
                        clusters: list[dict] | None = None,
-                       creator: dict | None = None) -> tuple[list[dict], bool]:
+                       creator: dict | None = None,
+                       evidence_limit: int | None = None) -> tuple[list[dict], bool]:
     """Return (candidates, fallback). Every candidate cites stored evidence.
 
     The model sees corroborated clusters first (not every headline) and rates
@@ -567,6 +568,7 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
     """
     if not records:
         return [], True
+    limit = evidence_limit or settings.research_evidence_limit
     labelled = [
         {
             "id": f"e{i + 1}",
@@ -576,7 +578,7 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
             "published_at": r.get("published_at"),
             "summary": (r.get("summary") or "")[:120],
         }
-        for i, r in enumerate(records[: settings.research_evidence_limit])
+        for i, r in enumerate(records[:limit])
     ]
     context = ""
     if creator:
@@ -1041,7 +1043,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("ideate", "Asking the model for original angles…", counters=counters)
             stage_started = time.monotonic()
             generated, ideate_fallback = generate_with_user(
-                user, topic, records, clusters, _creator_context(user)
+                user, topic, records, clusters, _creator_context(user),
+                evidence_limit=_mode_evidence_limit(mode, settings.research_evidence_limit),
             )
             ai_fallback = ai_fallback or ideate_fallback
             generated, rejected = quality_filter(generated)

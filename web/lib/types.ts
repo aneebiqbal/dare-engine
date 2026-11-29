@@ -848,6 +848,10 @@ export type Claim = {
   status?: string;
   reason?: string;
   evidence_overlap?: number;
+  validator?: string;
+  validated_at?: string;
+  script_version?: number;
+  script_fingerprint?: string;
 };
 
 export type ScriptBeat = {

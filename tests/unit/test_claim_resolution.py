@@ -14,6 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
 sys.path.insert(0, str(ROOT / "shared"))
 
+from app import claims as claim_plan  # noqa: E402
 from app import ideas  # noqa: E402
 
 RECORDS = [
@@ -154,3 +155,50 @@ def test_readiness_states_keep_creator_information_distinct():
     assert ideas.readiness({
         "claims": [], "claim_resolutions": [{"claim": None, "action": "claim_free_format"}],
     }) == "READY_WITH_CREATOR_VERIFIED_INFORMATION"
+
+
+def test_missing_citations_detects_evidence_that_no_longer_exists():
+    idea = {"claims": [
+        {"text": "Kept.", "source_ids": ["e1"], "status": "SUPPORTED"},
+        {"text": "Gone.", "source_ids": ["e9"], "status": "SUPPORTED"},
+    ]}
+    assert [c["text"] for c in ideas.missing_citations(idea, [{"id": "e1"}])] == ["Gone."]
+    assert ideas.missing_citations(idea, [{"id": "e1"}, {"id": "e9"}]) == []
+
+
+def test_edit_introduces_a_new_uncited_specific():
+    """A creator edit cannot smuggle a new number past the claim gate."""
+    script = {
+        "hook": "Look at this",
+        "why_now": "The release is out.",
+        "narrative": [
+            {"beat": "one", "narration": "Revenue grew 42% last quarter.",
+             "visual": "screen", "duration_seconds": 5},
+        ],
+        "payoff": "You leave with a result",
+    }
+    records = [{"id": "e1", "title": "A release",
+                "summary": "A product shipped this month."}]
+    flagged = claim_plan.detect_uncited_specifics(
+        " ".join([script["hook"], script["narrative"][0]["narration"]]),
+        [f"{r['title']} {r['summary']}" for r in records],
+    )
+    assert any("42%" in f["text"] for f in flagged)
+
+
+
+def test_validation_records_name_the_validator_and_time():
+    validated = claim_plan.scripts.validate_claims(
+        [{"text": "GitHub Copilot helps write code.",
+          "source_ids": ["e2"]}], RECORDS
+    )
+    assert validated[0]["validator"] == claim_plan.scripts.CLAIM_VALIDATOR_VERSION
+    assert validated[0]["validated_at"]
+
+
+def test_idea_access_is_isolated_per_creator():
+    own = {"owner_id": "user-1"}
+    other = {"owner_id": "user-2"}
+    assert ideas._can_view({"id": "user-1"}, own) is True
+    assert ideas._can_view({"id": "user-1"}, other) is False
+    assert ideas._can_view({"id": "staff", "role": "admin"}, other) is True

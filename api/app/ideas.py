@@ -13,6 +13,7 @@ import json
 import jsonschema
 from fastapi import APIRouter, Depends, HTTPException, Request
 
+from . import claims as claim_plan
 from . import db, platform_rules, scripts, personalization
 from .ai import run_ai
 from .config import settings
@@ -155,6 +156,11 @@ def get_idea(idea_id: str) -> dict | None:
     return _idea(row) if row else None
 
 
+def _can_view(user: dict, idea: dict) -> bool:
+    """Cross-creator isolation: staff only, otherwise the owner."""
+    return user.get("role") == "admin" or idea.get("owner_id") in (None, user["id"])
+
+
 def list_ideas(status: str | None = None, topic_id: str | None = None,
                run_id: str | None = None, owner_id: str | None = None,
                channel_id: str | None = None, limit: int = 50) -> list[dict]:
@@ -206,6 +212,12 @@ def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
     fingerprint = scripts.idea_fingerprint(
         topic_id, candidate.get("title", ""), candidate.get("angle", "")
     )
+    # Traceability: every stored validation names the validator, the exact
+    # script version and the content fingerprint it was checked against.
+    validation_fingerprint = script_fingerprint(script)
+    for claim in claims:
+        claim["script_version"] = 1
+        claim["script_fingerprint"] = validation_fingerprint
     cur.execute(
         "INSERT INTO video_ideas (topic_id, run_id, fingerprint, title, angle, "
         "audience, why_now, hook, promise, platform, duration_seconds, language, "
@@ -284,6 +296,20 @@ def blocking_claims(idea: dict) -> list[dict]:
         c for c in (idea.get("claims") or [])
         if c.get("status") in ("UNSUPPORTED", "DISPUTED")
         and (c.get("text") or "") not in resolved
+    ]
+
+
+def missing_citations(idea: dict, records: list[dict]) -> list[dict]:
+    """Claims citing evidence that is no longer stored.
+
+    Approval is bound to the current script *and* to the evidence it relied on:
+    a claim whose citation has disappeared can no longer be approved as if the
+    source were still there.
+    """
+    known = {r.get("id") for r in records}
+    return [
+        c for c in (idea.get("claims") or [])
+        if any(sid not in known for sid in (c.get("source_ids") or []))
     ]
 
 
@@ -459,11 +485,14 @@ def apply_claim_free(idea: dict, reason: str, actor_id: str) -> list:
 def ideas_index(request: Request, status: str | None = None,
                 topic_id: str | None = None, run_id: str | None = None,
                 channel_id: str | None = None):
-    current_user(request)
+    user = current_user(request)
     if status and status not in STATUSES:
         raise HTTPException(422, "unknown status")
-    return {"items": list_ideas(status=status, topic_id=topic_id, run_id=run_id,
-                                channel_id=channel_id)}
+    # A creator sees only their own ideas; staff see every creator's.
+    return {"items": list_ideas(
+        status=status, topic_id=topic_id, run_id=run_id, channel_id=channel_id,
+        owner_id=None if user.get("role") == "admin" else user["id"],
+    )}
 
 
 @router.get("/admin/creator-ideas", dependencies=[Depends(require_admin)])
@@ -495,9 +524,11 @@ def admin_creator_channels():
 
 @router.get("/ideas/{idea_id}")
 def idea_detail(idea_id: str, request: Request):
-    current_user(request)
+    user = current_user(request)
     idea = get_idea(idea_id)
     if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
         raise HTTPException(404, "idea not found")
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -529,6 +560,8 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
     user = current_user(request)
     idea = get_idea(idea_id)
     if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
         raise HTTPException(404, "idea not found")
     changed = [k for k in payload if k in EDITABLE and payload[k] != idea.get(k)]
     # Re-approving an already-approved but edited script must count as a change:
@@ -581,6 +614,12 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
                 "claim_resolutions": effective_res,
             }
             blocking = blocking_claims(effective)
+            if missing_citations(effective, _labelled_records(idea)):
+                raise HTTPException(
+                    409,
+                    "a cited source is no longer stored; re-source or remove the "
+                    "claim before approval",
+                )
             if blocking and not payload.get("acknowledge_claims"):
                 raise HTTPException(
                     409,
@@ -609,11 +648,14 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
     if not approving_now and "production_status" in changed:
         new_prod = payload["production_status"]
         if new_prod in ("ready_to_record", "recorded", "editing",
-                        "ready_to_publish", "published") and not approval_is_current(idea):
+                        "ready_to_publish", "published") and (
+            not approval_is_current(idea)
+            or missing_citations(idea, _labelled_records(idea))
+        ):
             raise HTTPException(
                 409,
-                "the current script version is not approved; re-approve before "
-                "moving it into production",
+                "the current script version is not approved against the stored "
+                "evidence; re-approve before moving it into production",
             )
     if "production_status" in changed:
         new_status = payload["production_status"]
@@ -706,21 +748,54 @@ def _store_version(cur, idea: dict, script: dict, user_id: str, note: str) -> in
             claims.append(entry)
         else:
             claims.append(scripts.validate_claims([raw], records)[0])
+    # A creator edit may introduce a new concrete assertion the plan never saw.
+    # Flag those too, so an edit cannot smuggle in an unsupported claim.
+    script_text = " ".join(
+        [script.get("hook") or "", script.get("why_now") or "",
+         script.get("payoff") or ""]
+        + [(beat or {}).get("narration", "")
+           for beat in (script.get("narrative") or [])]
+    )
+    covered = [
+        f"{r.get('title') or ''} {r.get('summary') or ''}" for r in records
+    ]
+    known = {(c.get("text") or "").strip() for c in claims}
+    for flagged in claim_plan.detect_uncited_specifics(script_text, covered):
+        if flagged["text"] not in known:
+            claims.append(scripts.validate_claims([flagged], records)[0])
+    # Reserve the next version under the version the editor actually saw; two
+    # concurrent edits must not both write the same version number.
+    expected = int(idea.get("current_version") or 0)
+    cur.execute(
+        "UPDATE video_ideas SET current_version = current_version + 1 "
+        "WHERE id = %s AND current_version = %s RETURNING current_version",
+        (idea["id"], expected),
+    )
+    row = cur.fetchone()
+    if row is None:
+        raise HTTPException(
+            409, "the script changed while you were editing; reload and retry"
+        )
+    version = int(row[0])
+    for claim in claims:
+        claim["script_version"] = version
     script = {**script, "claim_validation": claims, "sources": sorted({
         sid for c in claims for sid in c.get("source_ids", [])
     })}
-    version = int(idea.get("current_version") or 0) + 1
+    validation_fingerprint = script_fingerprint(script)
+    for claim in claims:
+        claim["script_fingerprint"] = validation_fingerprint
     cur.execute(
         "INSERT INTO video_idea_versions (idea_id, version, script, claims, edit_note, edited_by) "
         "VALUES (%s, %s, %s, %s, %s, %s)",
         (idea["id"], version, json.dumps(script), json.dumps(claims), note, user_id),
     )
     cur.execute(
-        "UPDATE video_ideas SET script = %s, claims = %s, current_version = %s, "
-        "updated_at = now(), approved_version = NULL, approval_fingerprint = NULL, "
+        "UPDATE video_ideas SET script = %s, claims = %s, updated_at = now(), "
+        "approved_version = NULL, approval_fingerprint = NULL, "
         "edited_fields = ARRAY(SELECT DISTINCT unnest(edited_fields || %s)) "
         "WHERE id = %s",
-        (json.dumps(script), json.dumps(claims), version, ["script"], idea["id"]),
+        (json.dumps(script), json.dumps(claims), ["script"], idea["id"]),
     )
     return version
 
@@ -731,6 +806,8 @@ def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None)
     user = current_user(request)
     idea = get_idea(idea_id)
     if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
         raise HTTPException(404, "idea not found")
     if not idea.get("topic_id"):
         raise HTTPException(422, "this idea has no stored evidence to regenerate from")
@@ -778,6 +855,8 @@ def review_idea(idea_id: str, request: Request):
     idea = get_idea(idea_id)
     if idea is None:
         raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
     records = _records_for_topic(str(idea["topic_id"])) if idea.get("topic_id") else []
     labelled = [
         {
@@ -816,6 +895,8 @@ def idea_feedback(idea_id: str, request: Request, payload: dict):
     user = current_user(request)
     idea = get_idea(idea_id)
     if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
         raise HTTPException(404, "idea not found")
     reason = payload.get("reason")
     if reason not in personalization.REASONS:

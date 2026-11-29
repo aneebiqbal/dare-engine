@@ -25,6 +25,9 @@ CLAIM_STATUSES = (
     "CREATOR_VERIFICATION_REQUIRED",
 )
 
+# Every stored validation names the deterministic validator that produced it.
+CLAIM_VALIDATOR_VERSION = "clipdesk-claim-validator-3"
+
 # Compact generation contract: the model writes the spoken/creative payload;
 # deterministic packaging fields are assembled in code instead of generated.
 COMPACT_SCRIPT_SCHEMA = {
@@ -248,10 +251,13 @@ def validate_claims(claims: list[dict], records: list[dict]) -> list[dict]:
     """
     by_id = {r["id"]: r for r in records if r.get("id")}
     out: list[dict] = []
+    validated_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
     for raw in claims or []:
         text = (raw.get("text") or "").strip()
         entry = dict(raw)
         entry["text"] = text
+        entry["validator"] = CLAIM_VALIDATOR_VERSION
+        entry["validated_at"] = validated_at
         cited_ids = [i for i in (raw.get("source_ids") or []) if i in by_id]
         entry["source_ids"] = cited_ids
         claim_tokens = _tokens(text)

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ThemeToggle } from "./theme";
 
 const LINKS: [string, string][] = [
+  ["/landing", "Download"],
   ["/create", "Create"],
   ["/", "Today"],
   ["/remote", "Remote"],
