@@ -26,16 +26,19 @@ CELLAR_PLACEHOLDER = "@@HOMEBREW_CELLAR@@/"
 
 
 def macho_files(root: pathlib.Path) -> list[pathlib.Path]:
+    candidates = []
+    if "--python-framework" in sys.argv:
+        candidates = [p for p in root.rglob("*") if p.is_file()]
+    else:
+        for pattern in ("bin/*", "lib/*.dylib", "lib/postgresql/*.dylib"):
+            candidates += list(root.glob(pattern))
     out = []
-    for pattern in ("bin/*", "lib/*.dylib", "lib/postgresql/*.dylib"):
-        for path in root.glob(pattern):
-            if not path.is_file():
-                continue
-            info = subprocess.run(
-                ["file", str(path)], capture_output=True, text=True
-            ).stdout
-            if "Mach-O" in info:
-                out.append(path)
+    for path in candidates:
+        info = subprocess.run(
+            ["file", str(path)], capture_output=True, text=True
+        ).stdout
+        if "Mach-O" in info:
+            out.append(path)
     return out
 
 
