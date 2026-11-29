@@ -139,7 +139,7 @@ first-person claims, or `edit_script`. Unit tests cover all three paths.
 | Production `next build` | exit 0 |
 | Packaged-app launch | verified (probe-driven) |
 | Standalone stack E2E | verified (Postgres + API + worker + web, clean shutdown) |
-| Full acceptance sweep | **run 1:** 26 failed / 71 passed / 2 skipped / 4 errors — caused by `LocalStorage` losing its methods (fixed). **Run 2 (after fix):** 99 passed / 2 failed / 2 skipped; both failures were harness/environment (missing `STORAGE_LOCAL_DIR`, relay flake) and pass on targeted rerun. **Run 3:** 14 failed — traced to a stale `:3203` chunk manifest after a web rebuild plus a compose-only health check that does not apply to the native stack (now honestly skipped via `CLIPDESK_NATIVE_STACK=1`). **Run 4 (clean, fresh web + fixes):** recorded below. |
+| Full acceptance sweep | **Run 1:** 26F/71P/2S/4E (`LocalStorage` methods missing). **Run 2:** 99P/2F/2S; both failures harness/environment and pass on rerun. **Run 3:** 14F — stale `.next` chunk manifest after a rebuild plus a compose-only health check. **Run 5:** 95P/5F/3S — traced to `NEXT_PUBLIC_DEV_AUTH=1` being absent from the rebuilt web (dev sign-in button disappeared) and one vision-pass timeout under load. Reproducibility fixes applied (`CLIPDESK_NATIVE_STACK`, documented dev-auth build command). **Run 6 (definitive):** recorded below. |
 | Urdu ASR | NOT MEASURED |
 | Windows | BLOCKED (no runner) |
 

@@ -167,7 +167,8 @@ native-accept: $(VENV)/bin/python
 	bash scripts/native_test_stack.sh
 	@if ! curl -sf -m 5 http://127.0.0.1:3203/signin >/dev/null; then \
 	  echo "Production web is not running on :3203. Build and start it first:"; \
-	  echo "  cd web && npm run build && PORT=3203 API_URL=http://127.0.0.1:18000 NEXT_PUBLIC_DEV_AUTH=1 npx next start -p 3203"; \
+	  echo "  cd web && NEXT_PUBLIC_DEV_AUTH=1 npm run build \\"; \
+	  echo "  PORT=3203 API_URL=http://127.0.0.1:18000 NEXT_PUBLIC_DEV_AUTH=1 npx next start -p 3203"; \
 	  exit 1; \
 	fi
 	DATABASE_URL=$(TEST_DB_URL) DATABASE_URL_DIRECT=$(TEST_DB_URL) \
