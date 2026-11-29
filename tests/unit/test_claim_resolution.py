@@ -83,6 +83,58 @@ def test_claim_free_formats_need_an_explicit_allowed_reason():
     assert ideas.valid_claim_free_reason("because_i_want") is False
 
 
+SCRIPT = {
+    "hook": "Wait until you see this result",
+    "why_now": "It matters this week because of the release.",
+    "narrative": [
+        {"beat": "one", "narration": "Uncited product claim stays here.",
+         "visual": "screen", "duration_seconds": 5},
+    ],
+    "payoff": "You leave with a result",
+}
+
+
+def test_script_fingerprint_is_stable_and_changes_with_content():
+    assert ideas.script_fingerprint(SCRIPT) == ideas.script_fingerprint(dict(SCRIPT))
+    assert ideas.script_fingerprint(SCRIPT) != ideas.script_fingerprint(
+        {**SCRIPT, "hook": "A different hook"}
+    )
+
+
+def test_claim_presence_uses_actual_script_content():
+    assert ideas._claim_text_present("Uncited product claim", SCRIPT) is True
+    assert ideas._claim_text_present("absent sentence", SCRIPT) is False
+
+
+def test_removed_resolution_requires_the_script_to_change_first():
+    idea = {"claims": [{"text": "Uncited product claim", "status": "UNSUPPORTED"}],
+            "claim_resolutions": [], "script": SCRIPT}
+    with pytest.raises(ValueError):
+        ideas.apply_claim_actions(
+            idea, [{"text": "Uncited product claim", "action": "removed"}],
+            "u", [],
+        )
+    edited = {**SCRIPT, "narrative": []}
+    claims, resolutions = ideas.apply_claim_actions(
+        {**idea, "script": edited},
+        [{"text": "Uncited product claim", "action": "removed"}], "u", [],
+    )
+    assert resolutions[0]["action"] == "removed"
+
+
+def test_approval_binding_breaks_on_new_version_or_content():
+    fp = ideas.script_fingerprint(SCRIPT)
+    current = {"current_version": 2, "approved_version": 2,
+               "approval_fingerprint": fp, "script": SCRIPT, "status": "approved",
+               "claims": [], "claim_resolutions": []}
+    assert ideas.approval_is_current(current) is True
+    assert ideas.readiness(current) != "NEEDS_REVALIDATION"
+    stale = {**current, "script": {**SCRIPT, "hook": "Changed hook"}}
+    assert ideas.approval_is_current(stale) is False
+    assert ideas.readiness(stale) == "NEEDS_REVALIDATION"
+    assert ideas.readiness({**current, "current_version": 3}) == "NEEDS_REVALIDATION"
+
+
 def test_readiness_states_keep_creator_information_distinct():
     unsupported = [{"text": "Uncited.", "status": "UNSUPPORTED", "source_ids": []}]
     assert ideas.readiness({"claims": unsupported, "claim_resolutions": []}) == "NEEDS_FACT_CHECK"

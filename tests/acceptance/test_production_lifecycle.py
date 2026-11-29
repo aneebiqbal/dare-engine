@@ -1,4 +1,6 @@
 """Production lifecycle transitions persist and their gates hold."""
+import time
+
 from helpers import dev_sign_in, sql
 
 
@@ -100,7 +102,9 @@ def _candidate():
     if not row:
         row = sql("select id from video_ideas order by created_at desc limit 1").strip()
         assert row, "no idea available"
-        sql(f"update video_ideas set status = 'candidate' where id = '{row}'")
+        sql(f"update video_ideas set status = 'candidate', "
+            f"production_status = 'idea', approved_version = NULL, "
+            f"approval_fingerprint = NULL where id = '{row}'")
     return row
 
 
@@ -150,8 +154,45 @@ def test_claim_free_creative_format_needs_an_explicit_reason():
     assert idea["claim_resolutions"][0]["action"] == "claim_free_format"
 
 
+def test_script_edit_invalidates_approval_until_reapproved():
+    admin = dev_sign_in("admin")
+    idea_id = _candidate()
+    sql(
+        f"update video_ideas set claims = "
+        f"'[{{\"text\": \"A supported fixture claim.\", \"source_ids\": [\"e1\"], "
+        f"\"status\": \"SUPPORTED\", \"reason\": \"fixture\"}}]'::jsonb, "
+        f"claim_resolutions = '[]'::jsonb, production_status = 'idea', "
+        f"status = 'candidate' where id = '{idea_id}'"
+    )
+    idea = admin.get(f"/ideas/{idea_id}")
+    admin.patch(f"/ideas/{idea_id}", {"status": "approved"})
+    admin.patch(f"/ideas/{idea_id}", {"production_status": "approved"})
+    admin.patch(f"/ideas/{idea_id}", {"production_status": "ready_to_record"})
+
+    edited = dict(idea["script"])
+    edited["hook"] = f"A genuinely new hook after the edit {time.time()}"
+    before_version = idea["current_version"]
+    admin.patch(f"/ideas/{idea_id}", {"script": edited})
+    assert admin.get(f"/ideas/{idea_id}")["current_version"] == before_version + 1
+
+    try:
+        admin.patch(f"/ideas/{idea_id}", {"production_status": "recorded"})
+        raise AssertionError("a stale approval must not allow production to advance")
+    except Exception as exc:
+        assert "409" in str(exc) or "approve" in str(exc).lower()
+
+    admin.patch(f"/ideas/{idea_id}", {"status": "approved"})
+    admin.patch(f"/ideas/{idea_id}", {
+        "production_status": "recorded",
+        "recording_id": "00000000-0000-0000-0000-000000000002",
+    })
+
+
+
 def test_explicit_rejection_feedback_updates_bounded_preferences():
     admin = dev_sign_in("admin")
+    me = admin.get("/me")["user"]
+    sql(f"update creator_profiles set preferences = '{{}}'::jsonb where user_id = '{me['id']}'")
     idea_id = _candidate()
     out = admin.post(f"/ideas/{idea_id}/feedback", {
         "reason": "too_generic", "note": "same five-things list"

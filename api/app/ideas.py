@@ -63,7 +63,8 @@ IDEA_COLUMNS = (
     "claims, script, status, current_version, edited_fields, created_at, "
     "updated_at, production_status, production_notes, checklist, "
     "platform_drafts, recording_id, owner_id, editorial_review, "
-    "claim_resolutions, rejection_reason, channel_id"
+    "claim_resolutions, rejection_reason, channel_id, approved_version, "
+    "approval_fingerprint"
 )
 
 EDITABLE = {
@@ -141,6 +142,8 @@ def _idea(row) -> dict:
         "claim_resolutions": row[33] or [],
         "rejection_reason": row[34],
         "channel_id": str(row[35]) if len(row) > 35 and row[35] else None,
+        "approved_version": row[36] if len(row) > 36 else None,
+        "approval_fingerprint": row[37] if len(row) > 37 else None,
     }
 
 
@@ -307,11 +310,54 @@ def describe_applied_rules(rules_applied: list, versions: list[dict]) -> list[di
     return out
 
 
+def script_fingerprint(script: dict | None) -> str:
+    """Stable content fingerprint for the exact stored script."""
+    import hashlib
+
+    if not script:
+        return ""
+    return hashlib.sha256(
+        json.dumps(script, sort_keys=True, ensure_ascii=False).encode()
+    ).hexdigest()
+
+
+def _claim_text_present(text: str, script: dict | None) -> bool:
+    if not text or not script:
+        return False
+    parts = [
+        script.get("hook") or "", script.get("why_now") or "",
+        script.get("payoff") or "", script.get("angle") or "",
+        " ".join(
+            (beat or {}).get("narration", "")
+            for beat in (script.get("narrative") or [])
+        ),
+    ]
+    needle = " ".join(text.lower().split())
+    return any(needle and needle in " ".join(part.lower().split()) for part in parts)
+
+
+def approval_is_current(idea: dict) -> bool:
+    """Approved only while the stored version and fingerprint still match."""
+    version = idea.get("approved_version")
+    fingerprint = idea.get("approval_fingerprint")
+    if version is None or not fingerprint:
+        return False
+    return (
+        version == idea.get("current_version")
+        and fingerprint == script_fingerprint(idea.get("script"))
+    )
+
+
 def readiness(idea: dict) -> str:
     """Explicit readiness state; creator assertions stay distinct from evidence."""
     claims = idea.get("claims") or []
     actions = {r.get("action") for r in (idea.get("claim_resolutions") or [])}
     unresolved = blocking_claims(idea)
+    if (
+        idea.get("status") == "approved"
+        and not approval_is_current(idea)
+    ):
+        return "NEEDS_REVALIDATION"
     if unresolved:
         return "BLOCKED" if any(
             c.get("status") == "DISPUTED" for c in unresolved
@@ -351,6 +397,31 @@ def apply_claim_actions(idea: dict, actions: list, actor_id: str,
         )
         if match is None:
             raise ValueError("claim not found")
+        if name == "removed" and _claim_text_present(text, idea.get("script")):
+            raise ValueError(
+                "claim is still present in the current script; edit the script "
+                "before marking it removed"
+            )
+        if name == "rewritten":
+            new_text = (action.get("new_text") or "").strip()
+            if not new_text:
+                raise ValueError("rewritten claims need new_text")
+            revalidated = scripts.validate_claims(
+                [{"text": new_text, "source_ids": match.get("source_ids") or []}],
+                records,
+            )[0]
+            match["text"] = new_text
+            match["status"] = revalidated.get("status")
+            match["reason"] = revalidated.get("reason")
+            match["evidence_overlap"] = revalidated.get("evidence_overlap")
+            if revalidated.get("status") in ("UNSUPPORTED", "DISPUTED"):
+                # A rewrite that remains unsupported stays blocking.
+                resolutions.append({
+                    "claim": new_text, "action": name,
+                    "note": f"rewritten from {text!r}; still {revalidated.get('status')}",
+                    "actor_id": actor_id, "created_at": now,
+                })
+                continue
         if name == "attached_evidence":
             extra = [i for i in (action.get("evidence_ids") or []) if i]
             match["source_ids"] = sorted(
@@ -460,21 +531,46 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
     if idea is None:
         raise HTTPException(404, "idea not found")
     changed = [k for k in payload if k in EDITABLE and payload[k] != idea.get(k)]
+    # Re-approving an already-approved but edited script must count as a change:
+    # otherwise the stale binding would never be refreshed.
+    if (
+        payload.get("status") == "approved"
+        and "status" not in changed
+        and not approval_is_current(idea)
+    ):
+        changed.append("status")
     actions = payload.get("claim_actions")
     claim_free = payload.get("claim_free_reason")
     if not changed and not actions and not claim_free:
         return idea
+    # A script edit creates a new version first; every later decision (claim
+    # gates, approval binding, production gates) uses the freshly stored row.
+    if "script" in changed:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                edited_script = dict(payload["script"])
+                # A creator edit carries the current script shape, which has no
+                # `claims` array; keep the already-validated claims instead of
+                # silently emptying the approval basis.
+                edited_script.setdefault("claims", idea.get("claims") or [])
+                _store_version(cur, idea, edited_script, user["id"], "creator edit")
+        idea = get_idea(idea_id)
     effective_claims = [dict(c) for c in (idea.get("claims") or [])]
     effective_res = [dict(r) for r in (idea.get("claim_resolutions") or [])]
-    if actions:
-        effective_claims, effective_res = apply_claim_actions(
-            {**idea, "claims": effective_claims, "claim_resolutions": effective_res},
-            actions, user["id"], _labelled_records(idea),
-        )
-    if claim_free:
-        effective_res = apply_claim_free(
-            {**idea, "claim_resolutions": effective_res}, claim_free, user["id"]
-        )
+    try:
+        if actions:
+            effective_claims, effective_res = apply_claim_actions(
+                {**idea, "claims": effective_claims,
+                 "claim_resolutions": effective_res},
+                actions, user["id"], _labelled_records(idea),
+            )
+        if claim_free:
+            effective_res = apply_claim_free(
+                {**idea, "claim_resolutions": effective_res}, claim_free, user["id"]
+            )
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+    approving_now = False
     if "status" in changed:
         new_status = payload["status"]
         if new_status not in STATUSES:
@@ -509,6 +605,16 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
                         "note": "creator acknowledged the unresolved claim",
                         "actor_id": user["id"], "created_at": now,
                     })
+    approving_now = "status" in changed and payload.get("status") == "approved"
+    if not approving_now and "production_status" in changed:
+        new_prod = payload["production_status"]
+        if new_prod in ("ready_to_record", "recorded", "editing",
+                        "ready_to_publish", "published") and not approval_is_current(idea):
+            raise HTTPException(
+                409,
+                "the current script version is not approved; re-approve before "
+                "moving it into production",
+            )
     if "production_status" in changed:
         new_status = payload["production_status"]
         if new_status not in PRODUCTION_STATUSES:
@@ -541,6 +647,14 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
                 params.append(json.dumps(effective_claims))
                 sets.append("claim_resolutions = %s")
                 params.append(json.dumps(effective_res))
+            if "status" in changed and payload.get("status") == "approved":
+                sets.append("approved_version = %s")
+                params.append(idea.get("current_version"))
+                sets.append("approval_fingerprint = %s")
+                params.append(script_fingerprint(idea.get("script")))
+            elif "status" in changed:
+                sets.append("approved_version = NULL")
+                sets.append("approval_fingerprint = NULL")
             if sets:
                 cur.execute(
                     f"UPDATE video_ideas SET {', '.join(sets)}, updated_at = now(), "
@@ -548,8 +662,6 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
                     "WHERE id = %s",
                     params + [list(changed), idea_id],
                 )
-            if "script" in changed:
-                _store_version(cur, idea, payload["script"], user["id"], "creator edit")
     audit(user["id"], "idea.update", "video_idea", idea_id, {"fields": changed})
     return get_idea(idea_id)
 
@@ -574,9 +686,26 @@ def _store_version(cur, idea: dict, script: dict, user_id: str, note: str) -> in
         jsonschema.validate(script, scripts.SCRIPT_SCHEMA)
     except jsonschema.ValidationError as exc:
         raise HTTPException(422, f"script does not match the schema: {exc.message}")
-    claims = scripts.validate_claims(
-        script.get("claims") or [], _labelled_records(idea),
-    )
+    # A creator edit must not randomly flip already-validated claims: identical
+    # claim text keeps its recorded validation unless new evidence was attached.
+    previous = {
+        (c.get("text") or "").strip(): c for c in (idea.get("claims") or [])
+    }
+    records = _labelled_records(idea)
+    claims = []
+    for raw in script.get("claims") or []:
+        text = (raw.get("text") or "").strip()
+        prior = previous.get(text)
+        extra = sorted(set((raw.get("source_ids") or [])) -
+                       set((prior or {}).get("source_ids") or []))
+        if prior is not None and not extra:
+            entry = dict(prior)
+            entry["source_ids"] = sorted(set(
+                (entry.get("source_ids") or []) + (raw.get("source_ids") or [])
+            ))
+            claims.append(entry)
+        else:
+            claims.append(scripts.validate_claims([raw], records)[0])
     script = {**script, "claim_validation": claims, "sources": sorted({
         sid for c in claims for sid in c.get("source_ids", [])
     })}
@@ -588,7 +717,7 @@ def _store_version(cur, idea: dict, script: dict, user_id: str, note: str) -> in
     )
     cur.execute(
         "UPDATE video_ideas SET script = %s, claims = %s, current_version = %s, "
-        "updated_at = now(), "
+        "updated_at = now(), approved_version = NULL, approval_fingerprint = NULL, "
         "edited_fields = ARRAY(SELECT DISTINCT unnest(edited_fields || %s)) "
         "WHERE id = %s",
         (json.dumps(script), json.dumps(claims), version, ["script"], idea["id"]),
