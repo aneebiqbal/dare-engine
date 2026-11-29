@@ -64,8 +64,13 @@ def topic_detail(topic_id: str):
 def research_topic(topic_id: str, request: Request, payload: dict | None = None):
     user = current_user(request)
     try:
-        return intelligence.start_topic_run(topic_id, user, (payload or {}).get("channel_id"))
-    except ValueError:
+        return intelligence.start_topic_run(
+            topic_id, user, (payload or {}).get("channel_id"),
+            (payload or {}).get("mode", "daily"),
+        )
+    except ValueError as exc:
+        if "mode" in str(exc):
+            raise HTTPException(422, str(exc))
         raise HTTPException(404, "topic not found")
 
 

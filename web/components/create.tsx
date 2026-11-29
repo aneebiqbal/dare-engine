@@ -652,6 +652,7 @@ export function Create() {
   const [topics, setTopics] = useState<Topic[]>([]);
   const [topicId, setTopicId] = useState("");
   const [channelId, setChannelId] = useState("");
+  const [researchMode, setResearchMode] = useState("daily");
   const [run, setRun] = useState<Run | null>(null);
   const [openIdea, setOpenIdea] = useState<VideoIdea | null>(null);
   const [loading, setLoading] = useState(true);
@@ -740,7 +741,7 @@ export function Create() {
     setBusy(true);
     setNotice(null);
     try {
-      const started = await api.runTopicResearch(topicId, channelId);
+      const started = await api.runTopicResearch(topicId, channelId, researchMode);
       const fresh = (await api.topicRun(started.run_id)) as Run;
       setRun(fresh);
       toast("Research started", "success");
@@ -820,6 +821,15 @@ export function Create() {
                   {channel.display_name ?? channel.handle ?? channel.platform}
                 </option>
               ))}
+            </Select>
+            <Select
+              value={researchMode}
+              onChange={(e) => setResearchMode(e.target.value)}
+              aria-label="Research mode"
+            >
+              <option value="quick">Quick discovery</option>
+              <option value="daily">Daily edition</option>
+              <option value="deep">Deep research</option>
             </Select>
             <Button onClick={researchNow} disabled={busy || !topicId || run?.status === "running"}>
               Research now
@@ -904,6 +914,34 @@ export function Create() {
                 </span>
               ))}
             </div>
+            {(run as { mode?: string }).mode &&
+            (run as { mode?: string }).mode !== "daily" ? (
+              <Badge tone="accent">
+                {(run as { mode?: string }).mode} mode
+              </Badge>
+            ) : null}
+            {run.status === "done" &&
+            ((run as { result?: { candidates?: unknown[] } }).result?.candidates
+              ?.length ?? 0) > 0 &&
+            !run.counters?.scripts ? (
+              <div className="flex flex-col gap-1">
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                  Quick angles
+                </span>
+                <ul className="flex flex-col gap-1 text-sm">
+                  {(
+                    (run as {
+                      result?: { candidates?: Array<{ title: string; angle: string }> };
+                    }).result?.candidates ?? []
+                  ).slice(0, 5).map((candidate, i) => (
+                    <li key={i}>
+                      <span className="font-medium">{candidate.title}</span>
+                      <span className="text-muted"> — {candidate.angle}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </Card>
         ) : null}
 

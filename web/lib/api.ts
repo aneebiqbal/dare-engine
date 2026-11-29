@@ -486,10 +486,13 @@ export const api = {
   updateTopic: (id: string, fields: Record<string, unknown>) =>
     patch<Topic>(`/admin/topics/${id}`, fields),
   deleteTopic: (id: string) => del(`/admin/topics/${id}`),
-  runTopicResearch: (id: string, channelId = "") =>
+  runTopicResearch: (id: string, channelId = "", mode = "daily") =>
     post<{ run_id: string; status: string }>(
       `/admin/topics/${id}/research`,
-      channelId ? { channel_id: channelId } : {},
+      {
+        ...(channelId ? { channel_id: channelId } : {}),
+        ...(mode !== "daily" ? { mode } : {}),
+      },
     ),
   topicRun: (runId: string) => get<TopicRun>(`/admin/research-runs/${runId}`),
   resumeResearchRun: (runId: string) =>

@@ -220,7 +220,16 @@ def test_repeated_provider_failure_opens_a_circuit(monkeypatch):
     assert counters["skipped"]["youtube"] >= 1
 
 
-def test_daily_research_dedupes_delivered_but_allows_retry():
+def test_research_mode_budgets_share_one_pipeline():
+    assert intelligence.mode_script_limit("quick", 3) == 0
+    assert intelligence.mode_script_limit("daily", 3) == 3
+    assert intelligence.mode_script_limit("deep", 3) == 3
+    assert intelligence._mode_evidence_limit("quick", 14) == 14
+    assert intelligence._mode_evidence_limit("deep", 14) == 28
+    assert set(intelligence.RESEARCH_MODES) == {"quick", "daily", "deep"}
+
+
+
     assert intelligence.should_dedupe("running") is True
     assert intelligence.should_dedupe("done") is True
     assert intelligence.should_dedupe("partially_completed") is True

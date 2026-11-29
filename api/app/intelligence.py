@@ -740,7 +740,7 @@ def _run_row(run_id: str) -> dict | None:
                 "SELECT id, topic_id, status, stage, detail, counters, "
                 "source_counts, ideas_count, fallback, source_fallback, "
                 "ai_fallback, error, result, created_at, finished_at, "
-                "cancel_requested, job_id, checkpoints, channel_id "
+                "cancel_requested, job_id, checkpoints, channel_id, mode "
                 "FROM research_runs WHERE id = %s",
                 (run_id,),
             )
@@ -767,6 +767,7 @@ def _run_row(run_id: str) -> dict | None:
         "job_id": str(row[16]) if row[16] else None,
         "checkpoints": list(row[17] or []),
         "channel_id": str(row[18]) if row[18] else None,
+        "mode": row[19] if len(row) > 19 and row[19] else "daily",
     }
 
 
@@ -914,25 +915,26 @@ def _warm_model() -> None:
         pass
 
 
-def _start_run(topic_id: str, channel_id: str | None = None) -> str:
+def _start_run(topic_id: str, channel_id: str | None = None,
+               mode: str = "daily") -> str:
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "INSERT INTO research_runs (topic_id, channel_id, status, stage, detail) "
-                "VALUES (%s, %s, 'running', 'queued', 'Waiting for a worker…') RETURNING id",
-                (topic_id, channel_id),
+                "INSERT INTO research_runs (topic_id, channel_id, mode, status, stage, detail) "
+                "VALUES (%s, %s, %s, 'running', 'queued', 'Waiting for a worker…') RETURNING id",
+                (topic_id, channel_id, mode),
             )
             return str(cur.fetchone()[0])
 
 
 def _enqueue(run_id: str, topic_id: str, user_id: str | None,
-             resume: bool = False) -> str:
+             resume: bool = False, mode: str = "daily") -> str:
     """Use the existing Postgres job queue; no second queue system."""
     import uuid
 
     payload = {
         "run_id": run_id, "topic_id": topic_id,
-        "user_id": user_id, "resume": resume,
+        "user_id": user_id, "resume": resume, "mode": mode,
     }
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -949,7 +951,8 @@ def _enqueue(run_id: str, topic_id: str, user_id: str | None,
 
 
 def execute_topic_run(run_id: str, topic_id: str, user: dict,
-                      resume: bool = False, job_id: str | None = None) -> dict:
+                      resume: bool = False, job_id: str | None = None,
+                      mode: str | None = None) -> dict:
     """Bounded, checkpointed research execution. Safe to interrupt and resume.
 
     Completed stages are skipped on resume, evidence is reused from storage
@@ -966,6 +969,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
     counters = dict(run.get("counters") or {})
     cache = dict(run.get("result") or {})
     checkpoints = list(run.get("checkpoints") or [])
+    mode = mode or run.get("mode") or "daily"
     ai_fallback = bool(cache.get("ai_fallback"))
     failures: list = list(cache.get("script_failures") or [])
     saved_ids: list = list(cache.get("idea_ids") or [])
@@ -1082,7 +1086,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                      counters=counters, checkpoint="ideate", result=cache)
             checkpoints.append("ideate")
 
-        total = min(len(candidates), settings.script_limit)
+        total = min(len(candidates), mode_script_limit(mode, settings.script_limit))
         if settings.warm_model:
             _warm_model()
         plans = dict(cache.get("plans") or {})
@@ -1224,6 +1228,19 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         raise
 
 
+RESEARCH_MODES = ("quick", "daily", "deep")
+
+
+def mode_script_limit(mode: str, default: int) -> int:
+    """Quick discovery never generates full scripts; daily/deep use the budget."""
+    return 0 if mode == "quick" else default
+
+
+def _mode_evidence_limit(mode: str, base: int) -> int:
+    # Deep research widens the evidence context; quick/daily stay bounded.
+    return base * 2 if mode == "deep" else base
+
+
 def should_dedupe(status: str) -> bool:
     """A brief is one-per-day while running or delivered; failures may retry."""
     return status in ("running", "done", "partially_completed")
@@ -1244,9 +1261,12 @@ def _channel_owned(channel_id: str | None, user_id: str) -> bool:
 
 
 def start_topic_run(topic_id: str, user: dict,
-                    channel_id: str | None = None) -> dict:
+                    channel_id: str | None = None,
+                    mode: str = "daily") -> dict:
     if get_topic(topic_id) is None:
         raise ValueError("topic not found")
+    if mode not in RESEARCH_MODES:
+        raise ValueError("unknown research mode")
     if not _channel_owned(channel_id, user["id"]):
         raise ValueError("channel not found")
     # Idempotency: one brief per topic per channel per day. A still-running run
@@ -1277,12 +1297,12 @@ def start_topic_run(topic_id: str, user: dict,
             "stage": None,
             "duplicate": True,
         }
-    run_id = _start_run(topic_id, channel_id)
-    job_id = _enqueue(run_id, topic_id, user["id"])
+    run_id = _start_run(topic_id, channel_id, mode)
+    job_id = _enqueue(run_id, topic_id, user["id"], mode=mode)
     return {
         "run_id": run_id, "job_id": job_id,
         "status": "running", "stage": "queued",
-        "channel_id": channel_id,
+        "channel_id": channel_id, "mode": mode,
     }
 
 
@@ -1418,6 +1438,7 @@ def _serialize_run(row) -> dict:
         "job_id": str(row[16]) if len(row) > 16 and row[16] else None,
         "checkpoints": list(row[17]) if len(row) > 17 and row[17] else [],
         "channel_id": str(row[18]) if len(row) > 18 and row[18] else None,
+        "mode": row[19] if len(row) > 19 and row[19] else "daily",
     }
 
 
@@ -1425,7 +1446,7 @@ RUN_SELECT = (
     "r.id, r.topic_id, r.status, r.stage, r.detail, r.counters, r.source_counts, "
     "r.ideas_count, r.fallback, r.source_fallback, r.ai_fallback, r.error, "
     "r.result, r.created_at, r.finished_at, r.cancel_requested, r.job_id, "
-    "r.checkpoints, r.channel_id"
+    "r.checkpoints, r.channel_id, r.mode"
 )
 
 

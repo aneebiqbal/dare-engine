@@ -91,15 +91,21 @@ def run_once(worker_id: str) -> bool:
     if not user_id:
         fail(job_id, "ResearchCancelled: no user on the job")
         return True
+    base_limit = intelligence.settings.research_evidence_limit
     try:
+        if (payload or {}).get("mode") == "deep":
+            intelligence.settings.research_evidence_limit = base_limit * 2
         intelligence.execute_topic_run(
             payload["run_id"], payload["topic_id"],
             {"id": user_id}, resume=bool(payload.get("resume")), job_id=job_id,
+            mode=(payload or {}).get("mode"),
         )
         finish(job_id)
     except Exception as exc:
         traceback.print_exc()
         fail(job_id, f"{type(exc).__name__}: {exc}")
+    finally:
+        intelligence.settings.research_evidence_limit = base_limit
     return True
 
 
