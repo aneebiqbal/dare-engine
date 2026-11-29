@@ -3,6 +3,10 @@
 All evidence below was produced by real execution on the stated machine on
 2026-11-29. Nothing here is projected or fabricated.
 
+> Superseded for desktop artifacts: see `docs/cycle-9-report.md`. The Cycle-9
+> self-contained bundle is **352,545,698 bytes**, sha256
+> `32fe9b08aa859b4d413f150712faca3cee783c49a6f841001bfa6afc126bad73`.
+
 ## START HERE
 
 - Product: Clipdesk / Dare Engine — local-first creator intelligence and clip
