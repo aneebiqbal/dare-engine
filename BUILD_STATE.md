@@ -1,7 +1,26 @@
 # Build state
 
-Updated 2026-11-29 (cycle 6, in progress). Evidence over claims: every line below
+Updated 2026-11-29 (cycle 7, in progress). Evidence over claims: every line below
 was run on this machine.
+
+## Cycle 7 verified now
+
+| Gate | Result | Command |
+| --- | --- | --- |
+| Unit suite | **281 passed, 1 skipped** (concurrent stream) | `pytest tests/unit -q` |
+| Version-bound approval + lifecycle | acceptance 6 passed | `pytest tests/acceptance/test_production_lifecycle.py -q` |
+| Research modes | quick/daily/deep unit-tested; selector browser-verified | `tests/unit/test_intelligence.py`, Chromium |
+| Production hydration | clean after `rm -rf .next && npm run build`; zero console errors | Chromium `/signin`, `/landing`, `/pricing`, `/admin/ideas`, `/create` |
+| TypeScript | clean | `web/node_modules/.bin/tsc --noEmit` |
+| Commercial model | `scripts/unit_economics.py` 100→1M scenarios, assumptions explicit | documented |
+| Secret scan | no live token patterns tracked; `.env` untracked; Neon write guard added | `docs/repository-readiness.md` |
+
+## Cycle 7 open items
+
+- Full acceptance sweep running in chunks; a durable-research run hit public-feed
+  network failures (HN read timeout, GDELT rate-limit) and was re-run.
+- macOS `.dmg` exists but is unsigned; Windows BLOCKED (no runner); Urdu ASR NOT
+  MEASURED; human labels absent; Tauri IPC finding needs one click test.
 
 ## Cycle 6 verified now
 

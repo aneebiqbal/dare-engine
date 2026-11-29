@@ -10,7 +10,9 @@ import uuid
 from helpers import dev_sign_in, sql
 
 
-def _wait_run(client, run_id, timeout=180):
+def _wait_run(client, run_id, timeout=420):
+    # Public feeds can be slow or rate-limited; the assertion is about final
+    # state, not about a fast network. Allow a generous, bounded wait.
     deadline = time.time() + timeout
     while time.time() < deadline:
         run = client.get(f"/admin/research-runs/{run_id}")
