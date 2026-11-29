@@ -740,7 +740,7 @@ def _run_row(run_id: str) -> dict | None:
                 "SELECT id, topic_id, status, stage, detail, counters, "
                 "source_counts, ideas_count, fallback, source_fallback, "
                 "ai_fallback, error, result, created_at, finished_at, "
-                "cancel_requested, job_id, checkpoints "
+                "cancel_requested, job_id, checkpoints, channel_id "
                 "FROM research_runs WHERE id = %s",
                 (run_id,),
             )
@@ -766,6 +766,7 @@ def _run_row(run_id: str) -> dict | None:
         "cancel_requested": bool(row[15]),
         "job_id": str(row[16]) if row[16] else None,
         "checkpoints": list(row[17] or []),
+        "channel_id": str(row[18]) if row[18] else None,
     }
 
 
