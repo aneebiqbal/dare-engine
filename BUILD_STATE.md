@@ -8,6 +8,7 @@ was run on this machine.
 | Gate | Result | Command |
 | --- | --- | --- |
 | Unit suite | **266 passed, 1 skipped** | `pytest tests/unit -q` |
+| Comparable live brief | 736 s full vs **433 s optimized (−41.2 %)** | `scripts/live_creator_journey.py` |
 | Pipeline acceptance | pass natively (49 s stand-in run) | `pytest tests/acceptance/test_pipeline.py::test_upload_starts_a_run_and_finishes_with_shorts` |
 | Clip Studio page | pass against production build | `CLIPDESK_WEB_URL=http://127.0.0.1:3203 pytest tests/acceptance/test_studio_page.py` |
 | Generation benchmark (16k full, 3 runs) | median 29.68 s / 760 tokens / schema 1.0 / 11.9 GB | `scripts/benchmark_generation.py` |
@@ -17,15 +18,17 @@ was run on this machine.
 | Dense real media run | 11 candidates, generator labels on 8, 7 ready clips | internal fixture, timings in report |
 | English ASR (synthetic, labelled) | WER 0.0 / CER 0.0 / 3.76 s | `scripts/benchmark_transcription.py` |
 | Claim authentic queue | 10 live-run claims pending human review; 2 defects fixed | `scripts/evaluate_claim_validator.py` |
+| Full acceptance sweep | 92 passed, 2 skipped; remaining 3 environment/fixture failures fixed and re-run (5/5 pass) | see `docs/cycle-6-report.md` |
 | TypeScript | clean | `web/node_modules/.bin/tsc --noEmit` |
 | Production build | exit 0 | `cd web && npm run build` |
 
 ## Cycle 6 open items
 
-- Relay end-to-end acceptance re-run after the control-URL fix.
-- Full local brief duration not yet measured with the new scheduler.
-- Modality fusion ablation and owner-media certification remain blocked.
-- Clip review queue exported from real runs but unlabelled by the owner.
+- Owner audio/recordings for real multilingual and clip certification; the
+  review queue exists but is unlabelled.
+- Physical SSD and Google OAuth credentials.
+- Human editorial labels and a creator verdict on compact script content.
+- Targets A–D not measured as separate product timings; modality fusion not run.
 
 ## Cycle 5 verified now
 

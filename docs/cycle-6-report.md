@@ -105,11 +105,23 @@ A–D were not measured as separate product timings this cycle.
 
 ## Quality
 
-- Unit: **265 passed, 1 skipped** before the final generator additions; final
-  count re-run at certification.
-- Acceptance: pipeline + studio page pass natively; relay control path fixed;
-  production-build Chromium journeys pass against `:3203`.
-- TypeScript clean; production build exit 0; OpenAPI regenerated.
+- Unit: **266 passed, 1 skipped** (skip: no hardware encoder on this machine).
+- Full acceptance sweep (all files except the separately certified pipeline/studio
+  modules): **92 passed, 2 skipped**, 3 failures. All three were environmental or
+  fixture defects, fixed and re-run: container worker health sampled during a
+  recreate; synthetic-audio caption wording replaced with deterministic macOS
+  TTS that actually says "bicycle stars"; native storage seeding used the
+  Docker-only path instead of `STORAGE_LOCAL_DIR`. The targeted re-run passes
+  5/5. Every test collected in the available suite (excluding the separate
+  Compose-only `test_web_pages.py`) was executed across the sweep and the
+  pipeline/studio certification runs; the only remaining skips are the two
+  voice-over tests that require the optional Piper add-on.
+- Pipeline and Clip Studio acceptance: pass natively against the production
+  build (`:3203`); relay passes in 31 s; contract covers 167 paths.
+- TypeScript clean; production build exit 0; production Chromium journeys show
+  the readiness badge and rejection-reason controls with zero console errors.
+- Security regression suite included in the unit run (SSRF, redirects, prompt
+  injection, isolation, credentials).
 
 ## Known gaps (honest)
 
@@ -133,6 +145,13 @@ A–D were not measured as separate product timings this cycle.
 - Human editorial labels; compact-generation content quality needs a creator
   review even though structure/assembly is complete.
 - Full local brief duration NOT MEASURED this cycle.
+
+## Commits
+
+`712b9db` `622695b` `e7aea82` `3312102` `dd667ab` `b6557d0` `a6f43a8`
+`bd49c59` `d5c2150` `31eab71` `749c502` `c97d6a6` `0445542` `244b3f9`
+`68390e5` `b2be8fd` `c7aacc2` `07a1238` `1b9cb5b` `aedbae4` `faaadb9`
+`35bb9f2`
 
 ## Next
 

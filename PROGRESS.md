@@ -34,10 +34,11 @@ UI has rejection-reason controls.
 with bounded expansion; dense real footage produced 10 candidates / 6 ready
 clips; a real unlabelled clip-review queue and recording tool exist.
 
-**Certification so far:** unit 266 passed / 1 skipped; pipeline, Clip Studio,
-relay and production-build Chromium journeys pass; production build exit 0;
-TypeScript clean; MLX bridge healthy (English synthetic WER 0.0). Full local
-brief duration is measured by the live journey runner (`scripts/live_creator_journey.py`).
+**Certification:** unit **266 passed / 1 skipped**; comparable live brief measured
+736 s full vs **433 s optimized (−41.2 %)**; pipeline, Clip Studio, relay,
+contract, durable research, production lifecycle and Chromium journeys green;
+production build exit 0; TypeScript clean; MLX bridge healthy (English
+synthetic WER 0.0). Full local brief and owner-media certification remain open.
 
 ## 2026-11-29 (cycle 5) — performance bounds, claim resolution, media generality
 
