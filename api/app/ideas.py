@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from . import db, platform_rules, scripts, personalization
 from .ai import run_ai
 from .config import settings
-from .users import audit, current_user
+from .users import audit, current_user, require_admin
 
 REVIEW_SYSTEM = (
     "You are a senior editorial reviewer. Rate each dimension 0-4 against its "
@@ -63,7 +63,7 @@ IDEA_COLUMNS = (
     "claims, script, status, current_version, edited_fields, created_at, "
     "updated_at, production_status, production_notes, checklist, "
     "platform_drafts, recording_id, owner_id, editorial_review, "
-    "claim_resolutions, rejection_reason"
+    "claim_resolutions, rejection_reason, channel_id"
 )
 
 EDITABLE = {
@@ -140,6 +140,7 @@ def _idea(row) -> dict:
         "editorial_review": row[32],
         "claim_resolutions": row[33] or [],
         "rejection_reason": row[34],
+        "channel_id": str(row[35]) if len(row) > 35 and row[35] else None,
     }
 
 
@@ -153,7 +154,7 @@ def get_idea(idea_id: str) -> dict | None:
 
 def list_ideas(status: str | None = None, topic_id: str | None = None,
                run_id: str | None = None, owner_id: str | None = None,
-               limit: int = 50) -> list[dict]:
+               channel_id: str | None = None, limit: int = 50) -> list[dict]:
     where, params = [], []
     if status:
         where.append("status = %s")
@@ -161,6 +162,9 @@ def list_ideas(status: str | None = None, topic_id: str | None = None,
     if owner_id:
         where.append("(owner_id = %s OR owner_id IS NULL)")
         params.append(owner_id)
+    if channel_id:
+        where.append("channel_id = %s")
+        params.append(channel_id)
     if topic_id:
         where.append("topic_id = %s")
         params.append(topic_id)
@@ -188,7 +192,8 @@ def count_for_run(run_id: str) -> int:
 
 def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
               claims: list, editorial: dict, rules_applied: list,
-              creator: dict | None = None, owner_id: str | None = None):
+              creator: dict | None = None, owner_id: str | None = None,
+              channel_id: str | None = None):
     """Insert the opportunity and its first script version. Idempotent.
 
     Returns (idea_id, created). A resumed run finds the existing row and does
@@ -203,9 +208,9 @@ def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
         "audience, why_now, hook, promise, platform, duration_seconds, language, "
         "production_effort, thumbnail_concept, alternative_titles, sources, "
         "editorial, rules_applied, claims, script, status, current_version, "
-        "owner_id) "
+        "owner_id, channel_id) "
         "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,"
-        "'candidate',1,%s) ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
+        "'candidate',1,%s,%s) ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
         (
             topic_id, run_id, fingerprint,
             candidate.get("title"), candidate.get("angle"),
@@ -224,6 +229,7 @@ def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
             json.dumps(claims),
             json.dumps(script),
             owner_id,
+            channel_id,
         ),
     )
     row = cur.fetchone()
@@ -380,11 +386,40 @@ def apply_claim_free(idea: dict, reason: str, actor_id: str) -> list:
 
 @router.get("/ideas")
 def ideas_index(request: Request, status: str | None = None,
-                topic_id: str | None = None, run_id: str | None = None):
+                topic_id: str | None = None, run_id: str | None = None,
+                channel_id: str | None = None):
     current_user(request)
     if status and status not in STATUSES:
         raise HTTPException(422, "unknown status")
-    return {"items": list_ideas(status=status, topic_id=topic_id, run_id=run_id)}
+    return {"items": list_ideas(status=status, topic_id=topic_id, run_id=run_id,
+                                channel_id=channel_id)}
+
+
+@router.get("/admin/creator-ideas", dependencies=[Depends(require_admin)])
+def admin_creator_ideas(channel_id: str | None = None):
+    """Every creator idea with its channel, for the admin control dashboard."""
+    return {"items": list_ideas(owner_id=None, channel_id=channel_id, limit=200)}
+
+
+@router.get("/admin/creator-channels", dependencies=[Depends(require_admin)])
+def admin_creator_channels():
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT c.id, c.platform, c.channel_ref, c.resolved_handle, "
+                "c.display_name AS channel_name, c.connection_method, "
+                "c.verified_ownership, p.display_name, u.email "
+                "FROM creator_channels c "
+                "JOIN creator_profiles p ON p.id = c.profile_id "
+                "LEFT JOIN users u ON u.id = p.user_id "
+                "ORDER BY p.display_name, c.platform"
+            )
+            rows = cur.fetchall()
+    return {"items": [{
+        "id": str(r[0]), "platform": r[1], "channel_ref": r[2], "handle": r[3],
+        "channel_name": r[4], "connection_method": r[5],
+        "verified_ownership": bool(r[6]), "profile_name": r[7], "owner_email": r[8],
+    } for r in rows]}
 
 
 @router.get("/ideas/{idea_id}")

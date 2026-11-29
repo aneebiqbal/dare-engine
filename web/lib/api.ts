@@ -486,8 +486,11 @@ export const api = {
   updateTopic: (id: string, fields: Record<string, unknown>) =>
     patch<Topic>(`/admin/topics/${id}`, fields),
   deleteTopic: (id: string) => del(`/admin/topics/${id}`),
-  runTopicResearch: (id: string) =>
-    post<{ run_id: string; status: string }>(`/admin/topics/${id}/research`, {}),
+  runTopicResearch: (id: string, channelId = "") =>
+    post<{ run_id: string; status: string }>(
+      `/admin/topics/${id}/research`,
+      channelId ? { channel_id: channelId } : {},
+    ),
   topicRun: (runId: string) => get<TopicRun>(`/admin/research-runs/${runId}`),
   resumeResearchRun: (runId: string) =>
     post<{ run_id: string; job_id: string; status: string }>(
@@ -503,6 +506,17 @@ export const api = {
 
   // --- creator intelligence ---------------------------------------------
   creatorOverview: () => get<CreatorOverview>("/creator/overview"),
+  adminCreatorIdeas: (params = "") =>
+    get<{ items: VideoIdea[] }>(`/admin/creator-ideas${params}`),
+  adminCreatorChannels: () =>
+    get<{
+      items: {
+        id: string; platform: string; channel_ref: string; handle: string | null;
+        channel_name: string | null; connection_method: string;
+        verified_ownership: boolean; profile_name: string | null;
+        owner_email: string | null;
+      }[];
+    }>("/admin/creator-channels"),
   ideas: (params = "") => get<{ items: VideoIdea[] }>(`/ideas${params}`),
   idea: (id: string) =>
     get<VideoIdea & { versions: NonNullable<VideoIdea["versions"]>; blocking_claims: Claim[] }>(

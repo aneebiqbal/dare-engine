@@ -913,13 +913,13 @@ def _warm_model() -> None:
         pass
 
 
-def _start_run(topic_id: str) -> str:
+def _start_run(topic_id: str, channel_id: str | None = None) -> str:
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "INSERT INTO research_runs (topic_id, status, stage, detail) "
-                "VALUES (%s, 'running', 'queued', 'Waiting for a worker…') RETURNING id",
-                (topic_id,),
+                "INSERT INTO research_runs (topic_id, channel_id, status, stage, detail) "
+                "VALUES (%s, %s, 'running', 'queued', 'Waiting for a worker…') RETURNING id",
+                (topic_id, channel_id),
             )
             return str(cur.fetchone()[0])
 
@@ -1136,6 +1136,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                         editorial=candidate.get("editorial") or {},
                         rules_applied=candidate.get("rules_applied") or [],
                         creator=creator, owner_id=user["id"],
+                        channel_id=run.get("channel_id"),
                     )
             if idea_id:
                 saved_ids.append(idea_id)
@@ -1227,19 +1228,46 @@ def should_dedupe(status: str) -> bool:
     return status in ("running", "done", "partially_completed")
 
 
-def start_topic_run(topic_id: str, user: dict) -> dict:
-    if get_topic(topic_id) is None:
-        raise ValueError("topic not found")
-    # Idempotency: one brief per topic per day. A still-running run is returned,
-    # never duplicated by a second click.
+def _channel_owned(channel_id: str | None, user_id: str) -> bool:
+    if not channel_id:
+        return True
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id, status FROM research_runs "
-                "WHERE topic_id = %s AND created_at::date = current_date "
-                "ORDER BY created_at DESC LIMIT 1",
-                (topic_id,),
+                "SELECT 1 FROM creator_channels c "
+                "JOIN creator_profiles p ON p.id = c.profile_id "
+                "WHERE c.id = %s AND p.user_id = %s",
+                (channel_id, user_id),
             )
+            return cur.fetchone() is not None
+
+
+def start_topic_run(topic_id: str, user: dict,
+                    channel_id: str | None = None) -> dict:
+    if get_topic(topic_id) is None:
+        raise ValueError("topic not found")
+    if not _channel_owned(channel_id, user["id"]):
+        raise ValueError("channel not found")
+    # Idempotency: one brief per topic per channel per day. A still-running run
+    # is returned, never duplicated by a second click.
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            if channel_id:
+                cur.execute(
+                    "SELECT id, status FROM research_runs "
+                    "WHERE topic_id = %s AND channel_id = %s "
+                    "AND created_at::date = current_date "
+                    "ORDER BY created_at DESC LIMIT 1",
+                    (topic_id, channel_id),
+                )
+            else:
+                cur.execute(
+                    "SELECT id, status FROM research_runs "
+                    "WHERE topic_id = %s AND channel_id IS NULL "
+                    "AND created_at::date = current_date "
+                    "ORDER BY created_at DESC LIMIT 1",
+                    (topic_id,),
+                )
             existing = cur.fetchone()
     if existing and should_dedupe(existing[1]):
         return {
@@ -1248,11 +1276,12 @@ def start_topic_run(topic_id: str, user: dict) -> dict:
             "stage": None,
             "duplicate": True,
         }
-    run_id = _start_run(topic_id)
+    run_id = _start_run(topic_id, channel_id)
     job_id = _enqueue(run_id, topic_id, user["id"])
     return {
         "run_id": run_id, "job_id": job_id,
         "status": "running", "stage": "queued",
+        "channel_id": channel_id,
     }
 
 
@@ -1387,6 +1416,7 @@ def _serialize_run(row) -> dict:
         "cancel_requested": bool(row[15]) if len(row) > 15 else False,
         "job_id": str(row[16]) if len(row) > 16 and row[16] else None,
         "checkpoints": list(row[17]) if len(row) > 17 and row[17] else [],
+        "channel_id": str(row[18]) if len(row) > 18 and row[18] else None,
     }
 
 
@@ -1394,7 +1424,7 @@ RUN_SELECT = (
     "r.id, r.topic_id, r.status, r.stage, r.detail, r.counters, r.source_counts, "
     "r.ideas_count, r.fallback, r.source_fallback, r.ai_fallback, r.error, "
     "r.result, r.created_at, r.finished_at, r.cancel_requested, r.job_id, "
-    "r.checkpoints"
+    "r.checkpoints, r.channel_id"
 )
 
 

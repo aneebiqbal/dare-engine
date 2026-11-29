@@ -2523,6 +2523,14 @@ paths:
           - type: string
           - type: 'null'
           title: Run Id
+      - name: channel_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Channel Id
       responses:
         '200':
           description: Successful Response
@@ -2535,6 +2543,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /admin/creator-ideas:
+    get:
+      summary: Admin Creator Ideas
+      description: Every creator idea with its channel, for the admin control dashboard.
+      operationId: admin_creator_ideas_admin_creator_ideas_get
+      parameters:
+      - name: channel_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/creator-channels:
+    get:
+      summary: Admin Creator Channels
+      operationId: admin_creator_channels_admin_creator_channels_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /ideas/{idea_id}:
     get:
       summary: Idea Detail
@@ -3515,6 +3559,15 @@ paths:
         schema:
           type: string
           title: Topic Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
       responses:
         '200':
           description: Successful Response

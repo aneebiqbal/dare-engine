@@ -61,10 +61,10 @@ def topic_detail(topic_id: str):
 
 
 @router.post("/admin/topics/{topic_id}/research", dependencies=[Depends(require_admin)])
-def research_topic(topic_id: str, request: Request):
+def research_topic(topic_id: str, request: Request, payload: dict | None = None):
     user = current_user(request)
     try:
-        return intelligence.start_topic_run(topic_id, user)
+        return intelligence.start_topic_run(topic_id, user, (payload or {}).get("channel_id"))
     except ValueError:
         raise HTTPException(404, "topic not found")
 

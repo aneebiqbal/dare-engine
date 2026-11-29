@@ -17,6 +17,7 @@ import {
   type AdminOverview,
   type Game,
   type User,
+  type VideoIdea,
 } from "@/lib/api";
 import {
   Badge,
@@ -1016,6 +1017,167 @@ export function AdminPool() {
           </div>
         </div>
       </Dialog>
+    </div>
+  );
+}
+
+export function AdminIdeas() {
+  const [items, setItems] = useState<VideoIdea[]>([]);
+  const [channels, setChannels] = useState<
+    { id: string; channel_name: string | null; profile_name: string | null }[]
+  >([]);
+  const [channelId, setChannelId] = useState("");
+  const [status, setStatus] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (channelId) params.set("channel_id", channelId);
+      if (status) params.set("status", status);
+      const res = await api.adminCreatorIdeas(`?${params.toString()}`);
+      setItems(res.items);
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load ideas");
+    } finally {
+      setLoading(false);
+    }
+  }, [channelId, status]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+  useEffect(() => {
+    api.adminCreatorChannels().then((r) => setChannels(r.items)).catch(() => {});
+  }, []);
+
+  async function act(idea: VideoIdea, action: "approve" | "reject") {
+    setBusy(true);
+    try {
+      if (action === "approve") {
+        await api.updateIdea(idea.id, { status: "approved" });
+        toast("Approved (no unresolved claims)", "success");
+      } else {
+        await api.rejectIdea(idea.id, "other", "Rejected from the admin dashboard");
+        toast("Rejected", "success");
+      }
+      await load();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Action failed", "danger");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const channelLabel = (id: string | null) =>
+    channels.find((c) => c.id === id)?.channel_name ||
+    channels.find((c) => c.id === id)?.profile_name ||
+    id?.slice(0, 8) ||
+    "no channel";
+
+  return (
+    <div className="grid gap-6" data-tour="admin-ideas">
+      <WorkHeader
+        eyebrow="Plan"
+        title="Creator ideas"
+        status={items.some((i) => i.status === "candidate") ? "needs" : "idle"}
+        actions={
+          <Button variant="outline" onClick={() => void load()} disabled={loading}>
+            {loading ? "Refreshing…" : "Refresh"}
+          </Button>
+        }
+      />
+      <FilterBar>
+        <Select
+          aria-label="Channel"
+          value={channelId}
+          onChange={(e) => setChannelId(e.target.value)}
+          className="sm:w-56"
+        >
+          <option value="">All channels</option>
+          {channels.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.channel_name ?? c.profile_name ?? c.id.slice(0, 8)}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Status"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          className="sm:w-40"
+        >
+          <option value="">Any status</option>
+          <option value="candidate">candidate</option>
+          <option value="approved">approved</option>
+          <option value="rejected">rejected</option>
+          <option value="archived">archived</option>
+        </Select>
+      </FilterBar>
+      <PageState loading={loading} error={error} empty={!loading && items.length === 0}
+        emptyTitle="No creator ideas" emptyBody="Run research on a topic to create ideas.">
+        <Table head={["Idea", "Channel", "Score", "Claims", "Readiness", "Production", "Actions"]}>
+          {items.map((i) => {
+            const detail = i as VideoIdea & {
+              readiness?: string; channel_id?: string | null;
+            };
+            const unsupported = (i.claims || []).filter(
+              (c) => c.status === "UNSUPPORTED" || c.status === "DISPUTED",
+            ).length;
+            return (
+              <Tr key={i.id}>
+                <Td>
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="font-medium leading-snug">{i.title}</span>
+                    <span className="truncate text-xs text-muted">{i.angle}</span>
+                  </div>
+                </Td>
+                <Td>{channelLabel(detail.channel_id ?? null)}</Td>
+                <Td>{(i.editorial?.score ?? 0).toFixed(1)}</Td>
+                <Td>
+                  {(i.claims || []).length}
+                  {unsupported ? <span className="text-danger"> ({unsupported} flagged)</span> : null}
+                </Td>
+                <Td>
+                  {detail.readiness ? (
+                    <Badge
+                      tone={
+                        detail.readiness === "READY_WITH_VERIFIED_CLAIMS"
+                          ? "success"
+                          : detail.readiness === "BLOCKED"
+                            ? "danger"
+                            : "needs"
+                      }
+                    >
+                      {detail.readiness.replace(/_/g, " ").toLowerCase()}
+                    </Badge>
+                  ) : (
+                    <Badge tone="muted">unknown</Badge>
+                  )}
+                </Td>
+                <Td>{i.production_status ?? "idea"}</Td>
+                <Td>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" disabled={busy || i.status === "approved"}
+                      onClick={() => void act(i, "approve")}>
+                      Approve
+                    </Button>
+                    <Button size="sm" variant="ghost" disabled={busy || i.status === "rejected"}
+                      onClick={() => void act(i, "reject")}>
+                      Reject
+                    </Button>
+                  </div>
+                </Td>
+              </Tr>
+            );
+          })}
+        </Table>
+      </PageState>
     </div>
   );
 }

@@ -651,6 +651,7 @@ export function Create() {
   const [overview, setOverview] = useState<CreatorOverview | null>(null);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [topicId, setTopicId] = useState("");
+  const [channelId, setChannelId] = useState("");
   const [run, setRun] = useState<Run | null>(null);
   const [openIdea, setOpenIdea] = useState<VideoIdea | null>(null);
   const [loading, setLoading] = useState(true);
@@ -739,7 +740,7 @@ export function Create() {
     setBusy(true);
     setNotice(null);
     try {
-      const started = await api.runTopicResearch(topicId);
+      const started = await api.runTopicResearch(topicId, channelId);
       const fresh = (await api.topicRun(started.run_id)) as Run;
       setRun(fresh);
       toast("Research started", "success");
@@ -805,6 +806,18 @@ export function Create() {
               {topics.map((topic) => (
                 <option key={topic.id} value={topic.id}>
                   {topic.name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              value={channelId}
+              onChange={(e) => setChannelId(e.target.value)}
+              aria-label="Research channel"
+            >
+              <option value="">All channels</option>
+              {(overview?.channels ?? []).map((channel) => (
+                <option key={channel.id} value={channel.id}>
+                  {channel.display_name ?? channel.handle ?? channel.platform}
                 </option>
               ))}
             </Select>
