@@ -184,3 +184,27 @@ Cycle-6 baseline: `0873af4`. Push: none.
 - **LIVE_VERIFIED:** API health + OpenAPI 169 paths; `/landing` served.
 - **HUMAN_VALIDATED:** none.
 - **RELEASE_CERTIFIED:** nothing.
+
+## 8. Supplemental verification window (second stream, same tree)
+
+This section records work verified after the main reconciliation above.
+
+- **Clean-build hydration.** The production `#418` mismatch reappeared in an
+  incremental `.next`; after `rm -rf .next && npm run build` the console was
+  clean on `/signin`, `/landing`, `/pricing`, `/admin/ideas`, `/create`.
+  Conclusion: release builds must build from a clean directory and verify the
+  browser console, not just the exit code.
+- **Version-bound approval hardening tests** (this stream):
+  `test_script_edit_invalidates_approval_until_reapproved` passes; lifecycle
+  acceptance 6 passed after deterministic fixtures (resolvable e1 evidence,
+  unique script hooks, bounded waits). Script edits preserve already-validated
+  claims; new uncited narration assertions surface as unsupported.
+- **Acceptance isolation fix:** durable-research acceptance now clears stale
+  jobs before each test. Overlapping pytest sessions sharing `clipdesk_test`
+  deleted each other's job rows and caused false failures; run one acceptance
+  session at a time. Alone, durable research passes 3/3 in ~53 s.
+- **Chunked sweep results:** chunk A 20/21 then durable 1/3 due to shared-DB
+  interference; durable isolated 3/3. Chunk B result recorded below when the run
+  completes.
+- **No production writes:** added a helper guard refusing write SQL/TRUNCATE on
+  managed Neon URLs unless `CLIPDESK_ALLOW_PRODUCTION_DB=1`.
