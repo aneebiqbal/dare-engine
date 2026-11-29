@@ -43,6 +43,7 @@ from .scan import speech_activity
 from .select import Window, event_timeline, grow_windows, non_max_suppress, segment_sentences
 from .transcribe import Word, actual_compute, last_language, transcribe, unload, whisper_compute
 from .vision import FRAMES_PER_WINDOW, score_windows
+from .media_tools import FFMPEG, FFPROBE
 
 # Relative cost of each stage, measured on this machine and replaced with real
 # timings as the run progresses.
@@ -305,7 +306,7 @@ def _compute_path() -> str:
 
 def _probe(path: str) -> tuple[float, int, int]:
     proc = subprocess.run(
-        ["ffprobe", "-v", "error",
+        [FFPROBE, "-v", "error",
          "-show_entries", "format=duration",
          "-show_entries", "stream=codec_type,width,height",
          "-of", "json", path],
@@ -416,7 +417,7 @@ def _stage_scan(ctx: Ctx) -> None:
 
 def _cut_region_audio(src: str, out: str, start: float, end: float) -> None:
     proc = subprocess.run(
-        ["ffmpeg", "-y", "-hide_banner", "-nostats",
+        [FFMPEG, "-y", "-hide_banner", "-nostats",
          "-ss", f"{max(0.0, start):.3f}", "-i", src,
          "-t", f"{max(0.5, end - start):.3f}",
          "-vn", "-ac", "1", "-ar", "16000", out],
@@ -849,7 +850,7 @@ def settings_model() -> str:
 
 def _dimensions(path: str) -> tuple[int, int]:
     out = subprocess.run(
-        ["ffprobe", "-v", "error", "-select_streams", "v:0",
+        [FFPROBE, "-v", "error", "-select_streams", "v:0",
          "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", path],
         capture_output=True, text=True,
     ).stdout.strip()
@@ -869,7 +870,7 @@ def _cut_window(src: str, out: str, start: float, end: float) -> None:
             "scale=1920:1080:force_original_aspect_ratio=decrease",
             "pad=1920:1080:(ow-iw)/2:(oh-ih)/2",
         ]
-    cmd = ["ffmpeg", "-y", "-ss", f"{max(0.0, start):.3f}", "-i", src,
+    cmd = [FFMPEG, "-y", "-ss", f"{max(0.0, start):.3f}", "-i", src,
            "-t", f"{max(0.5, end - start):.3f}"]
     if vf:
         cmd += ["-vf", ",".join(vf)]

@@ -19,6 +19,7 @@ from .grammar import Beat, Template, build_beats, get_template, load_templates, 
 from .layout import filtergraph
 from .policy import detect_letterbox, guard_window, title_flags
 from .transcribe import Word, transcribe, unload
+from .media_tools import FFMPEG, FFPROBE
 
 WINDOW_BEFORE = 10.0
 WINDOW_AFTER = 5.0
@@ -40,7 +41,7 @@ def detect_encoder() -> str:
     global _encoder
     if _encoder is None:
         out = subprocess.run(
-            ["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True
+            [FFMPEG, "-hide_banner", "-encoders"], capture_output=True, text=True
         ).stderr
         _encoder = next((e for e in _ENCODERS if e in out), "libx264")
         print(f"h264 encoder: {_encoder}")
@@ -84,7 +85,7 @@ def _run(cmd: list[str]) -> str:
 def _duration(path: str) -> float:
     out = _run(
         [
-            "ffprobe", "-v", "error",
+            FFPROBE, "-v", "error",
             "-show_entries", "format=duration",
             "-of", "default=nw=1:nk=1", path,
         ]
@@ -95,7 +96,7 @@ def _duration(path: str) -> float:
 def _has_audio(path: str) -> bool:
     out = _run(
         [
-            "ffprobe", "-v", "error",
+            FFPROBE, "-v", "error",
             "-select_streams", "a:0",
             "-show_entries", "stream=index",
             "-of", "csv=p=0", path,
@@ -107,7 +108,7 @@ def _has_audio(path: str) -> bool:
 def _dimensions(path: str) -> tuple[int, int]:
     out = _run(
         [
-            "ffprobe", "-v", "error",
+            FFPROBE, "-v", "error",
             "-select_streams", "v:0",
             "-show_entries", "stream=width,height",
             "-of", "csv=p=0:s=x", path,
@@ -123,7 +124,7 @@ def _is_landscape(path: str) -> bool:
 
 
 def _cut(src: str, out: str, start: float, length: float) -> None:
-    cmd = ["ffmpeg", "-y", "-ss", f"{start:.3f}", "-i", src]
+    cmd = [FFMPEG, "-y", "-ss", f"{start:.3f}", "-i", src]
     maps = ["-map", "0:v:0"]
     if _has_audio(src):
         maps += ["-map", "0:a:0"]
@@ -240,7 +241,7 @@ def _render_window(
         timeline = tmp / "timeline.mp4"
         _run(
             [
-                "ffmpeg", "-y", "-f", "concat", "-safe", "0",
+                FFMPEG, "-y", "-f", "concat", "-safe", "0",
                 "-i", str(concat),
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
                 "-pix_fmt", "yuv420p",
@@ -309,7 +310,7 @@ def _render_window(
         )
         _run(
             [
-                "ffmpeg", "-y", "-i", str(timeline),
+                FFMPEG, "-y", "-i", str(timeline),
                 "-filter_complex", vf, "-map", "[outv]", "-map", "0:a:0?",
                 "-pix_fmt", "yuv420p", "-r", "30",
                 *codec_args(),
@@ -321,7 +322,7 @@ def _render_window(
         thumb = out_dir / "thumb.jpg"
         _run(
             [
-                "ffmpeg", "-y", "-ss", f"{total / 2:.3f}", "-i", str(out_path),
+                FFMPEG, "-y", "-ss", f"{total / 2:.3f}", "-i", str(out_path),
                 "-frames:v", "1", "-q:v", "3", str(thumb),
             ]
         )

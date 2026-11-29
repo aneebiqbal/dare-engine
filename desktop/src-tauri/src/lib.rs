@@ -282,6 +282,18 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
         "python3",
     );
     let node = runtime_tool("CLIPDESK_NODE", &paths, "node/bin/node", "node");
+    let ffmpeg = runtime_tool(
+        "CLIPDESK_FFMPEG",
+        &paths,
+        "ffmpeg/bin/ffmpeg",
+        "ffmpeg",
+    );
+    let ffprobe = runtime_tool(
+        "CLIPDESK_FFPROBE",
+        &paths,
+        "ffmpeg/bin/ffprobe",
+        "ffprobe",
+    );
     let pg_ctl = runtime_tool("CLIPDESK_PGCTL", &paths, "postgres/bin/pg_ctl", "pg_ctl");
     let pg_bin = pg_ctl
         .parent()
@@ -393,10 +405,16 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
             .current_dir(cwd)
             .env("DATABASE_URL", database_url.as_str())
             .env("DATABASE_URL_DIRECT", database_url.as_str())
-            .env("PYTHONPATH", format!("{}/api:{}/shared:{}/.pm2/py", root.display(), root.display(), root.display()))
+            .env("PYTHONPATH", format!(
+                "{}/api:{}/shared:{}/.pm2/py:{}",
+                root.display(), root.display(), root.display(),
+                paths.resources.join("runtime").join("pysite").display()
+            ))
             .env("STORAGE_DRIVER", "local")
             .env("STORAGE_LOCAL_DIR", paths.data.join("storage").to_string_lossy().as_ref())
             .env("CLIPDESK_DEV_AUTH", "0")
+            .env("CLIPDESK_FFMPEG", ffmpeg.to_string_lossy().as_ref())
+            .env("CLIPDESK_FFPROBE", ffprobe.to_string_lossy().as_ref())
             .stdin(Stdio::null())
             .stdout(Stdio::from(out))
             .stderr(Stdio::from(err))

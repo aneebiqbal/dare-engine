@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Bundle a Homebrew bottle's Mach-O binaries so they resolve inside our app.
+
+Rebases @@HOMEBREW_PREFIX@@/@@HOMEBREW_CELLAR@@ placeholders onto
+@executable_path/@loader_path, copies any missing dependency dylibs from the
+provided dependency trees or /opt/homebrew, fixes nested loader paths, and
+ad-hoc re-signs every binary (macOS kills modified, still-signed executables).
+
+Usage:
+  bundle-macho-tree.py ROOT [--dep-tree DIR ...] [--python-framework]
+
+ROOT is the runtime directory (contains bin/ and lib/).
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+
+PREFIX_PLACEHOLDER = "@@HOMEBREW_PREFIX@@/opt/"
+CELLAR_PLACEHOLDER = "@@HOMEBREW_CELLAR@@/"
+
+
+def macho_files(root: pathlib.Path) -> list[pathlib.Path]:
+    out = []
+    for pattern in ("bin/*", "lib/*.dylib", "lib/postgresql/*.dylib"):
+        for path in root.glob(pattern):
+            if not path.is_file():
+                continue
+            info = subprocess.run(
+                ["file", str(path)], capture_output=True, text=True
+            ).stdout
+            if "Mach-O" in info:
+                out.append(path)
+    return out
+
+
+def deps(path: pathlib.Path) -> list[str]:
+    out = subprocess.run(
+        ["otool", "-L", str(path)], capture_output=True, text=True
+    ).stdout
+    return [line.strip().split()[0] for line in out.splitlines()[1:] if line.strip()]
+
+
+def copy_dependency(name: str, package: str, root: pathlib.Path,
+                    dep_trees: list[pathlib.Path]) -> bool:
+    target = root / "lib" / name
+    if target.exists():
+        return True
+    candidates = []
+    for tree in dep_trees:
+        candidates += list(tree.rglob(name))
+    opt = pathlib.Path("/opt/homebrew/opt") / package / "lib" / name
+    candidates.append(opt)
+    # versioned installs such as icu4c@79
+    candidates += list(pathlib.Path("/opt/homebrew/opt").glob(f"{package}@*/lib/{name}"))
+    for candidate in candidates:
+        if candidate.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(candidate, target)
+            return True
+    return False
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("root", type=pathlib.Path)
+    parser.add_argument("--dep-tree", action="append", default=[], type=pathlib.Path)
+    parser.add_argument("--python-framework", action="store_true")
+    args = parser.parse_args()
+    root = args.root.resolve()
+
+    files = macho_files(root)
+    # First pass: make sure every referenced dependency is present locally.
+    pending = True
+    rounds = 0
+    while pending and rounds < 6:
+        pending = False
+        rounds += 1
+        for path in files:
+            for dep in deps(path):
+                if dep.startswith(PREFIX_PLACEHOLDER):
+                    rest = dep[len(PREFIX_PLACEHOLDER):]
+                    package, _, name = rest.partition("/lib/")
+                    name = name.split(" (")[0]
+                    if copy_dependency(name, package, root, args.dep_tree):
+                        new = root / "lib" / name
+                        if new.is_file() and new not in files:
+                            files.append(new)
+                        pending = True
+    print(f"macho files: {len(files)}")
+
+    changed = True
+    rounds = 0
+    while changed and rounds < 10:
+        changed = False
+        rounds += 1
+        for path in files:
+            real = path.resolve()
+            rel = path.as_posix()
+            for dep in deps(real):
+                base = pathlib.PurePosixPath(dep).name
+                new = None
+                if dep.startswith(PREFIX_PLACEHOLDER) or dep.startswith(CELLAR_PLACEHOLDER):
+                    if rel.startswith("bin/"):
+                        new = f"@executable_path/../lib/{base}"
+                    elif "/lib/python" in rel:
+                        new = f"@loader_path/{base}"
+                    else:
+                        new = f"@loader_path/{base}"
+                elif args.python_framework and dep.startswith("/Library/Frameworks/Python.framework/"):
+                    suffix = dep.split("/Versions/3.14/", 1)[-1]
+                    if "/Python.app/Contents/MacOS" in rel:
+                        new = f"@executable_path/../../../../{suffix}"
+                    elif "/lib-dynload/" in rel:
+                        new = f"@loader_path/../../../{suffix}"
+                    elif "/lib/" in rel:
+                        new = f"@loader_path/{suffix}"
+                    elif rel.startswith("Versions/"):
+                        new = f"@loader_path/{suffix}"
+                    else:
+                        new = f"@loader_path/{suffix}"
+                if new and new != dep:
+                    subprocess.run(
+                        ["install_name_tool", "-change", dep, new, str(real)],
+                        check=True, capture_output=True,
+                    )
+                    changed = True
+
+    # Fix references that point at a sibling directory that does not exist.
+    for path in files:
+        real = path.resolve()
+        for dep in deps(real):
+            if not dep.startswith("@loader_path/"):
+                continue
+            rest = dep[len("@loader_path/"):]
+            if rest.startswith("../"):
+                continue
+            here = path.parent / rest
+            there = path.parent / ".." / rest
+            if not here.exists() and there.exists():
+                subprocess.run(
+                    ["install_name_tool", "-change", dep, f"@loader_path/../{rest}", str(real)],
+                    check=True, capture_output=True,
+                )
+
+    leftovers = [d for f in files for d in deps(f.resolve())
+                 if d.startswith("@@") or d.startswith("/Library/Frameworks")]
+    print("unresolved refs:", len(leftovers))
+
+    for path in files:
+        real = str(path.resolve())
+        subprocess.run(["codesign", "--remove-signature", real], capture_output=True)
+        result = subprocess.run(
+            ["codesign", "-s", "-", "--force", real], capture_output=True, text=True
+        )
+        if result.returncode:
+            print("sign failed:", real, result.stderr[:120])
+    print("signed", len(files), "files")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -27,6 +27,7 @@ import time
 import urllib.request
 
 from . import content
+from .media_tools import FFMPEG, FFPROBE
 
 SAMPLE_FPS = float(os.environ.get("VISION_SAMPLE_FPS", "0.2"))   # one frame / 5 s
 MAX_FRAMES = int(os.environ.get("VISION_MAX_FRAMES", "40"))
@@ -66,7 +67,7 @@ def sample_frames(path: str, out_dir: str) -> list[tuple[float, str]]:
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        ["ffmpeg", "-hide_banner", "-nostats", "-y", "-i", path,
+        [FFMPEG, "-hide_banner", "-nostats", "-y", "-i", path,
          "-vf", f"fps={SAMPLE_FPS:g}", "-q:v", "4", str(out / "frame_%05d.jpg")],
         capture_output=True, check=True,
     )
@@ -138,7 +139,7 @@ def sample_window_frames(path: str, out_dir: str, start: float, end: float) -> l
     rate = FRAMES_PER_WINDOW / length
     vf = f"fps={rate:g},scale={FRAME_WIDTH}:-2"
     subprocess.run(
-        ["ffmpeg", "-hide_banner", "-nostats", "-y",
+        [FFMPEG, "-hide_banner", "-nostats", "-y",
          "-ss", f"{start:.3f}", "-i", path, "-t", f"{length:.3f}",
          "-vf", vf, "-q:v", "3", str(out / "frame_%05d.jpg")],
         capture_output=True, check=True,
