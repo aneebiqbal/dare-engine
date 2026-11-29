@@ -49,7 +49,9 @@ Fixed this cycle:
 - Tauri IPC confinement (lexical + canonical path containment, symlink escape
   rejection, validated capture device, loopback-only origin allowlist, real
   CSP). Verified from the packaged webview.
-- Cross-creator idea isolation (carried from Cycle 7, retained).
+- Cross-creator idea isolation (carried from Cycle 7, retained) plus a new
+  acceptance regression test proving another creator cannot read, list,
+  regenerate or give feedback on someone else's idea while an admin can.
 - Storage key containment (`storage.local_path`) used by studio/clips/pipeline.
 - Production boot refuses default `SESSION_SECRET` / dev auth.
 - Host bridges bind loopback by default, Host check, optional token.
