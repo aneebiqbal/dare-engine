@@ -192,7 +192,7 @@ services:
     ports:
       - "1935:1935"   # RTMP ingest
       - "8554:8554"   # RTSP
-      - "19997:9997"  # control API (host 9997 is an existing SSH tunnel)
+      - "127.0.0.1:19997:9997"  # control API, loopback-only (no LAN exposure)
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:9997/v3/paths/list"]
       interval: 5s

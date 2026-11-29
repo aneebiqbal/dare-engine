@@ -15,12 +15,12 @@ from __future__ import annotations
 import datetime
 import email.utils
 import hashlib
+import http.client
 import ipaddress
 import json
 import socket
 import urllib.error
 import urllib.parse
-import urllib.request
 import xml.etree.ElementTree as ET
 
 from .keys import resolve
@@ -68,50 +68,101 @@ def health() -> list[dict]:
 
 # --- destination safety ---------------------------------------------------
 
+def resolve_public(hostname: str) -> list[str]:
+    """Resolve a hostname and refuse any address that is not globally routable."""
+    try:
+        infos = socket.getaddrinfo(hostname, None)
+    except socket.gaierror as exc:
+        raise UnsafeDestination(f"unresolvable host: {hostname}") from exc
+    addresses = []
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0])
+        if not ip.is_global:
+            raise UnsafeDestination(
+                f"refusing non-public address {ip} for {hostname}"
+            )
+        if str(ip) not in addresses:
+            addresses.append(str(ip))
+    if not addresses:
+        raise UnsafeDestination(f"unresolvable host: {hostname}")
+    return addresses
+
+
 def validate_destination(url: str) -> str:
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise UnsafeDestination(f"not an http(s) URL: {url}")
     if parsed.username or parsed.password:
         raise UnsafeDestination("embedded credentials are not allowed")
-    try:
-        infos = socket.getaddrinfo(parsed.hostname, None)
-    except socket.gaierror as exc:
-        raise UnsafeDestination(f"unresolvable host: {parsed.hostname}") from exc
-    if not infos:
-        raise UnsafeDestination(f"unresolvable host: {parsed.hostname}")
-    for info in infos:
-        ip = ipaddress.ip_address(info[4][0])
-        if not ip.is_global:
-            raise UnsafeDestination(
-                f"refusing non-public address {ip} for {parsed.hostname}"
-            )
+    resolve_public(parsed.hostname)
     return url
 
 
-class _ValidatedRedirect(urllib.request.HTTPRedirectHandler):
-    """Every hop is re-validated: a public host may not bounce us to 169.254."""
+def _pin_connect(parsed, timeout: float):
+    """Connect to a validated public IP without re-resolving the hostname.
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        validate_destination(newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+    The TLS handshake still uses the real hostname (SNI + certificate
+    verification), so a rebinding answer cannot impersonate the site.
+    """
+    import ssl
+
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    last: Exception | None = None
+    for ip in resolve_public(parsed.hostname):
+        sock = None
+        try:
+            sock = socket.create_connection((ip, port), timeout=timeout)
+            if parsed.scheme == "https":
+                context = ssl.create_default_context()
+                sock = context.wrap_socket(sock, server_hostname=parsed.hostname)
+            return sock
+        except (OSError, ssl.SSLError) as exc:
+            last = exc
+            if sock is not None:
+                try:
+                    sock.close()
+                except OSError:
+                    pass
+    raise UnsafeDestination(
+        f"could not connect to {parsed.hostname}: {last}"
+    )
 
 
-_OPENER = urllib.request.build_opener(_ValidatedRedirect())
+def _raw_fetch(url: str, headers: dict, timeout: float) -> bytes:
+    """Fetch with destination pinning and bounded redirects."""
+    current = url
+    for _ in range(6):
+        validate_destination(current)
+        parsed = urllib.parse.urlparse(current)
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        path = parsed.path or "/"
+        if parsed.query:
+            path += "?" + parsed.query
+        sock = _pin_connect(parsed, timeout)
+        connection = http.client.HTTPConnection(parsed.hostname, port, timeout=timeout)
+        connection.sock = sock
+        connection.request("GET", path, headers=headers)
+        response = connection.getresponse()
+        body = response.read(MAX_BYTES + 1)
+        location = response.getheader("Location")
+        status = response.status
+        connection.close()
+        if status in (301, 302, 303, 307, 308) and location:
+            current = urllib.parse.urljoin(current, location)
+            continue
+        if len(body) > MAX_BYTES:
+            raise ValueError("response too large")
+        return body
+    raise UnsafeDestination("too many redirects")
 
 
 def _fetch(url: str, headers: dict | None = None, timeout: int | None = None) -> bytes:
-    validate_destination(url)
     # `identity` keeps a server from hiding a decompression bomb behind gzip;
     # the byte cap is enforced on what we actually read.
     merged = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
     merged.update(headers or {})
-    req = urllib.request.Request(url, headers=merged)
-    with _OPENER.open(req, timeout=DEFAULT_TIMEOUT if timeout is None else timeout) as resp:
-        body = resp.read(MAX_BYTES + 1)
-    if len(body) > MAX_BYTES:
-        raise ValueError("response too large")
-    return body
+    wait = DEFAULT_TIMEOUT if timeout is None else timeout
+    return _raw_fetch(url, merged, float(wait))
 
 
 def fetch_json(url: str, headers: dict | None = None,

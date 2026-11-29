@@ -1,6 +1,7 @@
 """Security regressions: SSRF redirects, decompression, prompt injection."""
 import pathlib
 import sys
+import urllib.parse
 
 import pytest
 
@@ -11,56 +12,109 @@ sys.path.insert(0, str(ROOT / "shared"))
 from app import connectors, intelligence  # noqa: E402
 
 
-def test_redirect_to_private_address_is_refused():
-    handler = connectors._ValidatedRedirect()
-    request = __import__("urllib.request").request.Request("https://example.com/a")
+class _FakeResponse:
+    def __init__(self, status=200, location=None, body=b"{}"):
+        self.status = status
+        self.location = location
+        self._body = body
+
+    def read(self, limit):
+        return self._body
+
+    def getheader(self, name):
+        return self.location if name.lower() == "location" else None
+
+
+class _FakeConnection:
+    captured = {}
+
+    def __init__(self, host, port, timeout=0):
+        self.host = host
+        self.port = port
+        self.timeout = timeout
+
+    def request(self, method, path, headers):
+        type(self).captured = {"host": self.host, "path": path, "headers": headers}
+
+    def getresponse(self):
+        return _FakeResponse()
+
+    def close(self):
+        pass
+
+
+def test_redirect_to_private_address_is_refused(monkeypatch):
+    class Redirect(_FakeConnection):
+        def getresponse(self):
+            return _FakeResponse(302, "http://169.254.169.254/latest/meta-data")
+
+    monkeypatch.setattr(connectors, "_pin_connect", lambda parsed, timeout: object())
+    monkeypatch.setattr(connectors.http.client, "HTTPConnection", Redirect)
     with pytest.raises(connectors.UnsafeDestination):
-        handler.redirect_request(request, None, 302, "Found", {}, "http://169.254.169.254/")
+        connectors._raw_fetch("https://example.com/a", {}, 5.0)
 
 
 def test_fetch_requests_identity_encoding(monkeypatch):
-    seen = {}
-
-    class FakeResponse:
-        def read(self, limit):
-            return b"{}"
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-    class FakeOpener:
-        def open(self, req, timeout=0):
-            seen["headers"] = dict(req.header_items())
-            return FakeResponse()
-
-    monkeypatch.setattr(connectors, "validate_destination", lambda url: url)
-    monkeypatch.setattr(connectors, "_OPENER", FakeOpener())
+    monkeypatch.setattr(connectors, "_pin_connect", lambda parsed, timeout: object())
+    monkeypatch.setattr(connectors.http.client, "HTTPConnection", _FakeConnection)
     connectors._fetch("https://example.com/x")
-    assert seen["headers"].get("Accept-encoding") == "identity"
+    assert _FakeConnection.captured["headers"].get("Accept-Encoding") == "identity"
 
 
 def test_oversized_response_is_rejected(monkeypatch):
-    class FakeResponse:
-        def read(self, limit):
-            return b"x" * (connectors.MAX_BYTES + 2)
+    class Big(_FakeConnection):
+        def getresponse(self):
+            return _FakeResponse(body=b"x" * (connectors.MAX_BYTES + 2))
 
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-    class FakeOpener:
-        def open(self, req, timeout=0):
-            return FakeResponse()
-
-    monkeypatch.setattr(connectors, "validate_destination", lambda url: url)
-    monkeypatch.setattr(connectors, "_OPENER", FakeOpener())
+    monkeypatch.setattr(connectors, "_pin_connect", lambda parsed, timeout: object())
+    monkeypatch.setattr(connectors.http.client, "HTTPConnection", Big)
     with pytest.raises(ValueError):
         connectors._fetch("https://example.com/big")
+
+
+def test_connections_use_the_validated_ip_and_real_tls_name(monkeypatch):
+    """DNS is resolved once: the socket uses the validated IP, TLS uses the host."""
+    parsed = urllib.parse.urlparse("https://example.com/x")
+    seen = {}
+
+    class FakeSocket:
+        def __init__(self, ip):
+            seen["ip"] = ip
+
+        def settimeout(self, value):
+            seen["timeout"] = value
+
+        def close(self):
+            pass
+
+    def fake_resolve(hostname):
+        return ["93.184.216.34"]
+
+    class FakeSSL:
+        @staticmethod
+        def create_default_context():
+            class Ctx:
+                def wrap_socket(self, sock, server_hostname=None):
+                    seen["server_hostname"] = server_hostname
+                    return sock
+            return Ctx()
+
+    monkeypatch.setattr(connectors, "resolve_public", fake_resolve)
+    import ssl as real_ssl
+
+    def fake_create_connection(addr, timeout=0):
+        seen["addr"] = addr
+        seen["timeout"] = timeout
+        return FakeSocket(addr[0])
+
+    monkeypatch.setattr(connectors.socket, "create_connection", fake_create_connection)
+    monkeypatch.setattr(real_ssl, "create_default_context", FakeSSL.create_default_context)
+    sock = connectors._pin_connect(parsed, 7.0)
+    sock.close()
+    assert seen["addr"] == ("93.184.216.34", 443)
+    assert seen["timeout"] == 7.0
+    assert seen["ip"] == "93.184.216.34"
+    assert seen["server_hostname"] == "example.com"
 
 
 def test_injected_source_text_never_becomes_an_instruction(monkeypatch):

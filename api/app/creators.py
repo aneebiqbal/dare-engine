@@ -235,7 +235,56 @@ def add_channel(user_id: str, ref: str) -> dict:
     }
 
 
+def _provider_revoke(user_id: str, channel_id: str) -> dict:
+    """Ask Google to revoke the stored token.
+
+    Returns the real outcome; a failed provider call is never reported as a
+    successful external revocation.
+    """
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT refresh_token_enc, access_token_enc FROM creator_channels "
+                "WHERE id = %s AND profile_id IN "
+                "(SELECT id FROM creator_profiles WHERE user_id = %s)",
+                (channel_id, user_id),
+            )
+            row = cur.fetchone()
+    if row is None:
+        return {"revoked": False, "error": "channel not found"}
+    token = None
+    for encrypted in row:
+        if encrypted:
+            try:
+                token = decrypt(settings.session_secret, encrypted)
+                break
+            except Exception:
+                continue
+    if not token:
+        return {"revoked": False, "error": "no revocable token stored"}
+    try:
+        body = urllib.parse.urlencode({"token": token}).encode()
+        req = urllib.request.Request(
+            "https://oauth2.googleapis.com/revoke", data=body,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            ok = 200 <= resp.status < 300
+            status = resp.status
+    except Exception as exc:
+        audit(user_id, "channel.revoke", "creator_channel", channel_id,
+              {"ok": False, "error": type(exc).__name__})
+        return {"revoked": False, "error": f"{type(exc).__name__}: network/timeout"}
+    audit(user_id, "channel.revoke", "creator_channel", channel_id,
+          {"ok": ok, "http_status": status})
+    return {
+        "revoked": ok,
+        "error": None if ok else f"provider returned HTTP {status}",
+    }
+
+
 def delete_channel(user_id: str, channel_id: str) -> None:
+    revocation = _provider_revoke(user_id, channel_id)
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -245,7 +294,8 @@ def delete_channel(user_id: str, channel_id: str) -> None:
             )
             if cur.fetchone() is None:
                 raise HTTPException(404, "channel not found")
-    audit(user_id, "channel.delete", "creator_channel", channel_id, {})
+    audit(user_id, "channel.delete", "creator_channel", channel_id,
+          {"provider_revoked": revocation["revoked"]})
 
 
 # --- verified OAuth connection --------------------------------------------
@@ -362,6 +412,7 @@ def callback(state: str, code: str) -> dict:
 
 
 def disconnect(user_id: str, channel_id: str) -> dict:
+    revocation = _provider_revoke(user_id, channel_id)
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -375,8 +426,15 @@ def disconnect(user_id: str, channel_id: str) -> dict:
             )
             if cur.fetchone() is None:
                 raise HTTPException(404, "channel not found")
-    audit(user_id, "channel.disconnect", "creator_channel", channel_id, {})
-    return {"ok": True}
+    audit(user_id, "channel.disconnect", "creator_channel", channel_id,
+          {"provider_revoked": revocation["revoked"]})
+    # Local credentials are always cleared, even when the provider call fails.
+    return {
+        "ok": True,
+        "locally_disconnected": True,
+        "provider_revoked": revocation["revoked"],
+        "provider_error": revocation.get("error"),
+    }
 
 
 def access_token(user_id: str, channel_id: str) -> str:

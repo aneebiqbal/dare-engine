@@ -252,27 +252,96 @@ def export_account(request: Request):
 @router.delete("/account")
 def delete_account(request: Request):
     user = current_user(request)
+    uid = user["id"]
     store = storage.get_storage()
+
+    # Stop anything that could recreate rows after the account is gone.
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE jobs SET state = 'cancelled', updated_at = now() "
+                "WHERE state IN ('queued','running') AND payload->>'user_id' = %s",
+                (uid,),
+            )
+            cur.execute(
+                "UPDATE pipeline_runs SET cancel_requested = true WHERE user_id = %s "
+                "AND state NOT IN ('done','failed','cancelled')",
+                (uid,),
+            )
+
+    # Ask the OAuth provider to revoke before the credentials disappear.
+    from . import creators as _creators
 
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id FROM clips WHERE assignment_id IN "
-                "(SELECT id FROM assignments WHERE user_id = %s)",
-                (user["id"],),
+                "SELECT id FROM creator_channels WHERE profile_id IN "
+                "(SELECT id FROM creator_profiles WHERE user_id = %s)",
+                (uid,),
             )
-            clip_ids = [str(r[0]) for r in cur.fetchall()]
+            channel_ids = [str(r[0]) for r in cur.fetchall()]
+    revocation = [
+        _creators._provider_revoke(uid, cid) for cid in channel_ids
+    ]
+
+    keys: list[str] = []
+    with db.session() as conn:
+        with conn.cursor() as cur:
             cur.execute(
-                "SELECT audio_key FROM voice_overs WHERE clip_id = ANY(%s) "
-                "AND audio_key IS NOT NULL",
-                (clip_ids,),
+                "SELECT c.file_key, c.thumb_key FROM clips c "
+                "JOIN assignments a ON a.id = c.assignment_id WHERE a.user_id = %s",
+                (uid,),
+            )
+            clip_rows = cur.fetchall()
+            cur.execute("SELECT id FROM pipeline_runs WHERE user_id = %s", (uid,))
+            run_ids = [str(r[0]) for r in cur.fetchall()]
+            cur.execute(
+                "SELECT c.file_key, c.thumb_key FROM clips c "
+                "JOIN pipeline_candidates pc ON pc.clip_id = c.id "
+                "WHERE pc.run_id = ANY(%s)",
+                (run_ids,),
+            )
+            pipeline_clip_rows = cur.fetchall()
+            cur.execute(
+                "SELECT thumb_key, cut_key FROM pipeline_candidates "
+                "WHERE run_id = ANY(%s)",
+                (run_ids,),
+            )
+            candidate_rows = cur.fetchall()
+            cur.execute(
+                "SELECT audio_key FROM voice_overs v JOIN clips c ON c.id = v.clip_id "
+                "JOIN assignments a ON a.id = c.assignment_id "
+                "WHERE a.user_id = %s AND v.audio_key IS NOT NULL",
+                (uid,),
             )
             preview_keys = [r[0] for r in cur.fetchall()]
-            cur.execute("DELETE FROM users WHERE id = %s", (user["id"],))
+            cur.execute(
+                "SELECT storage_key FROM studio_recordings WHERE user_id = %s",
+                (uid,),
+            )
+            recording_keys = [r[0] for r in cur.fetchall()]
+            cur.execute(
+                "SELECT thumb_key FROM studio_candidates WHERE recording_id IN "
+                "(SELECT id FROM studio_recordings WHERE user_id = %s)",
+                (uid,),
+            )
+            studio_thumbs = [r[0] for r in cur.fetchall()]
+            cur.execute("DELETE FROM video_ideas WHERE owner_id = %s", (uid,))
+            cur.execute("DELETE FROM users WHERE id = %s", (uid,))
 
-    store.delete_prefix(f"recordings/{user['id']}/")
-    for clip_id in clip_ids:
-        store.delete_prefix(f"clips/{clip_id}/")
-    for key in preview_keys:
+    for row in [*clip_rows, *pipeline_clip_rows]:
+        keys.extend([k for k in row if k])
+    for row in candidate_rows:
+        keys.extend([k for k in row if k])
+    keys.extend(preview_keys + recording_keys + studio_thumbs)
+
+    store.delete_prefix(f"recordings/{uid}/")
+    for run_id in run_ids:
+        store.delete_prefix(f"projects/{run_id}/")
+    for key in keys:
         store.delete_prefix(key)
+    audit(uid, "account.delete", "user", uid,
+          {"channels": len(channel_ids),
+           "provider_revoked": sum(1 for r in revocation if r["revoked"]),
+           "objects_removed": len(keys) + len(run_ids)})
     return {"ok": True}

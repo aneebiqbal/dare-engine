@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import secrets
 import urllib.request
 
 from fastapi import APIRouter, HTTPException, Request
@@ -14,10 +15,15 @@ router = APIRouter()
 def _secret_ok(request: Request) -> bool:
     from .config import settings
 
-    if not settings.relay_hook_secret:
-        return True
     sent = request.headers.get("x-relay-secret", "")
-    return bool(sent) and sent == settings.relay_hook_secret
+    if not settings.relay_hook_secret:
+        # Fail closed in production; development may opt into an open local hook.
+        if settings.app_env == "production":
+            return False
+        return True
+    return bool(sent) and secrets.compare_digest(
+        sent.encode(), settings.relay_hook_secret.encode()
+    )
 
 
 def _creds(payload: dict) -> tuple[str | None, str | None]:
