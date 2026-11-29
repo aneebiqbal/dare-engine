@@ -171,6 +171,7 @@ native-accept: $(VENV)/bin/python
 	  exit 1; \
 	fi
 	DATABASE_URL=$(TEST_DB_URL) DATABASE_URL_DIRECT=$(TEST_DB_URL) \
+	STORAGE_LOCAL_DIR=/tmp/clipdesk-native/storage \
 	CLIPDESK_API_URL=$(TEST_API_URL) CLIPDESK_WEB_URL=http://127.0.0.1:3203 $(TEST_ENV) $(PYTHON) -m pytest tests/acceptance \
 	--ignore=tests/acceptance/test_web_pages.py -v
 

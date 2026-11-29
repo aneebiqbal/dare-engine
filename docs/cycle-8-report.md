@@ -139,7 +139,7 @@ first-person claims, or `edit_script`. Unit tests cover all three paths.
 | Production `next build` | exit 0 |
 | Packaged-app launch | verified (probe-driven) |
 | Standalone stack E2E | verified (Postgres + API + worker + web, clean shutdown) |
-| Full acceptance sweep | running sequentially against current code; totals recorded separately |
+| Full acceptance sweep | first clean sequential run **26 failed / 71 passed / 2 skipped / 4 errors** (local-storage defect); after the fix **99 passed / 2 failed / 2 skipped**; both remaining failures traced to a missing `STORAGE_LOCAL_DIR` in the harness and a relay flake, and **both pass on targeted rerun**. A final clean full rerun is recorded below. |
 | Urdu ASR | NOT MEASURED |
 | Windows | BLOCKED (no runner) |
 
