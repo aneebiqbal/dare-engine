@@ -123,8 +123,9 @@ Recorded in `docs/cycle-8-report.md` §3 with exact totals and rerun evidence.
 
 | Artifact | Path | Size | sha256 |
 | --- | --- | --- | --- |
-| macOS dmg (unsigned) | `desktop/src-tauri/target/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg` | 3,085,520 B | `5ff2cdf47fa9dae4e197917e3b605600f9c08f6467181855730d0cba57c35567` |
+| macOS dmg (unsigned) | `desktop/src-tauri/target/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg` | 3,083,883 B | `2b457f9906ce3657a3a2332c9b0bd40df066a7adcd5f68fb1a5c078b5910ced9` |
 
-That checksum is for the build made before the bundled-resource plumbing; the
-artifact is rebuilt at code freeze and this table is updated in the same commit.
+Built from the Cycle-8 tree including the bundled-resource plumbing and all
+security fixes. It remains unsigned and does **not** yet carry the vendored
+runtimes, so it is an internal engineering artifact, not a public release.
 No artifact is published.
