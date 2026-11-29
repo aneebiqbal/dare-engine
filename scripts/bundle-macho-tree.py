@@ -155,8 +155,11 @@ def main() -> int:
                 base = pathlib.PurePosixPath(dep).name
                 new = None
                 if dep.startswith(PREFIX_PLACEHOLDER) or dep.startswith(CELLAR_PLACEHOLDER):
+                    sub = ""
+                    if not (root / "lib" / base).exists() and (root / "lib" / "postgresql" / base).exists():
+                        sub = "postgresql/"
                     if rel.startswith("bin/"):
-                        new = f"@executable_path/../lib/{base}"
+                        new = f"@executable_path/../lib/{sub}{base}"
                     elif "/lib/python" in rel:
                         new = f"@loader_path/{base}"
                     else:
@@ -204,17 +207,24 @@ def main() -> int:
             continue
         real = path.resolve()
         for dep in deps(real):
-            if not dep.startswith("@loader_path/") or dep.startswith("@loader_path/../"):
+            prefix = None
+            if dep.startswith("@loader_path/") and not dep.startswith("@loader_path/../"):
+                prefix, rest = "@loader_path/", dep[len("@loader_path/"):]
+            elif dep.startswith("@executable_path/../lib/"):
+                prefix, rest = "@executable_path/../lib/", dep[len("@executable_path/../lib/"):]
+            else:
                 continue
-            rest = dep[len("@loader_path/"):]
+            if "/" in rest or not rest:
+                continue
             target = root / "lib" / rest
+            candidate = f"@executable_path/../lib/{rest}"
             if not target.exists():
                 nested = root / "lib" / "postgresql" / rest
                 if nested.exists():
                     rest = f"postgresql/{rest}"
+                    candidate = f"@executable_path/../lib/{rest}"
             subprocess.run(
-                ["install_name_tool", "-change", dep,
-                 f"@executable_path/../lib/{rest}", str(real)],
+                ["install_name_tool", "-change", dep, candidate, str(real)],
                 check=True, capture_output=True,
             )
 
