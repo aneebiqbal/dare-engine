@@ -7,7 +7,16 @@ is moved back to `running` with a real checkpoint, and the job lease is dead.
 import time
 import uuid
 
+import pytest
+
 from helpers import dev_sign_in, sql
+
+
+@pytest.fixture(autouse=True)
+def clean_job_queue():
+    """Isolate these runs from leftover media/render retries in the shared DB."""
+    sql("DELETE FROM jobs")
+    yield
 
 
 def _wait_run(client, run_id, timeout=420):
