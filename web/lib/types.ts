@@ -854,6 +854,16 @@ export type Claim = {
   script_fingerprint?: string;
 };
 
+export type RepairHint = {
+  text: string;
+  status?: string;
+  reason?: string;
+  action: "attach_evidence" | "creator_supplied" | "edit_script";
+  evidence_ids?: string[];
+  becomes?: string | null;
+  note: string;
+};
+
 export type ScriptBeat = {
   beat: string;
   narration: string;
@@ -921,6 +931,7 @@ export type VideoIdea = {
   updated_at: string | null;
   versions?: { id: string; version: number; script: VideoScript; claims: Claim[]; edit_note: string | null; created_at: string | null }[];
   blocking_claims?: Claim[];
+  repair_hints?: RepairHint[];
 };
 
 export type CreatorProfile = {

@@ -179,8 +179,8 @@ function IdeaDialog({
     );
   }
 
-  async function resolveClaim(text: string, action: string) {
-    await patch({ claim_actions: [{ text, action }] });
+  async function resolveClaim(text: string, action: string, evidenceIds: string[] = []) {
+    await patch({ claim_actions: [{ text, action, ...(evidenceIds.length ? { evidence_ids: evidenceIds } : {}) }] });
   }
 
   function updateBeat(index: number, field: keyof VideoScript["narrative"][number], value: string) {
@@ -393,6 +393,16 @@ function IdeaDialog({
                       resolve: {claim.text.slice(0, 60)}
                       {claim.text.length > 60 ? "…" : ""}
                     </span>
+                    {(() => {
+                      const hint = detail.repair_hints?.find((h) => h.text === claim.text);
+                      if (!hint) return null;
+                      return (
+                        <span className="w-full text-[11px] text-muted">
+                          Suggested repair: {hint.note}
+                          {hint.becomes ? ` (would become ${hint.becomes})` : ""}
+                        </span>
+                      );
+                    })()}
                     {Object.entries(CLAIM_ACTION_LABELS).map(([action, label]) => (
                       <Button
                         key={action}
@@ -404,6 +414,19 @@ function IdeaDialog({
                         {label}
                       </Button>
                     ))}
+                    {(() => {
+                      const hint = detail.repair_hints?.find((h) => h.text === claim.text);
+                      if (hint?.action !== "attach_evidence" || !hint.evidence_ids?.length) return null;
+                      return (
+                        <Button
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => resolveClaim(claim.text, "attached_evidence", hint.evidence_ids)}
+                        >
+                          Attach suggested source ({hint.evidence_ids.join(", ")})
+                        </Button>
+                      );
+                    })()}
                   </div>
                 ))}
               </div>

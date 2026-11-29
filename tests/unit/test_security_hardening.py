@@ -130,3 +130,25 @@ def test_local_storage_keys_cannot_escape_the_root(tmp_path):
     link.symlink_to(tmp_path)
     with pytest.raises(ValueError):
         storage.local_path("escape/hostname", root)
+
+
+def test_local_storage_round_trip_and_cleanup(tmp_path):
+    from app.storage import LocalStorage
+
+    store = LocalStorage(str(tmp_path / "store"))
+    store.ensure_bucket()
+    src = tmp_path / "src.bin"
+    src.write_bytes(b"payload")
+    store.put_file("clips/a/b.bin", str(src))
+    assert store.exists("clips/a/b.bin") is True
+    assert store.size("clips/a/b.bin") == len(b"payload")
+    note = tmp_path / "note.txt"
+    note.write_text("hello storage")
+    store.put_file("clips/a/note.txt", str(note))
+    assert store.read_text("clips/a/note.txt") == "hello storage"
+    out = tmp_path / "out.bin"
+    store.get_file("clips/a/b.bin", str(out))
+    assert out.read_bytes() == b"payload"
+    assert store.list_keys("clips") == ["clips/a/b.bin"]
+    store.delete_prefix("clips")
+    assert store.list_keys("clips") == []

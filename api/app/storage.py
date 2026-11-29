@@ -11,18 +11,6 @@ import shutil
 from .config import settings
 
 
-class LocalStorage:
-    def __init__(self, root: str):
-        self.root = pathlib.Path(root)
-
-    def _path(self, key: str) -> pathlib.Path:
-        # Keys are relative paths; reject anything that escapes the root.
-        return local_path(key, self.root)
-
-    def ensure_bucket(self) -> None:
-        self.root.mkdir(parents=True, exist_ok=True)
-
-
 def local_path(key: str, root: pathlib.Path | None = None) -> pathlib.Path:
     """Resolve a storage key and prove it stays inside the root directory."""
     base = pathlib.Path(root if root is not None else settings.storage_local_dir).resolve()
@@ -30,6 +18,15 @@ def local_path(key: str, root: pathlib.Path | None = None) -> pathlib.Path:
     if path != base and base not in path.parents:
         raise ValueError(f"unsafe storage key: {key!r}")
     return path
+
+
+class LocalStorage:
+    def __init__(self, root: str):
+        self.root = pathlib.Path(root)
+
+    def _path(self, key: str) -> pathlib.Path:
+        # Keys are relative paths; reject anything that escapes the root.
+        return local_path(key, self.root)
 
     def ensure_bucket(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
