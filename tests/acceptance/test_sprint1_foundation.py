@@ -163,12 +163,9 @@ def test_deleting_an_account_removes_voice_over_previews():
     )
     clip_id = uploaded["clips"][0]
     key = f"voice-overs/test-{clip_id}/preview.wav"
-    subprocess.run(
-        ["docker", "compose", "exec", "-T", "api", "python", "-c",
-         "from app import storage; import pathlib;"
-         f"p=pathlib.Path('/tmp/preview.wav');p.write_text('x');storage.put_file('{key}','/tmp/preview.wav')"],
-        cwd=ROOT, check=True, capture_output=True,
-    )
+    from helpers import put_storage_key
+
+    put_storage_key(key, b"RIFFxxxxfmt ")
     sql(
         "INSERT INTO voice_overs (clip_id, voice, text, audio_key, state) "
         f"VALUES ('{clip_id}', 'v', 't', '{key}', 'ready')"

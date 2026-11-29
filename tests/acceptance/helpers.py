@@ -168,6 +168,23 @@ def upload_recording(client: Client, marks: list[dict], filename: str = "recordi
     return client.call("POST", "/uploads", raw=body, ctype=f"multipart/form-data; boundary={boundary}")
 
 
+def put_storage_key(key: str, data: bytes) -> None:
+    """Write an object into whichever storage backend the stack is using."""
+    root = os.environ.get("STORAGE_LOCAL_DIR")
+    if root:
+        dest = pathlib.Path(root) / key
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+        return
+    subprocess.run(
+        ["docker", "compose", "exec", "-T", "api", "python", "-c",
+         "from app import storage; import pathlib,sys;"
+         f"pathlib.Path('/tmp/seed.bin').write_bytes(sys.stdin.buffer.read());"
+         f"storage.put_file('{key}','/tmp/seed.bin')"],
+        cwd=ROOT, check=True, capture_output=True, input=data,
+    )
+
+
 def storage_keys() -> set[str]:
     api = os.environ.get("CLIPDESK_API_URL")
     if api:
