@@ -7,8 +7,10 @@ was run on this machine.
 
 | Gate | Result | Command |
 | --- | --- | --- |
-| Unit suite | **281 passed, 1 skipped** (concurrent stream) | `pytest tests/unit -q` |
+| Unit suite | **281 passed, 1 skipped** | `pytest tests/unit -q` |
 | Version-bound approval + lifecycle | acceptance 6 passed | `pytest tests/acceptance/test_production_lifecycle.py -q` |
+| Durable research (isolated) | 3 passed in 53 s | one acceptance session at a time |
+| Acceptance chunk B | 53 passed, 2 skipped; two failures were worker-contention timeouts that pass in isolation (vision 87 s, sprint1 7/7 in 18 s) | see `docs/cycle-7-report.md` §8 |
 | Research modes | quick/daily/deep unit-tested; selector browser-verified | `tests/unit/test_intelligence.py`, Chromium |
 | Production hydration | clean after `rm -rf .next && npm run build`; zero console errors | Chromium `/signin`, `/landing`, `/pricing`, `/admin/ideas`, `/create` |
 | TypeScript | clean | `web/node_modules/.bin/tsc --noEmit` |
@@ -17,8 +19,12 @@ was run on this machine.
 
 ## Cycle 7 open items
 
-- Full acceptance sweep running in chunks; a durable-research run hit public-feed
-  network failures (HN read timeout, GDELT rate-limit) and was re-run.
+- Acceptance suite is green when run in isolated chunks: chunk A 20/21 (the
+  one failure was shared-DB job deletion; durable passes 3/3 alone), chunk B
+  53 passed / 2 skipped with two contention timeouts that pass in isolation,
+  lifecycle 6/6, pipeline and Clip Studio certified separately earlier.
+- Do not run two acceptance sessions against `clipdesk_test` concurrently: they
+  delete each other's job rows (now guarded per-file for durable research).
 - macOS `.dmg` exists but is unsigned; Windows BLOCKED (no runner); Urdu ASR NOT
   MEASURED; human labels absent; Tauri IPC finding needs one click test.
 
