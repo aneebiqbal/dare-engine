@@ -97,6 +97,52 @@ def main() -> int:
                         pending = True
     print(f"macho files: {len(files)}")
 
+    # Some dependencies are already relative in the bottle but simply absent
+    # from our tree (e.g. libicuuc -> libicudata). Copy them in, then repeat the
+    # load-command pass so their own references are rebased too.
+    pending = True
+    rounds = 0
+    while pending and rounds < 6:
+        pending = False
+        rounds += 1
+        for path in files:
+            real = path.resolve()
+            for dep in deps(real):
+                if dep.startswith("@loader_path/"):
+                    rest = dep[len("@loader_path/"):]
+                    if rest.startswith("../"):
+                        continue
+                elif dep.startswith("@executable_path/../lib/"):
+                    rest = dep[len("@executable_path/../lib/"):]
+                else:
+                    continue
+                if "/" in rest:
+                    continue
+                expected = path.parent / rest
+                if expected.exists():
+                    continue
+                source = None
+                candidate = root / "lib" / rest
+                if candidate.is_file():
+                    source = candidate
+                else:
+                    for tree in args.dep_tree:
+                        hits = list(tree.rglob(rest))
+                        if hits:
+                            source = hits[0]
+                            break
+                if source is None:
+                    hits = list(pathlib.Path("/opt/homebrew/opt").glob(f"*/lib/{rest}"))
+                    if hits:
+                        source = hits[0]
+                if source is None:
+                    continue
+                expected.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, expected)
+                if expected.is_file() and expected not in files:
+                    files.append(expected)
+                pending = True
+
     changed = True
     rounds = 0
     while changed and rounds < 10:
@@ -104,7 +150,7 @@ def main() -> int:
         rounds += 1
         for path in files:
             real = path.resolve()
-            rel = path.as_posix()
+            rel = path.relative_to(root).as_posix()
             for dep in deps(real):
                 base = pathlib.PurePosixPath(dep).name
                 new = None
@@ -150,6 +196,27 @@ def main() -> int:
                     ["install_name_tool", "-change", dep, f"@loader_path/../{rest}", str(real)],
                     check=True, capture_output=True,
                 )
+
+    # Binaries should never carry bare @loader_path references: their load
+    # context is @executable_path, not the directory of a library.
+    for path in files:
+        if not path.relative_to(root).as_posix().startswith("bin/"):
+            continue
+        real = path.resolve()
+        for dep in deps(real):
+            if not dep.startswith("@loader_path/") or dep.startswith("@loader_path/../"):
+                continue
+            rest = dep[len("@loader_path/"):]
+            target = root / "lib" / rest
+            if not target.exists():
+                nested = root / "lib" / "postgresql" / rest
+                if nested.exists():
+                    rest = f"postgresql/{rest}"
+            subprocess.run(
+                ["install_name_tool", "-change", dep,
+                 f"@executable_path/../lib/{rest}", str(real)],
+                check=True, capture_output=True,
+            )
 
     leftovers = [d for f in files for d in deps(f.resolve())
                  if d.startswith("@@") or d.startswith("/Library/Frameworks")]
