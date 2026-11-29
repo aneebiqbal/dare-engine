@@ -1149,9 +1149,12 @@ export function AdminIdeas() {
                       tone={
                         detail.readiness === "READY_WITH_VERIFIED_CLAIMS"
                           ? "success"
-                          : detail.readiness === "BLOCKED"
+                          : detail.readiness === "BLOCKED" ||
+                              detail.readiness === "NEEDS_REVALIDATION"
                             ? "danger"
-                            : "needs"
+                            : detail.readiness === "READY_WITH_CREATOR_VERIFIED_INFORMATION"
+                              ? "accent"
+                              : "needs"
                       }
                     >
                       {detail.readiness.replace(/_/g, " ").toLowerCase()}

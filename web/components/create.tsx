@@ -145,7 +145,8 @@ function IdeaDialog({
         | "READY_WITH_VERIFIED_CLAIMS"
         | "READY_WITH_CREATOR_VERIFIED_INFORMATION"
         | "NEEDS_FACT_CHECK"
-        | "BLOCKED";
+        | "BLOCKED"
+        | "NEEDS_REVALIDATION";
     }
   ).readiness;
 
@@ -204,10 +205,10 @@ function IdeaDialog({
               tone={
                 readiness === "READY_WITH_VERIFIED_CLAIMS"
                   ? "success"
-                  : readiness === "READY_WITH_CREATOR_VERIFIED_INFORMATION"
-                    ? "accent"
-                    : readiness === "BLOCKED"
-                      ? "danger"
+                  : readiness === "BLOCKED" || readiness === "NEEDS_REVALIDATION"
+                    ? "danger"
+                    : readiness === "READY_WITH_CREATOR_VERIFIED_INFORMATION"
+                      ? "accent"
                       : "needs"
               }
             >
