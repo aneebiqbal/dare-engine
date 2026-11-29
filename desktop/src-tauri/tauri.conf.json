@@ -15,13 +15,23 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["dmg"],
+    "targets": [
+      "dmg"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "resources": {
+      "../runtime-dist/app": "app",
+      "../runtime-dist/web-standalone": "web-standalone",
+      "../runtime-dist/runtime/node": "node",
+      "../runtime-dist/runtime-postgres.tar.gz": "runtime-postgres.tar.gz",
+      "../runtime-dist/runtime-python.tar.gz": "runtime-python.tar.gz",
+      "../runtime-dist/runtime-ffmpeg.tar.gz": "runtime-ffmpeg.tar.gz"
+    }
   }
 }

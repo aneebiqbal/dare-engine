@@ -36,9 +36,11 @@ cp -R "$ROOT/web/.next/standalone" "$DIST/web-standalone"
 log "copying application code"
 cp -R "$ROOT/api" "$ROOT/worker" "$ROOT/shared" "$ROOT/skills" "$DIST/app/"
 mkdir -p "$DIST/app/.pm2/py"
-for module in llm key_crypto platforms editorial platform_rules_seed; do
+for module in key_crypto platforms editorial platform_rules_seed; do
   [ -f "$ROOT/shared/$module.py" ] && cp "$ROOT/shared/$module.py" "$DIST/app/.pm2/py/"
 done
+# The images/PM2 shims import this module by its historical name.
+[ -f "$ROOT/shared/llm.py" ] && cp "$ROOT/shared/llm.py" "$DIST/app/.pm2/py/llm_shared.py"
 
 # --- 3. node ----------------------------------------------------------------
 log "bundling node $NODE_VERSION"
@@ -171,19 +173,35 @@ cat > "$DIST/runtime-manifest.json" <<EOF
 EOF
 cp "$DIST/runtime-manifest.json" "$DIST/runtime/manifest.json"
 
+# The Tauri directory walker cannot handle these large trees (dangling Tk
+# symlinks, thousands of files); ship each runtime as one immutable tarball
+# that the app extracts into its per-user data directory on first launch.
+log "compressing runtime tarballs"
+(cd "$DIST" && find runtime -xtype l -delete 2>/dev/null || true)
+tar czf "$DIST/runtime-postgres.tar.gz" -C "$DIST/runtime" postgres
+tar czf "$DIST/runtime-ffmpeg.tar.gz" -C "$DIST/runtime" ffmpeg
+tar czf "$DIST/runtime-python.tar.gz" -C "$DIST/runtime" python pysite
+
 python3 - "$ROOT/desktop/src-tauri/tauri.conf.json" <<'PY'
 import json, sys, pathlib
 path = pathlib.Path(sys.argv[1])
 config = json.loads(path.read_text())
 bundle = config.setdefault("bundle", {})
 bundle["resources"] = {
-    "../runtime-dist/runtime": "runtime",
     "../runtime-dist/app": "app",
     "../runtime-dist/web-standalone": "web-standalone",
+    "../runtime-dist/runtime/node": "node",
+    "../runtime-dist/runtime-postgres.tar.gz": "runtime-postgres.tar.gz",
+    "../runtime-dist/runtime-python.tar.gz": "runtime-python.tar.gz",
+    "../runtime-dist/runtime-ffmpeg.tar.gz": "runtime-ffmpeg.tar.gz",
 }
 path.write_text(json.dumps(config, indent=2) + "\n")
 print("resource mapping added")
 PY
+
+# Remove dangling symlinks: python.org's framework ships Tk links whose targets
+# are absent, and the Tauri resource walker refuses to bundle them.
+find "$DIST" -xtype l -delete 2>/dev/null || true
 
 log "building the desktop bundle"
 (cd "$ROOT/desktop" && npm run tauri build)

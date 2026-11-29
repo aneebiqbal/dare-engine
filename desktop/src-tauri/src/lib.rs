@@ -237,7 +237,7 @@ fn runtime_tool(
         }
     }
     for candidate in [
-        paths.resources.join("runtime").join(name),
+        paths.resources.join(name),
         paths.data.join("runtime").join(name),
     ] {
         if candidate.is_file() {
@@ -245,6 +245,40 @@ fn runtime_tool(
         }
     }
     PathBuf::from(fallback)
+}
+
+/// Extract the bundled runtime tarballs into per-user storage on first launch.
+fn ensure_unpacked(paths: &Paths) -> Result<(), String> {
+    const ARCHIVES: [(&str, &str); 3] = [
+        ("runtime-postgres.tar.gz", "postgres/bin/initdb"),
+        (
+            "runtime-python.tar.gz",
+            "python/Python.framework/Versions/3.14/bin/python3",
+        ),
+        ("runtime-ffmpeg.tar.gz", "ffmpeg/bin/ffmpeg"),
+    ];
+    let dest = paths.data.join("runtime");
+    for (archive, marker) in ARCHIVES {
+        if dest.join(marker).is_file() {
+            continue;
+        }
+        let source = paths.resources.join(archive);
+        if !source.is_file() {
+            return Err(format!("bundled runtime archive missing: {}", source.display()));
+        }
+        std::fs::create_dir_all(&dest).map_err(|e| e.to_string())?;
+        let status = Command::new("/usr/bin/tar")
+            .arg("-xzf")
+            .arg(&source)
+            .arg("-C")
+            .arg(&dest)
+            .status()
+            .map_err(|e| format!("could not run system tar: {e}"))?;
+        if !status.success() {
+            return Err(format!("extracting {} failed", archive));
+        }
+    }
+    Ok(())
 }
 
 /// Start the local engine as tracked children: Postgres, API, worker, web.
@@ -259,8 +293,10 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
         }
     }
 
-    // Packaged layout: resources/app holds the code, resources/runtime the
-    // interpreters. A source build falls back to CLIPDESK_HOME / the repo.
+    // Packaged layout: resources/app holds the code; the interpreters are
+    // extracted into per-user storage from bundled tarballs. A source build
+    // falls back to CLIPDESK_HOME / the repo.
+    ensure_unpacked(&paths)?;
     let packaged_root = paths.resources.join("app");
     let root = if packaged_root.join("api").is_dir() {
         packaged_root
@@ -321,6 +357,7 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
         let status = Command::new(&initdb)
             .args(["-D", &db_dir.to_string_lossy(), "-U", "clipdesk", "--auth=trust"])
             .current_dir(&root)
+            .env("LC_ALL", "C")
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .output()
@@ -348,6 +385,7 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
     ]);
     let status = pg
         .current_dir(&root)
+        .env("LC_ALL", "C")
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .output()
@@ -369,6 +407,7 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
             "clipdesk",
             "clipdesk",
         ])
+        .env("LC_ALL", "C")
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .output()
@@ -408,7 +447,7 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
             .env("PYTHONPATH", format!(
                 "{}/api:{}/shared:{}/.pm2/py:{}",
                 root.display(), root.display(), root.display(),
-                paths.resources.join("runtime").join("pysite").display()
+                paths.data.join("runtime").join("pysite").display()
             ))
             .env("STORAGE_DRIVER", "local")
             .env("STORAGE_LOCAL_DIR", paths.data.join("storage").to_string_lossy().as_ref())
