@@ -120,8 +120,8 @@ def main() -> int:
                         new = f"@loader_path/../../../{suffix}"
                     elif "/lib/" in rel:
                         new = f"@loader_path/{suffix}"
-                    elif rel.startswith("Versions/"):
-                        new = f"@loader_path/{suffix}"
+                    elif "/bin/" in rel:
+                        new = f"@executable_path/../{suffix}"
                     else:
                         new = f"@loader_path/{suffix}"
                 if new and new != dep:
