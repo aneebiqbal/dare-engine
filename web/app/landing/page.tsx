@@ -72,6 +72,12 @@ export default function Landing() {
           clipdesk
         </Link>
         <nav className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/pricing"
+            className="rounded-md px-4 py-2 text-sm text-muted ring-surface transition hover:bg-surface-2 hover:text-text"
+          >
+            Pricing
+          </Link>
           <a
             href="#download"
             className="rounded-md px-4 py-2 text-sm text-muted ring-surface transition hover:bg-surface-2 hover:text-text"
@@ -105,12 +111,13 @@ export default function Landing() {
       <section className="relative flex flex-1 flex-col justify-center gap-6 py-24">
         <Eyebrow>{manifest.version ? `Release ${manifest.version}` : "One product, three ways to run it"}</Eyebrow>
         <h1 className="max-w-4xl text-balance text-5xl font-semibold leading-[1.02] tracking-[-0.02em] sm:text-7xl">
-          One stream in. A series of Shorts out.
+          Know what to create. Find the moments worth sharing. Keep your footage yours.
         </h1>
         <p className="max-w-xl text-pretty text-lg leading-relaxed text-muted">
-          Upload or record a video. Clipdesk analyses the whole thing, proposes the best moments,
-          and renders platform-ready clips — YouTube Shorts, Reels or TikTok — with captions,
-          trimmed and reviewed in the app.
+          Clipdesk researches current opportunities for your topics and channels, writes
+          evidence-linked scripts, then turns your recordings into reviewed,
+          platform-ready clips — with local transcription and optional local AI.
+          Nothing about your private footage is required to leave the machine.
         </p>
         <div className="flex flex-wrap gap-3">
           <a
@@ -127,6 +134,21 @@ export default function Landing() {
               Use the web portal
             </a>
           )}
+        </div>
+      </section>
+
+      <section className="relative grid gap-3 py-6 text-sm text-muted sm:grid-cols-3">
+        <div className="flex flex-col gap-1">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Local core</span>
+          Import, transcription, clip review and export run on your machine and are free.
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Creator cloud</span>
+          Optional and not yet available. No checkout is offered today.
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Languages</span>
+          English workflow verified; Urdu certification pending licensed samples.
         </div>
       </section>
 
