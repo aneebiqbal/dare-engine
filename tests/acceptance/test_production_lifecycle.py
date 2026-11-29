@@ -4,6 +4,17 @@ import time
 from helpers import dev_sign_in, sql
 
 
+def _ensure_fixture_evidence(topic_id):
+    """Make the e1 citation resolvable so lifecycle gates test flow, not fixtures."""
+    sql(
+        f"insert into evidence_items (topic_id, provider, method, source_url, "
+        f"external_id, title, summary, fingerprint) values "
+        f"('{topic_id}', 'fixture', 'acceptance', 'https://fixture.test/1', 'f1', "
+        f"'Fixture evidence', 'A supported fixture claim.', 'fixture-evidence-1') "
+        f"on conflict (fingerprint) do nothing"
+    )
+
+
 def _idea(admin):
     row = sql(
         "select id from video_ideas v "
@@ -18,6 +29,9 @@ def _idea(admin):
         sql(f"update video_ideas set status = 'candidate', "
             f"production_status = 'idea' where id = '{row}'")
     idea_id = row
+    topic_id = sql(f"select topic_id from video_ideas where id = '{idea_id}'").strip()
+    if topic_id:
+        _ensure_fixture_evidence(topic_id)
     # Deterministic fixture: one supported claim so the approval gate is about
     # the lifecycle, not about pre-existing model output.
     sql(
@@ -157,6 +171,9 @@ def test_claim_free_creative_format_needs_an_explicit_reason():
 def test_script_edit_invalidates_approval_until_reapproved():
     admin = dev_sign_in("admin")
     idea_id = _candidate()
+    topic_id = sql(f"select topic_id from video_ideas where id = '{idea_id}'").strip()
+    if topic_id:
+        _ensure_fixture_evidence(topic_id)
     sql(
         f"update video_ideas set claims = "
         f"'[{{\"text\": \"A supported fixture claim.\", \"source_ids\": [\"e1\"], "
@@ -181,7 +198,11 @@ def test_script_edit_invalidates_approval_until_reapproved():
     except Exception as exc:
         assert "409" in str(exc) or "approve" in str(exc).lower()
 
-    admin.patch(f"/ideas/{idea_id}", {"status": "approved"})
+    # Editing surfaces newly uncited narration claims; the creator acknowledges
+    # them explicitly, and the refreshed version is approved.
+    admin.patch(f"/ideas/{idea_id}", {
+        "status": "approved", "acknowledge_claims": True,
+    })
     admin.patch(f"/ideas/{idea_id}", {
         "production_status": "recorded",
         "recording_id": "00000000-0000-0000-0000-000000000002",

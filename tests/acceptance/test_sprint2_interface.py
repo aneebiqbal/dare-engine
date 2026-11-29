@@ -142,12 +142,15 @@ def test_client_pages_error_state(browser, size):
 
 @pytest.mark.parametrize("size", ["phone", "desktop"])
 def test_loading_skeleton(browser, size):
+    from helpers import make_admin
+
+    make_admin()
     _, width, height = _size(size)
     context = browser.new_context(viewport={"width": width, "height": height})
     page = context.new_page()
     try:
         page.goto(f"{WEB}/signin", wait_until="networkidle")
-        page.click('[data-testid="signin-alice"]')
+        page.click("text=Continue as Admin")
         page.wait_for_selector("text=Your day", timeout=30000)
 
         def slow(route):

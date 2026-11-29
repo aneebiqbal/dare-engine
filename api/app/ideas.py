@@ -582,10 +582,9 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
         with db.session() as conn:
             with conn.cursor() as cur:
                 edited_script = dict(payload["script"])
-                # A creator edit carries the current script shape, which has no
-                # `claims` array; keep the already-validated claims instead of
-                # silently emptying the approval basis.
-                edited_script.setdefault("claims", idea.get("claims") or [])
+                # Claim validation belongs to the idea, not to whatever claim
+                # array an older script version happens to carry.
+                edited_script["claims"] = idea.get("claims") or []
                 _store_version(cur, idea, edited_script, user["id"], "creator edit")
         idea = get_idea(idea_id)
     effective_claims = [dict(c) for c in (idea.get("claims") or [])]
