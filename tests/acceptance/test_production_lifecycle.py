@@ -6,32 +6,54 @@ from helpers import dev_sign_in, sql
 
 def _ensure_fixture_evidence(topic_id):
     """Make the e1 citation resolvable so lifecycle gates test flow, not fixtures."""
+    # A fixed fingerprint can already belong to an earlier run's topic; move it
+    # rather than silently skipping the insert.
+    sql("delete from evidence_items where fingerprint = 'fixture-evidence-1'")
     sql(
         f"insert into evidence_items (topic_id, provider, method, source_url, "
         f"external_id, title, summary, fingerprint) values "
         f"('{topic_id}', 'fixture', 'acceptance', 'https://fixture.test/1', 'f1', "
-        f"'Fixture evidence', 'A supported fixture claim.', 'fixture-evidence-1') "
-        f"on conflict (fingerprint) do nothing"
+        f"'Fixture evidence', 'A supported fixture claim.', 'fixture-evidence-1')"
     )
+
+
+def _lifecycle_topic() -> str:
+    """A deterministic topic so fixture citations resolve to stored evidence."""
+    row = sql("select id from topics where slug = 'lifecycle-fixture'").strip()
+    if not row:
+        sql(
+            "insert into topics (slug, name, categories, keywords) values "
+            "('lifecycle-fixture', 'Lifecycle fixture', '{technology}', '{fixture}')"
+        )
+        row = sql("select id from topics where slug = 'lifecycle-fixture'").strip()
+    return row
+
+
+def _bind_topic(idea_id: str) -> None:
+    topic_id = _lifecycle_topic()
+    sql(f"update video_ideas set topic_id = '{topic_id}' where id = '{idea_id}'")
+    _ensure_fixture_evidence(topic_id)
 
 
 def _idea(admin):
     row = sql(
         "select id from video_ideas v "
         "where status = 'candidate' and production_status = 'idea' "
+        "and script is not null "
         "order by created_at desc limit 1"
     ).strip()
     if not row:
         # Standalone lifecycle runs must not depend on another suite having
-        # created a candidate; reset the newest idea into the expected state.
-        row = sql("select id from video_ideas order by created_at desc limit 1").strip()
-        assert row, "no idea available"
+        # created a candidate; reset the newest scripted idea instead.
+        row = sql(
+            "select id from video_ideas where script is not null "
+            "order by created_at desc limit 1"
+        ).strip()
+        assert row, "no scripted idea available"
         sql(f"update video_ideas set status = 'candidate', "
             f"production_status = 'idea' where id = '{row}'")
     idea_id = row
-    topic_id = sql(f"select topic_id from video_ideas where id = '{idea_id}'").strip()
-    if topic_id:
-        _ensure_fixture_evidence(topic_id)
+    _bind_topic(idea_id)
     # Deterministic fixture: one supported claim so the approval gate is about
     # the lifecycle, not about pre-existing model output.
     sql(
@@ -110,15 +132,19 @@ def test_transitions_persist_and_gates_hold():
 def _candidate():
     """A candidate idea, reset from the newest row so standalone runs work."""
     row = sql(
-        "select id from video_ideas where status = 'candidate' "
+        "select id from video_ideas where status = 'candidate' and script is not null "
         "order by created_at desc limit 1"
     ).strip()
     if not row:
-        row = sql("select id from video_ideas order by created_at desc limit 1").strip()
-        assert row, "no idea available"
+        row = sql(
+            "select id from video_ideas where script is not null "
+            "order by created_at desc limit 1"
+        ).strip()
+        assert row, "no scripted idea available"
         sql(f"update video_ideas set status = 'candidate', "
             f"production_status = 'idea', approved_version = NULL, "
             f"approval_fingerprint = NULL where id = '{row}'")
+    _bind_topic(row)
     return row
 
 

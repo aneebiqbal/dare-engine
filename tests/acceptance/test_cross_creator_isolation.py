@@ -27,31 +27,33 @@ def test_a_creator_cannot_read_or_modify_another_creators_idea():
     idea_id = str(uuid.uuid4())
     sql(
         f"insert into video_ideas (id, topic_id, fingerprint, title, angle, "
-        f"audience, why_now, hook, promise, status, current_version, owner_id) "
+        f"audience, why_now, hook, promise, status, current_version, owner_id, script) "
         f"values ('{idea_id}', null, 'iso-{idea_id}', 'Private title', 'angle', "
-        f"'audience', 'why now', 'hook', 'promise', 'candidate', 1, '{owner_id}')"
+        f"'audience', 'why now', 'hook', 'promise', 'candidate', 1, '{owner_id}', "
+        f"'{{\"hook\":\"private\",\"narrative\":[],\"payoff\":\"private\"}}'::jsonb)"
     )
 
-    # The owner can read it.
-    assert owner.get(f"/ideas/{idea_id}")["id"] == idea_id
+    try:
+        assert owner.get(f"/ideas/{idea_id}")["id"] == idea_id
 
-    # Another creator cannot read it, list it, or mutate it.
-    import urllib.error
+        import urllib.error
 
-    for method, path, body in [
-        ("GET", f"/ideas/{idea_id}", None),
-        ("PATCH", f"/ideas/{idea_id}", {"status": "approved"}),
-        ("POST", f"/ideas/{idea_id}/regenerate", {}),
-        ("POST", f"/ideas/{idea_id}/feedback", {"reason": "not_original"}),
-    ]:
-        try:
-            other.call(method, path, body)
-            raise AssertionError(f"{method} {path} must be refused for another creator")
-        except urllib.error.HTTPError as exc:
-            assert exc.code == 404, f"{method} {path} returned {exc.code}, expected 404"
+        for method, path, body in [
+            ("GET", f"/ideas/{idea_id}", None),
+            ("PATCH", f"/ideas/{idea_id}", {"status": "approved"}),
+            ("POST", f"/ideas/{idea_id}/regenerate", {}),
+            ("POST", f"/ideas/{idea_id}/feedback", {"reason": "not_original"}),
+        ]:
+            try:
+                other.call(method, path, body)
+                raise AssertionError(f"{method} {path} must be refused for another creator")
+            except urllib.error.HTTPError as exc:
+                assert exc.code == 404, f"{method} {path} returned {exc.code}, expected 404"
 
-    listed = [item["id"] for item in other.get("/ideas")["items"]]
-    assert idea_id not in listed
+        listed = [item["id"] for item in other.get("/ideas")["items"]]
+        assert idea_id not in listed
 
-    # Admin review is explicitly authorised.
-    assert admin.get(f"/ideas/{idea_id}")["id"] == idea_id
+        # Admin review is explicitly authorised.
+        assert admin.get(f"/ideas/{idea_id}")["id"] == idea_id
+    finally:
+        sql(f"delete from video_ideas where id = '{idea_id}'")
