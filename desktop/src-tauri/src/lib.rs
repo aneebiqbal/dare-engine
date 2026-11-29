@@ -32,6 +32,8 @@ struct Postgres {
 struct Paths {
     data: PathBuf,
     recordings: PathBuf,
+    /// Read-only bundle resources (the vendored runtime), when packaged.
+    resources: PathBuf,
 }
 
 /// The URL the window opens: the locally served app, never a caller-supplied
@@ -221,6 +223,30 @@ fn tool(env_key: &str, bundled: &Path, fallback: &str) -> PathBuf {
     PathBuf::from(fallback)
 }
 
+/// Prefer an explicitly bundled runtime, then the per-user installed runtime,
+/// then whatever the shell would find on PATH.
+fn runtime_tool(
+    env_key: &str,
+    paths: &Paths,
+    name: &str,
+    fallback: &str,
+) -> PathBuf {
+    if let Ok(path) = std::env::var(env_key) {
+        if !path.is_empty() {
+            return PathBuf::from(path);
+        }
+    }
+    for candidate in [
+        paths.resources.join("runtime").join(name),
+        paths.data.join("runtime").join(name),
+    ] {
+        if candidate.is_file() {
+            return candidate;
+        }
+    }
+    PathBuf::from(fallback)
+}
+
 /// Start the local engine as tracked children: Postgres, API, worker, web.
 /// Nothing is downloaded, no Docker is required and no process is killed by
 /// name. Returns a clear error if a required runtime is absent.
@@ -233,26 +259,34 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
         }
     }
 
-    let root = std::env::var("CLIPDESK_HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| repo_root());
+    // Packaged layout: resources/app holds the code, resources/runtime the
+    // interpreters. A source build falls back to CLIPDESK_HOME / the repo.
+    let packaged_root = paths.resources.join("app");
+    let root = if packaged_root.join("api").is_dir() {
+        packaged_root
+    } else {
+        std::env::var("CLIPDESK_HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| repo_root())
+    };
+    let web_root = if paths.resources.join("web-standalone").is_dir() {
+        paths.resources.join("web-standalone")
+    } else {
+        root.join("web").join(".next").join("standalone")
+    };
 
-    let python = tool(
+    let python = runtime_tool(
         "CLIPDESK_PYTHON",
-        &paths.data.join("runtime").join("python").join("bin").join("python3"),
+        &paths,
+        "python/bin/python3",
         "python3",
     );
-    let node = tool(
-        "CLIPDESK_NODE",
-        &paths.data.join("runtime").join("node").join("bin").join("node"),
-        "node",
-    );
-    let pg_bin = paths
-        .data
-        .join("runtime")
-        .join("postgres")
-        .join("bin");
-    let pg_ctl = tool("CLIPDESK_PGCTL", &pg_bin.join("pg_ctl"), "pg_ctl");
+    let node = runtime_tool("CLIPDESK_NODE", &paths, "node/bin/node", "node");
+    let pg_ctl = runtime_tool("CLIPDESK_PGCTL", &paths, "postgres/bin/pg_ctl", "pg_ctl");
+    let pg_bin = pg_ctl
+        .parent()
+        .map(|p| p.to_path_buf())
+        .unwrap_or_default();
     let initdb = tool("CLIPDESK_INITDB", &pg_bin.join("initdb"), "initdb");
 
     let db_dir = paths.data.join("postgres");
@@ -406,7 +440,6 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
     )?;
     children.push(worker);
 
-    let web_root = root.join("web").join(".next").join("standalone");
     if web_root.is_dir() {
         let mut log = log_file.try_clone().map_err(|e| e.to_string())?;
         writeln!(log, "$ {} server.js", node.display()).map_err(|e| e.to_string())?;
@@ -577,9 +610,14 @@ pub fn run() {
             let recordings = data.join("recordings");
             std::fs::create_dir_all(&recordings).map_err(|e| e.to_string())?;
             let recordings = std::fs::canonicalize(&recordings).map_err(|e| e.to_string())?;
+            let resources = app
+                .path()
+                .resource_dir()
+                .unwrap_or_else(|_| data.join("resources"));
             app.manage(Paths {
                 data: data.clone(),
                 recordings,
+                resources,
             });
             let url = app_url();
             if let Ok(parsed) = url.parse::<tauri::Url>() {
