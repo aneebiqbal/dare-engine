@@ -1,5 +1,37 @@
 # Progress
 
+## 2026-11-29 (cycle 7) — product maturity, distribution readiness, commercial research
+
+Two streams worked this tree concurrently; commits interleave and both are kept.
+Verified outcomes:
+
+- **Version-bound approval** (`0039`): approval stores script version + content
+  hash; edits clear it (`NEEDS_REVALIDATION`) and production transitions are
+  refused until re-approval. `removed` resolutions require the claim text to be
+  absent from the current script; `rewritten` requires new text and
+  revalidation; identical claims survive ordinary edits.
+- **Idea owner isolation**: non-admins can only list/open their own ideas;
+  cross-creator access returns 404 (`0b2e1c0`).
+- **Research modes** (`23a439e`): Quick / Daily / Deep on one pipeline with
+  explicit budgets (quick = zero scripts); selector verified in Chromium.
+- **Commercial**: verified competitor prices with source URLs/dates,
+  provisional tiers, provider-neutral billing recommendation, reproducible
+  `scripts/unit_economics.py`; no billing activated.
+- **Website**: `/landing` repositioned; `/pricing` added; download CTA only when
+  a real artifact exists; cloud marked not available.
+- **Security/release gate**: no live tokens tracked, `.env` untracked,
+  write-SQL/TRUNCATE guard for managed Neon; security review records two high
+  findings (idea IDOR fixed; Tauri IPC pending one click test).
+- **Certification:** acceptance sweep split into chunks after harness timeouts;
+  targeted lifecycle/skeleton/browser sets pass; macOS `.dmg` exists but is
+  **unsigned**; Windows BLOCKED (no runner); Urdu ASR NOT MEASURED. Production
+  hydration `#418` reappeared in an incremental `.next` build and disappeared
+  after a clean rebuild.
+
+Details: `docs/cycle-7-report.md`, `docs/cycle-7-security-review.md`,
+`docs/cycle-7-desktop-architecture.md`, `docs/cycle-7-model-certification.md`,
+`docs/commercial-research.md`, `docs/repository-readiness.md`.
+
 ## 2026-11-29 (cycle 6) — measured AI R&D, pipeline repair, creator feedback
 
 **Pipeline was broken and is fixed.** `_stage_regions` referenced `language`
