@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 
 from .beats import select_setup
-from .caption import write_ass, write_srt
+from .caption import FONT_LATIN, FONT_RTL, RTL_LANGUAGES, write_ass, write_srt
 from .content import detect_content_type
 from .grammar import Beat, Template, build_beats, get_template, load_templates, pick_template
 from .layout import filtergraph
@@ -23,6 +23,8 @@ from .transcribe import Word, transcribe, unload
 WINDOW_BEFORE = 10.0
 WINDOW_AFTER = 5.0
 PAYOFF_SECONDS = 18.0
+# Bundled fonts, including Noto Naskh Arabic for Urdu glyph coverage.
+FONTS_DIR = str(Path(__file__).resolve().parent / "fonts")
 
 NORMALIZE_VF = (
     "scale=1920:1080:force_original_aspect_ratio=increase,"
@@ -182,6 +184,7 @@ def _render_window(
     file_duration: float,
     allow_silent: bool = False,
     preserve_story: bool = False,
+    language: str | None = None,
 ) -> Result:
     """Build the Short from an already-selected source window.
 
@@ -289,16 +292,21 @@ def _render_window(
 
         ass_path = tmp / "burn.ass"
         hook_dur = min(tpl.hook_seconds, beats[-1].length) if beats else 2.0
+        lang = (language or card.get("language") or "").lower()
+        rtl = lang in RTL_LANGUAGES
         write_ass(
             str(ass_path), card.get("hook_text", ""), hook_dur,
             caption_words if captions != "none" else [], end_lines, end_start, total,
-            caption_style=captions,
+            caption_style=captions, font=FONT_RTL if rtl else FONT_LATIN, rtl=rtl,
         )
         srt_path = out_dir / "captions.srt"
         write_srt(str(srt_path), caption_words, caption_style=captions)
 
         out_path = out_dir / "short.mp4"
-        vf = f"{filtergraph(layout)};[v]subtitles=filename={ass_path}[outv]"
+        vf = (
+            f"{filtergraph(layout)};"
+            f"[v]subtitles=filename={ass_path}:fontsdir={FONTS_DIR}[outv]"
+        )
         _run(
             [
                 "ffmpeg", "-y", "-i", str(timeline),
@@ -372,6 +380,7 @@ def render_short(
     caption_style: str = "word",
     template_id: str | None = None,
     caption_override: list[dict] | None = None,
+    language: str | None = None,
 ) -> Result:
     """Render a window of a recording into a finished 9:16 Short."""
     src = str(input_path)
@@ -418,6 +427,7 @@ def render_cut(
     caption_style: str = "word",
     template_id: str | None = None,
     caption_override: list[dict] | None = None,
+    language: str | None = None,
 ) -> Result:
     """Render an already-cut clip with its cached transcript.
 
@@ -436,4 +446,5 @@ def render_cut(
         [Word(float(w.start), float(w.end), w.text) for w in words_rel],
         str(out_dir), result_value, template, llm, caption_style, template_id,
         caption_override, file_duration, allow_silent=True, preserve_story=True,
+        language=language,
     )

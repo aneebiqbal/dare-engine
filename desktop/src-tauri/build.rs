@@ -5,12 +5,12 @@ fn main() {
     let attributes = tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
             "app_url",
-            "app_home",
+            "recordings_dir",
             "start_stack",
+            "stop_stack",
             "capture_start",
             "capture_stop",
             "read_file_b64",
-            "recordings_dir",
         ]),
     );
     tauri_build::try_build(attributes).expect("failed to build Tauri");

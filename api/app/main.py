@@ -42,8 +42,7 @@ from .wizard import router as wizard_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if settings.dev_auth_enabled and settings.app_env == "production":
-        raise RuntimeError("DEV_AUTH_ENABLED must never be set in production")
+    settings.assert_safe_for_production()
     db.migrate()
     # A run still marked running at boot was interrupted; never report it done.
     try:

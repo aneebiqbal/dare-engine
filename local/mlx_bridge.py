@@ -24,6 +24,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 MODEL = os.environ.get("MLX_WHISPER_MODEL", "mlx-community/whisper-large-v3-mlx")
 VISION_MODEL = os.environ.get("VISION_MODEL", "qwen2.5vl:7b")
 PORT = int(os.environ.get("MLX_WHISPER_PORT", "8798"))
+# Loopback by default: this bridge runs Whisper/VLM jobs and reads model state.
+BIND = os.environ.get("CLIPDESK_BRIDGE_BIND", "127.0.0.1")
+TOKEN = os.environ.get("CLIPDESK_BRIDGE_TOKEN", "")
 COMPUTE = "mlx-metal"
 OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 
@@ -300,6 +303,20 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def _authorized(self) -> bool:
+        import hmac
+
+        host = (self.headers.get("Host") or "").split(":")[0]
+        if BIND in ("127.0.0.1", "localhost", "::1") and host not in (
+            "127.0.0.1", "localhost", "::1"
+        ):
+            return False
+        if TOKEN:
+            return hmac.compare_digest(
+                self.headers.get("X-Bridge-Token", ""), TOKEN
+            )
+        return True
+
     def _send(self, code: int, payload: dict):
         body = json.dumps(payload).encode()
         self.send_response(code)
@@ -316,6 +333,9 @@ class Handler(BaseHTTPRequestHandler):
             return {}
 
     def do_GET(self):
+        if not self._authorized():
+            self._send(401, {"error": "unauthorized"})
+            return
         if self.path == "/health":
             self._send(200, {"ok": True, "compute": COMPUTE, "model": MODEL})
         elif self.path == "/models":
@@ -327,6 +347,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, {"error": "not found"})
 
     def do_POST(self):
+        if not self._authorized():
+            self._send(401, {"error": "unauthorized"})
+            return
         if self.path == "/transcribe":
             self._transcribe()
         elif self.path == "/models/pull":
@@ -389,8 +412,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> int:
     threading.Thread(target=_watchdog, daemon=True).start()
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
-    print(f"Engine bridge on http://0.0.0.0:{PORT} (mlx {MODEL}, ollama {OLLAMA})", flush=True)
+    server = ThreadingHTTPServer((BIND, PORT), Handler)
+    print(f"Engine bridge on http://{BIND}:{PORT} (mlx {MODEL}, ollama {OLLAMA})", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

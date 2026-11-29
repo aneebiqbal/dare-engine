@@ -29,6 +29,9 @@ VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".m4v", ".avi", ".webm", ".mpg", ".mpeg"}
 MAX_FILES = 400
 INCOMPLETE_SECONDS = 5.0
 PORT = int(os.environ.get("SSD_BRIDGE_PORT", "8799"))
+# Loopback by default: this bridge can copy arbitrary files off mounted drives.
+BIND = os.environ.get("CLIPDESK_BRIDGE_BIND", "127.0.0.1")
+TOKEN = os.environ.get("CLIPDESK_BRIDGE_TOKEN", "")
 
 
 def probe(path: pathlib.Path) -> dict:
@@ -147,6 +150,20 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def _authorized(self) -> bool:
+        import hmac
+
+        host = (self.headers.get("Host") or "").split(":")[0]
+        if BIND in ("127.0.0.1", "localhost", "::1") and host not in (
+            "127.0.0.1", "localhost", "::1"
+        ):
+            return False
+        if TOKEN:
+            return hmac.compare_digest(
+                self.headers.get("X-Bridge-Token", ""), TOKEN
+            )
+        return True
+
     def _send(self, code: int, payload: dict):
         body = json.dumps(payload).encode()
         self.send_response(code)
@@ -156,12 +173,18 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if not self._authorized():
+            self._send(401, {"error": "unauthorized"})
+            return
         if self.path == "/drives":
             self._send(200, {"mount": str(MOUNT), "drives": drives()})
         else:
             self._send(404, {"error": "not found"})
 
     def do_POST(self):
+        if not self._authorized():
+            self._send(401, {"error": "unauthorized"})
+            return
         if self.path != "/import":
             self._send(404, {"error": "not found"})
             return
@@ -174,8 +197,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> int:
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
-    print(f"SSD bridge on http://0.0.0.0:{PORT} (mount {MOUNT}, inbox {INBOX})", flush=True)
+    server = ThreadingHTTPServer((BIND, PORT), Handler)
+    print(f"SSD bridge on http://{BIND}:{PORT} (mount {MOUNT}, inbox {INBOX})", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -299,6 +299,57 @@ def blocking_claims(idea: dict) -> list[dict]:
     ]
 
 
+def repair_hint(claim: dict, records: list[dict]) -> dict:
+    """A narrowly scoped repair suggestion for one unsupported claim.
+
+    This never invents a citation. It either points at the closest real stored
+    evidence (and says what revalidation would produce), or tells the creator to
+    remove/rewrite the sentence or mark it as their own information.
+    """
+    text = (claim.get("text") or "").strip()
+    base = {
+        "text": text, "status": claim.get("status"), "reason": claim.get("reason"),
+        "action": "edit_script", "evidence_ids": [], "becomes": None, "note": "",
+    }
+    if not text:
+        return {**base, "note": "empty claim; remove it"}
+    scored = []
+    for record in scripts._labelled(records):
+        evidence_tokens = scripts._tokens(
+            f"{record.get('title') or ''} {record.get('summary') or ''}"
+        )
+        scored.append((scripts._overlap(scripts._tokens(text), evidence_tokens), record["id"]))
+    scored.sort(reverse=True)
+    best_ratio, best_id = scored[0] if scored else (0.0, None)
+    if best_id and best_ratio >= 0.35:
+        revalidated = scripts.validate_claims(
+            [{"text": text, "source_ids": [best_id]}], records
+        )[0]
+        becomes = revalidated.get("status")
+        if becomes == "SUPPORTED":
+            return {
+                **base, "action": "attach_evidence", "evidence_ids": [best_id],
+                "becomes": becomes,
+                "note": f"the closest stored source supports this ({best_ratio:.0%} term overlap)",
+            }
+        if becomes in ("PARTIALLY_SUPPORTED", "DISPUTED"):
+            return {
+                **base, "action": "attach_evidence", "evidence_ids": [best_id],
+                "becomes": becomes,
+                "note": "the closest stored source only partly supports this; "
+                        "attach it with caution",
+            }
+    if scripts._FIRST_PERSON.search(text):
+        return {
+            **base, "action": "creator_supplied",
+            "note": "asserts personal experience; mark as creator-supplied rather than verified",
+        }
+    return {
+        **base, "action": "edit_script",
+        "note": "no stored evidence supports this specific claim; remove or rewrite it",
+    }
+
+
 def missing_citations(idea: dict, records: list[dict]) -> list[dict]:
     """Claims citing evidence that is no longer stored.
 
@@ -547,6 +598,12 @@ def idea_detail(idea_id: str, request: Request):
             ]
     payload = {**idea, "versions": versions, "blocking_claims": blocking_claims(idea),
                "readiness": readiness(idea)}
+    hints = [
+        repair_hint(claim, _labelled_records(idea))
+        for claim in blocking_claims(idea)
+    ]
+    if hints:
+        payload["repair_hints"] = hints
     if idea.get("rules_applied"):
         payload["rules"] = describe_applied_rules(
             idea["rules_applied"],

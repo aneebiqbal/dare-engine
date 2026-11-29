@@ -1088,6 +1088,7 @@ def _stage_render(ctx: Ctx) -> None:
         result = render_cut(
             local, words, _card(c, i, words), out_dir,
             caption_style=platform_get(run.get("platform"))["caption_style"],
+            language=run.get("language"),
         )
         clip_id = _publish(ctx, c, result, words)
         _update_candidate(c["id"], {"status": "rendered", "clip_id": clip_id})

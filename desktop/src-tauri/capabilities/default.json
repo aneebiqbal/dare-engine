@@ -1,16 +1,24 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The desktop engine commands the in-app web UI may call.",
+  "description": "Local-only desktop engine commands. File access is confined to the recordings directory inside the Rust commands themselves.",
   "windows": ["app"],
+  "remote": {
+    "urls": [
+      "http://localhost:3100",
+      "http://127.0.0.1:3100",
+      "http://localhost:3101",
+      "http://127.0.0.1:3101"
+    ]
+  },
   "permissions": [
     "core:default",
     "allow-app-url",
-    "allow-app-home",
+    "allow-recordings-dir",
     "allow-start-stack",
+    "allow-stop-stack",
     "allow-capture-start",
     "allow-capture-stop",
-    "allow-read-file-b64",
-    "allow-recordings-dir"
+    "allow-read-file-b64"
   ]
 }

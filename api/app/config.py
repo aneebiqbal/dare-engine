@@ -146,5 +146,18 @@ class Settings(BaseSettings):
     def ai_configured(self) -> bool:
         return bool(self.llm_base_url and self.llm_api_key and self.llm_model)
 
+    def assert_safe_for_production(self) -> None:
+        """Fail fast on configuration that would silently weaken production."""
+        if self.app_env != "production":
+            return
+        insecure = {"", "change-me", "dev", "secret", "clipdesk"}
+        if self.session_secret.lower() in insecure:
+            raise RuntimeError(
+                "SESSION_SECRET is unset or still the development default; "
+                "set a long random value before running in production"
+            )
+        if self.dev_auth_enabled:
+            raise RuntimeError("DEV_AUTH_ENABLED must never be set in production")
+
 
 settings = Settings()

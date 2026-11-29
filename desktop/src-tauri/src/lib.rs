@@ -1,93 +1,586 @@
-//! Clipdesk Missions desktop shell.
+//! Clipdesk desktop shell.
 //!
-//! The window loads the app (the cloud URL, or a locally started stack). The Rust
-//! side owns the two things a browser cannot do: start the local engine and
-//! record the screen with FFmpeg. Everything heavy runs on this machine.
+//! The window loads the local app served by the bundled runtime. The Rust side
+//! owns what a browser cannot do safely: start/stop the *local* engine as
+//! tracked child processes, record the screen with FFmpeg, and read a finished
+//! recording back into the studio.
+//!
+//! Security boundary: every filesystem-touching command is confined to
+//! `~/.clipdesk/recordings`; callers can never choose an arbitrary path. Child
+//! processes are tracked and shut down individually — nothing is killed by
+//! name or pattern.
 
-use std::process::{Child, Command};
+use std::io::Write;
+use std::path::{Component, Path, PathBuf};
+use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 
-use tauri::State;
+use tauri::{Manager, State};
 
-struct Capture(Mutex<Option<Child>>);
+struct Stack {
+    children: Mutex<Vec<Child>>,
+    postgres: Mutex<Option<Postgres>>,
+}
 
-/// The URL the window opens. Defaults to a locally started stack.
+struct Postgres {
+    pg_ctl: PathBuf,
+    data_dir: PathBuf,
+}
+
+/// Directories the app is allowed to touch. Created once at startup.
+#[derive(Clone)]
+struct Paths {
+    data: PathBuf,
+    recordings: PathBuf,
+}
+
+/// The URL the window opens: the locally served app, never a caller-supplied
+/// remote origin.
 #[tauri::command]
 fn app_url() -> String {
-    std::env::var("CLIPDESK_APP_URL").unwrap_or_else(|_| "http://localhost:3100".into())
+    std::env::var("CLIPDESK_APP_URL")
+        .ok()
+        .filter(|u| is_loopback_url(u))
+        .unwrap_or_else(|| "http://127.0.0.1:3100".into())
 }
 
-/// The repo directory that holds docker-compose.yml.
-#[tauri::command]
-fn app_home() -> String {
-    std::env::var("CLIPDESK_HOME")
-        .unwrap_or_else(|_| format!("{}/..", env!("CARGO_MANIFEST_DIR")))
+fn is_loopback_url(url: &str) -> bool {
+    let Ok(parsed) = url.parse::<tauri::Url>() else {
+        return false;
+    };
+    matches!(parsed.scheme(), "http" | "https")
+        && parsed.host_str().map(is_loopback_host).unwrap_or(false)
 }
 
-/// Start the local stack (database, API, worker, web) in the repo directory.
-#[tauri::command]
-fn start_stack() -> Result<String, String> {
-    let out = Command::new("docker")
-        .args(["compose", "up", "-d", "--wait", "--build"])
-        .current_dir(app_home())
-        .output()
-        .map_err(|e| format!("could not run docker compose: {e}"))?;
-    if !out.status.success() {
-        return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+fn is_loopback_host(host: &str) -> bool {
+    host == "localhost"
+        || host == "127.0.0.1"
+        || host == "::1"
+        || host.ends_with(".localhost")
+}
+
+/// Lexically normalise a path (resolve `.`/`..`) so confinement can be checked
+/// even when the final component does not exist yet.
+fn normalise(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for part in path.components() {
+        match part {
+            Component::RootDir | Component::Prefix(_) => out.push(part.as_os_str()),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            Component::Normal(segment) => out.push(segment),
+        }
     }
-    Ok("started".into())
+    out
 }
 
-/// Record the screen with FFmpeg (avfoundation). `device` is "display:audio",
-/// default "1:0". The file stays on this machine.
-#[tauri::command]
-fn capture_start(out_path: String, device: Option<String>, state: State<Capture>) -> Result<String, String> {
-    let mut guard = state.0.lock().map_err(|_| "capture state poisoned".to_string())?;
-    if guard.is_some() {
-        return Err("already recording".into());
+/// Confine a caller-supplied path to the recordings directory. Symlinks are
+/// resolved: a link that escapes the directory is rejected.
+fn confined(base: &Path, requested: &str) -> Result<PathBuf, String> {
+    if requested.trim().is_empty() {
+        return Err("empty path".into());
     }
-    let device = device.unwrap_or_else(|| "1:0".into());
-    let child = Command::new("ffmpeg")
-        .args(["-hide_banner", "-f", "avfoundation", "-i", &device, "-y", &out_path])
-        .spawn()
-        .map_err(|e| format!("could not start ffmpeg: {e}"))?;
-    *guard = Some(child);
-    Ok(out_path)
-}
-
-/// Stop the recording with SIGINT so FFmpeg finalises the MP4 cleanly.
-#[tauri::command]
-fn capture_stop(state: State<Capture>) -> Result<String, String> {
-    let mut guard = state.0.lock().map_err(|_| "capture state poisoned".to_string())?;
-    let child = guard.take().ok_or_else(|| "not recording".to_string())?;
-    let pid = child.id();
-    let _ = Command::new("kill").args(["-INT", &pid.to_string()]).status();
-    Ok("stopped".into())
-}
-
-/// Read a recording back to the web UI (base64) so it can be uploaded to the
-/// studio without the browser touching the filesystem.
-#[tauri::command]
-fn read_file_b64(path: String) -> Result<String, String> {
-    use base64::Engine as _;
-    let bytes = std::fs::read(&path).map_err(|e| format!("could not read {path}: {e}"))?;
-    Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
+    let raw = Path::new(requested);
+    let joined = if raw.is_absolute() {
+        raw.to_path_buf()
+    } else {
+        base.join(raw)
+    };
+    let normalised = normalise(&joined);
+    if !normalised.starts_with(base) {
+        return Err("path escapes the recordings directory".into());
+    }
+    if let Ok(canonical) = normalised.canonicalize() {
+        if !canonical.starts_with(base) {
+            return Err("symlink escapes the recordings directory".into());
+        }
+        return Ok(canonical);
+    }
+    // The file does not exist yet: still require the parent to be contained.
+    let parent = normalised.parent().map(|p| p.to_path_buf()).unwrap_or_default();
+    let canonical_parent = parent
+        .canonicalize()
+        .map_err(|e| format!("could not resolve parent directory: {e}"))?;
+    if !canonical_parent.starts_with(base) {
+        return Err("parent directory escapes the recordings directory".into());
+    }
+    Ok(normalised)
 }
 
 /// Where recordings made in the app are stored.
 #[tauri::command]
-fn recordings_dir() -> Result<String, String> {
-    let home = std::env::var("HOME").map_err(|_| "no HOME".to_string())?;
-    let dir = std::path::Path::new(&home).join(".clipdesk").join("recordings");
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    Ok(dir.to_string_lossy().into_owned())
+fn recordings_dir(paths: State<Paths>) -> Result<String, String> {
+    Ok(paths.recordings.to_string_lossy().into_owned())
+}
+
+const MAX_READ_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+
+/// Read one finished recording back to the web UI (base64). Only files inside
+/// the recordings directory are readable.
+#[tauri::command]
+fn read_file_b64(path: String, paths: State<Paths>) -> Result<String, String> {
+    use base64::Engine as _;
+    let file = confined(&paths.recordings, &path)?;
+    let meta = std::fs::metadata(&file).map_err(|e| format!("could not stat file: {e}"))?;
+    if meta.len() > MAX_READ_BYTES {
+        return Err("file is too large to load into the app".into());
+    }
+    let bytes = std::fs::read(&file).map_err(|e| format!("could not read {}: {e}", file.display()))?;
+    Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
+}
+
+/// FFmpeg device ids look like `1:0`. Anything else is refused rather than
+/// passed through to a subprocess argument.
+fn safe_device(device: &str) -> Result<String, String> {
+    let ok = !device.is_empty()
+        && device.len() <= 16
+        && device
+            .chars()
+            .all(|c| c.is_ascii_digit() || c == ':');
+    if ok {
+        Ok(device.to_string())
+    } else {
+        Err("invalid capture device".into())
+    }
+}
+
+/// Record the screen with FFmpeg (avfoundation). The output path is generated
+/// by the app inside the recordings directory; a caller-supplied path is
+/// deliberately ignored so the write stays confined.
+#[tauri::command]
+fn capture_start(
+    _requested_path: Option<String>,
+    device: Option<String>,
+    paths: State<Paths>,
+    capture: State<Capture>,
+) -> Result<String, String> {
+    let mut guard = capture.0.lock().map_err(|_| "capture state poisoned".to_string())?;
+    if guard.is_some() {
+        return Err("already recording".into());
+    }
+    let device = safe_device(&device.unwrap_or_else(|| "1:0".into()))?;
+    let name = format!(
+        "clipdesk-{}.mp4",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0)
+    );
+    let out = paths.recordings.join(name);
+    std::fs::create_dir_all(&paths.recordings).map_err(|e| e.to_string())?;
+    let child = Command::new("ffmpeg")
+        .args([
+            "-hide_banner",
+            "-f",
+            "avfoundation",
+            "-i",
+            &device,
+            "-y",
+            &out.to_string_lossy(),
+        ])
+        .stdin(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("could not start ffmpeg: {e}"))?;
+    let path = out.to_string_lossy().into_owned();
+    *guard = Some(child);
+    Ok(path)
+}
+
+/// Stop the recording with SIGINT so FFmpeg finalises the MP4 cleanly.
+#[tauri::command]
+fn capture_stop(capture: State<Capture>) -> Result<String, String> {
+    let mut guard = capture.0.lock().map_err(|_| "capture state poisoned".to_string())?;
+    let mut child = guard.take().ok_or_else(|| "not recording".to_string())?;
+    let pid = child.id();
+    let _ = Command::new("kill").args(["-INT", &pid.to_string()]).status();
+    for _ in 0..50 {
+        match child.try_wait() {
+            Ok(Some(_)) => return Ok("stopped".into()),
+            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(100)),
+            Err(_) => break,
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    Ok("stopped".into())
+}
+
+struct Capture(Mutex<Option<Child>>);
+
+fn tool(env_key: &str, bundled: &Path, fallback: &str) -> PathBuf {
+    if let Ok(path) = std::env::var(env_key) {
+        if !path.is_empty() {
+            return PathBuf::from(path);
+        }
+    }
+    if bundled.is_file() {
+        return bundled.to_path_buf();
+    }
+    PathBuf::from(fallback)
+}
+
+/// Start the local engine as tracked children: Postgres, API, worker, web.
+/// Nothing is downloaded, no Docker is required and no process is killed by
+/// name. Returns a clear error if a required runtime is absent.
+#[tauri::command]
+fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, String> {
+    {
+        let children = stack.children.lock().map_err(|_| "stack state poisoned".to_string())?;
+        if !children.is_empty() {
+            return Err("local engine is already running".into());
+        }
+    }
+
+    let root = std::env::var("CLIPDESK_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| repo_root());
+
+    let python = tool(
+        "CLIPDESK_PYTHON",
+        &paths.data.join("runtime").join("python").join("bin").join("python3"),
+        "python3",
+    );
+    let node = tool(
+        "CLIPDESK_NODE",
+        &paths.data.join("runtime").join("node").join("bin").join("node"),
+        "node",
+    );
+    let pg_bin = paths
+        .data
+        .join("runtime")
+        .join("postgres")
+        .join("bin");
+    let pg_ctl = tool("CLIPDESK_PGCTL", &pg_bin.join("pg_ctl"), "pg_ctl");
+    let initdb = tool("CLIPDESK_INITDB", &pg_bin.join("initdb"), "initdb");
+
+    let db_dir = paths.data.join("postgres");
+    let socket_dir = paths.data.join("run");
+    let log_dir = paths.data.join("logs");
+    for dir in [&db_dir, &socket_dir, &log_dir] {
+        std::fs::create_dir_all(dir).map_err(|e| format!("could not create {}: {e}", dir.display()))?;
+    }
+    let log_path = log_dir.join("stack.log");
+    let log_file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&log_path)
+        .map_err(|e| format!("could not open log: {e}"))?;
+
+    // First-run database initialisation. Data lives under the user's app data
+    // directory and survives application updates.
+    let marker = db_dir.join("PG_VERSION");
+    if !marker.is_file() {
+        let status = Command::new(&initdb)
+            .args(["-D", &db_dir.to_string_lossy(), "-U", "clipdesk", "--auth=trust"])
+            .current_dir(&root)
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .output()
+            .map_err(|e| format!("could not run initdb (PostgreSQL not bundled?): {e}"))?;
+        if !status.status.success() {
+            return Err(String::from_utf8_lossy(&status.stderr).trim().to_string());
+        }
+    }
+
+    let port = std::env::var("CLIPDESK_DB_PORT").unwrap_or_else(|_| "55432".into());
+    // Quote the socket directory: app-data paths can contain spaces.
+    let socket_arg = format!(
+        "-p {port} -k '{}'",
+        socket_dir.to_string_lossy().replace('\'', "'\\''")
+    );
+    let mut pg = Command::new(&pg_ctl);
+    pg.args([
+        "-D",
+        &db_dir.to_string_lossy(),
+        "-o",
+        &socket_arg,
+        "-l",
+        &log_path.to_string_lossy(),
+        "start",
+    ]);
+    let status = pg
+        .current_dir(&root)
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|e| format!("could not start PostgreSQL (not bundled?): {e}"))?;
+    if !status.status.success() {
+        return Err(String::from_utf8_lossy(&status.stderr).trim().to_string());
+    }
+
+    // First run only: create the application database. An "already exists"
+    // error means a previous launch initialised it, which is fine.
+    let createdb = tool("CLIPDESK_CREATEDB", &pg_bin.join("createdb"), "createdb");
+    let status = Command::new(&createdb)
+        .args([
+            "-h",
+            "127.0.0.1",
+            "-p",
+            &port,
+            "-U",
+            "clipdesk",
+            "clipdesk",
+        ])
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|e| format!("could not run createdb (PostgreSQL not bundled?): {e}"))?;
+    if !status.status.success() {
+        let stderr = String::from_utf8_lossy(&status.stderr);
+        if !stderr.contains("already exists") {
+            return Err(stderr.trim().to_string());
+        }
+    }
+    *stack.postgres.lock().map_err(|_| "stack state poisoned".to_string())? = Some(Postgres {
+        pg_ctl,
+        data_dir: db_dir.clone(),
+    });
+
+    let database_url = format!("postgresql://clipdesk@127.0.0.1:{port}/clipdesk");
+    let api_port = std::env::var("CLIPDESK_API_PORT").unwrap_or_else(|_| "3101".into());
+    let worker_port = std::env::var("CLIPDESK_WORKER_PORT").unwrap_or_else(|_| "3102".into());
+    let web_port = std::env::var("CLIPDESK_WEB_PORT").unwrap_or_else(|_| "3100".into());
+    let mut children: Vec<Child> = Vec::new();
+
+    let spawn = |label: &str, program: &Path, args: &[String], cwd: &Path| -> Result<Child, String> {
+        let mut log = log_file.try_clone().map_err(|e| e.to_string())?;
+        writeln!(log, "$ {} {}", program.display(), args.join(" "))
+            .map_err(|e| e.to_string())?;
+        let out = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(log_dir.join(format!("{label}.log")))
+            .map_err(|e| e.to_string())?;
+        let err = out.try_clone().map_err(|e| e.to_string())?;
+        Command::new(program)
+            .args(args)
+            .current_dir(cwd)
+            .env("DATABASE_URL", database_url.as_str())
+            .env("DATABASE_URL_DIRECT", database_url.as_str())
+            .env("PYTHONPATH", format!("{}/api:{}/shared:{}/.pm2/py", root.display(), root.display(), root.display()))
+            .env("STORAGE_DRIVER", "local")
+            .env("STORAGE_LOCAL_DIR", paths.data.join("storage").to_string_lossy().as_ref())
+            .env("CLIPDESK_DEV_AUTH", "0")
+            .stdin(Stdio::null())
+            .stdout(Stdio::from(out))
+            .stderr(Stdio::from(err))
+            .spawn()
+            .map_err(|e| format!("could not start {}: {e}", program.display()))
+    };
+
+    let api = spawn(
+        "api",
+        &python,
+        &[
+            "-m".into(),
+            "uvicorn".into(),
+            "--app-dir".into(),
+            root.join("api").to_string_lossy().into_owned(),
+            "app.main:app".into(),
+            "--host".into(),
+            "127.0.0.1".into(),
+            "--port".into(),
+            api_port.clone(),
+        ],
+        &root,
+    )?;
+    children.push(api);
+
+    let worker = spawn(
+        "worker",
+        &python,
+        &[
+            "-m".into(),
+            "uvicorn".into(),
+            "--app-dir".into(),
+            root.join("worker").to_string_lossy().into_owned(),
+            "worker_app.main:app".into(),
+            "--host".into(),
+            "127.0.0.1".into(),
+            "--port".into(),
+            worker_port,
+        ],
+        &root,
+    )?;
+    children.push(worker);
+
+    let web_root = root.join("web").join(".next").join("standalone");
+    if web_root.is_dir() {
+        let mut log = log_file.try_clone().map_err(|e| e.to_string())?;
+        writeln!(log, "$ {} server.js", node.display()).map_err(|e| e.to_string())?;
+        let web_log = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(log_dir.join("web.log"))
+            .map_err(|e| e.to_string())?;
+        let web_err = web_log.try_clone().map_err(|e| e.to_string())?;
+        let web = Command::new(&node)
+            .arg("server.js")
+            .current_dir(&web_root)
+            .env("DATABASE_URL", database_url.as_str())
+            .env("API_URL", format!("http://127.0.0.1:{}", api_port))
+            .env("PORT", web_port)
+            .env("HOSTNAME", "127.0.0.1")
+            .stdin(Stdio::null())
+            .stdout(Stdio::from(web_log))
+            .stderr(Stdio::from(web_err))
+            .spawn()
+            .map_err(|e| format!("could not start {}: {e}", node.display()))?;
+        children.push(web);
+    }
+
+    // Wait (bounded) for the API to accept connections. A silent process that
+    // never binds is reported as a failure with its own log, not as "started".
+    let api_healthy = {
+        let url = format!("http://127.0.0.1:{api_port}/healthz");
+        let mut ok = false;
+        for _ in 0..60 {
+            if let Ok(resp) = std::net::TcpStream::connect_timeout(
+                &format!("127.0.0.1:{api_port}").parse().unwrap(),
+                std::time::Duration::from_millis(500),
+            ) {
+                drop(resp);
+                let _ = ureq_health(&url);
+                ok = true;
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
+        ok
+    };
+    if !api_healthy {
+        let log = std::fs::read_to_string(log_dir.join("api.log")).unwrap_or_default();
+        return Err(format!(
+            "the local API did not become ready; last log lines:\n{}",
+            log.lines().rev().take(15).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n")
+        ));
+    }
+
+    let count = children.len();
+    *stack.children.lock().map_err(|_| "stack state poisoned".to_string())? = children;
+    Ok(format!("starting ({count} processes); database on port {port}"))
+}
+
+/// Minimal readiness probe: TCP connect plus an HTTP GET with no dependencies.
+fn ureq_health(url: &str) -> std::io::Result<()> {
+    use std::io::{Read, Write};
+    let address = url
+        .strip_prefix("http://")
+        .and_then(|rest| rest.split('/').next())
+        .unwrap_or("127.0.0.1:3101");
+    let mut stream = std::net::TcpStream::connect(address)?;
+    stream.write_all(format!("GET /healthz HTTP/1.0\r\nHost: {address}\r\n\r\n").as_bytes())?;
+    let mut buf = [0u8; 64];
+    let _ = stream.read(&mut buf)?;
+    Ok(())
+}
+
+/// Stop only the children this app started. SIGTERM first, then SIGKILL after a
+/// bounded wait. Never touches unrelated processes.
+#[tauri::command]
+fn stop_stack(stack: State<Stack>) -> Result<String, String> {
+    let mut children = stack.children.lock().map_err(|_| "stack state poisoned".to_string())?;
+    let mut stopped = 0;
+    for mut child in children.drain(..) {
+        let pid = child.id();
+        let _ = Command::new("kill").args(["-TERM", &pid.to_string()]).status();
+        for _ in 0..30 {
+            match child.try_wait() {
+                Ok(Some(_)) => break,
+                Ok(None) => std::thread::sleep(std::time::Duration::from_millis(100)),
+                Err(_) => break,
+            }
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+        stopped += 1;
+    }
+    let mut pg = stack.postgres.lock().map_err(|_| "stack state poisoned".to_string())?;
+    if let Some(pg) = pg.take() {
+        let _ = Command::new(&pg.pg_ctl)
+            .args([
+                "-D",
+                &pg.data_dir.to_string_lossy(),
+                "-m",
+                "fast",
+                "stop",
+            ])
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .output();
+    }
+    Ok(format!("stopped {stopped} managed processes and PostgreSQL"))
+}
+
+fn repo_root() -> PathBuf {
+    // CARGO_MANIFEST_DIR is <repo>/desktop/src-tauri in a source build.
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(Path::parent)
+        .map(|p| p.to_path_buf())
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_paths_outside_recordings() {
+        let base = std::env::temp_dir().join("clipdesk-acl-confine-test");
+        std::fs::create_dir_all(&base).unwrap();
+        let base = std::fs::canonicalize(&base).unwrap();
+        assert!(confined(&base, "/etc/passwd").is_err());
+        assert!(confined(&base, "../secret").is_err());
+        assert!(confined(&base, "a/../../secret").is_err());
+        assert_eq!(
+            confined(&base, "clip.mp4").unwrap(),
+            base.join("clip.mp4")
+        );
+        assert_eq!(
+            confined(&base, &base.join("other-clip.mp4").to_string_lossy()).unwrap(),
+            base.join("other-clip.mp4")
+        );
+    }
+
+    #[test]
+    fn only_loopback_urls_are_allowed() {
+        assert!(is_loopback_url("http://localhost:3100"));
+        assert!(is_loopback_url("http://127.0.0.1:3100"));
+        assert!(!is_loopback_url("https://evil.example.com"));
+        assert!(!is_loopback_url("file:///etc/passwd"));
+    }
+
+    #[test]
+    fn capture_device_is_validated() {
+        assert_eq!(safe_device("1:0").unwrap(), "1:0");
+        assert!(safe_device("1:0; rm -rf /").is_err());
+        assert!(safe_device("-f").is_err());
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(Capture(Mutex::new(None)))
+        .manage(Stack {
+            children: Mutex::new(Vec::new()),
+            postgres: Mutex::new(None),
+        })
         .setup(|app| {
+            let data = app
+                .path()
+                .app_data_dir()
+                .unwrap_or_else(|_| dirs_fallback());
+            let recordings = data.join("recordings");
+            std::fs::create_dir_all(&recordings).map_err(|e| e.to_string())?;
+            let recordings = std::fs::canonicalize(&recordings).map_err(|e| e.to_string())?;
+            app.manage(Paths {
+                data: data.clone(),
+                recordings,
+            });
             let url = app_url();
             if let Ok(parsed) = url.parse::<tauri::Url>() {
                 let _ = tauri::WebviewWindowBuilder::new(
@@ -95,7 +588,7 @@ pub fn run() {
                     "app",
                     tauri::WebviewUrl::External(parsed),
                 )
-                .title("Clipdesk Missions")
+                .title("Clipdesk")
                 .inner_size(1440.0, 900.0)
                 .build();
             }
@@ -103,13 +596,18 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             app_url,
-            app_home,
+            recordings_dir,
             start_stack,
+            stop_stack,
             capture_start,
             capture_stop,
-            read_file_b64,
-            recordings_dir
+            read_file_b64
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Clipdesk Missions");
+        .expect("error while running Clipdesk");
+}
+
+fn dirs_fallback() -> PathBuf {
+    let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
+    PathBuf::from(home).join(".clipdesk")
 }

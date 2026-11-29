@@ -202,3 +202,27 @@ def test_idea_access_is_isolated_per_creator():
     assert ideas._can_view({"id": "user-1"}, own) is True
     assert ideas._can_view({"id": "user-1"}, other) is False
     assert ideas._can_view({"id": "staff", "role": "admin"}, other) is True
+
+
+def test_repair_hint_attaches_real_evidence_when_it_supports_the_claim():
+    claim = {"text": "GitHub Copilot helps write code.",
+             "source_ids": [], "status": "UNSUPPORTED"}
+    hint = ideas.repair_hint(claim, RECORDS)
+    assert hint["action"] == "attach_evidence"
+    assert hint["evidence_ids"] == ["e2"]
+    assert hint["becomes"] == "SUPPORTED"
+
+
+def test_repair_hint_refuses_to_invent_a_source():
+    claim = {"text": "A totally unrelated quantum claim with 42 percent.",
+             "source_ids": [], "status": "UNSUPPORTED"}
+    hint = ideas.repair_hint(claim, RECORDS)
+    assert hint["action"] == "edit_script"
+    assert hint["evidence_ids"] == []
+
+
+def test_repair_hint_routes_first_person_claims_to_creator_supplied():
+    claim = {"text": "I shipped my first app last year.",
+             "source_ids": [], "status": "CREATOR_VERIFICATION_REQUIRED"}
+    hint = ideas.repair_hint(claim, RECORDS)
+    assert hint["action"] == "creator_supplied"

@@ -689,7 +689,7 @@ def thumbnail(request: Request, clip_id: str):
 
     if settings.storage_driver == "local":
         # Serve the file in place: no copy, and the browser can cache it.
-        path = (pathlib.Path(settings.storage_local_dir) / key).resolve()
+        path = storage.local_path(key)
         if not path.is_file():
             raise HTTPException(404, "no thumbnail yet")
         return FileResponse(
