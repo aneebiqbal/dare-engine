@@ -30,6 +30,11 @@ def get(url: str):
         return resp.status, json.loads(resp.read())
 
 
+@pytest.mark.skipif(
+    os.environ.get("CLIPDESK_NATIVE_STACK") == "1",
+    reason="compose-only container health check; on the native stack the "
+           "API/web/relay endpoints are checked directly by the sibling tests",
+)
 def test_every_service_is_healthy():
     for service in SERVICES:
         container = compose("ps", "-q", service).strip()
