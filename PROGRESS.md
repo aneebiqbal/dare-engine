@@ -40,6 +40,21 @@ contract, durable research, production lifecycle and Chromium journeys green;
 production build exit 0; TypeScript clean; MLX bridge healthy (English
 synthetic WER 0.0). Full local brief and owner-media certification remain open.
 
+## 2026-11-29 (post-cycle product request) — creator channels and ideas control
+
+**Admin → Creator ideas** (`/admin/ideas`): every idea with score, flagged claims,
+readiness, production state, channel and Approve/Reject actions, filterable by
+channel and status; linked in the admin Plan nav.
+
+**Per-channel research:** research runs and ideas now carry `channel_id`
+(`0038_channel_research.sql`). `/create` has a Research channel selector; dedupe
+is per topic **and** channel per day, so multiple YouTube channels get separate
+briefs. Verified live: run `e2eabc53` (topic "Channel demo two", channel
+MrBeast) completed with 3 fresh evidence-backed ideas, all tagged to that
+channel (retrieve 22.5 s, ideate 68.7 s, scripts 95.4/461.2/158.6 s). The
+previous mock loop was the recorded provider; the app now defaults to the local
+model stack via `scripts/native_live_stack.sh`.
+
 ## 2026-11-29 (cycle 5) — performance bounds, claim resolution, media generality
 
 **Retrieval is now bounded and concurrent.** `intelligence.collect_evidence`
