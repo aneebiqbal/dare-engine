@@ -134,12 +134,12 @@ first-person claims, or `edit_script`. Unit tests cover all three paths.
 | Gate | Result |
 | --- | --- |
 | Rust unit tests | 3 passed |
-| Python unit suite | **286 passed, 1 skipped** |
+| Python unit suite | **287 passed, 1 skipped** (skip: no hardware encoder) |
 | TypeScript | clean |
 | Production `next build` | exit 0 |
 | Packaged-app launch | verified (probe-driven) |
 | Standalone stack E2E | verified (Postgres + API + worker + web, clean shutdown) |
-| Full acceptance sweep | **Run 1:** 26F/71P/2S/4E (`LocalStorage` methods missing). **Run 2:** 99P/2F/2S; both failures harness/environment and pass on rerun. **Run 3:** 14F — stale `.next` chunk manifest after a rebuild plus a compose-only health check. **Run 5:** 95P/5F/3S — traced to `NEXT_PUBLIC_DEV_AUTH=1` being absent from the rebuilt web (dev sign-in button disappeared) and one vision-pass timeout under load. Reproducibility fixes applied (`CLIPDESK_NATIVE_STACK`, documented dev-auth build command). **Run 6 (definitive):** recorded below. |
+| Full acceptance sweep | **Run 1:** 26F/71P/2S/4E (`LocalStorage` methods missing). **Run 2:** 99P/2F/2S (harness/env failures, pass on rerun). **Run 3:** 14F (stale `.next` manifest + compose-only check). **Run 5:** 95P/5F/3S (`NEXT_PUBLIC_DEV_AUTH` absent from rebuilt web; vision timeout). **Run 6:** 99P/2F/3S (test-fixture defects). **Run 7 (definitive, current code):** **101 passed, 3 skipped, 0 failed** in 15m51s against a freshly restarted native stack and a fresh production web build. Skips are the two optional Piper voice-over tests and the compose-only container health check that does not apply to the native stack. |
 | Urdu ASR | NOT MEASURED |
 | Windows | BLOCKED (no runner) |
 
@@ -149,8 +149,8 @@ first-person claims, or `edit_script`. Unit tests cover all three paths.
 | --- | --- |
 | Backend/API security | CONDITIONALLY READY — high findings fixed; medium findings open |
 | Research pipeline | CONDITIONALLY READY — unchanged this window, prior live evidence stands |
-| Claim validation | CONDITIONALLY READY — repair hints added, not yet UI-wired/live |
-| Video engine | CONDITIONALLY READY — render paths preserved; no new full-pipeline run |
+| Claim validation | CONDITIONALLY READY — repair hints surfaced in the idea dialog; lifecycle acceptance green |
+| Video engine | CONDITIONALLY READY — full pipeline and render acceptance green; no fresh owner-footage run |
 | Caption rendering | CONDITIONALLY READY — Urdu font path verified once; no human glyph review |
 | Urdu support | BLOCKED for ASR quality; rendering implemented but unverified visually |
 | Desktop runtime | CONDITIONALLY READY — standalone start/stop proven; bundled runtimes missing |
@@ -159,11 +159,37 @@ first-person claims, or `edit_script`. Unit tests cover all three paths.
 | Complete E2E journey | BLOCKED pending bundled runtime + first-run UI |
 | Public release | BLOCKED |
 
-## 5. Exact next three priorities
+## 5. Cycle 8 commits
+
+`12470a4` confined Tauri IPC + Docker-free runtime + security/Urdu fixes ·
+`fb0367e` bundled-resource layout + cycle-8 evidence docs ·
+`ead101a` restored `LocalStorage` (acceptance-blocking) + repair-hint UI ·
+`ded1f71` native storage env + release package ·
+`8c0e291` honest compose-skip on native ·
+`ede99f2` cross-creator isolation regression ·
+`759e671` documented dev-auth web build ·
+`1ecdd54` refreshed artifact checksum ·
+`22c2049` lifecycle fixture correctness.
+Nothing pushed; tree clean at the final commit.
+
+## 6. Blockers / exact owner inputs
 
 1. Finish `scripts/package-desktop.sh`: vendor CPython/Node/PostgreSQL into
    `resources/runtime` and the app code into `resources/app`, rebuild the .app,
-   and verify a cold launch with PATH stripped.
-2. Wire `repair_hints` into the idea dialog and run a real claim-repair journey.
-3. Complete the sequential acceptance sweep, fix any cross-account or lifecycle
-   regressions it exposes, and record exact totals.
+   and verify a cold launch with PATH stripped. Maven Central was unreachable
+   from this network, so the PostgreSQL binary source must be chosen first.
+2. Apple signing/notarisation credentials; then build and notarise a real
+   installer.
+3. Owner decision on licence and public repository release.
+4. Google OAuth client credentials for channel-OAuth certification.
+5. Licensed Urdu speech samples and owner recordings.
+6. Human labels for clips/claims/scripts and a human look at rendered Urdu
+   captions before any quality claim.
+
+## 7. Exact next three priorities
+
+1. Bundle the runtimes and prove a cold launch with an empty PATH.
+2. Run one real creator journey through the packaged app: research → script →
+   claim repair → export.
+3. Close the open medium security findings (OAuth revocation, deletion sweep,
+   SSRF pin, relay control exposure, model-download integrity).

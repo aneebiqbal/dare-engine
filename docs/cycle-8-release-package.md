@@ -108,7 +108,12 @@ suite: ~33 minutes for 103 tests on this machine.
 
 ## ACCEPTANCE RESULTS
 
-Recorded in `docs/cycle-8-report.md` §3 with exact totals and rerun evidence.
+Definitive sweep (2026-11-29, current code): **101 passed, 3 skipped, 0 failed**
+(15m51s). The skips are two optional Piper voice-over tests and the compose-only
+container health check (not applicable to the native stack; sibling endpoint
+health tests cover API/web/relay). Reproduce with `make native-accept` after
+building the web with `NEXT_PUBLIC_DEV_AUTH=1`. History and root causes of the
+earlier failing runs: `docs/cycle-8-report.md` §3.
 
 ## RELEASE BLOCKERS
 

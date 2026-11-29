@@ -149,6 +149,6 @@ def test_local_storage_round_trip_and_cleanup(tmp_path):
     out = tmp_path / "out.bin"
     store.get_file("clips/a/b.bin", str(out))
     assert out.read_bytes() == b"payload"
-    assert store.list_keys("clips") == ["clips/a/b.bin"]
+    assert store.list_keys("clips") == ["clips/a/b.bin", "clips/a/note.txt"]
     store.delete_prefix("clips")
     assert store.list_keys("clips") == []
