@@ -479,6 +479,18 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
     )?;
     children.push(api);
 
+    // Dependency order: migrations run in the API lifespan, so the worker must
+    // not start until the API is actually accepting connections.
+    if !wait_ready(&api_port, 90) {
+        terminate_children(&mut children);
+        let log = std::fs::read_to_string(log_dir.join("api.log")).unwrap_or_default();
+        let tail = log.lines().rev().take(15).collect::<Vec<_>>().into_iter()
+            .rev().collect::<Vec<_>>().join("\n");
+        return Err(format!(
+            "the local API did not become ready; last log lines:\n{tail}"
+        ));
+    }
+
     let worker = spawn(
         "worker",
         &python,
@@ -521,39 +533,46 @@ fn start_stack(paths: State<Paths>, stack: State<Stack>) -> Result<String, Strin
         children.push(web);
     }
 
-    // Wait (bounded) for the API to accept connections. A silent process that
-    // never binds is reported as a failure with its own log, not as "started".
-    let api_healthy = {
-        let url = format!("http://127.0.0.1:{api_port}/healthz");
-        let mut ok = false;
-        for _ in 0..60 {
-            if let Ok(resp) = std::net::TcpStream::connect_timeout(
-                &format!("127.0.0.1:{api_port}").parse().unwrap(),
-                std::time::Duration::from_millis(500),
-            ) {
-                drop(resp);
-                let _ = ureq_health(&url);
-                ok = true;
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(500));
-        }
-        ok
-    };
-    if !api_healthy {
-        let log = std::fs::read_to_string(log_dir.join("api.log")).unwrap_or_default();
-        return Err(format!(
-            "the local API did not become ready; last log lines:\n{}",
-            log.lines().rev().take(15).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n")
-        ));
-    }
-
     let count = children.len();
     *stack.children.lock().map_err(|_| "stack state poisoned".to_string())? = children;
     Ok(format!("starting ({count} processes); database on port {port}"))
 }
 
-/// Minimal readiness probe: TCP connect plus an HTTP GET with no dependencies.
+/// Bounded readiness check: is anything accepting connections on this port?
+fn wait_ready(port: &str, seconds: u64) -> bool {
+    let address = format!("127.0.0.1:{port}").parse().unwrap();
+    for _ in 0..seconds * 2 {
+        if std::net::TcpStream::connect_timeout(
+            &address,
+            std::time::Duration::from_millis(500),
+        )
+        .is_ok()
+        {
+            return true;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+    false
+}
+
+/// Stop children started during a failed launch so nothing is orphaned.
+fn terminate_children(children: &mut Vec<Child>) {
+    for mut child in children.drain(..) {
+        let pid = child.id();
+        let _ = Command::new("kill").args(["-TERM", &pid.to_string()]).status();
+        for _ in 0..20 {
+            match child.try_wait() {
+                Ok(Some(_)) => break,
+                Ok(None) => std::thread::sleep(std::time::Duration::from_millis(100)),
+                Err(_) => break,
+            }
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
+
+#[allow(dead_code)]
 fn ureq_health(url: &str) -> std::io::Result<()> {
     use std::io::{Read, Write};
     let address = url

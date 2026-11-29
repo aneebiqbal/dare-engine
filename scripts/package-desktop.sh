@@ -34,7 +34,7 @@ cp -R "$ROOT/web/.next/standalone" "$DIST/web-standalone"
 
 # --- 2. application code ----------------------------------------------------
 log "copying application code"
-cp -R "$ROOT/api" "$ROOT/worker" "$ROOT/shared" "$ROOT/skills" "$DIST/app/"
+cp -R "$ROOT/api" "$ROOT/worker" "$ROOT/shared" "$ROOT/skills" "$ROOT/contracts" "$DIST/app/"
 mkdir -p "$DIST/app/.pm2/py"
 for module in key_crypto platforms editorial platform_rules_seed; do
   [ -f "$ROOT/shared/$module.py" ] && cp "$ROOT/shared/$module.py" "$DIST/app/.pm2/py/"
