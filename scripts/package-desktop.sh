@@ -112,14 +112,14 @@ python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/postgres"
 # Second pass: normalise ids of dependencies pulled in during the first.
 python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/postgres"
 PG="$DIST/runtime/postgres/bin"
-PGBIN="$(dirname "$PG/initdb")"
+PGPORT="${CLIPDESK_PACKAGE_PG_PORT:-$((55000 + $$ % 1000))}"
 "$PG/initdb" -D "$WORK/pgtest" --auth=trust -U clipdesk >/dev/null 2>&1
-"$PG/pg_ctl" -D "$WORK/pgtest" -o "-p 55440 -k $WORK" -l "$WORK/pg.log" start >/dev/null 2>&1
+"$PG/pg_ctl" -D "$WORK/pgtest" -o "-p $PGPORT -k $WORK" -l "$WORK/pg.log" start >/dev/null 2>&1
 sleep 2
-"$PG/createdb" -h 127.0.0.1 -p 55440 -U clipdesk clipdesk
-"$PG/psql" -h 127.0.0.1 -p 55440 -U clipdesk -d clipdesk -tAc "select 'postgres ok'" \
+"$PG/createdb" -h 127.0.0.1 -p "$PGPORT" -U clipdesk clipdesk
+"$PG/psql" -h 127.0.0.1 -p "$PGPORT" -U clipdesk -d clipdesk -tAc "select 'postgres ok'" \
   | grep -q "postgres ok"
-"$PG/pg_ctl" -D "$WORK/pgtest" -m fast stop >/dev/null 2>&1
+"$PG/pg_ctl" -D "$WORK/pgtest" -m fast stop || true >/dev/null 2>&1
 
 # --- 6. ffmpeg --------------------------------------------------------------
 log "bundling ffmpeg"
