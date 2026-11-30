@@ -339,7 +339,8 @@ def delete_account(request: Request):
         store.delete_prefix(f"projects/{run_id}/")
     for key in keys:
         store.delete_prefix(key)
-    audit(uid, "account.delete", "user", uid,
+    # The user row is already gone; record the event without an actor.
+    audit(None, "account.delete", "user", uid,
           {"channels": len(channel_ids),
            "provider_revoked": sum(1 for r in revocation if r["revoked"]),
            "objects_removed": len(keys) + len(run_ids)})

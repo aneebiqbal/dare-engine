@@ -98,13 +98,20 @@ def stream_status(request: Request, stream_id: str):
         raise HTTPException(404, "stream not found")
     from .config import settings
 
+    # Fail closed: without a control credential the app never talks to the
+    # relay control API, and reports an honest unavailable state.
+    if not settings.relay_control_token:
+        return {"connected": False, "paths": [],
+                "detail": "relay control unavailable (no credential configured)"}
     try:
-        with urllib.request.urlopen(
-            settings.relay_control_url.rstrip("/") + "/v3/paths/list", timeout=5
-        ) as resp:
+        request = urllib.request.Request(
+            settings.relay_control_url.rstrip("/") + "/v3/paths/list",
+            headers={"X-Relay-Control-Token": settings.relay_control_token},
+        )
+        with urllib.request.urlopen(request, timeout=5) as resp:
             paths = __import__("json").load(resp)
-    except Exception:
-        paths = {"items": []}
+    except Exception as exc:
+        return {"connected": False, "paths": [], "detail": f"relay control error: {type(exc).__name__}"}
     active = [p.get("name") for p in paths.get("items", [])]
     # Only this stream's path counts: another user's live stream must not make
     # this one look connected.
