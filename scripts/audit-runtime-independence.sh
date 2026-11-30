@@ -46,7 +46,9 @@ for f in "$RUNTIME"/node/bin/node \
          "$RUNTIME"/python/Python.framework/Versions/3.14/lib/*.dylib; do
   [ -f "$f" ] || continue
   case "$(file -b "$f" 2>/dev/null)" in *Mach-O*) ;; *) continue;; esac
-  matches=$(otool -L "$f" 2>/dev/null | tail -n +2 | grep -E "/opt/homebrew|/Users/|/usr/local/" || true)
+  matches=$(otool -L "$f" 2>/dev/null | tail -n +2 \
+    | grep -v "(architecture" \
+    | grep -E "/opt/homebrew|/Users/|/usr/local/" || true)
   if [ -n "$matches" ]; then
     HITS=$((HITS+1))
     echo "$f"
