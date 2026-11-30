@@ -114,11 +114,34 @@ def main() -> int:
                         continue
                 elif dep.startswith("@executable_path/../lib/"):
                     rest = dep[len("@executable_path/../lib/"):]
+                elif dep.startswith("/opt/homebrew/") or dep.startswith("/usr/local/"):
+                    # absolute reference from a copied dependency
+                    base = pathlib.PurePosixPath(dep).name
+                    target_dir = (root / "lib" if path.relative_to(root).as_posix().startswith("bin/")
+                                  else path.parent)
+                    target = target_dir / base
+                    if not target.exists():
+                        hits = list(pathlib.Path("/opt/homebrew/opt").glob(f"*/lib/{base}"))
+                        if hits:
+                            target_dir.mkdir(parents=True, exist_ok=True)
+                            shutil.copy2(hits[0], target)
+                        elif not path.parent.joinpath(base).exists():
+                            continue
+                    pending = True
+                    continue
                 else:
                     continue
                 if "/" in rest:
                     continue
-                expected = path.parent / rest
+                rel_root = path.relative_to(root).as_posix()
+                if rel_root.startswith("bin/"):
+                    # Binaries' real load context is ../lib, never their own dir.
+                    target_dir = root / "lib"
+                elif rel_root.startswith("lib/postgresql/"):
+                    target_dir = root / "lib" / "postgresql"
+                else:
+                    target_dir = path.parent
+                expected = target_dir / rest
                 if expected.exists():
                     continue
                 source = None
@@ -162,6 +185,13 @@ def main() -> int:
                         new = f"@executable_path/../lib/{sub}{base}"
                     elif "/lib/python" in rel:
                         new = f"@loader_path/{base}"
+                    else:
+                        new = f"@loader_path/{base}"
+                elif dep.startswith("/opt/homebrew/") or dep.startswith("/usr/local/"):
+                    # Dependency dylibs copied from an installed prefix still
+                    # carry absolute references; rebase them like placeholders.
+                    if rel.startswith("bin/"):
+                        new = f"@executable_path/../lib/{base}"
                     else:
                         new = f"@loader_path/{base}"
                 elif args.python_framework and dep.startswith("/Library/Frameworks/Python.framework/"):
