@@ -74,130 +74,161 @@ def derive_stage(
     return "planned"
 
 
-def project_state(cur, project_id: str) -> dict | None:
-    """Derive one project's live state. Returns None when it does not exist."""
+_PROJECT_COLUMNS = (
+    "id, user_id, name, game_id, recording_id, stream_id, vision, "
+    "stage_note, queued_at, created_at, updated_at, platform"
+)
+
+
+def _pipeline_state(row) -> dict:
+    return {
+        "run_id": str(row[0]), "state": row[1], "stage": row[2],
+        "progress": row[3], "action": row[4], "eta_seconds": row[5],
+        "remaining_seconds": row[6], "model_loaded": row[7],
+        "stage_timings": row[8], "compute_path": row[9], "error": row[10],
+        "no_speech": row[11],
+        "created_at": row[12].isoformat() if row[12] else None,
+        "finished_at": row[13].isoformat() if row[13] else None,
+    }
+
+
+def project_states(cur, *, where: str = "", params=(), limit: int = 50) -> list[dict]:
+    """Derive live state for many projects in a fixed number of queries.
+
+    Every project used to cost ~6 round trips; on a managed database with
+    hundreds of milliseconds of latency that made the overview take 40+ seconds.
+    The aggregates are fetched once per list instead.
+    """
     cur.execute(
-        "SELECT id, user_id, name, game_id, recording_id, stream_id, vision, "
-        "stage_note, queued_at, created_at, updated_at, platform "
-        "FROM projects WHERE id = %s",
-        (project_id,),
+        f"SELECT {_PROJECT_COLUMNS} FROM projects {where} "
+        "ORDER BY created_at DESC LIMIT %s",
+        (*params, limit),
     )
-    row = cur.fetchone()
-    if row is None:
-        return None
-    (pid, user_id, name, game_id, recording_id, stream_id, vision,
-     stage_note, queued_at, created_at, updated_at, platform) = row
+    rows = cur.fetchall()
+    if not rows:
+        return []
+    pids = [str(r[0]) for r in rows]
+    rids = [str(r[4]) for r in rows if r[4]]
+    sids = [str(r[5]) for r in rows if r[5]]
 
-    live = False
-    if stream_id:
-        cur.execute("SELECT ended_at FROM streams WHERE id = %s", (stream_id,))
-        stream = cur.fetchone()
-        live = bool(stream and stream[0] is None)
+    analyzing: dict[str, int] = {}
+    candidates: dict[str, int] = {}
+    clips: dict[str, tuple[int, int, int]] = {}
+    exported: dict[str, int] = {}
+    pipeline_jobs: dict[str, int] = {}
+    pipeline: dict[str, dict] = {}
+    live: dict[str, bool] = {}
 
-    analyzing = False
-    candidates = 0
-    ready_clips = total_clips = reviewed_clips = 0
-    exported = False
-    if recording_id:
+    if rids:
         cur.execute(
-            "SELECT count(*) FROM jobs WHERE kind IN ('detect_moments', 'suggest_clips') "
-            "AND payload->>'recording_id' = %s AND state IN ('queued', 'running')",
-            (str(recording_id),),
+            "SELECT payload->>'recording_id', count(*) FROM jobs "
+            "WHERE kind IN ('detect_moments', 'suggest_clips') "
+            "AND state IN ('queued', 'running') "
+            "AND payload->>'recording_id' = ANY(%s) GROUP BY 1", (rids,),
         )
-        analyzing = cur.fetchone()[0] > 0
+        analyzing = {r[0]: int(r[1]) for r in cur.fetchall()}
         cur.execute(
-            "SELECT count(*) FROM studio_candidates WHERE recording_id = %s",
-            (recording_id,),
+            "SELECT recording_id, count(*) FROM studio_candidates "
+            "WHERE recording_id = ANY(%s::uuid[]) GROUP BY 1", (rids,),
         )
-        candidates = cur.fetchone()[0]
+        candidates = {str(r[0]): int(r[1]) for r in cur.fetchall()}
         # Clips are linked to the recording by the storage key the render used.
         cur.execute(
-            "SELECT count(*), count(*) FILTER (WHERE c.state = 'ready'), "
+            "SELECT r.id, count(*), count(*) FILTER (WHERE c.state = 'ready'), "
             "count(*) FILTER (WHERE c.state IN ('approved', 'posted')) "
             "FROM clips c JOIN studio_recordings r ON r.storage_key = c.recording_key "
-            "WHERE r.id = %s",
-            (recording_id,),
+            "WHERE r.id = ANY(%s::uuid[]) GROUP BY r.id", (rids,),
         )
-        total_clips, ready_clips, reviewed_clips = cur.fetchone()
+        clips = {str(r[0]): (int(r[1]), int(r[2]), int(r[3])) for r in cur.fetchall()}
         cur.execute(
-            "SELECT count(*) FROM exports e JOIN clips c ON c.id = e.clip_id "
+            "SELECT r.id, count(*) FROM exports e JOIN clips c ON c.id = e.clip_id "
             "JOIN studio_recordings r ON r.storage_key = c.recording_key "
-            "WHERE r.id = %s",
-            (recording_id,),
+            "WHERE r.id = ANY(%s::uuid[]) GROUP BY r.id", (rids,),
         )
-        exported = cur.fetchone()[0] > 0
-
-    pipeline = None
-    cur.execute(
-        "SELECT count(*) FROM jobs WHERE kind = 'run_pipeline' "
-        "AND payload->>'project_id' = %s AND state IN ('queued', 'running')",
-        (str(pid),),
-    )
-    if cur.fetchone()[0] > 0:
-        analyzing = True
-    cur.execute(
-        "SELECT id, state, stage, progress, action, eta_seconds, remaining_seconds, "
-        "model_loaded, stage_timings, compute_path, error, no_speech, created_at, "
-        "finished_at FROM pipeline_runs WHERE project_id = %s "
-        "ORDER BY created_at DESC LIMIT 1",
-        (project_id,),
-    )
-    prow = cur.fetchone()
-    if prow:
-        pipeline = {
-            "run_id": str(prow[0]),
-            "state": prow[1],
-            "stage": prow[2],
-            "progress": prow[3],
-            "action": prow[4],
-            "eta_seconds": prow[5],
-            "remaining_seconds": prow[6],
-            "model_loaded": prow[7],
-            "stage_timings": prow[8],
-            "compute_path": prow[9],
-            "error": prow[10],
-            "no_speech": prow[11],
-            "created_at": prow[12].isoformat() if prow[12] else None,
-            "finished_at": prow[13].isoformat() if prow[13] else None,
-        }
-
-    stage = derive_stage(
-        live=live,
-        recording=bool(recording_id),
-        analyzing=analyzing,
-        ready_clips=ready_clips,
-        total_clips=total_clips,
-        reviewed_clips=reviewed_clips,
-        exported=exported,
-    )
-    position = None
-    if queued_at is not None:
+        exported = {str(r[0]): int(r[1]) for r in cur.fetchall()}
+    if pids:
         cur.execute(
-            "SELECT count(*) + 1 FROM projects WHERE queued_at IS NOT NULL "
-            "AND (queued_at, created_at) < (%s, %s)",
-            (queued_at, created_at),
+            "SELECT payload->>'project_id', count(*) FROM jobs "
+            "WHERE kind = 'run_pipeline' AND state IN ('queued', 'running') "
+            "AND payload->>'project_id' = ANY(%s) GROUP BY 1", (pids,),
         )
-        position = cur.fetchone()[0]
-    return {
-        "id": str(pid),
-        "name": name,
-        "game_id": str(game_id) if game_id else None,
-        "recording_id": str(recording_id) if recording_id else None,
-        "stream_id": str(stream_id) if stream_id else None,
-        "vision": bool(vision),
-        "platform": platform or "youtube_shorts",
-        "stage": stage,
-        "stage_index": STAGES.index(stage),
-        "progress": STAGE_PROGRESS[stage],
-        "stage_note": stage_note,
-        "candidates": candidates,
-        "clips": {"ready": ready_clips, "total": total_clips, "reviewed": reviewed_clips},
-        "pipeline": pipeline,
-        "queued": queued_at is not None,
-        "queue_position": position,
-        "created_at": created_at.isoformat() if created_at else None,
-        "updated_at": updated_at.isoformat() if updated_at else None,
-    }
+        pipeline_jobs = {r[0]: int(r[1]) for r in cur.fetchall()}
+        cur.execute(
+            "SELECT DISTINCT ON (project_id) id, project_id, state, stage, progress, "
+            "action, eta_seconds, remaining_seconds, model_loaded, stage_timings, "
+            "compute_path, error, no_speech, created_at, finished_at "
+            "FROM pipeline_runs WHERE project_id = ANY(%s::uuid[]) "
+            "ORDER BY project_id, created_at DESC", (pids,),
+        )
+        pipeline = {str(r[1]): _pipeline_state(r) for r in cur.fetchall()}
+    if sids:
+        cur.execute(
+            "SELECT id, ended_at FROM streams WHERE id = ANY(%s::uuid[])", (sids,),
+        )
+        live = {str(r[0]): r[1] is None for r in cur.fetchall()}
+
+    # Queue position comes from one ordered read of every queued project.
+    cur.execute(
+        "SELECT id FROM projects WHERE queued_at IS NOT NULL "
+        "ORDER BY queued_at, created_at"
+    )
+    position = {str(r[0]): i + 1 for i, r in enumerate(cur.fetchall())}
+
+    out: list[dict] = []
+    for row in rows:
+        (pid, user_id, name, game_id, recording_id, stream_id, vision,
+         stage_note, queued_at, created_at, updated_at, platform) = row
+        pid = str(pid)
+        recording_id = str(recording_id) if recording_id else None
+        stream_id = str(stream_id) if stream_id else None
+        is_analyzing = pipeline_jobs.get(pid, 0) > 0
+        ready_clips = total_clips = reviewed_clips = 0
+        candidates_count = 0
+        is_exported = False
+        if recording_id:
+            is_analyzing = is_analyzing or analyzing.get(recording_id, 0) > 0
+            candidates_count = candidates.get(recording_id, 0)
+            total_clips, ready_clips, reviewed_clips = clips.get(
+                recording_id, (0, 0, 0)
+            )
+            is_exported = exported.get(recording_id, 0) > 0
+        stage = derive_stage(
+            live=live.get(stream_id, False) if stream_id else False,
+            recording=bool(recording_id),
+            analyzing=is_analyzing,
+            ready_clips=ready_clips,
+            total_clips=total_clips,
+            reviewed_clips=reviewed_clips,
+            exported=is_exported,
+        )
+        out.append({
+            "id": pid,
+            "name": name,
+            "game_id": str(game_id) if game_id else None,
+            "recording_id": recording_id,
+            "stream_id": stream_id,
+            "vision": bool(vision),
+            "platform": platform or "youtube_shorts",
+            "stage": stage,
+            "stage_index": STAGES.index(stage),
+            "progress": STAGE_PROGRESS[stage],
+            "stage_note": stage_note,
+            "candidates": candidates_count,
+            "clips": {"ready": ready_clips, "total": total_clips,
+                      "reviewed": reviewed_clips},
+            "pipeline": pipeline.get(pid),
+            "queued": queued_at is not None,
+            "queue_position": position.get(pid),
+            "created_at": created_at.isoformat() if created_at else None,
+            "updated_at": updated_at.isoformat() if updated_at else None,
+        })
+    return out
+
+
+def project_state(cur, project_id: str) -> dict | None:
+    """Derive one project's live state. Returns None when it does not exist."""
+    rows = project_states(cur, where="WHERE id = %s", params=(project_id,), limit=1)
+    return rows[0] if rows else None
 
 
 def create_for_recording(cur, user_id: str, recording_id: str, name: str, platform: str | None = None) -> str:
@@ -225,11 +256,9 @@ def list_projects(request: Request):
     user = current_user(request)
     with db.session() as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                "SELECT id FROM projects WHERE user_id = %s ORDER BY created_at DESC LIMIT 50",
-                (user["id"],),
+            items = project_states(
+                cur, where="WHERE user_id = %s", params=(user["id"],), limit=50
             )
-            items = [project_state(cur, str(r[0])) for r in cur.fetchall()]
     return {"items": [i for i in items if i]}
 
 

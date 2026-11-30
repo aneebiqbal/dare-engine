@@ -177,6 +177,11 @@ export type TopicRun = {
   fallback: boolean;
   error: string | null;
   result: TopicResult | null;
+  channel_id?: string | null;
+  mode?: string;
+  checkpoints?: string[];
+  job_id?: string | null;
+  cancel_requested?: boolean;
   created_at: string | null;
   finished_at: string | null;
 };
@@ -923,6 +928,7 @@ export type VideoIdea = {
   platform_drafts: Record<string, { title?: string; description?: string }>;
   recording_id: string | null;
   owner_id: string | null;
+  channel_id?: string | null;
   editorial_review?: {
     review: Record<string, { rating: number; rationale: string; evidence_ids?: string[]; limitations?: string }>;
     algorithm_version: string;
@@ -952,6 +958,35 @@ export type CreatorProfile = {
   daily_research_enabled: boolean;
 };
 
+export type ChannelPersona = {
+  niche?: string;
+  audience?: string;
+  audience_level?: string;
+  expertise?: string[];
+  interests?: string[];
+  point_of_view?: string;
+  equipment?: string;
+  format?: string;
+  time_availability?: string;
+  language?: string;
+  region?: string;
+  goals?: string[];
+  preferred_formats?: string[];
+  content_pillars?: string[];
+  exclusions?: string[];
+  avoid_topics?: string[];
+  production_resources?: Record<string, unknown>;
+};
+
+export type ChannelStrategy = {
+  positioning?: string;
+  content_pillars?: string[];
+  cadence?: string;
+  differentiators?: string[];
+  goals?: string[];
+  notes?: string;
+};
+
 export type Channel = {
   id: string;
   platform: string;
@@ -962,6 +997,10 @@ export type Channel = {
   connection_method: string;
   verified_ownership: boolean;
   scopes?: string[];
+  persona?: ChannelPersona;
+  strategy?: ChannelStrategy;
+  persona_version?: number;
+  strategy_version?: number;
   updated_at?: string | null;
 };
 

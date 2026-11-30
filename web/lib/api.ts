@@ -37,6 +37,8 @@ import type {
   TopicDetail,
   TopicRun,
   Channel,
+  ChannelPersona,
+  ChannelStrategy,
   Claim,
   CreatorOverview,
   CreatorProfile,
@@ -105,6 +107,8 @@ export type {
   TopicDetail,
   TopicRun,
   Channel,
+  ChannelPersona,
+  ChannelStrategy,
   Claim,
   CreatorOverview,
   CreatorProfile,
@@ -486,15 +490,20 @@ export const api = {
   updateTopic: (id: string, fields: Record<string, unknown>) =>
     patch<Topic>(`/admin/topics/${id}`, fields),
   deleteTopic: (id: string) => del(`/admin/topics/${id}`),
-  runTopicResearch: (id: string, channelId = "", mode = "daily") =>
+  runTopicResearch: (id: string, channelId = "", mode = "daily", force = false) =>
     post<{ run_id: string; status: string }>(
       `/admin/topics/${id}/research`,
       {
         ...(channelId ? { channel_id: channelId } : {}),
         ...(mode !== "daily" ? { mode } : {}),
+        ...(force ? { force: true } : {}),
       },
     ),
   topicRun: (runId: string) => get<TopicRun>(`/admin/research-runs/${runId}`),
+  researchRuns: (channelId = "") =>
+    get<{ items: TopicRun[] }>(
+      `/admin/research-runs${channelId ? `?channel_id=${channelId}` : ""}`,
+    ),
   resumeResearchRun: (runId: string) =>
     post<{ run_id: string; job_id: string; status: string }>(
       `/admin/research-runs/${runId}/resume`,
@@ -542,6 +551,14 @@ export const api = {
     get<{ items: Channel[]; oauth_configured: boolean }>("/me/channels"),
   attachChannel: (channel_ref: string) =>
     post<Channel>("/me/channels", { channel_ref }),
+  createChannel: (fields: Record<string, unknown>) =>
+    post<Channel>("/me/channels", fields),
+  updateChannel: (id: string, fields: Record<string, unknown>) =>
+    put<Channel>(`/me/channels/${id}`, fields),
+  channelVersions: (id: string, kind: "persona" | "strategy") =>
+    get<{ items: { version: number; payload: Record<string, unknown>; created_at: string | null }[] }>(
+      `/me/channels/${id}/versions/${kind}`,
+    ),
   deleteChannel: (id: string) => del(`/me/channels/${id}`),
   disconnectChannel: (id: string) =>
     post<{ ok: boolean }>(`/me/channels/${id}/disconnect`, {}),

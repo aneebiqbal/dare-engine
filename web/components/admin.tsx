@@ -152,9 +152,11 @@ export function AdminOverview() {
     }
   }, []);
 
+  // Poll quietly: a refresh must update the numbers without turning the whole
+  // page back into skeletons, and a slow response must not stack up.
   useEffect(() => {
     void load(true);
-    const timer = setInterval(() => void load(), 5000);
+    const timer = setInterval(() => void load(), 15000);
     return () => clearInterval(timer);
   }, [load]);
 
@@ -1166,6 +1168,9 @@ export function AdminIdeas() {
                 <Td>{i.production_status ?? "idea"}</Td>
                 <Td>
                   <div className="flex flex-wrap gap-2">
+                    <Link href={`/create?idea=${i.id}`}>
+                      <Button size="sm" variant="outline">Open</Button>
+                    </Link>
                     <Button size="sm" variant="outline" disabled={busy || i.status === "approved"}
                       onClick={() => void act(i, "approve")}>
                       Approve

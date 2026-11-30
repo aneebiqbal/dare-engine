@@ -117,10 +117,12 @@ function IdeaDialog({
   idea,
   onClose,
   onChanged,
+  onDeepen,
 }: {
   idea: VideoIdea;
   onClose: () => void;
   onChanged: () => void;
+  onDeepen?: (idea: VideoIdea) => void;
 }) {
   const toast = useToast();
   const [detail, setDetail] = useState(idea);
@@ -234,6 +236,11 @@ function IdeaDialog({
                 </option>
               ))}
             </Select>
+          ) : null}
+          {onDeepen && detail.topic_id ? (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => onDeepen(detail)}>
+              Deepen research
+            </Button>
           ) : null}
         </div>
 
@@ -671,11 +678,14 @@ function IdeaDialog({
   );
 }
 
-export function Create() {
+export function Create({ initialChannel = "", initialIdea = "" }: {
+  initialChannel?: string;
+  initialIdea?: string;
+}) {
   const [overview, setOverview] = useState<CreatorOverview | null>(null);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [topicId, setTopicId] = useState("");
-  const [channelId, setChannelId] = useState("");
+  const [channelId, setChannelId] = useState(initialChannel);
   const [researchMode, setResearchMode] = useState("daily");
   const [run, setRun] = useState<Run | null>(null);
   const [openIdea, setOpenIdea] = useState<VideoIdea | null>(null);
@@ -694,8 +704,20 @@ export function Create() {
       const [ov, tp] = await Promise.all([api.creatorOverview(), api.enabledTopics()]);
       setOverview(ov);
       setTopics(tp.items);
-      if (!topicId && tp.items.length) setTopicId(tp.items[0].id);
-      const running = ov.topics.find((t) => t.latest_run.status === "running");
+      // Default the brief to the selected channel's own latest research, so the
+      // context is channel-scoped rather than the alphabetically first topic.
+      const channelRun = channelId
+        ? ov.topics.find((t) => t.latest_run.channel_id === channelId)
+        : undefined;
+      if (!topicId && channelRun?.topic_id) {
+        setTopicId(channelRun.topic_id);
+      } else if (!topicId && tp.items.length) {
+        setTopicId(tp.items[0].id);
+      }
+      const running = ov.topics.find(
+        (t) => t.latest_run.status === "running"
+          && (!channelId || t.latest_run.channel_id === channelId),
+      );
       if (running) {
         setTopicId(running.topic_id ?? topicId);
         setRun({
@@ -717,6 +739,12 @@ export function Create() {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A deep link from Channels or Opportunities opens the idea directly.
+  useEffect(() => {
+    if (!initialIdea) return;
+    api.idea(initialIdea).then(setOpenIdea).catch(() => {});
+  }, [initialIdea]);
 
   useEffect(() => {
     if (!run || run.status !== "running") return;
@@ -760,17 +788,38 @@ export function Create() {
   const top = ideas[0];
   const rest = ideas.slice(1);
 
-  async function researchNow() {
+  async function researchNow(force = false) {
     if (!topicId) return;
     setBusy(true);
     setNotice(null);
     try {
-      const started = await api.runTopicResearch(topicId, channelId, researchMode);
+      const started = await api.runTopicResearch(topicId, channelId, researchMode, force);
       const fresh = (await api.topicRun(started.run_id)) as Run;
       setRun(fresh);
-      toast("Research started", "success");
+      toast(force ? "New run started" : "Research started", "success");
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Could not start research");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deepenIdea(idea: VideoIdea) {
+    if (!idea.topic_id) {
+      toast("This idea has no stored evidence to deepen", "danger");
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const started = await api.runTopicResearch(idea.topic_id, idea.channel_id ?? channelId, "deep", true);
+      const fresh = (await api.topicRun(started.run_id)) as Run;
+      setTopicId(idea.topic_id);
+      if (idea.channel_id) setChannelId(idea.channel_id);
+      setRun(fresh);
+      toast("Deep research started", "success");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not start deep research");
     } finally {
       setBusy(false);
     }
@@ -836,7 +885,13 @@ export function Create() {
             </Select>
             <Select
               value={channelId}
-              onChange={(e) => setChannelId(e.target.value)}
+              onChange={(e) => {
+                setChannelId(e.target.value);
+                const match = overview?.topics.find(
+                  (t) => t.latest_run.channel_id === e.target.value,
+                );
+                if (match?.topic_id) setTopicId(match.topic_id);
+              }}
               aria-label="Research channel"
             >
               <option value="">All channels</option>
@@ -855,9 +910,14 @@ export function Create() {
               <option value="daily">Daily edition</option>
               <option value="deep">Deep research</option>
             </Select>
-            <Button onClick={researchNow} disabled={busy || !topicId || run?.status === "running"}>
+            <Button onClick={() => researchNow(false)} disabled={busy || !topicId || run?.status === "running"}>
               Research now
             </Button>
+            {run?.status !== "running" ? (
+              <Button variant="outline" onClick={() => researchNow(true)} disabled={busy || !topicId}>
+                New run
+              </Button>
+            ) : null}
           </div>
         }
       />
@@ -1127,6 +1187,7 @@ export function Create() {
           idea={openIdea}
           onClose={() => setOpenIdea(null)}
           onChanged={() => load()}
+          onDeepen={deepenIdea}
         />
       ) : null}
     </div>

@@ -37,14 +37,25 @@ const GAMER: NavGroup[] = [
   },
 ];
 
-// The admin surface, in workflow order: plan, create, manage.
+// The admin surface, in workflow order: the creator workspace first, then the
+// production engine and the system behind it.
 const ADMIN: NavGroup[] = [
+  {
+    label: "Workspace",
+    items: [
+      { href: "/create", label: "Today", icon: "target" },
+      { href: "/channels", label: "Channels", icon: "layers" },
+      { href: "/admin/topics", label: "Research Lab", icon: "search" },
+      { href: "/admin/ideas", label: "Opportunities", icon: "spark" },
+      { href: "/help", label: "AI Advisor", icon: "help" },
+    ],
+  },
   {
     label: "Plan",
     items: [
       { href: "/admin/games", label: "Games", icon: "gamepad" },
       { href: "/admin/pool", label: "Pool", icon: "layers" },
-      { href: "/admin/ideas", label: "Ideas", icon: "sparkles" },
+      { href: "/admin/ideas", label: "Ideas", icon: "spark" },
     ],
   },
   {

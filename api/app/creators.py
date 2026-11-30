@@ -159,27 +159,49 @@ def _get_json(url: str) -> dict | None:
         return None
 
 
+_CHANNEL_COLUMNS = (
+    "c.id, c.platform, c.channel_ref, c.resolved_handle, c.display_name, "
+    "c.subscriber_count, c.connection_method, c.verified_ownership, c.scopes, "
+    "c.persona, c.strategy, c.persona_version, c.strategy_version, c.updated_at"
+)
+
+
+def _channel(row) -> dict:
+    return {
+        "id": str(row[0]), "platform": row[1], "channel_ref": row[2],
+        "handle": row[3], "display_name": row[4], "subscribers": row[5],
+        "connection_method": row[6], "verified_ownership": bool(row[7]),
+        "scopes": row[8] or [], "persona": row[9] or {},
+        "strategy": row[10] or {}, "persona_version": row[11] or 0,
+        "strategy_version": row[12] or 0,
+        "updated_at": row[13].isoformat() if row[13] else None,
+    }
+
+
+def get_channel(user_id: str, channel_id: str) -> dict | None:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"SELECT {_CHANNEL_COLUMNS} FROM creator_channels c "
+                "JOIN creator_profiles p ON p.id = c.profile_id "
+                "WHERE p.user_id = %s AND c.id = %s",
+                (user_id, channel_id),
+            )
+            row = cur.fetchone()
+    return _channel(row) if row else None
+
+
 def list_channels(user_id: str) -> list[dict]:
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT c.id, c.platform, c.channel_ref, c.resolved_handle, "
-                "c.display_name, c.subscriber_count, c.connection_method, "
-                "c.verified_ownership, c.scopes, c.updated_at "
-                "FROM creator_channels c JOIN creator_profiles p ON p.id = c.profile_id "
+                f"SELECT {_CHANNEL_COLUMNS} FROM creator_channels c "
+                "JOIN creator_profiles p ON p.id = c.profile_id "
                 "WHERE p.user_id = %s ORDER BY c.created_at DESC",
                 (user_id,),
             )
             rows = cur.fetchall()
-    return [
-        {
-            "id": str(r[0]), "platform": r[1], "channel_ref": r[2],
-            "handle": r[3], "display_name": r[4], "subscribers": r[5],
-            "connection_method": r[6], "verified_ownership": bool(r[7]),
-            "scopes": r[8] or [], "updated_at": r[9].isoformat() if r[9] else None,
-        }
-        for r in rows
-    ]
+    return [_channel(r) for r in rows]
 
 
 def _ensure_profile(cur, user_id: str) -> str:
@@ -193,25 +215,46 @@ def _ensure_profile(cur, user_id: str) -> str:
     return str(cur.fetchone()[0])
 
 
-def add_channel(user_id: str, ref: str) -> dict:
+def add_channel(user_id: str, ref: str, *, display_name: str | None = None,
+                platform: str = "youtube", persona: dict | None = None,
+                strategy: dict | None = None) -> dict:
+    """Create a channel from a public reference, or a planned channel with no
+    external account at all. Persona and strategy are stored versioned."""
     ref = (ref or "").strip()
-    if not ref:
-        raise HTTPException(422, "channel reference required")
-    if not resolve("youtube"):
-        raise HTTPException(
-            503, "YouTube Data API key is not configured; public reference is unavailable"
-        )
-    public = _youtube_public(ref)
-    if not public:
-        raise HTTPException(404, "no public YouTube channel matched that reference")
+    name = (display_name or "").strip()
+    if not ref and not name:
+        raise HTTPException(422, "a channel name or a public reference is required")
+    resolved = None
+    if ref:
+        if not resolve("youtube"):
+            raise HTTPException(
+                503, "YouTube Data API key is not configured; public reference is unavailable"
+            )
+        resolved = _youtube_public(ref)
+        if not resolved:
+            raise HTTPException(404, "no public YouTube channel matched that reference")
     with db.session() as conn:
         with conn.cursor() as cur:
             profile_id = _ensure_profile(cur, user_id)
+            if resolved:
+                channel_ref = ref
+                method = "public_reference"
+                row = (
+                    resolved["resolved_handle"], resolved["resolved_id"],
+                    resolved["display_name"] or name, resolved["avatar_url"],
+                    resolved["subscriber_count"],
+                )
+            else:
+                # A planned channel needs a stable unique reference; the name is
+                # the creator's own identifier, not an external claim.
+                channel_ref = name
+                method = "manual"
+                row = (None, None, name, None, None)
             cur.execute(
                 "INSERT INTO creator_channels "
                 "(profile_id, platform, channel_ref, resolved_handle, resolved_id, "
                 " display_name, avatar_url, subscriber_count, connection_method) "
-                "VALUES (%s, 'youtube', %s, %s, %s, %s, %s, %s, 'public_reference') "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
                 "ON CONFLICT (profile_id, platform, channel_ref) DO UPDATE SET "
                 "resolved_handle = EXCLUDED.resolved_handle, "
                 "resolved_id = EXCLUDED.resolved_id, "
@@ -219,20 +262,85 @@ def add_channel(user_id: str, ref: str) -> dict:
                 "avatar_url = EXCLUDED.avatar_url, "
                 "subscriber_count = EXCLUDED.subscriber_count, "
                 "updated_at = now() RETURNING id",
-                (
-                    profile_id, ref, public["resolved_handle"], public["resolved_id"],
-                    public["display_name"], public["avatar_url"],
-                    public["subscriber_count"],
-                ),
+                (profile_id, platform, channel_ref, *row, method),
             )
             channel_id = str(cur.fetchone()[0])
-    audit(user_id, "channel.attach", "creator_channel", channel_id, {"ref": ref})
-    return {
-        "id": channel_id, "platform": "youtube", "channel_ref": ref,
-        "handle": public["resolved_handle"], "display_name": public["display_name"],
-        "subscribers": public["subscriber_count"],
-        "connection_method": "public_reference", "verified_ownership": False,
-    }
+            if persona is not None:
+                _save_version(cur, channel_id, "persona", persona, user_id)
+            if strategy is not None:
+                _save_version(cur, channel_id, "strategy", strategy, user_id)
+    audit(user_id, "channel.attach", "creator_channel", channel_id,
+          {"ref": ref or name, "method": method})
+    return get_channel(user_id, channel_id)
+
+
+def _save_version(cur, channel_id: str, kind: str, payload: dict,
+                  user_id: str) -> int:
+    """Append one immutable persona/strategy version and point the channel at it."""
+    column = "persona" if kind == "persona" else "strategy"
+    version_column = f"{column}_version"
+    cur.execute(
+        f"SELECT {version_column} FROM creator_channels WHERE id = %s", (channel_id,)
+    )
+    row = cur.fetchone()
+    next_version = int(row[0]) if row and row[0] else 0
+    next_version += 1
+    cur.execute(
+        f"UPDATE creator_channels SET {column} = %s, {version_column} = %s, "
+        "updated_at = now() WHERE id = %s",
+        (json.dumps(payload or {}), next_version, channel_id),
+    )
+    cur.execute(
+        "INSERT INTO creator_channel_versions (channel_id, kind, version, payload, created_by) "
+        "VALUES (%s, %s, %s, %s, %s)",
+        (channel_id, kind, next_version, json.dumps(payload or {}), user_id),
+    )
+    return next_version
+
+
+def save_channel_plan(user_id: str, channel_id: str, payload: dict) -> dict:
+    """Save the channel's own persona and strategy, each as a new version."""
+    persona = payload.get("persona")
+    strategy = payload.get("strategy")
+    if persona is None and strategy is None:
+        raise HTTPException(422, "persona or strategy is required")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id FROM creator_channels WHERE id = %s AND profile_id IN "
+                "(SELECT id FROM creator_profiles WHERE user_id = %s)",
+                (channel_id, user_id),
+            )
+            if cur.fetchone() is None:
+                raise HTTPException(404, "channel not found")
+            if persona is not None:
+                _save_version(cur, channel_id, "persona", persona, user_id)
+            if strategy is not None:
+                _save_version(cur, channel_id, "strategy", strategy, user_id)
+    audit(user_id, "channel.plan", "creator_channel", channel_id,
+          {"persona": persona is not None, "strategy": strategy is not None})
+    return get_channel(user_id, channel_id)
+
+
+def channel_versions(user_id: str, channel_id: str, kind: str) -> list[dict]:
+    if kind not in ("persona", "strategy"):
+        raise HTTPException(422, "kind must be persona or strategy")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT v.version, v.payload, v.created_at FROM creator_channel_versions v "
+                "JOIN creator_channels c ON c.id = v.channel_id "
+                "WHERE v.channel_id = %s AND v.kind = %s AND c.profile_id IN "
+                "(SELECT id FROM creator_profiles WHERE user_id = %s) "
+                "ORDER BY v.version DESC LIMIT 20",
+                (channel_id, kind, user_id),
+            )
+            rows = cur.fetchall()
+    return [
+        {"version": r[0], "payload": r[1] or {},
+         "created_at": r[2].isoformat() if r[2] else None}
+        for r in rows
+    ]
 
 
 def _provider_revoke(user_id: str, channel_id: str) -> dict:
@@ -514,7 +622,25 @@ def channels(request: Request):
 @router.post("/me/channels")
 def attach_channel(request: Request, payload: dict):
     user = current_user(request)
-    return add_channel(user["id"], payload.get("channel_ref") or "")
+    return add_channel(
+        user["id"], payload.get("channel_ref") or "",
+        display_name=payload.get("display_name"),
+        platform=payload.get("platform") or "youtube",
+        persona=payload.get("persona"),
+        strategy=payload.get("strategy"),
+    )
+
+
+@router.put("/me/channels/{channel_id}")
+def save_channel(request: Request, channel_id: str, payload: dict):
+    user = current_user(request)
+    return save_channel_plan(user["id"], channel_id, payload)
+
+
+@router.get("/me/channels/{channel_id}/versions/{kind}")
+def channel_version_history(channel_id: str, kind: str, request: Request):
+    user = current_user(request)
+    return {"items": channel_versions(user["id"], channel_id, kind)}
 
 
 @router.delete("/me/channels/{channel_id}")

@@ -1019,8 +1019,8 @@ def creator_overview(request: Request):
             ]
             cur.execute(
                 "SELECT id, topic_id, status, stage, detail, counters, "
-                "source_counts, ideas_count, error, created_at, finished_at "
-                "FROM research_runs WHERE topic_id IS NOT NULL "
+                "source_counts, ideas_count, error, created_at, finished_at, "
+                "channel_id FROM research_runs WHERE topic_id IS NOT NULL "
                 "ORDER BY created_at DESC LIMIT 20"
             )
             runs = [
@@ -1031,6 +1031,7 @@ def creator_overview(request: Request):
                     "ideas_count": r[7], "error": r[8],
                     "created_at": r[9].isoformat() if r[9] else None,
                     "finished_at": r[10].isoformat() if r[10] else None,
+                    "channel_id": str(r[11]) if r[11] else None,
                 }
                 for r in cur.fetchall()
             ]
@@ -1048,15 +1049,25 @@ def creator_overview(request: Request):
         i for i in list_ideas(owner_id=user["id"], limit=50)
         if (i.get("production_status") or "idea") != "idea"
     ]
+    # One read for every finished run's result; a per-run query here made the
+    # creator workspace as slow as the old admin overview.
+    finished = [
+        r["id"] for r in runs if r["status"] in ("done", "partially_completed")
+    ]
+    results: dict[str, dict] = {}
+    if finished:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id, result FROM research_runs WHERE id = ANY(%s::uuid[])",
+                    (finished,),
+                )
+                results = {str(r[0]): (r[1] or {}) for r in cur.fetchall()}
     emerging = []
     for run in runs:
         if run["status"] not in ("done", "partially_completed"):
             continue
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT result FROM research_runs WHERE id = %s", (run["id"],))
-                row = cur.fetchone()
-        result = (row[0] if row else None) or {}
+        result = results.get(run["id"]) or {}
         for cluster in result.get("clusters") or []:
             if cluster.get("members", 0) >= 2:
                 emerging.append({

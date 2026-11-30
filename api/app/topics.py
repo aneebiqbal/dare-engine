@@ -67,6 +67,7 @@ def research_topic(topic_id: str, request: Request, payload: dict | None = None)
         return intelligence.start_topic_run(
             topic_id, user, (payload or {}).get("channel_id"),
             (payload or {}).get("mode", "daily"),
+            force=bool((payload or {}).get("force")),
         )
     except ValueError as exc:
         if "mode" in str(exc):
@@ -96,9 +97,11 @@ def cancel_research_run(run_id: str, request: Request):
         raise HTTPException(409, str(exc))
 
 
-@router.get("/admin/research/runs", dependencies=[Depends(require_admin)])
-def research_runs(request: Request):
-    return {"items": intelligence.recent_runs()}
+# `/admin/research/runs` is shadowed by the older `/admin/research/{run_id}`
+# route in games.py, so the list lives under the plural `research-runs` path.
+@router.get("/admin/research-runs", dependencies=[Depends(require_admin)])
+def research_runs(channel_id: str | None = None):
+    return {"items": intelligence.recent_runs(channel_id=channel_id)}
 
 
 @router.get("/admin/research/health", dependencies=[Depends(require_admin)])

@@ -11,7 +11,7 @@ import datetime
 from fastapi import APIRouter, Depends, Request
 
 from . import db, keys, studio
-from .projects import project_state
+from .projects import project_states
 from .research import RUN_COLUMNS, _serialize_run
 from .users import require_admin
 
@@ -66,8 +66,7 @@ def _overview() -> dict:
             cur.execute(_RUN_SELECT + "ORDER BY r.created_at DESC LIMIT 12")
             runs = [_serialize_run(r) for r in cur.fetchall()]
 
-            cur.execute("SELECT id FROM projects ORDER BY created_at DESC LIMIT 50")
-            projects = [project_state(cur, str(r[0])) for r in cur.fetchall()]
+            projects = project_states(cur, limit=50)
 
             cur.execute(
                 "SELECT c.id, c.title, COALESCE(SUM(m.views), 0), "

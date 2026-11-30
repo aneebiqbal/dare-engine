@@ -582,11 +582,35 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
     ]
     context = ""
     if creator:
+        def _list(key):
+            value = creator.get(key) or []
+            if isinstance(value, str):
+                value = [value]
+            return ", ".join(str(v) for v in value) or "unspecified"
+
+        strategy = creator.get("strategy") or {}
+        pillars = creator.get("content_pillars") or strategy.get("content_pillars") or []
+        if isinstance(pillars, str):
+            pillars = [pillars]
         context = (
-            f"Creator expertise: {', '.join(creator.get('expertise') or []) or 'unspecified'}\n"
-            f"Creator interests: {', '.join(creator.get('interests') or []) or 'unspecified'}\n"
-            f"Audience: {creator.get('audience') or 'unspecified'}\n"
-            f"Topics to avoid: {', '.join(creator.get('avoid_topics') or []) or 'none'}\n"
+            f"Channel niche: {creator.get('niche') or topic['name']}\n"
+            f"Audience: {creator.get('audience') or 'unspecified'}"
+            f"{' (' + creator['audience_level'] + ')' if creator.get('audience_level') else ''}\n"
+            f"Creator expertise: {_list('expertise')}\n"
+            f"Creator interests: {_list('interests')}\n"
+            f"Original point of view: {creator.get('point_of_view') or 'unspecified'}\n"
+            f"Equipment and format: {creator.get('equipment') or 'unspecified'}"
+            f"{', ' + creator['format'] if creator.get('format') else ''}\n"
+            f"Time available: {creator.get('time_availability') or 'unspecified'}\n"
+            f"Content pillars: {', '.join(str(p) for p in pillars) or 'unspecified'}\n"
+            f"Topics to avoid: {_list('avoid_topics')}\n"
+            f"Exclusions: {_list('exclusions')}\n"
+            f"Goals: {_list('goals')}\n"
+            + (
+                f"Strategy: {strategy.get('positioning') or 'unspecified'}\n"
+                if strategy
+                else ""
+            )
         )
     cluster_block = ""
     if clusters:
@@ -868,7 +892,33 @@ def _stored_records(topic_id: str) -> list[dict]:
     ]
 
 
-def _creator_context(user: dict) -> dict | None:
+_PERSONA_FIELDS = (
+    "expertise", "interests", "audience", "language", "region", "goals",
+    "preferred_formats", "production_resources", "avoid_topics",
+)
+# Channel-specific interview answers that shape the brief but are not profile
+# fields. They live only on the channel persona.
+_PERSONA_EXTRA = (
+    "niche", "audience_level", "point_of_view", "equipment", "format",
+    "time_availability", "content_pillars", "exclusions",
+)
+
+
+def _channel_persona(user: dict, channel_id: str | None) -> dict:
+    if not channel_id:
+        return {}
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT persona FROM creator_channels WHERE id = %s AND profile_id IN "
+                "(SELECT id FROM creator_profiles WHERE user_id = %s)",
+                (channel_id, user["id"]),
+            )
+            row = cur.fetchone()
+    return (row[0] if row else None) or {}
+
+
+def _creator_context(user: dict, channel_id: str | None = None) -> dict | None:
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -878,14 +928,32 @@ def _creator_context(user: dict) -> dict | None:
                 (user["id"],),
             )
             row = cur.fetchone()
-    if row is None:
-        return None
-    return {
+    profile = {
         "expertise": row[0] or [], "interests": row[1] or [],
         "audience": row[2], "language": row[3], "region": row[4],
         "goals": row[5] or [], "preferred_formats": row[6] or [],
         "production_resources": row[7] or {}, "avoid_topics": row[8] or [],
-    }
+    } if row else {}
+    # The channel's own answers win over the user-level fallback; a blank
+    # channel answer never erases a useful profile value.
+    persona = _channel_persona(user, channel_id)
+    merged = dict(profile)
+    for key, value in (persona or {}).items():
+        if value in (None, [], {}, ""):
+            continue
+        merged[key] = value
+    if channel_id:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT strategy FROM creator_channels WHERE id = %s AND profile_id IN "
+                    "(SELECT id FROM creator_profiles WHERE user_id = %s)",
+                    (channel_id, user["id"]),
+                )
+                row = cur.fetchone()
+        if row and row[0]:
+            merged["strategy"] = row[0]
+    return merged or None
 
 
 def _creator_preferences(user_id: str) -> dict:
@@ -1043,7 +1111,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("ideate", "Asking the model for original angles…", counters=counters)
             stage_started = time.monotonic()
             generated, ideate_fallback = generate_with_user(
-                user, topic, records, clusters, _creator_context(user),
+                user, topic, records, clusters,
+                _creator_context(user, run.get("channel_id")),
                 evidence_limit=_mode_evidence_limit(mode, settings.research_evidence_limit),
             )
             ai_fallback = ai_fallback or ideate_fallback
@@ -1107,7 +1176,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                      f"{candidate.get('title', '')[:80]}",
                      counters=counters)
             stage_started = time.monotonic()
-            creator = _creator_context(user)
+            creator = _creator_context(user, run.get("channel_id"))
             plan = plans.get(fingerprint)
             if plan is None:
                 plan, plan_fallback = claim_plan.plan_evidence(
@@ -1211,7 +1280,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             with conn.cursor() as cur:
                 cur.execute(
                     "UPDATE research_runs SET status = 'cancelled', "
-                    "error = 'cancelled by owner', finished_at = now()', "
+                    "error = 'cancelled by owner', finished_at = now(), "
                     "counters = %s, result = %s WHERE id = %s",
                     (json.dumps(counters), json.dumps(cache), run_id),
                 )
@@ -1265,7 +1334,7 @@ def _channel_owned(channel_id: str | None, user_id: str) -> bool:
 
 def start_topic_run(topic_id: str, user: dict,
                     channel_id: str | None = None,
-                    mode: str = "daily") -> dict:
+                    mode: str = "daily", force: bool = False) -> dict:
     if get_topic(topic_id) is None:
         raise ValueError("topic not found")
     if mode not in RESEARCH_MODES:
@@ -1293,7 +1362,7 @@ def start_topic_run(topic_id: str, user: dict,
                     (topic_id,),
                 )
             existing = cur.fetchone()
-    if existing and should_dedupe(existing[1]):
+    if existing and should_dedupe(existing[1]) and not force:
         return {
             "run_id": str(existing[0]),
             "status": existing[1],
@@ -1417,7 +1486,18 @@ def recover_interrupted() -> int:
                 "       OR j.heartbeat_at > now() - interval '15 minutes')"
                 ")"
             )
-            return cur.rowcount
+            interrupted = cur.rowcount
+            # A job left `running` by a dead worker blocks the run's own Resume
+            # button (resume sees an active job and returns a duplicate). Reclaim
+            # those leases at boot so the owner can continue immediately.
+            cur.execute(
+                "UPDATE jobs j SET state = 'queued', locked_by = NULL, "
+                "available_at = now(), updated_at = now() "
+                "WHERE j.kind = 'research_topic' AND j.state = 'running' "
+                "AND (j.heartbeat_at IS NULL "
+                "     OR j.heartbeat_at < now() - interval '15 minutes')"
+            )
+            return interrupted
 
 
 def _serialize_run(row) -> dict:
@@ -1463,12 +1543,19 @@ def get_run(run_id: str) -> dict | None:
     return _serialize_run(row) if row else None
 
 
-def recent_runs(topic_id: str | None = None, limit: int = 10) -> list[dict]:
+def recent_runs(topic_id: str | None = None, channel_id: str | None = None,
+                limit: int = 10) -> list[dict]:
     query = f"SELECT {RUN_SELECT} FROM research_runs r"
     params: tuple = ()
+    where: list[str] = []
     if topic_id:
-        query += " WHERE r.topic_id = %s"
+        where.append("r.topic_id = %s")
         params += (topic_id,)
+    if channel_id:
+        where.append("r.channel_id = %s")
+        params += (channel_id,)
+    if where:
+        query += " WHERE " + " AND ".join(where)
     query += " ORDER BY r.created_at DESC LIMIT %s"
     params += (limit,)
     with db.session() as conn:
