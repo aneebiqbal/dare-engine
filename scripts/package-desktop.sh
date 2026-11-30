@@ -149,7 +149,7 @@ for round in 1 2 3; do
   python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/ffmpeg" --dep-tree "$EXTRACT"
   python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/ffmpeg" --dep-tree "$EXTRACT"
 done
-"$DIST/runtime/ffmpeg/bin/ffmpeg" -hide_banner -loglevel error \
+"$DIST/runtime/ffmpeg/bin/ffmpeg" -hide_banner -loglevel error -y \
   -f lavfi -i testsrc2=duration=1:size=320x240:rate=20 \
   -c:v libx264 -preset veryfast -f mp4 "$WORK/ffcheck.mp4"
 "$DIST/runtime/ffmpeg/bin/ffprobe" -v error -show_entries format=duration \
