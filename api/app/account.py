@@ -264,8 +264,7 @@ def delete_account(request: Request):
                 (uid,),
             )
             cur.execute(
-                "UPDATE pipeline_runs SET cancel_requested = true WHERE user_id = %s "
-                "AND state NOT IN ('done','failed','cancelled')",
+                "DELETE FROM pipeline_runs WHERE user_id = %s",
                 (uid,),
             )
 
@@ -288,7 +287,7 @@ def delete_account(request: Request):
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT c.file_key, c.thumb_key FROM clips c "
+                "SELECT c.file_key FROM clips c "
                 "JOIN assignments a ON a.id = c.assignment_id WHERE a.user_id = %s",
                 (uid,),
             )
@@ -296,7 +295,7 @@ def delete_account(request: Request):
             cur.execute("SELECT id FROM pipeline_runs WHERE user_id = %s", (uid,))
             run_ids = [str(r[0]) for r in cur.fetchall()]
             cur.execute(
-                "SELECT c.file_key, c.thumb_key FROM clips c "
+                "SELECT c.file_key FROM clips c "
                 "JOIN pipeline_candidates pc ON pc.clip_id = c.id "
                 "WHERE pc.run_id = ANY(%s)",
                 (run_ids,),
