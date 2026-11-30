@@ -174,6 +174,10 @@ def main() -> int:
         for path in files:
             real = path.resolve()
             rel = path.relative_to(root).as_posix()
+            if "Mach-O" not in subprocess.run(
+                ["file", str(real)], capture_output=True, text=True
+            ).stdout:
+                continue
             for dep in deps(real):
                 base = pathlib.PurePosixPath(dep).name
                 new = None
@@ -209,7 +213,7 @@ def main() -> int:
                 if new and new != dep:
                     subprocess.run(
                         ["install_name_tool", "-change", dep, new, str(real)],
-                        check=True, capture_output=True,
+                        check=False, capture_output=True,
                     )
                     changed = True
 
@@ -266,6 +270,10 @@ def main() -> int:
         for path in files:
             real = path.resolve()
             rel = path.relative_to(root).as_posix()
+            if "Mach-O" not in subprocess.run(
+                ["file", str(real)], capture_output=True, text=True
+            ).stdout:
+                continue
             for dep in deps(real):
                 base = pathlib.PurePosixPath(dep).name
                 new = None
@@ -283,7 +291,7 @@ def main() -> int:
                 if new and new != dep:
                     subprocess.run(
                         ["install_name_tool", "-change", dep, new, str(real)],
-                        check=True, capture_output=True,
+                        check=False, capture_output=True,
                     )
                     changed = True
             current = subprocess.run(
@@ -294,7 +302,7 @@ def main() -> int:
                 if current[1].strip() != want:
                     subprocess.run(
                         ["install_name_tool", "-id", want, str(real)],
-                        check=True, capture_output=True,
+                        check=False, capture_output=True,
                     )
                     changed = True
         remaining = [
