@@ -46,7 +46,7 @@ done
 log "bundling node $NODE_VERSION"
 mkdir -p "$DIST/runtime/node/bin"
 if [ ! -x "$DIST/runtime/node/bin/node" ]; then
-  curl -fsSL -m 600 -o "$WORK/node.tar.xz" \
+  curl -fsSL --retry 5 --retry-all-errors -m 600 -o "$WORK/node.tar.xz" \
     "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-darwin-arm64.tar.xz"
   tar xJf "$WORK/node.tar.xz" -C "$WORK"
   cp "$WORK/node-v${NODE_VERSION}-darwin-arm64/bin/node" "$DIST/runtime/node/bin/node"
@@ -57,7 +57,7 @@ fi
 log "bundling python $PYTHON_VERSION"
 mkdir -p "$DIST/runtime/python"
 if [ ! -x "$DIST/runtime/python/Python.framework/Versions/3.14/bin/python3" ]; then
-  curl -fsSL -m 600 -o "$WORK/python.pkg" \
+  curl -fsSL --retry 5 --retry-all-errors -m 600 -o "$WORK/python.pkg" \
     "https://www.python.org/ftp/python/${PYTHON_VERSION}/python-${PYTHON_VERSION}-macos11.pkg"
   rm -rf "$WORK/pkgx" && mkdir -p "$WORK/pkgx"
   (cd "$WORK/pkgx" && xar -xf "$WORK/python.pkg")
