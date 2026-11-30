@@ -113,13 +113,15 @@ python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/postgres"
 python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/postgres"
 PG="$DIST/runtime/postgres/bin"
 PGPORT="${CLIPDESK_PACKAGE_PG_PORT:-$((55000 + $$ % 1000))}"
+rm -rf "$WORK/pgtest" "$WORK/runx"
+mkdir -p "$WORK/runx"
 "$PG/initdb" -D "$WORK/pgtest" --auth=trust -U clipdesk >/dev/null 2>&1
 "$PG/pg_ctl" -D "$WORK/pgtest" -o "-p $PGPORT -k $WORK" -l "$WORK/pg.log" start >/dev/null 2>&1
 sleep 2
 "$PG/createdb" -h 127.0.0.1 -p "$PGPORT" -U clipdesk clipdesk
 "$PG/psql" -h 127.0.0.1 -p "$PGPORT" -U clipdesk -d clipdesk -tAc "select 'postgres ok'" \
   | grep -q "postgres ok"
-"$PG/pg_ctl" -D "$WORK/pgtest" -m fast stop || true >/dev/null 2>&1
+{ "$PG/pg_ctl" -D "$WORK/pgtest" -m fast stop || true; } >/dev/null 2>&1
 
 # --- 6. ffmpeg --------------------------------------------------------------
 log "bundling ffmpeg"
