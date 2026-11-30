@@ -258,6 +258,53 @@ def main() -> int:
                 check=True, capture_output=True,
             )
 
+    # Final safety net: rebase any absolute host path (installed-prefix dylibs)
+    # and normalise dylib ids. This is what makes the runtime independent of
+    # Homebrew on the user's machine.
+    for _ in range(6):
+        changed = False
+        for path in files:
+            real = path.resolve()
+            rel = path.relative_to(root).as_posix()
+            for dep in deps(real):
+                base = pathlib.PurePosixPath(dep).name
+                new = None
+                if dep.startswith("/opt/homebrew/") or dep.startswith(
+                    "/usr/local/"
+                ) or dep.startswith("/Library/Frameworks/Python.framework/"):
+                    if "/Python.app/Contents/MacOS" in rel:
+                        new = f"@executable_path/../../../../{base}"
+                    elif "/lib-dynload/" in rel:
+                        new = f"@loader_path/../../../{base}"
+                    elif "/bin/" in rel:
+                        new = f"@executable_path/../{base}"
+                    else:
+                        new = f"@loader_path/{base}"
+                if new and new != dep:
+                    subprocess.run(
+                        ["install_name_tool", "-change", dep, new, str(real)],
+                        check=True, capture_output=True,
+                    )
+                    changed = True
+            current = subprocess.run(
+                ["otool", "-D", str(real)], capture_output=True, text=True
+            ).stdout.splitlines()
+            if len(current) > 1:
+                want = f"@loader_path/{real.name}"
+                if current[1].strip() != want:
+                    subprocess.run(
+                        ["install_name_tool", "-id", want, str(real)],
+                        check=True, capture_output=True,
+                    )
+                    changed = True
+        remaining = [
+            d for f in files for d in deps(f.resolve())
+            if d.startswith(("/opt/homebrew", "/usr/local",
+                            "/Library/Frameworks/Python.framework"))
+        ]
+        if not remaining:
+            break
+
     leftovers = [d for f in files for d in deps(f.resolve())
                  if d.startswith("@@") or d.startswith("/Library/Frameworks")]
     print("unresolved refs:", len(leftovers))
