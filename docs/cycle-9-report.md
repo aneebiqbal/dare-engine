@@ -62,9 +62,15 @@ A genuinely standalone macOS application now exists.
   ffmpeg transcode; python imports), writes `runtime-manifest.json`, and runs
   `tauri build`.
 - Artifact: `desktop/src-tauri/target/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg`,
-  **352,545,698 bytes**, sha256
-  `32fe9b08aa859b4d413f150712faca3cee783c49a6f841001bfa6afc126bad73`.
+  **335,962,494 bytes** (320.4 MiB), sha256
+  `31aa2d48aede9a902f86758178add190bda9f03778cb68e29c0de2c531d86bd7`.
   **Unsigned**; public distribution remains BLOCKED without Apple credentials.
+- **Runtime independence audit** (`scripts/audit-runtime-independence.sh`, run on the
+  extracted runtime from the packaged app): versions executed under
+  `env -i PATH=/usr/bin:/bin` — Node v24.15.0, Python 3.14.6 (full backend
+  imports), PostgreSQL 17.12 initdb/pg_ctl/createdb, FFmpeg/ffprobe 9.1 with a
+  real transcode — and the host-path scan reports **0 files with `/opt/homebrew`
+  or other host load commands**.
 - **Clean-environment launch verified** with `env -i PATH=/usr/bin:/bin`
   (no Homebrew, no repository, no inherited developer environment):
   extraction of all three runtime tarballs into per-user storage succeeded;

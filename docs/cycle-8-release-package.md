@@ -3,9 +3,9 @@
 All evidence below was produced by real execution on the stated machine on
 2026-11-29. Nothing here is projected or fabricated.
 
-> Superseded for desktop artifacts: see `docs/cycle-9-report.md`. The Cycle-9
-> self-contained bundle is **352,545,698 bytes**, sha256
-> `32fe9b08aa859b4d413f150712faca3cee783c49a6f841001bfa6afc126bad73`.
+> Superseded for desktop artifacts: see `docs/cycle-9-report.md`. The final
+> self-contained bundle is **335,962,494 bytes** (320.4 MiB), sha256
+> `31aa2d48aede9a902f86758178add190bda9f03778cb68e29c0de2c531d86bd7`.
 
 ## START HERE
 
