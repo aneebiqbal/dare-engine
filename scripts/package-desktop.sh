@@ -109,6 +109,8 @@ if [ ! -x "$DIST/runtime/postgres/bin/initdb" ]; then
   (cd "$DIST/runtime/postgres" && tar xzf "$BOTTLE" --strip-components=2)
 fi
 python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/postgres"
+# Second pass: normalise ids of dependencies pulled in during the first.
+python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/postgres"
 PG="$DIST/runtime/postgres/bin"
 PGBIN="$(dirname "$PG/initdb")"
 "$PG/initdb" -D "$WORK/pgtest" --auth=trust -U clipdesk >/dev/null 2>&1
@@ -142,6 +144,7 @@ for round in 1 2 3; do
     [ -f "$tgz" ] || continue
     tar xzf "$tgz" -C "$EXTRACT" 2>/dev/null || true
   done
+  python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/ffmpeg" --dep-tree "$EXTRACT"
   python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/ffmpeg" --dep-tree "$EXTRACT"
 done
 "$DIST/runtime/ffmpeg/bin/ffmpeg" -hide_banner -loglevel error \
