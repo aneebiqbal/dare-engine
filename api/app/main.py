@@ -14,10 +14,13 @@ from .calendar import router as calendar_router
 from .clips import router as clips_router
 from .community import router as community_router
 from .config import settings
+from .creators import router as creators_router
+from .editorial import router as editorial_router
 from .errors import router as errors_router
 from .engine import router as engine_router
 from .games import router as games_router
 from .hooks import router as hooks_router
+from .ideas import router as ideas_router
 from .keys import router as keys_router
 from .longform import router as longform_router
 from .missions import router as missions_router
@@ -27,9 +30,11 @@ from .overview import router as overview_router
 from .pipeline import router as pipeline_router
 from .projects import router as projects_router
 from .provider import router as provider_router
+from .rules import router as rules_router
 from .ratelimit import RateLimitMiddleware
 from .ssd import router as ssd_router
 from .studio import router as studio_router
+from .topics import router as topics_router
 from .tours import router as tours_router
 from .users import csrf_protect
 from .wizard import router as wizard_router
@@ -37,9 +42,28 @@ from .wizard import router as wizard_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if settings.dev_auth_enabled and settings.app_env == "production":
-        raise RuntimeError("DEV_AUTH_ENABLED must never be set in production")
+    settings.assert_safe_for_production()
     db.migrate()
+    # A run still marked running at boot was interrupted; never report it done.
+    try:
+        from .research import recover_interrupted
+
+        recover_interrupted()
+    except Exception:
+        pass
+    try:
+        from .intelligence import recover_interrupted as recover_topic_runs
+
+        recover_topic_runs()
+    except Exception:
+        pass
+    # Curated platform rules are idempotent; a stale rule is surfaced, not hidden.
+    try:
+        from .platform_rules import seed as seed_rules
+
+        seed_rules()
+    except Exception:
+        pass
     storage.ensure_bucket()
     try:
         from .retention import sweep
@@ -51,6 +75,9 @@ async def lifespan(app: FastAPI):
         from .research import start_scheduler
 
         start_scheduler()
+        from .research_worker import start as start_research_worker
+
+        start_research_worker()
     yield
 
 
@@ -90,17 +117,22 @@ for router in (
     community_router,
     account_router,
     admin_router,
+    creators_router,
     ai_router,
+    editorial_router,
     errors_router,
     engine_router,
     games_router,
+    ideas_router,
     obs_router,
     keys_router,
     overview_router,
     pipeline_router,
     provider_router,
+    rules_router,
     ssd_router,
     studio_router,
+    topics_router,
     tours_router,
     wizard_router,
 ):

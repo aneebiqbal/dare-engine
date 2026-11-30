@@ -86,6 +86,108 @@ export type GameSearchEntry = {
   art_url: string | null;
 };
 
+export type PlatformRule = {
+  id: string;
+  rule_id: string;
+  slug: string;
+  platform: string;
+  format: string;
+  category: string;
+  version: number;
+  statement: string;
+  evidence_level: "A" | "B" | "C" | "D" | "E";
+  source_urls: string[];
+  verified_at: string | null;
+  review_due_at: string | null;
+  applicability: Record<string, unknown>;
+  default_weight: number;
+  configurable_weight: number;
+  enforcement_type: string;
+  limitations: string | null;
+  status: string;
+  change_note: string | null;
+  created_at: string | null;
+  published_at: string | null;
+};
+
+export type EditorialBlock = {
+  algorithm_version: string;
+  score: number;
+  verdict: "PROMISING" | "VIABLE" | "WEAK" | "REJECTED";
+  rejected: boolean;
+  coverage: number;
+  uncertainty: number;
+  breakdown?: Record<string, { rating: number; weight: number; evidenced: boolean }>;
+};
+
+export type TopicCandidate = {
+  title: string;
+  angle: string;
+  audience: string;
+  why_now: string;
+  hook: string;
+  promise: string;
+  sources: string[];
+  editorial: EditorialBlock;
+};
+
+export type TopicResult = {
+  topic_id: string;
+  topic_name: string;
+  counters: Record<string, unknown>;
+  lifecycle: Record<string, unknown>;
+  clusters: { key: string; title: string; members: number; providers: string[] }[];
+  candidates: TopicCandidate[];
+  ai_fallback: boolean;
+};
+
+export type Topic = {
+  id: string;
+  slug: string;
+  name: string;
+  categories: string[];
+  keywords: string[];
+  region: string | null;
+  language: string | null;
+  enabled: boolean;
+};
+
+export type EvidenceItem = {
+  provider: string;
+  method: string;
+  source_url: string;
+  external_id: string | null;
+  title: string;
+  summary: string | null;
+  published_at: string | null;
+  retrieved_at: string | null;
+  allowed_usage: string;
+  fingerprint: string;
+};
+
+export type TopicRun = {
+  id: string;
+  topic_id: string | null;
+  status: string;
+  stage: string | null;
+  detail: string | null;
+  counters: Record<string, number>;
+  source_counts: Record<string, number>;
+  ideas_count: number;
+  fallback: boolean;
+  error: string | null;
+  result: TopicResult | null;
+  created_at: string | null;
+  finished_at: string | null;
+};
+
+export type TopicDetail = {
+  topic: Topic;
+  evidence: EvidenceItem[];
+  runs: TopicRun[];
+  qualification: Record<string, unknown>;
+};
+
 export type ResearchRun = {
   id: string;
   game_id: string;
@@ -279,9 +381,18 @@ export type EditorResult = {
   notice?: string;
 };
 
+export type ReviewAssessment =
+  | "UNRATED"
+  | "PARTIALLY_EVALUATED"
+  | "EVALUATED"
+  | "REJECTED"
+  | "EVALUATION_FAILED";
+
 export type ReviewResult = {
   hook_line: string;
-  score: number;
+  /** null when no model produced a score; never an invented number. */
+  score: number | null;
+  assessment: ReviewAssessment;
   weaknesses: string[];
   beats: { start: number; end: number }[];
   fallback: boolean;
@@ -727,4 +838,142 @@ export type AdminOverview = {
   clips_today: number;
   users: { total: number; admins: number; locked: number };
   invites: { open: number };
+};
+
+// --- Creator intelligence (Cycle 3) ---------------------------------------
+
+export type Claim = {
+  text: string;
+  source_ids: string[];
+  status?: string;
+  reason?: string;
+  evidence_overlap?: number;
+  validator?: string;
+  validated_at?: string;
+  script_version?: number;
+  script_fingerprint?: string;
+};
+
+export type RepairHint = {
+  text: string;
+  status?: string;
+  reason?: string;
+  action: "attach_evidence" | "creator_supplied" | "edit_script";
+  evidence_ids?: string[];
+  becomes?: string | null;
+  note: string;
+};
+
+export type ScriptBeat = {
+  beat: string;
+  narration: string;
+  visual: string;
+  duration_seconds: number;
+};
+
+export type VideoScript = {
+  title: string;
+  why_now: string;
+  audience: string;
+  angle: string;
+  hook: string;
+  alternative_hooks: string[];
+  narrative: ScriptBeat[];
+  payoff: string;
+  shot_list: string[];
+  broll_requirements: string[];
+  demo_requirements: string[];
+  thumbnail_concept: string;
+  alternative_titles: string[];
+  estimated_minutes: number;
+  production_effort: string;
+  claims: Claim[];
+  claim_validation?: Claim[];
+  sources?: string[];
+};
+
+export type VideoIdea = {
+  id: string;
+  topic_id: string | null;
+  run_id: string | null;
+  fingerprint: string;
+  title: string;
+  angle: string;
+  audience: string;
+  why_now: string;
+  hook: string;
+  promise: string;
+  platform: string;
+  duration_seconds: number | null;
+  language: string | null;
+  production_effort: string | null;
+  thumbnail_concept: string | null;
+  alternative_titles: string[];
+  sources: string[];
+  editorial: { score?: number; verdict?: string; coverage?: number; breakdown?: Record<string, { rating: number; weighted: number; evidenced: boolean }> };
+  rules_applied: { slug: string; version: number }[];
+  claims: Claim[];
+  script: VideoScript | null;
+  status: "candidate" | "approved" | "rejected" | "archived";
+  current_version: number;
+  edited_fields: string[];
+  production_status: string;
+  production_notes: string | null;
+  checklist: Record<string, boolean>;
+  platform_drafts: Record<string, { title?: string; description?: string }>;
+  recording_id: string | null;
+  owner_id: string | null;
+  editorial_review?: {
+    review: Record<string, { rating: number; rationale: string; evidence_ids?: string[]; limitations?: string }>;
+    algorithm_version: string;
+  } | null;
+  created_at: string | null;
+  updated_at: string | null;
+  versions?: { id: string; version: number; script: VideoScript; claims: Claim[]; edit_note: string | null; created_at: string | null }[];
+  blocking_claims?: Claim[];
+  repair_hints?: RepairHint[];
+};
+
+export type CreatorProfile = {
+  id: string;
+  display_name: string | null;
+  expertise: string[];
+  interests: string[];
+  audience: string | null;
+  language: string;
+  region: string | null;
+  goals: string[];
+  preferred_formats: string[];
+  production_resources: Record<string, unknown>;
+  weekly_recording_minutes: number | null;
+  avoid_topics: string[];
+  research_timezone: string;
+  research_hour: number;
+  daily_research_enabled: boolean;
+};
+
+export type Channel = {
+  id: string;
+  platform: string;
+  channel_ref: string;
+  handle: string | null;
+  display_name: string | null;
+  subscribers: number | null;
+  connection_method: string;
+  verified_ownership: boolean;
+  scopes?: string[];
+  updated_at?: string | null;
+};
+
+export type CreatorTopicRun = TopicRun & { checkpoints?: string[]; job_id?: string | null; cancel_requested?: boolean };
+
+export type CreatorOverview = {
+  date: string;
+  profile: CreatorProfile | null;
+  channels: Channel[];
+  topics: { topic_id: string; latest_run: CreatorTopicRun }[];
+  top_opportunities: VideoIdea[];
+  production_queue: VideoIdea[];
+  emerging: { topic_id: string | null; title: string; members: number; providers: string[]; newest: string | null }[];
+  recent_activity: { id: string; kind: string; detail: string | null; created_at: string }[];
 };

@@ -1,0 +1,1092 @@
+"""Persistent video ideas, versioned scripts and claim gates.
+
+An idea is a first-class row so it can be opened, inspected, edited, approved
+and archived. Scripts are immutable versions: a regeneration appends a version
+instead of overwriting one, and a creator-edited field is never silently
+replaced by the model.
+"""
+from __future__ import annotations
+
+import datetime
+import json
+
+import jsonschema
+from fastapi import APIRouter, Depends, HTTPException, Request
+
+from . import claims as claim_plan
+from . import db, platform_rules, scripts, personalization
+from .ai import run_ai
+from .config import settings
+from .users import audit, current_user, require_admin
+
+REVIEW_SYSTEM = (
+    "You are a senior editorial reviewer. Rate each dimension 0-4 against its "
+    "anchor, give a short rationale and cite the evidence ids you used. Where "
+    "the creator must verify something, say so under limitations. Never invent "
+    "demand, growth or audience statistics. Return JSON only."
+)
+
+REVIEW_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "ratings": {
+            "type": "object",
+            "properties": {
+                dim: {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "properties": {
+                        "rating": {"type": "number", "minimum": 0, "maximum": 4},
+                        "rationale": {"type": "string", "minLength": 10},
+                        "evidence_ids": {"type": "array", "items": {"type": "string"}, "maxItems": 4},
+                        "limitations": {"type": "string"},
+                    },
+                    "required": ["rating", "rationale"],
+                }
+                for dim in (
+                    "audience_relevance", "verified_current_demand",
+                    "originality_differentiation", "hook_packaging_potential",
+                    "viewer_value_payoff", "creator_production_fit", "timeliness",
+                    "evidence_quality",
+                )
+            },
+        }
+    },
+    "required": ["ratings"],
+}
+
+router = APIRouter()
+
+IDEA_COLUMNS = (
+    "id, topic_id, run_id, fingerprint, title, angle, audience, why_now, hook, "
+    "promise, platform, duration_seconds, language, production_effort, "
+    "thumbnail_concept, alternative_titles, sources, editorial, rules_applied, "
+    "claims, script, status, current_version, edited_fields, created_at, "
+    "updated_at, production_status, production_notes, checklist, "
+    "platform_drafts, recording_id, owner_id, editorial_review, "
+    "claim_resolutions, rejection_reason, channel_id, approved_version, "
+    "approval_fingerprint"
+)
+
+EDITABLE = {
+    "title", "angle", "audience", "why_now", "hook", "promise", "platform",
+    "duration_seconds", "language", "production_effort", "thumbnail_concept",
+    "alternative_titles", "status", "script", "production_status",
+    "production_notes", "checklist", "platform_drafts", "recording_id",
+}
+STATUSES = ("candidate", "approved", "rejected", "archived")
+PRODUCTION_STATUSES = (
+    "idea", "approved", "ready_to_record", "recorded", "editing",
+    "ready_to_publish", "published", "learning", "archived",
+)
+# Explicit, auditable ways a creator may deal with a flagged claim. None of them
+# turns an unsupported assertion into externally verified evidence.
+CLAIM_ACTIONS = (
+    "removed", "rewritten", "creator_supplied", "personally_verified",
+    "opinion_hypothesis", "attached_evidence",
+)
+GATE_RESOLVING_ACTIONS = set(CLAIM_ACTIONS) | {"acknowledged"}
+# Formats that legitimately carry no externally checkable factual claim.
+CLAIM_FREE_REASONS = (
+    "personal_story", "comedy_sketch", "opinion", "creative_demo", "other",
+)
+# Allowed forward transitions. `archived` is reachable from any state and can
+# be recovered back to `idea`; publishing is never automatic.
+TRANSITIONS = {
+    "idea": {"approved", "rejected", "archived"},
+    "approved": {"ready_to_record", "archived"},
+    "ready_to_record": {"recorded", "archived"},
+    "recorded": {"editing", "archived"},
+    "editing": {"ready_to_publish", "archived"},
+    "ready_to_publish": {"published", "archived"},
+    "published": {"learning", "archived"},
+    "learning": {"archived"},
+    "archived": {"idea"},
+}
+
+
+def _idea(row) -> dict:
+    return {
+        "id": str(row[0]),
+        "topic_id": str(row[1]) if row[1] else None,
+        "run_id": str(row[2]) if row[2] else None,
+        "fingerprint": row[3],
+        "title": row[4],
+        "angle": row[5],
+        "audience": row[6],
+        "why_now": row[7],
+        "hook": row[8],
+        "promise": row[9],
+        "platform": row[10],
+        "duration_seconds": row[11],
+        "language": row[12],
+        "production_effort": row[13],
+        "thumbnail_concept": row[14],
+        "alternative_titles": row[15] or [],
+        "sources": row[16] or [],
+        "editorial": row[17] or {},
+        "rules_applied": row[18] or [],
+        "claims": row[19] or [],
+        "script": row[20],
+        "status": row[21],
+        "current_version": row[22],
+        "edited_fields": row[23] or [],
+        "created_at": row[24].isoformat() if row[24] else None,
+        "updated_at": row[25].isoformat() if row[25] else None,
+        "production_status": row[26],
+        "production_notes": row[27],
+        "checklist": row[28] or {},
+        "platform_drafts": row[29] or {},
+        "recording_id": str(row[30]) if row[30] else None,
+        "owner_id": str(row[31]) if row[31] else None,
+        "editorial_review": row[32],
+        "claim_resolutions": row[33] or [],
+        "rejection_reason": row[34],
+        "channel_id": str(row[35]) if len(row) > 35 and row[35] else None,
+        "approved_version": row[36] if len(row) > 36 else None,
+        "approval_fingerprint": row[37] if len(row) > 37 else None,
+    }
+
+
+def get_idea(idea_id: str) -> dict | None:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(f"SELECT {IDEA_COLUMNS} FROM video_ideas WHERE id = %s", (idea_id,))
+            row = cur.fetchone()
+    return _idea(row) if row else None
+
+
+def _can_view(user: dict, idea: dict) -> bool:
+    """Cross-creator isolation: staff only, otherwise the owner."""
+    return user.get("role") == "admin" or idea.get("owner_id") in (None, user["id"])
+
+
+def list_ideas(status: str | None = None, topic_id: str | None = None,
+               run_id: str | None = None, owner_id: str | None = None,
+               channel_id: str | None = None, limit: int = 50) -> list[dict]:
+    where, params = [], []
+    if status:
+        where.append("status = %s")
+        params.append(status)
+    if owner_id:
+        where.append("(owner_id = %s OR owner_id IS NULL)")
+        params.append(owner_id)
+    if channel_id:
+        where.append("channel_id = %s")
+        params.append(channel_id)
+    if topic_id:
+        where.append("topic_id = %s")
+        params.append(topic_id)
+    if run_id:
+        where.append("run_id = %s")
+        params.append(run_id)
+    query = f"SELECT {IDEA_COLUMNS} FROM video_ideas "
+    query += f"WHERE {' AND '.join(where)} " if where else ""
+    # A missing or malformed score sorts last; never invented.
+    query += "ORDER BY (editorial->>'score')::numeric DESC NULLS LAST, created_at DESC LIMIT %s"
+    params.append(limit)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query, params)
+            rows = cur.fetchall()
+    return [_idea(r) for r in rows]
+
+
+def count_for_run(run_id: str) -> int:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT count(*) FROM video_ideas WHERE run_id = %s", (run_id,))
+            return int(cur.fetchone()[0])
+
+
+def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
+              claims: list, editorial: dict, rules_applied: list,
+              creator: dict | None = None, owner_id: str | None = None,
+              channel_id: str | None = None):
+    """Insert the opportunity and its first script version. Idempotent.
+
+    Returns (idea_id, created). A resumed run finds the existing row and does
+    not duplicate the recommendation. `claims` are already validated against
+    stored evidence by the caller.
+    """
+    fingerprint = scripts.idea_fingerprint(
+        topic_id, candidate.get("title", ""), candidate.get("angle", "")
+    )
+    # Traceability: every stored validation names the validator, the exact
+    # script version and the content fingerprint it was checked against.
+    validation_fingerprint = script_fingerprint(script)
+    for claim in claims:
+        claim["script_version"] = 1
+        claim["script_fingerprint"] = validation_fingerprint
+    cur.execute(
+        "INSERT INTO video_ideas (topic_id, run_id, fingerprint, title, angle, "
+        "audience, why_now, hook, promise, platform, duration_seconds, language, "
+        "production_effort, thumbnail_concept, alternative_titles, sources, "
+        "editorial, rules_applied, claims, script, status, current_version, "
+        "owner_id, channel_id) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,"
+        "'candidate',1,%s,%s) ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
+        (
+            topic_id, run_id, fingerprint,
+            candidate.get("title"), candidate.get("angle"),
+            candidate.get("audience"), candidate.get("why_now"),
+            script.get("hook") or candidate.get("hook"),
+            candidate.get("promise"),
+            candidate.get("platform") or "youtube_long",
+            script.get("estimated_minutes"),
+            (creator or {}).get("language"),
+            script.get("production_effort"),
+            script.get("thumbnail_concept"),
+            json.dumps(script.get("alternative_titles") or []),
+            json.dumps(candidate.get("sources") or []),
+            json.dumps(editorial or {}),
+            json.dumps(rules_applied or []),
+            json.dumps(claims),
+            json.dumps(script),
+            owner_id,
+            channel_id,
+        ),
+    )
+    row = cur.fetchone()
+    if row is None:
+        cur.execute("SELECT id FROM video_ideas WHERE fingerprint = %s", (fingerprint,))
+        existing = cur.fetchone()
+        return (str(existing[0]) if existing else None), False
+    idea_id = str(row[0])
+    cur.execute(
+        "INSERT INTO video_idea_versions (idea_id, version, script, claims, edit_note) "
+        "VALUES (%s, 1, %s, %s, %s)",
+        (idea_id, json.dumps(script), json.dumps(claims), "generated"),
+    )
+    return idea_id, True
+
+
+def _records_for_topic(topic_id: str) -> list[dict]:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT provider, method, source_url, external_id, title, summary, "
+                "published_at, fingerprint FROM evidence_items "
+                "WHERE topic_id = %s ORDER BY retrieved_at DESC LIMIT 200",
+                (topic_id,),
+            )
+            rows = cur.fetchall()
+    return [
+        {
+            "provider": r[0], "method": r[1], "source_url": r[2],
+            "external_id": r[3], "title": r[4], "summary": r[5],
+            "published_at": r[6].isoformat() if r[6] else None,
+            "fingerprint": r[7],
+        }
+        for r in rows
+    ]
+
+
+def blocking_claims(idea: dict) -> list[dict]:
+    """Flagged claims the creator has not yet resolved.
+
+    A resolution clears the approval gate; it never rewrites the original
+    external validation status, which stays on the claim and in version history.
+    """
+    resolved = {
+        r.get("claim") for r in (idea.get("claim_resolutions") or [])
+        if r.get("action") in GATE_RESOLVING_ACTIONS
+    }
+    return [
+        c for c in (idea.get("claims") or [])
+        if c.get("status") in ("UNSUPPORTED", "DISPUTED")
+        and (c.get("text") or "") not in resolved
+    ]
+
+
+def repair_hint(claim: dict, records: list[dict]) -> dict:
+    """A narrowly scoped repair suggestion for one unsupported claim.
+
+    This never invents a citation. It either points at the closest real stored
+    evidence (and says what revalidation would produce), or tells the creator to
+    remove/rewrite the sentence or mark it as their own information.
+    """
+    text = (claim.get("text") or "").strip()
+    base = {
+        "text": text, "status": claim.get("status"), "reason": claim.get("reason"),
+        "action": "edit_script", "evidence_ids": [], "becomes": None, "note": "",
+    }
+    if not text:
+        return {**base, "note": "empty claim; remove it"}
+    scored = []
+    for record in scripts._labelled(records):
+        evidence_tokens = scripts._tokens(
+            f"{record.get('title') or ''} {record.get('summary') or ''}"
+        )
+        scored.append((scripts._overlap(scripts._tokens(text), evidence_tokens), record["id"]))
+    scored.sort(reverse=True)
+    best_ratio, best_id = scored[0] if scored else (0.0, None)
+    if best_id and best_ratio >= 0.35:
+        revalidated = scripts.validate_claims(
+            [{"text": text, "source_ids": [best_id]}], records
+        )[0]
+        becomes = revalidated.get("status")
+        if becomes == "SUPPORTED":
+            return {
+                **base, "action": "attach_evidence", "evidence_ids": [best_id],
+                "becomes": becomes,
+                "note": f"the closest stored source supports this ({best_ratio:.0%} term overlap)",
+            }
+        if becomes in ("PARTIALLY_SUPPORTED", "DISPUTED"):
+            return {
+                **base, "action": "attach_evidence", "evidence_ids": [best_id],
+                "becomes": becomes,
+                "note": "the closest stored source only partly supports this; "
+                        "attach it with caution",
+            }
+    if scripts._FIRST_PERSON.search(text):
+        return {
+            **base, "action": "creator_supplied",
+            "note": "asserts personal experience; mark as creator-supplied rather than verified",
+        }
+    return {
+        **base, "action": "edit_script",
+        "note": "no stored evidence supports this specific claim; remove or rewrite it",
+    }
+
+
+def missing_citations(idea: dict, records: list[dict]) -> list[dict]:
+    """Claims citing evidence that is no longer stored.
+
+    Approval is bound to the current script *and* to the evidence it relied on:
+    a claim whose citation has disappeared can no longer be approved as if the
+    source were still there.
+    """
+    known = {r.get("id") for r in records}
+    return [
+        c for c in (idea.get("claims") or [])
+        if any(sid not in known for sid in (c.get("source_ids") or []))
+    ]
+
+
+def describe_applied_rules(rules_applied: list, versions: list[dict]) -> list[dict]:
+    """Attach the published statement and sources to each applied rule id."""
+    index = {
+        (v["slug"], int(v["version"])): v for v in versions
+    }
+    out = []
+    for item in rules_applied or []:
+        key = (item.get("slug"), int(item.get("version") or 0))
+        version = index.get(key)
+        if version is None:
+            continue
+        out.append({
+            "slug": version["slug"], "version": version["version"],
+            "platform": version["platform"], "format": version["format"],
+            "statement": version["statement"],
+            "evidence_level": version["evidence_level"],
+            "source_urls": version["source_urls"] or [],
+            "enforcement_type": version["enforcement_type"],
+            "limitations": version["limitations"],
+        })
+    return out
+
+
+def script_fingerprint(script: dict | None) -> str:
+    """Stable content fingerprint for the exact stored script."""
+    import hashlib
+
+    if not script:
+        return ""
+    return hashlib.sha256(
+        json.dumps(script, sort_keys=True, ensure_ascii=False).encode()
+    ).hexdigest()
+
+
+def _claim_text_present(text: str, script: dict | None) -> bool:
+    if not text or not script:
+        return False
+    parts = [
+        script.get("hook") or "", script.get("why_now") or "",
+        script.get("payoff") or "", script.get("angle") or "",
+        " ".join(
+            (beat or {}).get("narration", "")
+            for beat in (script.get("narrative") or [])
+        ),
+    ]
+    needle = " ".join(text.lower().split())
+    return any(needle and needle in " ".join(part.lower().split()) for part in parts)
+
+
+def approval_is_current(idea: dict) -> bool:
+    """Approved only while the stored version and fingerprint still match."""
+    version = idea.get("approved_version")
+    fingerprint = idea.get("approval_fingerprint")
+    if version is None or not fingerprint:
+        return False
+    return (
+        version == idea.get("current_version")
+        and fingerprint == script_fingerprint(idea.get("script"))
+    )
+
+
+def readiness(idea: dict) -> str:
+    """Explicit readiness state; creator assertions stay distinct from evidence."""
+    claims = idea.get("claims") or []
+    actions = {r.get("action") for r in (idea.get("claim_resolutions") or [])}
+    unresolved = blocking_claims(idea)
+    if (
+        idea.get("status") == "approved"
+        and not approval_is_current(idea)
+    ):
+        return "NEEDS_REVALIDATION"
+    if unresolved:
+        return "BLOCKED" if any(
+            c.get("status") == "DISPUTED" for c in unresolved
+        ) else "NEEDS_FACT_CHECK"
+    if not claims and "claim_free_format" not in actions:
+        return "NEEDS_FACT_CHECK"
+    if actions & {
+        "creator_supplied", "personally_verified", "claim_free_format",
+        "opinion_hypothesis", "acknowledged",
+    }:
+        return "READY_WITH_CREATOR_VERIFIED_INFORMATION"
+    return "READY_WITH_VERIFIED_CLAIMS"
+
+
+def valid_claim_free_reason(reason: str | None) -> bool:
+    return reason in CLAIM_FREE_REASONS
+
+
+def apply_claim_actions(idea: dict, actions: list, actor_id: str,
+                        records: list[dict]) -> tuple[list, list]:
+    """Return (claims, resolutions) with each explicit action applied.
+
+    `attached_evidence` is the only action that can change a status, and it does
+    so by deterministic revalidation against real stored evidence. Every other
+    action is a recorded creator decision, not a verification.
+    """
+    claims = [dict(c) for c in (idea.get("claims") or [])]
+    resolutions = [dict(r) for r in (idea.get("claim_resolutions") or [])]
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    for action in actions or []:
+        name = action.get("action")
+        text = (action.get("text") or "").strip()
+        if name not in CLAIM_ACTIONS:
+            raise ValueError(f"unknown claim action: {name}")
+        match = next(
+            (c for c in claims if (c.get("text") or "").strip() == text), None
+        )
+        if match is None:
+            raise ValueError("claim not found")
+        if name == "removed" and _claim_text_present(text, idea.get("script")):
+            raise ValueError(
+                "claim is still present in the current script; edit the script "
+                "before marking it removed"
+            )
+        if name == "rewritten":
+            new_text = (action.get("new_text") or "").strip()
+            if not new_text:
+                raise ValueError("rewritten claims need new_text")
+            revalidated = scripts.validate_claims(
+                [{"text": new_text, "source_ids": match.get("source_ids") or []}],
+                records,
+            )[0]
+            match["text"] = new_text
+            match["status"] = revalidated.get("status")
+            match["reason"] = revalidated.get("reason")
+            match["evidence_overlap"] = revalidated.get("evidence_overlap")
+            if revalidated.get("status") in ("UNSUPPORTED", "DISPUTED"):
+                # A rewrite that remains unsupported stays blocking.
+                resolutions.append({
+                    "claim": new_text, "action": name,
+                    "note": f"rewritten from {text!r}; still {revalidated.get('status')}",
+                    "actor_id": actor_id, "created_at": now,
+                })
+                continue
+        if name == "attached_evidence":
+            extra = [i for i in (action.get("evidence_ids") or []) if i]
+            match["source_ids"] = sorted(
+                set((match.get("source_ids") or []) + extra)
+            )
+            revalidated = scripts.validate_claims([match], records)[0]
+            match["status"] = revalidated.get("status")
+            match["reason"] = revalidated.get("reason")
+            match["evidence_overlap"] = revalidated.get("evidence_overlap")
+            if revalidated.get("status") in ("UNSUPPORTED", "DISPUTED"):
+                continue  # a non-supporting citation is not a resolution
+        resolutions.append({
+            "claim": match.get("text"), "action": name,
+            "note": (action.get("note") or "")[:300],
+            "actor_id": actor_id, "created_at": now,
+        })
+    return claims, resolutions
+
+
+def apply_claim_free(idea: dict, reason: str, actor_id: str) -> list:
+    if not valid_claim_free_reason(reason):
+        raise ValueError("unknown claim-free format")
+    resolutions = [dict(r) for r in (idea.get("claim_resolutions") or [])]
+    resolutions.append({
+        "claim": None, "action": "claim_free_format", "note": reason,
+        "actor_id": actor_id,
+        "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    })
+    return resolutions
+
+
+# --- API ------------------------------------------------------------------
+
+@router.get("/ideas")
+def ideas_index(request: Request, status: str | None = None,
+                topic_id: str | None = None, run_id: str | None = None,
+                channel_id: str | None = None):
+    user = current_user(request)
+    if status and status not in STATUSES:
+        raise HTTPException(422, "unknown status")
+    # A creator sees only their own ideas; staff see every creator's.
+    return {"items": list_ideas(
+        status=status, topic_id=topic_id, run_id=run_id, channel_id=channel_id,
+        owner_id=None if user.get("role") == "admin" else user["id"],
+    )}
+
+
+@router.get("/admin/creator-ideas", dependencies=[Depends(require_admin)])
+def admin_creator_ideas(channel_id: str | None = None):
+    """Every creator idea with its channel, for the admin control dashboard."""
+    return {"items": list_ideas(owner_id=None, channel_id=channel_id, limit=200)}
+
+
+@router.get("/admin/creator-channels", dependencies=[Depends(require_admin)])
+def admin_creator_channels():
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT c.id, c.platform, c.channel_ref, c.resolved_handle, "
+                "c.display_name AS channel_name, c.connection_method, "
+                "c.verified_ownership, p.display_name, u.email "
+                "FROM creator_channels c "
+                "JOIN creator_profiles p ON p.id = c.profile_id "
+                "LEFT JOIN users u ON u.id = p.user_id "
+                "ORDER BY p.display_name, c.platform"
+            )
+            rows = cur.fetchall()
+    return {"items": [{
+        "id": str(r[0]), "platform": r[1], "channel_ref": r[2], "handle": r[3],
+        "channel_name": r[4], "connection_method": r[5],
+        "verified_ownership": bool(r[6]), "profile_name": r[7], "owner_email": r[8],
+    } for r in rows]}
+
+
+@router.get("/ideas/{idea_id}")
+def idea_detail(idea_id: str, request: Request):
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, version, script, claims, edit_note, created_at "
+                "FROM video_idea_versions WHERE idea_id = %s ORDER BY version",
+                (idea_id,),
+            )
+            versions = [
+                {
+                    "id": str(r[0]), "version": r[1], "script": r[2],
+                    "claims": r[3], "edit_note": r[4],
+                    "created_at": r[5].isoformat() if r[5] else None,
+                }
+                for r in cur.fetchall()
+            ]
+    payload = {**idea, "versions": versions, "blocking_claims": blocking_claims(idea),
+               "readiness": readiness(idea)}
+    hints = [
+        repair_hint(claim, _labelled_records(idea))
+        for claim in blocking_claims(idea)
+    ]
+    if hints:
+        payload["repair_hints"] = hints
+    if idea.get("rules_applied"):
+        payload["rules"] = describe_applied_rules(
+            idea["rules_applied"],
+            platform_rules.list_versions(status="published"),
+        )
+    return payload
+
+
+@router.patch("/ideas/{idea_id}")
+def patch_idea(idea_id: str, request: Request, payload: dict):
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    changed = [k for k in payload if k in EDITABLE and payload[k] != idea.get(k)]
+    # Re-approving an already-approved but edited script must count as a change:
+    # otherwise the stale binding would never be refreshed.
+    if (
+        payload.get("status") == "approved"
+        and "status" not in changed
+        and not approval_is_current(idea)
+    ):
+        changed.append("status")
+    actions = payload.get("claim_actions")
+    claim_free = payload.get("claim_free_reason")
+    if not changed and not actions and not claim_free:
+        return idea
+    # A script edit creates a new version first; every later decision (claim
+    # gates, approval binding, production gates) uses the freshly stored row.
+    if "script" in changed:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                edited_script = dict(payload["script"])
+                # Claim validation belongs to the idea, not to whatever claim
+                # array an older script version happens to carry.
+                edited_script["claims"] = idea.get("claims") or []
+                _store_version(cur, idea, edited_script, user["id"], "creator edit")
+        idea = get_idea(idea_id)
+    effective_claims = [dict(c) for c in (idea.get("claims") or [])]
+    effective_res = [dict(r) for r in (idea.get("claim_resolutions") or [])]
+    try:
+        if actions:
+            effective_claims, effective_res = apply_claim_actions(
+                {**idea, "claims": effective_claims,
+                 "claim_resolutions": effective_res},
+                actions, user["id"], _labelled_records(idea),
+            )
+        if claim_free:
+            effective_res = apply_claim_free(
+                {**idea, "claim_resolutions": effective_res}, claim_free, user["id"]
+            )
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+    approving_now = False
+    if "status" in changed:
+        new_status = payload["status"]
+        if new_status not in STATUSES:
+            raise HTTPException(422, "unknown status")
+        if new_status == "approved":
+            effective = {
+                **idea, "claims": effective_claims,
+                "claim_resolutions": effective_res,
+            }
+            blocking = blocking_claims(effective)
+            if missing_citations(effective, _labelled_records(idea)):
+                raise HTTPException(
+                    409,
+                    "a cited source is no longer stored; re-source or remove the "
+                    "claim before approval",
+                )
+            if blocking and not payload.get("acknowledge_claims"):
+                raise HTTPException(
+                    409,
+                    "unsupported or disputed claims must be corrected, removed or "
+                    "explicitly acknowledged before approval",
+                )
+            if not effective_claims and not any(
+                r.get("action") == "claim_free_format" for r in effective_res
+            ):
+                raise HTTPException(
+                    409,
+                    "an evidence-backed idea needs at least one claim, or an "
+                    "explicit claim-free format reason, before approval",
+                )
+            if payload.get("acknowledge_claims"):
+                # Acknowledgement clears the workflow gate only. The stored
+                # validation status stays UNSUPPORTED/DISPUTED and is audited.
+                now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                for claim in blocking:
+                    effective_res.append({
+                        "claim": claim.get("text"), "action": "acknowledged",
+                        "note": "creator acknowledged the unresolved claim",
+                        "actor_id": user["id"], "created_at": now,
+                    })
+    approving_now = "status" in changed and payload.get("status") == "approved"
+    if not approving_now and "production_status" in changed:
+        new_prod = payload["production_status"]
+        if new_prod in ("ready_to_record", "recorded", "editing",
+                        "ready_to_publish", "published") and (
+            not approval_is_current(idea)
+            or missing_citations(idea, _labelled_records(idea))
+        ):
+            raise HTTPException(
+                409,
+                "the current script version is not approved against the stored "
+                "evidence; re-approve before moving it into production",
+            )
+    if "production_status" in changed:
+        new_status = payload["production_status"]
+        if new_status not in PRODUCTION_STATUSES:
+            raise HTTPException(422, "unknown production status")
+        current = idea.get("production_status") or "idea"
+        if new_status != current and new_status not in TRANSITIONS.get(current, set()):
+            raise HTTPException(
+                409, f"cannot move production from {current} to {new_status}"
+            )
+        effective_recording = payload.get("recording_id", idea.get("recording_id"))
+        effective_drafts = payload.get("platform_drafts", idea.get("platform_drafts"))
+        if new_status == "ready_to_publish" and not effective_recording:
+            raise HTTPException(
+                409, "attach a recorded video before marking ready to publish"
+            )
+        if new_status == "published" and not effective_drafts:
+            raise HTTPException(
+                409, "write at least one platform draft before publishing"
+            )
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            sets, params = [], []
+            for field in changed:
+                if field == "script":
+                    continue
+                sets.append(f"{field} = %s")
+                params.append(json.dumps(payload[field]) if isinstance(payload[field], (list, dict)) else payload[field])
+            if actions or claim_free or payload.get("acknowledge_claims"):
+                sets.append("claims = %s")
+                params.append(json.dumps(effective_claims))
+                sets.append("claim_resolutions = %s")
+                params.append(json.dumps(effective_res))
+            if "status" in changed and payload.get("status") == "approved":
+                sets.append("approved_version = %s")
+                params.append(idea.get("current_version"))
+                sets.append("approval_fingerprint = %s")
+                params.append(script_fingerprint(idea.get("script")))
+            elif "status" in changed:
+                sets.append("approved_version = NULL")
+                sets.append("approval_fingerprint = NULL")
+            if sets:
+                cur.execute(
+                    f"UPDATE video_ideas SET {', '.join(sets)}, updated_at = now(), "
+                    "edited_fields = ARRAY(SELECT DISTINCT unnest(edited_fields || %s)) "
+                    "WHERE id = %s",
+                    params + [list(changed), idea_id],
+                )
+    audit(user["id"], "idea.update", "video_idea", idea_id, {"fields": changed})
+    return get_idea(idea_id)
+
+
+def _labelled_records(idea: dict) -> list[dict]:
+    """Evidence in the same e-id form the validator expects."""
+    rows = (
+        _records_for_topic(str(idea.get("topic_id")))
+        if idea.get("topic_id") else []
+    )
+    return [
+        {"id": f"e{i + 1}", "title": r.get("title"), "summary": r.get("summary")}
+        for i, r in enumerate(rows)
+    ]
+
+
+def _store_version(cur, idea: dict, script: dict, user_id: str, note: str) -> int:
+    # Legacy Cycle 3 scripts predate the plan-bound field; accept them on edit
+    # instead of locking a creator out of their own idea.
+    script = {**script, "used_fact_ids": script.get("used_fact_ids") or []}
+    try:
+        jsonschema.validate(script, scripts.SCRIPT_SCHEMA)
+    except jsonschema.ValidationError as exc:
+        raise HTTPException(422, f"script does not match the schema: {exc.message}")
+    # A creator edit must not randomly flip already-validated claims: identical
+    # claim text keeps its recorded validation unless new evidence was attached.
+    previous = {
+        (c.get("text") or "").strip(): c for c in (idea.get("claims") or [])
+    }
+    records = _labelled_records(idea)
+    claims = []
+    for raw in script.get("claims") or []:
+        text = (raw.get("text") or "").strip()
+        prior = previous.get(text)
+        extra = sorted(set((raw.get("source_ids") or [])) -
+                       set((prior or {}).get("source_ids") or []))
+        if prior is not None and not extra:
+            entry = dict(prior)
+            entry["source_ids"] = sorted(set(
+                (entry.get("source_ids") or []) + (raw.get("source_ids") or [])
+            ))
+            claims.append(entry)
+        else:
+            claims.append(scripts.validate_claims([raw], records)[0])
+    # A creator edit may introduce a new concrete assertion the plan never saw.
+    # Flag those too, so an edit cannot smuggle in an unsupported claim.
+    script_text = " ".join(
+        [script.get("hook") or "", script.get("why_now") or "",
+         script.get("payoff") or ""]
+        + [(beat or {}).get("narration", "")
+           for beat in (script.get("narrative") or [])]
+    )
+    covered = [
+        f"{r.get('title') or ''} {r.get('summary') or ''}" for r in records
+    ]
+    known = {(c.get("text") or "").strip() for c in claims}
+    for flagged in claim_plan.detect_uncited_specifics(script_text, covered):
+        if flagged["text"] not in known:
+            claims.append(scripts.validate_claims([flagged], records)[0])
+    # Reserve the next version under the version the editor actually saw; two
+    # concurrent edits must not both write the same version number.
+    expected = int(idea.get("current_version") or 0)
+    cur.execute(
+        "UPDATE video_ideas SET current_version = current_version + 1 "
+        "WHERE id = %s AND current_version = %s RETURNING current_version",
+        (idea["id"], expected),
+    )
+    row = cur.fetchone()
+    if row is None:
+        raise HTTPException(
+            409, "the script changed while you were editing; reload and retry"
+        )
+    version = int(row[0])
+    for claim in claims:
+        claim["script_version"] = version
+    script = {**script, "claim_validation": claims, "sources": sorted({
+        sid for c in claims for sid in c.get("source_ids", [])
+    })}
+    validation_fingerprint = script_fingerprint(script)
+    for claim in claims:
+        claim["script_fingerprint"] = validation_fingerprint
+    cur.execute(
+        "INSERT INTO video_idea_versions (idea_id, version, script, claims, edit_note, edited_by) "
+        "VALUES (%s, %s, %s, %s, %s, %s)",
+        (idea["id"], version, json.dumps(script), json.dumps(claims), note, user_id),
+    )
+    cur.execute(
+        "UPDATE video_ideas SET script = %s, claims = %s, updated_at = now(), "
+        "approved_version = NULL, approval_fingerprint = NULL, "
+        "edited_fields = ARRAY(SELECT DISTINCT unnest(edited_fields || %s)) "
+        "WHERE id = %s",
+        (json.dumps(script), json.dumps(claims), ["script"], idea["id"]),
+    )
+    return version
+
+
+@router.post("/ideas/{idea_id}/regenerate")
+def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None):
+    """Append a new AI version; creator-edited fields survive the rewrite."""
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    if not idea.get("topic_id"):
+        raise HTTPException(422, "this idea has no stored evidence to regenerate from")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id, slug, name, region, language FROM topics WHERE id = %s",
+                        (idea["topic_id"],))
+            topic_row = cur.fetchone()
+    if topic_row is None:
+        raise HTTPException(422, "topic no longer exists")
+    topic = {
+        "id": str(topic_row[0]), "slug": topic_row[1], "name": topic_row[2],
+        "region": topic_row[3], "language": topic_row[4],
+    }
+    candidate = {
+        "title": idea["title"], "angle": idea["angle"], "audience": idea["audience"],
+        "why_now": idea["why_now"], "hook": idea["hook"], "promise": idea["promise"],
+        "platform": idea["platform"], "sources": idea.get("sources") or [],
+    }
+    script, fallback = scripts.generate_script(
+        user, topic, candidate, _records_for_topic(topic["id"]), None
+    )
+    if fallback or not script:
+        raise HTTPException(
+            503, "the local AI produced no valid script; nothing was overwritten"
+        )
+    protected = set(idea.get("edited_fields") or [])
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            # Re-apply creator edits onto the fresh script instead of losing them.
+            for field in ("title", "hook", "angle", "audience", "why_now", "promise",
+                          "thumbnail_concept", "alternative_titles", "production_effort",
+                          "platform", "duration_seconds", "language"):
+                if field in protected and field in script:
+                    script[field] = idea.get(field)
+            _store_version(cur, idea, script, user["id"], "ai regeneration")
+    audit(user["id"], "idea.regenerate", "video_idea", idea_id, {})
+    return get_idea(idea_id)
+
+
+@router.post("/ideas/{idea_id}/review")
+def review_idea(idea_id: str, request: Request):
+    """One bounded model review: anchored ratings with rationale and evidence."""
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    records = _records_for_topic(str(idea["topic_id"])) if idea.get("topic_id") else []
+    labelled = [
+        {
+            "id": item["id"], "title": item["title"],
+            "summary": (item.get("summary") or "")[:160],
+            "published_at": item.get("published_at"),
+        }
+        for item in scripts._labelled(records)
+    ]
+    prompt = (
+        f"Opportunity: {idea['title']}\nAngle: {idea['angle']}\n"
+        f"Why now: {idea['why_now']}\nPromise: {idea['promise']}\n\n"
+        "Evidence (cite ids exactly):\n" + json.dumps(labelled, ensure_ascii=False)
+    )
+    result, fallback = run_ai(
+        user, "research", "editorial_review", REVIEW_SYSTEM, prompt, REVIEW_SCHEMA,
+        model=settings.verify_model or settings.script_model or None,
+    )
+    if fallback or not result:
+        raise HTTPException(503, "the local AI produced no valid editorial review")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE video_ideas SET editorial_review = %s, updated_at = now() "
+                "WHERE id = %s",
+                (json.dumps({"review": result, "algorithm_version": "ccie-editorial-1"}),
+                 idea_id),
+            )
+    audit(user["id"], "idea.review", "video_idea", idea_id, {})
+    return {"editorial_review": get_idea(idea_id)["editorial_review"]}
+
+
+@router.post("/ideas/{idea_id}/feedback")
+def idea_feedback(idea_id: str, request: Request, payload: dict):
+    """Record an explicit rejection reason and apply a bounded preference nudge."""
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    reason = payload.get("reason")
+    if reason not in personalization.REASONS:
+        raise HTTPException(422, "unknown rejection reason")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT preferences FROM creator_profiles WHERE user_id = %s",
+                (user["id"],),
+            )
+            row = cur.fetchone()
+    prefs = personalization.apply_feedback((row[0] if row else None) or {},
+                                           reason, payload.get("note"))
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO creator_profiles (user_id) VALUES (%s) "
+                "ON CONFLICT (user_id) DO NOTHING",
+                (user["id"],),
+            )
+            cur.execute(
+                "UPDATE creator_profiles SET preferences = %s WHERE user_id = %s",
+                (personalization.json_dumps(prefs), user["id"]),
+            )
+            cur.execute(
+                "UPDATE video_ideas SET status = 'rejected', "
+                "rejection_reason = %s, updated_at = now() WHERE id = %s",
+                (reason, idea_id),
+            )
+    audit(user["id"], "idea.feedback", "video_idea", idea_id,
+          {"reason": reason})
+    return {"idea": get_idea(idea_id), "preferences": prefs}
+
+
+@router.get("/creator/overview")
+def creator_overview(request: Request):
+    """Everything the 'what is worth creating today' workspace needs in one read."""
+    user = current_user(request)
+    today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT display_name, expertise, interests, audience, language, region, "
+                "goals, preferred_formats, weekly_recording_minutes, avoid_topics, "
+                "research_timezone, research_hour, daily_research_enabled, "
+                "preferences FROM creator_profiles WHERE user_id = %s",
+                (user["id"],),
+            )
+            profile_row = cur.fetchone()
+            cur.execute(
+                "SELECT id, platform, channel_ref, resolved_handle, display_name, "
+                "subscriber_count, connection_method, verified_ownership "
+                "FROM creator_channels WHERE profile_id IN "
+                "(SELECT id FROM creator_profiles WHERE user_id = %s)",
+                (user["id"],),
+            )
+            channels = [
+                {
+                    "id": str(r[0]), "platform": r[1], "channel_ref": r[2],
+                    "handle": r[3], "display_name": r[4], "subscribers": r[5],
+                    "connection_method": r[6], "verified_ownership": bool(r[7]),
+                }
+                for r in cur.fetchall()
+            ]
+            cur.execute(
+                "SELECT id, topic_id, status, stage, detail, counters, "
+                "source_counts, ideas_count, error, created_at, finished_at "
+                "FROM research_runs WHERE topic_id IS NOT NULL "
+                "ORDER BY created_at DESC LIMIT 20"
+            )
+            runs = [
+                {
+                    "id": str(r[0]), "topic_id": str(r[1]) if r[1] else None,
+                    "status": r[2], "stage": r[3], "detail": r[4],
+                    "counters": r[5] or {}, "source_counts": r[6] or {},
+                    "ideas_count": r[7], "error": r[8],
+                    "created_at": r[9].isoformat() if r[9] else None,
+                    "finished_at": r[10].isoformat() if r[10] else None,
+                }
+                for r in cur.fetchall()
+            ]
+    latest: dict[str, dict] = {}
+    for run in runs:
+        tid = run["topic_id"]
+        if tid and tid not in latest:
+            latest[tid] = run
+    topics = []
+    for tid, run in latest.items():
+        topics.append({"topic_id": tid, "latest_run": run})
+    candidates = list_ideas(owner_id=user["id"], limit=20)
+    candidates = [i for i in candidates if i["status"] == "candidate"][:6]
+    approved = [
+        i for i in list_ideas(owner_id=user["id"], limit=50)
+        if (i.get("production_status") or "idea") != "idea"
+    ]
+    emerging = []
+    for run in runs:
+        if run["status"] not in ("done", "partially_completed"):
+            continue
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT result FROM research_runs WHERE id = %s", (run["id"],))
+                row = cur.fetchone()
+        result = (row[0] if row else None) or {}
+        for cluster in result.get("clusters") or []:
+            if cluster.get("members", 0) >= 2:
+                emerging.append({
+                    "topic_id": run["topic_id"],
+                    "title": cluster.get("title"),
+                    "members": cluster.get("members"),
+                    "providers": cluster.get("providers"),
+                    "newest": cluster.get("newest"),
+                })
+    emerging = sorted(emerging, key=lambda c: c.get("newest") or "", reverse=True)[:6]
+    return {
+        "date": today,
+        "profile": (
+            None if profile_row is None else {
+                "display_name": profile_row[0], "expertise": profile_row[1] or [],
+                "interests": profile_row[2] or [], "audience": profile_row[3],
+                "language": profile_row[4], "region": profile_row[5],
+                "goals": profile_row[6] or [], "preferred_formats": profile_row[7] or [],
+                "weekly_recording_minutes": profile_row[8],
+                "avoid_topics": profile_row[9] or [],
+                "research_timezone": profile_row[10],
+                "research_hour": profile_row[11],
+                "daily_research_enabled": bool(profile_row[12]),
+                "preferences": profile_row[13] or {},
+            }
+        ),
+        "channels": channels,
+        "topics": topics,
+        "top_opportunities": candidates,
+        "production_queue": approved,
+        "emerging": emerging,
+        "recent_activity": [],
+    }

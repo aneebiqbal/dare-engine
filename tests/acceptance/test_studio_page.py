@@ -4,10 +4,9 @@ import pathlib
 
 from playwright.sync_api import sync_playwright
 
-from helpers import ROOT, make_admin, seed_mission, truncate
+from helpers import ROOT, WEB, make_admin, seed_mission, truncate
 
 FIXTURE = ROOT / "tests" / "fixtures" / "standin_speech_45s.mp4"
-WEB = "http://localhost:3100"
 
 
 def test_studio_find_moments_and_generate():

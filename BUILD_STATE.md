@@ -1,0 +1,162 @@
+# Build state
+
+Updated 2026-11-29 (cycle 7, in progress). Evidence over claims: every line below
+was run on this machine.
+
+## Cycle 7 verified now
+
+| Gate | Result | Command |
+| --- | --- | --- |
+| Unit suite | **281 passed, 1 skipped** | `pytest tests/unit -q` |
+| Version-bound approval + lifecycle | acceptance 6 passed | `pytest tests/acceptance/test_production_lifecycle.py -q` |
+| Durable research (isolated) | 3 passed in 53 s | one acceptance session at a time |
+| Acceptance chunk B | 53 passed, 2 skipped; two failures were worker-contention timeouts that pass in isolation (vision 87 s, sprint1 7/7 in 18 s) | see `docs/cycle-7-report.md` §8 |
+| Research modes | quick/daily/deep unit-tested; selector browser-verified | `tests/unit/test_intelligence.py`, Chromium |
+| Production hydration | clean after `rm -rf .next && npm run build`; zero console errors | Chromium `/signin`, `/landing`, `/pricing`, `/admin/ideas`, `/create` |
+| TypeScript | clean | `web/node_modules/.bin/tsc --noEmit` |
+| Commercial model | `scripts/unit_economics.py` 100→1M scenarios, assumptions explicit | documented |
+| Secret scan | no live token patterns tracked; `.env` untracked; Neon write guard added | `docs/repository-readiness.md` |
+
+## Cycle 7 open items
+
+- Acceptance suite is green when run in isolated chunks: chunk A 20/21 (the
+  one failure was shared-DB job deletion; durable passes 3/3 alone), chunk B
+  53 passed / 2 skipped with two contention timeouts that pass in isolation,
+  lifecycle 6/6, pipeline and Clip Studio certified separately earlier.
+- Do not run two acceptance sessions against `clipdesk_test` concurrently: they
+  delete each other's job rows (now guarded per-file for durable research).
+- macOS `.dmg` exists but is unsigned; Windows BLOCKED (no runner); Urdu ASR NOT
+  MEASURED; human labels absent; Tauri IPC finding needs one click test.
+
+## Cycle 6 verified now
+
+| Gate | Result | Command |
+| --- | --- | --- |
+| Unit suite | **266 passed, 1 skipped** | `pytest tests/unit -q` |
+| Comparable live brief | 736 s full vs **433 s optimized (−41.2 %)** | `scripts/live_creator_journey.py` |
+| Pipeline acceptance | pass natively (49 s stand-in run) | `pytest tests/acceptance/test_pipeline.py::test_upload_starts_a_run_and_finishes_with_shorts` |
+| Clip Studio page | pass against production build | `CLIPDESK_WEB_URL=http://127.0.0.1:3203 pytest tests/acceptance/test_studio_page.py` |
+| Generation benchmark (16k full, 3 runs) | median 29.68 s / 760 tokens / schema 1.0 / 11.9 GB | `scripts/benchmark_generation.py` |
+| Compact payload experiment | median 17.29 s / 468 tokens / assembly 1.0 (−41.7 %) | `scripts/compare_experiments.py --allow-variant ...` |
+| Live retrieval sessions | 23.7 s/48, 23.4 s/20, 25.0 s/94 records | see `docs/cycle-6-report.md` |
+| Relay acceptance | pass in 31 s | `pytest tests/acceptance/test_m4_relay.py` |
+| Dense real media run | 11 candidates, generator labels on 8, 7 ready clips | internal fixture, timings in report |
+| English ASR (synthetic, labelled) | WER 0.0 / CER 0.0 / 3.76 s | `scripts/benchmark_transcription.py` |
+| Claim authentic queue | 10 live-run claims pending human review; 2 defects fixed | `scripts/evaluate_claim_validator.py` |
+| Full acceptance sweep | 92 passed, 2 skipped; remaining 3 environment/fixture failures fixed and re-run (5/5 pass) | see `docs/cycle-6-report.md` |
+| TypeScript | clean | `web/node_modules/.bin/tsc --noEmit` |
+| Production build | exit 0 | `cd web && npm run build` |
+
+## Cycle 6 open items
+
+- Owner audio/recordings for real multilingual and clip certification; the
+  review queue exists but is unlabelled.
+- Physical SSD and Google OAuth credentials.
+- Human editorial labels and a creator verdict on compact script content.
+- Targets A–D not measured as separate product timings; modality fusion not run.
+
+## Cycle 5 verified now
+
+| Gate | Result | Command |
+| --- | --- | --- |
+| Unit suite | **243 passed, 1 skipped** (skip: no hardware encoder on this machine) | `pytest tests/unit -q` |
+| Claim evaluation v2 (190 synthetic pairs) | recall 1.0, precision 1.0, false acceptance 0.0, false rejection 0.0, exact 1.0 | `scripts/evaluate_claim_validator.py` |
+| Retrieval scheduler benchmark | median 1.006 s vs 4.0 s sequential bound; short deadline 0.406 s | `scripts/benchmark_retrieval.py` |
+| Post-change acceptance | **18 passed**: contract, durable research, production lifecycle, games research, seven Chromium journeys against the production build | see `docs/cycle-5-report.md` |
+| TypeScript | clean | `web/node_modules/.bin/tsc --noEmit` |
+| Production build | exit 0 | `cd web && npm run build` |
+| Production `next start` hydration | ten routes + claim resolution, zero console errors | `docs/browser-certification.md` |
+| OpenAPI / web types | 165 paths, regenerated | `app.export_contract` + `openapi-typescript` |
+
+## Cycle 5 acceptance classification
+
+The full available suite (99 tests) was executed across two passes. Failures and
+their causes:
+
+- **Fixed application defects:** recorded/stub providers rejected the router's
+  `model` override; OpenAPI was two routes stale; a Playwright test assumed a
+  clean mission pool.
+- **Environmental, re-certified against the production build (`:3203`):**
+  `test_empty_states`, both `test_creator_page_flows`, `test_results_metric_entry`,
+  `test_admin_assign_flow`, `test_playwright_accepts_one_mission`, keyboard tour —
+  the stock `clipdesk-test-web` container points at an unresolvable `http://api:8000`;
+  all pass against `CLIPDESK_WEB_URL=http://127.0.0.1:3203`.
+- **Still environmental / blocked:** MLX transcription bridge absent for
+  `test_pipeline.py` and `studio_page` (CPU fallback exceeds the test wait);
+  synthetic-audio caption words differ from the stand-in script;
+  `test_m4_relay` stream-connect timeout.
+
+## Cycle 5 open items
+
+- Speed targets A-E are not met for full local runs; retrieval is bounded but
+  long structured generation still dominates.
+- Urdu/English transcription, physical SSD and Google OAuth end-to-end remain
+  blocked on fixtures/hardware/credentials.
+
+## Cycle 4 verified now
+
+| Gate | Result | Command |
+| --- | --- | --- |
+| Unit suite | **217 passed, 1 skipped** | `pytest tests/unit -q` |
+| Claim evaluation (120 synthetic pairs) | recall 1.0, false acceptance 0.0, exact 1.0 | `scripts/evaluate_claim_validator.py` |
+| TypeScript | clean | `web/node_modules/.bin/tsc --noEmit` |
+| Production build | exit 0 | `cd web && npm run build` |
+| Browser (dev server, real Chromium) | launch, sign-in, live research, idea dialog, script editor, production panel observed | `docs/browser-certification.md` |
+| Journeys | 3 complete; 4/25 claims unsupported (baseline 64%) | `docs/cycle-4-final-report.md` |
+| Production lifecycle acceptance | 2 passed | `pytest tests/acceptance/test_production_lifecycle.py` |
+| Browser journeys | 9 passed, 1 not run (viewport matrix) | `docs/browser-certification.md` |
+
+## Cycle 4 open items
+
+- Production `next start` build needs a clean hydration re-test (dev server is
+  clean; `npm run build` passes).
+- Urdu/transcription and physical SSD certification remain blocked on fixtures
+  and hardware.
+- Full acceptance suite not run to green; targeted suites pass.
+
+## Verified now
+
+| Gate | Result | Command |
+| --- | --- | --- |
+| Targeted unit suite | 66 passed | `pytest tests/unit/test_{scripts,security_hardening,intelligence,editorial,research,platform_rules}.py` |
+| Durable research acceptance | 3 passed | `pytest tests/acceptance/test_durable_research.py` |
+| Games research acceptance | 2 passed | `pytest tests/acceptance/test_games_research.py` |
+| TypeScript | clean | `cd web && npx tsc --noEmit` |
+| Production build | exit 0 | `cd web && npm run build` |
+| Live local research | 7/7 scripts | run `4b7862b1-…` against `qwen2.5-coder:14b` |
+| Local inference | JSON valid, ~20 tok/s | `MODEL=qwen2.5-coder:14b .venv/bin/python scripts/benchmark_local_model.py` |
+| OpenAPI / web types | 163 paths, regenerated | `app.export_contract` + `openapi-typescript` |
+
+## Implemented this cycle
+
+- Durable, resumable research runs on the existing Postgres `jobs` queue
+  (checkpoints, leases, heartbeats, retries, cancellation, partial ideas).
+- Persistent `video_ideas` + immutable `video_idea_versions`; complete script
+  generation; deterministic claim-level validation and approval gates.
+- Creator profiles, public channel reference, read-only YouTube OAuth + PKCE
+  with encrypted tokens and honest not-configured states.
+- `/create` creator workspace and `/ideas` inspection/editing/approval UI.
+- Daily topic scheduling (per-profile timezone/hour, catch-up while the machine
+  was on; one shared brief per topic per day).
+- SSRF redirect/decompression hardening and generic-angle rejection.
+
+## Not verified / human blockers
+
+- GDELT live certification (network rate-limits then TLS-times-out).
+- YouTube OAuth end-to-end (no Google OAuth client credentials).
+- Human quality labels for ideas/scripts/clips.
+- Urdu/English transcription benchmarks (needs owner audio fixtures).
+- SSD ingestion beyond the existing unit suite.
+- Full acceptance suite (one studio test expects the dev Docker storage path).
+- Peak memory is a sampled Ollama resident size, not a process peak.
+
+## Reproduce
+
+```sh
+make native-up
+DATABASE_URL=postgresql://clipdesk:clipdesk@localhost:15432/clipdesk_test \
+DATABASE_URL_DIRECT=$DATABASE_URL CLIPDESK_API_URL=http://127.0.0.1:18000 \
+  .venv/bin/python -m pytest tests/acceptance/test_durable_research.py -q
+make certify-sources   # real connectors, no Docker
+make certify-model     # local Ollama inference
+```

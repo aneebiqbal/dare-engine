@@ -38,6 +38,8 @@ services:
       RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-60}
       RATE_LIMIT_WINDOW: ${RATE_LIMIT_WINDOW:-60}
       RATE_LIMIT_AUTH: ${RATE_LIMIT_AUTH:-10}
+      RELAY_CONTROL_URL: ${RELAY_CONTROL_URL:-http://relay:9997}
+      RELAY_CONTROL_TOKEN: ${RELAY_CONTROL_TOKEN:-}
       STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
       STORAGE_LOCAL_DIR: /data/storage
       S3_ENDPOINT: ${S3_ENDPOINT:-http://storage:9090}
@@ -131,7 +133,7 @@ services:
       WORKER_STALE_SECONDS: ${WORKER_STALE_SECONDS:-600}
     volumes:
       # The relay records here; the worker reads the same files.
-      - relayrecordings:/recordings:ro
+      - ${RELAY_RECORDINGS_DIR:-./relay-recordings}:/recordings:ro
       - storage-data:/data/storage
       - voices:/data/voices
     depends_on:
@@ -188,11 +190,11 @@ services:
       RELAY_HOOK_SECRET: ${RELAY_HOOK_SECRET:-}
     volumes:
       - ./relay/mediamtx.yml:/mediamtx.yml:ro
-      - relayrecordings:/recordings
+      - ${RELAY_RECORDINGS_DIR:-./relay-recordings}:/recordings
     ports:
       - "1935:1935"   # RTMP ingest
       - "8554:8554"   # RTSP
-      - "19997:9997"  # control API (host 9997 is an existing SSH tunnel)
+      - "127.0.0.1:19997:9997"  # control API, loopback-only (no LAN exposure)
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:9997/v3/paths/list"]
       interval: 5s
@@ -204,4 +206,3 @@ volumes:
   pgdata:
   storage-data:
   voices:
-  relayrecordings:

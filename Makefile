@@ -11,7 +11,7 @@ PYTHON := $(VENV)/bin/python
 TEST_ENV := DEV_AUTH_ENABLED=true NEXT_PUBLIC_DEV_AUTH=1 LLM_PROVIDER=recorded \
 	RATE_LIMIT_REQUESTS=100000 RATE_LIMIT_AUTH=100000
 
-.PHONY: up down logs accept test check web-accept screens budgets doctor create-admin voice cleanup contract types research setup-engine research-local ssd-bridge mlx-bridge flow backup desktop vision-model vision-run pipeline-demo
+.PHONY: up down logs accept test check web-accept screens budgets doctor create-admin voice cleanup contract types research setup-engine research-local ssd-bridge mlx-bridge flow backup desktop vision-model vision-run pipeline-demo certify-sources certify-model certify native-up native-down native-accept
 
 up:
 	docker compose up -d --wait --build
@@ -26,10 +26,16 @@ $(VENV)/bin/python:
 	python3 -m venv $(VENV)
 	$(VENV)/bin/pip install -q -r tests/requirements.txt
 
+# Acceptance runs against an isolated Compose project and a throwaway database
+# (docker-compose.test.yml). It never touches the developer .env / Neon.
+COMPOSE_TEST := docker compose -p clipdesk-test -f docker-compose.yml -f docker-compose.test.yml
+TEST_DB_URL := postgresql://clipdesk:clipdesk@localhost:15432/clipdesk_test
+TEST_API_URL := http://localhost:18000
+
 # Acceptance tests are the definition of done.
 accept: $(VENV)/bin/python
-	$(TEST_ENV) docker compose up -d --wait --build
-	$(VENV)/bin/python -m pytest tests/acceptance --ignore=tests/acceptance/test_web_pages.py -v
+	$(TEST_ENV) $(COMPOSE_TEST) up -d --wait --build
+	DATABASE_URL_DIRECT=$(TEST_DB_URL) CLIPDESK_API_URL=$(TEST_API_URL) $(TEST_ENV) $(PYTHON) -m pytest tests/acceptance --ignore=tests/acceptance/test_web_pages.py -v
 
 test: $(VENV)/bin/python
 	$(VENV)/bin/python -m pytest tests -v
@@ -44,9 +50,9 @@ licence: $(VENV)/bin/python
 
 # Web page flows and accessibility against the real backend.
 web-accept: $(VENV)/bin/python
-	$(TEST_ENV) docker compose up -d --wait --build
-	$(VENV)/bin/python -m pytest tests/acceptance/test_web_pages.py -v
-	$(VENV)/bin/python tests/screenshots/a11y.py
+	$(TEST_ENV) $(COMPOSE_TEST) up -d --wait --build
+	DATABASE_URL_DIRECT=$(TEST_DB_URL) CLIPDESK_API_URL=$(TEST_API_URL) $(TEST_ENV) $(PYTHON) -m pytest tests/acceptance/test_web_pages.py -v
+	CLIPDESK_WEB_URL=http://localhost:13100 $(VENV)/bin/python tests/screenshots/a11y.py
 
 screens: $(VENV)/bin/python
 	NEXT_PUBLIC_API_MOCK=1 RATE_LIMIT_REQUESTS=100000 RATE_LIMIT_AUTH=100000 docker compose up -d --wait --build
@@ -135,6 +141,41 @@ mlx-bridge:
 # Prove the research brain against the local model (no Docker needed).
 research-local:
 	.venv/bin/python local/research_local.py
+
+# Live source certification: real HTTP, no Docker. Exits non-zero if a
+# configured provider returns nothing. Prints measured records and reasons.
+certify-sources:
+	PYTHONPATH=api:shared .venv/bin/python -m app.certify
+
+# Local inference certification: cold/warm latency, tokens/s, JSON validity.
+certify-model:
+	MODEL=$(if $(MODEL),$(MODEL),qwen2.5-coder:14b) .venv/bin/python scripts/benchmark_local_model.py
+
+certify: certify-sources certify-model
+
+# Native acceptance path (no image build needed): throwaway Postgres + host API
+# and worker. Used when Docker Hub is unreachable.
+native-up:
+	bash scripts/native_test_stack.sh
+
+native-down:
+	-pkill -f "uvicorn app.main:app.*--port 18000" || true
+	-pkill -f "uvicorn worker_app.main:app.*--port 18001" || true
+	docker compose -p clipdesk-test -f docker-compose.yml -f docker-compose.test.yml down --remove-orphans
+
+native-accept: $(VENV)/bin/python
+	bash scripts/native_test_stack.sh
+	@if ! curl -sf -m 5 http://127.0.0.1:3203/signin >/dev/null; then \
+	  echo "Production web is not running on :3203. Build and start it first:"; \
+	  echo "  cd web && NEXT_PUBLIC_DEV_AUTH=1 npm run build \\"; \
+	  echo "  PORT=3203 API_URL=http://127.0.0.1:18000 NEXT_PUBLIC_DEV_AUTH=1 npx next start -p 3203"; \
+	  exit 1; \
+	fi
+	DATABASE_URL=$(TEST_DB_URL) DATABASE_URL_DIRECT=$(TEST_DB_URL) \
+	STORAGE_LOCAL_DIR=/tmp/clipdesk-native/storage \
+	CLIPDESK_NATIVE_STACK=1 \
+	CLIPDESK_API_URL=$(TEST_API_URL) CLIPDESK_WEB_URL=http://127.0.0.1:3203 $(TEST_ENV) $(PYTHON) -m pytest tests/acceptance \
+	--ignore=tests/acceptance/test_web_pages.py -v
 
 # Host-side SSD bridge: lists /Volumes and copies a chosen video into the inbox.
 ssd-bridge:

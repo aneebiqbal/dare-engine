@@ -5,6 +5,8 @@ import urllib.request
 
 import yaml
 
+from helpers import API
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
@@ -18,7 +20,7 @@ def _methods(spec: dict) -> set[tuple[str, str]]:
 
 
 def test_contract_covers_every_implemented_route():
-    with urllib.request.urlopen("http://localhost:8000/openapi.json", timeout=10) as resp:
+    with urllib.request.urlopen(f"{API}/openapi.json", timeout=10) as resp:
         served = json.load(resp)
     contract = yaml.safe_load((ROOT / "contracts/openapi.yaml").read_text())
 

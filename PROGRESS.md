@@ -1,5 +1,406 @@
 # Progress
 
+## 2026-11-29 (cycle 7) — product maturity, distribution readiness, commercial research
+
+Two streams worked this tree concurrently; commits interleave and both are kept.
+Verified outcomes:
+
+- **Version-bound approval** (`0039`): approval stores script version + content
+  hash; edits clear it (`NEEDS_REVALIDATION`) and production transitions are
+  refused until re-approval. `removed` resolutions require the claim text to be
+  absent from the current script; `rewritten` requires new text and
+  revalidation; identical claims survive ordinary edits.
+- **Idea owner isolation**: non-admins can only list/open their own ideas;
+  cross-creator access returns 404 (`0b2e1c0`).
+- **Research modes** (`23a439e`): Quick / Daily / Deep on one pipeline with
+  explicit budgets (quick = zero scripts); selector verified in Chromium.
+- **Commercial**: verified competitor prices with source URLs/dates,
+  provisional tiers, provider-neutral billing recommendation, reproducible
+  `scripts/unit_economics.py`; no billing activated.
+- **Website**: `/landing` repositioned; `/pricing` added; download CTA only when
+  a real artifact exists; cloud marked not available.
+- **Security/release gate**: no live tokens tracked, `.env` untracked,
+  write-SQL/TRUNCATE guard for managed Neon; security review records two high
+  findings (idea IDOR fixed; Tauri IPC pending one click test).
+- **Certification:** acceptance sweep split into chunks after harness timeouts;
+  targeted lifecycle/skeleton/browser sets pass; macOS `.dmg` exists but is
+  **unsigned**; Windows BLOCKED (no runner); Urdu ASR NOT MEASURED. Production
+  hydration `#418` reappeared in an incremental `.next` build and disappeared
+  after a clean rebuild.
+
+Details: `docs/cycle-7-report.md`, `docs/cycle-7-security-review.md`,
+`docs/cycle-7-desktop-architecture.md`, `docs/cycle-7-model-certification.md`,
+`docs/commercial-research.md`, `docs/repository-readiness.md`.
+
+## 2026-11-29 (cycle 6) — measured AI R&D, pipeline repair, creator feedback
+
+**Pipeline was broken and is fixed.** `_stage_regions` referenced `language`
+before assignment, so every run died at scan; the native worker also could not
+resolve `host.docker.internal`, silently disabling vision,
+the scoring model and relay status. Pipeline + Clip Studio acceptance now pass
+natively (`docs/cycle-6-report.md`).
+
+**Retrieval v2 certified live.** Three authorized sessions: 23.7 s / 48 records,
+23.4 s / 20, 25.0 s / 94 (deadline hit, partial results kept, GDELT
+rate-limit/circuit recorded). Two consecutive provider failures now open a
+circuit instead of repeating identical requests.
+
+**Model lab produced real numbers.** Identical-input script benchmark (3 runs):
+`qwen2.5-coder-16k:latest` full 29.68 s / 760 tokens / schema 1.0 / 11.9 GB;
+compact payload 17.29 s / 468 tokens / assembly completeness 1.0 (−41.7 %
+latency); `qwen2.5-coder:14b` 39.28 s / 15.2 GB. Compact generation is wired
+behind `script_compact` (default off) pending creator review. Prompt budgets:
+−26.5 % script, −45 % ideation.
+
+**Claim validator v3 on authentic data.** A 10-claim live-run queue (explicitly
+pending human review) exposed two real defects — universal "only" scope and
+spaced-number formatting — both fixed and unit-tested. Synthetic suite stays
+190 pairs / exact 1.0.
+
+**Creator feedback.** Rejection reasons persist; bounded preference adjustments
+(±1 clamp, 20-entry history, disable/reset) feed a small ranking tie-breaker;
+readiness states distinguish verified claims from creator-supplied information;
+UI has rejection-reason controls.
+
+**Media.** Five labelled moment generators plus deterministic boundary repair
+with bounded expansion; dense real footage produced 10 candidates / 6 ready
+clips; a real unlabelled clip-review queue and recording tool exist.
+
+**Certification:** unit **266 passed / 1 skipped**; comparable live brief measured
+736 s full vs **433 s optimized (−41.2 %)**; pipeline, Clip Studio, relay,
+contract, durable research, production lifecycle and Chromium journeys green;
+production build exit 0; TypeScript clean; MLX bridge healthy (English
+synthetic WER 0.0). Full local brief and owner-media certification remain open.
+
+## 2026-11-29 (post-cycle product request) — creator channels and ideas control
+
+**Admin → Creator ideas** (`/admin/ideas`): every idea with score, flagged claims,
+readiness, production state, channel and Approve/Reject actions, filterable by
+channel and status; linked in the admin Plan nav.
+
+**Per-channel research:** research runs and ideas now carry `channel_id`
+(`0038_channel_research.sql`). `/create` has a Research channel selector; dedupe
+is per topic **and** channel per day, so multiple YouTube channels get separate
+briefs. Verified live: run `e2eabc53` (topic "Channel demo two", channel
+MrBeast) completed with 3 fresh evidence-backed ideas, all tagged to that
+channel (retrieve 22.5 s, ideate 68.7 s, scripts 95.4/461.2/158.6 s). The
+previous mock loop was the recorded provider; the app now defaults to the local
+model stack via `scripts/native_live_stack.sh`.
+
+## 2026-11-29 (cycle 5) — performance bounds, claim resolution, media generality
+
+**Retrieval is now bounded and concurrent.** `intelligence.collect_evidence`
+runs independent providers in a worker pool under one deadline
+(`retrieval_deadline`, 25 s) with per-request timeouts; a source that misses the
+deadline is recorded as `deadline_exceeded` while healthy sources are kept, and
+empty results are distinguished from network/rate-limit/policy failures. The
+reproducible harness `scripts/benchmark_retrieval.py` measures median 1.006 s
+against a 4.0 s sequential lower bound on an identical synthetic workload, and
+0.406 s under a short deadline with four recorded failures. Stage timings for
+retrieve/cluster/ideate/script are persisted in `research_runs.counters`.
+
+**Claim validation got three real fixes.** Unicode-aware term comparison (Urdu
+claims were previously scored as empty), universal-quantifier claims require
+near-complete citation coverage, and "this week" claims may not rest on evidence
+older than the freshness window. The evaluation dataset is version 2: 190
+synthetic pairs across 19 categories (added causality, comparison, scope,
+forecast-as-fact, stale-evidence, paraphrase, Urdu) plus 10 real pairs pending
+human review. Measured recall 1.0, precision 1.0, false acceptance 0.0, false
+rejection 0.0, exact 1.0; the old false-rejection metric formula was wrong and is
+fixed.
+
+**Approval integrity.** A creator can now remove/rewrite/re-source/supply/
+personally-verify/reclassify a flagged claim through an audited
+`claim_resolutions` ledger (`0036`). Resolutions clear the workflow gate but
+never rewrite the external validation status; `attached_evidence` is the only
+path that changes a status, via deterministic revalidation. Personal stories,
+comedy, opinion and creative demonstrations can be approved as claim-free with
+an explicit recorded reason instead of inventing a claim. Acceptance tests cover
+both paths, and production Chromium confirmed the badge stays UNSUPPORTED after
+a creator-supplied resolution.
+
+**Real defects found by the full suite.** The recorded and stub LLM providers
+rejected the router's `model` override (`TypeError`), silently downgrading every
+recorded-mode AI call to a fallback; both now accept it and games research passes
+again. OpenAPI was two routes behind the implementation; regenerated to 165 paths
+with frontend types refreshed.
+
+**Media intelligence.** New `worker/clip/content.py` detects content type from
+the transcript and injects type-specific guidance into beat selection, rubric
+scoring and the sampled vision prompt; the pipeline no longer assumes every
+recording is gameplay. Progressive delivery reloads emerging opportunities as
+each script is saved instead of waiting for the whole brief. Platform-rule
+statements and source URLs are shown on each idea; `docs/platform-rules-audit.md`
+records what is enforced versus merely documented.
+
+**Certification.** Unit suite **243 passed, 1 skipped**; post-change acceptance
+18 passed (contract, durable research, production lifecycle incl. claim
+resolution, games research, seven Chromium journeys against the production build);
+production `next start` hydration is clean across ten routes with zero console
+errors. The exposed GitHub token was removed from the `origin` remote URL
+(revocation still required).
+
+**Not done / blocked:** full local research still takes minutes (speed target
+not met); Playwright/WEB-container and MLX-bridge acceptance cases remain
+environment-limited; Urdu/English transcription has benchmark infrastructure but
+no licensed fixtures; physical SSD and Google OAuth remain unverified.
+
+## 2026-11-29 (cycle 4) — claim integrity, research quality, production lifecycle
+
+**Highest-priority fix: evidence-plan-bound scripts.** Cycle 3's 21 unsupported
+claims were generated-side hallucination (broad statements + nearby citation),
+not a validator bug. `api/app/claims.py` now extracts validated facts before
+writing; scripts declare `used_fact_ids`; stored claims are those facts plus a
+deterministic scan for uncited numbers/dates/entities. A versioned evaluation
+dataset (120 synthetic + 10 real pending human review) with a metrics script
+reports recall 1.0 / false acceptance 0.0 on synthetic pairs; real pairs are
+excluded from accuracy.
+
+**Claim validator 2.0** adds numeric, date, entity and negation checks with
+deterministic precedence over an optional local-model pass. Approval is blocked
+while unsupported/disputed claims remain, and now also requires at least one
+claim.
+
+**Research quality:** corroborated cluster ranking (providers/freshness/authority
+signal), top clusters + 14 evidence records in the ideation prompt, semantic
+dedupe, generic-title rejection, advisory model ratings that cannot raise the
+score, deterministic opportunity signal, and a separate editorial-review
+endpoint with anchored dimension ratings.
+
+**Production lifecycle:** `video_ideas` gained production status (idea ->
+approved -> ready_to_record -> recorded -> editing -> ready_to_publish ->
+published -> learning), notes, checklist, platform drafts, recording link,
+per-creator owner, and versioned script edits. Browser-verified: edit -> V2,
+claim warning, approval blocked then granted after acknowledgement.
+
+**Measured journeys:** engineering run `288430b7` (118 evidence, 3 scripts, 15
+claims / 4 unsupported, ~14 min); cooking run `280eb6f0` (food-specific ideas,
+2 scripts, 2 claims / 0 unsupported, slow 8-min feed retrieval); gaming run
+`611bc753` (99 evidence, 1 script, 8 claims / 0 unsupported). Across the three
+runs: **4 unsupported of 25 claims (16%)** versus the 64% baseline. The 30-50%
+speed target was **not met**; long structured output is the bottleneck and is
+reported honestly.
+
+**Reliability:** schema string limits removed (verbose model output no longer
+fails), provider errors stored in `ai_usage.error`, array-parameter and
+legacy-script edit fixes, stack-independent `/clips/{id}/metadata` (studio
+acceptance test fixed), SSD in-progress/duplicate fingerprints.
+
+**Tests:** unit **219 passed, 1 skipped**; durable acceptance 3 passed;
+production lifecycle acceptance 2 passed; `tsc` clean; `npm run build` exit 0.
+Full report: `docs/cycle-4-final-report.md`.
+
+## 2026-11-28 (cycle 3) — durable research, complete scripts, creator workspace
+
+**Environment.** Colima/Docker is up; the supported path is still native
+(`make native-up` / `make native-accept`) against the throwaway
+`clipdesk_test` database on 15432. Ollama is local (`qwen2.5-coder:14b`,
+`qwen2.5vl:7b`, `qwen3.8:27b-mlx` installed). Production Neon is never touched
+by tests. One real defect found and fixed here: the media worker claimed
+`research_topic` jobs it had no handler for and marked them failed; the worker
+now excludes API-owned kinds (`worker/worker_app/jobs.py`).
+
+**Durable research execution (implemented).** Topic research now runs through
+the existing Postgres `jobs` queue with atomic `FOR UPDATE SKIP LOCKED` claims,
+lease heartbeats, stage checkpoints, bounded retries, cancellation, and partial
+results. `research_runs.checkpoints` records completed stages; a resumed run
+reuses stored evidence instead of refetching. Interrupted orphan runs are
+marked `interrupted` at boot, never done. Verified by
+`tests/acceptance/test_durable_research.py` (3 passed): resume after a
+simulated crash does not repeat the retrieval request budget, cancellation is
+durable, and ideas are readable from `/ideas`.
+
+**Complete scripts and claim validation (implemented).** `api/app/scripts.py`
+generates a full recordable script (title, hook + alternatives, 4-24 spoken
+beats with visuals, payoff, shot list, B-roll/demo needs, thumbnail, alt
+titles, effort, claims). Every claim cites evidence ids and receives a
+deterministic status: `SUPPORTED`, `PARTIALLY_SUPPORTED`, `DISPUTED`,
+`UNSUPPORTED`, `CREATOR_VERIFICATION_REQUIRED`. Approval is refused with 409
+while `UNSUPPORTED`/`DISPUTED` claims remain unless the creator explicitly
+acknowledges them. Ideas and immutable script versions live in
+`video_ideas` / `video_idea_versions`; a creator edit or regeneration appends a
+version and never overwrites an edited field.
+
+**Live measured run (local model).** Topic "Artificial intelligence", run
+`4b7862b1-10f5-4dfb-9306-cb91bd10afea`: 12 permitted requests, 73 stored
+evidence records (YouTube 30, Hacker News 43; GDELT unavailable), 44 clusters,
+7 cited candidates, **7 complete scripts**, 1131 s end to end. Claim ledger:
+1 supported, 3 partially supported, 3 creator-verification, 21 unsupported —
+the invalid ones stay visible and block approval. GDELT still fails from this
+network (rate-limit text then TLS timeout) and is reported unavailable rather
+than replaced.
+
+**Local inference benchmark.** `scripts/benchmark_local_model.py` (now samples
+Ollama resident memory): `qwen2.5-coder:14b` cold 48.5 s, warm 59.4 s,
+19.9/20.1 tok/s, JSON valid, peak resident 15.2 GB — measured while the live
+research run was competing for the GPU, so treat as a lower bound.
+
+**Creator profiles and channels (implemented).** `creator_profiles` and
+`creator_channels` with public-reference resolution through the YouTube Data
+API (never claims ownership) and a real read-only OAuth authorization-code +
+PKCE flow with encrypted tokens, state expiry, refresh, disconnect and delete.
+No client credentials are present, so `/me/channels` reports
+`oauth_configured: false` honestly instead of faking success. Personalisation
+uses the profile (expertise, interests, audience, language, region, production
+resources, avoid-topics) and is passed into script generation.
+
+**Creator workspace (implemented).** `/create` is the "What is worth creating
+today?" surface: current date, topic picker, Research now, live stage/counter
+progress with cancel/resume, highest-ranked opportunity with evidence and
+claim states, other opportunities, emerging subjects, production queue, and a
+full idea dialog (inspect, edit script beats, version history, approve/reject/
+archive, regenerate). It uses the existing Editorial Graphite + Burnt Coral
+tokens and `WorkHeader`/`Section` components. `web/lib/api-types.ts` and
+`contracts/openapi.yaml` were regenerated (163 paths). `tsc --noEmit` clean,
+`npm run build` exit 0.
+
+**Security.** Connector SSRF now re-validates every redirect hop, sends
+`Accept-Encoding: identity`, keeps the 2 MB read cap, and refuses non-public
+IPv4/IPv6. New tests cover redirect-to-metadata, oversized responses,
+decompression refusal, and prompt injection from source text. Generic and
+near-duplicate angles are rejected deterministically before scoring.
+
+**Honest gaps.** GDELT not live; no YouTube OAuth credentials; no human quality
+labels; SSD/Urdu/clip-engine generalisation untouched this cycle (existing code
+and tests preserved); the full acceptance suite is not green (one studio test
+expects the dev Docker project's storage path, a known environment case).
+
+Commits: `c54dfa1` (durable research, scripts, workspace), `efcbbd6` (resume,
+generic rejection, duplicate-job guard).
+
+## 2026-11-28 — live certification, environment unblock, platform rules
+
+**Environment.** Colima was stopped; started it (`colima start --cpu 4 --memory 8`)
+→ Docker OK. The developer `.env` points at managed **Neon**, so acceptance now
+runs against an isolated Compose project (`clipdesk-test`) with its own throwaway
+`clipdesk_test` database on host port 15432 and services on 18000/18001/13100.
+Neon is never migrated or truncated by tests. Ports 8000/8010/5433 were already
+occupied on this machine by an SSH tunnel and another Python service — the test
+override had been silently hitting stale code until that was found.
+
+**Live source certification (measured, `make certify-sources`).**
+| Provider | Records | Status | Seconds |
+| --- | --- | --- | --- |
+| hackernews | 5 | ok | 0.69 |
+| rss (BBC Technology) | 3 | ok | 0.73 |
+| youtube | 5 | ok | 1.20 |
+| gdelt | 0 | **unavailable** | 10.24 |
+
+HN returned months-old stories until fixed (`search_by_date` + `created_at_i`
+filter; live re-test returned only 2026-11-27 items). GDELT rate-limited then
+TLS-timed-out from this network; the connector records an explicit unavailable
+state instead of inventing articles. Full evidence: `docs/LIVE_CERTIFICATION.md`.
+
+**Local inference (measured, `make certify-model`).** Ollama server started;
+installed models listed. Certified `qwen2.5-coder:14b`: JSON-mode generation is
+schema-valid cold (9.1 s) and warm (3.1 s) at ~28 tok/s; the shared client with
+`response_format` produced schema-valid output through the real schema path
+(cold 14.5 s / warm 13.8 s). Without JSON mode the same model emitted invalid
+JSON. Peak memory and Urdu quality: NOT MEASURED.
+
+**Provider health + quota ledger.** `connectors.health()` reports only observed
+outcomes; `/admin/research/health` exposes it. `provider_usage` ledger counts
+requests and YouTube search units (100/request); `/admin/research/quota` reads it.
+
+**Platform Intelligence engine (was spec-only).** Migration `0030`: immutable
+`platform_rule_versions`, stable `platform_rules`, `platform_rule_evaluations`.
+Curated seed (10 rules) grounded in cited official documents with evidence
+classes, weights, limitations and review dates; mandatory `POLICY_GATE`s are
+never preference-disableable. Publish supersedes prior versions; every topic
+candidate evaluation records the exact versions applied. API
+`/platform-rules`, `/admin/platform-rules/*`; admin workspace
+`/admin/platform-rules`.
+
+**Acceptance status.** Isolated runs: 33 passed (wrong port), then a first
+complete native pass of **52 passed, 2 skipped, 36 failed, 23 errors**
+(1 h 51 m). Root causes fixed: Docker-style `llm_recorded.json` path, port
+collisions, recorded-provider idea generation, configurable test URLs. Targeted
+reruns then passed: research 2/2, research+missions+captions 11/11, redesign etc.
+13/19, sprint2+m2 **13 passed / 3 failed** (loading skeleton ×2,
+playwright mission accept). Full suite is **not green**; remaining failures are
+named in `docs/LIVE_CERTIFICATION.md`. Unit suite **193 passed, 1 skipped**.
+
+**Environment caveat:** Docker builds cannot pull base images here (registry
+timeout); the supported certification path is native (`make native-up`,
+`make native-accept`) against a throwaway `clipdesk_test` database.
+
+## 2026-11-26 (later) — live research orchestration + no-fake-fallback
+
+**P0 fake fallbacks removed.** `/ai/clip-review` no longer invents `60/30`: it
+returns an explicit assessment (`UNRATED`, `PARTIALLY_EVALUATED`, `EVALUATED`,
+`REJECTED`) and a null score when the model produced none. `tests/unit/
+test_no_fabricated_scores.py` guards the source text, the schema and the empty
+pipeline.
+
+**General-purpose intelligence (new capability).** Gaming is no longer the
+architectural centre:
+- migration `0028_intelligence.sql`: `topics` (multi-category, keywords, region,
+  language), `evidence_items` with full provenance + unique fingerprint, topic
+  ownership on research runs plus persisted `counters`/`result`.
+- `api/app/connectors.py`: independent connectors — YouTube search (with a
+  publication window), Hacker News (Algolia), GDELT DOC 2.0, RSS/Atom with a
+  curated multi-niche registry. Every destination passes an SSRF guard (scheme,
+  credentials, private/loopback/link-local/reserved ranges) and a byte cap.
+- `api/app/intelligence.py`: plan → retrieve → verify → cluster → qualify →
+  ideate → validate → save, with real counters written as it moves; deterministic
+  keyword clustering; lifecycle qualification from prior run observations;
+  schema-constrained local/AI angle generation requiring real citations; an
+  evidence-only editorial block per candidate (unevidenced dimensions stay 0).
+- `api/app/topics.py`: admin topic CRUD, research trigger, topic detail with
+  evidence + runs, public enabled list. Router registered; contract regenerated
+  (142 paths).
+- Interrupted research runs are marked **failed**, never completed, at boot
+  (`research.recover_interrupted`).
+
+**Topics workspace (UI).** `/admin/topics` (`web/components/topics.tsx`) lists
+topics, creates them from categories/keywords/region/language, starts research,
+polls live stage/counters while running, and shows ranked ideas with citations,
+editorial score, coverage/uncertainty plus the stored evidence with provenance.
+`tsc --noEmit` clean; `npm run build` succeeds (route present). `Research now` is
+idempotent: one brief per topic per day, a running or delivered run is returned
+rather than duplicated, while a failed run (including one marked failed at boot)
+can be retried.
+
+**Not done yet:** durable cross-restart research runner
+(currently a daemon thread like the game runs; recovery marks interruption
+honestly), script generation, creator profiles/OAuth, platform-rule store,
+acceptance/browser runs (no Docker daemon).
+
+## 2026-11-26 — audit + deterministic editorial core
+
+**Audit.** Re-read the API, worker, web, contracts, migrations and docs; ran the
+unit suite; inspected key presence. Baseline here: **unit 145 passed, 1 skipped**
+(73 s); Docker daemon absent, so no acceptance/DB/browser run. `docs/audit.md`
+is superseded — the W1 YouTube-key bug it lists is already fixed in
+`api/app/research.py` and covered by tests. New ranked audit:
+`docs/CURRENT_STATE_AUDIT.md`.
+
+**Implemented: Clipdesk Creator Intelligence Engine, deterministic core.**
+- `shared/editorial.py` — `score_opportunity` (8-dimension, 100-point rubric,
+  0-4 anchors, hard rejection gates, coverage/uncertainty computed from
+  evidenced weights), `classify_lifecycle` (explicit missing observations,
+  momentum/acceleration thresholds), `extract_features` (fills only what
+  sources prove). Pure, shared by API and worker.
+- Sourced research cards now carry an `editorial` block (`research.store_ideas`);
+  unevidenced dimensions stay 0 instead of being guessed. Schema extended.
+- API contract: `GET /editorial/spec`, `POST /editorial/score`,
+  `POST /editorial/lifecycle`; router registered; `contracts/openapi.yaml`
+  regenerated (137 paths).
+- `tests/unit/test_editorial.py`: 19 tests, all green; `test_editorial` +
+  `test_research` + `test_platforms` = 32 passed.
+
+**Docs reconciled (mandated set, no duplicates):** `PRODUCT_VISION`,
+`CURRENT_STATE_AUDIT`, `RESEARCH_REGISTRY`, `PLATFORM_RULES`,
+`ALGORITHM_SPECIFICATION`, `DATA_SOURCE_REGISTRY`, `MODEL_REGISTRY`,
+`MODEL_BENCHMARKS`, `CLIP_EVALUATION`, `SECURITY_MODEL`, `RELEASE_CHECKLIST`,
+`HUMAN_BLOCKERS`. Existing `architecture.md`/`decisions.md`/`BUILD_STATE.md`
+remain the canonical equivalents.
+
+**Not done (honest scope):** versioned `platform_rules` table, general
+multi-niche trend connectors, creator/channel profiles + OAuth, UI display of
+the editorial score, web type regeneration (`make types`), acceptance/browser
+runs (no Docker). See `docs/HUMAN_BLOCKERS.md` and `docs/RELEASE_CHECKLIST.md`.
+
 ## 2026-11-25 — gamer section rebuild
 
 The admin section was left alone. Every gamer route was audited and rebuilt on

@@ -86,12 +86,7 @@ def test_generate_renders_a_real_clip_with_the_grammar(admin, mission):
     assert clip["state"] == "ready", clip
     assert clip["duration_seconds"] < 60
 
-    out = subprocess.run(
-        ["docker", "compose", "exec", "-T", "api", "cat",
-         f"/data/storage/clips/{clip_id}/metadata.json"],
-        cwd=ROOT, capture_output=True, text=True, check=True,
-    ).stdout
-    meta = json.loads(out)
+    meta = admin.get(f"/clips/{clip_id}/metadata")
     assert meta["template"] == "cold_open"
     assert meta["beats"][-1]["kind"] == "payoff"
     assert meta["beats"][-1]["length"] >= max(b["length"] for b in meta["beats"])

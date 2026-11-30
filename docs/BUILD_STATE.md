@@ -74,6 +74,15 @@ Last updated after the research-brain sprint.
 | One model resident at a time (shared lane lease, unload verified) | yes | yes | yes (unit + real bridge memory readout) | — |
 | Resume from the last completed stage after a kill/pause | yes | yes | yes (acceptance) | — |
 | User timestamps added without replacing AI suggestions | yes | yes | yes (acceptance) | — |
+| Editorial Opportunity Score (deterministic rubric + gates) | yes | yes (19 unit tests) | partial (scores sourced cards; no human calibration) | human ratings + labels |
+| Trend lifecycle classification (explicit missing values) | yes | yes (unit) | no live multi-source observations yet | trend connectors |
+| Platform rules knowledge system (versioned, evidence-backed) | spec only | — | no | owner review of `docs/PLATFORM_RULES.md` |
+| General-purpose topics + provenance-tracked evidence store | yes | yes (unit) | no live DB run | Docker / local Postgres |
+| Independent connectors: YouTube, Hacker News, GDELT, RSS/Atom | yes | yes (unit, mocked HTTP) | no live network here | live key/network certification |
+| SSRF guard on research destinations | yes | yes (unit) | no | — |
+| Durable topic research pipeline with real counters | yes | yes (unit, hermetic) | partial (thread runner, not cross-restart durable) | restart/recovery test |
+| Interrupted runs marked failed at boot | yes | yes (unit via source) | no | integration test |
+| `/ai/clip-review` honest assessment states, no invented score | yes | yes | yes (recorded provider fallback path) | — |
 
 ## Blocked on the user (cannot be closed by code)
 

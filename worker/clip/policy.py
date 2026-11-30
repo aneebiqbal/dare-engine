@@ -10,6 +10,7 @@ import re
 import subprocess
 
 from .transcribe import Word
+from .media_tools import FFMPEG, FFPROBE
 
 SPOILER_MIN_WORDS = 1
 LETTERBOX_BLACK_FRACTION = 0.15
@@ -29,7 +30,7 @@ def guard_window(words: list[Word], lo: float, hi: float) -> None:
 
 def detect_letterbox(video_path: str, width: int, height: int, at: float | None = None) -> dict:
     """Use FFmpeg cropdetect to measure black bars. Flags, never drops."""
-    cmd = ["ffmpeg", "-hide_banner", "-nostats"]
+    cmd = [FFMPEG, "-hide_banner", "-nostats"]
     if at is not None:
         cmd += ["-ss", f"{at:.3f}"]
     cmd += [

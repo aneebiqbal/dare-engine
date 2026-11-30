@@ -33,6 +33,8 @@ from datetime import datetime, timezone
 from . import regions as regions_mod
 from . import select as select_mod
 from . import vision as vision_mod
+from .content import detect_content_type
+from .generators import detect_moments, repair_boundaries
 from platforms import get as platform_get
 from .detect import _audio_energy, _duration, _scene_changes
 from .engine import Result, codec_args, detect_encoder, render_cut
@@ -41,6 +43,7 @@ from .scan import speech_activity
 from .select import Window, event_timeline, grow_windows, non_max_suppress, segment_sentences
 from .transcribe import Word, actual_compute, last_language, transcribe, unload, whisper_compute
 from .vision import FRAMES_PER_WINDOW, score_windows
+from .media_tools import FFMPEG, FFPROBE
 
 # Relative cost of each stage, measured on this machine and replaced with real
 # timings as the run progresses.
@@ -303,7 +306,7 @@ def _compute_path() -> str:
 
 def _probe(path: str) -> tuple[float, int, int]:
     proc = subprocess.run(
-        ["ffprobe", "-v", "error",
+        [FFPROBE, "-v", "error",
          "-show_entries", "format=duration",
          "-show_entries", "stream=codec_type,width,height",
          "-of", "json", path],
@@ -414,7 +417,7 @@ def _stage_scan(ctx: Ctx) -> None:
 
 def _cut_region_audio(src: str, out: str, start: float, end: float) -> None:
     proc = subprocess.run(
-        ["ffmpeg", "-y", "-hide_banner", "-nostats",
+        [FFMPEG, "-y", "-hide_banner", "-nostats",
          "-ss", f"{max(0.0, start):.3f}", "-i", src,
          "-t", f"{max(0.5, end - start):.3f}",
          "-vn", "-ac", "1", "-ar", "16000", out],
@@ -491,11 +494,11 @@ def _stage_regions(ctx: Ctx) -> None:
     unload()
     events.log("model_unload", "whisper")
     words_abs.sort(key=lambda w: w.start)
-    words_abs = _clean_words(words_abs, language)
-    transcript = [{"start": w.start, "end": w.end, "text": w.text} for w in words_abs]
     base_language = run.get("language") or "en"
     language = max(languages, key=languages.get) if languages else base_language
     language = sane_language(language, words_abs)
+    words_abs = _clean_words(words_abs, language)
+    transcript = [{"start": w.start, "end": w.end, "text": w.text} for w in words_abs]
     notes = []
     if len(languages) > 1:
         notes.append(f"mixed languages detected: {', '.join(sorted(languages))}; scoring in {language}")
@@ -520,6 +523,12 @@ def _window_text(transcript: list[dict], start: float, end: float) -> str:
     ).strip()
 
 
+def _run_text(run: dict) -> str:
+    return " ".join(
+        (w.get("text") or "") for w in (run.get("transcript") or [])
+    )
+
+
 def clamp_window(start: float, end: float, max_seconds: float) -> tuple[float, float]:
     """A platform's maximum clip length, applied to a detected window."""
     return start, min(end, start + max_seconds)
@@ -537,10 +546,32 @@ def _stage_detect(ctx: Ctx) -> None:
     sentences = segment_sentences(words)
     min_seconds = float(run.get("min_seconds") or 14)
     max_seconds = float(platform_get(run.get("platform"))["max_seconds"])
+    duration = float(run["duration_seconds"])
     windows = [
         Window(*clamp_window(w.start, w.end, max_seconds), w.text, w.words, w.density, w.prior)
         for w in grow_windows(sentences, min_seconds=min_seconds)
     ]
+    # Independent moment generators (semantic/narrative/demonstration/
+    # interaction) with deterministic boundary repair. They widen recall on
+    # non-gaming footage; the rubric still decides quality.
+    moment_reasons: dict[tuple[float, float], list[str]] = {}
+    for moment in detect_moments(sentences):
+        repaired = repair_boundaries(
+            moment, sentences, duration, min_seconds, max_seconds
+        )
+        if repaired is None:
+            continue
+        key = (round(repaired.start, 2), round(repaired.end, 2))
+        moment_reasons.setdefault(key, []).append(
+            f"{repaired.generator}:{repaired.label}"
+        )
+        text = _window_text(transcript, repaired.start, repaired.end)
+        words_n = len(text.split())
+        windows.append(Window(
+            *clamp_window(repaired.start, repaired.end, max_seconds),
+            text, words_n, words_n / max(1.0, repaired.end - repaired.start),
+            repaired.prior,
+        ))
     # Exact user timestamps are added as high-priority candidates, never as a
     # replacement for the AI suggestions.
     user_starts: set[int] = set()
@@ -561,7 +592,18 @@ def _stage_detect(ctx: Ctx) -> None:
         {
             "start": w.start, "end": w.end,
             "cheap_score": round(w.prior, 4), "final_score": round(w.prior, 4),
-            "reasons": ["you marked this"] if round(w.start, 2) in user_starts else [],
+            "reasons": (
+                ["you marked this"] if round(w.start, 2) in user_starts
+                else [
+                    label
+                    for (mstart, mend), labels in moment_reasons.items()
+                    if (
+                        max(0.0, min(w.end, mend) - max(w.start, mstart))
+                        / max(1e-6, min(w.end - w.start, mend - mstart))
+                    ) > 0.5
+                    for label in labels
+                ]
+            ),
             "origin": "user" if round(w.start, 2) in user_starts else "ai",
             "selected": False,
         }
@@ -597,6 +639,7 @@ def _stage_signals(ctx: Ctx) -> None:
             model=settings.vision_model,
             thumb_dir=os.path.join(ctx.work, "thumbs"),
             tmp_root=ctx.work,
+            content_type=detect_content_type(_run_text(run)),
         )
         by_window = {(round(s["start"], 3), round(s["end"], 3)): s for s in scored}
         for c in shortlist:
@@ -696,7 +739,8 @@ def _stage_score(ctx: Ctx) -> None:
         for i, c in enumerate(candidates):
             text = _window_text(transcript, float(c["start_seconds"]), float(c["end_seconds"]))
             try:
-                data = score_window(text, c.get("timeline") or "", language)
+                data = score_window(text, c.get("timeline") or "", language,
+                                    content_type=detect_content_type(_run_text(run)))
             except Exception as exc:  # noqa: BLE001 - degrade to cheap ranking, never hang
                 _append_note(
                     run["id"], f"scoring LLM failed on one candidate ({type(exc).__name__}); "
@@ -806,7 +850,7 @@ def settings_model() -> str:
 
 def _dimensions(path: str) -> tuple[int, int]:
     out = subprocess.run(
-        ["ffprobe", "-v", "error", "-select_streams", "v:0",
+        [FFPROBE, "-v", "error", "-select_streams", "v:0",
          "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", path],
         capture_output=True, text=True,
     ).stdout.strip()
@@ -826,7 +870,7 @@ def _cut_window(src: str, out: str, start: float, end: float) -> None:
             "scale=1920:1080:force_original_aspect_ratio=decrease",
             "pad=1920:1080:(ow-iw)/2:(oh-ih)/2",
         ]
-    cmd = ["ffmpeg", "-y", "-ss", f"{max(0.0, start):.3f}", "-i", src,
+    cmd = [FFMPEG, "-y", "-ss", f"{max(0.0, start):.3f}", "-i", src,
            "-t", f"{max(0.5, end - start):.3f}"]
     if vf:
         cmd += ["-vf", ",".join(vf)]
@@ -1045,6 +1089,7 @@ def _stage_render(ctx: Ctx) -> None:
         result = render_cut(
             local, words, _card(c, i, words), out_dir,
             caption_style=platform_get(run.get("platform"))["caption_style"],
+            language=run.get("language"),
         )
         clip_id = _publish(ctx, c, result, words)
         _update_candidate(c["id"], {"status": "rendered", "clip_id": clip_id})

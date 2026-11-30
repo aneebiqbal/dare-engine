@@ -6,7 +6,8 @@ class StubLLM(LLM):
 
     provider = "stub"
 
-    def complete_json(self, system: str, user: str, schema: dict | None = None, kind: str | None = None) -> dict:
+    def complete_json(self, system: str, user: str, schema: dict | None = None,
+                      kind: str | None = None, model: str | None = None) -> dict:
         raise LLMError(
             "No LLM provider configured. Set LLM_BASE_URL, LLM_API_KEY and "
             "LLM_MODEL, or LLM_PROVIDER=recorded with LLM_RECORDED_RESPONSE."

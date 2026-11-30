@@ -32,6 +32,16 @@ import type {
   MissionCard,
   PoolEntry,
   ResearchRun,
+  PlatformRule,
+  Topic,
+  TopicDetail,
+  TopicRun,
+  Channel,
+  Claim,
+  CreatorOverview,
+  CreatorProfile,
+  VideoIdea,
+  VideoScript,
   Results,
   ReviewResult,
   Settings,
@@ -90,6 +100,16 @@ export type {
   MissionCard,
   PoolEntry,
   ResearchRun,
+  PlatformRule,
+  Topic,
+  TopicDetail,
+  TopicRun,
+  Channel,
+  Claim,
+  CreatorOverview,
+  CreatorProfile,
+  VideoIdea,
+  VideoScript,
   Results,
   ReviewResult,
   Settings,
@@ -440,6 +460,96 @@ export const api = {
       `/admin/games/${id}/research`,
       {},
     ),
+  platformRules: () => get<{ items: PlatformRule[] }>("/platform-rules"),
+  adminPlatformRules: () =>
+    get<{ items: PlatformRule[]; statuses: string[]; enforcement_types: string[] }>(
+      "/admin/platform-rules"
+    ),
+  platformRuleVersions: (id: string) =>
+    get<{ rule: { id: string; slug: string; status: string }; items: PlatformRule[] }>(
+      `/admin/platform-rules/${id}/versions`
+    ),
+  proposePlatformRuleVersion: (id: string, fields: Record<string, unknown>) =>
+    post(`/admin/platform-rules/${id}/versions`, fields),
+  publishPlatformRule: (id: string, changeNote?: string) =>
+    post(`/admin/platform-rules/${id}/publish`, { change_note: changeNote }),
+  evaluatePlatformRules: (fields: Record<string, unknown>) =>
+    post<{ applied: { slug: string; version: number; enforcement_type: string }[] }>(
+      "/admin/platform-rules/evaluate",
+      fields
+    ),
+
+  topics: () => get<{ items: Topic[] }>("/admin/topics"),
+  topicDetail: (id: string) => get<TopicDetail>(`/admin/topics/${id}`),
+  createTopic: (fields: Record<string, unknown>) =>
+    post<Topic>("/admin/topics", fields),
+  updateTopic: (id: string, fields: Record<string, unknown>) =>
+    patch<Topic>(`/admin/topics/${id}`, fields),
+  deleteTopic: (id: string) => del(`/admin/topics/${id}`),
+  runTopicResearch: (id: string, channelId = "", mode = "daily") =>
+    post<{ run_id: string; status: string }>(
+      `/admin/topics/${id}/research`,
+      {
+        ...(channelId ? { channel_id: channelId } : {}),
+        ...(mode !== "daily" ? { mode } : {}),
+      },
+    ),
+  topicRun: (runId: string) => get<TopicRun>(`/admin/research-runs/${runId}`),
+  resumeResearchRun: (runId: string) =>
+    post<{ run_id: string; job_id: string; status: string }>(
+      `/admin/research-runs/${runId}/resume`,
+      {},
+    ),
+  cancelResearchRun: (runId: string) =>
+    post<{ run_id: string; cancel_requested: boolean }>(
+      `/admin/research-runs/${runId}/cancel`,
+      {},
+    ),
+  enabledTopics: () => get<{ items: Topic[] }>("/topics"),
+
+  // --- creator intelligence ---------------------------------------------
+  creatorOverview: () => get<CreatorOverview>("/creator/overview"),
+  adminCreatorIdeas: (params = "") =>
+    get<{ items: VideoIdea[] }>(`/admin/creator-ideas${params}`),
+  adminCreatorChannels: () =>
+    get<{
+      items: {
+        id: string; platform: string; channel_ref: string; handle: string | null;
+        channel_name: string | null; connection_method: string;
+        verified_ownership: boolean; profile_name: string | null;
+        owner_email: string | null;
+      }[];
+    }>("/admin/creator-channels"),
+  ideas: (params = "") => get<{ items: VideoIdea[] }>(`/ideas${params}`),
+  idea: (id: string) =>
+    get<VideoIdea & { versions: NonNullable<VideoIdea["versions"]>; blocking_claims: Claim[] }>(
+      `/ideas/${id}`,
+    ),
+  updateIdea: (id: string, fields: Record<string, unknown>) =>
+    patch<VideoIdea>(`/ideas/${id}`, fields),
+  rejectIdea: (id: string, reason: string, note = "") =>
+    post<{ idea: VideoIdea; preferences: Record<string, unknown> }>(
+      `/ideas/${id}/feedback`,
+      { reason, note },
+    ),
+  regenerateIdea: (id: string) => post<VideoIdea>(`/ideas/${id}/regenerate`, {}),
+  reviewIdea: (id: string) =>
+    post<{ editorial_review: VideoIdea["editorial_review"] }>(`/ideas/${id}/review`, {}),
+  profile: () => get<{ profile: CreatorProfile | null }>("/me/profile"),
+  saveProfile: (fields: Record<string, unknown>) =>
+    put<{ profile: CreatorProfile }>("/me/profile", fields),
+  channels: () =>
+    get<{ items: Channel[]; oauth_configured: boolean }>("/me/channels"),
+  attachChannel: (channel_ref: string) =>
+    post<Channel>("/me/channels", { channel_ref }),
+  deleteChannel: (id: string) => del(`/me/channels/${id}`),
+  disconnectChannel: (id: string) =>
+    post<{ ok: boolean }>(`/me/channels/${id}/disconnect`, {}),
+  connectUrl: (id: string) =>
+    get<{ url: string; state: string; expires_in_seconds: number }>(
+      `/me/channels/${id}/connect-url`,
+    ),
+
   cardImageUrl: (id: string) => `${browserBase()}/missions/${id}/card.svg`,
 
   // --- studio -----------------------------------------------------------

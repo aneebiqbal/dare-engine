@@ -13,15 +13,19 @@ import tempfile
 from pathlib import Path
 
 from .beats import select_setup
-from .caption import write_ass, write_srt
+from .caption import FONT_LATIN, FONT_RTL, RTL_LANGUAGES, write_ass, write_srt
+from .content import detect_content_type
 from .grammar import Beat, Template, build_beats, get_template, load_templates, pick_template
 from .layout import filtergraph
 from .policy import detect_letterbox, guard_window, title_flags
 from .transcribe import Word, transcribe, unload
+from .media_tools import FFMPEG, FFPROBE
 
 WINDOW_BEFORE = 10.0
 WINDOW_AFTER = 5.0
 PAYOFF_SECONDS = 18.0
+# Bundled fonts, including Noto Naskh Arabic for Urdu glyph coverage.
+FONTS_DIR = str(Path(__file__).resolve().parent / "fonts")
 
 NORMALIZE_VF = (
     "scale=1920:1080:force_original_aspect_ratio=increase,"
@@ -37,7 +41,7 @@ def detect_encoder() -> str:
     global _encoder
     if _encoder is None:
         out = subprocess.run(
-            ["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True
+            [FFMPEG, "-hide_banner", "-encoders"], capture_output=True, text=True
         ).stderr
         _encoder = next((e for e in _ENCODERS if e in out), "libx264")
         print(f"h264 encoder: {_encoder}")
@@ -81,7 +85,7 @@ def _run(cmd: list[str]) -> str:
 def _duration(path: str) -> float:
     out = _run(
         [
-            "ffprobe", "-v", "error",
+            FFPROBE, "-v", "error",
             "-show_entries", "format=duration",
             "-of", "default=nw=1:nk=1", path,
         ]
@@ -92,7 +96,7 @@ def _duration(path: str) -> float:
 def _has_audio(path: str) -> bool:
     out = _run(
         [
-            "ffprobe", "-v", "error",
+            FFPROBE, "-v", "error",
             "-select_streams", "a:0",
             "-show_entries", "stream=index",
             "-of", "csv=p=0", path,
@@ -104,7 +108,7 @@ def _has_audio(path: str) -> bool:
 def _dimensions(path: str) -> tuple[int, int]:
     out = _run(
         [
-            "ffprobe", "-v", "error",
+            FFPROBE, "-v", "error",
             "-select_streams", "v:0",
             "-show_entries", "stream=width,height",
             "-of", "csv=p=0:s=x", path,
@@ -120,7 +124,7 @@ def _is_landscape(path: str) -> bool:
 
 
 def _cut(src: str, out: str, start: float, length: float) -> None:
-    cmd = ["ffmpeg", "-y", "-ss", f"{start:.3f}", "-i", src]
+    cmd = [FFMPEG, "-y", "-ss", f"{start:.3f}", "-i", src]
     maps = ["-map", "0:v:0"]
     if _has_audio(src):
         maps += ["-map", "0:a:0"]
@@ -181,6 +185,7 @@ def _render_window(
     file_duration: float,
     allow_silent: bool = False,
     preserve_story: bool = False,
+    language: str | None = None,
 ) -> Result:
     """Build the Short from an already-selected source window.
 
@@ -212,7 +217,10 @@ def _render_window(
         if preserve_story:
             beats = [Beat(0.0, file_duration, "story")]
         else:
-            setup = select_setup(words, 0.0, max(0.0, rel_payoff_lo), llm)
+            setup = select_setup(
+                words, 0.0, max(0.0, rel_payoff_lo), llm,
+                content_type=detect_content_type(" ".join(w.text for w in words)),
+            )
             context_range = None
             if setup:
                 s, e = setup[0]
@@ -233,7 +241,7 @@ def _render_window(
         timeline = tmp / "timeline.mp4"
         _run(
             [
-                "ffmpeg", "-y", "-f", "concat", "-safe", "0",
+                FFMPEG, "-y", "-f", "concat", "-safe", "0",
                 "-i", str(concat),
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
                 "-pix_fmt", "yuv420p",
@@ -285,19 +293,24 @@ def _render_window(
 
         ass_path = tmp / "burn.ass"
         hook_dur = min(tpl.hook_seconds, beats[-1].length) if beats else 2.0
+        lang = (language or card.get("language") or "").lower()
+        rtl = lang in RTL_LANGUAGES
         write_ass(
             str(ass_path), card.get("hook_text", ""), hook_dur,
             caption_words if captions != "none" else [], end_lines, end_start, total,
-            caption_style=captions,
+            caption_style=captions, font=FONT_RTL if rtl else FONT_LATIN, rtl=rtl,
         )
         srt_path = out_dir / "captions.srt"
         write_srt(str(srt_path), caption_words, caption_style=captions)
 
         out_path = out_dir / "short.mp4"
-        vf = f"{filtergraph(layout)};[v]subtitles=filename={ass_path}[outv]"
+        vf = (
+            f"{filtergraph(layout)};"
+            f"[v]subtitles=filename={ass_path}:fontsdir={FONTS_DIR}[outv]"
+        )
         _run(
             [
-                "ffmpeg", "-y", "-i", str(timeline),
+                FFMPEG, "-y", "-i", str(timeline),
                 "-filter_complex", vf, "-map", "[outv]", "-map", "0:a:0?",
                 "-pix_fmt", "yuv420p", "-r", "30",
                 *codec_args(),
@@ -309,7 +322,7 @@ def _render_window(
         thumb = out_dir / "thumb.jpg"
         _run(
             [
-                "ffmpeg", "-y", "-ss", f"{total / 2:.3f}", "-i", str(out_path),
+                FFMPEG, "-y", "-ss", f"{total / 2:.3f}", "-i", str(out_path),
                 "-frames:v", "1", "-q:v", "3", str(thumb),
             ]
         )
@@ -368,6 +381,7 @@ def render_short(
     caption_style: str = "word",
     template_id: str | None = None,
     caption_override: list[dict] | None = None,
+    language: str | None = None,
 ) -> Result:
     """Render a window of a recording into a finished 9:16 Short."""
     src = str(input_path)
@@ -414,6 +428,7 @@ def render_cut(
     caption_style: str = "word",
     template_id: str | None = None,
     caption_override: list[dict] | None = None,
+    language: str | None = None,
 ) -> Result:
     """Render an already-cut clip with its cached transcript.
 
@@ -432,4 +447,5 @@ def render_cut(
         [Word(float(w.start), float(w.end), w.text) for w in words_rel],
         str(out_dir), result_value, template, llm, caption_style, template_id,
         caption_override, file_duration, allow_silent=True, preserve_story=True,
+        language=language,
     )

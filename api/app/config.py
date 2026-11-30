@@ -49,7 +49,9 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = ""
     llm_recorded_response: str = "/app/app/llm_recorded.json"
-    llm_timeout: int = 60
+    # Long structured research generations can take minutes on a local model;
+    # 60 s silently failed them. Still bounded.
+    llm_timeout: int = 300
 
     # --- Voice-over ------------------------------------------------------
     # Piper is MIT (rhasspy/piper). The voice model is downloaded separately.
@@ -95,10 +97,45 @@ class Settings(BaseSettings):
     research_enabled: bool = True
     research_hour: int = 5
     research_timezone: str = "UTC"
+    # Bounded context: more evidence does not reliably mean better ideas, and
+    # every extra record costs latency and memory.
+    research_evidence_limit: int = 14
+    script_limit: int = 5
+    # Retrieval is bounded twice: one request may not hang forever, and the whole
+    # source sweep may not hold the brief hostage. Sources that miss the second
+    # bound are reported as failures while the healthy ones are kept.
+    retrieval_request_timeout: int = 10
+    retrieval_deadline: int = 25
+    retrieval_workers: int = 6
+    # After this many consecutive failures a provider is skipped for the rest of
+    # the sweep instead of repeating an identical request into a rate limiter.
+    retrieval_circuit_threshold: int = 2
+    # Empty = use the configured default model for that stage.
+    script_model: str = ""
+    verify_model: str = ""
+    claim_llm_verification: bool = False
+    script_compact: bool = False
+    warm_model: bool = False
+
+    # --- Creator channel OAuth -------------------------------------------
+    # Read-only YouTube connection. Without these the connect endpoint reports
+    # an honest "not configured" state; it never fakes authorization.
+    youtube_oauth_client_id: str = ""
+    youtube_oauth_client_secret: str = ""
+    youtube_oauth_redirect_uri: str = ""
 
     # --- Relay -----------------------------------------------------------
     # Optional shared secret for relay hooks; the stream key is always checked.
     relay_hook_secret: str = ""
+    # MediaMTX control API. Containers use the service name; the native host
+    # stack overrides it to the published port.
+    relay_control_url: str = "http://relay:9997"
+    # Per-installation credential sent to the control API. Empty = control is
+    # disabled (fail closed) rather than open on loopback alone.
+    relay_control_token: str = ""
+    # Where the relay writes recorded stream segments. Containers use the
+    # in-container path; the native host stack points at the bind-mounted copy.
+    relay_recordings_dir: str = "/recordings"
 
     @property
     def direct_url(self) -> str:
@@ -111,6 +148,19 @@ class Settings(BaseSettings):
     @property
     def ai_configured(self) -> bool:
         return bool(self.llm_base_url and self.llm_api_key and self.llm_model)
+
+    def assert_safe_for_production(self) -> None:
+        """Fail fast on configuration that would silently weaken production."""
+        if self.app_env != "production":
+            return
+        insecure = {"", "change-me", "dev", "secret", "clipdesk"}
+        if self.session_secret.lower() in insecure:
+            raise RuntimeError(
+                "SESSION_SECRET is unset or still the development default; "
+                "set a long random value before running in production"
+            )
+        if self.dev_auth_enabled:
+            raise RuntimeError("DEV_AUTH_ENABLED must never be set in production")
 
 
 settings = Settings()

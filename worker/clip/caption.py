@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from .transcribe import Word
 
-HEADER = """[Script Info]
+HEADER_TEMPLATE = """[Script Info]
 Title: Short
 ScriptType: v4.00+
 PlayResX: 1080
@@ -17,16 +17,26 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Hook,DejaVu Sans,110,&H00FFFFFF,&H000000FF,&H00000000,&H60000000,-1,0,0,0,100,100,0,0,1,4,2,5,240,240,900,1
-Style: Word,DejaVu Sans,84,&H0000FFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3,0,2,180,180,260,1
-Style: Line,DejaVu Sans,64,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3,0,2,180,180,320,1
-Style: Pop,DejaVu Sans,96,&H0000FFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,4,0,2,180,180,200,1
-Style: Karaoke,DejaVu Sans,84,&H0000FFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3,0,2,180,180,260,1
-Style: End,DejaVu Sans,76,&H00FFFFFF,&H000000FF,&H00000000,&H60000000,-1,0,0,0,100,100,0,0,1,3,1,5,180,180,700,1
+Style: Hook,__FONT__,110,&H00FFFFFF,&H000000FF,&H00000000,&H60000000,-1,0,0,0,100,100,0,0,1,4,2,5,240,240,900,1
+Style: Word,__FONT__,84,&H0000FFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3,0,2,180,180,260,1
+Style: Line,__FONT__,64,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3,0,2,180,180,320,1
+Style: Pop,__FONT__,96,&H0000FFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,4,0,2,180,180,200,1
+Style: Karaoke,__FONT__,84,&H0000FFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3,0,2,180,180,260,1
+Style: End,__FONT__,76,&H00FFFFFF,&H000000FF,&H00000000,&H60000000,-1,0,0,0,100,100,0,0,1,3,1,5,180,180,700,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
+
+# DejaVu Sans covers Latin; the bundled Noto Naskh Arabic covers Urdu glyphs
+# (including ہ U+06C1 and ے U+06D2), which DejaVu lacks in the worker image.
+FONT_LATIN = "DejaVu Sans"
+FONT_RTL = "Noto Naskh Arabic"
+RTL_LANGUAGES = {"ur", "urd", "ar", "arabic", "fa", "ps", "sd", "ku"}
+
+
+def header_for(font: str) -> str:
+    return HEADER_TEMPLATE.replace("__FONT__", font)
 
 EVENT = "Dialogue: 0,{start},{end},{style},{name},0,0,0,,{text}\n"
 
@@ -48,8 +58,15 @@ def _ass_time(seconds: float) -> str:
     return f"{h}:{m:02d}:{s:05.2f}"
 
 
-def _ass_text(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("\n", "\\N")
+def _ass_text(text: str, rtl: bool = False) -> str:
+    escaped = (
+        text.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
+        .replace("\n", "\\N")
+    )
+    if rtl:
+        # Explicit RTL embedding so mixed Urdu/English lines shape correctly.
+        return f"⁧{escaped}⁩"
+    return escaped
 
 
 def group_words(words: list[Word], per: str, max_words: int = 4) -> list[Word]:
@@ -87,10 +104,10 @@ def karaoke_groups(words: list[Word], max_words: int = 4) -> list[list[Word]]:
     return groups
 
 
-def karaoke_text(group: list[Word]) -> str:
+def karaoke_text(group: list[Word], rtl: bool = False) -> str:
     """One ASS event whose words highlight in sequence with `\\k` tags."""
     return " ".join(
-        f"{{\\k{max(1, int(round((w.end - w.start) * 100)))}}}{_ass_text(w.text)}"
+        f"{{\\k{max(1, int(round((w.end - w.start) * 100)))}}}{_ass_text(w.text, rtl)}"
         for w in group
     )
 
@@ -104,16 +121,18 @@ def write_ass(
     end_start: float,
     total_dur: float,
     caption_style: str = "word",
+    font: str = FONT_LATIN,
+    rtl: bool = False,
 ) -> None:
     style = STYLES.get(caption_style, STYLES["word"])
-    lines = [HEADER]
+    lines = [header_for(font)]
     lines.append(
         EVENT.format(
             start=_ass_time(0),
             end=_ass_time(hook_dur),
             style="Hook",
             name="",
-            text=_ass_text(hook_text),
+            text=_ass_text(hook_text, rtl),
         )
     )
     if style["per"] == "karaoke":
@@ -124,7 +143,7 @@ def write_ass(
                     end=_ass_time(group[-1].end),
                     style=style["ass"],
                     name="",
-                    text=karaoke_text(group),
+                    text=karaoke_text(group, rtl),
                 )
             )
     else:
@@ -135,7 +154,7 @@ def write_ass(
                     end=_ass_time(w.end),
                     style=style["ass"],
                     name="",
-                    text=_ass_text(w.text),
+                    text=_ass_text(w.text, rtl),
                 )
             )
     if end_lines:
@@ -145,7 +164,7 @@ def write_ass(
                 end=_ass_time(total_dur + 0.5),
                 style="End",
                 name="",
-                text="\\N".join(_ass_text(line) for line in end_lines),
+                text="\\N".join(_ass_text(line, rtl) for line in end_lines),
             )
         )
     with open(path, "w") as fh:

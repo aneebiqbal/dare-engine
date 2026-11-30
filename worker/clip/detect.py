@@ -16,6 +16,7 @@ import re
 import subprocess
 
 from .transcribe import Word, transcribe, unload
+from .media_tools import FFMPEG, FFPROBE
 
 # Configurable marker phrases, lower-cased. Add to this list, not to code.
 MARKER_PHRASES = (
@@ -93,7 +94,7 @@ def detect_compute_path() -> ComputePath:
 
 def _duration(path: str) -> float:
     out = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+        [FFPROBE, "-v", "error", "-show_entries", "format=duration",
          "-of", "default=nw=1:nk=1", path],
         capture_output=True, text=True, check=True,
     ).stdout.strip()
@@ -103,7 +104,7 @@ def _duration(path: str) -> float:
 def _audio_energy(path: str) -> list[float]:
     """Per-second RMS in dB, streamed from FFmpeg. Never holds the file."""
     proc = subprocess.Popen(
-        ["ffmpeg", "-hide_banner", "-nostats", "-i", path,
+        [FFMPEG, "-hide_banner", "-nostats", "-i", path,
          "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "s16le", "-"],
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
     )
@@ -131,7 +132,7 @@ def _audio_energy(path: str) -> list[float]:
 def _scene_changes(path: str) -> list[float]:
     """Timestamps of scene cuts from FFmpeg's scene detector."""
     proc = subprocess.run(
-        ["ffmpeg", "-hide_banner", "-nostats", "-i", path,
+        [FFMPEG, "-hide_banner", "-nostats", "-i", path,
          "-vf", "select=gt(scene\\,0.35),showinfo", "-an", "-f", "null", "-"],
         capture_output=True, text=True,
     )
@@ -145,7 +146,7 @@ def _frame_stats(path: str) -> list[tuple[float, float]]:
     blown-out frame.
     """
     proc = subprocess.run(
-        ["ffmpeg", "-hide_banner", "-nostats", "-i", path,
+        [FFMPEG, "-hide_banner", "-nostats", "-i", path,
          "-vf", "fps=1,scale=32:32,format=gray", "-f", "rawvideo", "-"],
         capture_output=True,
     )

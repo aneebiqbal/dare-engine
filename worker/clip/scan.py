@@ -15,6 +15,7 @@ import re
 import subprocess
 
 from .detect import _audio_energy, _duration, _frame_stats, _scene_changes, _strike
+from .media_tools import FFMPEG, FFPROBE
 
 WINDOW = 12.0
 STEP = 2.0
@@ -102,7 +103,7 @@ def speech_activity(path: str) -> list[float]:
     seconds = max(1, int(math.ceil(duration)))
     active = [1.0] * seconds
     proc = subprocess.run(
-        ["ffmpeg", "-hide_banner", "-nostats", "-i", path,
+        [FFMPEG, "-hide_banner", "-nostats", "-i", path,
          "-af", "silencedetect=noise=-35dB:d=0.4", "-f", "null", "-"],
         capture_output=True, text=True,
     )

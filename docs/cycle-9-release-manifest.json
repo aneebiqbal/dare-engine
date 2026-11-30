@@ -1,0 +1,29 @@
+{
+  "product": "Clipdesk",
+  "version": "0.1.0",
+  "branch": "no-root-deploy",
+  "sourceCommit": "cd4375b",
+  "releaseCandidateBranch": "release-candidate",
+  "platform": "macOS",
+  "architecture": "arm64",
+  "signed": false,
+  "notarised": false,
+  "distributionStatus": "INTERNAL_ENGINEERING_ONLY",
+  "artifact": {
+    "path": "desktop/src-tauri/target/release/bundle/dmg/Clipdesk_0.1.0_aarch64.dmg",
+    "sizeBytes": 335962494,
+    "sha256": "31aa2d48aede9a902f86758178add190bda9f03778cb68e29c0de2c531d86bd7"
+  },
+  "runtimeManifest": "desktop/runtime-dist/runtime-manifest.json",
+  "sbom": "docs/cycle-9-SBOM.md",
+  "licenceNotices": "docs/cycle-9-LICENSES.md",
+  "minimumSystem": "macOS 13+, Apple Silicon",
+  "knownLimitations": [
+    "Unsigned, un-notarised build: do not distribute publicly",
+    "No clean-machine installation test; empty-PATH launch on the developer machine only",
+    "Packaged interactive creator journey not driven end-to-end",
+    "Urdu ASR NOT MEASURED",
+    "Human editorial labels absent",
+    "Windows BLOCKED"
+  ]
+}

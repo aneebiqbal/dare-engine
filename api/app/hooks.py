@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import secrets
 import urllib.request
 
 from fastapi import APIRouter, HTTPException, Request
@@ -14,10 +15,15 @@ router = APIRouter()
 def _secret_ok(request: Request) -> bool:
     from .config import settings
 
-    if not settings.relay_hook_secret:
-        return True
     sent = request.headers.get("x-relay-secret", "")
-    return bool(sent) and sent == settings.relay_hook_secret
+    if not settings.relay_hook_secret:
+        # Fail closed in production; development may opt into an open local hook.
+        if settings.app_env == "production":
+            return False
+        return True
+    return bool(sent) and secrets.compare_digest(
+        sent.encode(), settings.relay_hook_secret.encode()
+    )
 
 
 def _creds(payload: dict) -> tuple[str | None, str | None]:
@@ -90,13 +96,22 @@ def stream_status(request: Request, stream_id: str):
             row = cur.fetchone()
     if row is None:
         raise HTTPException(404, "stream not found")
+    from .config import settings
+
+    # Fail closed: without a control credential the app never talks to the
+    # relay control API, and reports an honest unavailable state.
+    if not settings.relay_control_token:
+        return {"connected": False, "paths": [],
+                "detail": "relay control unavailable (no credential configured)"}
     try:
-        with urllib.request.urlopen(
-            "http://relay:9997/v3/paths/list", timeout=5
-        ) as resp:
+        request = urllib.request.Request(
+            settings.relay_control_url.rstrip("/") + "/v3/paths/list",
+            headers={"X-Relay-Control-Token": settings.relay_control_token},
+        )
+        with urllib.request.urlopen(request, timeout=5) as resp:
             paths = __import__("json").load(resp)
-    except Exception:
-        paths = {"items": []}
+    except Exception as exc:
+        return {"connected": False, "paths": [], "detail": f"relay control error: {type(exc).__name__}"}
     active = [p.get("name") for p in paths.get("items", [])]
     # Only this stream's path counts: another user's live stream must not make
     # this one look connected.

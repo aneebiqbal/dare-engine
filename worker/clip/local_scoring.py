@@ -15,6 +15,7 @@ import time
 import urllib.error
 import urllib.request
 
+from clip import content
 from worker_app.config import settings
 
 DIMENSIONS = (
@@ -103,12 +104,14 @@ def _composite(scores: dict) -> float:
     return round(total * 10, 1)
 
 
-def score_window(transcript: str, timeline: str, language: str) -> dict:
+def score_window(transcript: str, timeline: str, language: str,
+                 content_type: str | None = None) -> dict:
     """Score one candidate window against the rubric. Returns the LLM's JSON."""
     system = load_skill("prompt_score.md").replace("{rubric}", load_skill("rubric.md"))
     system = system.replace("{language}", language or "the source")
     user = (
-        f"LANGUAGE: {language or 'unknown'}\n\n"
+        f"LANGUAGE: {language or 'unknown'}\n"
+        f"CONTENT TYPE: {content_type or 'mixed'} — {content.guidance(content_type)}\n\n"
         f"TRANSCRIPT WINDOW:\n{transcript}\n\n"
         f"EVENT TIMELINE (supporting evidence):\n{timeline}"
     )

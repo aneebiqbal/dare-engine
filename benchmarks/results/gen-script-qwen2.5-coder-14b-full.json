@@ -1,0 +1,78 @@
+{
+  "experiment_id": "gen-qwen2.5-coder:14b-script-full",
+  "git_commit": "3312102",
+  "date": "2026-11-28T22:35:06.849874+00:00",
+  "hardware": "Apple M3 Max",
+  "os": "macOS",
+  "runtime": "ollama",
+  "model": "qwen2.5-coder:14b",
+  "quantization": "as reported by ollama",
+  "context_length": "model default",
+  "prompt_version": "generation_v1",
+  "dataset_version": 1,
+  "input_fingerprint": "e780f9c81e43ac82",
+  "seed": null,
+  "configuration": {
+    "task": "script",
+    "variant": "full",
+    "repeats": 3,
+    "num_predict": 2000
+  },
+  "runs": [
+    {
+      "label": "cold",
+      "wall_seconds": 39.28,
+      "usage": {
+        "prompt_tokens": 1012,
+        "output_tokens": 766,
+        "prompt_eval_ms": 3834.0,
+        "generation_ms": 30295.5
+      },
+      "parsed": "omitted",
+      "error": null,
+      "quality": {
+        "schema_valid": true
+      }
+    },
+    {
+      "label": "warm",
+      "wall_seconds": 43.69,
+      "usage": {
+        "prompt_tokens": 1012,
+        "output_tokens": 766,
+        "prompt_eval_ms": 3936.8,
+        "generation_ms": 34546.1
+      },
+      "parsed": "omitted",
+      "error": null,
+      "quality": {
+        "schema_valid": true
+      }
+    },
+    {
+      "label": "warm",
+      "wall_seconds": 37.35,
+      "usage": {
+        "prompt_tokens": 1012,
+        "output_tokens": 760,
+        "prompt_eval_ms": 78.3,
+        "generation_ms": 37229.9
+      },
+      "parsed": "omitted",
+      "error": null,
+      "quality": {
+        "schema_valid": true
+      }
+    }
+  ],
+  "summary": {
+    "median_wall_seconds": 39.28,
+    "min_wall_seconds": 37.35,
+    "max_wall_seconds": 43.69,
+    "median_output_tokens": 766,
+    "json_valid_rate": 1.0,
+    "schema_valid_rate": 1.0,
+    "peak_resident_bytes": 15230356683
+  },
+  "decision": null
+}

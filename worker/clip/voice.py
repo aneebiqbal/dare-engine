@@ -6,13 +6,15 @@ gameplay audio dips only while the voice is speaking.
 """
 from __future__ import annotations
 
+from .media_tools import FFMPEG
+
 import subprocess
 
 
 def mix_voice_over(video_path: str, cues: list[tuple[float, str]], out_path: str) -> str:
     if not cues:
         raise ValueError("no voice cues")
-    cmd = ["ffmpeg", "-y", "-i", video_path]
+    cmd = [FFMPEG, "-y", "-i", video_path]
     labels = []
     for i, (start, wav) in enumerate(cues):
         cmd += ["-i", wav]

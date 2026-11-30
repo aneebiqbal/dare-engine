@@ -44,6 +44,7 @@ const ADMIN: NavGroup[] = [
     items: [
       { href: "/admin/games", label: "Games", icon: "gamepad" },
       { href: "/admin/pool", label: "Pool", icon: "layers" },
+      { href: "/admin/ideas", label: "Ideas", icon: "sparkles" },
     ],
   },
   {

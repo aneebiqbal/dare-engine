@@ -2,7 +2,7 @@
 import pytest
 from playwright.sync_api import sync_playwright
 
-from helpers import create_user_with_invite, make_admin, truncate
+from helpers import WEB, create_user_with_invite, make_admin, truncate
 
 
 @pytest.fixture(scope="module")
@@ -18,7 +18,7 @@ def test_tour_runs_keyboard_only_and_can_be_replayed(fresh_user):
         context = browser.new_context(viewport={"width": 1280, "height": 900})
         page = context.new_page()
         try:
-            page.goto("http://localhost:3100/signin", wait_until="networkidle")
+            page.goto(f"{WEB}/signin", wait_until="networkidle")
             page.fill('[data-testid="email"]', "tour@example.com")
             page.fill('[data-testid="password"]', "creator-password-123")
             page.click('[data-testid="signin-submit"]')
@@ -38,7 +38,7 @@ def test_tour_runs_keyboard_only_and_can_be_replayed(fresh_user):
             assert creator["skipped"] or creator["completed"]
 
             # Replay from Help.
-            page.goto("http://localhost:3100/help", wait_until="networkidle")
+            page.goto(f"{WEB}/help", wait_until="networkidle")
             page.click('[data-testid="help-replay-tour"]')
             page.locator('[role="dialog"][aria-label="Your first mission"]').wait_for(timeout=15000)
             page.keyboard.press("Escape")

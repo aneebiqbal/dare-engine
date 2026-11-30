@@ -428,8 +428,17 @@ export function ClipReview({ clip }: { clip: Clip }) {
               {review && (
                 <div className="flex flex-col gap-3" data-testid="ai-review">
                   <div className="flex items-center gap-3">
-                    <span className="text-3xl font-semibold">{review.score}</span>
-                    <span className="text-sm text-muted">/ 100</span>
+                    {review.score === null ? (
+                      <Badge tone="muted" data-testid="review-unrated">
+                        {review.assessment ?? "UNRATED"}
+                      </Badge>
+                    ) : (
+                      <>
+                        <span className="text-3xl font-semibold">{review.score}</span>
+                        <span className="text-sm text-muted">/ 100</span>
+                      </>
+                    )}
+                    <Badge tone="muted">{review.assessment ?? "UNRATED"}</Badge>
                     {review.fallback && <Badge tone="muted">fallback</Badge>}
                   </div>
                   <p className="text-sm font-medium">{review.hook_line}</p>

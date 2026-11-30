@@ -11,16 +11,22 @@ import shutil
 from .config import settings
 
 
+def local_path(key: str, root: pathlib.Path | None = None) -> pathlib.Path:
+    """Resolve a storage key and prove it stays inside the root directory."""
+    base = pathlib.Path(root if root is not None else settings.storage_local_dir).resolve()
+    path = (base / key).resolve()
+    if path != base and base not in path.parents:
+        raise ValueError(f"unsafe storage key: {key!r}")
+    return path
+
+
 class LocalStorage:
     def __init__(self, root: str):
         self.root = pathlib.Path(root)
 
     def _path(self, key: str) -> pathlib.Path:
         # Keys are relative paths; reject anything that escapes the root.
-        path = (self.root / key).resolve()
-        if not str(path).startswith(str(self.root.resolve())):
-            raise ValueError(f"unsafe storage key: {key!r}")
-        return path
+        return local_path(key, self.root)
 
     def ensure_bucket(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
@@ -57,6 +63,9 @@ class LocalStorage:
 
     def size(self, key: str) -> int:
         return self._path(key).stat().st_size
+
+    def read_text(self, key: str) -> str:
+        return self._path(key).read_text()
 
     def usage_bytes(self) -> int:
         return sum(p.stat().st_size for p in self.root.rglob("*") if p.is_file())
@@ -116,6 +125,10 @@ class S3Storage:
     def size(self, key: str) -> int:
         return int(self.client.head_object(Bucket=self.bucket, Key=key)["ContentLength"])
 
+    def read_text(self, key: str) -> str:
+        obj = self.client.get_object(Bucket=self.bucket, Key=key)
+        return obj["Body"].read().decode("utf-8", "replace")
+
     def usage_bytes(self) -> int:
         paginator = self.client.get_paginator("list_objects_v2")
         total = 0
@@ -156,6 +169,10 @@ def exists(key: str) -> bool:
 
 def list_keys(prefix: str = "") -> list[str]:
     return get_storage().list_keys(prefix)
+
+
+def read_text(key: str) -> str:
+    return get_storage().read_text(key)
 
 
 def ensure_bucket() -> None:

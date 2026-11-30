@@ -28,7 +28,8 @@ class RecordedLLM(LLM):
             "latency_ms": 0,
         }
 
-    def complete_json(self, system: str, user: str, schema: dict | None = None, kind: str | None = None) -> dict:
+    def complete_json(self, system: str, user: str, schema: dict | None = None,
+                      kind: str | None = None, model: str | None = None) -> dict:
         key = kind or "_"
         if key in self._by_kind:
             return self._by_kind[key]

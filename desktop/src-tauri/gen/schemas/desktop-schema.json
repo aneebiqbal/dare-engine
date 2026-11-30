@@ -219,6 +219,12 @@
           "markdownDescription": "Enables the start_stack command without any pre-configured scope."
         },
         {
+          "description": "Enables the stop_stack command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-stop-stack",
+          "markdownDescription": "Enables the stop_stack command without any pre-configured scope."
+        },
+        {
           "description": "Denies the app_home command without any pre-configured scope.",
           "type": "string",
           "const": "deny-app-home",
@@ -259,6 +265,12 @@
           "type": "string",
           "const": "deny-start-stack",
           "markdownDescription": "Denies the start_stack command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the stop_stack command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-stop-stack",
+          "markdownDescription": "Denies the stop_stack command without any pre-configured scope."
         },
         {
           "description": "Default core plugins set.\n#### This default permission set includes:\n\n- `core:path:default`\n- `core:event:default`\n- `core:window:default`\n- `core:webview:default`\n- `core:app:default`\n- `core:image:default`\n- `core:resources:default`\n- `core:menu:default`\n- `core:tray:default`",

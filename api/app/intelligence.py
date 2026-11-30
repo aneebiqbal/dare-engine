@@ -1,0 +1,1500 @@
+"""General-purpose creator intelligence.
+
+The pipeline is deterministic where determinism is possible: destination
+validation, provenance, deduplication, clustering, evidence storage and scoring
+live here. Only the language model proposes angles; every angle must cite
+stored evidence and receives a deterministic evidence-based score.
+
+Stages: plan -> retrieve -> verify -> cluster -> qualify -> ideate -> validate
+-> save. Counters are written to ``research_runs.counters`` as the run moves.
+"""
+from __future__ import annotations
+
+import datetime
+import json
+import re
+import threading
+import time
+import urllib.error
+from concurrent.futures import ThreadPoolExecutor, FIRST_COMPLETED, wait
+
+from . import claims as claim_plan
+from . import connectors, db, ideas, personalization, platform_rules, scripts
+from .ai import run_ai
+from .config import settings
+from .editorial import ALGORITHM_VERSION, DIMENSIONS, classify_lifecycle, score_opportunity
+from .users import audit
+
+RESEARCH_WINDOW_DAYS = 14
+STAGES = (
+    "plan", "retrieve", "verify", "cluster", "qualify", "ideate",
+    "script", "validate", "save",
+)
+
+SYSTEM = (
+    "You are a creator-intelligence editor. From the evidence below you write "
+    "specific, recordable video opportunities for this topic and audience. Every "
+    "candidate must cite at least one evidence id exactly. Never invent a source, "
+    "a statistic or a quote. Reject vague topics. Return JSON only."
+)
+
+CANDIDATE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "candidates": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "title": {"type": "string", "minLength": 10},
+                    "angle": {"type": "string", "minLength": 20},
+                    "audience": {"type": "string", "minLength": 5},
+                    "why_now": {"type": "string", "minLength": 10},
+                    "hook": {"type": "string", "minLength": 5},
+                    "promise": {"type": "string", "minLength": 5},
+                    "source_ids": {
+                        "type": "array", "minItems": 1, "maxItems": 4,
+                        "items": {"type": "string", "minLength": 1},
+                    },
+                    "ratings": {
+                        "type": "object",
+                        "properties": {
+                            dim: {
+                                "type": "object",
+                                "additionalProperties": False,
+                                "properties": {
+                                    "rating": {"type": "number", "minimum": 0, "maximum": 4},
+                                    "rationale": {"type": "string", "minLength": 10},
+                                    "evidence_ids": {
+                                        "type": "array", "items": {"type": "string"}, "maxItems": 4,
+                                    },
+                                },
+                                "required": ["rating", "rationale"],
+                            }
+                            for dim in DIMENSIONS
+                        },
+                    },
+                },
+                "required": [
+                    "title", "angle", "audience", "why_now", "hook", "promise", "source_ids",
+                ],
+            },
+            "maxItems": 5,
+        }
+    },
+    "required": ["candidates"],
+}
+
+
+# Optional self-ratings are advisory-only and were costing ~2,800 completion
+# tokens per ideation call. The required contract drops them; deterministic
+# scoring and the on-demand editorial review still cover those dimensions.
+CANDIDATE_GENERATE_SCHEMA = json.loads(json.dumps(CANDIDATE_SCHEMA))
+CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]["properties"].pop(
+    "ratings", None
+)
+
+
+# --- topics ---------------------------------------------------------------
+
+def _slug(name: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return slug[:80] or "topic"
+
+
+def create_topic(actor_id: str | None, name: str, categories=None, keywords=None,
+                 region=None, language=None) -> dict:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO topics (slug, name, categories, keywords, region, language) "
+                "VALUES (%s, %s, %s, %s, %s, %s) "
+                "ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name "
+                "RETURNING id, slug, name, categories, keywords, region, language, enabled",
+                (_slug(name), name, list(categories or []), list(keywords or []),
+                 region, language),
+            )
+            row = cur.fetchone()
+    topic = _serialize(row)
+    audit(actor_id, "topic.create", "topic", topic["id"], {"name": name})
+    return topic
+
+
+def _serialize(row) -> dict:
+    return {
+        "id": str(row[0]), "slug": row[1], "name": row[2],
+        "categories": row[3] or [], "keywords": row[4] or [],
+        "region": row[5], "language": row[6],
+        "enabled": row[7] if len(row) > 7 else True,
+    }
+
+
+def get_topic(topic_id: str) -> dict | None:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, slug, name, categories, keywords, region, language, enabled "
+                "FROM topics WHERE id = %s", (topic_id,),
+            )
+            row = cur.fetchone()
+    return _serialize(row) if row else None
+
+
+def list_topics(only_enabled: bool = False) -> list[dict]:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, slug, name, categories, keywords, region, language, enabled "
+                "FROM topics " + ("WHERE enabled = true " if only_enabled else "")
+                + "ORDER BY name"
+            )
+            rows = cur.fetchall()
+    return [_serialize(r) for r in rows]
+
+
+def update_topic(topic_id: str, **fields) -> dict | None:
+    allowed = {"name", "categories", "keywords", "region", "language", "enabled"}
+    sets = {k: v for k, v in fields.items() if k in allowed and v is not None}
+    if not sets:
+        return get_topic(topic_id)
+    assignments = ", ".join(f"{k} = %s" for k in sets)
+    values = list(sets.values())
+    if "name" in sets:
+        assignments += ", slug = %s"
+        values.append(_slug(sets["name"]))
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"UPDATE topics SET {assignments} WHERE id = %s", values + [topic_id]
+            )
+    return get_topic(topic_id)
+
+
+# --- retrieval ------------------------------------------------------------
+
+def _queries(topic: dict) -> list[str]:
+    seen = []
+    for term in [topic["name"], *(topic.get("keywords") or [])]:
+        term = term.strip()
+        if term and term.lower() not in [q.lower() for q in seen]:
+            seen.append(term)
+    return seen[:4]
+
+
+def _failure_detail(exc: BaseException) -> dict:
+    text = f"{type(exc).__name__}: {exc}"
+    if isinstance(exc, connectors.UnsafeDestination):
+        reason = "policy_restricted"
+    elif isinstance(exc, urllib.error.HTTPError) and exc.code in (401, 403):
+        reason = "unauthorized"
+    elif isinstance(exc, (urllib.error.URLError, TimeoutError, OSError)):
+        reason = "network"
+    else:
+        reason = "unknown"
+    return {"reason": reason, "detail": text[:200]}
+
+
+def _empty_provider_failure(provider: str) -> dict | None:
+    """Distinguish 'nothing matched' from 'the source was unreachable'."""
+    seen = connectors.LAST_STATUS.get(provider)
+    if not seen or seen.get("ok") is not False:
+        return None
+    detail = seen.get("detail") or ""
+    reason = "rate_limited" if "rate limit" in detail.lower() else "network"
+    return {"reason": reason, "detail": detail[:200]}
+
+
+def collect_evidence(topic: dict) -> tuple[list[dict], dict]:
+    """Fetch, validate and deduplicate under a hard deadline.
+
+    Independent sources run concurrently so one slow feed cannot hold the brief.
+    A source that misses the deadline is reported as a failure; the healthy
+    sources are still returned. Returns (records, counters).
+    """
+    after = (
+        datetime.datetime.now(datetime.timezone.utc)
+        - datetime.timedelta(days=RESEARCH_WINDOW_DAYS)
+    ).isoformat()
+    timeout = int(getattr(settings, "retrieval_request_timeout", 10) or 10)
+    deadline = float(getattr(settings, "retrieval_deadline", 25) or 25)
+    workers = max(1, int(getattr(settings, "retrieval_workers", 6) or 6))
+
+    tasks: list[tuple[str, str, object]] = []
+    for query in _queries(topic):
+        tasks += [
+            ("youtube", "youtube",
+             lambda q=query: connectors.youtube_search(q, published_after=after,
+                                                       timeout=timeout)),
+            ("hackernews", "hackernews",
+             lambda q=query: connectors.hackernews_search(
+                 q, since_days=RESEARCH_WINDOW_DAYS, timeout=timeout)),
+            ("gdelt", "gdelt",
+             lambda q=query: connectors.gdelt_articles(q, timeout=timeout)),
+        ]
+        for category, url in connectors.curated_for(topic.get("categories") or []):
+            tasks.append((f"rss:{category}", "rss",
+                          lambda u=url: connectors.feed_items(
+                              u, keywords=[topic["name"]], timeout=timeout)))
+
+    raw: list[dict] = []
+    failures: dict[str, dict] = {}
+    attempts: dict[str, int] = {}
+    req_counts: dict[str, int] = {}
+    skipped: dict[str, int] = {}
+    consecutive: dict[str, int] = {}
+    threshold = int(getattr(settings, "retrieval_circuit_threshold", 2) or 2)
+
+    def note_failure(key: str, provider: str, info: dict) -> None:
+        entry = failures.setdefault(key, {"reason": info["reason"], "count": 0,
+                                          "detail": info.get("detail", "")})
+        entry["count"] += 1
+        entry["reason"] = info["reason"]
+        entry["detail"] = info.get("detail", "")
+        consecutive[provider] = consecutive.get(provider, 0) + 1
+
+    def note_success(provider: str) -> None:
+        consecutive.pop(provider, None)
+
+    pool = ThreadPoolExecutor(max_workers=workers)
+    try:
+        futures: dict[int, object] = {}
+        results: dict[int, list] = {}
+        inflight: dict[str, int] = {}
+
+        def submit_ready() -> None:
+            """Fill free slots; one in-flight request per provider at a time.
+
+            Serialising per provider keeps a failing source from filling the
+            pool with identical requests before the circuit can open.
+            """
+            while next_index[0] < len(tasks) and len(futures) < workers:
+                index = next_index[0]
+                key, provider, fn = tasks[index]
+                if inflight.get(provider, 0) >= 1:
+                    break
+                next_index[0] += 1
+                if consecutive.get(provider, 0) >= threshold:
+                    skipped[provider] = skipped.get(provider, 0) + 1
+                    note_failure(key, provider, {
+                        "reason": "circuit_open",
+                        "detail": f"skipped after {threshold} consecutive failures",
+                    })
+                    continue
+                attempts[key] = attempts.get(key, 0) + 1
+                req_counts[provider] = req_counts.get(provider, 0) + 1
+                inflight[provider] = inflight.get(provider, 0) + 1
+                futures[index] = pool.submit(fn)
+
+        next_index = [0]
+        submit_ready()
+        deadline_at = time.monotonic() + deadline
+        while futures:
+            remaining = deadline_at - time.monotonic()
+            if remaining <= 0:
+                break
+            done, pending = wait(list(futures.values()), timeout=remaining,
+                                 return_when=FIRST_COMPLETED)
+            if not done:
+                break
+            for future in done:
+                index = next((i for i, f in futures.items() if f is future), None)
+                if index is None:
+                    continue
+                key, provider, _ = tasks[index]
+                del futures[index]
+                inflight[provider] = max(0, inflight.get(provider, 0) - 1)
+                try:
+                    results[index] = list(future.result() or [])
+                    note_success(provider)
+                except Exception as exc:  # noqa: BLE001 - reported, never fatal
+                    note_failure(key, provider, _failure_detail(exc))
+            submit_ready()
+        for index, future in list(futures.items()):
+            future.cancel()
+            key, provider, _ = tasks[index]
+            note_failure(key, provider, {
+                "reason": "deadline_exceeded",
+                "detail": f"no answer within {deadline:.1f}s",
+            })
+        futures.clear()
+        # Tasks never reached because the sweep ran out of time are reported too;
+        # circuit-skipped tasks were already recorded during submission.
+        for index in range(next_index[0], len(tasks)):
+            key, provider, _ = tasks[index]
+            note_failure(key, provider, {
+                "reason": "deadline_exceeded",
+                "detail": f"not started within {deadline:.1f}s",
+            })
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
+    for index, (key, provider, _) in enumerate(tasks):
+        if index not in results:
+            continue
+        got = results[index]
+        if not got:
+            empty_failure = _empty_provider_failure(provider)
+            if empty_failure:
+                note_failure(key, provider, empty_failure)
+        else:
+            raw.extend(got)
+
+    unique, duplicates = connectors.dedupe(raw)
+    counts: dict[str, int] = {}
+    for record in unique:
+        counts[record["provider"]] = counts.get(record["provider"], 0) + 1
+    counters = {
+        "queries": len(_queries(topic)),
+        "requests": sum(attempts.values()),
+        "retrieved": len(raw),
+        "duplicates_removed": duplicates,
+        "evidence": len(unique),
+        "providers": counts,
+        "requests_by_provider": req_counts,
+        "failures": failures,
+        "skipped": skipped,
+    }
+    return unique, counters
+
+
+def record_usage(counters: dict) -> None:
+    """Ledger every permitted request. YouTube search.list costs 100 units."""
+    reqs = counters.get("requests_by_provider", {})
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            for provider, requests in reqs.items():
+                units = requests * 100 if provider == "youtube" else 0
+                cur.execute(
+                    "INSERT INTO provider_usage (provider, day, requests, units) "
+                    "VALUES (%s, current_date, %s, %s) "
+                    "ON CONFLICT (provider, day) DO UPDATE SET "
+                    "requests = provider_usage.requests + EXCLUDED.requests, "
+                    "units = provider_usage.units + EXCLUDED.units",
+                    (provider, requests, units),
+                )
+
+
+def store_evidence(cur, topic_id: str, records: list[dict]) -> int:
+    stored = 0
+    for record in records:
+        cur.execute(
+            "INSERT INTO evidence_items (topic_id, provider, method, source_url, "
+            "external_id, title, summary, published_at, fingerprint) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
+            "ON CONFLICT (fingerprint) DO NOTHING",
+            (
+                topic_id, record["provider"], record["method"], record["source_url"],
+                record.get("external_id"), record["title"], record.get("summary"),
+                record.get("published_at"), record["fingerprint"],
+            ),
+        )
+        stored += cur.rowcount
+    return stored
+
+
+# --- deterministic interpretation ----------------------------------------
+
+_STOP = {"the", "a", "an", "of", "to", "in", "on", "for", "and", "or", "is", "are", "how", "what", "why"}
+
+# A public, editable list of domains treated as an authority *signal*. This is
+# a heuristic, not a truth ranking, and it is reported as such.
+AUTHORITY_DOMAINS = (
+    "bbc.co.uk", "bbc.com", "reuters.com", "apnews.com", "nature.com",
+    "science.org", "arxiv.org", ".edu", ".gov", "github.com", "openai.com",
+    "anthropic.com", "deepmind.google", "microsoft.com", "googleblog.com",
+    "stanford.edu", "mit.edu",
+)
+
+
+def _tokens(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 3 and w not in _STOP}
+
+
+def cluster_records(records: list[dict]) -> list[dict]:
+    """Greedy title-similarity clusters. A heuristic, labelled as such."""
+    clusters: list[dict] = []
+    for record in sorted(records, key=lambda r: r.get("published_at") or ""):
+        tokens = _tokens(record["title"])
+        best = None
+        for cluster in clusters:
+            overlap = len(tokens & cluster["tokens"])
+            if overlap >= 2 or (tokens and overlap / max(len(tokens), 1) >= 0.4):
+                best = cluster
+                break
+        if best is None:
+            clusters.append({
+                "key": f"c{len(clusters) + 1}",
+                "tokens": tokens,
+                "titles": [],
+                "providers": set(),
+                "urls": [],
+                "newest": None,
+            })
+            best = clusters[-1]
+        best["titles"].append(record["title"])
+        best["providers"].add(record["provider"])
+        best["urls"].append(record.get("source_url") or "")
+        published = record.get("published_at")
+        if published and (best["newest"] is None or published > best["newest"]):
+            best["newest"] = published
+    ranked = []
+    for c in clusters:
+        authority = sum(
+            1 for url in c["urls"]
+            if any(domain in (url or "").lower() for domain in AUTHORITY_DOMAINS)
+        )
+        providers = sorted(c["providers"])
+        age_days = None
+        if c["newest"]:
+            try:
+                newest = datetime.datetime.fromisoformat(
+                    str(c["newest"]).replace("Z", "+00:00")
+                )
+                age_days = (
+                    datetime.datetime.now(datetime.timezone.utc) - newest
+                ).total_seconds() / 86400
+            except ValueError:
+                age_days = None
+        freshness = (
+            5 if age_days is not None and age_days <= 1
+            else 3 if age_days is not None and age_days <= 3
+            else 2 if age_days is not None and age_days <= 7
+            else 1 if age_days is not None and age_days <= 14
+            else 0
+        )
+        corroboration = len(providers) * 2 + min(len(c["titles"]), 5)
+        score = corroboration * 3 + freshness + authority * 2
+        ranked.append({
+            "key": c["key"],
+            "title": (sorted(c["titles"], key=len) or [""])[0],
+            "members": len(c["titles"]),
+            "providers": providers,
+            "newest": c["newest"],
+            "age_days": round(age_days, 2) if age_days is not None else None,
+            "authority_signals": authority,
+            "corroboration": corroboration,
+            "freshness": freshness,
+            "score": score,
+        })
+    ranked.sort(key=lambda c: c["score"], reverse=True)
+    return ranked
+
+
+def _observations(topic_id: str) -> list[tuple[datetime.datetime, float]]:
+    """Comparable daily observations from past runs: evidence volume per day."""
+    out = []
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT created_at::date, counters->>'evidence' FROM research_runs "
+                "WHERE topic_id = %s AND status IN ('done', 'partially_completed') "
+                "ORDER BY created_at",
+                (topic_id,),
+            )
+            for day, count in cur.fetchall():
+                out.append((
+                    datetime.datetime(day.year, day.month, day.day,
+                                      tzinfo=datetime.timezone.utc),
+                    float(count or 0),
+                ))
+    return out
+
+
+def qualify(topic_id: str) -> dict:
+    lifecycle = classify_lifecycle(_observations(topic_id))
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT count(*), count(DISTINCT provider) FROM evidence_items "
+                "WHERE topic_id = %s AND retrieved_at > now() - interval '14 days'",
+                (topic_id,),
+            )
+            total, providers = cur.fetchone()
+    lifecycle.update({
+        "fresh_evidence": int(total or 0),
+        "fresh_providers": int(providers or 0),
+        "algorithm_version": ALGORITHM_VERSION,
+    })
+    return lifecycle
+
+
+# --- ideation -------------------------------------------------------------
+
+_GENERIC = re.compile(
+    r"\b(future of|what (we|to) can expect|everything you need|top \d+|"
+    r"the ultimate guide|a comprehensive guide|beginner'?s guide|"
+    r"a guide to|introduction to)\b",
+    re.I,
+)
+
+
+def quality_filter(candidates: list[dict]) -> tuple[list[dict], int]:
+    """Deterministic rejection of vague and near-duplicate angles.
+
+    The model proposes; this filter refuses generic packaging and repeats so a
+    weak candidate cannot hide behind a citation. A heuristic, labelled as such.
+    """
+    kept: list[dict] = []
+    seen: list[set[str]] = []
+    rejected = 0
+    for candidate in candidates:
+        title = (candidate.get("title") or "").strip()
+        angle = (candidate.get("angle") or "").strip()
+        hook = (candidate.get("hook") or "").strip()
+        if len(title) < 12 or len(hook) < 10 or _GENERIC.search(title) or _GENERIC.search(angle):
+            rejected += 1
+            continue
+        tokens = _tokens(f"{title} {angle}")
+        if any(
+            tokens and len(tokens & other) / max(len(tokens), 1) >= 0.7
+            for other in seen
+        ):
+            rejected += 1
+            continue
+        seen.append(tokens)
+        kept.append(candidate)
+    return kept, rejected
+
+
+def generate_with_user(user: dict, topic: dict, records: list[dict],
+                       clusters: list[dict] | None = None,
+                       creator: dict | None = None,
+                       evidence_limit: int | None = None) -> tuple[list[dict], bool]:
+    """Return (candidates, fallback). Every candidate cites stored evidence.
+
+    The model sees corroborated clusters first (not every headline) and rates
+    each editorial dimension with a rationale; scoring stays deterministic.
+    """
+    if not records:
+        return [], True
+    limit = evidence_limit or settings.research_evidence_limit
+    labelled = [
+        {
+            "id": f"e{i + 1}",
+            "provider": r["provider"],
+            "title": r["title"],
+            "url": r["source_url"],
+            "published_at": r.get("published_at"),
+            "summary": (r.get("summary") or "")[:120],
+        }
+        for i, r in enumerate(records[:limit])
+    ]
+    context = ""
+    if creator:
+        context = (
+            f"Creator expertise: {', '.join(creator.get('expertise') or []) or 'unspecified'}\n"
+            f"Creator interests: {', '.join(creator.get('interests') or []) or 'unspecified'}\n"
+            f"Audience: {creator.get('audience') or 'unspecified'}\n"
+            f"Topics to avoid: {', '.join(creator.get('avoid_topics') or []) or 'none'}\n"
+        )
+    cluster_block = ""
+    if clusters:
+        cluster_block = (
+            "Strongest corroborated subjects (members, providers, freshness, "
+            "authority signals — a heuristic ranking, not a truth score):\n"
+            + json.dumps(
+                [
+                    {
+                        "key": c["key"], "title": c["title"], "members": c["members"],
+                        "providers": c["providers"], "age_days": c.get("age_days"),
+                        "authority_signals": c.get("authority_signals"),
+                        "score": c.get("score"),
+                    }
+                    for c in clusters[:8]
+                ],
+                ensure_ascii=False,
+            )
+            + "\n\n"
+        )
+    prompt = (
+        f"{context}"
+        f"Topic: {topic['name']}\nRegion: {topic.get('region') or 'unspecified'}\n"
+        f"Language: {topic.get('language') or 'unspecified'}\n\n"
+        + cluster_block
+        + "Evidence (cite ids exactly):\n" + json.dumps(labelled, ensure_ascii=False)
+        + "\n\nA trending subject is not automatically a valuable video; prefer "
+          "a specific, recordable opportunity."
+    )
+    result, fallback = run_ai(
+        user, "topics", "topic_candidates", SYSTEM, prompt,
+        CANDIDATE_GENERATE_SCHEMA,
+        model=settings.script_model or None,
+    )
+    # A provider that answers with an unexpected shape is a failure, not an
+    # empty idea list presented as success.
+    if fallback or not result or "candidates" not in result:
+        return [], True
+    known = {item["id"]: item for item in labelled}
+    out = []
+    for raw in result.get("candidates", []):
+        raw = dict(raw)
+        cited = [i for i in raw.pop("source_ids", []) if i in known]
+        if not cited:
+            continue  # an uncited angle is never shown
+        out.append({**raw, "sources": [known[i]["url"] for i in cited]})
+    return out, False
+
+
+def score_candidate(candidate: dict, records: list[dict]) -> dict:
+    """Deterministic score for a generated angle.
+
+    Objective dimensions are computed from evidence. Subjective dimensions may
+    be proposed by the model with an anchored rationale; they count as evidenced
+    only when the rationale cites evidence ids, and the deterministic total is
+    still computed in shared/editorial.py.
+    """
+    cited = {url for url in candidate.get("sources", [])}
+    cited_records = [r for r in records if r["source_url"] in cited]
+    stamps = [r["published_at"] for r in cited_records if r.get("published_at")]
+    ratings = {dim: 0 for dim in DIMENSIONS}
+    evidence = {dim: False for dim in DIMENSIONS}
+    if stamps:
+        newest = max(stamps)
+        age = (datetime.datetime.now(datetime.timezone.utc)
+               - datetime.datetime.fromisoformat(newest.replace("Z", "+00:00"))).total_seconds() / 86400
+        ratings["timeliness"] = 3 if age <= 1 else 2 if age <= 7 else 1 if age <= 30 else 0
+        evidence["timeliness"] = True
+    providers = {r["provider"] for r in cited_records}
+    authority = sum(
+        1 for r in cited_records
+        if any(domain in (r.get("source_url") or "").lower() for domain in AUTHORITY_DOMAINS)
+    )
+    ratings["evidence_quality"] = (
+        3 if len(providers) >= 3 and authority else 2 if len(providers) >= 2 else 1 if providers else 0
+    )
+    evidence["evidence_quality"] = bool(providers)
+    if len(cited_records) >= 3 and len(providers) >= 2:
+        ratings["verified_current_demand"] = 3
+        evidence["verified_current_demand"] = True
+    elif len(cited_records) >= 2:
+        ratings["verified_current_demand"] = 1
+        evidence["verified_current_demand"] = True
+    result = score_opportunity(ratings, evidence)
+    # The model's own dimension ratings are advisory metadata, never evidence:
+    # a model cannot raise its own score by asserting confidence.
+    advisory = {}
+    for dim, payload in (candidate.get("ratings") or {}).items():
+        if dim in DIMENSIONS and isinstance(payload, dict):
+            advisory[dim] = {
+                "rating": payload.get("rating"),
+                "rationale": payload.get("rationale"),
+                "evidence_ids": payload.get("evidence_ids") or [],
+                "source": "model_self_assessment",
+            }
+    if advisory:
+        result["advisory_ratings"] = advisory
+    return result
+
+
+def opportunity_signal(candidate: dict, records: list[dict]) -> dict:
+    """Deterministic corroboration/freshness/authority signals for ranking.
+
+    No search-volume or growth numbers are invented; a subject with more
+    independent providers and newer evidence ranks higher.
+    """
+    cited = {url for url in candidate.get("sources", [])}
+    cited_records = [r for r in records if r["source_url"] in cited]
+    providers = {r["provider"] for r in cited_records}
+    authority = sum(
+        1 for r in cited_records
+        if any(domain in (r.get("source_url") or "").lower() for domain in AUTHORITY_DOMAINS)
+    )
+    stamps = [r["published_at"] for r in cited_records if r.get("published_at")]
+    age_days = None
+    if stamps:
+        try:
+            newest = max(stamps)
+            age_days = (
+                datetime.datetime.now(datetime.timezone.utc)
+                - datetime.datetime.fromisoformat(newest.replace("Z", "+00:00"))
+            ).total_seconds() / 86400
+        except ValueError:
+            age_days = None
+    freshness = (
+        5 if age_days is not None and age_days <= 1
+        else 3 if age_days is not None and age_days <= 3
+        else 2 if age_days is not None and age_days <= 7
+        else 1 if age_days is not None
+        else 0
+    )
+    corroboration = len(providers) * 2 + min(len(cited_records), 5)
+    return {
+        "score": corroboration * 3 + freshness + authority * 2,
+        "providers": len(providers),
+        "records": len(cited_records),
+        "authority_signals": authority,
+        "age_days": round(age_days, 2) if age_days is not None else None,
+        "freshness": freshness,
+    }
+
+
+# --- runs -----------------------------------------------------------------
+
+class ResearchCancelled(Exception):
+    """The owner asked for the run to stop. Completed work stays visible."""
+
+
+def _run_row(run_id: str) -> dict | None:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, topic_id, status, stage, detail, counters, "
+                "source_counts, ideas_count, fallback, source_fallback, "
+                "ai_fallback, error, result, created_at, finished_at, "
+                "cancel_requested, job_id, checkpoints, channel_id, mode "
+                "FROM research_runs WHERE id = %s",
+                (run_id,),
+            )
+            row = cur.fetchone()
+    if row is None:
+        return None
+    return {
+        "id": str(row[0]),
+        "topic_id": str(row[1]) if row[1] else None,
+        "status": row[2],
+        "stage": row[3],
+        "detail": row[4],
+        "counters": row[5] or {},
+        "source_counts": row[6] or {},
+        "ideas_count": row[7] or 0,
+        "fallback": bool(row[8]),
+        "source_fallback": bool(row[9]),
+        "ai_fallback": bool(row[10]),
+        "error": row[11],
+        "result": row[12] or {},
+        "created_at": row[13],
+        "finished_at": row[14],
+        "cancel_requested": bool(row[15]),
+        "job_id": str(row[16]) if row[16] else None,
+        "checkpoints": list(row[17] or []),
+        "channel_id": str(row[18]) if row[18] else None,
+        "mode": row[19] if len(row) > 19 and row[19] else "daily",
+    }
+
+
+def _heartbeat(job_id: str | None, stage: str) -> None:
+    """Keep the lease fresh; a long script call must not look like a crash."""
+    if not job_id:
+        return
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE jobs SET stage = %s, heartbeat_at = now(), "
+                    "updated_at = now() WHERE id = %s",
+                    (stage[:80], job_id),
+                )
+    except Exception:
+        pass
+
+
+def _progress(run_id, *, stage=None, detail=None, counters=None,
+              checkpoint=None, result=None, job_id=None) -> None:
+    """Write progress in one transaction, then log it durably."""
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT counters, result, checkpoints FROM research_runs WHERE id = %s",
+                (run_id,),
+            )
+            row = cur.fetchone()
+            if row is None:
+                return
+            cur_counters = row[0] or {}
+            cur_result = row[1] or {}
+            checkpoints = list(row[2] or [])
+            if counters is not None:
+                cur_counters = counters
+            if result is not None:
+                cur_result = result
+            if checkpoint and checkpoint not in checkpoints:
+                checkpoints.append(checkpoint)
+            sets = ["counters = %s", "result = %s", "checkpoints = %s"]
+            params = [
+                json.dumps(cur_counters), json.dumps(cur_result), json.dumps(checkpoints)
+            ]
+            if stage is not None:
+                sets.append("stage = %s")
+                params.append(stage)
+            if detail is not None:
+                sets.append("detail = %s")
+                params.append(detail[:2000])
+            cur.execute(
+                f"UPDATE research_runs SET {', '.join(sets)} WHERE id = %s",
+                params + [run_id],
+            )
+    if checkpoint:
+        audit(None, "research.stage", "research_run", run_id, {"stage": checkpoint})
+    _heartbeat(job_id, stage or "")
+
+
+def _cancelled(run_id: str) -> bool:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT cancel_requested FROM research_runs WHERE id = %s", (run_id,)
+            )
+            row = cur.fetchone()
+    return bool(row and row[0])
+
+
+def _counts(records: list[dict]) -> dict:
+    providers: dict[str, int] = {}
+    for record in records:
+        providers[record["provider"]] = providers.get(record["provider"], 0) + 1
+    return {"providers": providers, "evidence": len(records)}
+
+
+def _stored_records(topic_id: str) -> list[dict]:
+    """Evidence already retrieved. A resumed run never pays for it twice."""
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT provider, method, source_url, external_id, title, summary, "
+                "published_at, fingerprint FROM evidence_items "
+                "WHERE topic_id = %s ORDER BY retrieved_at DESC LIMIT 200",
+                (topic_id,),
+            )
+            rows = cur.fetchall()
+    return [
+        {
+            "provider": r[0], "method": r[1], "source_url": r[2],
+            "external_id": r[3], "title": r[4], "summary": r[5],
+            "published_at": r[6].isoformat() if r[6] else None,
+            "fingerprint": r[7],
+        }
+        for r in rows
+    ]
+
+
+def _creator_context(user: dict) -> dict | None:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT expertise, interests, audience, language, region, goals, "
+                "preferred_formats, production_resources, avoid_topics "
+                "FROM creator_profiles WHERE user_id = %s",
+                (user["id"],),
+            )
+            row = cur.fetchone()
+    if row is None:
+        return None
+    return {
+        "expertise": row[0] or [], "interests": row[1] or [],
+        "audience": row[2], "language": row[3], "region": row[4],
+        "goals": row[5] or [], "preferred_formats": row[6] or [],
+        "production_resources": row[7] or {}, "avoid_topics": row[8] or [],
+    }
+
+
+def _creator_preferences(user_id: str) -> dict:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT preferences FROM creator_profiles WHERE user_id = %s",
+                (user_id,),
+            )
+            row = cur.fetchone()
+    return (row[0] if row else None) or {}
+
+
+def _warm_model() -> None:
+    """One tiny call so the first script does not pay cold-load latency.
+
+    Best-effort: a warm-up failure never blocks research.
+    """
+    try:
+        from .llm import get_llm
+
+        get_llm().complete_json(
+            "Warm-up.", "Reply with JSON.",
+            {"type": "object", "properties": {"ok": {"type": "boolean"}},
+             "required": ["ok"]},
+            kind="warmup",
+        )
+    except Exception:
+        pass
+
+
+def _start_run(topic_id: str, channel_id: str | None = None,
+               mode: str = "daily") -> str:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO research_runs (topic_id, channel_id, mode, status, stage, detail) "
+                "VALUES (%s, %s, %s, 'running', 'queued', 'Waiting for a worker…') RETURNING id",
+                (topic_id, channel_id, mode),
+            )
+            return str(cur.fetchone()[0])
+
+
+def _enqueue(run_id: str, topic_id: str, user_id: str | None,
+             resume: bool = False, mode: str = "daily") -> str:
+    """Use the existing Postgres job queue; no second queue system."""
+    import uuid
+
+    payload = {
+        "run_id": run_id, "topic_id": topic_id,
+        "user_id": user_id, "resume": resume, "mode": mode,
+    }
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO jobs (kind, payload, idempotency_key) "
+                "VALUES ('research_topic', %s, %s) RETURNING id",
+                (json.dumps(payload), f"research:{run_id}:{uuid.uuid4().hex}"),
+            )
+            job_id = str(cur.fetchone()[0])
+            cur.execute(
+                "UPDATE research_runs SET job_id = %s WHERE id = %s", (job_id, run_id)
+            )
+    return job_id
+
+
+def execute_topic_run(run_id: str, topic_id: str, user: dict,
+                      resume: bool = False, job_id: str | None = None,
+                      mode: str | None = None) -> dict:
+    """Bounded, checkpointed research execution. Safe to interrupt and resume.
+
+    Completed stages are skipped on resume, evidence is reused from storage
+    rather than fetched again, and each finished script is persisted before the
+    next one starts. Counters report completed operations only.
+    """
+    topic = get_topic(topic_id)
+    if topic is None:
+        raise ValueError("topic not found")
+    run = _run_row(run_id)
+    if run is None:
+        raise ValueError("run not found")
+    started = time.monotonic()
+    counters = dict(run.get("counters") or {})
+    cache = dict(run.get("result") or {})
+    checkpoints = list(run.get("checkpoints") or [])
+    mode = mode or run.get("mode") or "daily"
+    ai_fallback = bool(cache.get("ai_fallback"))
+    failures: list = list(cache.get("script_failures") or [])
+    saved_ids: list = list(cache.get("idea_ids") or [])
+    clusters: list = []
+    lifecycle: dict = {}
+
+    def progress(stage, detail, **kw):
+        _progress(run_id, stage=stage, detail=detail, job_id=job_id, **kw)
+
+    try:
+        if "plan" not in checkpoints:
+            progress("plan", f"Planning research for {topic['name']}…",
+                     counters=counters, checkpoint="plan")
+            checkpoints.append("plan")
+
+        if "retrieve" in checkpoints:
+            records = _stored_records(topic_id)
+            counters.update(_counts(records))
+            progress("retrieve",
+                     f"Resuming from checkpoint: {len(records)} stored record(s)",
+                     counters=counters)
+        else:
+            progress("retrieve", "Fetching permitted sources…", counters=counters)
+            stage_started = time.monotonic()
+            records, counters = collect_evidence(topic)
+            counters.setdefault("stage_seconds", {})["retrieve"] = round(
+                time.monotonic() - stage_started, 2
+            )
+            record_usage(counters)
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    counters["stored"] = store_evidence(cur, topic_id, records)
+            progress(
+                "verify",
+                f"{counters['evidence']} record(s) from "
+                f"{len(counters['providers'])} provider(s); "
+                f"{counters['duplicates_removed']} duplicate(s) removed",
+                counters=counters, checkpoint="retrieve",
+            )
+            checkpoints.append("retrieve")
+
+        if "cluster" not in checkpoints:
+            progress("cluster", "Finding related subjects…", counters=counters)
+            stage_started = time.monotonic()
+            clusters = cluster_records(records)
+            counters.setdefault("stage_seconds", {})["cluster"] = round(
+                time.monotonic() - stage_started, 2
+            )
+            counters["clusters"] = len(clusters)
+            cache["clusters"] = clusters
+            progress("cluster", f"{len(clusters)} related subject cluster(s)",
+                     counters=counters, checkpoint="cluster", result=cache)
+            checkpoints.append("cluster")
+        else:
+            clusters = cache.get("clusters") or []
+
+        if "qualify" not in checkpoints:
+            progress("qualify", "Qualifying opportunities…", counters=counters)
+            lifecycle = qualify(topic_id)
+            cache["lifecycle"] = lifecycle
+            progress("qualify", f"Lifecycle: {lifecycle.get('lifecycle')}",
+                     counters=counters, checkpoint="qualify", result=cache)
+            checkpoints.append("qualify")
+        else:
+            lifecycle = cache.get("lifecycle") or {}
+
+        candidates = list(cache.get("candidates") or [])
+        if "ideate" not in checkpoints:
+            progress("ideate", "Asking the model for original angles…", counters=counters)
+            stage_started = time.monotonic()
+            generated, ideate_fallback = generate_with_user(
+                user, topic, records, clusters, _creator_context(user),
+                evidence_limit=_mode_evidence_limit(mode, settings.research_evidence_limit),
+            )
+            ai_fallback = ai_fallback or ideate_fallback
+            generated, rejected = quality_filter(generated)
+            counters["rejected_generic"] = rejected
+            candidates = []
+            preferences = _creator_preferences(user["id"])
+            for candidate in generated:
+                entry = dict(candidate)
+                entry["editorial"] = score_candidate(entry, records)
+                entry["signal"] = opportunity_signal(entry, records)
+                # Bounded explicit-feedback nudge, never an editorial override.
+                adjustment = personalization.ranking_boost(entry, preferences)
+                entry["personalization"] = {
+                    "ranking_adjustment": adjustment,
+                    "learning_enabled": bool(
+                        preferences.get("learning_enabled", True)
+                    ),
+                }
+                # Record the exact published rule versions actually applied.
+                applied = platform_rules.evaluate(
+                    "topic_candidate", entry.get("title")
+                )
+                entry["rules_applied"] = [
+                    {"slug": v["slug"], "version": v["version"]} for v in applied
+                ]
+                candidates.append(entry)
+            candidates.sort(
+                key=lambda c: (
+                    c["editorial"]["score"],
+                    c["signal"]["score"]
+                    + (c.get("personalization") or {}).get("ranking_adjustment", 0),
+                ),
+                reverse=True,
+            )
+            counters["candidates"] = len(candidates)
+            counters.setdefault("stage_seconds", {})["ideate"] = round(
+                time.monotonic() - stage_started, 2
+            )
+            cache["candidates"] = candidates
+            cache["ai_fallback"] = ai_fallback
+            progress("ideate", f"{len(candidates)} cited angle(s) scored",
+                     counters=counters, checkpoint="ideate", result=cache)
+            checkpoints.append("ideate")
+
+        total = min(len(candidates), mode_script_limit(mode, settings.script_limit))
+        if settings.warm_model:
+            _warm_model()
+        plans = dict(cache.get("plans") or {})
+        for index, candidate in enumerate(candidates[:total]):
+            key = f"script:{index}"
+            if key in checkpoints:
+                continue
+            if _cancelled(run_id):
+                raise ResearchCancelled()
+            fingerprint = scripts.idea_fingerprint(
+                topic_id, candidate.get("title", ""), candidate.get("angle", "")
+            )
+            progress("script",
+                     f"Writing script {index + 1}/{total}: "
+                     f"{candidate.get('title', '')[:80]}",
+                     counters=counters)
+            stage_started = time.monotonic()
+            creator = _creator_context(user)
+            plan = plans.get(fingerprint)
+            if plan is None:
+                plan, plan_fallback = claim_plan.plan_evidence(
+                    user, topic, candidate, records, creator
+                )
+                if not plan_fallback:
+                    plans[fingerprint] = plan
+                    cache["plans"] = plans
+            script, script_fallback = scripts.generate_script(
+                user, topic, candidate, records, creator, plan
+            )
+            if script_fallback or not script:
+                ai_fallback = True
+                failures.append({
+                    "index": index, "title": candidate.get("title"),
+                    "reason": "the AI produced no valid script",
+                })
+                cache["script_failures"] = failures
+                progress("script",
+                         f"Script {index + 1}/{total}: unavailable (labelled AI fallback)",
+                         counters=counters, result=cache)
+                continue
+            claim_list = claim_plan.script_claims(script, plan or {"facts": []}, records)
+            if settings.claim_llm_verification:
+                claim_list = claim_plan.verify_claims_batch(user, claim_list, records)
+            counters.setdefault("stage_seconds", {})[f"script:{index}"] = round(
+                time.monotonic() - stage_started, 2
+            )
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    idea_id, created = ideas.save_idea(
+                        cur, topic_id=topic_id, run_id=run_id,
+                        candidate=candidate, script=script, claims=claim_list,
+                        editorial=candidate.get("editorial") or {},
+                        rules_applied=candidate.get("rules_applied") or [],
+                        creator=creator, owner_id=user["id"],
+                        channel_id=run.get("channel_id"),
+                    )
+            if idea_id:
+                saved_ids.append(idea_id)
+            cache["idea_ids"] = saved_ids
+            counters["scripts"] = len(saved_ids)
+            progress("script", f"Script {index + 1}/{total} written and saved",
+                     counters=counters, checkpoint=key, result=cache)
+            checkpoints.append(key)
+
+        if "validate" not in checkpoints:
+            flagged = 0
+            for idea_id in saved_ids:
+                with db.session() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "SELECT claims FROM video_ideas WHERE id = %s", (idea_id,)
+                        )
+                        row = cur.fetchone()
+                if row and row[0]:
+                    flagged += sum(
+                        1 for c in row[0]
+                        if c.get("status") in ("UNSUPPORTED", "DISPUTED")
+                    )
+            counters["flagged_claims"] = flagged
+            progress("validate", f"{flagged} unsupported or disputed claim(s) flagged",
+                     counters=counters, checkpoint="validate")
+            checkpoints.append("validate")
+
+        ideas_count = ideas.count_for_run(run_id)
+        status = "done" if candidates and not failures else "partially_completed"
+        result = {
+            "topic_id": topic_id,
+            "topic_name": topic["name"],
+            "counters": counters,
+            "lifecycle": lifecycle,
+            "clusters": clusters,
+            "candidates": candidates,
+            "idea_ids": saved_ids,
+            "source_fallback": False,
+            "ai_fallback": ai_fallback,
+            "algorithm_version": ALGORITHM_VERSION,
+            "latency_ms": int((time.monotonic() - started) * 1000),
+        }
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE research_runs SET status = %s, stage = 'save', "
+                    "source_counts = %s, ideas_count = %s, fallback = %s, "
+                    "source_fallback = %s, ai_fallback = %s, counters = %s, "
+                    "result = %s, finished_at = now() WHERE id = %s",
+                    (
+                        status, json.dumps(counters.get("providers", {})),
+                        ideas_count, ai_fallback, False, ai_fallback,
+                        json.dumps(counters), json.dumps(result), run_id,
+                    ),
+                )
+        progress("save", f"Saved {ideas_count} complete idea(s)", counters=counters,
+                 checkpoint="save")
+        audit(user["id"], "research.topic", "topic", topic_id,
+              {"ideas": ideas_count, "providers": counters.get("providers")})
+        return result
+    except ResearchCancelled:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE research_runs SET status = 'cancelled', "
+                    "error = 'cancelled by owner', finished_at = now()', "
+                    "counters = %s, result = %s WHERE id = %s",
+                    (json.dumps(counters), json.dumps(cache), run_id),
+                )
+        audit(user["id"], "research.cancel", "research_run", run_id, {})
+        return {
+            "topic_id": topic_id, "status": "cancelled",
+            "counters": counters, "idea_ids": saved_ids,
+        }
+    except Exception as exc:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE research_runs SET status = 'failed', error = %s, "
+                    "finished_at = now(), counters = %s, result = %s WHERE id = %s",
+                    (str(exc)[-2000:], json.dumps(counters), json.dumps(cache), run_id),
+                )
+        raise
+
+
+RESEARCH_MODES = ("quick", "daily", "deep")
+
+
+def mode_script_limit(mode: str, default: int) -> int:
+    """Quick discovery never generates full scripts; daily/deep use the budget."""
+    return 0 if mode == "quick" else default
+
+
+def _mode_evidence_limit(mode: str, base: int) -> int:
+    # Deep research widens the evidence context; quick/daily stay bounded.
+    return base * 2 if mode == "deep" else base
+
+
+def should_dedupe(status: str) -> bool:
+    """A brief is one-per-day while running or delivered; failures may retry."""
+    return status in ("running", "done", "partially_completed")
+
+
+def _channel_owned(channel_id: str | None, user_id: str) -> bool:
+    if not channel_id:
+        return True
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT 1 FROM creator_channels c "
+                "JOIN creator_profiles p ON p.id = c.profile_id "
+                "WHERE c.id = %s AND p.user_id = %s",
+                (channel_id, user_id),
+            )
+            return cur.fetchone() is not None
+
+
+def start_topic_run(topic_id: str, user: dict,
+                    channel_id: str | None = None,
+                    mode: str = "daily") -> dict:
+    if get_topic(topic_id) is None:
+        raise ValueError("topic not found")
+    if mode not in RESEARCH_MODES:
+        raise ValueError("unknown research mode")
+    if not _channel_owned(channel_id, user["id"]):
+        raise ValueError("channel not found")
+    # Idempotency: one brief per topic per channel per day. A still-running run
+    # is returned, never duplicated by a second click.
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            if channel_id:
+                cur.execute(
+                    "SELECT id, status FROM research_runs "
+                    "WHERE topic_id = %s AND channel_id = %s "
+                    "AND created_at::date = current_date "
+                    "ORDER BY created_at DESC LIMIT 1",
+                    (topic_id, channel_id),
+                )
+            else:
+                cur.execute(
+                    "SELECT id, status FROM research_runs "
+                    "WHERE topic_id = %s AND channel_id IS NULL "
+                    "AND created_at::date = current_date "
+                    "ORDER BY created_at DESC LIMIT 1",
+                    (topic_id,),
+                )
+            existing = cur.fetchone()
+    if existing and should_dedupe(existing[1]):
+        return {
+            "run_id": str(existing[0]),
+            "status": existing[1],
+            "stage": None,
+            "duplicate": True,
+        }
+    run_id = _start_run(topic_id, channel_id, mode)
+    job_id = _enqueue(run_id, topic_id, user["id"], mode=mode)
+    return {
+        "run_id": run_id, "job_id": job_id,
+        "status": "running", "stage": "queued",
+        "channel_id": channel_id, "mode": mode,
+    }
+
+
+def resume_topic_run(run_id: str, user: dict) -> dict:
+    """Re-queue an interrupted/failed run from its last valid checkpoint."""
+    run = _run_row(run_id)
+    if run is None:
+        raise ValueError("run not found")
+    if run["status"] in ("running", "done", "partially_completed"):
+        raise ValueError("this run cannot be resumed")
+    if not run["checkpoints"]:
+        raise ValueError("no completed checkpoint to resume from")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE research_runs SET cancel_requested = false, error = NULL, "
+                "status = 'running', stage = 'queued' WHERE id = %s", (run_id,),
+            )
+            # Never run two jobs for one run at once: the second would repeat
+            # work the first already checkpointed.
+            cur.execute(
+                "SELECT id, state FROM jobs WHERE payload->>'run_id' = %s "
+                "AND state IN ('queued', 'running') ORDER BY created_at LIMIT 1",
+                (run_id,),
+            )
+            active = cur.fetchone()
+    if active:
+        return {
+            "run_id": run_id, "job_id": str(active[0]), "status": active[1],
+            "stage": run["stage"] or "queued", "duplicate": True,
+        }
+    job_id = _enqueue(run_id, run["topic_id"], user["id"], resume=True)
+    audit(user["id"], "research.resume", "research_run", run_id,
+          {"from": run["checkpoints"][-1]})
+    return {
+        "run_id": run_id, "job_id": job_id, "status": "running",
+        "stage": run["stage"] or "queued", "resumed_from": run["checkpoints"][-1],
+    }
+
+
+def cancel_topic_run(run_id: str, user: dict) -> dict:
+    run = _run_row(run_id)
+    if run is None:
+        raise ValueError("run not found")
+    if run["status"] != "running":
+        raise ValueError("only a running run can be cancelled")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE research_runs SET cancel_requested = true WHERE id = %s",
+                (run_id,),
+            )
+    audit(user["id"], "research.cancel", "research_run", run_id, {})
+    return {"run_id": run_id, "cancel_requested": True}
+
+
+def daily_topic_research() -> list[str]:
+    """Daily scheduling for creator topics.
+
+    One brief per topic per day is shared by every creator (public intelligence
+    is not repeated per channel); a run missed while the machine was off is
+    caught up once the local preferred hour has passed. Honest limit: a powered
+    -off machine cannot run anything, and no cloud worker is assumed.
+    """
+    import zoneinfo
+
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT user_id, research_timezone, research_hour "
+                "FROM creator_profiles WHERE daily_research_enabled = true"
+            )
+            profiles = cur.fetchall()
+            cur.execute("SELECT id FROM topics WHERE enabled = true ORDER BY name")
+            topic_ids = [str(r[0]) for r in cur.fetchall()]
+    ran: list[str] = []
+    for user_id, tz_name, hour in profiles:
+        try:
+            now = datetime.datetime.now(zoneinfo.ZoneInfo(tz_name))
+        except Exception:
+            now = datetime.datetime.now(datetime.timezone.utc)
+        if now.hour < int(hour or 9):
+            continue
+        for topic_id in topic_ids:
+            try:
+                result = start_topic_run(topic_id, {"id": str(user_id)})
+            except Exception:
+                continue
+            if not result.get("duplicate"):
+                ran.append(topic_id)
+    return ran
+
+
+def recover_interrupted() -> int:
+    """Mark orphan runs interrupted; a run with a live lease belongs to a worker.
+
+    The job itself is reaped back to ``queued`` by the research runner, so a
+    completed stage is never executed twice.
+    """
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE research_runs r SET status = 'interrupted', "
+                "error = 'interrupted before completion', finished_at = now() "
+                "WHERE r.status = 'running' AND r.topic_id IS NOT NULL "
+                "AND NOT EXISTS ("
+                "  SELECT 1 FROM jobs j WHERE j.id = r.job_id AND j.state = 'running' "
+                "  AND (j.heartbeat_at IS NULL "
+                "       OR j.heartbeat_at > now() - interval '15 minutes')"
+                ")"
+            )
+            return cur.rowcount
+
+
+def _serialize_run(row) -> dict:
+    return {
+        "id": str(row[0]),
+        "topic_id": str(row[1]) if row[1] else None,
+        "status": row[2],
+        "stage": row[3],
+        "detail": row[4],
+        "counters": row[5],
+        "source_counts": row[6],
+        "ideas_count": row[7],
+        "fallback": row[8],
+        "source_fallback": row[9],
+        "ai_fallback": row[10],
+        "error": row[11],
+        "result": row[12],
+        "created_at": row[13].isoformat() if row[13] else None,
+        "finished_at": row[14].isoformat() if row[14] else None,
+        "cancel_requested": bool(row[15]) if len(row) > 15 else False,
+        "job_id": str(row[16]) if len(row) > 16 and row[16] else None,
+        "checkpoints": list(row[17]) if len(row) > 17 and row[17] else [],
+        "channel_id": str(row[18]) if len(row) > 18 and row[18] else None,
+        "mode": row[19] if len(row) > 19 and row[19] else "daily",
+    }
+
+
+RUN_SELECT = (
+    "r.id, r.topic_id, r.status, r.stage, r.detail, r.counters, r.source_counts, "
+    "r.ideas_count, r.fallback, r.source_fallback, r.ai_fallback, r.error, "
+    "r.result, r.created_at, r.finished_at, r.cancel_requested, r.job_id, "
+    "r.checkpoints, r.channel_id, r.mode"
+)
+
+
+def get_run(run_id: str) -> dict | None:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"SELECT {RUN_SELECT} FROM research_runs r WHERE r.id = %s", (run_id,)
+            )
+            row = cur.fetchone()
+    return _serialize_run(row) if row else None
+
+
+def recent_runs(topic_id: str | None = None, limit: int = 10) -> list[dict]:
+    query = f"SELECT {RUN_SELECT} FROM research_runs r"
+    params: tuple = ()
+    if topic_id:
+        query += " WHERE r.topic_id = %s"
+        params += (topic_id,)
+    query += " ORDER BY r.created_at DESC LIMIT %s"
+    params += (limit,)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query, params)
+            rows = cur.fetchall()
+    return [_serialize_run(r) for r in rows]
+
+
+def evidence_for(topic_id: str, limit: int = 50) -> list[dict]:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT provider, method, source_url, external_id, title, summary, "
+                "published_at, retrieved_at, allowed_usage, fingerprint "
+                "FROM evidence_items WHERE topic_id = %s ORDER BY retrieved_at DESC LIMIT %s",
+                (topic_id, limit),
+            )
+            rows = cur.fetchall()
+    return [
+        {
+            "provider": r[0], "method": r[1], "source_url": r[2], "external_id": r[3],
+            "title": r[4], "summary": r[5],
+            "published_at": r[6].isoformat() if r[6] else None,
+            "retrieved_at": r[7].isoformat() if r[7] else None,
+            "allowed_usage": r[8], "fingerprint": r[9],
+        }
+        for r in rows
+    ]

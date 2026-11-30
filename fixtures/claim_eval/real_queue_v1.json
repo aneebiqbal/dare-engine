@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "provenance": "Authentic claims and verbatim evidence titles/summaries extracted from live research run 288430b7-69ec-42a8-93a0-7f9f5c1aeec2 on 2026-11-29. No synthetic expected labels: every item is pending human review.",
+  "source_run": "288430b7-69ec-42a8-93a0-7f9f5c1aeec2",
+  "items": [
+    {
+      "id": "rq-001",
+      "claim": "GitHub Copilot can help you write code faster and with fewer errors.",
+      "source_ids": [],
+      "evidence": [],
+      "expected_status": null,
+      "note": "narration entity mention with no citation"
+    },
+    {
+      "id": "rq-002",
+      "claim": "Free AI tools can replace costly software and save you thousands.",
+      "source_ids": ["e6"],
+      "evidence": [
+        {"id": "e6", "title": "Free AI Tools to Save Thousands on Subscriptions!", "summary": "Stop wasting money on expensive subscriptions! These free AI tools can replace costly software, save you thousands, and improve productivity."}
+      ],
+      "expected_status": null
+    },
+    {
+      "id": "rq-003",
+      "claim": "A NAS device like the DXP4800 Pro can be used for development workflows.",
+      "source_ids": ["e2"],
+      "evidence": [
+        {"id": "e2", "title": "Meine täglichen Workflows als KI-Entwickler", "summary": "Mein NAS ist der DXP4800 Pro (jetzt bis zu 30% zum Black Friday!) Amazon: https://bit.ly/4eSLJl9 UGREEN: ..."}
+      ],
+      "expected_status": null,
+      "note": "related but non-supporting: a personal workflow mention"
+    },
+    {
+      "id": "rq-004",
+      "claim": "There are 5,000+ free AI tools available in one place.",
+      "source_ids": ["e7"],
+      "evidence": [
+        {"id": "e7", "title": "🇨🇳 5,000+ FREE AI Tools in One Place! 🤯 | Best Chinese AI Tools 2026 🔥", "summary": "5000+ FREE AI Tools in One Place! | Best Chinese AI Tools 2026 Discover 2 amazing websites featuring 5000+ AI tools for ..."}
+      ],
+      "expected_status": null
+    },
+    {
+      "id": "rq-005",
+      "claim": "AI agents are used only in Chinese farms, factories and firms.",
+      "source_ids": ["e15"],
+      "evidence": [
+        {"id": "e15", "title": "AI agents clock in at Chinese farms , factories , firms", "summary": "English"}
+      ],
+      "expected_status": null,
+      "note": "universal scope added by the writer"
+    },
+    {
+      "id": "rq-006",
+      "claim": "Corporate profits hit roughly 13.5% of GDP.",
+      "source_ids": ["e12"],
+      "evidence": [
+        {"id": "e12", "title": "Corporate profits hit roughly 13 . 5 % of GDP . Why Wall Street bet on even more is risky", "summary": "English"}
+      ],
+      "expected_status": null
+    },
+    {
+      "id": "rq-007",
+      "claim": "Sam Altman says AI cybersecurity is more urgent than productivity.",
+      "source_ids": ["e8"],
+      "evidence": [
+        {"id": "e8", "title": "Why Sam Altman Says AI Cybersecurity Is More Urgent Than Productivity Right Now", "summary": "Are you wondering what the single most important thing your company should focus on with artificial intelligence right now?"}
+      ],
+      "expected_status": null
+    },
+    {
+      "id": "rq-008",
+      "claim": "The Greek AI proposal for small businesses is worth 7.7 million euros.",
+      "source_ids": ["e11"],
+      "evidence": [
+        {"id": "e11", "title": "Πρόταση 72 , 7 εκατ . € για εφαρμογές τεχνητής νοημοσύνης στις μικρές επιχειρήσεις", "summary": "Greek"}
+      ],
+      "expected_status": null,
+      "note": "numeric format ambiguity across languages"
+    },
+    {
+      "id": "rq-009",
+      "claim": "AI tools are becoming more expensive for developers.",
+      "source_ids": ["e6"],
+      "evidence": [
+        {"id": "e6", "title": "Free AI Tools to Save Thousands on Subscriptions!", "summary": "Stop wasting money on expensive subscriptions! These free AI tools can replace costly software, save you thousands, and improve productivity."}
+      ],
+      "expected_status": null,
+      "note": "negation of the source's point"
+    },
+    {
+      "id": "rq-010",
+      "claim": "This week a new AI agent product was released.",
+      "source_ids": ["e15", "e16"],
+      "evidence": [
+        {"id": "e15", "title": "AI agents clock in at Chinese farms , factories , firms", "summary": "English"},
+        {"id": "e16", "title": "深一度|宁波人的 AI账单 ， 买Token到底在买啥 - 要闻 - 中国宁波网", "summary": "Chinese"}
+      ],
+      "expected_status": null,
+      "note": "temporal claim resting on undated evidence"
+    }
+  ]
+}

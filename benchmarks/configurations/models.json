@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "provenance": "ollama list on this machine, 2026-11-29; IDs are the runtime revisions",
+  "models": [
+    {
+      "name": "qwen2.5-coder:14b",
+      "parameters": "14B",
+      "size": "9.0 GB",
+      "context_length": 32768,
+      "license": "Apache-2.0",
+      "revision": "9ec8897f747e",
+      "notes": "default configured model"
+    },
+    {
+      "name": "qwen2.5-coder-16k:latest",
+      "parameters": "14B",
+      "size": "9.0 GB",
+      "context_length": 16384,
+      "license": "Apache-2.0",
+      "revision": "6bad456c58b0",
+      "notes": "SCRIPT_MODEL in Cycle 4/5 measurements"
+    },
+    {
+      "name": "qwen2.5vl:7b",
+      "parameters": "7B",
+      "size": "6.0 GB",
+      "context_length": 32768,
+      "license": "Apache-2.0",
+      "revision": "5ced39dfa4ba",
+      "notes": "vision pass only"
+    },
+    {
+      "name": "qwen3.8:27b-mlx",
+      "parameters": "27B",
+      "size": "18 GB",
+      "context_length": null,
+      "license": "see model repository",
+      "revision": "5642e97495e1",
+      "notes": "rejected in Cycle 4: invalid JSON, 22 GB resident"
+    }
+  ]
+}

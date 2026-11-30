@@ -8,7 +8,7 @@ import urllib.error
 
 import pytest
 
-from helpers import make_admin, sign_up, truncate, upload_recording
+from helpers import API, make_admin, sign_up, truncate, upload_recording
 
 
 @pytest.fixture(scope="module")
@@ -60,6 +60,6 @@ def test_three_marks_yield_three_real_shorts(seeded):
     assert all(c["duration_seconds"] and c["duration_seconds"] < 60 for c in clips[:3])
     assert all(c["download_url"] for c in clips[:3])
 
-    with creator.opener.open(f"http://localhost:8000{clips[0]['download_url']}", timeout=60) as resp:
+    with creator.opener.open(f"{API}{clips[0]['download_url']}", timeout=60) as resp:
         data = resp.read()
     assert len(data) > 1000

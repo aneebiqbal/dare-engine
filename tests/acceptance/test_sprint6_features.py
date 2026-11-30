@@ -8,6 +8,7 @@ import zipfile
 import pytest
 
 from helpers import (
+    API,
     ROOT,
     create_user_with_invite,
     make_admin,
@@ -67,7 +68,7 @@ def test_export_package_contains_video_thumb_and_metadata(seeded):
     creator.post(f"/clips/{clip['id']}/export", {
         "title": "My Short", "description": "A description", "tags": ["one", "two"],
     })
-    with creator.opener.open(f"http://localhost:8000/clips/{clip['id']}/export", timeout=60) as resp:
+    with creator.opener.open(f"{API}/clips/{clip['id']}/export", timeout=60) as resp:
         blob = resp.read()
     with zipfile.ZipFile(io.BytesIO(blob)) as zf:
         names = set(zf.namelist())

@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import sync_playwright
 
 from helpers import (
+    WEB,
     dev_sign_in,
     make_admin,
     seed_mission,
@@ -14,8 +15,6 @@ from helpers import (
     truncate,
     upload_recording,
 )
-
-WEB = "http://localhost:3100"
 SIZES = [("phone", 390, 844), ("desktop", 1280, 900)]
 SUFFIX = int(time.time())
 
@@ -143,12 +142,15 @@ def test_client_pages_error_state(browser, size):
 
 @pytest.mark.parametrize("size", ["phone", "desktop"])
 def test_loading_skeleton(browser, size):
+    from helpers import make_admin
+
+    make_admin()
     _, width, height = _size(size)
     context = browser.new_context(viewport={"width": width, "height": height})
     page = context.new_page()
     try:
         page.goto(f"{WEB}/signin", wait_until="networkidle")
-        page.click('[data-testid="signin-alice"]')
+        page.click("text=Continue as Admin")
         page.wait_for_selector("text=Your day", timeout=30000)
 
         def slow(route):

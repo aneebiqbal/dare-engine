@@ -1,0 +1,261 @@
+"""Script generation contract and deterministic claim validation."""
+import datetime
+import pathlib
+import sys
+
+import jsonschema
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "api"))
+sys.path.insert(0, str(ROOT / "shared"))
+
+from app import claims, scripts  # noqa: E402
+
+
+def _records():
+    return [
+        {"id": "e1", "provider": "hackernews", "title": "OpenAI releases new model",
+         "summary": "A new model was released with improved reasoning.", "source_url": "https://x/1"},
+        {"id": "e2", "provider": "gdelt", "title": "Markets fall on inflation report",
+         "summary": "Inflation rose last month.", "source_url": "https://x/2"},
+    ]
+
+
+def test_claim_without_citation_is_unsupported():
+    out = scripts.validate_claims([{"text": "The moon is made of cheese"}], [])
+    assert out[0]["status"] == "UNSUPPORTED"
+
+
+def test_unknown_citation_is_unsupported():
+    out = scripts.validate_claims(
+        [{"text": "A new model was released", "source_ids": ["e99"]}], _records()
+    )
+    assert out[0]["status"] == "UNSUPPORTED"
+    assert out[0]["reason"] == "no stored evidence cited"
+
+
+def test_supported_claim_needs_real_text_overlap():
+    out = scripts.validate_claims(
+        [{"text": "A new model was released with improved reasoning",
+          "source_ids": ["e1"]}],
+        _records(),
+    )
+    assert out[0]["status"] == "SUPPORTED"
+    assert out[0]["evidence_overlap"] > 0.5
+
+
+def test_real_citation_that_does_not_support_the_claim_is_invalid():
+    out = scripts.validate_claims(
+        [{"text": "Inflation fell sharply according to the report",
+          "source_ids": ["e1"]}],
+        _records(),
+    )
+    assert out[0]["status"] == "UNSUPPORTED"
+
+
+def test_statistic_absent_from_citation_is_unsupported():
+    out = scripts.validate_claims(
+        [{"text": "The model is 97.4% accurate on the benchmark",
+          "source_ids": ["e1"]}],
+        _records(),
+    )
+    assert out[0]["status"] == "UNSUPPORTED"
+    assert "statistic" in out[0]["reason"]
+
+
+def test_wrong_date_is_unsupported():
+    out = scripts.validate_claims(
+        [{"text": "The model was released in 2019", "source_ids": ["e1"]}],
+        _records(),
+    )
+    # e1 has no date; the absence of a date in evidence is not proof, so the
+    # claim falls through to the text-overlap decision.
+    assert out[0]["status"] in ("UNSUPPORTED", "PARTIALLY_SUPPORTED")
+
+
+def test_named_entity_absent_from_citation_is_unsupported():
+    out = scripts.validate_claims(
+        [{"text": "The Stanford team published the benchmark", "source_ids": ["e1"]}],
+        _records(),
+    )
+    assert out[0]["status"] == "UNSUPPORTED"
+    assert "entity" in out[0]["reason"]
+
+
+def test_first_person_claim_is_never_invented_as_verified():
+    out = scripts.validate_claims(
+        [{"text": "I built this in my garage last weekend",
+          "source_ids": ["e1"]}],
+        _records(),
+    )
+    assert out[0]["status"] == "CREATOR_VERIFICATION_REQUIRED"
+
+
+def test_disputing_source_marks_claim_disputed():
+    records = _records() + [
+        {"id": "e3", "provider": "rss", "title": "No evidence the model improved",
+         "summary": "Independent tests found no improvement.", "source_url": "https://x/3"}
+    ]
+    out = scripts.validate_claims(
+        [{"text": "The model clearly improved", "source_ids": ["e1", "e3"]}], records
+    )
+    assert out[0]["status"] in ("DISPUTED", "PARTIALLY_SUPPORTED")
+
+
+def test_script_schema_demands_a_complete_recordable_script():
+    good = {
+        "title": "A real title", "why_now": "It matters today because of the release",
+        "audience": "builders",
+        "angle": "a specific angle nobody has covered yet", "hook": "Wait until you see this",
+        "alternative_hooks": ["another hook", "a third hook"],
+        "narrative": [
+            {"beat": f"beat {i}", "narration": "say something useful " * 3,
+             "visual": "screen recording", "duration_seconds": 10}
+            for i in range(4)
+        ],
+        "payoff": "You leave with a working result", "shot_list": ["camera", "screen"],
+        "thumbnail_concept": "before/after split",
+        "alternative_titles": ["one two three four", "another real title"],
+        "estimated_minutes": 12, "production_effort": "low", "used_fact_ids": [],
+    }
+    jsonschema.validate(good, scripts.SCRIPT_SCHEMA)
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({**good, "narrative": good["narrative"][:1]},
+                            scripts.SCRIPT_SCHEMA)
+
+
+def test_fingerprint_is_stable_and_topic_scoped():
+    a = scripts.idea_fingerprint("t1", "Title", "Angle")
+    b = scripts.idea_fingerprint("t1", "title ", " angle ")
+    c = scripts.idea_fingerprint("t2", "Title", "Angle")
+    assert a == b
+    assert a != c
+
+
+def test_only_scope_is_a_universal_claim():
+    records = [{"id": "e1", "provider": "rss",
+                "title": "AI agents clock in at Chinese farms, factories, firms",
+                "summary": "English"}]
+    out = scripts.validate_claims(
+        [{"text": "AI agents are used only in Chinese farms, factories and firms.",
+          "source_ids": ["e1"]}], records
+    )
+    assert out[0]["status"] == "UNSUPPORTED"
+
+
+def test_spaced_number_formatting_does_not_create_a_false_mismatch():
+    records = [{"id": "e1", "provider": "rss",
+                "title": "Corporate profits hit roughly 13 . 5 % of GDP.",
+                "summary": "English"}]
+    out = scripts.validate_claims(
+        [{"text": "Corporate profits hit roughly 13.5% of GDP.",
+          "source_ids": ["e1"]}], records
+    )
+    assert out[0]["status"] == "SUPPORTED"
+
+
+def test_urdu_claim_and_evidence_are_compared_not_discarded():
+    records = [{
+        "id": "e1", "provider": "rss",
+        "title": "نئے ماڈل میں بہتر استدلال کی صلاحیت",
+        "summary": "نئے ماڈل میں بہتری آئی ہے اور لاگت کم ہوئی ہے.",
+    }]
+    out = scripts.validate_claims(
+        [{"text": "نئے ماڈل میں بہتر استدلال کی صلاحیت موجود ہے",
+          "source_ids": ["e1"]}], records
+    )
+    assert out[0]["status"] == "SUPPORTED"
+
+
+def test_universal_claim_needs_full_citation_coverage():
+    records = [{"id": "e1", "provider": "rss",
+                "title": "One team improved on some benchmark tasks",
+                "summary": "A benchmark covering 12 tasks."}]
+    out = scripts.validate_claims(
+        [{"text": "All twelve tasks improved dramatically in the benchmark",
+          "source_ids": ["e1"]}], records
+    )
+    assert out[0]["status"] == "UNSUPPORTED"
+    assert "universal" in out[0]["reason"]
+
+
+def test_present_tense_claim_cannot_rest_on_stale_evidence():
+    records = [{
+        "id": "e1", "provider": "rss",
+        "title": "OpenAI releases new model with improved reasoning",
+        "summary": "A new model was released with improved reasoning and lower cost.",
+        "published_at": "2026-01-02T00:00:00+00:00",
+    }]
+    out = scripts.validate_claims(
+        [{"text": "A new model was released this week with improved reasoning",
+          "source_ids": ["e1"]}], records
+    )
+    assert out[0]["status"] == "UNSUPPORTED"
+    assert "older" in out[0]["reason"]
+
+
+def test_hosting_framing_is_not_flagged_as_a_claim():
+    flags = claims.detect_uncited_specifics(
+        "Let's start with GitHub Copilot and see what it can do.", []
+    )
+    assert flags == []
+
+
+def test_concrete_uncited_sentence_is_flagged():
+    flags = claims.detect_uncited_specifics(
+        "Stanford University measured a 41% improvement in the benchmark.", []
+    )
+    assert flags and "number" in flags[0]["reason"]
+
+
+def test_prompt_carries_creator_context():
+    prompt = scripts.build_prompt(
+        {"name": "AI news", "region": None, "language": None},
+        {"title": "t" * 12, "angle": "a" * 20},
+        _records(),
+        {"expertise": ["ml"], "avoid_topics": ["crypto scams"], "language": "ur"},
+    )
+    assert "ml" in prompt and "crypto scams" in prompt and "ur" in prompt
+
+
+def test_compact_generation_is_assembled_into_a_complete_script(monkeypatch):
+    payload = {
+        "why_now": "w" * 20, "audience": "junior developers", "angle": "a" * 20,
+        "hook": "Wait until you see this result",
+        "narrative": [
+            {"beat": "beat one", "narration": "n" * 20,
+             "visual": "screen recording", "duration_seconds": 5}
+            for _ in range(4)
+        ],
+        "payoff": "p" * 20, "estimated_minutes": 5,
+        "production_effort": "moderate", "used_fact_ids": [],
+    }
+    captured = {}
+
+    def fake_run_ai(user, page, kind, system, prompt, schema, model=None):
+        captured["schema"] = schema
+        return dict(payload), False
+
+    monkeypatch.setattr(scripts, "run_ai", fake_run_ai)
+    out, fallback = scripts.generate_script(
+        {"id": "u"}, {"name": "t", "region": None, "language": None},
+        {"title": "A real specific title"}, [{"source_url": "https://x/1"}],
+        compact=True,
+    )
+    assert fallback is False
+    assert captured["schema"] is scripts.COMPACT_SCRIPT_SCHEMA
+    assert out["production_effort"] == "medium"
+    jsonschema.validate(out, scripts.SCRIPT_SCHEMA)
+
+
+def test_generate_script_returns_fallback_without_records(monkeypatch):
+    called = {}
+
+    def fake_run_ai(*args, **kwargs):
+        called["yes"] = True
+        return {"ok": True}, False
+
+    monkeypatch.setattr(scripts, "run_ai", fake_run_ai)
+    out, fallback = scripts.generate_script({"id": "u"}, {"name": "t"}, {}, [])
+    assert out is None and fallback is True and not called

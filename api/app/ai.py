@@ -40,6 +40,8 @@ def _schema(kind: str) -> dict | None:
             "required": ["hook_text", "win_condition"],
         }
     if kind == "clip_review":
+        # `score` is optional: a missing model must never become an invented
+        # number. The endpoint reports an explicit assessment state instead.
         return {
             "type": "object",
             "properties": {
@@ -47,8 +49,9 @@ def _schema(kind: str) -> dict | None:
                 "score": {"type": "number"},
                 "weaknesses": {"type": "array", "items": {"type": "string"}},
                 "beats": {"type": "array", "items": {"type": "object"}},
+                "rejected": {"type": "boolean"},
             },
-            "required": ["hook_line", "score", "weaknesses"],
+            "required": ["hook_line", "weaknesses"],
         }
     if kind == "export":
         return {
@@ -94,21 +97,33 @@ def _schema(kind: str) -> dict | None:
     return None
 
 
-def run_ai(user: dict, page: str, kind: str, system: str, prompt: str, schema: dict | None = None):
-    """Return (result, fallback). Never raises: a failure is a visible fallback."""
+def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
+           schema: dict | None = None, model: str | None = None):
+    """Return (result, fallback). Never raises: a failure is a visible fallback.
+
+    `model` is an explicit per-stage routing override; the default is the
+    configured model.
+    """
     llm = get_llm()
+    error = None
     try:
-        result = llm.complete_json(system, prompt, schema or _schema(kind), kind=kind)
+        result = llm.complete_json(
+            system, prompt, schema or _schema(kind), kind=kind, model=model
+        )
         fallback = False
-    except LLMError:
+    except LLMError as exc:
         result, fallback = None, True
+        error = str(exc)[:500]
+    except Exception as exc:
+        result, fallback = None, True
+        error = f"{type(exc).__name__}: {exc}"[:500]
     usage = getattr(llm, "last_usage", {})
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO ai_usage (user_id, page, kind, provider, model, "
-                "prompt_tokens, completion_tokens, latency_ms, fallback) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                "prompt_tokens, completion_tokens, latency_ms, fallback, error) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (
                     user["id"], page, kind,
                     usage.get("provider", getattr(llm, "provider", "unknown")),
@@ -117,9 +132,22 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str, schema: d
                     usage.get("completion_tokens", 0),
                     usage.get("latency_ms", 0),
                     fallback,
+                    error,
                 ),
             )
     return result, fallback
+
+
+def assessment_state(result: dict | None, fallback: bool) -> tuple[str, float | None]:
+    """Map a model result to an honest assessment. No score is ever invented."""
+    if fallback or not result:
+        return "UNRATED", None
+    score = result.get("score")
+    if result.get("rejected"):
+        return "REJECTED", score if isinstance(score, (int, float)) else None
+    if score is None:
+        return "PARTIALLY_EVALUATED", None
+    return "EVALUATED", float(score)
 
 
 def _clip_rows(cur, user: dict, clip_id: str | None = None):
@@ -215,18 +243,18 @@ def clip_review(request: Request, payload: dict):
     )
     prompt = f"Mission: {card.get('question', '')}\nHook: {card.get('hook_text', '')}\nTranscript: {' '.join(words)}"
     result, fallback = run_ai(user, "clips", "clip_review", system, prompt)
+    assessment, score = assessment_state(result, fallback)
     if fallback or not result:
-        # Non-AI fallback: score from transcript length and state only.
-        score = 60 if words else 30
         return {
             "hook_line": card.get("hook_text", ""),
-            "score": score,
-            "weaknesses": ["AI review unavailable; check the captions by eye."] if not words else [],
+            "score": None,
+            "assessment": assessment,
+            "weaknesses": ["AI review unavailable; this clip was not scored."],
             "beats": [],
             "fallback": True,
             "notice": FALLBACK_NOTICE,
         }
-    return {**result, "fallback": False}
+    return {**result, "score": score, "assessment": assessment, "fallback": False}
 
 
 @router.post("/ai/export")

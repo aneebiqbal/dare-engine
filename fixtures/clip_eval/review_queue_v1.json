@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "exported_at": "2026-11-28T23:12:47.631399+00:00",
+  "run_id": "84d31bbe-02e7-4ac1-9a15-0bf383b2a175",
+  "labels": [
+    "publish",
+    "publish_after_edit",
+    "do_not_publish"
+  ],
+  "flags": [
+    "missing_context",
+    "weak_opening",
+    "weak_payoff",
+    "incorrect_boundaries",
+    "poor_relevance",
+    "duplicate",
+    "caption_problem"
+  ],
+  "items": [
+    {
+      "id": "b6846c73-9cc1-4d79-9cd3-c349159214e3",
+      "start": 126.24,
+      "end": 142.46,
+      "score": 5.7213,
+      "reasons": [
+        "demonstration:instruction_result"
+      ],
+      "label": null,
+      "flags": [],
+      "review_note": ""
+    },
+    {
+      "id": "cf2fa5c0-4364-4f2d-a8b8-63f5ce296600",
+      "start": 67.34,
+      "end": 82.28,
+      "score": 4.9264,
+      "reasons": [
+        "semantic:question_answer",
+        "interaction:exchange_reaction",
+        "semantic:question_answer",
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction"
+      ],
+      "label": null,
+      "flags": [],
+      "review_note": ""
+    },
+    {
+      "id": "c5df7ab5-8837-4b71-b07b-9287446ade7e",
+      "start": 55.08,
+      "end": 69.76,
+      "score": 4.9046,
+      "reasons": [
+        "semantic:question_answer",
+        "interaction:exchange_reaction",
+        "demonstration:instruction_result",
+        "semantic:question_answer"
+      ],
+      "label": null,
+      "flags": [],
+      "review_note": ""
+    },
+    {
+      "id": "a4fba7d5-e339-4148-aabb-0ee74bdcef1e",
+      "start": 171.86,
+      "end": 185.98,
+      "score": 4.6459,
+      "reasons": [
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction",
+        "semantic:question_answer",
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction"
+      ],
+      "label": null,
+      "flags": [],
+      "review_note": ""
+    },
+    {
+      "id": "bafe6e92-8fbd-4fa0-a891-83c2d4bf6303",
+      "start": 222.86,
+      "end": 237.1,
+      "score": 4.382,
+      "reasons": [
+        "semantic:question_answer",
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction"
+      ],
+      "label": null,
+      "flags": [],
+      "review_note": ""
+    },
+    {
+      "id": "69655272-9c69-45a1-ae75-584c1f05ff05",
+      "start": 27.86,
+      "end": 48.4,
+      "score": 3.5054,
+      "reasons": [],
+      "label": null,
+      "flags": [],
+      "review_note": ""
+    },
+    {
+      "id": "951d0de3-2f8b-49fc-aece-5bb39b6ba8d0",
+      "start": 232.45999999999998,
+      "end": 246.88,
+      "score": 3.1207,
+      "reasons": [
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction",
+        "semantic:question_answer",
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction"
+      ],
+      "label": null,
+      "flags": [],
+      "review_note": ""
+    },
+    {
+      "id": "e4141010-a801-44c7-8ca1-c2b00ddfe311",
+      "start": 213.62,
+      "end": 228.04000000000002,
+      "score": 2.7739,
+      "reasons": [],
+      "label": null,
+      "flags": [],
+      "review_note": ""
+    },
+    {
+      "id": "ff24c365-a04e-45f7-8877-0e002a34e337",
+      "start": 89.62,
+      "end": 104.68,
+      "score": 2.1248,
+      "reasons": [],
+      "label": null,
+      "flags": [],
+      "review_note": ""
+    },
+    {
+      "id": "0d94636c-ec02-452b-9647-0721e0cef4d8",
+      "start": 161.64,
+      "end": 176.56,
+      "score": 1.9437,
+      "reasons": [
+        "interaction:exchange_reaction",
+        "interaction:exchange_reaction"
+      ],
+      "label": null,
+      "flags": [],
+      "review_note": ""
+    },
+    {
+      "id": "4c59b1d0-ac95-461f-883d-bd46375621e1",
+      "start": 48.04,
+      "end": 62.06,
+      "score": 1.5,
+      "reasons": [
+        "semantic:question_answer",
+        "semantic:question_answer",
+        "interaction:exchange_reaction"
+      ],
+      "label": null,
+      "flags": [],
+      "review_note": ""
+    }
+  ]
+}

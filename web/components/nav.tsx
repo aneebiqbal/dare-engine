@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ThemeToggle } from "./theme";
 
 const LINKS: [string, string][] = [
+  ["/landing", "Download"],
+  ["/create", "Create"],
   ["/", "Today"],
   ["/remote", "Remote"],
   ["/clips", "Clips"],
@@ -9,6 +11,8 @@ const LINKS: [string, string][] = [
   ["/results", "Results"],
   ["/settings", "Settings"],
   ["/admin", "Admin"],
+  ["/admin/topics", "Topics"],
+  ["/admin/platform-rules", "Platforms"],
   ["/welcome", "Home"],
 ];
 

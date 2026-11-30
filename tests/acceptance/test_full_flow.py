@@ -11,7 +11,7 @@ from io import BytesIO
 
 import pytest
 
-from helpers import make_admin, sign_up, truncate, upload_recording
+from helpers import API, make_admin, sign_up, truncate, upload_recording
 
 SUFFIX = int(time.time())
 
@@ -59,7 +59,7 @@ def test_full_product_flow():
 
     # 6. export the package and read the zip.
     assert creator.post(f"/clips/{clip_id}/export", {"title": "Full flow"})["state"] == "ready"
-    with creator.opener.open(f"http://localhost:8000/clips/{clip_id}/export", timeout=120) as resp:
+    with creator.opener.open(f"{API}/clips/{clip_id}/export", timeout=120) as resp:
         package = zipfile.ZipFile(BytesIO(resp.read()))
     assert set(package.namelist()) >= {"short.mp4", "metadata.json"}
 

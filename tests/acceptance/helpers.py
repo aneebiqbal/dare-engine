@@ -10,8 +10,8 @@ import urllib.request
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-API = "http://localhost:8000"
-WEB = "http://localhost:3100"
+API = os.environ.get("CLIPDESK_API_URL", "http://localhost:8000")
+WEB = os.environ.get("CLIPDESK_WEB_URL", "http://localhost:3100")
 
 
 def _load_env() -> None:
@@ -83,11 +83,29 @@ def dev_sign_in(name: str) -> Client:
     return client
 
 
+def _production_db() -> bool:
+    url = os.environ.get("DATABASE_URL_DIRECT") or os.environ.get("DATABASE_URL") or ""
+    return "neon.tech" in url
+
+
 def sql(statement: str) -> str:
-    """Run SQL against the app's database (DATABASE_URL_DIRECT from .env)."""
+    """Run SQL against the app's database (DATABASE_URL_DIRECT from .env).
+
+    Write statements are refused on a managed Neon URL unless the caller sets
+    CLIPDESK_ALLOW_PRODUCTION_DB=1; tests target the isolated test database.
+    """
     url = os.environ.get("DATABASE_URL_DIRECT") or os.environ.get("DATABASE_URL")
     if not url:
         raise RuntimeError("DATABASE_URL_DIRECT is not set in .env")
+    verb = statement.lstrip().split(None, 1)[0].upper() if statement.strip() else ""
+    if (
+        _production_db()
+        and verb in {"DELETE", "UPDATE", "DROP", "ALTER", "TRUNCATE", "INSERT"}
+        and os.environ.get("CLIPDESK_ALLOW_PRODUCTION_DB") != "1"
+    ):
+        raise RuntimeError(
+            f"refusing {verb} against a managed Neon database; use the test DB"
+        )
     return subprocess.run(
         ["psql", url, "-t", "-A", "-F", ",", "-c", statement],
         cwd=ROOT, capture_output=True, text=True, check=True,
@@ -95,6 +113,8 @@ def sql(statement: str) -> str:
 
 
 def truncate(*tables: str) -> None:
+    if _production_db() and os.environ.get("CLIPDESK_ALLOW_PRODUCTION_DB") != "1":
+        raise RuntimeError("refusing to TRUNCATE a managed Neon database")
     sql("TRUNCATE " + ", ".join(tables) + " RESTART IDENTITY CASCADE;")
 
 
@@ -168,7 +188,29 @@ def upload_recording(client: Client, marks: list[dict], filename: str = "recordi
     return client.call("POST", "/uploads", raw=body, ctype=f"multipart/form-data; boundary={boundary}")
 
 
+def put_storage_key(key: str, data: bytes) -> None:
+    """Write an object into whichever storage backend the stack is using."""
+    root = os.environ.get("STORAGE_LOCAL_DIR")
+    if root:
+        dest = pathlib.Path(root) / key
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+        return
+    subprocess.run(
+        ["docker", "compose", "exec", "-T", "api", "python", "-c",
+         "from app import storage; import pathlib,sys;"
+         f"pathlib.Path('/tmp/seed.bin').write_bytes(sys.stdin.buffer.read());"
+         f"storage.put_file('{key}','/tmp/seed.bin')"],
+        cwd=ROOT, check=True, capture_output=True, input=data,
+    )
+
+
 def storage_keys() -> set[str]:
+    api = os.environ.get("CLIPDESK_API_URL")
+    if api:
+        # Native acceptance path: the API process owns the storage directory.
+        client = make_admin()
+        return set(client.get("/admin/storage/keys")["items"])
     out = subprocess.run(
         ["docker", "compose", "exec", "-T", "api", "python", "-c",
          "from app import storage; print('\\n'.join(storage.list_keys()))"],
