@@ -128,8 +128,8 @@ decision required).
   under an empty environment.
 - macOS installation: **BLOCKED** (unsigned).
 - Windows: **BLOCKED**.
-- Full product: **DEVELOPMENT_ONLY → PRIVATE_ENGINEERING_BETA candidate**,
-  pending owner decisions and human review. Not public-release ready.
+- Full product: **PRIVATE_ENGINEERING_BETA_READY** for owner-controlled
+  internal testing only. Public distribution BLOCKED (unsigned, un-notarised).
 
 ## Remaining blockers / owner inputs
 

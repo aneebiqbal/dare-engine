@@ -2,7 +2,7 @@
   "product": "Clipdesk",
   "version": "0.1.0",
   "branch": "no-root-deploy",
-  "sourceCommit": "62f6846",
+  "sourceCommit": "cd4375b",
   "releaseCandidateBranch": "release-candidate",
   "platform": "macOS",
   "architecture": "arm64",
