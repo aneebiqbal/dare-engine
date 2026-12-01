@@ -41,6 +41,7 @@ import type {
   ChannelStrategy,
   ReferenceChannel,
   ReferenceVideo,
+  DirectorToday,
   Claim,
   CreatorOverview,
   CreatorProfile,
@@ -113,6 +114,7 @@ export type {
   ChannelStrategy,
   ReferenceChannel,
   ReferenceVideo,
+  DirectorToday,
   Claim,
   CreatorOverview,
   CreatorProfile,
@@ -560,6 +562,7 @@ export const api = {
   reviewIdea: (id: string) =>
     post<{ editorial_review: VideoIdea["editorial_review"] }>(`/ideas/${id}/review`, {}),
   myWork: () => get<{ items: VideoIdea[] }>("/creator/my-work"),
+  directorToday: () => get<DirectorToday>("/director/today"),
   team: () =>
     get<{ items: { id: string; email: string; display_name: string | null; role: string }[] }>(
       "/director/team",

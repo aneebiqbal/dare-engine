@@ -2113,6 +2113,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /director/today:
+    get:
+      summary: Director Today
+      operationId: director_today_director_today_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /ai/suggest:
     post:
       summary: Suggest

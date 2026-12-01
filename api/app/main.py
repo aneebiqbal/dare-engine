@@ -16,6 +16,7 @@ from .clips import router as clips_router
 from .community import router as community_router
 from .config import settings
 from .creators import router as creators_router
+from .director import router as director_router
 from .editorial import router as editorial_router
 from .errors import router as errors_router
 from .engine import router as engine_router
@@ -119,6 +120,7 @@ for router in (
     account_router,
     admin_router,
     creators_router,
+    director_router,
     ai_router,
     editorial_router,
     errors_router,

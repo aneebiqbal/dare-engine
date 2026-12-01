@@ -946,6 +946,7 @@ export type VideoIdea = {
     signals?: string[];
     specificity?: { title: number; hook: number; payoff: number };
     creative?: { concept_score: number; defects: string[]; critique_fallback: boolean };
+    outcome_pending?: boolean;
   };
   concept?: {
     audience_problem?: string;
@@ -954,6 +955,7 @@ export type VideoIdea = {
     visible_result?: string;
     viewer_transformation?: string;
     unique_contribution?: string;
+    experiment_status?: string;
   };
   creative?: { concept_score: number; defects: string[]; critique_fallback: boolean };
   assignee_id?: string | null;
@@ -1067,6 +1069,38 @@ export type ReferenceChannel = {
   created_at?: string | null;
   updated_at?: string | null;
   videos: ReferenceVideo[];
+};
+
+export type DirectorToday = {
+  generated_at: string;
+  channels_requiring_attention: Channel[];
+  channels: Channel[];
+  leading_by_channel: {
+    channel_id: string;
+    channel: string | null;
+    opportunity: VideoIdea | null;
+    state: "VIABLE" | "NEEDS_MORE_RESEARCH" | "NO_QUALIFIED_OPPORTUNITY";
+  }[];
+  leading_overall: VideoIdea | null;
+  review_queue: VideoIdea[];
+  needs_review: VideoIdea[];
+  running_research: {
+    id: string; channel_id: string | null; topic_id: string | null;
+    status: string; stage: string | null; detail: string | null; created_at: string | null;
+  }[];
+  unassigned_approved: VideoIdea[];
+  active_assignments: VideoIdea[];
+  overdue: VideoIdea[];
+  publish_ready: VideoIdea[];
+  recordings_awaiting_processing: {
+    id: string; filename: string; duration_seconds: number | null;
+    width: number | null; height: number | null; candidates: number;
+    awaiting_processing: boolean; created_at: string | null;
+  }[];
+  clips_awaiting_review: {
+    id: string; title: string | null; state: string; created_at: string | null;
+  }[];
+  worker: { state: string; detail: string | null };
 };
 
 export type CreatorTopicRun = TopicRun & { checkpoints?: string[]; job_id?: string | null; cancel_requested?: boolean };
