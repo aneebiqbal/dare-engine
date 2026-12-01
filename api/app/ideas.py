@@ -1089,7 +1089,7 @@ def idea_pdf(idea_id: str, request: Request):
     )
 
 
-@router.post("/ideas/{idea_id}/review", dependencies=[require_role("director", "editor")])
+@router.post("/ideas/{idea_id}/production-review", dependencies=[require_role("director", "editor")])
 def review_production(idea_id: str, request: Request, payload: dict):
     """An editor/director decision on submitted production work.
 

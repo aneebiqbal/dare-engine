@@ -2216,7 +2216,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/ideas/{idea_id}/review": {
+    "/ideas/{idea_id}/production-review": {
         parameters: {
             query?: never;
             header?: never;
@@ -2226,10 +2226,14 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Review Idea
-         * @description One bounded model review: anchored ratings with rationale and evidence.
+         * Review Production
+         * @description An editor/director decision on submitted production work.
+         *
+         *     The decision moves the existing production lifecycle; it never creates a
+         *     parallel status system. A change request keeps the same project and script
+         *     version and records the note for the creator.
          */
-        post: operations["review_idea_ideas__idea_id__review_post"];
+        post: operations["review_production_ideas__idea_id__production_review_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2290,6 +2294,26 @@ export interface paths {
          * @description Append a new AI version; creator-edited fields survive the rewrite.
          */
         post: operations["regenerate_idea_ideas__idea_id__regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ideas/{idea_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Idea
+         * @description One bounded model review: anchored ratings with rationale and evidence.
+         */
+        post: operations["review_idea_ideas__idea_id__review_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7628,7 +7652,7 @@ export interface operations {
             };
         };
     };
-    review_idea_ideas__idea_id__review_post: {
+    review_production_ideas__idea_id__production_review_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7637,7 +7661,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -7743,6 +7773,37 @@ export interface operations {
                 } | null;
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_idea_ideas__idea_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idea_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

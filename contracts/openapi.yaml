@@ -2903,12 +2903,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /ideas/{idea_id}/review:
+  /ideas/{idea_id}/production-review:
     post:
-      summary: Review Idea
-      description: 'One bounded model review: anchored ratings with rationale and
-        evidence.'
-      operationId: review_idea_ideas__idea_id__review_post
+      summary: Review Production
+      description: 'An editor/director decision on submitted production work.
+
+
+        The decision moves the existing production lifecycle; it never creates a
+
+        parallel status system. A change request keeps the same project and script
+
+        version and records the note for the creator.'
+      operationId: review_production_ideas__idea_id__production_review_post
       parameters:
       - name: idea_id
         in: path
@@ -2916,6 +2922,14 @@ paths:
         schema:
           type: string
           title: Idea Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
       responses:
         '200':
           description: Successful Response
@@ -3005,6 +3019,31 @@ paths:
                 additionalProperties: true
               - type: 'null'
               title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/review:
+    post:
+      summary: Review Idea
+      description: 'One bounded model review: anchored ratings with rationale and
+        evidence.'
+      operationId: review_idea_ideas__idea_id__review_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
       responses:
         '200':
           description: Successful Response
