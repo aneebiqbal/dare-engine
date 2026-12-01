@@ -570,6 +570,9 @@ export const api = {
   assignIdea: (id: string, fields: Record<string, unknown>) =>
     post<VideoIdea>(`/ideas/${id}/assign`, fields),
   dossier: (id: string) => get<Record<string, unknown>>(`/ideas/${id}/dossier`),
+  publishing: (id: string) => get<Record<string, unknown>>(`/ideas/${id}/publishing`),
+  recordPublication: (id: string, fields: Record<string, unknown>) =>
+    post<Record<string, unknown>>(`/ideas/${id}/publishing/record`, fields),
   deepenStatus: (id: string) =>
     get<{ run: Record<string, unknown> | null }>(`/ideas/${id}/deepen`),
   cancelDeepen: (id: string, runId: string) =>

@@ -1084,6 +1084,73 @@ def idea_pdf(idea_id: str, request: Request):
     )
 
 
+@router.get("/ideas/{idea_id}/publishing")
+def idea_publishing(idea_id: str, request: Request):
+    """The publishing package for the current script version."""
+    from . import publishing as publishing_store
+
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    channel = None
+    if idea.get("channel_id"):
+        try:
+            from .creators import get_channel
+
+            channel = get_channel(user["id"], idea["channel_id"])
+        except Exception:
+            channel = None
+    records = (
+        _records_for_topic(str(idea["topic_id"])) if idea.get("topic_id") else []
+    )
+    package = publishing_store.build(idea, records=records, channel=channel)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            package["published"] = publishing_store.publications_for(cur, idea_id)
+    package["ready"] = bool(
+        package["ready"] and not package["published"]
+    ) if package["published"] else package["ready"]
+    return package
+
+
+@router.post("/ideas/{idea_id}/publishing/record")
+def record_publication(idea_id: str, request: Request, payload: dict):
+    """Record a real manual publication. Never claims one without this."""
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    platform = (payload.get("platform") or "").strip()
+    if platform not in (
+        "youtube_long", "youtube_shorts", "youtube_live", "tiktok",
+        "instagram_reels",
+    ):
+        raise HTTPException(422, "unknown platform")
+    url = (payload.get("url") or "").strip() or None
+    if url and not url.startswith("http"):
+        raise HTTPException(422, "url must be a full http(s) link")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO publications (idea_id, platform, url, published_at, "
+                "version, recorded_by) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+                (
+                    idea_id, platform, url,
+                    payload.get("published_at") or None,
+                    idea.get("current_version"), user["id"],
+                ),
+            )
+            cur.fetchone()
+    audit(user["id"], "idea.publish.record", "video_idea", idea_id,
+          {"platform": platform, "url": url})
+    return idea_publishing(idea_id, request)
+
+
 @router.post("/ideas/{idea_id}/regenerate")
 def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None):
     """Append a new AI version; creator-edited fields survive the rewrite."""

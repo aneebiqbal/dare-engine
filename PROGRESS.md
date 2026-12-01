@@ -1,5 +1,27 @@
 # Progress
 
+## 2026-12-01 (M4/M5 completion sprint) — integrity, Director Today, publishing
+
+- **Creative factual integrity**: a concept now declares `experiment_status`
+  (PROPOSED_EXPERIMENT / CREATOR_SUPPLIED_EXPERIENCE /
+  VERIFIED_COMPLETED_EXPERIMENT / OBSERVED_EXTERNAL_RESULT /
+  HYPOTHETICAL_OUTCOME). A title that asserts a measured result while the
+  experiment is only proposed is `outcome_pending`, shown in the dossier/PDF and
+  **blocks approval** until the creator records the real outcome or explicitly
+  acknowledges it. Live verified: 409 without acknowledgement, approved with it.
+- **Director Today** (`GET /director/today`, `/director`): one batched read of
+  channels needing attention, leading opportunity per channel and overall,
+  review queue, running research, unassigned approved work, active/overdue
+  assignments, publish-ready items, recordings awaiting processing, clips
+  awaiting review, and honest worker state. Browser-verified.
+- **Creator Today**: `/create` now leads with "Assigned to me" (priority, due
+  date, production PDF) from `/creator/my-work`.
+- **Publishing package** (migration 0049): `GET /ideas/{id}/publishing`
+  assembles title, alternatives, description, thumbnail, captions, platform
+  requirements, disclosure and publication checklists; `POST
+  /ideas/{id}/publishing/record` records a real manual publication. Clipdesk
+  never publishes or claims publication automatically.
+
 ## 2026-12-01 (M3 super sprint) — creative intelligence, reference channels, durable deepen, dossier PDF, assignment
 
 **The most important product defect was the idea, not the score.** A measured

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   api,
@@ -185,6 +186,10 @@ function IdeaDialog({
   const [notice, setNotice] = useState<string | null>(null);
   const [showDossier, setShowDossier] = useState(false);
   const [dossier, setDossier] = useState<Record<string, unknown> | null>(null);
+  const [publishing, setPublishing] = useState<Record<string, unknown> | null>(null);
+  const [showPublishing, setShowPublishing] = useState(false);
+  const [pubPlatform, setPubPlatform] = useState("youtube_long");
+  const [pubUrl, setPubUrl] = useState("");
   const [team, setTeam] = useState<{ id: string; email: string; display_name: string | null; role: string }[]>([]);
   const [assignee, setAssignee] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -246,6 +251,34 @@ function IdeaDialog({
       toast("Assigned", "success");
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Assignment failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadPublishing() {
+    setShowPublishing(true);
+    if (publishing) return;
+    try {
+      setPublishing(await api.publishing(detail.id));
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not load the publishing package");
+    }
+  }
+
+  async function recordPublication() {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const updated = await api.recordPublication(detail.id, {
+        platform: pubPlatform,
+        url: pubUrl || undefined,
+      });
+      setPublishing(updated);
+      setPubUrl("");
+      toast("Publication recorded", "success");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not record the publication");
     } finally {
       setBusy(false);
     }
@@ -637,6 +670,53 @@ function IdeaDialog({
           {showDossier && dossier ? <DossierPreview dossier={dossier} /> : null}
         </div>
 
+        <div className="flex flex-col gap-3 border-t border-border pt-3">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+            Publishing package
+          </span>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={loadPublishing}>
+              {showPublishing ? "Hide publishing" : "Prepare publishing"}
+            </Button>
+          </div>
+          {showPublishing && publishing ? (
+            <div className="flex flex-col gap-3 rounded-md bg-surface-2 p-3 text-xs ring-surface">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={publishing.ready ? "success" : "muted"}>
+                  {publishing.ready ? "ready" : "not ready"}
+                </Badge>
+                <span className="text-muted">v{String(publishing.script_version ?? "—")} · {String(publishing.format ?? "—")}</span>
+              </div>
+              <p><strong>Title:</strong> {String(publishing.title || "—")}</p>
+              <p><strong>Description:</strong> {String(publishing.description || "—")}</p>
+              <p><strong>Thumbnail:</strong> {String(publishing.thumbnail_concept || "—")}</p>
+              <p><strong>Requirements:</strong> {String((publishing.requirements as Record<string, unknown>)?.aspect || "")} · {(publishing.publication_checklist as string[])?.join(" · ")}</p>
+              {(publishing.fact_status as Record<string, unknown>)?.outcome_pending ? (
+                <p className="text-danger">Outcome pending — record the real result before publishing.</p>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
+                <Select value={pubPlatform} onChange={(e) => setPubPlatform(e.target.value)}>
+                  {["youtube_long", "youtube_shorts", "youtube_live", "tiktok", "instagram_reels"].map((p) => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </Select>
+                <Input
+                  className="max-w-sm"
+                  placeholder="https://… (published URL)"
+                  value={pubUrl}
+                  onChange={(e) => setPubUrl(e.target.value)}
+                />
+                <Button size="sm" variant="outline" disabled={busy} onClick={recordPublication}>
+                  Record publication
+                </Button>
+              </div>
+              <p className="text-muted">
+                Recording a publication is manual and honest; Clipdesk never publishes for you.
+              </p>
+            </div>
+          ) : null}
+        </div>
+
         {canAssign ? (
           <div className="flex flex-col gap-3 border-t border-border pt-3">
             <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
@@ -865,6 +945,7 @@ export function Create({ initialChannel = "", initialIdea = "" }: {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  const [myWork, setMyWork] = useState<VideoIdea[] | null>(null);
   // Progressive delivery: a script saved mid-run must appear without waiting
   // for the whole brief to finish.
   const deliveredScripts = useRef(0);
@@ -872,9 +953,14 @@ export function Create({ initialChannel = "", initialIdea = "" }: {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [ov, tp] = await Promise.all([api.creatorOverview(), api.enabledTopics()]);
+      const [ov, tp, work] = await Promise.all([
+        api.creatorOverview(),
+        api.enabledTopics(),
+        api.myWork().catch(() => ({ items: [] })),
+      ]);
       setOverview(ov);
       setTopics(tp.items);
+      setMyWork(work.items);
       // Default the brief to the selected channel's own latest research, so the
       // context is channel-scoped rather than the alphabetically first topic.
       const channelRun = channelId
@@ -1094,6 +1180,38 @@ export function Create({ initialChannel = "", initialIdea = "" }: {
 
       <PageState loading={loading} error={error}>
         {notice ? <Notice tone="info">{notice}</Notice> : null}
+
+        {myWork && myWork.length ? (
+          <Section title="Assigned to me" count={myWork.length}>
+            <Card className="flex flex-col gap-3">
+              {myWork.map((idea) => (
+                <div key={idea.id} className="flex flex-col gap-1 border-b border-border py-2 last:border-0">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link href={`/create?idea=${idea.id}`} className="text-sm font-medium leading-snug hover:text-accent">
+                        {idea.title}
+                      </Link>
+                      <p className="text-xs text-muted">
+                        {idea.production_status?.replace(/_/g, " ") || "assigned"}
+                        {idea.priority ? ` · ${idea.priority}` : ""}
+                        {idea.due_date ? ` · due ${String(idea.due_date).slice(0, 10)}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <a href={api.pdfUrl(idea.id)} download>
+                        <Button size="sm" variant="outline">Production PDF</Button>
+                      </a>
+                      <Link href={`/create?idea=${idea.id}`}>
+                        <Button size="sm">Open</Button>
+                      </Link>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted">{idea.promise}</p>
+                </div>
+              ))}
+            </Card>
+          </Section>
+        ) : null}
 
         {run && ["running", "failed", "interrupted", "cancelled", "partially_completed"].includes(run.status) ? (
           <Card className="flex flex-col gap-4">

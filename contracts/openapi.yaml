@@ -2877,6 +2877,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/publishing:
+    get:
+      summary: Idea Publishing
+      description: The publishing package for the current script version.
+      operationId: idea_publishing_ideas__idea_id__publishing_get
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/publishing/record:
+    post:
+      summary: Record Publication
+      description: Record a real manual publication. Never claims one without this.
+      operationId: record_publication_ideas__idea_id__publishing_record_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /ideas/{idea_id}/regenerate:
     post:
       summary: Regenerate Idea
