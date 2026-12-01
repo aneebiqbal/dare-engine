@@ -95,6 +95,32 @@ def test_concept_score_is_a_distinct_signal():
     assert creative.concept_score(GENERIC) <= 1
 
 
+def test_proposed_experiment_with_an_asserted_outcome_is_pending():
+    candidate = {
+        **SPECIFIC,
+        "concept": {**SPECIFIC["concept"], "experiment_status": "PROPOSED_EXPERIMENT"},
+    }
+    assert creative.outcome_pending(candidate) is True
+
+
+def test_verified_or_observed_outcomes_are_not_pending():
+    for status in ("VERIFIED_COMPLETED_EXPERIMENT", "OBSERVED_EXTERNAL_RESULT",
+                   "CREATOR_SUPPLIED_EXPERIENCE"):
+        candidate = {
+            **SPECIFIC,
+            "concept": {**SPECIFIC["concept"], "experiment_status": status},
+        }
+        assert creative.outcome_pending(candidate) is False
+
+
+def test_a_proposal_without_an_asserted_result_is_not_pending():
+    candidate = {
+        "title": "A practical way to check Django migrations before deploying",
+        "concept": {"visible_result": "a short checklist", "experiment_status": "PROPOSED_EXPERIMENT"},
+    }
+    assert creative.outcome_pending(candidate) is False
+
+
 def test_merge_defects_unions_deterministic_and_model_reasons():
     merged = creative.merge_defects(SPECIFIC, ["REPETITIVE_FORMAT"])
     assert merged == ["REPETITIVE_FORMAT"]

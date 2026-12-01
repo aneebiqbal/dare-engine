@@ -102,7 +102,11 @@ def render(dossier: dict) -> bytes:
 
     brief = dossier.get("executive_brief") or {}
     fact = dossier.get("fact_checking") or {}
-    draft = bool(fact.get("unresolved_claims")) or not dossier.get("approval_current")
+    draft = (
+        bool(fact.get("unresolved_claims"))
+        or not dossier.get("approval_current")
+        or bool(fact.get("outcome_pending"))
+    )
 
     pdf.set_xy(pdf.l_margin, 12)
     _mc(pdf, "CLIPDESK  ·  PRODUCTION DOSSIER", size=9, height=5, color=ACCENT)
@@ -151,6 +155,12 @@ def render(dossier: dict) -> bytes:
 
     _heading(pdf, "2. Creative direction")
     creative = dossier.get("creative_direction") or {}
+    _label_value(
+        pdf, "Experiment status",
+        f"{creative.get('experiment_status')} — outcome pending"
+        if creative.get("outcome_pending")
+        else str(creative.get("experiment_status") or "PROPOSED_EXPERIMENT"),
+    )
     _label_value(pdf, "Hook", creative.get("hook") or "")
     _label_value(pdf, "Visual concept", creative.get("visual_concept") or "")
     _label_value(pdf, "Viewer payoff", creative.get("viewer_payoff") or "")

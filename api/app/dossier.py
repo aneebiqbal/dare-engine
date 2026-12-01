@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import html
 
-from . import ideas as idea_store
+from . import creative, ideas as idea_store
 
 
 def build(idea: dict, *, channel: dict | None = None,
@@ -41,6 +41,8 @@ def build(idea: dict, *, channel: dict | None = None,
         c for c in claims
         if c.get("status") in ("SUPPORTED", "PARTIALLY_SUPPORTED")
     ]
+    experiment_status = concept.get("experiment_status") or "PROPOSED_EXPERIMENT"
+    outcome_pending = creative.outcome_pending(idea)
 
     return {
         "version": idea.get("current_version"),
@@ -81,6 +83,8 @@ def build(idea: dict, *, channel: dict | None = None,
         },
         "creative_direction": {
             "premise": concept.get("premise"),
+            "experiment_status": experiment_status,
+            "outcome_pending": outcome_pending,
             "hook": script.get("hook") or idea.get("hook"),
             "alternative_hooks": script.get("alternative_hooks") or [],
             "narrative": [
@@ -142,8 +146,14 @@ def build(idea: dict, *, channel: dict | None = None,
                  "reason": c.get("reason")}
                 for c in unresolved
             ],
-            "creator_verification_required": bool(unresolved),
+            "creator_verification_required": bool(unresolved) or outcome_pending,
+            "experiment_status": experiment_status,
+            "outcome_pending": outcome_pending,
             "note": (
+                "This concept asserts an experiment result that has not been run "
+                "and confirmed. Record the actual measured outcome before "
+                "publishing; do not present the proposed result as fact."
+                if outcome_pending else
                 "Unresolved claims must be corrected, removed or explicitly "
                 "acknowledged before publication."
                 if unresolved else

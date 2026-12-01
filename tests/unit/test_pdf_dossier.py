@@ -28,6 +28,7 @@ def _idea() -> dict:
             "visible_result": "a five-row table of error, cause and fix",
             "viewer_transformation": "the viewer can read any migration error",
             "unique_contribution": "breaks a working project five times, in Urdu",
+            "experiment_status": "PROPOSED_EXPERIMENT",
         },
         "script": {
             "hook": "Here is the exact migration error and the one command that fixes it.",

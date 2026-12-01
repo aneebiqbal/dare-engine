@@ -707,6 +707,16 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
                     "unsupported or disputed claims must be corrected, removed or "
                     "explicitly acknowledged before approval",
                 )
+            if (effective.get("qualification") or {}).get("outcome_pending") and not (
+                payload.get("acknowledge_claims") or payload.get("acknowledge_outcome")
+            ):
+                raise HTTPException(
+                    409,
+                    "this concept asserts an experiment result that has not been "
+                    "run and confirmed yet; record the actual outcome, or "
+                    "explicitly acknowledge that the result is still pending, "
+                    "before approval",
+                )
             if not effective_claims and not any(
                 r.get("action") == "claim_free_format" for r in effective_res
             ):

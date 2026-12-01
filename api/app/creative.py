@@ -85,7 +85,31 @@ DEFECTS = (
     "GENERIC_TOPIC", "WEAK_VIEWER_PROMISE", "NO_DIFFERENTIATION",
     "NO_DEMONSTRABLE_PAYOFF", "UNSUPPORTED_URGENCY", "IMPLAUSIBLE_PRODUCTION",
     "CLICKBAIT_MISMATCH", "COPIED_CONCEPT", "EVIDENCE_MISMATCH",
-    "REPETITIVE_FORMAT",
+    "REPETITIVE_FORMAT", "UNVERIFIED_OUTCOME_CLAIM",
+)
+
+# A concept is a proposal until the creator has actually run it. The model must
+# say which of these it is; a title that asserts a measured outcome while the
+# concept is only proposed is exactly the fabrication the critic exists to stop.
+EXPERIMENT_STATUSES = (
+    "PROPOSED_EXPERIMENT",
+    "CREATOR_SUPPLIED_EXPERIENCE",
+    "VERIFIED_COMPLETED_EXPERIMENT",
+    "OBSERVED_EXTERNAL_RESULT",
+    "HYPOTHETICAL_OUTCOME",
+)
+# Statuses that may honestly carry an asserted result.
+OUTCOME_SUPPORTED = ("CREATOR_SUPPLIED_EXPERIENCE", "VERIFIED_COMPLETED_EXPERIMENT",
+                     "OBSERVED_EXTERNAL_RESULT")
+
+# A first-person past-tense test or an explicit measured result in the title.
+_ASSERTS_OUTCOME = re.compile(
+    r"\b(i|we)\b.{0,40}\b(broke|fixed|caught|tested|timed|measured|ran|built|"
+    r"compared|rebuilt|shipped|launched|migrated|removed|replaced|proved|"
+    r"disproved|won|lost|saved|cut|doubled|halved)\b"
+    r"|\b\d+\s*(%|percent|x\b|bugs?|errors?|seconds?|minutes?|hours?|rows?|"
+    r"tests?|times|days?)\b",
+    re.I,
 )
 
 
@@ -127,6 +151,7 @@ def _concept(candidate: dict) -> dict:
 CONCEPT_FIELDS = (
     "audience_problem", "premise", "demonstration",
     "visible_result", "viewer_transformation", "unique_contribution",
+    "experiment_status",
 )
 
 
@@ -204,6 +229,23 @@ def defects(candidate: dict, records: list[dict] | None = None,
     return list(dict.fromkeys(out))
 
 
+def outcome_pending(candidate: dict) -> bool:
+    """True when the concept asserts a result it has not actually produced.
+
+    A proposed experiment may honestLY say "I will break five migrations"; it
+    may not ship "I caught 7 bugs" as if it already happened. The creator
+    confirms the outcome before the idea can be approved for publication.
+    """
+    concept = _concept(candidate)
+    status = concept.get("experiment_status") or "PROPOSED_EXPERIMENT"
+    if status in OUTCOME_SUPPORTED:
+        return False
+    return bool(
+        _ASSERTS_OUTCOME.search(candidate.get("title") or "")
+        or _ASSERTS_OUTCOME.search(concept.get("visible_result") or "")
+    )
+
+
 def concept_score(candidate: dict) -> int:
     """0-4 how developed the concept is. Used for ranking, never as a gate."""
     concept = _concept(candidate)
@@ -257,7 +299,13 @@ CONCEPT_INSTRUCTION = (
     "compare or break on camera\n"
     "  visible_result       what the viewer literally sees at the end\n"
     "  viewer_transformation the change in the viewer's ability or behaviour\n"
-    "  unique_contribution  what only this creator could make\n\n"
+    "  unique_contribution  what only this creator could make\n"
+    "  experiment_status    PROPOSED_EXPERIMENT (you have not run it yet), "
+    "CREATOR_SUPPLIED_EXPERIENCE, VERIFIED_COMPLETED_EXPERIMENT, "
+    "OBSERVED_EXTERNAL_RESULT, or HYPOTHETICAL_OUTCOME\n\n"
+    "If the experiment has not been run, set experiment_status to "
+    "PROPOSED_EXPERIMENT and describe the outcome you EXPECT, not a result you "
+    "already have. Never present a proposed result as a completed fact.\n\n"
     "The title must name the specific thing the viewer will see. It must contain "
     "a number, a named object, a first-person test or a result. Never use the "
     "bare subject plus 'for beginners', 'guide', 'tutorial', 'questions', "

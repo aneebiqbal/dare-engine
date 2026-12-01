@@ -65,6 +65,10 @@ CANDIDATE_SCHEMA = {
                     "visible_result": {"type": "string", "minLength": 12},
                     "viewer_transformation": {"type": "string", "minLength": 12},
                     "unique_contribution": {"type": "string", "minLength": 10},
+                    "experiment_status": {
+                        "type": "string",
+                        "enum": list(creative.EXPERIMENT_STATUSES),
+                    },
                     "source_ids": {
                         "type": "array", "minItems": 1,
                         # A candidate may cite several corroborating sources; a
@@ -1307,6 +1311,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     entry, records, signals, creator_ctx, existing_titles
                 )
                 entry["editorial"] = editorial
+                qualification_block["outcome_pending"] = creative.outcome_pending(entry)
                 entry["qualification"] = qualification_block
                 entry["signal"] = opportunity_signal(entry, records)
                 # Bounded explicit-feedback nudge, never an editorial override.
