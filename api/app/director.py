@@ -149,6 +149,11 @@ def today() -> dict:
             publish_ready = _ideas(
                 cur, "WHERE production_status = 'ready_to_publish'", ()
             )
+            review_queue = _ideas(
+                cur,
+                "WHERE production_status IN ('review_required','changes_requested')",
+                (),
+            )
             cur.execute(
                 "SELECT id, channel_id, topic_id, status, stage, detail, created_at "
                 "FROM research_runs WHERE status IN ('running','queued') "
@@ -210,6 +215,7 @@ def today() -> dict:
         "active_assignments": active,
         "overdue": overdue,
         "publish_ready": publish_ready,
+        "review_queue": review_queue,
         "recordings_awaiting_processing": [r for r in recordings if r["awaiting_processing"]],
         "clips_awaiting_review": clips,
         "worker": {"state": "OFFLINE", "detail": "no local worker paired"},

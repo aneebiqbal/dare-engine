@@ -79,7 +79,8 @@ EDITABLE = {
 }
 STATUSES = ("candidate", "approved", "rejected", "archived")
 PRODUCTION_STATUSES = (
-    "idea", "approved", "ready_to_record", "recorded", "editing",
+    "idea", "approved", "assigned", "preparing", "ready_to_record",
+    "recorded", "editing", "review_required", "changes_requested",
     "ready_to_publish", "published", "learning", "archived",
 )
 # Explicit, auditable ways a creator may deal with a flagged claim. None of them
@@ -97,10 +98,14 @@ CLAIM_FREE_REASONS = (
 # be recovered back to `idea`; publishing is never automatic.
 TRANSITIONS = {
     "idea": {"approved", "rejected", "archived"},
-    "approved": {"ready_to_record", "archived"},
+    "approved": {"assigned", "ready_to_record", "archived"},
+    "assigned": {"preparing", "ready_to_record", "archived"},
+    "preparing": {"ready_to_record", "archived"},
     "ready_to_record": {"recorded", "archived"},
     "recorded": {"editing", "archived"},
-    "editing": {"ready_to_publish", "archived"},
+    "editing": {"review_required", "archived"},
+    "review_required": {"ready_to_publish", "changes_requested", "archived"},
+    "changes_requested": {"editing", "archived"},
     "ready_to_publish": {"published", "archived"},
     "published": {"learning", "archived"},
     "learning": {"archived"},
@@ -1082,6 +1087,40 @@ def idea_pdf(idea_id: str, request: Request):
             "X-Clipdesk-Script-Version": str(version),
         },
     )
+
+
+@router.post("/ideas/{idea_id}/review", dependencies=[require_role("director", "editor")])
+def review_production(idea_id: str, request: Request, payload: dict):
+    """An editor/director decision on submitted production work.
+
+    The decision moves the existing production lifecycle; it never creates a
+    parallel status system. A change request keeps the same project and script
+    version and records the note for the creator.
+    """
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    decision = payload.get("decision")
+    if decision not in ("approve", "request_changes", "reject"):
+        raise HTTPException(422, "decision must be approve, request_changes or reject")
+    current = idea.get("production_status") or "idea"
+    if current != "review_required":
+        raise HTTPException(409, "this production is not awaiting review")
+    target = (
+        "ready_to_publish" if decision == "approve" else "changes_requested"
+    )
+    note = (payload.get("note") or "").strip()
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE video_ideas SET production_status = %s, "
+                "production_notes = %s, updated_at = now() WHERE id = %s",
+                (target, note or f"review: {decision}", idea_id),
+            )
+    audit(user["id"], "idea.review", "video_idea", idea_id,
+          {"decision": decision, "target": target})
+    return get_idea(idea_id)
 
 
 @router.get("/ideas/{idea_id}/publishing")

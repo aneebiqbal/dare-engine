@@ -569,6 +569,8 @@ export const api = {
     ),
   assignIdea: (id: string, fields: Record<string, unknown>) =>
     post<VideoIdea>(`/ideas/${id}/assign`, fields),
+  reviewProduction: (id: string, decision: string, note = "") =>
+    post<VideoIdea>(`/ideas/${id}/review`, { decision, note }),
   dossier: (id: string) => get<Record<string, unknown>>(`/ideas/${id}/dossier`),
   publishing: (id: string) => get<Record<string, unknown>>(`/ideas/${id}/publishing`),
   recordPublication: (id: string, fields: Record<string, unknown>) =>

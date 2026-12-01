@@ -2877,6 +2877,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/review:
+    post:
+      summary: Review Idea
+      description: 'One bounded model review: anchored ratings with rationale and
+        evidence.'
+      operationId: review_idea_ideas__idea_id__review_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /ideas/{idea_id}/publishing:
     get:
       summary: Idea Publishing
@@ -2954,31 +2979,6 @@ paths:
                 additionalProperties: true
               - type: 'null'
               title: Payload
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /ideas/{idea_id}/review:
-    post:
-      summary: Review Idea
-      description: 'One bounded model review: anchored ratings with rationale and
-        evidence.'
-      operationId: review_idea_ideas__idea_id__review_post
-      parameters:
-      - name: idea_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Idea Id
       responses:
         '200':
           description: Successful Response

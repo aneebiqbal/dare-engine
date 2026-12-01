@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, type DirectorToday, type VideoIdea } from "@/lib/api";
-import { Badge, Button, Card, EmptyState, PageState } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, PageState, useToast } from "@/components/ui";
 import { Section, WorkHeader } from "./work";
 
 function Queue({
@@ -67,6 +67,56 @@ function IdeaRow({ idea, channel }: { idea: VideoIdea; channel?: string }) {
       {qual.gates?.length ? (
         <p className="text-[11px] text-muted">gates: {qual.gates.join(", ")}</p>
       ) : null}
+    </div>
+  );
+}
+
+function ReviewRow({ idea, onDone }: { idea: VideoIdea; onDone: () => void }) {
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+
+  async function decide(decision: string) {
+    setBusy(true);
+    try {
+      await api.reviewProduction(idea.id, decision, note);
+      toast(`Review: ${decision}`, "success");
+      onDone();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Review failed", "danger");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-1 border-b border-border py-2 last:border-0">
+      <Link href={`/create?idea=${idea.id}`} className="text-sm font-medium leading-snug hover:text-accent">
+        {idea.title}
+      </Link>
+      <p className="text-xs text-muted">
+        {idea.production_status?.replace(/_/g, " ")} · {idea.priority}
+      </p>
+      {idea.production_notes ? (
+        <p className="text-xs text-muted">{idea.production_notes}</p>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => decide("approve")}>
+          Approve
+        </Button>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => decide("request_changes")}>
+          Request changes
+        </Button>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => decide("reject")}>
+          Reject
+        </Button>
+        <input
+          className="max-w-xs rounded-md bg-surface px-2 py-1 text-xs ring-surface"
+          placeholder="note for the creator"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </div>
     </div>
   );
 }
@@ -202,6 +252,12 @@ export function DirectorToday() {
           <Queue title="Publish ready" count={data?.publish_ready?.length ?? 0} href="/create">
             {data?.publish_ready?.map((idea) => (
               <IdeaRow key={idea.id} idea={idea} />
+            ))}
+          </Queue>
+
+          <Queue title="Review queue" count={data?.review_queue?.length ?? 0}>
+            {data?.review_queue?.map((idea) => (
+              <ReviewRow key={idea.id} idea={idea} onDone={load} />
             ))}
           </Queue>
 

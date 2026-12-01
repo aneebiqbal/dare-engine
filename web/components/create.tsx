@@ -36,10 +36,14 @@ const STAGE_ORDER = [
 // Mirrors the backend transition table; publishing is never automatic.
 const PRODUCTION_NEXT: Record<string, string[]> = {
   idea: ["approved", "rejected", "archived"],
-  approved: ["ready_to_record", "archived"],
+  approved: ["assigned", "ready_to_record", "archived"],
+  assigned: ["preparing", "ready_to_record", "archived"],
+  preparing: ["ready_to_record", "archived"],
   ready_to_record: ["recorded", "archived"],
   recorded: ["editing", "archived"],
-  editing: ["ready_to_publish", "archived"],
+  editing: ["review_required", "archived"],
+  review_required: ["ready_to_publish", "changes_requested", "archived"],
+  changes_requested: ["editing", "archived"],
   ready_to_publish: ["published", "archived"],
   published: ["learning", "archived"],
   learning: ["archived"],
