@@ -19,7 +19,7 @@ import urllib.error
 from concurrent.futures import ThreadPoolExecutor, FIRST_COMPLETED, wait
 
 from . import claims as claim_plan
-from . import connectors, db, ideas, personalization, platform_rules, scripts
+from . import connectors, db, demand, gaps, ideas, personalization, platform_rules, qualification, scripts
 from .ai import run_ai
 from .config import settings
 from .editorial import ALGORITHM_VERSION, DIMENSIONS, classify_lifecycle, score_opportunity
@@ -27,8 +27,8 @@ from .users import audit
 
 RESEARCH_WINDOW_DAYS = 14
 STAGES = (
-    "plan", "retrieve", "verify", "cluster", "qualify", "ideate",
-    "script", "validate", "save",
+    "plan", "retrieve", "demand", "cluster", "gap", "qualify", "ideate",
+    "angle", "gate", "script", "validate", "save",
 )
 
 SYSTEM = (
@@ -54,7 +54,11 @@ CANDIDATE_SCHEMA = {
                     "hook": {"type": "string", "minLength": 5},
                     "promise": {"type": "string", "minLength": 5},
                     "source_ids": {
-                        "type": "array", "minItems": 1, "maxItems": 4,
+                        "type": "array", "minItems": 1,
+                        # A candidate may cite several corroborating sources; a
+                        # cap that is too low drops valid angles as a schema
+                        # mismatch. Eight is bounded, not unlimited.
+                        "maxItems": 8,
                         "items": {"type": "string", "minLength": 1},
                     },
                     "ratings": {
@@ -956,6 +960,104 @@ def _creator_context(user: dict, channel_id: str | None = None) -> dict | None:
     return merged or None
 
 
+def _signals_for(topic_id: str, channel_id: str | None = None) -> list[dict]:
+    try:
+        return demand.for_topic(topic_id, channel_id)
+    except Exception:
+        return []
+
+
+def _existing_titles(user: dict, channel_id: str | None = None) -> list[str]:
+    """Titles the channel already has, so originality is measured against them."""
+    try:
+        items = ideas.list_ideas(owner_id=user["id"], channel_id=channel_id, limit=100)
+        return [i.get("title") or "" for i in items]
+    except Exception:
+        return []
+
+
+ANGLE_SYSTEM = (
+    "You are a senior creator strategist. For the opportunity below, propose "
+    "three genuinely different, recordable editorial angles. Each must be "
+    "specific, original and something this creator could actually film. Reject "
+    "generic subjects and 'the future of …' ideas. Return JSON only."
+)
+ANGLE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "angles": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "angle": {"type": "string", "minLength": 20},
+                    "approach": {"type": "string", "minLength": 3},
+                    "why_original": {"type": "string", "minLength": 10},
+                },
+                "required": ["angle", "approach"],
+            },
+        }
+    },
+    "required": ["angles"],
+}
+
+
+def deterministic_angles(candidate: dict) -> list[dict]:
+    """A labelled fallback when the model is unavailable; never model opinion."""
+    title = (candidate.get("title") or "").strip()
+    if not title:
+        return []
+    return [
+        {
+            "angle": f"A practical, step-by-step build of {title}",
+            "approach": "practical_experiment",
+            "why_original": "shows the work rather than describing it",
+            "source": "deterministic_fallback",
+        },
+        {
+            "angle": f"Compare the common approaches to {title} so the viewer can choose",
+            "approach": "technical_comparison",
+            "why_original": "gives the viewer a decision, not just information",
+            "source": "deterministic_fallback",
+        },
+    ]
+
+
+def generate_angles(user: dict, topic: dict, candidate: dict,
+                    records: list[dict], creator: dict | None) -> list[dict]:
+    """Up to three competing original angles for one opportunity."""
+    prompt = (
+        f"Channel niche: {(creator or {}).get('niche') or topic.get('name')}\n"
+        f"Creator expertise: {', '.join((creator or {}).get('expertise') or []) or 'unspecified'}\n"
+        f"Opportunity: {candidate.get('title')}\n"
+        f"Current angle: {candidate.get('angle')}\n"
+        f"Viewer promise: {candidate.get('promise')}\n"
+        f"Evidence titles: "
+        + json.dumps([r.get("title") for r in records[:8]], ensure_ascii=False)
+    )
+    result, fallback = run_ai(
+        user, "research", "original_angles", ANGLE_SYSTEM, prompt, ANGLE_SCHEMA,
+        model=settings.script_model or None,
+    )
+    out: list[dict] = []
+    if not fallback and result:
+        for raw in result.get("angles", []):
+            angle = (raw.get("angle") or "").strip()
+            if len(angle) < 20 or qualification.GENERIC_PREMISE.search(angle):
+                continue
+            out.append({
+                "angle": angle,
+                "approach": (raw.get("approach") or "").strip(),
+                "why_original": (raw.get("why_original") or "").strip(),
+                "source": "model",
+            })
+            if len(out) >= 3:
+                break
+    return out or deterministic_angles(candidate)
+
+
 def _creator_preferences(user_id: str) -> dict:
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -1081,6 +1183,41 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             )
             checkpoints.append("retrieve")
 
+        if "demand" not in checkpoints:
+            progress("demand", "Looking for audience questions and problems…",
+                     counters=counters)
+            signals = demand.retrieve(topic) + [
+                s for s in demand.extract(records)
+                if s["classification"] != "INSUFFICIENT_EVIDENCE"
+            ]
+            # Deduplicate across the topic scan and the question-shaped queries.
+            unique = {}
+            for signal in signals:
+                unique.setdefault(signal["fingerprint"], signal)
+            signals = list(unique.values())
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    signal_ids = demand.store(
+                        cur, topic_id, run.get("channel_id"), signals
+                    )
+            counters["demand_observed"] = sum(
+                1 for s in signals if s["classification"] == "OBSERVED_DEMAND"
+            )
+            counters["demand_indirect"] = sum(
+                1 for s in signals
+                if s["classification"] == "INDIRECT_DEMAND_SIGNAL"
+            )
+            cache["signal_ids"] = signal_ids
+            progress(
+                "demand",
+                f"{counters['demand_observed']} observed demand signal(s), "
+                f"{counters['demand_indirect']} indirect",
+                counters=counters, checkpoint="demand", result=cache,
+            )
+            checkpoints.append("demand")
+        else:
+            signal_ids = cache.get("signal_ids") or []
+
         if "cluster" not in checkpoints:
             progress("cluster", "Finding related subjects…", counters=counters)
             stage_started = time.monotonic()
@@ -1095,6 +1232,28 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             checkpoints.append("cluster")
         else:
             clusters = cache.get("clusters") or []
+
+        if "gap" not in checkpoints:
+            progress("gap", "Asking targeted follow-up questions…", counters=counters)
+            stage_started = time.monotonic()
+            records, gap_trace = gaps.run_rounds(
+                topic, records, clusters, run_id, user, run.get("channel_id")
+            )
+            counters.setdefault("stage_seconds", {})["gap"] = round(
+                time.monotonic() - stage_started, 2
+            )
+            counters["gap_rounds"] = len(gap_trace)
+            counters["gap_added"] = sum(r.get("added", 0) for r in gap_trace)
+            cache["gap_trace"] = gap_trace
+            progress(
+                "gap",
+                f"{counters['gap_rounds']} follow-up round(s), "
+                f"{counters['gap_added']} new record(s)",
+                counters=counters, checkpoint="gap", result=cache,
+            )
+            checkpoints.append("gap")
+        else:
+            gap_trace = cache.get("gap_trace") or []
 
         if "qualify" not in checkpoints:
             progress("qualify", "Qualifying opportunities…", counters=counters)
@@ -1120,9 +1279,16 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             counters["rejected_generic"] = rejected
             candidates = []
             preferences = _creator_preferences(user["id"])
+            creator_ctx = _creator_context(user, run.get("channel_id"))
+            existing_titles = _existing_titles(user, run.get("channel_id"))
+            signals = _signals_for(topic_id, run.get("channel_id"))
             for candidate in generated:
                 entry = dict(candidate)
-                entry["editorial"] = score_candidate(entry, records)
+                editorial, qualification_block = qualification.score(
+                    entry, records, signals, creator_ctx, existing_titles
+                )
+                entry["editorial"] = editorial
+                entry["qualification"] = qualification_block
                 entry["signal"] = opportunity_signal(entry, records)
                 # Bounded explicit-feedback nudge, never an editorial override.
                 adjustment = personalization.ranking_boost(entry, preferences)
@@ -1157,6 +1323,54 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("ideate", f"{len(candidates)} cited angle(s) scored",
                      counters=counters, checkpoint="ideate", result=cache)
             checkpoints.append("ideate")
+
+        if "angle" not in checkpoints:
+            progress("angle", "Generating competing original angles…", counters=counters)
+            stage_started = time.monotonic()
+            creator_ctx = _creator_context(user, run.get("channel_id"))
+            for candidate in candidates:
+                candidate["angles"] = generate_angles(
+                    user, topic, candidate, records, creator_ctx
+                )
+                if candidate["angles"] and not (candidate.get("angle") or "").strip():
+                    candidate["angle"] = candidate["angles"][0]["angle"]
+            counters.setdefault("stage_seconds", {})["angle"] = round(
+                time.monotonic() - stage_started, 2
+            )
+            counters["angles"] = sum(len(c.get("angles") or []) for c in candidates)
+            cache["candidates"] = candidates
+            progress("angle", f"{counters['angles']} competing angle(s)",
+                     counters=counters, checkpoint="angle", result=cache)
+            checkpoints.append("angle")
+
+        # Hard qualification gates: a candidate never leads just because it is
+        # the best of a weak set. Rejections are kept and explained.
+        if "gate" not in checkpoints:
+            rejected = []
+            qualified = []
+            for candidate in candidates:
+                gates = (candidate.get("qualification") or {}).get("gates") or []
+                if gates:
+                    rejected.append({
+                        "title": candidate.get("title"),
+                        "gates": gates,
+                        "classification": (candidate.get("qualification") or {}).get(
+                            "classification"
+                        ),
+                    })
+                else:
+                    qualified.append(candidate)
+            counters["rejected_gates"] = len(rejected)
+            counters["qualified"] = len(qualified)
+            cache["rejected"] = rejected
+            cache["candidates"] = qualified
+            progress(
+                "gate",
+                f"{len(qualified)} qualified, {len(rejected)} rejected by a hard gate",
+                counters=counters, checkpoint="gate", result=cache,
+            )
+            checkpoints.append("gate")
+        candidates = list(cache.get("candidates") or [])
 
         total = min(len(candidates), mode_script_limit(mode, settings.script_limit))
         if settings.warm_model:
@@ -1214,6 +1428,13 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                         rules_applied=candidate.get("rules_applied") or [],
                         creator=creator, owner_id=user["id"],
                         channel_id=run.get("channel_id"),
+                        opportunity_type=(candidate.get("qualification") or {}).get(
+                            "classification"
+                        ),
+                        demand_signal_ids=signal_ids,
+                        angles=candidate.get("angles") or [],
+                        gaps=gap_trace,
+                        qualification=candidate.get("qualification") or {},
                     )
             if idea_id:
                 saved_ids.append(idea_id)
@@ -1251,6 +1472,10 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             "lifecycle": lifecycle,
             "clusters": clusters,
             "candidates": candidates,
+            "demand_signals": signal_ids,
+            "demand_counts": demand.counts(topic_id),
+            "gap_trace": gap_trace,
+            "rejected": cache.get("rejected") or [],
             "idea_ids": saved_ids,
             "source_fallback": False,
             "ai_fallback": ai_fallback,
@@ -1263,7 +1488,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     "UPDATE research_runs SET status = %s, stage = 'save', "
                     "source_counts = %s, ideas_count = %s, fallback = %s, "
                     "source_fallback = %s, ai_fallback = %s, counters = %s, "
-                    "result = %s, finished_at = now() WHERE id = %s",
+                    "result = %s, error = NULL, finished_at = now() WHERE id = %s",
                     (
                         status, json.dumps(counters.get("providers", {})),
                         ideas_count, ai_fallback, False, ai_fallback,
@@ -1316,6 +1541,104 @@ def _mode_evidence_limit(mode: str, base: int) -> int:
 def should_dedupe(status: str) -> bool:
     """A brief is one-per-day while running or delivered; failures may retry."""
     return status in ("running", "done", "partially_completed")
+
+
+def deepen_idea(idea_id: str, user: dict) -> dict:
+    """Deepen one opportunity: targeted new evidence, then a versioned revision.
+
+    The original recommendation is preserved; the new version records what was
+    added and why. If the extra research finds nothing useful, that is reported
+    honestly instead of producing a cosmetic rewrite.
+    """
+    idea = ideas.get_idea(idea_id)
+    if idea is None:
+        raise ValueError("idea not found")
+    if not idea.get("topic_id"):
+        raise ValueError("this idea has no stored evidence to deepen")
+    topic = get_topic(idea["topic_id"])
+    if topic is None:
+        raise ValueError("topic no longer exists")
+    channel_id = idea.get("channel_id")
+    creator = _creator_context(user, channel_id)
+    records = _stored_records(topic["id"])
+    known = {r["source_url"] for r in records}
+
+    subject = idea.get("title") or topic["name"]
+    planned = gaps.plan_followups([{"key": "deep", "title": subject}], [], limit=2)
+    added: list[dict] = []
+    for gap in planned:
+        for record in gaps._search(gap["query"], 8):
+            if record["source_url"] in known:
+                continue
+            known.add(record["source_url"])
+            records.append(record)
+            added.append(record)
+    if added:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                store_evidence(cur, topic["id"], added)
+    else:
+        # No new permitted evidence: say so instead of a cosmetic rewrite.
+        result.update({
+            "revised": False,
+            "reason": "no new permitted evidence was found for this opportunity; "
+                      "the recommendation is unchanged",
+        })
+        audit(user["id"], "research.deepen", "video_idea", idea_id,
+              {"added": 0, "revised": False})
+        return result
+
+    candidate = {
+        "title": idea.get("title"), "angle": idea.get("angle"),
+        "audience": idea.get("audience"), "why_now": idea.get("why_now"),
+        "hook": idea.get("hook"), "promise": idea.get("promise"),
+        "platform": idea.get("platform"), "sources": idea.get("sources") or [],
+    }
+    plan, plan_fallback = claim_plan.plan_evidence(
+        user, topic, candidate, records, creator
+    )
+    script, script_fallback = scripts.generate_script(
+        user, topic, candidate, records, creator, plan
+    )
+    result = {
+        "idea_id": idea_id,
+        "added": len(added),
+        "sources": [r["source_url"] for r in added[:12]],
+        "gaps": [{"query": g["query"], "purpose": g["purpose"]} for g in planned],
+    }
+    if script_fallback or not script:
+        result.update({
+            "revised": False,
+            "reason": "the local AI produced no valid revision from the new evidence",
+        })
+        return result
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            version = ideas._store_version(
+                cur, idea, script, user["id"],
+                f"deep research: {len(added)} new source(s)",
+            )
+    fresh = ideas.get_idea(idea_id)
+    signals = _signals_for(topic["id"], channel_id)
+    editorial, qualification_block = qualification.score(
+        fresh, records, signals, creator, _existing_titles(user, channel_id)
+    )
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE video_ideas SET editorial = %s, qualification = %s, "
+                "updated_at = now() WHERE id = %s",
+                (json.dumps(editorial), json.dumps(qualification_block), idea_id),
+            )
+    result.update({
+        "revised": True,
+        "version": version,
+        "idea": fresh,
+        "editorial": editorial,
+    })
+    audit(user["id"], "research.deepen", "video_idea", idea_id,
+          {"added": len(added), "version": version})
+    return result
 
 
 def _channel_owned(channel_id: str | None, user_id: str) -> bool:

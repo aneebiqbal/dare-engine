@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import time
 
 import jsonschema
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -65,7 +66,8 @@ IDEA_COLUMNS = (
     "updated_at, production_status, production_notes, checklist, "
     "platform_drafts, recording_id, owner_id, editorial_review, "
     "claim_resolutions, rejection_reason, channel_id, approved_version, "
-    "approval_fingerprint"
+    "approval_fingerprint, opportunity_type, demand_signal_ids, angles, "
+    "gaps, qualification"
 )
 
 EDITABLE = {
@@ -145,6 +147,11 @@ def _idea(row) -> dict:
         "channel_id": str(row[35]) if len(row) > 35 and row[35] else None,
         "approved_version": row[36] if len(row) > 36 else None,
         "approval_fingerprint": row[37] if len(row) > 37 else None,
+        "opportunity_type": row[38] if len(row) > 38 else None,
+        "demand_signal_ids": row[39] or [] if len(row) > 39 else [],
+        "angles": row[40] or [] if len(row) > 40 else [],
+        "gaps": row[41] or [] if len(row) > 41 else [],
+        "qualification": row[42] or {} if len(row) > 42 else {},
     }
 
 
@@ -202,7 +209,9 @@ def count_for_run(run_id: str) -> int:
 def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
               claims: list, editorial: dict, rules_applied: list,
               creator: dict | None = None, owner_id: str | None = None,
-              channel_id: str | None = None):
+              channel_id: str | None = None, opportunity_type: str | None = None,
+              demand_signal_ids: list | None = None, angles: list | None = None,
+              gaps: list | None = None, qualification: dict | None = None):
     """Insert the opportunity and its first script version. Idempotent.
 
     Returns (idea_id, created). A resumed run finds the existing row and does
@@ -223,9 +232,11 @@ def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
         "audience, why_now, hook, promise, platform, duration_seconds, language, "
         "production_effort, thumbnail_concept, alternative_titles, sources, "
         "editorial, rules_applied, claims, script, status, current_version, "
-        "owner_id, channel_id) "
+        "owner_id, channel_id, opportunity_type, demand_signal_ids, angles, "
+        "gaps, qualification) "
         "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,"
-        "'candidate',1,%s,%s) ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
+        "'candidate',1,%s,%s,%s,%s,%s,%s,%s) "
+        "ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
         (
             topic_id, run_id, fingerprint,
             candidate.get("title"), candidate.get("angle"),
@@ -245,6 +256,11 @@ def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
             json.dumps(script),
             owner_id,
             channel_id,
+            opportunity_type or (candidate.get("qualification") or {}).get("classification"),
+            json.dumps(demand_signal_ids or (candidate.get("qualification") or {}).get("signals") or []),
+            json.dumps(angles if angles is not None else candidate.get("angles") or []),
+            json.dumps(gaps or []),
+            json.dumps(qualification or candidate.get("qualification") or {}),
         ),
     )
     row = cur.fetchone()
@@ -856,6 +872,25 @@ def _store_version(cur, idea: dict, script: dict, user_id: str, note: str) -> in
     return version
 
 
+@router.post("/ideas/{idea_id}/deepen")
+def deepen_idea(idea_id: str, request: Request):
+    """Deepen one opportunity with targeted evidence and a versioned revision."""
+    from . import intelligence
+
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    try:
+        return intelligence.deepen_idea(idea_id, user)
+    except ValueError as exc:
+        if "not found" in str(exc):
+            raise HTTPException(404, str(exc))
+        raise HTTPException(422, str(exc))
+
+
 @router.post("/ideas/{idea_id}/regenerate")
 def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None):
     """Append a new AI version; creator-edited fields survive the rewrite."""
@@ -987,10 +1022,8 @@ def idea_feedback(idea_id: str, request: Request, payload: dict):
     return {"idea": get_idea(idea_id), "preferences": prefs}
 
 
-@router.get("/creator/overview")
-def creator_overview(request: Request):
+def _creator_overview(user: dict) -> dict:
     """Everything the 'what is worth creating today' workspace needs in one read."""
-    user = current_user(request)
     today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -1101,3 +1134,20 @@ def creator_overview(request: Request):
         "emerging": emerging,
         "recent_activity": [],
     }
+
+
+_CREATOR_CACHE: dict = {}
+CREATOR_TTL = 10.0
+
+
+@router.get("/creator/overview")
+def creator_overview(request: Request):
+    """Per-user cached read; the workspace polls it while research runs."""
+    user = current_user(request)
+    now = time.monotonic()
+    hit = _CREATOR_CACHE.get(user["id"])
+    if hit and now - hit["at"] < CREATOR_TTL:
+        return hit["data"]
+    data = _creator_overview(user)
+    _CREATOR_CACHE[user["id"]] = {"at": now, "data": data}
+    return data

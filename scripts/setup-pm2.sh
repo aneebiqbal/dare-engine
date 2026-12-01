@@ -38,6 +38,8 @@ mkdir -p .pm2/py
 cp -f shared/llm.py .pm2/py/llm_shared.py
 cp -f shared/key_crypto.py .pm2/py/key_crypto.py
 cp -f shared/platforms.py .pm2/py/platforms.py
+cp -f shared/editorial.py .pm2/py/editorial.py
+cp -f shared/platform_rules_seed.py .pm2/py/platform_rules_seed.py
 # The API reads clip templates beside its package (the image copies this too).
 cp -f worker/clip/templates.json api/app/clip_templates.json
 

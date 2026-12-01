@@ -542,6 +542,17 @@ export const api = {
       { reason, note },
     ),
   regenerateIdea: (id: string) => post<VideoIdea>(`/ideas/${id}/regenerate`, {}),
+  deepenIdea: (id: string) =>
+    post<{
+      idea_id: string;
+      added: number;
+      revised: boolean;
+      version?: number;
+      sources: string[];
+      gaps: { query: string; purpose: string }[];
+      idea?: VideoIdea;
+      reason?: string;
+    }>(`/ideas/${id}/deepen`, {}),
   reviewIdea: (id: string) =>
     post<{ editorial_review: VideoIdea["editorial_review"] }>(`/ideas/${id}/review`, {}),
   profile: () => get<{ profile: CreatorProfile | null }>("/me/profile"),

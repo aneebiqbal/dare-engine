@@ -52,6 +52,9 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_RECORDED_RESPONSE: ${LLM_RECORDED_RESPONSE:-/app/app/llm_recorded.json}
+      # A 14B local model can take minutes for a long structured script; 300 s
+      # was too tight and produced silent fallbacks.
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-420}
       # Compact scripts keep the model's output to the creative body and assemble
       # packaging deterministically; a full local model otherwise times out.
       SCRIPT_COMPACT: ${SCRIPT_COMPACT:-true}

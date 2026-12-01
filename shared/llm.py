@@ -79,6 +79,10 @@ class OpenAICompatibleLLM:
             raise LLMError(f"LLM HTTP {exc.code}: {detail}") from None
         except urllib.error.URLError as exc:
             raise LLMError(f"LLM unreachable: {exc.reason}") from None
+        except TimeoutError as exc:
+            # socket.timeout / TimeoutError is not a URLError; wrap it so the
+            # caller sees one honest failure type instead of an uncaught error.
+            raise LLMError(f"LLM timed out after {self.timeout}s") from exc
 
     @staticmethod
     def _parse(data: dict) -> dict:

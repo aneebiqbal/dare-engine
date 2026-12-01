@@ -139,6 +139,10 @@ export type TopicResult = {
   clusters: { key: string; title: string; members: number; providers: string[] }[];
   candidates: TopicCandidate[];
   ai_fallback: boolean;
+  demand_signals?: string[];
+  demand_counts?: Record<string, number>;
+  gap_trace?: { round: number; added: number; gaps: { query: string; purpose: string; added: number }[] }[];
+  rejected?: { title: string; gates: string[]; classification?: string | null }[];
 };
 
 export type Topic = {
@@ -929,6 +933,19 @@ export type VideoIdea = {
   recording_id: string | null;
   owner_id: string | null;
   channel_id?: string | null;
+  opportunity_type?: string | null;
+  demand_signal_ids?: string[];
+  angles?: { angle: string; approach?: string; why_original?: string; source?: string }[];
+  gaps?: { round: number; added: number; gaps: { query: string; purpose: string; added: number }[] }[];
+  qualification?: {
+    algorithm_version?: string;
+    classification?: string;
+    gates?: string[];
+    deferred_reasons?: string[];
+    demand?: { observed: number; indirect: number; demand_match: boolean };
+    signals?: string[];
+    specificity?: { title: number; hook: number; payoff: number };
+  };
   editorial_review?: {
     review: Record<string, { rating: number; rationale: string; evidence_ids?: string[]; limitations?: string }>;
     algorithm_version: string;

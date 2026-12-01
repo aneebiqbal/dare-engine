@@ -638,10 +638,13 @@ def recover_interrupted() -> int:
     completed one; the owner can retry it deliberately."""
     with db.session() as conn:
         with conn.cursor() as cur:
+            # Only the legacy game runs. Topic runs are owned by
+            # intelligence.recover_interrupted, which checks the job lease; a
+            # blanket update here would mark a live topic brief as failed.
             cur.execute(
                 "UPDATE research_runs SET status = 'failed', "
                 "error = 'interrupted before completion', finished_at = now() "
-                "WHERE status = 'running'"
+                "WHERE status = 'running' AND topic_id IS NULL AND game_id IS NOT NULL"
             )
             return cur.rowcount
 

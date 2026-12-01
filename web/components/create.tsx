@@ -28,7 +28,8 @@ import { LiveDot, Section, WorkHeader } from "@/components/work";
 import { CreatorProfile } from "./creator-profile";
 
 const STAGE_ORDER = [
-  "plan", "retrieve", "cluster", "qualify", "ideate", "script", "validate", "save",
+  "plan", "retrieve", "demand", "cluster", "gap", "qualify", "ideate",
+  "angle", "gate", "script", "validate", "save",
 ];
 
 // Mirrors the backend transition table; publishing is never automatic.
@@ -805,21 +806,20 @@ export function Create({ initialChannel = "", initialIdea = "" }: {
   }
 
   async function deepenIdea(idea: VideoIdea) {
-    if (!idea.topic_id) {
-      toast("This idea has no stored evidence to deepen", "danger");
-      return;
-    }
     setBusy(true);
     setNotice(null);
     try {
-      const started = await api.runTopicResearch(idea.topic_id, idea.channel_id ?? channelId, "deep", true);
-      const fresh = (await api.topicRun(started.run_id)) as Run;
-      setTopicId(idea.topic_id);
-      if (idea.channel_id) setChannelId(idea.channel_id);
-      setRun(fresh);
-      toast("Deep research started", "success");
+      const res = await api.deepenIdea(idea.id);
+      if (res.revised && res.idea) setOpenIdea(res.idea);
+      await load();
+      toast(
+        res.revised
+          ? `Deep research added ${res.added} source(s) — new version v${res.version}`
+          : (res.reason ?? "No new evidence changed the recommendation"),
+        res.revised ? "success" : "info",
+      );
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : "Could not start deep research");
+      setNotice(e instanceof Error ? e.message : "Could not deepen this opportunity");
     } finally {
       setBusy(false);
     }
@@ -988,8 +988,12 @@ export function Create({ initialChannel = "", initialIdea = "" }: {
                 ["requests", run.counters.requests],
                 ["evidence", run.counters.evidence],
                 ["providers", run.counters.providers ? Object.keys(run.counters.providers).length : 0],
+                ["demand", run.counters.demand_observed],
+                ["gap rounds", run.counters.gap_rounds],
                 ["clusters", run.counters.clusters],
                 ["candidates", run.counters.candidates],
+                ["qualified", run.counters.qualified],
+                ["rejected", run.counters.rejected_gates],
                 ["scripts", run.counters.scripts],
                 ["flagged claims", run.counters.flagged_claims],
               ].map(([label, value]) => (
@@ -1043,6 +1047,60 @@ export function Create({ initialChannel = "", initialIdea = "" }: {
                 <p className="text-sm text-muted">{top.angle}</p>
                 <p className="text-sm">{top.why_now}</p>
               </div>
+              {top.qualification ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <Badge tone="accent">
+                    {top.qualification.classification?.replace(/_/g, " ").toLowerCase()}
+                  </Badge>
+                  <span className="text-muted">
+                    demand {top.qualification.demand?.observed ?? 0} observed ·{" "}
+                    {top.qualification.demand?.indirect ?? 0} indirect
+                  </span>
+                  {top.qualification.gates?.length ? (
+                    <span className="text-danger">
+                      gates: {top.qualification.gates.join(", ")}
+                    </span>
+                  ) : (
+                    <span className="text-success">no hard gates</span>
+                  )}
+                  {top.qualification.deferred_reasons?.length ? (
+                    <span className="text-muted">
+                      deferred: {top.qualification.deferred_reasons.join(", ")}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+              {top.angles?.length ? (
+                <div className="flex flex-col gap-1">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                    Competing angles
+                  </span>
+                  <ul className="flex flex-col gap-1 text-sm">
+                    {top.angles.map((angle, i) => (
+                      <li key={i}>
+                        <span className="text-xs text-muted">{angle.approach}:</span>{" "}
+                        {angle.angle}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {top.gaps?.length ? (
+                <div className="flex flex-col gap-1">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                    Evidence gaps investigated
+                  </span>
+                  <ul className="flex flex-col gap-1 text-sm">
+                    {top.gaps.flatMap((round) => round.gaps).slice(0, 6).map((gap, i) => (
+                      <li key={i}>
+                        <span className="text-xs text-muted">{gap.purpose}:</span>{" "}
+                        {gap.query}
+                        <span className="text-xs text-muted"> (+{gap.added})</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
@@ -1184,6 +1242,7 @@ export function Create({ initialChannel = "", initialIdea = "" }: {
 
       {openIdea ? (
         <IdeaDialog
+          key={`${openIdea.id}:${openIdea.current_version}`}
           idea={openIdea}
           onClose={() => setOpenIdea(null)}
           onChanged={() => load()}

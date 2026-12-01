@@ -1,0 +1,172 @@
+{
+  "generated_at": "2026-11-30T23:56:37.453718+00:00",
+  "runs": [
+    {
+      "run_id": "e19867ea-82ac-4d5c-a08a-c21d9dd24616",
+      "topic": "Retro arcade and classic games",
+      "status": "done",
+      "ai_fallback": false,
+      "counters": {
+        "angles": 15,
+        "stored": 0,
+        "queries": 4,
+        "scripts": 5,
+        "skipped": {},
+        "clusters": 8,
+        "evidence": 14,
+        "failures": {
+          "gdelt": {
+            "count": 4,
+            "detail": "rate limited or non-JSON response",
+            "reason": "rate_limited"
+          },
+          "youtube": {
+            "count": 1,
+            "detail": "not started within 25.0s",
+            "reason": "deadline_exceeded"
+          },
+          "hackernews": {
+            "count": 1,
+            "detail": "not started within 25.0s",
+            "reason": "deadline_exceeded"
+          },
+          "rss:gaming": {
+            "count": 7,
+            "detail": "not started within 25.0s",
+            "reason": "deadline_exceeded"
+          }
+        },
+        "requests": 19,
+        "gap_added": 1,
+        "providers": {
+          "youtube": 10,
+          "hackernews": 4
+        },
+        "qualified": 5,
+        "retrieved": 14,
+        "candidates": 5,
+        "gap_rounds": 2,
+        "stage_seconds": {
+          "gap": 42.0,
+          "angle": 227.99,
+          "ideate": 124.83,
+          "cluster": 0.0,
+          "retrieve": 25.01,
+          "script:0": 116.02,
+          "script:1": 137.84,
+          "script:2": 120.5,
+          "script:3": 147.98,
+          "script:4": 162.48
+        },
+        "flagged_claims": 13,
+        "rejected_gates": 0,
+        "demand_indirect": 0,
+        "demand_observed": 2,
+        "rejected_generic": 0,
+        "duplicates_removed": 0,
+        "requests_by_provider": {
+          "rss": 10,
+          "gdelt": 3,
+          "youtube": 3,
+          "hackernews": 3
+        }
+      },
+      "ideas": 5,
+      "generic_titles": [],
+      "generic_frequency": 0.0,
+      "specific_titles": 3,
+      "duplicates": 0,
+      "with_demand_evidence": 5,
+      "mean_coverage": 0.5,
+      "mean_score": 68.25,
+      "verdicts": {
+        "VIABLE": 5
+      }
+    }
+  ],
+  "review_queue": [
+    {
+      "run_id": "e19867ea-82ac-4d5c-a08a-c21d9dd24616",
+      "items": [
+        {
+          "title": "The Evolution of Arcade Startup Sounds: A Nostalgic Journey",
+          "angle": "Explore the iconic startup sounds of classic arcade machines and their impact on gaming culture.",
+          "promise": "Immerse yourself in the history and significance of arcade startup sounds and their role in gaming culture.",
+          "hook": "From the classic 'Pac-Man' beeps to the 'Mortal Kombat' theme, discover the evolution of arcade startup sounds.",
+          "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+          "sources": [
+            "https://www.youtube.com/watch?v=__EV3yQQJ-k"
+          ],
+          "angles": [
+            "A Deep Dive into the Sound Design of Classic Arcade Games",
+            "The Impact of Arcade Startup Sounds on Modern Gaming",
+            "Restoring Classic Arcade Machines: The Sound Restoration Journey"
+          ]
+        },
+        {
+          "title": "Unboxing and Review: The J55 Retro Handheld Game Console",
+          "angle": "Discover the features and gameplay of the J55 portable handheld gaming console, a modern take on retro gaming.",
+          "promise": "Get an in-depth look at the J55's features, gameplay, and its place in the retro gaming landscape.",
+          "hook": "Unbox the J55 and see why it's making waves in the retro gaming community. Join us for a detailed review.",
+          "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+          "sources": [
+            "https://www.youtube.com/watch?v=Y4pX5kVRqgc"
+          ],
+          "angles": [
+            "A Day in the Life of a Retro Gaming Enthusiast: Unboxing and Playing the J55 Console",
+            "J55 vs. Classic Consoles: A Comparative Gameplay Review",
+            "Restoring the J55: A Step-by-Step Guide to Maintaining Your Retro Handheld"
+          ]
+        },
+        {
+          "title": "Retro Game Deep Dive: 'Mortal Kombat' - The Ultimate Street Fighter",
+          "angle": "An in-depth look at the groundbreaking game 'Mortal Kombat' and its impact on the fighting genre.",
+          "promise": "Gain a deeper understanding of one of the most influential arcade games of all time.",
+          "hook": "Explore the history, mechanics, and cultural impact of 'Mortal Kombat' in this comprehensive deep dive.",
+          "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+          "sources": [
+            "https://www.youtube.com/watch?v=WeK_6gxRR1c",
+            "https://www.youtube.com/watch?v=E6yLbIIuZpA"
+          ],
+          "angles": [
+            "A Day in the Life of a Mortal Kombat Arcade Restorer",
+            "Mortal Kombat: The Evolution of Special Effects in Gaming",
+            "Retro Game Deep Dive: 'Mortal Kombat' - The Ultimate Street Fighter"
+          ]
+        },
+        {
+          "title": "Arcade Battle Night: A Live Stream of Classic Arcade Games",
+          "angle": "Join a live stream where we battle it out in classic arcade games, showcasing the best of retro gaming.",
+          "promise": "Experience the thrill of classic arcade games in real-time and interact with fellow retro gaming enthusiasts.",
+          "hook": "Get ready for an epic showdown in classic arcade games! Join us live for an unforgettable gaming experience.",
+          "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+          "sources": [
+            "https://www.youtube.com/watch?v=V0L5wWnAId0"
+          ],
+          "angles": [
+            "Uncover the Secrets of Classic Arcade Soundtracks: A Live Stream Music Analysis",
+            "Retro Arcade Restoration: A Live Stream of the Restoration Process",
+            "Retro Arcade Trivia Night: A Live Stream of Classic Game Trivia and Q&A"
+          ]
+        },
+        {
+          "title": "Restoring a Vintage Arcade Cabinet: A Step-by-Step Guide",
+          "angle": "Dive into the intricate process of restoring a classic arcade cabinet, from disassembly to reconditioning.",
+          "promise": "Learn the secrets behind arcade restoration and gain hands-on experience with classic hardware.",
+          "hook": "Ever wondered how those iconic arcade cabinets are built? Join us as we restore a vintage cabinet from the ground up.",
+          "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+          "sources": [
+            "https://www.youtube.com/watch?v=fguuKSBrJ5g",
+            "https://www.youtube.com/watch?v=Db2zWXuj8l8",
+            "https://www.youtube.com/watch?v=Ql28-GinORw"
+          ],
+          "angles": [
+            "The Hidden Gems of Arcade Restoration: Uncovering Rare and Undervalued Games",
+            "Arcade Restoration as a Community Project: Building a Cabinet from Scratch",
+            "The Evolution of Arcade Sound: From Beeps to Bangers"
+          ]
+        }
+      ]
+    }
+  ]
+}
