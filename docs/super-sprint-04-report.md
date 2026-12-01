@@ -1,7 +1,8 @@
 # Super sprint 04 — report
 
-Date: 2026-12-02 · Branch `main` · Start HEAD `3c94ecb` · Final HEAD `ac887dd` ·
-**nothing pushed, nothing deployed.**
+Date: 2026-12-02 · Branch `main` · Start HEAD `3c94ecb` · Final HEAD `5c11958`
+(this report; the feature commit is `ac887dd`) · **nothing pushed, nothing
+deployed.**
 
 ## 1. Scope delivered
 
@@ -183,7 +184,12 @@ score 6.86).
 
 ## 11. Commits
 
-Local commits on `main`; hashes in `git log`. Nothing pushed or deployed.
+Three local commits on `main`; nothing pushed or deployed.
+
+- `ac887dd` feat(sprint-04): execution modes, remote research routing, lease
+  fencing, SSD library V2
+- `5eb31ee` docs(sprint-04): record final HEAD
+- `4f636e1` docs(sprint-04): live fencing verification evidence
 
 ## 12. Deployment verdict
 
