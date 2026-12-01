@@ -1,7 +1,28 @@
 # Build state
 
-Updated 2026-11-29 (cycle 7, in progress). Evidence over claims: every line below
-was run on this machine.
+Updated 2026-12-01 (M3 super sprint). Evidence over claims: every line below was
+run on this machine.
+
+## M3 super sprint verified now
+
+| Gate | Result | Command / evidence |
+| --- | --- | --- |
+| Unit suite | **315 passed, 1 skipped** | `pytest tests/unit -q` |
+| TypeScript | clean | `web/node_modules/.bin/tsc --noEmit` |
+| Production build | exit 0 | `cd web && npm run build` |
+| Fresh database | through `0048` | migrations applied on the throwaway `clipdesk_test` |
+| Creative concepts (27B, compact) | 3/3 specific, 0 critic defects, 157.9 s | live `generate_with_user` |
+| Creative concepts (live Django run) | 2 ideas, both specific, 0 rejected, ideate 271 s | run `e69be9a7…` |
+| Dossier | all 10 sections | `GET /ideas/{id}/dossier` |
+| PDF | real 40 KB PDF, version-bound, DRAFT banner, Urdu RTL shaped | `GET /ideas/{id}/pdf`, visual |
+| Durable deepen | HTTP 0.02 s, job ran, +10 sources, new version 2 | `POST /ideas/{id}/deepen` |
+| Reference channels | add/patch/video/archive/admin/delete verified | live HTTP |
+| Assignment | approve → assign → creator `my-work` verified | live HTTP |
+
+Model routing is the measured change: `qwen2.5-coder:14b` produced broad
+subjects ("Django Forms: A Beginner's Guide"); `qwen3.8:27b-mlx` produced
+specific filmable concepts. `CREATIVE_MODEL` is configurable; the deterministic
+critic rejects broad output either way.
 
 ## Cycle 7 verified now
 

@@ -154,8 +154,23 @@ and receives only persisted idea data. Assignment is role-checked server-side.
 
 ## 13. Final state
 
-See the commit message and `PROGRESS.md` for the exact final HEAD and the live
-run ids.
+| Fact | Value |
+| --- | --- |
+| Start HEAD | `a4c9d7c` |
+| Final HEAD | `40a15eb` |
+| Commits | `1282980` (feature), `40a15eb` (polish) |
+| Working tree | clean |
+| Pushed / deployed | nothing |
+
+Live evidence:
+
+- Research run `e69be9a7-20b3-4789-93f8-23d68bd5cb59` (Django): 2 complete
+  ideas, both specific, 0 rejected by the creative critic, ideate 271 s.
+- Ideas `615ae6f6…` and `e7d17a85…`; dossier and 40 KB PDF generated from
+  `615ae6f6…`; durable deepen produced version 2 with 10 new sources.
+- Assignment: `615ae6f6…` approved and assigned to a creator; the creator's
+  `my-work` returned it.
+- Reference channels: live HTTP add/patch/video/archive/admin/delete.
 
 ## 14. Owner inputs
 
