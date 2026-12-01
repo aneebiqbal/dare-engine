@@ -1058,7 +1058,7 @@ def generate_angles(user: dict, topic: dict, candidate: dict,
     )
     result, fallback = run_ai(
         user, "research", "original_angles", ANGLE_SYSTEM, prompt, ANGLE_SCHEMA,
-        model=settings.creative_model or settings.script_model or None,
+        model=settings.angle_model or settings.llm_model or None,
     )
     out: list[dict] = []
     if not fallback and result:

@@ -11,7 +11,7 @@ import datetime
 import pathlib
 
 from fpdf import FPDF
-from fpdf.enums import XPos, YPos
+from fpdf.enums import Align, XPos, YPos
 
 _FONT_CANDIDATES = (
     pathlib.Path(__file__).resolve().parent / "NotoNaskhArabic-Regular.ttf",
@@ -61,7 +61,7 @@ def _mc(pdf: DossierPDF, text: str, size: float = 10.5, height: float = 5.6,
         bold: bool = False, color=INK, fill=None) -> None:
     pdf.set_font("noto", "B" if bold else "", size=size)
     pdf.set_text_color(*color)
-    pdf.multi_cell(0, height, text, fill=bool(fill),
+    pdf.multi_cell(0, height, text, align=Align.L, fill=bool(fill),
                    new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
 

@@ -117,6 +117,9 @@ class Settings(BaseSettings):
     # claim.
     script_model: str = ""
     creative_model: str = ""
+    # Angles are a diversity pass on an already-specific concept; the fast model
+    # is enough and keeps the brief moving. Empty = the configured default.
+    angle_model: str = ""
     # The deterministic creative critic always runs. This optional model pass
     # adds a second opinion but costs another large-model call; off by default.
     creative_critique: bool = False

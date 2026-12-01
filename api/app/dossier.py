@@ -7,6 +7,8 @@ the caller passes the exact idea and script version it wants documented.
 """
 from __future__ import annotations
 
+import html
+
 from . import ideas as idea_store
 
 
@@ -27,7 +29,8 @@ def build(idea: dict, *, channel: dict | None = None,
     evidence_lines = []
     for url in sources[:8]:
         record = by_url.get(url) or {}
-        title = record.get("title") or url
+        # YouTube titles can carry HTML entities (&#39;); show the real character.
+        title = html.unescape(record.get("title") or "") or url
         evidence_lines.append({"title": title, "url": url})
 
     unresolved = [

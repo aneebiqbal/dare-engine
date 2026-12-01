@@ -1,5 +1,41 @@
 # Progress
 
+## 2026-12-01 (M3 super sprint) — creative intelligence, reference channels, durable deepen, dossier PDF, assignment
+
+**The most important product defect was the idea, not the score.** A measured
+model comparison on identical evidence showed the configured
+`qwen2.5-coder:14b` copied evidence titles into broad subjects ("Django Forms:
+A Beginner's Guide") even with a worked example, while `qwen3.8:27b-mlx`
+produced specific filmable concepts. The fix is a developed-concept contract
+(audience problem, premise, demonstration, visible result, viewer
+transformation, unique contribution), a deterministic creative critic, a compact
+example-driven prompt, and a configurable `CREATIVE_MODEL`.
+
+- **Creative concept engine** (`api/app/creative.py`, migration 0046): every
+  candidate now carries a developed concept; a deterministic critic rejects
+  broad subjects and a specific title with no demonstration. An optional model
+  critique is off by default (it cost another large-model call).
+- **Measured**: compact prompt, 3 concepts — 14B 64.5 s / 1 specific; 27B
+  157.9 s / 3 specific. Full-context 27B: 5 concepts, 5 specific, 0 critic
+  defects, 259 s. Live `Django` run: 2 concepts, both specific, 0 rejected,
+  ideate 271 s.
+- **Reference channels** (migration 0045, `api/app/references.py`): four kinds,
+  public resolution through the permitted YouTube API, creator-added fallback,
+  saved video references, archival, admin library. Live HTTP verified.
+- **Durable deep research** (migration 0047): `POST /ideas/{id}/deepen` returns a
+  job id immediately; `GET` returns real progress; cancel is honoured; the
+  original is preserved and a revision is a new immutable version.
+- **Production dossier + PDF** (`api/app/dossier.py`, `api/app/pdf.py`): ten
+  sections from persisted records; a real PDF with embedded Noto Naskh Arabic
+  and HarfBuzz shaping (Urdu RTL visually verified); version-bound with a DRAFT
+  banner while claims are unresolved.
+- **Team + assignment** (migration 0048): `director`/`editor` roles, assign an
+  approved opportunity with due date and priority, creator `my-work` surface.
+- **Tests**: unit **315 passed, 1 skipped** (was 302); `tsc --noEmit` clean;
+  production build exit 0; fresh database through `0048`.
+
+Details: `docs/m3-m4-super-sprint-report.md`.
+
 ## 2026-11-29 (cycle 7) — product maturity, distribution readiness, commercial research
 
 Two streams worked this tree concurrently; commits interleave and both are kept.
