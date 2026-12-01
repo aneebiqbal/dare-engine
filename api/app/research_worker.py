@@ -19,12 +19,17 @@ KINDS = ("research_topic", "research_deepen")
 STALE_SECONDS = int(os.environ.get("RESEARCH_STALE_SECONDS", "600"))
 MAX_RETRIES = 4
 CONCURRENCY = max(1, int(os.environ.get("RESEARCH_CONCURRENCY", "1")))
+POLL_SECONDS = max(0.05, float(os.environ.get("RESEARCH_POLL_SECONDS", "1")))
 _started = False
 
 
 def _connect():
     # Row locks do not survive PgBouncer transaction pooling; go direct.
-    return db.connect(direct=True)
+    import psycopg
+
+    from .config import settings
+
+    return psycopg.connect(settings.direct_url, application_name="api-research")
 
 
 def claim(worker_id: str):
@@ -81,6 +86,19 @@ def fail(job_id: str, error: str) -> None:
         conn.commit()
 
 
+def park(job_id: str) -> None:
+    """Re-queue a run that is waiting for a local worker, without a retry count."""
+    with closing(_connect()) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE jobs SET state = 'queued', locked_by = NULL, "
+                "available_at = now() + interval '20 seconds', updated_at = now() "
+                "WHERE id = %s",
+                (job_id,),
+            )
+        conn.commit()
+
+
 def run_once(worker_id: str) -> bool:
     from . import intelligence
 
@@ -104,6 +122,11 @@ def run_once(worker_id: str) -> bool:
                 mode=(payload or {}).get("mode"),
             )
         finish(job_id)
+    except intelligence.RemotePending:
+        # The run is parked at a checkpoint waiting for a local worker. Re-queue
+        # the research job without counting it as a failure; it resumes the same
+        # inference job when a device is available.
+        park(job_id)
     except Exception as exc:
         traceback.print_exc()
         fail(job_id, f"{type(exc).__name__}: {exc}")
@@ -139,7 +162,7 @@ def _loop(worker_id: str) -> None:
             run_once(worker_id)
         except Exception:
             traceback.print_exc()
-        time.sleep(1.0)
+        time.sleep(POLL_SECONDS)
 
 
 def start() -> None:
@@ -150,7 +173,7 @@ def start() -> None:
     _started = True
     for i in range(CONCURRENCY):
         threading.Thread(
-            target=_loop, args=(f"research-{i}",), name=f"research-worker-{i}",
+            target=_loop, args=(f"api-research-{i}",), name=f"research-worker-{i}",
             daemon=True,
         ).start()
     threading.Thread(target=_reaper_loop, name="research-reaper", daemon=True).start()

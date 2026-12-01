@@ -46,6 +46,10 @@ from .worker_protocol import router as worker_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings.assert_safe_for_production()
+    from .execution import assert_production_safe, mode
+
+    assert_production_safe()
+    print(f"inference execution mode: {mode()}", flush=True)
     db.migrate()
     # A run still marked running at boot was interrupted; never report it done.
     try:

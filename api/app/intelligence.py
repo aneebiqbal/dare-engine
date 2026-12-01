@@ -25,6 +25,7 @@ from . import (connectors, creative, db, demand, gaps, ideas, personalization,
 from .ai import run_ai
 from .config import settings
 from .editorial import ALGORITHM_VERSION, DIMENSIONS, classify_lifecycle, score_opportunity
+from .remote_inference import RemotePending
 from .users import audit
 
 RESEARCH_WINDOW_DAYS = 14
@@ -657,7 +658,7 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
     model = settings.creative_model or settings.script_model or None
     result, fallback = run_ai(
         user, "topics", "topic_candidates", SYSTEM, prompt,
-        CANDIDATE_GENERATE_SCHEMA, model=model,
+        CANDIDATE_GENERATE_SCHEMA, model=model, durable=True,
     )
     # A provider that answers with an unexpected shape is a failure, not an
     # empty idea list presented as success. One bounded retry on the legacy
@@ -666,7 +667,7 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
     if fallback or not result or "candidates" not in result:
         result, fallback = run_ai(
             user, "topics", "topic_candidates_legacy", SYSTEM, prompt,
-            LEGACY_CANDIDATE_SCHEMA, model=model,
+            LEGACY_CANDIDATE_SCHEMA, model=model, durable=True,
         )
     if fallback or not result or "candidates" not in result:
         return [], True
@@ -1062,7 +1063,7 @@ def generate_angles(user: dict, topic: dict, candidate: dict,
     )
     result, fallback = run_ai(
         user, "research", "original_angles", ANGLE_SYSTEM, prompt, ANGLE_SCHEMA,
-        model=settings.angle_model or settings.llm_model or None,
+        model=settings.angle_model or settings.llm_model or None, durable=True,
     )
     out: list[dict] = []
     if not fallback and result:
@@ -1098,6 +1099,10 @@ def _warm_model() -> None:
     Best-effort: a warm-up failure never blocks research.
     """
     try:
+        from .execution import is_remote
+
+        if is_remote():
+            return  # warming would enqueue a real job; the first stage pays it
         from .llm import get_llm
 
         get_llm().complete_json(
@@ -1160,6 +1165,13 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
     run = _run_row(run_id)
     if run is None:
         raise ValueError("run not found")
+    # Record the execution mode actually used for this run; it explains whether
+    # a fallback was a model failure or a worker being offline.
+    from .execution import is_remote
+    from .execution import mode as execution_mode
+
+    audit(user["id"], "research.execution_mode", "research_run", run_id,
+          {"mode": execution_mode(), "remote": is_remote()})
     started = time.monotonic()
     counters = dict(run.get("counters") or {})
     cache = dict(run.get("result") or {})
@@ -1173,6 +1185,11 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
 
     def progress(stage, detail, **kw):
         _progress(run_id, stage=stage, detail=detail, job_id=job_id, **kw)
+
+    # A remote inference wait can outlast the research lease; heartbeat it.
+    from .ai import set_wait_callback
+
+    set_wait_callback(lambda elapsed: _heartbeat(job_id, "inference"))
 
     try:
         if "plan" not in checkpoints:
@@ -1574,6 +1591,24 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         audit(user["id"], "research.topic", "topic", topic_id,
               {"ideas": ideas_count, "providers": counters.get("providers")})
         return result
+    except RemotePending as exc:
+        # A local worker is offline or slow. Park the run at its last valid
+        # checkpoint with the pending job id; nothing is fabricated, and the
+        # same inference job is reused when the run resumes.
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE research_runs SET status = 'waiting', stage = 'queued', "
+                    "detail = 'Waiting for an authorized local worker', "
+                    "error = NULL, counters = %s, result = %s WHERE id = %s",
+                    (json.dumps(counters), json.dumps(cache), run_id),
+                )
+        audit(user["id"], "research.waiting", "research_run", run_id,
+              {"job_id": exc.job_id})
+        return {
+            "topic_id": topic_id, "status": "waiting", "pending_job_id": exc.job_id,
+            "counters": counters, "idea_ids": saved_ids,
+        }
     except ResearchCancelled:
         with db.session() as conn:
             with conn.cursor() as cur:
@@ -1852,6 +1887,11 @@ def deepen_idea_job(run_id: str, idea_id: str, user: dict,
     known = {r["source_url"] for r in records}
     _deepen_progress(run_id, status="running", stage="plan",
                      detail="Planning targeted follow-ups…")
+    from .ai import set_wait_callback
+
+    set_wait_callback(lambda elapsed: _deepen_progress(
+        run_id, stage="inference", detail="Waiting for an authorized local worker…"
+    ))
 
     subject = idea.get("title") or topic["name"]
     planned = gaps.plan_followups([{"key": "deep", "title": subject}], [], limit=2)

@@ -450,7 +450,7 @@ def generate_script(user: dict, topic: dict, candidate: dict, records: list[dict
     result, fallback = run_ai(
         user, "research", "video_script", SYSTEM,
         build_prompt(topic, candidate, records, creator, plan), schema,
-        model=settings.script_model or None,
+        model=settings.script_model or None, durable=True,
     )
     if fallback or not result:
         return None, True

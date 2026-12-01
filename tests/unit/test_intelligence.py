@@ -281,7 +281,8 @@ def test_quality_filter_rejects_generic_and_duplicate_angles():
 def test_ideation_payload_drops_optional_self_ratings(monkeypatch):
     captured = {}
 
-    def fake_run_ai(user, page, kind, system, prompt, schema, model=None):
+    def fake_run_ai(user, page, kind, system, prompt, schema, model=None,
+                    durable=False):
         captured["schema"] = schema
         return {"candidates": [{
             "title": "A specific angle", "angle": "a concrete differentiated take",

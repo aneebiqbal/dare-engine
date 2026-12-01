@@ -379,7 +379,7 @@ def critique(user: dict, candidates: list[dict], records: list[dict],
     model = settings.creative_model or settings.script_model or None
     result, fallback = run_ai(
         user, "research", "creative_critique", CRITIQUE_SYSTEM, prompt,
-        CRITIQUE_SCHEMA, model=model,
+        CRITIQUE_SCHEMA, model=model, durable=True,
     )
     if fallback or not result:
         return [], True

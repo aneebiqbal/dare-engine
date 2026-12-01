@@ -233,7 +233,8 @@ def test_compact_generation_is_assembled_into_a_complete_script(monkeypatch):
     }
     captured = {}
 
-    def fake_run_ai(user, page, kind, system, prompt, schema, model=None):
+    def fake_run_ai(user, page, kind, system, prompt, schema, model=None,
+                    durable=False):
         captured["schema"] = schema
         return dict(payload), False
 

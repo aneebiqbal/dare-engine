@@ -2,16 +2,26 @@
 usage logging and a visible non-AI fallback."""
 from __future__ import annotations
 
+import contextvars
 import json
 import pathlib
 
 from fastapi import APIRouter, HTTPException, Request
 
 from . import db
+from .config import settings
 from .llm import LLMError, get_llm
 from .users import current_user
 
 router = APIRouter()
+
+# A durable background run registers a callback so a long remote-inference wait
+# can heartbeat its own job lease. Interactive callers leave it unset.
+_on_wait: contextvars.ContextVar = contextvars.ContextVar("clipdesk_on_wait", default=None)
+
+
+def set_wait_callback(fn) -> None:
+    _on_wait.set(fn)
 
 # Docker copies contracts next to the app package; the repo keeps them at the
 # root. Resolve whichever exists so the app also runs from a local checkout.
@@ -98,12 +108,46 @@ def _schema(kind: str) -> dict | None:
 
 
 def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
-           schema: dict | None = None, model: str | None = None):
+           schema: dict | None = None, model: str | None = None,
+           durable: bool = False):
     """Return (result, fallback). Never raises: a failure is a visible fallback.
 
     `model` is an explicit per-stage routing override; the default is the
-    configured model.
+    configured model. In ``REMOTE_WORKER`` mode the call is enqueued for an
+    authorized local device. ``durable=True`` lets ``RemotePending`` propagate
+    so a background research run can park and resume; interactive callers get a
+    normal labelled fallback instead of a hung request.
     """
+    from .execution import is_remote
+
+    if is_remote():
+        from .remote_inference import RemotePending, complete_json
+
+        try:
+            result = complete_json(
+                user["id"], kind, system, prompt, schema, model=model,
+                on_wait=_on_wait.get(),
+            )
+            usage = {"provider": "remote_worker", "model": model or settings.llm_model}
+            fallback = False
+        except RemotePending:
+            if durable:
+                raise
+            result, fallback, usage = None, True, {"provider": "remote_worker"}
+        except Exception as exc:  # noqa: BLE001 - reported, never silent
+            result, fallback = None, True
+            usage = {"provider": "remote_worker", "error": str(exc)[:300]}
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO ai_usage (user_id, page, kind, provider, model, "
+                    "prompt_tokens, completion_tokens, latency_ms, fallback, error) "
+                    "VALUES (%s, %s, %s, %s, %s, 0, 0, 0, %s, %s)",
+                    (user["id"], page, kind, usage.get("provider", "remote_worker"),
+                     usage.get("model", ""), fallback, usage.get("error")),
+                )
+        return result, fallback
+
     llm = get_llm()
     error = None
     try:

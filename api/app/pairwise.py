@@ -104,6 +104,7 @@ def compare(user: dict, ideas: list[dict]) -> dict:
     model = settings.creative_model or settings.script_model or None
     result, fallback = run_ai(
         user, "research", "pairwise_rank", SYSTEM, prompt, SCHEMA, model=model,
+        durable=True,
     )
     wins = [0] * len(shortlist)
     comparisons = []

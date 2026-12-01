@@ -127,7 +127,8 @@ def test_merge_defects_unions_deterministic_and_model_reasons():
 
 
 def test_critique_merges_a_model_defect(monkeypatch):
-    def fake_run_ai(user, page, kind, system, prompt, schema, model=None):
+    def fake_run_ai(user, page, kind, system, prompt, schema, model=None,
+                    durable=False):
         return {"criticisms": [{"index": 0, "defect": "NO_DIFFERENTIATION",
                                 "reason": "the premise is not specific"}]}, False
 

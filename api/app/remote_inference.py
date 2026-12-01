@@ -1,0 +1,150 @@
+"""Durable remote inference through the authenticated worker protocol.
+
+In ``REMOTE_WORKER`` mode the cloud does not run a model. It enqueues a typed
+job on the canonical queue, waits for an authorized local device, and returns
+only real output. A call that cannot finish inside the wait budget raises
+``RemotePending`` so the research orchestrator can park the run at a checkpoint
+and resume the same job later instead of enqueueing a duplicate or fabricating
+a fallback.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+import uuid
+
+from . import db
+from .config import settings
+
+# Stages that carry the creative burden; they go to the larger model when the
+# device advertises the capability. Everything else is plain text inference.
+CREATIVE_KINDS = {
+    "video_script", "ideate", "original_angles", "creative_critique",
+    "concept", "script", "deepen", "evidence_plan", "claim_review",
+}
+
+
+class RemotePending(Exception):
+    """The job is still waiting for a worker; safe to resume later."""
+
+    def __init__(self, job_id: str):
+        super().__init__(job_id)
+        self.job_id = job_id
+
+
+class RemoteUnavailable(Exception):
+    pass
+
+
+def _capability(kind: str) -> str:
+    return "CREATIVE_INFERENCE" if kind in CREATIVE_KINDS else "TEXT_INFERENCE"
+
+
+def _key(user_id: str, kind: str, model: str, system: str, prompt: str) -> str:
+    raw = json.dumps([user_id, kind, model or "", system, prompt], ensure_ascii=False)
+    return "infer:" + hashlib.sha256(raw.encode()).hexdigest()[:24]
+
+
+def _enqueue(cur, user_id: str, capability: str, key: str, body: dict) -> str:
+    cur.execute(
+        "INSERT INTO jobs (kind, capability, payload, user_id, state, available_at, "
+        "idempotency_key) VALUES (%s, %s, %s, %s, 'queued', now(), %s) "
+        "ON CONFLICT (idempotency_key) DO NOTHING RETURNING id",
+        (capability, capability, json.dumps(body), user_id, key),
+    )
+    row = cur.fetchone()
+    if row:
+        return str(row[0])
+    cur.execute("SELECT id FROM jobs WHERE idempotency_key = %s AND user_id = %s",
+                (key, user_id))
+    return str(cur.fetchone()[0])
+
+
+def _fetch(cur, job_id: str) -> dict | None:
+    cur.execute(
+        "SELECT state, result, error, attempt_id FROM jobs WHERE id = %s", (job_id,)
+    )
+    row = cur.fetchone()
+    if row is None:
+        return None
+    return {"state": row[0], "result": row[1], "error": row[2], "attempt_id": row[3]}
+
+
+def _parse_output(raw: str) -> dict:
+    text = (raw or "").strip()
+    if text.startswith("```"):
+        text = text.split("```")[1]
+        if text.startswith("json"):
+            text = text[4:]
+    start = text.find("{")
+    if start == -1:
+        raise RemoteUnavailable("the worker returned no JSON object")
+    try:
+        # raw_decode reads one object and tolerates trailing prose, which a
+        # chat model often adds after the JSON body.
+        obj, _ = json.JSONDecoder().raw_decode(text[start:])
+    except json.JSONDecodeError as exc:
+        raise RemoteUnavailable(f"the worker returned invalid JSON: {exc}")
+    if not isinstance(obj, dict):
+        raise RemoteUnavailable("the worker returned a non-object JSON value")
+    return obj
+
+
+def complete_json(user_id: str, kind: str, system: str, prompt: str,
+                  schema: dict | None = None, model: str | None = None,
+                  wait_seconds: int | None = None,
+                  on_wait=None) -> dict:
+    """Run one inference job remotely and return its validated JSON result.
+
+    ``on_wait`` is called with the elapsed seconds on each poll so the caller can
+    heartbeat its own durable job; no HTTP request is held open.
+    """
+    capability = _capability(kind)
+    key = _key(user_id, kind, model, system, prompt)
+    body = {
+        "system": system, "prompt": prompt, "schema": schema,
+        "kind": kind, "model": model or settings.llm_model,
+    }
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            job_id = _enqueue(cur, user_id, capability, key, body)
+    deadline = time.monotonic() + (
+        settings.remote_worker_wait_seconds if wait_seconds is None else wait_seconds
+    )
+    started = time.monotonic()
+    poll = max(1, settings.remote_worker_poll_seconds)
+    while True:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                job = _fetch(cur, job_id)
+        if job is None:
+            raise RemoteUnavailable("the inference job disappeared")
+        if job["state"] == "done":
+            result = job["result"] or {}
+            output = result.get("output")
+            if output is None:
+                raise RemoteUnavailable("the worker returned no output")
+            parsed = _parse_output(output)
+            # A chat model occasionally returns a bare array for a schema that
+            # wraps the array in one required property. Normalise that one shape
+            # rather than discarding a real result.
+            if (
+                isinstance(parsed, list)
+                and schema
+                and schema.get("type") == "object"
+                and len(schema.get("required") or []) == 1
+            ):
+                parsed = {schema["required"][0]: parsed}
+            if schema is not None:
+                import jsonschema
+
+                jsonschema.validate(parsed, schema)
+            return parsed
+        if job["state"] == "failed":
+            raise RemoteUnavailable(job["error"] or "the inference job failed")
+        if time.monotonic() >= deadline:
+            raise RemotePending(job_id)
+        if on_wait is not None:
+            on_wait(int(time.monotonic() - started))
+        time.sleep(poll)

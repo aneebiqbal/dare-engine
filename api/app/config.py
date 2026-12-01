@@ -49,6 +49,15 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = ""
     llm_recorded_response: str = "/app/app/llm_recorded.json"
+    # Explicit inference execution mode (see app.execution). Empty = derive
+    # from the provider. REMOTE_WORKER routes inference to a paired local device.
+    execution_mode: str = ""
+    remote_worker_wait_seconds: int = 600
+    remote_worker_poll_seconds: int = 3
+    # Device credential lifetime. Short enough to limit exposure, long enough
+    # that a machine does not re-pair daily; the client stores it in the OS
+    # keychain rather than in a shell history or process argument.
+    worker_token_days: int = 30
     # Long structured research generations can take minutes on a local model;
     # 60 s silently failed them. Still bounded.
     llm_timeout: int = 300

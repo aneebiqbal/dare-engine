@@ -14,10 +14,12 @@ import datetime
 import hashlib
 import json
 import secrets
+import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from . import db
+from .config import settings
 from .users import audit, current_user, require_admin
 
 router = APIRouter()
@@ -27,8 +29,10 @@ CAPABILITIES = (
     "TRANSCRIPTION", "MEDIA_ANALYSIS", "VIDEO_RENDER",
 )
 LEASE_SECONDS = 300
-TOKEN_DAYS = 30
+TOKEN_DAYS = max(1, min(90, settings.worker_token_days))
 PAIRING_MINUTES = 10
+PAIR_MAX_ATTEMPTS = 5
+PAIR_LOCK_MINUTES = 15
 
 
 # --- tokens ----------------------------------------------------------------
@@ -174,33 +178,61 @@ def pair(payload: dict):
     fingerprint = (payload.get("fingerprint") or "").strip()
     if not device_id or not code or not fingerprint:
         raise HTTPException(422, "device_id, pairing_code and fingerprint are required")
+    offered = payload.get("capabilities") or []
+    unknown = [c for c in offered if c not in CAPABILITIES]
+    if unknown:
+        raise HTTPException(422, f"unknown capabilities: {', '.join(unknown)}")
+    now = datetime.datetime.now(datetime.timezone.utc)
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id, status, pairing_code, pairing_expires_at, capabilities, user_id "
-                "FROM worker_devices WHERE id = %s",
+                "SELECT id, status, pairing_code, pairing_expires_at, capabilities, "
+                "user_id, pair_attempts, pair_locked_until "
+                "FROM worker_devices WHERE id = %s FOR UPDATE",
                 (device_id,),
             )
             row = cur.fetchone()
             if row is None:
                 raise HTTPException(404, "device not found")
+            if row[7] is not None and row[7] > now:
+                raise HTTPException(429, "too many pairing attempts; try later")
             if row[1] != "pending" or row[2] != code:
+                _record_pair_failure(cur, device_id, row[6] or 0, now)
                 raise HTTPException(403, "invalid or already-used pairing code")
-            if row[3] < datetime.datetime.now(datetime.timezone.utc):
+            if row[3] < now:
                 raise HTTPException(403, "pairing code expired")
+            # The device reports the runtimes it actually has; the intersection
+            # with the administrator's set is what it may claim. A device without
+            # Whisper therefore cannot advertise TRANSCRIPTION.
+            allowed = set(row[4] or [])
+            capabilities = [c for c in offered if c in allowed] or list(allowed)
             cur.execute(
                 "UPDATE worker_devices SET status = 'paired', fingerprint = %s, "
-                "paired_at = now(), pairing_code = NULL, pairing_expires_at = NULL "
+                "paired_at = now(), pairing_code = NULL, pairing_expires_at = NULL, "
+                "capabilities = %s, pair_attempts = 0, pair_locked_until = NULL "
                 "WHERE id = %s",
-                (fingerprint, device_id),
+                (fingerprint, json.dumps(capabilities), device_id),
             )
             token, expires = _issue_token(cur, device_id)
             user_id = str(row[5])
     audit(user_id, "worker.device.paired", "worker_device", device_id, {})
     return {
         "token": token, "expires_at": expires.isoformat(),
-        "device_id": device_id, "capabilities": row[4] or [],
+        "device_id": device_id, "capabilities": capabilities,
     }
+
+
+def _record_pair_failure(cur, device_id: str, attempts: int, now: datetime.datetime) -> None:
+    attempts += 1
+    locked = None
+    if attempts >= PAIR_MAX_ATTEMPTS:
+        locked = now + datetime.timedelta(minutes=PAIR_LOCK_MINUTES)
+        attempts = 0
+    cur.execute(
+        "UPDATE worker_devices SET pair_attempts = %s, pair_locked_until = %s "
+        "WHERE id = %s",
+        (attempts, locked, device_id),
+    )
 
 
 @router.post("/worker/rotate")
@@ -277,18 +309,36 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
             )
             jobs = []
             for row in rows:
+                attempt_id = str(uuid.uuid4())
                 cur.execute(
                     "UPDATE jobs SET state = 'running', locked_by = %s, "
                     "worker_device_id = %s, lease_expires_at = %s, heartbeat_at = now(), "
-                    "attempts = attempts + 1, updated_at = now() WHERE id = %s",
-                    (device["id"], device["id"], lease, row[0]),
+                    "attempts = attempts + 1, attempt = attempt + 1, attempt_id = %s, "
+                    "updated_at = now() WHERE id = %s",
+                    (device["id"], device["id"], lease, attempt_id, row[0]),
                 )
                 jobs.append({
                     "id": str(row[0]), "kind": row[1], "capability": row[2],
                     "payload": row[3], "attempts": row[4] + 1,
-                    "lease_seconds": LEASE_SECONDS,
+                    "attempt_id": attempt_id, "lease_seconds": LEASE_SECONDS,
                 })
     return {"items": jobs}
+
+
+def _renew(cur, job_id: str, device_id: str, attempt_id: str, stage: str | None) -> None:
+    lease = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
+        seconds=LEASE_SECONDS
+    )
+    cur.execute(
+        "UPDATE jobs SET heartbeat_at = now(), lease_expires_at = %s, "
+        "updated_at = now() WHERE id = %s AND worker_device_id = %s "
+        "AND attempt_id = %s AND state = 'running'",
+        (lease, job_id, device_id, attempt_id),
+    )
+    if cur.rowcount == 0:
+        raise HTTPException(409, "the lease is no longer held by this attempt")
+    if stage:
+        cur.execute("UPDATE jobs SET stage = %s WHERE id = %s", (stage[:80], job_id))
 
 
 @router.post("/worker/jobs/{job_id}/progress")
@@ -296,48 +346,61 @@ def job_progress(job_id: str, payload: dict, device: dict = Depends(current_devi
     # `jobs` has no free-text detail column; stage carries the human-readable
     # progress and the payload stays the typed contract.
     stage = (payload.get("stage") or payload.get("detail") or "")[:80]
-    lease = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
-        seconds=LEASE_SECONDS
-    )
+    attempt_id = (payload.get("attempt_id") or "").strip()
+    if not attempt_id:
+        raise HTTPException(422, "attempt_id is required")
     with db.session() as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                "UPDATE jobs SET stage = %s, heartbeat_at = now(), "
-                "lease_expires_at = %s, updated_at = now() WHERE id = %s "
-                "AND worker_device_id = %s AND state = 'running'",
-                (stage, lease, job_id, device["id"]),
-            )
-            if cur.rowcount == 0:
-                raise HTTPException(404, "no running job for this device")
+            _renew(cur, job_id, device["id"], attempt_id, stage)
     return {"ok": True}
+
+
+@router.post("/worker/jobs/{job_id}/renew")
+def job_renew(job_id: str, payload: dict, device: dict = Depends(current_device)):
+    """Lease renewal only; safe to call from a heartbeat thread mid-inference."""
+    attempt_id = (payload.get("attempt_id") or "").strip()
+    if not attempt_id:
+        raise HTTPException(422, "attempt_id is required")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            _renew(cur, job_id, device["id"], attempt_id, None)
+    return {"ok": True, "lease_seconds": LEASE_SECONDS}
 
 
 @router.post("/worker/jobs/{job_id}/complete")
 def job_complete(job_id: str, payload: dict, device: dict = Depends(current_device)):
     key = (payload.get("idempotency_key") or "").strip()
+    attempt_id = (payload.get("attempt_id") or "").strip()
     result = payload.get("result")
-    if not key or not isinstance(result, dict):
-        raise HTTPException(422, "idempotency_key and a result object are required")
+    if not key or not attempt_id or not isinstance(result, dict):
+        raise HTTPException(422, "idempotency_key, attempt_id and a result object are required")
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT state, result, idempotency_key FROM jobs "
-                "WHERE id = %s AND user_id = %s",
+                "SELECT state, result, idempotency_key, attempt_id, completed_attempt "
+                "FROM jobs WHERE id = %s AND user_id = %s",
                 (job_id, device["user_id"]),
             )
             row = cur.fetchone()
             if row is None:
                 raise HTTPException(404, "job not found")
-            if row[0] == "done" and row[2] == key:
-                return {
-                    "id": job_id, "status": "done", "result": row[1],
-                    "duplicate": True,
-                }
+            state, stored, stored_key, current_attempt, completed_attempt = row
+            if state == "done":
+                # Idempotent replay of the exact winning attempt.
+                if stored_key == key and completed_attempt and str(completed_attempt) == attempt_id:
+                    return {
+                        "id": job_id, "status": "done", "result": stored,
+                        "duplicate": True,
+                    }
+                # A newer attempt already produced the result: reject the stale one.
+                raise HTTPException(409, "job already completed by a different attempt")
+            if state != "running" or str(current_attempt) != attempt_id:
+                raise HTTPException(409, "this attempt no longer owns the job")
             cur.execute(
                 "UPDATE jobs SET state = 'done', result = %s, idempotency_key = %s, "
-                "lease_expires_at = NULL, locked_by = NULL, heartbeat_at = now(), "
-                "updated_at = now() WHERE id = %s",
-                (json.dumps(result), key, job_id),
+                "completed_attempt = %s, lease_expires_at = NULL, locked_by = NULL, "
+                "heartbeat_at = now(), updated_at = now() WHERE id = %s",
+                (json.dumps(result), key, attempt_id, job_id),
             )
     return {"id": job_id, "status": "done", "result": result, "duplicate": False}
 
