@@ -98,6 +98,11 @@ complete the repeatedly-postponed SSD → recording → playable-Short journey.
   `tests/acceptance/test_worker_protocol.py` (fencing, stale completion,
   revocation, replay).
 
+**Live fencing verification** (job `b2c0c30c-e26b-4f24-8cea-4f037e3951a6`):
+claim attempt `21c37848…`, aged the lease, re-claimed as `f3b143a7…`; the stale
+completion was rejected with HTTP 409 `this attempt no longer owns the job`, the
+fresh completion stored `{"ok":"fresh"}` with `completed_attempt = attempt_id`.
+
 ## 5. SSD library V2 (§9–§11)
 
 `local/ssd_bridge.py` + `api/app/ssd.py` + migration `0053`:
