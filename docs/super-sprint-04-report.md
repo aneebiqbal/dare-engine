@@ -1,6 +1,6 @@
 # Super sprint 04 — report
 
-Date: 2026-12-02 · Branch `main` · Start HEAD `3c94ecb` · Final HEAD see §11 ·
+Date: 2026-12-02 · Branch `main` · Start HEAD `3c94ecb` · Final HEAD `ac887dd` ·
 **nothing pushed, nothing deployed.**
 
 ## 1. Scope delivered
