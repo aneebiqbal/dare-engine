@@ -395,6 +395,8 @@ export const api = {
 
   // --- admin -----------------------------------------------------------
   adminUsers: (params = "") => get<List<User>>(`/admin/users${params}`),
+  adminCreateUser: (body: { email: string; password: string; display_name: string; role: string }) =>
+    post<User>("/admin/users", body),
   adminUpdateUser: (id: string, role: string) =>
     patch<{ id: string; role: string }>(`/admin/users/${id}`, { role }),
   adminResetLink: (id: string) => post<{ url: string }>(`/admin/users/${id}/reset-link`, {}),
@@ -403,6 +405,14 @@ export const api = {
     post<{ id: string; code: string; url: string }>("/admin/invites", { email }),
   adminRevokeInvite: (id: string) => post(`/admin/invites/${id}/revoke`, {}),
   adminJobs: (params = "") => get<List<Job>>(`/admin/jobs${params}`),
+  adminWorkerDevices: () =>
+    get<{
+      items: {
+        id: string; name: string; fingerprint: string | null;
+        capabilities: string[]; status: string; paired_at: string | null;
+        last_seen_at: string | null; created_at: string;
+      }[];
+    }>("/admin/worker-devices"),
   retryJob: (id: string) => post(`/admin/jobs/${id}/retry`, {}),
   adminAudit: (params = "") => get<List<AuditEntry>>(`/admin/audit${params}`),
   adminAiUsage: (params = "") => get<List<AiUsage>>(`/admin/ai-usage${params}`),

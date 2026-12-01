@@ -1667,6 +1667,28 @@ paths:
           content:
             application/json:
               schema: {}
+    post:
+      summary: Create User
+      description: Admins create an account directly; no invite round-trip.
+      operationId: create_user_admin_users_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewUser'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /admin/users/{user_id}:
     patch:
       summary: Update User
@@ -4604,6 +4626,30 @@ components:
       required:
       - mission_id
       title: MissionIn
+    NewUser:
+      properties:
+        email:
+          type: string
+          title: Email
+        password:
+          type: string
+          minLength: 10
+          title: Password
+        display_name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Display Name
+        role:
+          type: string
+          title: Role
+          default: creator
+      type: object
+      required:
+      - email
+      - password
+      - display_name
+      title: NewUser
     QuestionsIn:
       properties:
         questions:

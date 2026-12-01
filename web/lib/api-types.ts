@@ -1255,7 +1255,11 @@ export interface paths {
         /** Users */
         get: operations["users_admin_users_get"];
         put?: never;
-        post?: never;
+        /**
+         * Create User
+         * @description Admins create an account directly; no invite round-trip.
+         */
+        post: operations["create_user_admin_users_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3436,6 +3440,20 @@ export interface components {
         MissionIn: {
             /** Mission Id */
             mission_id: string;
+        };
+        /** NewUser */
+        NewUser: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Role
+             * @default creator
+             */
+            role: string;
         };
         /** QuestionsIn */
         QuestionsIn: {
@@ -5909,6 +5927,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    create_user_admin_users_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewUser"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -53,7 +53,8 @@ def _reaper() -> None:
                 with conn.cursor() as cur:
                     cur.execute(
                         "UPDATE jobs SET state = 'queued', locked_by = NULL "
-                        "WHERE state = 'running' AND updated_at < now() - make_interval(secs => %s)",
+                        "WHERE state = 'running' AND updated_at < now() - make_interval(secs => %s) "
+                        "AND capability IS NULL",
                         (STALE_SECONDS,),
                     )
         except Exception:

@@ -128,6 +128,43 @@ def test_sign_out_everywhere_ends_other_sessions():
     assert exc.value.code == 401
 
 
+def test_admin_creates_user_directly():
+    admin = make_admin()
+    created = admin.post("/admin/users", {
+        "email": "direct@example.com", "password": "password-123",
+        "display_name": "Direct", "role": "creator",
+    })
+    assert created["role"] == "creator"
+    signed = Client()
+    signed.post("/auth/sign-in", {"email": "direct@example.com", "password": "password-123"})
+    assert signed.get("/me")["user"]["email"] == "direct@example.com"
+
+
+def test_admin_create_user_rejects_duplicate_and_unknown_role():
+    admin = make_admin()
+    body = {
+        "email": "dup@example.com", "password": "password-123",
+        "display_name": "Dup", "role": "creator",
+    }
+    admin.post("/admin/users", body)
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        admin.post("/admin/users", body)
+    assert exc.value.code == 409
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        admin.post("/admin/users", {**body, "email": "other@example.com", "role": "owner"})
+    assert exc.value.code == 422
+
+
+def test_creator_cannot_create_users():
+    creator = sign_up("creator@example.com")
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        creator.post("/admin/users", {
+            "email": "sneaky@example.com", "password": "password-123",
+            "display_name": "Sneaky", "role": "creator",
+        })
+    assert exc.value.code == 403
+
+
 def test_dev_sign_in_is_off_by_default():
     # The compose default sets DEV_AUTH_ENABLED=false; the test run sets it true.
     # Prove the guard independently of the flag by checking the production guard.

@@ -50,6 +50,7 @@ def claim(worker_id: str):
                      SELECT id FROM jobs
                       WHERE state = 'queued' AND available_at <= now()
                          AND NOT (kind = ANY(%s))
+                         AND capability IS NULL
                       ORDER BY available_at, id
                       FOR UPDATE SKIP LOCKED
                       LIMIT 1

@@ -397,7 +397,19 @@ export function AdminOverview() {
 export function AdminUsers() {
   const { items, loading, error, reload, setItems } = useList(api.adminUsers);
   const [resetUrl, setResetUrl] = useState<string | null>(null);
+  const [draft, setDraft] = useState({ email: "", display_name: "", password: "", role: "creator" });
   const toast = useToast();
+
+  async function create() {
+    try {
+      await api.adminCreateUser(draft);
+      setDraft({ email: "", display_name: "", password: "", role: "creator" });
+      await reload();
+      toast("User created", "success");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Failed", "danger");
+    }
+  }
 
   async function setRole(id: string, role: string) {
     try {
@@ -437,6 +449,42 @@ export function AdminUsers() {
           One-time reset link (give it to the creator): <code className="break-all">{resetUrl}</code>
         </Notice>
       )}
+      <Card>
+        <div className="flex flex-col gap-3">
+          <Field label="Create user" hint="Account with a password, active immediately. No invite needed.">
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                value={draft.email}
+                onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+                placeholder="creator@example.com"
+              />
+              <Input
+                value={draft.display_name}
+                onChange={(e) => setDraft({ ...draft, display_name: e.target.value })}
+                placeholder="Display name"
+              />
+              <Input
+                type="password"
+                value={draft.password}
+                minLength={10}
+                onChange={(e) => setDraft({ ...draft, password: e.target.value })}
+                placeholder="Password (10+ characters)"
+              />
+              <Select
+                aria-label="Role for new user"
+                value={draft.role}
+                onChange={(e) => setDraft({ ...draft, role: e.target.value })}
+              >
+                <option value="creator">creator</option>
+                <option value="admin">admin</option>
+                <option value="director">director</option>
+                <option value="editor">editor</option>
+              </Select>
+              <Button onClick={create}>Create user</Button>
+            </div>
+          </Field>
+        </div>
+      </Card>
       <PageState loading={loading} error={error} empty={items.length === 0}>
         <Table head={["Email", "Name", "Role", "Locked", "Last sign-in", "Actions"]}>
           {items.map((u) => (

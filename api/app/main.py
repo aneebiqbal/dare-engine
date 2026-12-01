@@ -40,6 +40,7 @@ from .topics import router as topics_router
 from .tours import router as tours_router
 from .users import csrf_protect
 from .wizard import router as wizard_router
+from .worker_protocol import router as worker_router
 
 
 @asynccontextmanager
@@ -139,6 +140,7 @@ for router in (
     topics_router,
     tours_router,
     wizard_router,
+    worker_router,
 ):
     app.include_router(router, dependencies=[Depends(csrf_protect)])
 app.include_router(hooks_router)

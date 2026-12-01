@@ -75,6 +75,7 @@ const ADMIN: NavGroup[] = [
       { href: "/admin/setup", label: "Setup status", icon: "check" },
       { href: "/admin/users", label: "Users", icon: "users" },
       { href: "/admin/invites", label: "Invites", icon: "mail" },
+      { href: "/admin/local-workers", label: "Local workers", icon: "chip" },
     ],
   },
 ];

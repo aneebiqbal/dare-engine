@@ -79,7 +79,9 @@ def csrf_protect(request: Request) -> None:
     """
     if request.method in ("GET", "HEAD", "OPTIONS"):
         return
-    if request.url.path.startswith("/hooks/"):
+    # Relay hooks use a shared secret; local workers use short-lived bearer
+    # tokens. Neither has the double-submit cookie.
+    if request.url.path.startswith("/hooks/") or request.url.path.startswith("/worker/"):
         return
     sent = request.headers.get("x-csrf-token")
     cookie = request.cookies.get(settings.csrf_cookie)

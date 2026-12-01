@@ -468,6 +468,9 @@ export type Job = {
   payload: Record<string, unknown>;
   updated_at: string;
   stage?: string | null;
+  capability?: string | null;
+  user_id?: string | null;
+  result?: Record<string, unknown> | null;
 };
 
 export type AuditEntry = {
