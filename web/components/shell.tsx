@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api, type Me } from "@/lib/api";
 import { Tour } from "./tour";
 import { ThemeToggle } from "./theme";
@@ -10,87 +10,43 @@ import { Icon } from "./icons";
 import { Badge, Button } from "./ui";
 
 type NavItem = { href: string; label: string; icon: string };
-type NavGroup = { label: string; items: NavItem[] };
 
-// The gamer surface: play, then review, then account. No admin controls.
-const GAMER: NavGroup[] = [
-  {
-    label: "Play",
-    items: [
-      { href: "/", label: "Dashboard", icon: "grid" },
-      { href: "/today", label: "Today", icon: "target" },
-      { href: "/live", label: "Go Live", icon: "radio" },
-      { href: "/remote", label: "Remote", icon: "play" },
-    ],
-  },
-  {
-    label: "Review",
-    items: [
-      { href: "/clips", label: "Clips", icon: "film" },
-      { href: "/history", label: "History", icon: "clock" },
-      { href: "/results", label: "Results", icon: "chart" },
-    ],
-  },
-  {
-    label: "Account",
-    items: [{ href: "/settings", label: "Settings", icon: "gear" }],
-  },
+// One navigation for every role. Admin tools live under Settings → Advanced;
+// retired gaming-first pages are redirected in next.config.mjs.
+const NAV: NavItem[] = [
+  { href: "/", label: "Dashboard", icon: "grid" },
+  { href: "/channels", label: "Channels", icon: "layers" },
+  { href: "/research", label: "Research", icon: "search" },
+  { href: "/production", label: "Production", icon: "film" },
+  { href: "/settings", label: "Settings", icon: "gear" },
 ];
 
-// The admin surface, in workflow order: the creator workspace first, then the
-// production engine and the system behind it.
-const ADMIN: NavGroup[] = [
-  {
-    label: "Workspace",
-    items: [
-      { href: "/create", label: "Today", icon: "target" },
-      { href: "/channels", label: "Channels", icon: "layers" },
-      { href: "/admin/topics", label: "Research Lab", icon: "search" },
-      { href: "/admin/ideas", label: "Opportunities", icon: "spark" },
-      { href: "/help", label: "AI Advisor", icon: "help" },
-    ],
-  },
-  {
-    label: "Plan",
-    items: [
-      { href: "/admin/games", label: "Games", icon: "gamepad" },
-      { href: "/admin/pool", label: "Pool", icon: "layers" },
-      { href: "/admin/ideas", label: "Ideas", icon: "spark" },
-    ],
-  },
-  {
-    label: "Create",
-    items: [
-      { href: "/admin/studio", label: "Studio", icon: "film" },
-      { href: "/admin/projects", label: "Projects", icon: "layers" },
-      { href: "/admin/calendar", label: "Calendar", icon: "calendar" },
-      { href: "/admin/long-form", label: "Long-form", icon: "film" },
-    ],
-  },
-  {
-    label: "Manage",
-    items: [
-      { href: "/admin/models", label: "Models", icon: "chip" },
-      { href: "/admin/wizard", label: "Setup wizard", icon: "check" },
-      { href: "/admin/setup", label: "Setup status", icon: "check" },
-      { href: "/admin/users", label: "Users", icon: "users" },
-      { href: "/admin/invites", label: "Invites", icon: "mail" },
-      { href: "/admin/local-workers", label: "Local workers", icon: "chip" },
-    ],
-  },
+// Deep pages that have no nav entry of their own light up their new home.
+const HOME_OF: [string, string][] = [
+  ["/admin", "/settings"],
+  ["/clips", "/production"],
+  ["/export", "/production"],
+  ["/creators", "/channels"],
 ];
+
+function isActive(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/";
+  if (pathname === href || pathname.startsWith(`${href}/`)) return true;
+  return HOME_OF.some(
+    ([prefix, home]) => home === href && (pathname === prefix || pathname.startsWith(`${prefix}/`)),
+  );
+}
 
 export function AppShell({ user, children }: { user: Me; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [query, setQuery] = useState("");
   const [accountOpen, setAccountOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
 
   useEffect(() => {
-    const open = (e: Event) => setTourOpen(true);
+    const open = () => setTourOpen(true);
     window.addEventListener("clipdesk:tour", open);
     return () => window.removeEventListener("clipdesk:tour", open);
   }, []);
@@ -137,18 +93,6 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
     return () => document.removeEventListener("mousedown", onDown);
   }, [accountOpen]);
 
-  const groups = useMemo(() => {
-    const all: { label: string; items: NavItem[] }[] =
-      user.role === "admin"
-        ? [{ label: "", items: [{ href: "/admin", label: "Overview", icon: "grid" }] }, ...ADMIN]
-        : GAMER;
-    const q = query.trim().toLowerCase();
-    if (!q) return all;
-    return all
-      .map((g) => ({ ...g, items: g.items.filter((i) => i.label.toLowerCase().includes(q)) }))
-      .filter((g) => g.items.length > 0);
-  }, [query, user.role]);
-
   const signOut = async () => {
     try {
       await api.signOut();
@@ -173,35 +117,29 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
         </button>
       </div>
 
-      <nav className="flex flex-col gap-3" aria-label="Primary">
-        {groups.map((group, gi) => (
-          <div key={group.label || "home"} className="flex flex-col gap-1">
-            {group.label && !collapsed && (
-              <span className="folio px-3 pb-1 pt-2">{group.label}</span>
-            )}
-            {group.items.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  data-tour={`nav-${item.label.toLowerCase().replace(/\s+/g, "-")}`}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-3 rounded-sm px-3 py-2.5 text-sm transition duration-200 ease-out ${
-                    active
-                      ? "bg-surface-2 text-text shadow-[inset_2px_0_0_var(--accent)]"
-                      : "text-muted hover:bg-surface-2 hover:text-text"
-                  } ${collapsed ? "justify-center" : ""}`}
-                >
-                  <span className={`w-5 text-center ${active ? "text-accent" : "text-muted"}`}>
-                    <Icon name={item.icon} size={15} />
-                  </span>
-                  {!collapsed && <span>{item.label}</span>}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
+      <nav className="flex flex-col gap-1" aria-label="Primary">
+        {NAV.map((item) => {
+          const active = isActive(pathname, item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              data-tour={`nav-${item.label.toLowerCase()}`}
+              aria-current={active ? "page" : undefined}
+              aria-label={collapsed ? item.label : undefined}
+              className={`flex items-center gap-3 rounded-sm px-3 py-2.5 text-sm transition duration-200 ease-out ${
+                active
+                  ? "bg-surface-2 text-text shadow-[inset_2px_0_0_var(--accent)]"
+                  : "text-muted hover:bg-surface-2 hover:text-text"
+              } ${collapsed ? "justify-center" : ""}`}
+            >
+              <span className={`w-5 text-center ${active ? "text-accent" : "text-muted"}`}>
+                <Icon name={item.icon} size={15} />
+              </span>
+              {!collapsed && <span>{item.label}</span>}
+            </Link>
+          );
+        })}
       </nav>
 
       <div className="mt-auto flex flex-col gap-2">
@@ -266,15 +204,6 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
           >
             <Icon name="menu" size={18} />
           </button>
-          <label className="relative min-w-0 flex-1 sm:max-w-md">
-            <span className="sr-only">Search pages</span>
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search pages"
-              className="w-full rounded-md bg-surface px-4 py-2 text-sm text-text ring-surface outline-none transition placeholder:text-muted focus:bg-surface-2"
-            />
-          </label>
           <div className="relative ml-auto" data-account-menu>
             <button
               type="button"

@@ -1,0 +1,600 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  elapsed,
+  humanize,
+  relativeTime,
+  type ActionItem,
+  type ActivityItem,
+  type DashboardChannel,
+  type IdeaSummary,
+  type RecentItem,
+  type WorkerSummary,
+} from "@/lib/dashboard-api";
+import { Badge, Button, Progress } from "./ui";
+import { Icon } from "./icons";
+import { LiveDot, Section } from "./work";
+
+/* ------------------------------------------------------------- primitives */
+
+export function Rows({ children }: { children: ReactNode }) {
+  return <ul className="divide-y divide-border rounded-md bg-surface ring-surface">{children}</ul>;
+}
+
+export function EmptyRow({ children }: { children: ReactNode }) {
+  return <p className="rounded-md bg-surface px-4 py-3 text-sm text-muted ring-surface">{children}</p>;
+}
+
+/** Small per-section failure line. Never replaces the rest of the page. */
+export function InlineError({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-danger-soft px-4 py-2.5 text-xs text-danger ring-1 ring-danger/20"
+    >
+      <span className="min-w-0 break-words">{message}</span>
+      {onRetry && (
+        <button type="button" onClick={onRetry} className="shrink-0 font-medium underline underline-offset-2">
+          Retry
+        </button>
+      )}
+    </div>
+  );
+}
+
+const LINK_BTN =
+  "inline-flex items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-sm font-medium transition duration-200 ease-out active:scale-[0.98]";
+const LINK_VARIANT = {
+  primary: "bg-accent text-accent-ink hover:bg-accent/92",
+  outline: "ring-surface bg-surface hover:bg-surface-2 text-text",
+};
+
+export function LinkButton({
+  href,
+  variant = "outline",
+  children,
+}: {
+  href: string;
+  variant?: keyof typeof LINK_VARIANT;
+  children: ReactNode;
+}) {
+  return (
+    <Link href={href} className={`${LINK_BTN} ${LINK_VARIANT[variant]}`}>
+      {children}
+    </Link>
+  );
+}
+
+const Dot = () => <span aria-hidden className="text-border">·</span>;
+
+/** Joins the non-empty parts with a middle dot. */
+function Meta({ parts, className = "" }: { parts: ReactNode[]; className?: string }) {
+  const shown = parts.filter((p) => p !== null && p !== undefined && p !== false && p !== "");
+  if (shown.length === 0) return null;
+  return (
+    <span className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted ${className}`}>
+      {shown.map((p, i) => (
+        <span key={i} className="flex min-w-0 items-center gap-2">
+          {i > 0 && <Dot />}
+          <span className="min-w-0 truncate">{p}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** One shared 1 s clock, only ticking while something needs it. */
+export function useNow(active: boolean, everyMs = 1000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(t);
+  }, [active, everyMs]);
+  return now;
+}
+
+/* ------------------------------------------------------ A. primary actions */
+
+export function PrimaryActions({
+  hasChannels,
+  channelsKnown,
+  onRunResearch,
+  recent,
+}: {
+  hasChannels: boolean;
+  /** False while the channel list has not loaded (or failed to). */
+  channelsKnown: boolean;
+  onRunResearch: () => void;
+  recent: RecentItem | null;
+}) {
+  const researchDisabled = !channelsKnown || !hasChannels;
+  const why = !channelsKnown
+    ? "Channels have not loaded yet."
+    : !hasChannels
+      ? "Create or connect a channel first — research runs per channel."
+      : null;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <LinkButton href="/channels/new" variant="primary">
+          <Icon name="plus" /> Create channel
+        </LinkButton>
+        <LinkButton href="/channels/new?mode=existing">Connect existing channel</LinkButton>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onRunResearch}
+          disabled={researchDisabled}
+          aria-describedby={why ? "run-research-why" : undefined}
+        >
+          <Icon name="search" /> Run research
+        </Button>
+        {recent?.href && (
+          <LinkButton href={recent.href}>
+            <span className="text-muted">Continue</span>
+            <span className="max-w-[16rem] truncate">{recent.title}</span>
+            <Icon name="arrow" />
+          </LinkButton>
+        )}
+      </div>
+      {why && channelsKnown && (
+        <p id="run-research-why" className="text-xs text-muted">
+          Run research is unavailable: {why}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------ G. action required */
+
+export function ActionRequired({ actions }: { actions: ActionItem[] }) {
+  if (actions.length === 0) return null;
+  return (
+    <Section title="Action required" count={actions.length}>
+      <Rows>
+        {actions.map((a) => {
+          const blocker = a.severity === "blocker";
+          const body = (
+            <div className="flex items-center gap-3 px-4 py-2.5">
+              <Badge tone={blocker ? "danger" : "needs"} className="shrink-0 self-center">
+                {blocker ? "Blocker" : "Warning"}
+              </Badge>
+              <div className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{a.title}</span>
+                {a.detail && <span className="block truncate text-xs text-muted">{a.detail}</span>}
+              </div>
+              {a.href && <Icon name="arrow" className="shrink-0 text-muted" />}
+            </div>
+          );
+          return (
+            <li key={a.id}>
+              {a.href ? (
+                <Link href={a.href} className="block transition hover:bg-surface-2/60">
+                  {body}
+                </Link>
+              ) : (
+                body
+              )}
+            </li>
+          );
+        })}
+      </Rows>
+    </Section>
+  );
+}
+
+/* -------------------------------------------------------- D. live execution */
+
+const ACTIVITY_STATUS: Record<string, { label: string; tone: "accent" | "needs" | "danger" | "muted" }> = {
+  running: { label: "Running", tone: "accent" },
+  queued: { label: "Queued", tone: "muted" },
+  waiting_for_worker: { label: "Waiting for your computer", tone: "needs" },
+  failed: { label: "Failed", tone: "danger" },
+};
+
+function counterParts(counters: Record<string, unknown> | null): string[] {
+  if (!counters) return [];
+  return Object.entries(counters)
+    .filter(([, v]) => typeof v === "number" || (typeof v === "string" && v !== ""))
+    .slice(0, 5)
+    .map(([k, v]) => `${humanize(k).toLowerCase()} ${v}`);
+}
+
+export function LiveExecution({
+  active,
+  cancelling,
+  onCancel,
+  stale,
+}: {
+  active: ActivityItem[];
+  cancelling: Set<string>;
+  onCancel: (item: ActivityItem) => void;
+  /** The last activity poll failed; what is shown may be out of date. */
+  stale: boolean;
+}) {
+  const now = useNow(active.length > 0);
+  return (
+    <Section title="Live execution" count={active.length || undefined} live={active.length > 0}>
+      {stale && <p className="text-xs text-muted">Live updates are not reaching this page right now — retrying.</p>}
+      {active.length === 0 ? (
+        <EmptyRow>Nothing is running.</EmptyRow>
+      ) : (
+        <Rows>
+          {active.map((a) => {
+            const meta = ACTIVITY_STATUS[a.status] ?? { label: humanize(a.status), tone: "muted" as const };
+            const pct = a.progress && a.progress.total > 0 ? (a.progress.done / a.progress.total) * 100 : null;
+            const time = elapsed(a.started_at, now);
+            const partialIdeas = a.partial?.ideas;
+            const title = (
+              <span className="block truncate text-sm font-medium">
+                {a.label}
+                {a.channel_name && <span className="font-normal text-muted"> — {a.channel_name}</span>}
+              </span>
+            );
+            return (
+              <li key={`${a.source}:${a.id}`} className="flex flex-col gap-1.5 px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <LiveDot
+                    tone={meta.tone === "accent" ? "accent" : meta.tone === "danger" ? "danger" : "muted"}
+                    label={meta.label}
+                  />
+                  <div className="min-w-0 flex-1">
+                    {a.href ? (
+                      <Link href={a.href} className="block hover:underline">
+                        {title}
+                      </Link>
+                    ) : (
+                      title
+                    )}
+                  </div>
+                  <Badge tone={meta.tone} className="shrink-0 self-center">
+                    {meta.label}
+                  </Badge>
+                  {time && (
+                    <span className="shrink-0 font-mono text-xs tabular-nums text-muted" title="Elapsed">
+                      {time}
+                    </span>
+                  )}
+                  {a.cancel && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="shrink-0 !px-2 !py-1"
+                      disabled={cancelling.has(a.id)}
+                      onClick={() => onCancel(a)}
+                    >
+                      {cancelling.has(a.id) ? "Cancelling…" : "Cancel"}
+                    </Button>
+                  )}
+                </div>
+                <div className="pl-[18px]">
+                  <Meta
+                    parts={[
+                      a.stage ? humanize(a.stage) : null,
+                      a.detail,
+                      a.progress ? `${a.progress.done}/${a.progress.total}` : null,
+                      ...counterParts(a.counters),
+                      typeof partialIdeas === "number" ? `${partialIdeas} ideas so far` : null,
+                      a.worker_name ? `on ${a.worker_name}` : null,
+                      a.model ? <span className="font-mono">{a.model}</span> : null,
+                    ]}
+                  />
+                  {a.reason && (
+                    <p className={`mt-1 text-xs ${a.status === "failed" ? "text-danger" : "text-needs"}`}>
+                      {a.reason}
+                    </p>
+                  )}
+                  {pct != null && <Progress value={pct} className="mt-2" label={`${a.label} progress`} />}
+                </div>
+              </li>
+            );
+          })}
+        </Rows>
+      )}
+    </Section>
+  );
+}
+
+/* -------------------------------------------------------------- B. channels */
+
+const CONNECTION_LABEL: Record<string, string> = {
+  planned: "Planned in Clipdesk",
+  public: "Public channel",
+  verified: "Verified owner",
+};
+
+export function ChannelAvatar({ channel, size = 32 }: { channel: Pick<DashboardChannel, "name" | "avatar_url" | "avatar_color">; size?: number }) {
+  const [broken, setBroken] = useState(false);
+  const style = { width: size, height: size };
+  if (channel.avatar_url && !broken) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={channel.avatar_url}
+        alt=""
+        style={style}
+        className="shrink-0 rounded-full bg-surface-2 object-cover"
+        referrerPolicy="no-referrer"
+        onError={() => setBroken(true)}
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden
+      style={{ ...style, ...(channel.avatar_color ? { backgroundColor: channel.avatar_color, color: "#fff" } : {}) }}
+      className={`flex shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
+        channel.avatar_color ? "" : "bg-surface-2 text-muted"
+      }`}
+    >
+      {(channel.name.trim()[0] ?? "?").toUpperCase()}
+    </span>
+  );
+}
+
+export function ChannelsSection({ channels }: { channels: DashboardChannel[] }) {
+  const now = useNow(true, 60_000);
+  return (
+    <Section
+      title="Channels"
+      count={channels.length}
+      action={
+        <Link href="/channels" className="text-xs text-muted hover:text-text">
+          All channels
+        </Link>
+      }
+    >
+      <Rows>
+        {channels.map((c) => {
+          const researched = relativeTime(c.last_research_at, now);
+          return (
+            <li key={c.id}>
+              <Link
+                href={`/channels/${c.id}`}
+                className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-surface-2/60"
+              >
+                <ChannelAvatar channel={c} />
+                <div className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2">
+                    <span className="truncate text-sm font-medium">{c.name}</span>
+                    {c.handle && <span className="truncate text-xs text-muted">{c.handle}</span>}
+                  </span>
+                  <Meta
+                    parts={[
+                      c.platform ? humanize(c.platform) : null,
+                      c.category ? humanize(c.category) : null,
+                      c.connection ? (CONNECTION_LABEL[c.connection] ?? humanize(c.connection)) : null,
+                      researched ? `Researched ${researched}` : "Not researched yet",
+                    ]}
+                  />
+                </div>
+                {c.active_runs > 0 && (
+                  <span className="flex shrink-0 items-center gap-2 text-xs text-accent">
+                    <LiveDot tone="accent" label="Research running" />
+                    Researching
+                  </span>
+                )}
+                {c.new_ideas > 0 && (
+                  <Badge tone="accent" className="shrink-0 self-center">
+                    {c.new_ideas} new
+                  </Badge>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </Rows>
+    </Section>
+  );
+}
+
+/* ---------------------------------------------------------- E. latest ideas */
+
+const IDEA_STATUS: Record<string, { label: string; tone: "muted" | "accent" | "needs" | "success" | "danger" }> = {
+  researching: { label: "Researching", tone: "accent" },
+  generating_script: { label: "Writing script", tone: "accent" },
+  ready_to_review: { label: "Ready to review", tone: "needs" },
+  needs_fact_check: { label: "Needs fact check", tone: "needs" },
+  approved: { label: "Approved", tone: "success" },
+  assigned: { label: "Assigned", tone: "muted" },
+  recorded: { label: "Recorded", tone: "muted" },
+  ready_to_publish: { label: "Ready to publish", tone: "success" },
+  rejected: { label: "Rejected", tone: "danger" },
+};
+
+const SCRIPT_LABEL: Record<string, string> = {
+  ready: "Script ready",
+  generating: "Script generating",
+  failed: "Script failed",
+  none: "No script",
+};
+
+export function IdeasSection({ ideas, onOpen }: { ideas: IdeaSummary[]; onOpen: (idea: IdeaSummary) => void }) {
+  const now = useNow(true, 60_000);
+  return (
+    <Section
+      title="Latest ideas"
+      count={ideas.length || undefined}
+      action={
+        <Link href="/research" className="text-xs text-muted hover:text-text">
+          All research
+        </Link>
+      }
+    >
+      {ideas.length === 0 ? (
+        <EmptyRow>No ideas yet. Run research on a channel to generate some.</EmptyRow>
+      ) : (
+        <Rows>
+          {ideas.map((i) => {
+            const status = i.display_status
+              ? (IDEA_STATUS[i.display_status] ?? { label: humanize(i.display_status), tone: "muted" as const })
+              : null;
+            const script = i.script_state
+              ? (SCRIPT_LABEL[i.script_state] ?? humanize(i.script_state))
+              : i.has_script
+                ? "Script ready"
+                : null;
+            return (
+              <li key={i.id}>
+                <Link
+                  href={`/research/ideas/${i.id}`}
+                  onClick={() => onOpen(i)}
+                  className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-surface-2/60"
+                >
+                  <div className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      {i.is_new && (
+                        <Badge tone="accent" className="shrink-0 self-center">
+                          New
+                        </Badge>
+                      )}
+                      <span className="truncate text-sm font-medium">{i.title}</span>
+                    </span>
+                    <Meta
+                      parts={[
+                        i.channel_name,
+                        relativeTime(i.created_at, now),
+                        i.evidence_count != null
+                          ? `${i.evidence_count} ${i.evidence_count === 1 ? "source" : "sources"}`
+                          : null,
+                        script,
+                        i.verdict ? humanize(i.verdict) : null,
+                        i.score != null ? `Score ${Math.round(i.score * 10) / 10}` : null,
+                      ]}
+                    />
+                  </div>
+                  {status && (
+                    <Badge tone={status.tone} className="shrink-0 self-center">
+                      {status.label}
+                    </Badge>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </Rows>
+      )}
+    </Section>
+  );
+}
+
+/* ----------------------------------------------------------- F. recent work */
+
+export function RecentSection({ recent }: { recent: RecentItem[] }) {
+  const now = useNow(true, 60_000);
+  return (
+    <Section title="Recent work">
+      {recent.length === 0 ? (
+        <EmptyRow>No recent work yet.</EmptyRow>
+      ) : (
+        <Rows>
+          {recent.map((r) => {
+            const body = (
+              <div className="flex items-center gap-3 px-4 py-2">
+                <span className="w-24 shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                  {humanize(r.kind)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <span className="block truncate text-sm">{r.title}</span>
+                </div>
+                <Meta
+                  className="hidden shrink-0 sm:flex"
+                  parts={[r.channel_name, r.status ? humanize(r.status) : null, relativeTime(r.at, now)]}
+                />
+              </div>
+            );
+            return (
+              <li key={`${r.kind}:${r.id}`}>
+                {r.href ? (
+                  <Link href={r.href} className="block transition hover:bg-surface-2/60">
+                    {body}
+                  </Link>
+                ) : (
+                  body
+                )}
+              </li>
+            );
+          })}
+        </Rows>
+      )}
+    </Section>
+  );
+}
+
+/* ------------------------------------------------------------- first run */
+
+export function Welcome({ worker }: { worker: WorkerSummary | null }) {
+  const paired = worker?.paired === true;
+  const steps: { label: string; body: string; href?: string; done?: boolean }[] = [
+    {
+      label: "Create your first channel",
+      body: "Plan a new channel in Clipdesk or connect one you already run.",
+      href: "/channels/new",
+    },
+    {
+      label: "Connect your computer",
+      body: paired
+        ? `${worker?.device_name ?? "A computer"} is paired.`
+        : "Pair this computer so local AI can run research and scripts.",
+      href: "/admin/local-workers",
+      done: paired,
+    },
+    {
+      label: "Choose your interests",
+      body: "Pick what the channel should research. Available once a channel exists.",
+    },
+    {
+      label: "Start research",
+      body: "Run research on the channel and review the ideas it produces here.",
+    },
+  ];
+  return (
+    <section className="flex flex-col gap-4 rounded-md bg-surface px-6 py-8 ring-surface">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-xl font-semibold tracking-tight">Welcome to Clipdesk.</h2>
+        <p className="text-sm text-muted">Four steps to your first researched ideas.</p>
+      </div>
+      <ol className="flex flex-col divide-y divide-border">
+        {steps.map((s, i) => {
+          const body = (
+            <div className="flex items-center gap-4 py-3">
+              <span className="w-6 shrink-0 font-mono text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>
+              <div className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">{s.label}</span>
+                <span className="block text-xs text-muted">{s.body}</span>
+              </div>
+              {s.done ? (
+                <Badge tone="success" className="shrink-0 self-center">
+                  Done
+                </Badge>
+              ) : s.href ? (
+                <Icon name="arrow" className="shrink-0 text-muted" />
+              ) : null}
+            </div>
+          );
+          return (
+            <li key={s.label}>
+              {s.href ? (
+                <Link href={s.href} className="block transition hover:bg-surface-2/60">
+                  {body}
+                </Link>
+              ) : (
+                body
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <div>
+        <LinkButton href="/channels/new" variant="primary">
+          <Icon name="plus" /> Create your first channel
+        </LinkButton>
+      </div>
+    </section>
+  );
+}

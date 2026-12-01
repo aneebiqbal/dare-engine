@@ -119,18 +119,26 @@ def test_curated_registry_covers_the_requested_verticals():
 
 # --- pipeline -------------------------------------------------------------
 
+def _no_hackernews(monkeypatch):
+    """Hacker News is not a channel-research source; any call is a failure."""
+    def banned(*a, **k):
+        raise AssertionError("hackernews must never be queried by research")
+    monkeypatch.setattr(connectors, "hackernews_search", banned)
+    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: True)
+
+
 def test_collect_evidence_uses_no_sample_data(monkeypatch):
     def fake(query, **kwargs):
         return [{
-            "provider": "hackernews", "method": "algolia.search",
-            "source_url": f"https://hn.test/{query}", "external_id": query,
-            "title": f"HN {query}", "summary": None,
+            "provider": "youtube", "method": "search.list",
+            "source_url": f"https://yt.test/{query}", "external_id": query,
+            "title": f"Video {query}", "summary": None,
             "published_at": "2026-11-21T00:00:00+00:00",
             "fingerprint": connectors.hashlib.sha256(
-                f"hackernews:https://hn.test/{query}".encode()).hexdigest(),
+                f"youtube:https://yt.test/{query}".encode()).hexdigest(),
         }]
-    monkeypatch.setattr(connectors, "hackernews_search", fake)
-    monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: [])
+    _no_hackernews(monkeypatch)
+    monkeypatch.setattr(connectors, "youtube_search", fake)
     monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: [])
     monkeypatch.setattr(connectors, "curated_for", lambda cats: [])
     records, counters = intelligence.collect_evidence({
@@ -139,11 +147,13 @@ def test_collect_evidence_uses_no_sample_data(monkeypatch):
     })
     assert records
     assert counters["duplicates_removed"] >= 0
-    assert counters["providers"]["hackernews"] == len(records)
+    assert counters["providers"]["youtube"] == len(records)
+    assert "hackernews" not in counters["providers"]
+    assert "hackernews" not in counters["requests_by_provider"]
     assert "sample" not in json.dumps(records).lower()
 
 
-def _record(url, provider="hackernews"):
+def _record(url, provider="youtube"):
     return {
         "provider": provider, "method": "test",
         "source_url": url, "external_id": url,
@@ -163,8 +173,8 @@ def test_slow_provider_cannot_block_the_whole_retrieval(monkeypatch):
     def fast(query, **kwargs):
         return [_record(f"https://fast.test/{query}")]
 
-    monkeypatch.setattr(connectors, "hackernews_search", fast)
-    monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: [])
+    _no_hackernews(monkeypatch)
+    monkeypatch.setattr(connectors, "youtube_search", fast)
     monkeypatch.setattr(connectors, "gdelt_articles", slow)
     monkeypatch.setattr(connectors, "curated_for", lambda cats: [])
     monkeypatch.setattr(intelligence.settings, "retrieval_deadline", 0.25)
@@ -183,10 +193,10 @@ def test_network_failure_is_recorded_distinct_from_no_matches(monkeypatch):
     def down(query, **kwargs):
         raise OSError("connection reset")
 
-    monkeypatch.setattr(connectors, "hackernews_search", lambda *a, **k: [
+    _no_hackernews(monkeypatch)
+    monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: [
         _record("https://fast.test/ok")
     ])
-    monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: [])
     monkeypatch.setattr(connectors, "gdelt_articles", down)
     monkeypatch.setattr(connectors, "curated_for", lambda cats: [])
     records, counters = intelligence.collect_evidence({
@@ -204,11 +214,11 @@ def test_repeated_provider_failure_opens_a_circuit(monkeypatch):
         calls["youtube"] += 1
         raise OSError("connection reset")
 
+    _no_hackernews(monkeypatch)
     monkeypatch.setattr(connectors, "youtube_search", down)
-    monkeypatch.setattr(connectors, "hackernews_search", lambda *a, **k: [
-        _record("https://fast.test/ok")
+    monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: [
+        _record("https://fast.test/ok", provider="gdelt")
     ])
-    monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: [])
     monkeypatch.setattr(connectors, "curated_for", lambda cats: [])
     records, counters = intelligence.collect_evidence({
         "name": "Artificial intelligence", "keywords": ["LLM", "agents", "tools"],

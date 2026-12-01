@@ -168,16 +168,20 @@ function DossierPreview({ dossier }: { dossier: Record<string, unknown> }) {
   );
 }
 
-function IdeaDialog({
+// The idea detail. Rendered as a dialog inside Create, or inline (`inline`)
+// as the body of the /research/ideas/[id] page.
+export function IdeaDialog({
   idea,
   onClose,
   onChanged,
   onDeepen,
+  inline = false,
 }: {
   idea: VideoIdea;
   onClose: () => void;
   onChanged: () => void;
   onDeepen?: (idea: VideoIdea) => void;
+  inline?: boolean;
 }) {
   const toast = useToast();
   const [detail, setDetail] = useState(idea);
@@ -328,8 +332,8 @@ function IdeaDialog({
   }
 
   return (
-    <Dialog open onClose={onClose} title={detail.title}>
-      <div className="flex max-h-[75vh] flex-col gap-4 overflow-y-auto pr-1">
+    <IdeaFrame inline={inline} onClose={onClose} title={detail.title}>
+      <div className={inline ? "flex flex-col gap-4" : "flex max-h-[75vh] flex-col gap-4 overflow-y-auto pr-1"}>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={detail.status === "approved" ? "success" : detail.status === "rejected" ? "danger" : "accent"}>
             {detail.status}
@@ -929,7 +933,35 @@ function IdeaDialog({
           </div>
         </div>
       </div>
-    </Dialog>
+    </IdeaFrame>
+  );
+}
+
+function IdeaFrame({
+  inline,
+  title,
+  onClose,
+  children,
+}: {
+  inline: boolean;
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  if (!inline) {
+    return (
+      <Dialog open onClose={onClose} title={title}>
+        {children}
+      </Dialog>
+    );
+  }
+  return (
+    <article className="flex min-w-0 flex-col gap-4">
+      <h1 className="text-balance text-[clamp(1.5rem,3vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.02em]">
+        {title}
+      </h1>
+      {children}
+    </article>
   );
 }
 
@@ -1192,7 +1224,7 @@ export function Create({ initialChannel = "", initialIdea = "" }: {
                 <div key={idea.id} className="flex flex-col gap-1 border-b border-border py-2 last:border-0">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <Link href={`/create?idea=${idea.id}`} className="text-sm font-medium leading-snug hover:text-accent">
+                      <Link href={`/research/ideas/${idea.id}`} className="text-sm font-medium leading-snug hover:text-accent">
                         {idea.title}
                       </Link>
                       <p className="text-xs text-muted">
@@ -1205,7 +1237,7 @@ export function Create({ initialChannel = "", initialIdea = "" }: {
                       <a href={api.pdfUrl(idea.id)} download>
                         <Button size="sm" variant="outline">Production PDF</Button>
                       </a>
-                      <Link href={`/create?idea=${idea.id}`}>
+                      <Link href={`/research/ideas/${idea.id}`}>
                         <Button size="sm">Open</Button>
                       </Link>
                     </div>

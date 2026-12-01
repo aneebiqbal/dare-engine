@@ -1,36 +1,36 @@
 {
   "creator": {
-    "title": "Your first mission",
+    "title": "Getting around Clipdesk",
     "steps": [
       {
-        "selector": "[data-tour='nav-today']",
-        "title": "Start here",
-        "body": "Today shows the Daily Mission and your personal picks. Accept one to send it to your phone."
+        "selector": "[data-tour='nav-dashboard']",
+        "title": "Dashboard",
+        "body": "What is running now, your newest ideas and anything that needs your attention."
       },
       {
-        "selector": "[data-tour='today-missions']",
-        "title": "Mission cards",
-        "body": "Each card has a hook, a setup and a win condition. Accept the one you will play."
+        "selector": "[data-tour='nav-channels']",
+        "title": "Channels",
+        "body": "Add a channel and tell Clipdesk what it is about. Research is run per channel."
       },
       {
-        "selector": "[data-tour='nav-go-live']",
-        "title": "Go live",
-        "body": "This page issues your stream address and key. The key stays masked until you reveal it."
+        "selector": "[data-tour='nav-research']",
+        "title": "Research",
+        "body": "Every idea across your channels, newest first. Open one to read its script and sources, then approve or reject it."
       },
       {
-        "selector": "[data-tour='nav-clips']",
-        "title": "Clips",
-        "body": "Every Start and Done becomes one Short. Watch the render stage here."
+        "selector": "[data-tour='nav-production']",
+        "title": "Production",
+        "body": "Approved ideas, assignments, recordings, clips and exports in one place."
       },
       {
-        "selector": "[data-tour='nav-results']",
-        "title": "Results",
-        "body": "Enter views and retention, then read which mission types are working."
+        "selector": "[data-tour='nav-settings']",
+        "title": "Settings",
+        "body": "Your account, research sources, and this computer's local AI."
       },
       {
         "selector": "[data-tour='help-button']",
         "title": "Replay this tour",
-        "body": "Open Help any time to replay the tour or read the guide."
+        "body": "Replay the tour here at any time."
       }
     ]
   },
@@ -38,44 +38,34 @@
     "title": "Running Clipdesk",
     "steps": [
       {
-        "selector": "[data-tour='nav-overview']",
-        "title": "Admin overview",
-        "body": "System health, recent jobs and AI usage in one place."
+        "selector": "[data-tour='nav-dashboard']",
+        "title": "Dashboard",
+        "body": "Live work, new ideas and anything blocking progress."
       },
       {
-        "selector": "[data-tour='nav-games']",
-        "title": "Games",
-        "body": "Add a game, then run daily research to turn it into sourced ideas."
+        "selector": "[data-tour='nav-channels']",
+        "title": "Channels",
+        "body": "Each channel has its own persona, interests and research."
       },
       {
-        "selector": "[data-tour='nav-pool']",
-        "title": "Pool",
-        "body": "Approve the ideas you want and assign one to a creator."
+        "selector": "[data-tour='nav-research']",
+        "title": "Research",
+        "body": "Run research for a channel and review the ideas it produces."
       },
       {
-        "selector": "[data-tour='nav-studio']",
-        "title": "Studio",
-        "body": "Import a recording, find the moments and generate a captioned Short."
+        "selector": "[data-tour='nav-production']",
+        "title": "Production",
+        "body": "Assign approved ideas, review recordings and follow clips to export."
       },
       {
-        "selector": "[data-tour='nav-calendar']",
-        "title": "Calendar",
-        "body": "Schedule the approved Shorts and keep the cadence."
+        "selector": "[data-tour='nav-settings']",
+        "title": "Settings",
+        "body": "Devices and local models, research sources, and the admin tools under Advanced."
       },
       {
-        "selector": "[data-tour='nav-long-form']",
-        "title": "Long-form",
-        "body": "Assemble a session's Shorts into one video."
-      },
-      {
-        "selector": "[data-tour='nav-models']",
-        "title": "Models",
-        "body": "Pull, unload and free the local models, and watch live memory."
-      },
-      {
-        "selector": "[data-tour='nav-setup-status']",
-        "title": "Setup status",
-        "body": "The same checks as make doctor: database, storage, AI key and voice model."
+        "selector": "[data-tour='help-button']",
+        "title": "Replay this tour",
+        "body": "Replay the tour here at any time."
       }
     ]
   }

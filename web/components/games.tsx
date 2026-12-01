@@ -33,7 +33,7 @@ import { Pipeline, StatusBadge, WorkHeader, LiveDot, type WorkStatus } from "./w
 
 export function Sources({ sources }: { sources?: PoolEntry["sources"] }) {
   if (!sources || sources.length === 0) {
-    return <p className="text-xs text-danger">No source — not shown to gamers.</p>;
+    return <p className="text-xs text-danger">No source — not shown to creators.</p>;
   }
   return (
     <ul className="flex flex-col gap-1">
@@ -322,7 +322,7 @@ export function AdminGames() {
                   </div>
                   <div>
                     <div className="font-mono text-base font-semibold">{game.gamers ?? 0}</div>
-                    <div className="folio">gamers</div>
+                    <div className="folio">creators</div>
                   </div>
                 </div>
 
@@ -455,8 +455,8 @@ function AssignDialog({
   return (
     <Dialog open={Boolean(entry)} onClose={onClose} title={`Assign ${entry?.id ?? ""}`}>
       <div className="flex flex-col gap-4">
-        <Select aria-label="Gamer" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-          <option value="">Choose a gamer…</option>
+        <Select aria-label="Creator" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+          <option value="">Choose a creator…</option>
           {users.map((u) => (
             <option key={u.id} value={u.id}>
               {u.display_name ?? u.email ?? u.id}
@@ -654,9 +654,9 @@ export function AdminGameProfile({ gameId }: { gameId: string }) {
           error={null}
           empty={assigned.length === 0}
           emptyTitle="No assignments"
-          emptyBody="Assign an approved idea to a gamer."
+          emptyBody="Assign an approved idea to a creator."
         >
-          <Table caption="Assigned ideas" head={["Gamer", "Idea", "State", "Date"]}>
+          <Table caption="Assigned ideas" head={["Creator", "Idea", "State", "Date"]}>
             {assigned.map((a) => (
               <Tr key={a.assignment_id}>
                 <Td>{a.display_name}</Td>

@@ -44,7 +44,7 @@ function IdeaRow({ idea, channel }: { idea: VideoIdea; channel?: string }) {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <Link
-            href={`/create?idea=${idea.id}`}
+            href={`/research/ideas/${idea.id}`}
             className="text-sm font-medium leading-snug hover:text-accent"
           >
             {idea.title}
@@ -91,7 +91,7 @@ function ReviewRow({ idea, onDone }: { idea: VideoIdea; onDone: () => void }) {
 
   return (
     <div className="flex flex-col gap-1 border-b border-border py-2 last:border-0">
-      <Link href={`/create?idea=${idea.id}`} className="text-sm font-medium leading-snug hover:text-accent">
+      <Link href={`/research/ideas/${idea.id}`} className="text-sm font-medium leading-snug hover:text-accent">
         {idea.title}
       </Link>
       <p className="text-xs text-muted">
@@ -121,7 +121,7 @@ function ReviewRow({ idea, onDone }: { idea: VideoIdea; onDone: () => void }) {
   );
 }
 
-export function DirectorToday() {
+export function DirectorToday({ embedded = false }: { embedded?: boolean } = {}) {
   const [data, setData] = useState<DirectorToday | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -170,16 +170,18 @@ export function DirectorToday() {
 
   return (
     <div className="flex flex-col gap-6" data-tour="director-today">
-      <WorkHeader
-        eyebrow="Director"
-        title="Today"
-        status={loading ? "idle" : error ? "failed" : "done"}
-        actions={
-          <Button variant="outline" size="sm" onClick={load}>
-            Refresh
-          </Button>
-        }
-      />
+      {embedded ? null : (
+        <WorkHeader
+          eyebrow="Director"
+          title="Today"
+          status={loading ? "idle" : error ? "failed" : "done"}
+          actions={
+            <Button variant="outline" size="sm" onClick={load}>
+              Refresh
+            </Button>
+          }
+        />
+      )}
       <PageState loading={loading} error={error} empty={false}>
         {leading ? (
           <Card className="flex flex-col gap-3 border-accent/30 bg-surface-2 p-5 ring-surface">
@@ -201,7 +203,7 @@ export function DirectorToday() {
               ) : null}
             </div>
             <div className="flex flex-wrap gap-2 pt-1">
-              <Link href={`/create?idea=${leading.id}`}>
+              <Link href={`/research/ideas/${leading.id}`}>
                 <Button size="sm">Open opportunity</Button>
               </Link>
               <Link href={`/channels`}>
@@ -226,9 +228,9 @@ export function DirectorToday() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { label: "Channels needing attention", n: data?.channels_requiring_attention?.length ?? 0, href: "/channels" },
-            { label: "Needs review", n: data?.needs_review?.length ?? 0, href: "/create" },
-            { label: "Unassigned approved", n: data?.unassigned_approved?.length ?? 0, href: "/create" },
-            { label: "Overdue production", n: data?.overdue?.length ?? 0, href: "/create" },
+            { label: "Needs review", n: data?.needs_review?.length ?? 0, href: "/research" },
+            { label: "Unassigned approved", n: data?.unassigned_approved?.length ?? 0, href: "/research" },
+            { label: "Overdue production", n: data?.overdue?.length ?? 0, href: "/research" },
           ].map((item) => (
             <Link key={item.label} href={item.href}>
               <Card className="flex flex-col gap-1 p-4 transition hover:bg-surface-2">
@@ -253,7 +255,7 @@ export function DirectorToday() {
             ))}
           </Queue>
 
-          <Queue title="Active assignments" count={data?.active_assignments?.length ?? 0} href="/create">
+          <Queue title="Active assignments" count={data?.active_assignments?.length ?? 0} href="/research">
             {data?.active_assignments?.map((idea) => (
               <IdeaRow key={idea.id} idea={idea} />
             ))}
@@ -268,7 +270,7 @@ export function DirectorToday() {
             ))}
           </Queue>
 
-          <Queue title="Publish ready" count={data?.publish_ready?.length ?? 0} href="/create">
+          <Queue title="Publish ready" count={data?.publish_ready?.length ?? 0} href="/research">
             {data?.publish_ready?.map((idea) => (
               <IdeaRow key={idea.id} idea={idea} />
             ))}

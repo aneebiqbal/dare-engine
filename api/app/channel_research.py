@@ -1,0 +1,619 @@
+"""Channel interests and one-click channel research.
+
+A creator lists what a channel should be researched for (a broad subject or a
+specific question) and starts research with one click. Nothing here is a second
+engine: each interest maps to a ``topics`` row and runs through
+``intelligence.start_topic_run`` on the existing durable job queue.
+
+Everything is owner-scoped: a signed-in creator may only read and research a
+channel they own. Query derivation is deterministic and bounded; no model call
+is made in a request.
+"""
+from __future__ import annotations
+
+import json
+import re
+import uuid
+
+from fastapi import APIRouter, HTTPException, Request
+
+from . import connectors, db, intelligence
+from .users import audit, current_user
+
+router = APIRouter()
+
+MODES = intelligence.RESEARCH_MODES
+STATUSES = ("active", "paused")
+MAX_INTERESTS = 30          # per channel
+MAX_ITEMS_PER_POST = 20
+MAX_RUNS_PER_REQUEST = 5    # "research everything" never fans out further
+MAX_ACTIVE_RUNS = 6         # running or waiting, per channel
+MAX_LABEL = 120
+MAX_QUESTION = 300
+MAX_SUGGESTIONS = 8
+
+_COLUMNS = (
+    "id, channel_id, label, question, research_questions, priority, status, "
+    "source, topic_id, last_researched_at, created_at, updated_at"
+)
+# Words that carry no search meaning in a creator's question.
+_QUESTION_WORDS = {
+    "who", "what", "why", "how", "when", "where", "which", "whose", "does",
+    "do", "did", "is", "are", "was", "were", "can", "could", "should", "would",
+    "will", "the", "a", "an", "of", "to", "in", "on", "for", "and", "or", "my",
+    "our", "your", "i", "we", "you", "it", "this", "that", "there", "about",
+    "really", "actually", "be", "has", "have", "with", "from", "by", "at",
+}
+
+
+# --- helpers ----------------------------------------------------------------
+
+def _uuid(value: str, what: str) -> str:
+    try:
+        return str(uuid.UUID(str(value)))
+    except (ValueError, TypeError):
+        raise HTTPException(404, f"{what} not found")
+
+
+def _own(channel_id: str, user: dict) -> str:
+    channel_id = _uuid(channel_id, "channel")
+    if not intelligence._channel_owned(channel_id, user["id"]):
+        raise HTTPException(404, "channel not found")
+    return channel_id
+
+
+def _serialize(row) -> dict:
+    return {
+        "id": str(row[0]),
+        "channel_id": str(row[1]),
+        "label": row[2],
+        "question": row[3],
+        "research_questions": row[4] if isinstance(row[4], list) else [],
+        "priority": row[5],
+        "status": row[6],
+        "source": row[7],
+        "topic_id": str(row[8]) if row[8] else None,
+        "last_researched_at": row[9].isoformat() if row[9] else None,
+        "created_at": row[10].isoformat() if row[10] else None,
+        "updated_at": row[11].isoformat() if row[11] else None,
+    }
+
+
+def _list(channel_id: str, only_active: bool = False) -> list[dict]:
+    query = f"SELECT {_COLUMNS} FROM channel_interests WHERE channel_id = %s"
+    if only_active:
+        query += " AND status = 'active'"
+    query += " ORDER BY priority DESC, created_at, id"
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(query, (channel_id,))
+            return [_serialize(r) for r in cur.fetchall()]
+
+
+def _get(channel_id: str, interest_id: str) -> dict:
+    interest_id = _uuid(interest_id, "interest")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"SELECT {_COLUMNS} FROM channel_interests "
+                "WHERE id = %s AND channel_id = %s", (interest_id, channel_id),
+            )
+            row = cur.fetchone()
+    if row is None:
+        raise HTTPException(404, "interest not found")
+    return _serialize(row)
+
+
+def _text(value, limit: int) -> str:
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _questions(value) -> list[str]:
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise HTTPException(422, "research_questions must be a list")
+    out = []
+    for item in value[:6]:
+        text = _text(item, MAX_QUESTION)
+        if text and text not in out:
+            out.append(text)
+    return out
+
+
+def _channel_brief(channel_id: str) -> dict:
+    """Category, niches and persona of a channel. Missing columns read as empty
+    so this works before the channel-metadata migration is applied."""
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT to_jsonb(c) FROM creator_channels c WHERE c.id = %s",
+                (channel_id,),
+            )
+            row = cur.fetchone()
+    data = (row[0] if row else None) or {}
+    persona = data.get("persona") if isinstance(data.get("persona"), dict) else {}
+    strategy = data.get("strategy") if isinstance(data.get("strategy"), dict) else {}
+    niches = data.get("niches") if isinstance(data.get("niches"), list) else []
+    return {
+        "category": data.get("category") or None,
+        "niches": [str(n) for n in niches if n],
+        "persona": persona,
+        "strategy": strategy,
+    }
+
+
+# --- deterministic query derivation -----------------------------------------
+
+def core_terms(text: str, limit: int = 6) -> str:
+    """The searchable words of a subject or question, in their original order."""
+    words = re.findall(r"[A-Za-z0-9][A-Za-z0-9'&+.-]*", text or "")
+    kept = [w for w in words if w.lower() not in _QUESTION_WORDS]
+    return " ".join(kept[:limit])
+
+
+def derive_keywords(label: str, question: str | None = None,
+                    research_questions: list[str] | None = None) -> list[str]:
+    """Up to three extra search queries for an interest.
+
+    Together with the label (the topic name) this gives the three or four
+    bounded queries ``intelligence._queries`` runs. A specific question is
+    reduced to its searchable words; a broad subject gains an explanatory and
+    an analytical variant. Deterministic: the same interest always yields the
+    same queries.
+    """
+    label_core = core_terms(label)
+    out: list[str] = []
+
+    def add(value: str) -> None:
+        value = _text(value, 80)
+        if (value and value.lower() != (label or "").strip().lower()
+                and value.lower() not in [o.lower() for o in out]):
+            out.append(value)
+
+    if question:
+        add(core_terms(question))
+    for extra in research_questions or []:
+        add(core_terms(extra))
+    add(label_core)
+    if label_core:
+        add(f"{label_core} explained")
+        add(f"{label_core} analysis")
+    return out[:intelligence.MAX_QUERIES - 1]
+
+
+def derive_categories(label: str, question: str | None, brief: dict) -> list[str]:
+    """Feed categories: the channel's own category leads, the interest adds.
+
+    A cooking channel therefore reads food feeds, and gains finance feeds only
+    when the interest itself is about money. No match means no curated feed.
+    """
+    persona = brief.get("persona") or {}
+    channel = connectors.categories_for_text(
+        str(brief.get("category") or ""), " ".join(brief.get("niches") or []),
+        str(persona.get("niche") or ""), limit=2,
+    )
+    interest = connectors.categories_for_text(label or "", question or "")
+    merged: list[str] = []
+    for category in [*channel, *interest]:
+        if category not in merged:
+            merged.append(category)
+    return merged[:3]
+
+
+def _scoped_slug(label: str, channel_id: str) -> str:
+    return f"{intelligence._slug(label)[:60]}-ch{channel_id.replace('-', '')[:8]}"
+
+
+def ensure_topic(interest: dict, channel_id: str, actor_id: str) -> str:
+    """The ``topics`` row an interest researches through.
+
+    An enabled (curated, shared) topic with the same name is reused untouched.
+    Otherwise a channel-scoped topic is created on demand — or refreshed, so an
+    edited question changes the queries. Channel-scoped topics are created
+    disabled: the daily all-topics schedule must not research one creator's
+    private interest for every other creator.
+    """
+    brief = _channel_brief(channel_id)
+    persona = brief.get("persona") or {}
+    keywords = derive_keywords(
+        interest["label"], interest.get("question"),
+        interest.get("research_questions"),
+    )
+    categories = derive_categories(interest["label"], interest.get("question"), brief)
+    slug = _scoped_slug(interest["label"], channel_id)
+    created = False
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id FROM topics WHERE enabled = true AND lower(name) = lower(%s) "
+                "ORDER BY created_at LIMIT 1", (interest["label"],),
+            )
+            row = cur.fetchone()
+            if row is None:
+                cur.execute(
+                    "INSERT INTO topics (slug, name, categories, keywords, region, "
+                    "language, enabled) VALUES (%s, %s, %s, %s, %s, %s, false) "
+                    "ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, "
+                    "categories = EXCLUDED.categories, keywords = EXCLUDED.keywords "
+                    "RETURNING id, (xmax = 0)",
+                    (slug, interest["label"], categories, keywords,
+                     persona.get("region") if isinstance(persona.get("region"), str) else None,
+                     persona.get("language") if isinstance(persona.get("language"), str) else None),
+                )
+                row = cur.fetchone()
+                created = bool(row[1])
+            topic_id = str(row[0])
+            cur.execute(
+                "UPDATE channel_interests SET topic_id = %s, updated_at = now() "
+                "WHERE id = %s AND topic_id IS DISTINCT FROM %s",
+                (topic_id, interest["id"], topic_id),
+            )
+    if created:
+        audit(actor_id, "topic.create", "topic", topic_id,
+              {"name": interest["label"], "source": "channel_interest",
+               "channel_id": channel_id})
+    return topic_id
+
+
+def _worker_online(user_id: str) -> bool | None:
+    """Whether one of the user's paired devices was seen recently."""
+    try:
+        from .worker_protocol import ONLINE_WINDOW_SECONDS
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT 1 FROM worker_devices WHERE user_id = %s "
+                    "AND status = 'paired' AND last_seen_at > now() - "
+                    "make_interval(secs => %s) LIMIT 1",
+                    (user_id, ONLINE_WINDOW_SECONDS),
+                )
+                return cur.fetchone() is not None
+    except Exception:
+        return None
+
+
+def _waiting_for_worker(user_id: str) -> bool:
+    from .execution import is_remote
+
+    return bool(is_remote() and _worker_online(user_id) is False)
+
+
+# --- interests ---------------------------------------------------------------
+
+@router.get("/me/channels/{channel_id}/interests")
+def list_interests(channel_id: str, request: Request):
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    return {"items": _list(channel_id)}
+
+
+@router.post("/me/channels/{channel_id}/interests")
+def add_interests(channel_id: str, request: Request, payload: dict):
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    raw = payload.get("items") if isinstance(payload.get("items"), list) else [payload]
+    if len(raw) > MAX_ITEMS_PER_POST:
+        raise HTTPException(422, f"at most {MAX_ITEMS_PER_POST} interests per request")
+    cleaned = []
+    for item in raw:
+        if not isinstance(item, dict):
+            raise HTTPException(422, "each interest must be an object")
+        question = _text(item.get("question"), MAX_QUESTION) or None
+        # A bare question is a valid interest: it becomes its own label.
+        label = _text(item.get("label"), MAX_LABEL) or _text(question, MAX_LABEL)
+        if not label:
+            raise HTTPException(422, "label required")
+        cleaned.append((
+            label, question, _questions(item.get("research_questions")),
+            _text(item.get("source"), 40) or "user",
+        ))
+    existing = {i["label"].lower() for i in _list(channel_id)}
+    new_labels = {c[0].lower() for c in cleaned} - existing
+    if len(existing) + len(new_labels) > MAX_INTERESTS:
+        raise HTTPException(422, f"a channel can hold at most {MAX_INTERESTS} interests")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            for label, question, questions, source in cleaned:
+                cur.execute(
+                    "INSERT INTO channel_interests (channel_id, label, question, "
+                    "research_questions, source) VALUES (%s, %s, %s, %s, %s) "
+                    "ON CONFLICT (channel_id, lower(label)) DO UPDATE SET "
+                    "question = COALESCE(EXCLUDED.question, channel_interests.question), "
+                    "updated_at = now()",
+                    (channel_id, label, question, json.dumps(questions), source),
+                )
+    audit(user["id"], "channel.interests.add", "creator_channel", channel_id,
+          {"count": len(cleaned)})
+    return {"items": _list(channel_id)}
+
+
+@router.patch("/me/channels/{channel_id}/interests/{interest_id}")
+def patch_interest(channel_id: str, interest_id: str, request: Request,
+                   payload: dict):
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    current = _get(channel_id, interest_id)
+    sets: list[str] = []
+    params: list = []
+    requery = False
+    if "label" in payload:
+        label = _text(payload.get("label"), MAX_LABEL)
+        if not label:
+            raise HTTPException(422, "label required")
+        if label != current["label"]:
+            requery = True
+        sets.append("label = %s")
+        params.append(label)
+    if "question" in payload:
+        question = _text(payload.get("question"), MAX_QUESTION) or None
+        if question != current["question"]:
+            requery = True
+        sets.append("question = %s")
+        params.append(question)
+    if "research_questions" in payload:
+        sets.append("research_questions = %s")
+        params.append(json.dumps(_questions(payload.get("research_questions"))))
+        requery = True
+    if "priority" in payload:
+        try:
+            priority = int(payload.get("priority"))
+        except (TypeError, ValueError):
+            raise HTTPException(422, "priority must be an integer")
+        sets.append("priority = %s")
+        params.append(max(-1000, min(1000, priority)))
+    if "status" in payload:
+        if payload.get("status") not in STATUSES:
+            raise HTTPException(422, "status must be active or paused")
+        sets.append("status = %s")
+        params.append(payload["status"])
+    if not sets:
+        return current
+    if requery:
+        # The topic is resolved again at the next research so the new wording
+        # drives the queries. Earlier runs keep pointing at their own topic.
+        sets.append("topic_id = NULL")
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"UPDATE channel_interests SET {', '.join(sets)}, updated_at = now() "
+                    "WHERE id = %s AND channel_id = %s",
+                    params + [current["id"], channel_id],
+                )
+    except Exception as exc:
+        if "channel_interests_label_idx" in str(exc):
+            raise HTTPException(409, "this channel already has that interest")
+        raise
+    return _get(channel_id, current["id"])
+
+
+@router.delete("/me/channels/{channel_id}/interests/{interest_id}")
+def delete_interest(channel_id: str, interest_id: str, request: Request):
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    current = _get(channel_id, interest_id)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM channel_interests WHERE id = %s AND channel_id = %s",
+                (current["id"], channel_id),
+            )
+    audit(user["id"], "channel.interests.delete", "creator_channel", channel_id,
+          {"label": current["label"]})
+    return {"deleted": True}
+
+
+@router.post("/me/channels/{channel_id}/interests/suggest")
+def suggest_interests(channel_id: str, request: Request):
+    """Starting points taken only from what the creator already told us.
+
+    ``source`` is ``curated``: these are the channel's own stated pillars,
+    interests and niches, offered back as candidates. No model is called and
+    nothing is presented as researched demand.
+    """
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    brief = _channel_brief(channel_id)
+    persona, strategy = brief["persona"], brief["strategy"]
+    pools = [
+        persona.get("content_pillars"), strategy.get("content_pillars"),
+        persona.get("interests"), brief.get("niches"),
+        [persona.get("niche")] if persona.get("niche") else [],
+    ]
+    existing = {i["label"].lower() for i in _list(channel_id)}
+    items: list[dict] = []
+    for pool in pools:
+        if isinstance(pool, str):
+            pool = [pool]
+        for value in pool or []:
+            label = _text(value, MAX_LABEL)
+            if not label or label.lower() in existing:
+                continue
+            existing.add(label.lower())
+            items.append({"label": label, "question": None})
+            if len(items) >= MAX_SUGGESTIONS:
+                break
+        if len(items) >= MAX_SUGGESTIONS:
+            break
+    return {"source": "curated", "job_id": None, "items": items}
+
+
+# --- research ----------------------------------------------------------------
+
+def _active_runs(channel_id: str) -> int:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT count(*) FROM research_runs WHERE channel_id = %s "
+                "AND status IN ('running', 'waiting')", (channel_id,),
+            )
+            return int(cur.fetchone()[0])
+
+
+@router.post("/me/channels/{channel_id}/research")
+def start_research(channel_id: str, request: Request, payload: dict | None = None):
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    payload = payload or {}
+    mode = payload.get("mode") or "daily"
+    if mode not in MODES:
+        raise HTTPException(422, "mode must be quick, daily or deep")
+    more = bool(payload.get("more"))
+    codes = payload.get("feedback") or []
+    if not isinstance(codes, list) or any(
+        c not in intelligence.FEEDBACK_CODES for c in codes
+    ):
+        raise HTTPException(422, "unknown feedback code")
+    note = _text(payload.get("note"), 300) or None
+    feedback = None
+    if more or codes or note:
+        feedback = {"codes": list(dict.fromkeys(codes)), "note": note, "more": more}
+
+    if payload.get("interest_id"):
+        interests = [_get(channel_id, payload["interest_id"])]
+    else:
+        interests = _list(channel_id, only_active=True)[:MAX_RUNS_PER_REQUEST]
+    if not interests:
+        raise HTTPException(422, "add an interest to this channel before researching")
+    active = _active_runs(channel_id)
+
+    runs: list[dict] = []
+    for interest in interests:
+        if more and active >= MAX_ACTIVE_RUNS:
+            # A bounded budget: "research more" cannot stack runs without limit.
+            runs.append({
+                "run_id": None, "job_id": None, "interest_id": interest["id"],
+                "topic_id": interest.get("topic_id"), "status": "not_started",
+                "duplicate": False,
+                "reason": f"{MAX_ACTIVE_RUNS} runs are already active for this channel",
+            })
+            continue
+        topic_id = ensure_topic(interest, channel_id, user["id"])
+        try:
+            started = intelligence.start_topic_run(
+                topic_id, user, channel_id, mode, force=more,
+                interest_id=interest["id"], feedback=feedback,
+            )
+        except ValueError as exc:
+            raise HTTPException(404 if "not found" in str(exc) else 422, str(exc))
+        duplicate = bool(started.get("duplicate"))
+        if not duplicate:
+            active += 1
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "UPDATE channel_interests SET last_researched_at = now() "
+                        "WHERE id = %s", (interest["id"],),
+                    )
+        runs.append({
+            "run_id": started.get("run_id"), "job_id": started.get("job_id"),
+            "interest_id": interest["id"], "topic_id": topic_id,
+            "status": started.get("status"), "duplicate": duplicate,
+        })
+    audit(user["id"], "channel.research.start", "creator_channel", channel_id,
+          {"runs": len([r for r in runs if r["run_id"] and not r["duplicate"]]),
+           "mode": mode, "more": more, "feedback": (feedback or {}).get("codes")})
+    return {"runs": runs, "waiting_for_worker": _waiting_for_worker(user["id"])}
+
+
+# The stored result carries full candidates, clusters and scripts' inputs; a
+# list of runs only needs what a compact row shows.
+_RESULT_KEYS = (
+    "topic_name", "idea_ids", "ai_fallback", "no_new_opportunities",
+    "no_new_reason", "steer", "script_failures", "latency_ms",
+)
+
+
+def _compact_result(result: dict | None) -> dict:
+    result = result or {}
+    out = {k: result[k] for k in _RESULT_KEYS if k in result}
+    out["candidates"] = [
+        {"title": c.get("title"), "angle": c.get("angle")}
+        for c in (result.get("candidates") or []) if isinstance(c, dict)
+    ]
+    out["rejected"] = [
+        {"title": r.get("title"), "gates": r.get("gates"),
+         "creative_defects": r.get("creative_defects")}
+        for r in (result.get("rejected") or []) if isinstance(r, dict)
+    ]
+    return out
+
+
+def _failures(run: dict) -> list[dict]:
+    """Source failures and script failures of a run, as recorded. Never guessed."""
+    counters = run.get("counters") or {}
+    out = [
+        {"source": key, "reason": info.get("reason"),
+         "detail": info.get("detail"), "count": info.get("count")}
+        for key, info in (counters.get("failures") or {}).items()
+        if isinstance(info, dict)
+    ]
+    for failure in (run.get("result") or {}).get("script_failures") or []:
+        out.append({"source": "script", "reason": failure.get("reason"),
+                    "detail": failure.get("title"), "count": 1})
+    if run.get("error") and run.get("status") == "failed":
+        out.append({"source": "run", "reason": "failed",
+                    "detail": str(run["error"])[:300], "count": 1})
+    return out
+
+
+@router.get("/me/channels/{channel_id}/research")
+def channel_runs(channel_id: str, request: Request, limit: int = 20,
+                 full: bool = False):
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    limit = max(1, min(int(limit), 50))
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"SELECT {intelligence.RUN_SELECT}, to_jsonb(r)->>'interest_id', "
+                "to_jsonb(r)->'source_plan', to_jsonb(r)->'feedback', t.name "
+                "FROM research_runs r LEFT JOIN topics t ON t.id = r.topic_id "
+                "WHERE r.channel_id = %s ORDER BY r.created_at DESC LIMIT %s",
+                (channel_id, limit),
+            )
+            rows = cur.fetchall()
+    labels = {i["id"]: i["label"] for i in _list(channel_id)}
+    runs = []
+    for row in rows:
+        run = intelligence._serialize_run(row[:20])
+        interest_id, plan, feedback, topic_name = row[20], row[21], row[22], row[23]
+        counters = run.get("counters") or {}
+        run["failures"] = _failures(run)
+        if not full:
+            run["result"] = _compact_result(run.get("result"))
+        run["interest_id"] = interest_id
+        # A deleted interest leaves its runs; the topic name is what was researched.
+        run["interest_label"] = labels.get(interest_id) or topic_name
+        run["topic_name"] = topic_name
+        run["source_plan"] = (
+            plan if isinstance(plan, list) else counters.get("source_plan") or []
+        )
+        run["sources_skipped"] = counters.get("sources_skipped") or []
+        run["feedback"] = feedback if isinstance(feedback, dict) else None
+        run["waiting_for_worker"] = run.get("status") == "waiting"
+        runs.append(run)
+    return {"runs": runs}
+
+
+@router.post("/me/research-runs/{run_id}/cancel")
+def cancel_run(run_id: str, request: Request):
+    user = current_user(request)
+    run = intelligence.get_run(_uuid(run_id, "run"))
+    # Only a run on a channel the caller owns; anything else does not exist.
+    if (run is None or not run.get("channel_id")
+            or not intelligence._channel_owned(run["channel_id"], user["id"])):
+        raise HTTPException(404, "run not found")
+    if run["status"] not in ("running", "waiting"):
+        return {"ok": False, "status": run["status"]}
+    intelligence.cancel_topic_run(run["id"], user)
+    return {"ok": True, "status": "cancelling"}
+
+
+@router.get("/research/sources")
+def research_sources(request: Request):
+    """Every source the product knows, with its honest state."""
+    current_user(request)
+    return {"sources": connectors.source_status()}

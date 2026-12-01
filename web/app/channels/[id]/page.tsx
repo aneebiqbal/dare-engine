@@ -1,5 +1,5 @@
 import { AppPage } from "@/components/app-page";
-import { ChannelDetail } from "@/components/channels";
+import { ChannelDetail } from "@/components/channel-detail";
 import { requireUser } from "@/lib/server";
 
 export const dynamic = "force-dynamic";

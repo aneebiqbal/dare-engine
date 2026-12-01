@@ -1,0 +1,1074 @@
+"""Channel onboarding intelligence.
+
+Every endpoint answers immediately from curated, deterministic content that is
+derived only from what the creator selected, and is labelled ``curated``. When
+the stack runs in ``REMOTE_WORKER`` mode a typed inference job is also queued
+for the creator's own paired device; the client upgrades when that job
+finishes. Nothing here blocks on a model, falls back to a paid provider, or
+presents an editorial starting point as observed demand.
+"""
+from __future__ import annotations
+
+import json
+import re
+
+from fastapi import APIRouter, HTTPException, Request
+
+from . import db, execution, remote_inference
+from .config import settings
+from .users import current_user
+
+router = APIRouter()
+
+CURATED_NOTE = (
+    "Curated starting points, not research: nothing here is measured demand "
+    "or a growth prediction."
+)
+PROVENANCES = ("USER_SELECTED", "USER_SUPPLIED", "AI_SUGGESTED", "PUBLIC_CHANNEL_OBSERVED")
+ONLINE_SECONDS = 120
+
+
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")[:60]
+
+
+# --- curated catalogue -----------------------------------------------------
+# niche: (label, what it asks of the creator, forward-looking?)
+# Forward-looking entries are editorial assumptions and are only ever labelled
+# EMERGING_OPPORTUNITY / LONG_TERM_HYPOTHESIS, never as observed demand.
+
+def _n(label: str, asks: str, forward: bool = False) -> dict:
+    return {"id": _slug(label), "label": label, "asks": asks, "forward": forward}
+
+
+CATALOGUE: list[dict] = [
+    {"id": "technology", "label": "Technology", "niches": [
+        _n("Programming tutorials", "you need working code you can show and explain"),
+        _n("AI tools explained", "tools change quickly, so videos date fast", True),
+        _n("Consumer tech reviews", "you need access to the devices you review"),
+        _n("Software engineering careers", "it rests on real experience of the job"),
+        _n("Cybersecurity basics", "claims need careful sourcing and responsible framing"),
+        _n("Open-source projects", "you need time to actually use the projects"),
+        _n("Home lab and self-hosting", "you need hardware to demonstrate on"),
+        _n("Developer productivity", "advice lands best when you show your own workflow"),
+        _n("AI agents and automation", "the field is unsettled and examples break often", True),
+        _n("Tech news analysis", "it requires a steady schedule and reliable sources"),
+    ]},
+    {"id": "education", "label": "Education", "niches": [
+        _n("Study techniques", "advice should match published learning research"),
+        _n("Mathematics explained", "worked examples take time to prepare"),
+        _n("Language learning", "you need real proficiency or an honest learner's framing"),
+        _n("Exam preparation", "syllabuses differ by country and change yearly"),
+        _n("History explainers", "every episode needs checked sources"),
+        _n("Learning with AI tutors", "practice is still forming, so guidance may change", True),
+        _n("Teaching for teachers", "it rests on classroom experience"),
+        _n("University and admissions guidance", "rules vary by country and year"),
+        _n("Online course reviews", "you need to actually complete the courses"),
+    ]},
+    {"id": "gaming", "label": "Gaming", "niches": [
+        _n("Game guides and walkthroughs", "you need many hours in each game"),
+        _n("Game reviews", "you need to buy or receive the games"),
+        _n("Speedrunning", "it demands a high skill level in one game"),
+        _n("Indie game discovery", "you need time to find and play small releases"),
+        _n("Game design analysis", "it needs careful capture and scripting"),
+        _n("Esports commentary", "it follows a live calendar you do not control"),
+        _n("Retro gaming", "you need the hardware or legal access to the games"),
+        _n("Gaming hardware and setups", "you need access to the equipment"),
+        _n("Cloud and handheld gaming", "platforms and pricing are still shifting", True),
+    ]},
+    {"id": "finance", "label": "Finance", "niches": [
+        _n("Personal budgeting", "advice must be general, never personal financial advice"),
+        _n("Investing basics", "it needs disclaimers and careful, sourced claims"),
+        _n("Retirement planning", "rules are country-specific and change"),
+        _n("Tax explainers", "rules are country-specific and change every year"),
+        _n("Financial independence", "it works best with honest numbers of your own"),
+        _n("Economics explained", "it needs data sources and neutral framing"),
+        _n("Debt and credit", "viewers may be in hardship, so tone matters"),
+        _n("Side income analysis", "income claims need evidence"),
+        _n("Digital payments and fintech", "products and regulation are still changing", True),
+    ]},
+    {"id": "business", "label": "Business", "niches": [
+        _n("Starting a small business", "it rests on experience or well-sourced cases"),
+        _n("Marketing fundamentals", "examples should be real and attributable"),
+        _n("E-commerce operations", "platform rules change often"),
+        _n("Freelancing", "it works best from your own practice"),
+        _n("Company case studies", "each one needs solid public sources"),
+        _n("Sales skills", "advice lands best with real examples"),
+        _n("Solo businesses run with AI", "methods are unproven and change fast", True),
+        _n("Leadership and management", "it rests on experience managing people"),
+        _n("Startup funding explained", "terms differ by market"),
+    ]},
+    {"id": "science", "label": "Science", "niches": [
+        _n("Physics explained", "accuracy needs checking against primary sources"),
+        _n("Space and astronomy", "news items need verification before recording"),
+        _n("Biology and nature", "visuals are hard to source legally"),
+        _n("Chemistry demonstrations", "experiments need safety and equipment"),
+        _n("Research papers explained", "you must read the papers, not the headlines"),
+        _n("Climate and energy", "it needs data sources and careful framing", True),
+        _n("Science history", "each story needs checked sources"),
+        _n("Everyday science questions", "simple questions still need correct answers"),
+        _n("Engineering explained", "diagrams and animation take production time"),
+    ]},
+    {"id": "lifestyle", "label": "Lifestyle", "niches": [
+        _n("Minimalism and decluttering", "it works best shown in your own space"),
+        _n("Home organisation", "you need spaces to film"),
+        _n("Travel planning", "it needs trips or carefully sourced information"),
+        _n("Personal routines", "it is personal, so decide what you keep private"),
+        _n("Sustainable living", "claims about impact need sources"),
+        _n("Living alone and moving abroad", "it rests on your own experience"),
+        _n("Slow living", "the pace of output is part of the format"),
+        _n("Budget living", "prices are local and change"),
+        _n("Remote-work lifestyle", "norms are still settling", True),
+    ]},
+    {"id": "food", "label": "Food", "niches": [
+        _n("Home cooking recipes", "you need a kitchen you can film in"),
+        _n("Baking", "recipes need testing before recording"),
+        _n("Budget meals", "prices are local and change"),
+        _n("Regional cuisines", "it rests on real familiarity with the cuisine"),
+        _n("Meal prep", "it needs planning and storage to show results"),
+        _n("Food science", "explanations need checked sources"),
+        _n("Restaurant and street food", "you need to travel and pay for the food"),
+        _n("Kitchen equipment reviews", "you need access to the equipment"),
+        _n("Plant-based cooking", "recipes need testing before recording"),
+    ]},
+    {"id": "entertainment", "label": "Entertainment", "niches": [
+        _n("Film analysis", "clips need fair-use care"),
+        _n("TV series breakdowns", "it follows release schedules you do not control"),
+        _n("Music commentary", "music use is tightly restricted by copyright"),
+        _n("Pop culture explainers", "topics age quickly"),
+        _n("Comedy sketches", "it needs writing and performing"),
+        _n("Book reviews", "you need to read the books"),
+        _n("Animation and anime", "clips need fair-use care"),
+        _n("Behind the scenes of productions", "it needs reliable sources"),
+        _n("AI-assisted storytelling", "tools and audience expectations are unsettled", True),
+    ]},
+    {"id": "documentary", "label": "Documentary", "niches": [
+        _n("True stories and investigations", "every claim needs a source"),
+        _n("History documentaries", "archive footage has licensing limits"),
+        _n("Business collapses and scandals", "claims about people need strong sourcing"),
+        _n("Engineering and megaprojects", "visuals are hard to source"),
+        _n("Crime and justice", "it needs legal care and sensitivity"),
+        _n("Geography and places", "it needs maps, footage or travel"),
+        _n("Biographies", "claims about people need strong sourcing"),
+        _n("Internet culture history", "sources disappear and must be archived"),
+        _n("Technology and society", "it deals with open questions, not settled facts", True),
+    ]},
+    {"id": "health-fitness", "label": "Health & fitness", "niches": [
+        _n("Strength training", "form advice should come from real competence"),
+        _n("Running", "it rests on your own training"),
+        _n("Nutrition basics", "claims need published evidence, never medical advice"),
+        _n("Home workouts", "you need space to film movement"),
+        _n("Mobility and stretching", "it should be demonstrated safely"),
+        _n("Sleep and recovery", "claims need published evidence"),
+        _n("Mental wellbeing", "it is sensitive and never a substitute for care"),
+        _n("Sport-specific training", "it demands real knowledge of the sport"),
+        _n("Wearables and health data", "devices and their accuracy keep changing", True),
+    ]},
+    {"id": "productivity", "label": "Productivity", "niches": [
+        _n("Note-taking systems", "it works best shown in your own notes"),
+        _n("Time management", "advice should be tried, not just repeated"),
+        _n("Focus and deep work", "claims should match published research"),
+        _n("Productivity apps", "apps change, so videos date"),
+        _n("Habits", "it works best with honest results of your own"),
+        _n("Personal knowledge management", "the audience is specialised"),
+        _n("Working with AI assistants", "workflows are still changing fast", True),
+        _n("Planning and goal setting", "it rests on your own practice"),
+        _n("Desk and workspace setups", "you need a space and equipment to show"),
+    ]},
+    {"id": "careers", "label": "Careers", "niches": [
+        _n("Job search and CVs", "norms differ by country and industry"),
+        _n("Interview preparation", "it works best with real hiring experience"),
+        _n("Career changes", "it rests on your own or well-sourced stories"),
+        _n("Remote work", "norms are still settling", True),
+        _n("Salary negotiation", "numbers are local and need sources"),
+        _n("Graduate careers", "advice differs by country and field"),
+        _n("Workplace skills", "advice lands best with real examples"),
+        _n("Working abroad", "visa rules change and are country-specific"),
+        _n("Careers alongside AI", "this is speculation and must be framed as such", True),
+    ]},
+    {"id": "art-design", "label": "Art & design", "niches": [
+        _n("Drawing fundamentals", "you need to show your own work in progress"),
+        _n("Digital illustration", "it needs a tablet or drawing software"),
+        _n("Graphic design", "examples should be your own or clearly credited"),
+        _n("UI and UX design", "it works best with real project experience"),
+        _n("Photography", "you need a camera and subjects"),
+        _n("3D and motion design", "rendering takes hardware and time"),
+        _n("Design critique", "work by others needs fair, credited treatment"),
+        _n("Typography", "the audience is specialised"),
+        _n("Generative tools in design", "tools, rights and norms are unsettled", True),
+    ]},
+]
+_BY_ID = {c["id"]: c for c in CATALOGUE}
+_BY_LABEL = {c["label"].lower(): c for c in CATALOGUE}
+
+
+def category_for(value: str) -> dict | None:
+    value = (value or "").strip()
+    return _BY_ID.get(value) or _BY_ID.get(_slug(value)) or _BY_LABEL.get(value.lower())
+
+
+def _category_label(value: str) -> str:
+    cat = category_for(value)
+    return cat["label"] if cat else (value or "").strip()[:80]
+
+
+def _labels(values) -> list[str]:
+    out: list[str] = []
+    for item in values or []:
+        label = item.get("label") if isinstance(item, dict) else item
+        label = str(label or "").strip()[:120]
+        if label and label not in out:
+            out.append(label)
+    return out[:12]
+
+
+def _niche_labels(category: str, niches) -> list[str]:
+    """Resolve niche ids to labels; unknown values are the creator's own text."""
+    cat = category_for(category)
+    known = {n["id"]: n["label"] for n in (cat["niches"] if cat else [])}
+    return [known.get(label, known.get(_slug(label), label)) for label in _labels(niches)]
+
+
+# --- curated niches --------------------------------------------------------
+
+HORIZONS = ("now", "2027", "2030")
+
+
+def curated_niches(category: str, horizon: str = "now", selected=None) -> list[dict]:
+    cat = category_for(category)
+    if not cat:
+        return []
+    horizon = horizon if horizon in HORIZONS else "now"
+    chosen = {_slug(x) for x in _labels(selected)}
+    out = []
+    for niche in cat["niches"]:
+        if niche["id"] in chosen:
+            continue
+        if niche["forward"] and horizon != "now":
+            if horizon == "2027":
+                kind = "EMERGING_OPPORTUNITY"
+                why = (f"An editorial assumption that this may matter more by 2027; "
+                       f"it is not observed demand. Consider that {niche['asks']}.")
+            else:
+                kind = "LONG_TERM_HYPOTHESIS"
+                why = (f"A long-range hypothesis for 2030, unproven and worth "
+                       f"researching before you commit. Consider that {niche['asks']}.")
+        elif niche["forward"]:
+            # "now" has no stored evidence behind it, so a forward-looking
+            # entry is offered as an assumption, never as a current trend.
+            kind = "EMERGING_OPPORTUNITY"
+            why = (f"A newer area offered as an assumption, not observed demand. "
+                   f"Consider that {niche['asks']}.")
+        else:
+            kind = "EVERGREEN_OPPORTUNITY"
+            why = (f"A long-standing subject in {cat['label']}, offered as a starting "
+                   f"point rather than measured demand. Consider that {niche['asks']}.")
+        out.append({"id": niche["id"], "label": niche["label"], "why": why,
+                    "opportunity_type": kind, "horizon": horizon, "source": "curated"})
+    if horizon != "now":
+        # Forward-looking entries first when the creator asked about the future.
+        out.sort(key=lambda n: n["opportunity_type"] == "EVERGREEN_OPPORTUNITY")
+    return out
+
+
+# --- question bank ---------------------------------------------------------
+# content types: (label, production mode). The mode drives the later
+# "what can you realistically produce" options, so they follow the answers.
+
+MODES = {
+    "camera": "On-camera recording",
+    "screen": "Screen recording",
+    "voice": "Voice-over with visuals",
+    "hands": "Hands-on / overhead filming",
+    "field": "Filming on location",
+    "live": "Live or lightly edited capture",
+}
+
+BANK: dict[str, dict] = {
+    "technology": {
+        "content": [("Coding tutorials and walkthroughs", "screen"), ("Tool and product reviews", "camera"),
+                    ("Concept explainers with diagrams", "voice"), ("Build-in-public project logs", "screen"),
+                    ("News and release analysis", "camera"), ("Career and industry commentary", "camera")],
+        "experience": ["I work in software or IT professionally", "I build projects on my own",
+                       "I am learning and can document it"],
+        "goals": ["Teach a technical skill", "Build a professional reputation", "Document what I build"],
+    },
+    "education": {
+        "content": [("Lesson-style explainers", "voice"), ("Worked examples and problem solving", "screen"),
+                    ("Study advice to camera", "camera"), ("Exam walkthroughs", "screen"),
+                    ("Short concept recaps", "voice"), ("Reviews of courses and resources", "camera")],
+        "experience": ["I teach or tutor this subject", "I studied it formally",
+                       "I am a student documenting what I learn"],
+        "goals": ["Help students pass a specific exam", "Explain a subject clearly", "Support my teaching or tutoring"],
+    },
+    "gaming": {
+        "content": [("Guides and walkthroughs", "screen"), ("Reviews and first impressions", "screen"),
+                    ("Commentary over gameplay", "screen"), ("Edited highlights and montages", "screen"),
+                    ("Design analysis essays", "voice"), ("Livestream recaps", "live")],
+        "experience": ["I play at a high or competitive level", "I play widely and follow releases",
+                       "I am a casual player with a point of view"],
+        "goals": ["Help players improve", "Cover the games I love", "Build a community around one game"],
+    },
+    "finance": {
+        "content": [("Concept explainers with charts", "voice"), ("Spreadsheet and calculation walkthroughs", "screen"),
+                    ("To-camera explanations", "camera"), ("Analysis of public reports and data", "screen"),
+                    ("Budget and plan breakdowns", "screen"), ("Reader-question answers", "camera")],
+        "experience": ["I work in finance or accounting", "I manage my own money carefully",
+                       "I am learning about money and can document it"],
+        "goals": ["Improve financial literacy", "Explain how money topics work in my country",
+                  "Document my own financial journey"],
+    },
+    "business": {
+        "content": [("Company case studies", "voice"), ("How-to guides for operators", "screen"),
+                    ("To-camera lessons from experience", "camera"), ("Interviews with founders or operators", "camera"),
+                    ("Behind the scenes of my own business", "field"), ("Framework explainers", "voice")],
+        "experience": ["I run or have run a business", "I work in a business role",
+                       "I study businesses and can analyse them"],
+        "goals": ["Share operating lessons", "Attract clients or customers", "Analyse how companies work"],
+    },
+    "science": {
+        "content": [("Animated or diagram explainers", "voice"), ("Paper and study breakdowns", "voice"),
+                    ("Demonstrations and experiments", "hands"), ("To-camera explanations", "camera"),
+                    ("Question-and-answer episodes", "camera"), ("Field or lab visits", "field")],
+        "experience": ["I work or research in a scientific field", "I studied science formally",
+                       "I am an enthusiast who reads the sources"],
+        "goals": ["Make research understandable", "Answer everyday science questions", "Correct common misconceptions"],
+    },
+    "lifestyle": {
+        "content": [("Day-in-the-life vlogs", "field"), ("How-to guides for the home", "hands"),
+                    ("To-camera reflections", "camera"), ("Before-and-after projects", "hands"),
+                    ("Travel and place guides", "field"), ("Voice-over visual diaries", "voice")],
+        "experience": ["I have lived this way for years", "I recently changed how I live",
+                       "I am trying it and documenting the process"],
+        "goals": ["Share a way of living", "Document a personal change", "Give practical everyday help"],
+    },
+    "food": {
+        "content": [("Step-by-step recipe videos", "hands"), ("Technique lessons", "hands"),
+                    ("To-camera tasting and reviews", "camera"), ("Food science explainers", "voice"),
+                    ("Market, restaurant or street-food visits", "field"), ("Weekly meal-prep sessions", "hands")],
+        "experience": ["I cook or bake professionally", "I am an experienced home cook",
+                       "I am learning to cook and can document it"],
+        "goals": ["Teach people to cook at home", "Preserve and share a cuisine", "Help people eat well on a budget"],
+    },
+    "entertainment": {
+        "content": [("Video essays", "voice"), ("Reviews and reactions", "camera"),
+                    ("Breakdowns and theories", "voice"), ("Sketches or performed pieces", "camera"),
+                    ("News and release round-ups", "camera"), ("Ranked lists and retrospectives", "voice")],
+        "experience": ["I work in film, music or media", "I am a long-time, well-read fan",
+                       "I am a newer fan with a point of view"],
+        "goals": ["Offer thoughtful criticism", "Entertain", "Build a community around what I love"],
+    },
+    "documentary": {
+        "content": [("Narrated archive-based documentaries", "voice"), ("Investigations from public records", "voice"),
+                    ("On-location reporting", "field"), ("Interview-led stories", "camera"),
+                    ("Explainer-style mini documentaries", "voice"), ("Map and timeline pieces", "voice")],
+        "experience": ["I have journalism or research training", "I have made long-form video before",
+                       "I am a careful researcher starting out"],
+        "goals": ["Tell well-sourced true stories", "Explain how something came to be", "Investigate a subject in depth"],
+    },
+    "health-fitness": {
+        "content": [("Follow-along sessions", "camera"), ("Technique and form demonstrations", "camera"),
+                    ("Evidence explainers", "voice"), ("Training logs and progress updates", "field"),
+                    ("To-camera advice", "camera"), ("Programme walkthroughs", "screen")],
+        "experience": ["I am a qualified coach or health professional", "I have trained consistently for years",
+                       "I am starting out and documenting progress"],
+        "goals": ["Help people train safely", "Explain what the evidence says", "Document my own training"],
+    },
+    "productivity": {
+        "content": [("System and workflow walkthroughs", "screen"), ("App tutorials", "screen"),
+                    ("To-camera advice", "camera"), ("Experiments on myself with results", "camera"),
+                    ("Setup and workspace tours", "field"), ("Research-based explainers", "voice")],
+        "experience": ["I coach or train others in this", "I have refined my own system for years",
+                       "I am experimenting and can document it"],
+        "goals": ["Share a working system", "Test methods and report honestly", "Help people use their tools better"],
+    },
+    "careers": {
+        "content": [("To-camera career advice", "camera"), ("CV and application walkthroughs", "screen"),
+                    ("Mock interviews and breakdowns", "camera"), ("Interviews with people in a role", "camera"),
+                    ("Industry explainers", "voice"), ("Day-in-the-job videos", "field")],
+        "experience": ["I hire or recruit professionally", "I have built a career in one field",
+                       "I am early in my career and documenting it"],
+        "goals": ["Help people get hired", "Explain an industry from the inside", "Document my own career path"],
+    },
+    "art-design": {
+        "content": [("Process videos and timelapses", "hands"), ("Software tutorials", "screen"),
+                    ("Fundamentals lessons", "hands"), ("Critiques and redesigns", "screen"),
+                    ("To-camera talks about the craft", "camera"), ("Studio or sketchbook tours", "field")],
+        "experience": ["I work as an artist or designer", "I practise seriously alongside other work",
+                       "I am learning and sharing my progress"],
+        "goals": ["Teach a craft", "Show my work and process", "Build a portfolio audience"],
+    },
+}
+_GENERIC = {
+    "content": [("To-camera explanations", "camera"), ("Screen-recorded walkthroughs", "screen"),
+                ("Voice-over explainers", "voice"), ("Hands-on demonstrations", "hands"),
+                ("Filmed on location", "field")],
+    "experience": ["I do this professionally", "I have practised it for years",
+                   "I am learning and can document it"],
+    "goals": ["Teach what I know", "Document my own progress", "Build a community"],
+}
+_SHARED_GOALS = ["Earn income from the channel eventually", "Explore without a fixed goal yet"]
+_CAPACITY = [
+    ("up-to-2h", "Up to 2 hours a week"),
+    ("3-5h", "3 to 5 hours a week"),
+    ("6-10h", "6 to 10 hours a week"),
+    ("10h-plus", "More than 10 hours a week"),
+]
+_CAPACITY_HINT = {
+    "camera": "recording to camera with light editing",
+    "screen": "screen recording with light editing",
+    "voice": "scripted voice-over; sourcing visuals takes most of the time",
+    "hands": "set-up, filming and clean-up for hands-on work",
+    "field": "travel and filming on location",
+    "live": "live capture with minimal editing",
+}
+LANGUAGES = [("en", "English"), ("es", "Spanish"), ("pt", "Portuguese"), ("fr", "French"),
+             ("de", "German"), ("ar", "Arabic"), ("hi", "Hindi")]
+QUESTION_IDS = ("content_type", "experience", "capacity", "language_region", "goal")
+
+
+def _bank(category: str) -> dict:
+    cat = category_for(category)
+    return BANK.get(cat["id"]) if cat and cat["id"] in BANK else _GENERIC
+
+
+def _opt(label: str, **extra) -> dict:
+    return {"id": _slug(label), "label": label, **extra}
+
+
+def _answer(answers: dict, qid: str) -> list[str]:
+    value = (answers or {}).get(qid)
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        value = [value]
+    return [str(v).strip()[:300] for v in value if str(v or "").strip()]
+
+
+def _selected_modes(category: str, answers: dict) -> list[str]:
+    """Production modes implied by the content types the creator picked."""
+    by_id = {_slug(label): mode for label, mode in _bank(category)["content"]}
+    modes: list[str] = []
+    for value in _answer(answers, "content_type"):
+        mode = by_id.get(value) or by_id.get(_slug(value))
+        if mode and mode not in modes:
+            modes.append(mode)
+    return modes
+
+
+def _is_beginner(category: str, answers: dict) -> bool:
+    learner = _slug(_bank(category)["experience"][2])
+    return learner in {_slug(v) for v in _answer(answers, "experience")}
+
+
+def build_questions(category: str, niches, answers: dict | None) -> list[dict]:
+    """The full contextual question set for these selections (at most five)."""
+    answers = answers or {}
+    bank = _bank(category)
+    label = _category_label(category) or "this subject"
+    focus = ", ".join(_niche_labels(category, niches)[:2]) or label
+    beginner = _is_beginner(category, answers)
+    modes = _selected_modes(category, answers)
+
+    capacity = []
+    for index, (cid, text) in enumerate(_CAPACITY):
+        option = {"id": cid, "label": text}
+        # The only recommendation made: someone starting out is better served
+        # by a pace they can keep than by an ambitious one they abandon.
+        if beginner and index == 0:
+            option["recommended"] = True
+        capacity.append(option)
+    capacity_prompt = "How much time can you realistically give this each week?"
+    if modes:
+        hints = "; ".join(_CAPACITY_HINT[m] for m in modes[:2])
+        capacity_prompt += f" Your formats involve {hints}."
+
+    goals = [_opt(g) for g in bank["goals"]] + [_opt(g) for g in _SHARED_GOALS]
+    if beginner:
+        # A learner cannot honestly sell expertise yet; that option is not offered.
+        goals = [g for g in goals if "reputation" not in g["label"].lower()
+                 and "clients" not in g["label"].lower()]
+
+    return [
+        {"id": "content_type",
+         "prompt": f"What kind of {label.lower()} videos about {focus} do you want to make?",
+         "multi": True, "options": [_opt(text, mode=mode) for text, mode in bank["content"]],
+         "allow_custom": True, "allow_skip": True},
+        {"id": "experience",
+         "prompt": f"What is your real experience with {focus}?",
+         "multi": False,
+         "options": [_opt(text) for text in bank["experience"]]
+                    + [_opt("I research it but have no hands-on experience")],
+         "allow_custom": True, "allow_skip": True},
+        {"id": "capacity", "prompt": capacity_prompt, "multi": False,
+         "options": capacity, "allow_custom": True, "allow_skip": True},
+        {"id": "language_region",
+         "prompt": "Which language will you record in, and for which region? "
+                   "Add the country or region as your own answer.",
+         "multi": True, "options": [{"id": code, "label": name} for code, name in LANGUAGES],
+         "allow_custom": True, "allow_skip": True},
+        {"id": "goal", "prompt": f"What do you want this {label.lower()} channel to do?",
+         "multi": True, "options": goals, "allow_custom": True, "allow_skip": True},
+    ]
+
+
+def next_questions(category: str, niches, answers: dict | None) -> dict:
+    answers = answers or {}
+    remaining = [q for q in build_questions(category, niches, answers) if q["id"] not in answers]
+    return {"questions": remaining, "done": not remaining}
+
+
+def _resolve_answer(category: str, niches, answers: dict, qid: str) -> tuple[list[str], str | None]:
+    """(labels, provenance) for one answered question; ([], None) when unanswered."""
+    values = _answer(answers, qid)
+    if not values:
+        return [], None
+    question = next((q for q in build_questions(category, niches, answers) if q["id"] == qid), None)
+    options = {o["id"]: o["label"] for o in (question or {}).get("options", [])}
+    labels, custom = [], False
+    for value in values:
+        if value in options:
+            labels.append(options[value])
+        elif _slug(value) in options:
+            labels.append(options[_slug(value)])
+        else:
+            labels.append(value)
+            custom = True
+    return labels, ("USER_SUPPLIED" if custom else "USER_SELECTED")
+
+
+# --- curated scenarios -----------------------------------------------------
+
+SCENARIO_FIELDS = (
+    "concept", "audience", "positioning", "primary_niche", "supporting_niches",
+    "pillars", "formats", "differentiation", "example_videos", "effort",
+    "production_requirements", "advantages", "limitations",
+)
+_ARCHETYPES = ("specialist", "foundations", "journal", "questions")
+
+
+def _scenario(archetype: str, primary: str, others: list[str], ctx: dict) -> dict:
+    formats = ctx["formats"]
+    experience = ctx["experience"]
+    capacity = ctx["capacity"]
+    supporting = others[:2]
+    lead_format = formats[0] if formats else None
+    requirements = [MODES[m] for m in ctx["modes"]]
+    if capacity:
+        requirements.append(f"Time you selected: {capacity}")
+    base = {
+        "id": f"cur-{archetype}-{_slug(primary)}",
+        "source": "curated",
+        "primary_niche": primary,
+        "supporting_niches": supporting,
+        "formats": formats,
+        "production_requirements": requirements,
+        "effort": capacity,  # only what the creator said they can give
+    }
+    if archetype == "specialist":
+        base.update({
+            "concept": f"A focused channel on {primary}",
+            "audience": f"People who already care about {primary} and want depth",
+            "positioning": f"One subject, covered thoroughly: {primary}",
+            "pillars": [f"{primary}: core topics", f"{primary}: common mistakes",
+                        f"{primary}: what is changing"],
+            "differentiation": "Depth on a single subject instead of broad coverage",
+            "example_videos": [f"The parts of {primary} most people get wrong",
+                               f"{primary}: a complete walkthrough of one real example"],
+            "advantages": ["A clear promise a viewer understands at once",
+                           "Each video builds on the last"],
+            "limitations": ["A narrow subject can run short of topics",
+                            "Depth requires real command of the subject"],
+        })
+    elif archetype == "foundations":
+        base.update({
+            "concept": f"{primary} from the ground up",
+            "audience": f"People who are new to {primary}",
+            "positioning": f"The starting point for someone beginning {primary}",
+            "pillars": [f"{primary}: first principles", f"{primary}: step-by-step basics"]
+                       + [f"How {s} connects" for s in supporting[:1]],
+            "differentiation": "Assumes no prior knowledge and follows a deliberate order",
+            "example_videos": [f"{primary}: where to start",
+                               f"Five terms in {primary} explained plainly"],
+            "advantages": ["Beginner material stays useful for a long time",
+                           "Topics follow a natural sequence"],
+            "limitations": ["Beginner subjects are widely covered already",
+                            "Viewers may move on once they know the basics"],
+        })
+    elif archetype == "journal":
+        base.update({
+            "concept": f"A working journal of {primary}",
+            "audience": f"People doing or learning {primary} alongside you",
+            "positioning": f"What actually happens when you practise {primary}, recorded as it happens",
+            "pillars": ["Progress updates", "What worked and what did not"]
+                       + [f"Experiments in {s}" for s in supporting[:1]],
+            "differentiation": "First-hand and specific rather than general advice",
+            "example_videos": [f"What I worked on in {primary} this week",
+                               f"A mistake I made with {primary}, and the fix"],
+            "advantages": ["Needs little separate research: the work is the material",
+                           "Honest about being in progress"],
+            "limitations": ["Depends on you having ongoing work to show",
+                            "Harder for a new viewer to join mid-way"],
+        })
+    else:
+        both = f"{primary} and {supporting[0]}" if supporting else primary
+        base.update({
+            "concept": f"Answering real questions about {both}",
+            "audience": f"People with a specific question about {both}",
+            "positioning": f"One clear question about {both} answered per video",
+            "pillars": [f"{primary}: frequently asked questions", "Myths and misconceptions"]
+                       + [f"{s}: frequently asked questions" for s in supporting[:1]],
+            "differentiation": "Each video answers one stated question, with sources",
+            "example_videos": [f"A common question about {primary}, answered with sources",
+                               f"Is the usual advice about {primary} actually right?"],
+            "advantages": ["Each video stands alone", "Short videos are feasible"],
+            "limitations": ["You need a supply of real questions, which takes research",
+                            "Less continuity between videos"],
+        })
+    if experience:
+        base["differentiation"] += f". Built on what you told us: {experience}"
+    if lead_format:
+        base["positioning"] += f", mainly as {lead_format.lower()}"
+    return base
+
+
+def curated_scenarios(category: str, niches, answers: dict | None,
+                      exclude=None, count: int | None = None) -> list[dict]:
+    """Compose scenarios only from the creator's own selections."""
+    answers = answers or {}
+    labels = _niche_labels(category, niches)
+    if not labels:
+        return []
+    formats, _ = _resolve_answer(category, niches, answers, "content_type")
+    experience, _ = _resolve_answer(category, niches, answers, "experience")
+    capacity, _ = _resolve_answer(category, niches, answers, "capacity")
+    ctx = {
+        "formats": formats, "modes": _selected_modes(category, answers),
+        "experience": experience[0] if experience else None,
+        "capacity": capacity[0] if capacity else None,
+    }
+    archetypes = list(_ARCHETYPES)
+    if _is_beginner(category, answers):
+        # Someone learning cannot honestly lead with depth; start with the
+        # formats that suit a learner.
+        archetypes = ["journal", "foundations", "questions", "specialist"]
+    excluded = {str(x) for x in (exclude or [])}
+    want = max(3, min(4, int(count or 4)))
+    out: list[dict] = []
+    # Round-robin so the first set differs in both archetype and primary niche.
+    for offset in range(len(labels)):
+        for index, archetype in enumerate(archetypes):
+            primary = labels[(index + offset) % len(labels)]
+            others = [x for x in labels if x != primary]
+            scenario = _scenario(archetype, primary, others, ctx)
+            if scenario["id"] in excluded or scenario["concept"] in excluded:
+                continue
+            if any(s["id"] == scenario["id"] for s in out):
+                continue
+            out.append(scenario)
+            if len(out) >= want:
+                return out
+    return out
+
+
+# --- persona ---------------------------------------------------------------
+
+PERSONA_FIELDS = (
+    "expertise", "niche", "audience", "audience_knowledge_level", "language",
+    "region", "tone", "formats", "production_capabilities", "equipment",
+    "interests", "avoid_subjects", "goals", "preferred_duration",
+    "differentiation", "recording_constraints",
+)
+
+
+def _field(value, provenance: str | None) -> dict:
+    if value in (None, "", [], {}):
+        return {"value": None, "provenance": None}
+    return {"value": value, "provenance": provenance}
+
+
+def build_persona(category: str, niches, answers: dict | None, scenarios=None,
+                  channel_public: dict | None = None) -> dict:
+    """Assemble the persona. A field nobody supplied stays ``value: null``:
+    no experience, demographic, tone or equipment is ever inferred."""
+    answers = answers or {}
+    public = channel_public if isinstance(channel_public, dict) else {}
+    labels = _niche_labels(category, niches)
+    scenario = next((s for s in (scenarios or []) if isinstance(s, dict)), {}) or {}
+    scenario_prov = "AI_SUGGESTED" if scenario.get("source") == "ai" else "USER_SELECTED"
+
+    def from_answer(qid: str, single: bool = False) -> dict:
+        values, prov = _resolve_answer(category, niches, answers, qid)
+        if not values:
+            return _field(None, None)
+        return _field(values[0] if single else values, prov)
+
+    def from_scenario(key: str) -> dict:
+        return _field(scenario.get(key), scenario_prov)
+
+    def supplied(qid: str, single: bool = True) -> dict:
+        values = _answer(answers, qid)
+        if not values:
+            return _field(None, None)
+        return _field(values[0] if single else values, "USER_SUPPLIED")
+
+    # Language and region: the language options are selected; anything else in
+    # that answer is the creator's own text and is kept as the region.
+    lang_ids = dict(LANGUAGES)
+    lang_names = {name.lower(): name for name in lang_ids.values()}
+    languages, regions = [], []
+    for value in _answer(answers, "language_region"):
+        if value in lang_ids:
+            languages.append(lang_ids[value])
+        elif value.lower() in lang_names:
+            languages.append(lang_names[value.lower()])
+        else:
+            regions.append(value)
+    if languages:
+        language = _field(languages if len(languages) > 1 else languages[0], "USER_SELECTED")
+    elif answers.get("language"):
+        language = supplied("language")
+    elif public.get("default_language"):
+        language = _field(public["default_language"], "PUBLIC_CHANNEL_OBSERVED")
+    else:
+        language = _field(None, None)
+    if regions:
+        region = _field(regions[0], "USER_SUPPLIED")
+    elif answers.get("region"):
+        region = supplied("region")
+    elif public.get("country"):
+        region = _field(public["country"], "PUBLIC_CHANNEL_OBSERVED")
+    else:
+        region = _field(None, None)
+
+    primary = scenario.get("primary_niche") or (labels[0] if labels else None)
+    modes = [MODES[m] for m in _selected_modes(category, answers)]
+    persona = {
+        "expertise": from_answer("experience", single=True),
+        "niche": _field(primary, scenario_prov if scenario.get("primary_niche") else "USER_SELECTED"),
+        "audience": from_scenario("audience"),
+        "audience_knowledge_level": (
+            supplied("audience_knowledge_level")
+            if answers.get("audience_knowledge_level")
+            else from_scenario("audience_knowledge_level")
+        ),
+        "language": language,
+        "region": region,
+        "tone": supplied("tone") if answers.get("tone") else from_scenario("tone"),
+        "formats": from_answer("content_type"),
+        "production_capabilities": _field(modes, "USER_SELECTED"),
+        "equipment": supplied("equipment", single=False),
+        "interests": _field(labels, "USER_SELECTED"),
+        "avoid_subjects": supplied("avoid_subjects", single=False),
+        "goals": from_answer("goal"),
+        "preferred_duration": (
+            supplied("preferred_duration") if answers.get("preferred_duration")
+            else from_scenario("preferred_duration")
+        ),
+        "differentiation": from_scenario("differentiation"),
+        "recording_constraints": from_answer("capacity", single=True),
+    }
+    if public.get("display_name"):
+        persona["channel_name"] = _field(public["display_name"], "PUBLIC_CHANNEL_OBSERVED")
+    if public.get("description"):
+        persona["channel_description"] = _field(public["description"], "PUBLIC_CHANNEL_OBSERVED")
+
+    capacity, _ = _resolve_answer(category, niches, answers, "capacity")
+    formats, _ = _resolve_answer(category, niches, answers, "content_type")
+    pillars = [str(p) for p in (scenario.get("pillars") or []) if str(p).strip()][:6]
+    strategy = {
+        "category": _category_label(category) or None,
+        "primary_niche": primary,
+        "supporting_niches": scenario.get("supporting_niches")
+                             or [x for x in labels if x != primary][:3],
+        "concept": scenario.get("concept"),
+        "positioning": scenario.get("positioning"),
+        "pillars": pillars,
+        "formats": scenario.get("formats") or formats,
+        # Cadence is only recorded when the creator chose a weekly time budget;
+        # a publishing frequency is never assumed from it.
+        "cadence": {"weekly_time": capacity[0]} if capacity else None,
+        "scenario_id": scenario.get("id"),
+        "scenario_source": scenario.get("source") or None,
+    }
+    interests: list[dict] = []
+    seen: set[str] = set()
+    for label in labels + pillars:
+        key = label.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        interests.append({
+            "label": label,
+            "question": f"What is changing in {label}, and what do viewers still "
+                        f"find confusing about it?",
+        })
+    return {"persona": persona, "strategy": strategy,
+            "suggested_interests": interests[:10], "provenances": list(PROVENANCES)}
+
+
+# --- AI jobs ---------------------------------------------------------------
+
+SYSTEM = (
+    "You help a creator plan a YouTube channel. Use only the selections given. "
+    "You have no data about search demand, trends or audiences: never claim "
+    "observed demand, never promise growth, never use the word 'guaranteed', "
+    "and never invent the creator's experience or audience demographics. "
+    "Phrase reasons as considerations. Return one JSON object only."
+)
+_STR = {"type": "string", "minLength": 1, "maxLength": 400}
+_STR_LIST = {"type": "array", "items": _STR, "maxItems": 8}
+NICHES_SCHEMA = {
+    "type": "object", "required": ["niches"],
+    "properties": {"niches": {"type": "array", "minItems": 1, "maxItems": 12, "items": {
+        "type": "object", "required": ["label", "why", "opportunity_type"],
+        "properties": {
+            "label": {"type": "string", "minLength": 2, "maxLength": 120},
+            "why": _STR,
+            # A model has no evidence, so it may never assert current demand.
+            "opportunity_type": {"enum": ["EMERGING_OPPORTUNITY", "EVERGREEN_OPPORTUNITY",
+                                          "LONG_TERM_HYPOTHESIS"]},
+        },
+    }}},
+}
+SCENARIOS_SCHEMA = {
+    "type": "object", "required": ["scenarios"],
+    "properties": {"scenarios": {"type": "array", "minItems": 1, "maxItems": 4, "items": {
+        "type": "object",
+        "required": ["concept", "audience", "positioning", "primary_niche", "pillars",
+                     "formats", "differentiation", "example_videos", "effort",
+                     "production_requirements", "advantages", "limitations"],
+        "properties": {
+            "concept": _STR, "audience": _STR, "positioning": _STR, "primary_niche": _STR,
+            "supporting_niches": _STR_LIST, "pillars": _STR_LIST, "formats": _STR_LIST,
+            "differentiation": _STR, "example_videos": _STR_LIST, "effort": _STR,
+            "production_requirements": _STR_LIST, "advantages": _STR_LIST,
+            "limitations": _STR_LIST,
+        },
+    }}},
+}
+JOB_KINDS = {"onboarding_niches": NICHES_SCHEMA, "onboarding_scenarios": SCENARIOS_SCHEMA}
+_BANNED = re.compile(r"guarantee|proven demand|high demand|trending now|will go viral", re.I)
+
+
+def enqueue_ai(user_id: str, kind: str, prompt: str,
+               extra: dict | None = None) -> tuple[str | None, str | None]:
+    """Queue a typed job for the creator's paired device. (job_id, model).
+
+    Only the remote-worker path is used. In any other execution mode there is
+    no job: the curated answer stands, and no paid or recorded provider is
+    called in its place.
+    """
+    if not execution.is_remote():
+        return None, None
+    model = (settings.creative_model if kind == "onboarding_scenarios" else "") \
+        or settings.llm_model or None
+    capability = "CREATIVE_INFERENCE" if kind == "onboarding_scenarios" else "TEXT_INFERENCE"
+    body = {"system": SYSTEM, "prompt": prompt, "schema": JOB_KINDS[kind],
+            "kind": kind, "model": model, **(extra or {})}
+    key = remote_inference._key(user_id, kind, model or "", SYSTEM, prompt)
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                job_id = remote_inference._enqueue(cur, user_id, capability, key, body)
+    except Exception:  # noqa: BLE001 - the curated answer is still valid
+        return None, None
+    return job_id, model
+
+
+def _context_text(category: str, niches, answers: dict | None, context=None) -> str:
+    answers = answers or {}
+    lines = [f"Category: {_category_label(category)}"]
+    labels = _niche_labels(category, niches)
+    if labels:
+        lines.append("Selected niches: " + "; ".join(labels))
+    for qid in QUESTION_IDS:
+        values, _ = _resolve_answer(category, niches, answers, qid)
+        if values:
+            lines.append(f"{qid.replace('_', ' ')}: " + "; ".join(values))
+    if context:
+        text = context if isinstance(context, str) else json.dumps(context, ensure_ascii=False)
+        lines.append("Creator's own note: " + text[:600])
+    return "\n".join(lines)
+
+
+def _worker_online(cur, user_id: str) -> bool:
+    cur.execute(
+        "SELECT 1 FROM worker_devices WHERE user_id = %s AND status = 'paired' "
+        f"AND last_seen_at > now() - interval '{ONLINE_SECONDS} seconds' LIMIT 1",
+        (user_id,),
+    )
+    return cur.fetchone() is not None
+
+
+def shape_result(kind: str, payload: dict, model: str | None = None,
+                 horizon: str | None = None) -> dict:
+    """Validated model output -> the contract shape. Raises on invalid output."""
+    import jsonschema
+
+    jsonschema.validate(payload, JOB_KINDS[kind])
+    if kind == "onboarding_niches":
+        horizon = horizon if horizon in HORIZONS else "now"
+        niches = []
+        for item in payload["niches"]:
+            # A reason that asserts demand or a guarantee is dropped, not shown.
+            if _BANNED.search(item["why"]) or _BANNED.search(item["label"]):
+                continue
+            niches.append({
+                "id": "ai-" + _slug(item["label"]), "label": item["label"].strip(),
+                "why": item["why"].strip(), "opportunity_type": item["opportunity_type"],
+                "horizon": horizon, "source": "ai",
+            })
+        if not niches:
+            raise ValueError("no usable niche in the model output")
+        return {"source": "ai", "model": model, "niches": niches}
+    scenarios = []
+    for item in payload["scenarios"]:
+        if any(_BANNED.search(json.dumps(item.get(f, ""))) for f in SCENARIO_FIELDS):
+            continue
+        scenario = {field: item.get(field) for field in SCENARIO_FIELDS}
+        scenario["supporting_niches"] = scenario["supporting_niches"] or []
+        scenario["id"] = "ai-" + _slug(item["concept"])
+        scenario["source"] = "ai"
+        scenarios.append(scenario)
+    if not scenarios:
+        raise ValueError("no usable scenario in the model output")
+    return {"source": "ai", "model": model, "scenarios": scenarios}
+
+
+def job_status(user_id: str, job_id: str) -> dict:
+    """Owner-scoped status of one onboarding inference job."""
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT state, result, error, payload FROM jobs "
+                    "WHERE id = %s AND user_id = %s",
+                    (job_id, user_id),
+                )
+                row = cur.fetchone()
+                online = _worker_online(cur, user_id) if row and row[0] == "queued" else True
+    except HTTPException:
+        raise
+    except Exception:  # noqa: BLE001 - a malformed id is simply not found
+        raise HTTPException(404, "job not found")
+    payload = (row[3] if row else None) or {}
+    if isinstance(payload, str):
+        payload = json.loads(payload)
+    kind = payload.get("kind")
+    if row is None or kind not in JOB_KINDS:
+        raise HTTPException(404, "job not found")
+    state, result, error = row[0], row[1], row[2]
+    if state == "queued":
+        return {"status": "queued" if online else "waiting_for_worker",
+                "result": None, "error": None}
+    if state == "running":
+        return {"status": "running", "result": None, "error": None}
+    if state != "done":
+        return {"status": "failed", "result": None,
+                "error": (error or "the inference job failed")[:300]}
+    if isinstance(result, str):
+        result = json.loads(result)
+    try:
+        parsed = remote_inference._parse_output((result or {}).get("output") or "")
+        shaped = shape_result(kind, parsed, payload.get("model"), payload.get("horizon"))
+    except Exception as exc:  # noqa: BLE001 - invalid output is a failure, not a result
+        return {"status": "failed", "result": None,
+                "error": f"the model returned an unusable result ({type(exc).__name__})"}
+    return {"status": "done", "result": shaped, "error": None}
+
+
+# --- routes ----------------------------------------------------------------
+
+def _require_category(payload: dict) -> str:
+    category = str(payload.get("category") or "").strip()
+    if not category:
+        raise HTTPException(422, "category is required")
+    return category
+
+
+@router.get("/onboarding/categories")
+def categories(request: Request):
+    current_user(request)
+    return {
+        "note": CURATED_NOTE,
+        "categories": [
+            {"id": c["id"], "label": c["label"],
+             "niches": [{"id": n["id"], "label": n["label"]} for n in c["niches"]]}
+            for c in CATALOGUE
+        ],
+    }
+
+
+@router.post("/onboarding/niches")
+def niches(request: Request, payload: dict):
+    user = current_user(request)
+    category = _require_category(payload)
+    horizon = payload.get("horizon") if payload.get("horizon") in HORIZONS else "now"
+    selected = payload.get("selected")
+    curated = curated_niches(category, horizon, selected)
+    prompt = (
+        _context_text(category, selected, None, payload.get("context"))
+        + f"\nHorizon: {horizon}\n"
+        + "Already offered (do not repeat): " + "; ".join(n["label"] for n in curated)
+        + "\nSuggest 6 to 10 more specific niches inside this category that fit the "
+          "selections. For each give `label`, a one-sentence `why` phrased as a "
+          "consideration, and `opportunity_type` (EVERGREEN_OPPORTUNITY, "
+          "EMERGING_OPPORTUNITY or LONG_TERM_HYPOTHESIS)."
+    )
+    job_id, model = enqueue_ai(user["id"], "onboarding_niches", prompt, {"horizon": horizon})
+    return {"source": "curated", "model": None, "job_id": job_id, "job_model": model,
+            "note": CURATED_NOTE, "niches": curated}
+
+
+@router.post("/onboarding/questions")
+def questions(request: Request, payload: dict):
+    current_user(request)
+    category = _require_category(payload)
+    answers = payload.get("answers") if isinstance(payload.get("answers"), dict) else {}
+    return next_questions(category, payload.get("niches"), answers)
+
+
+@router.post("/onboarding/scenarios")
+def scenarios(request: Request, payload: dict):
+    user = current_user(request)
+    category = _require_category(payload)
+    answers = payload.get("answers") if isinstance(payload.get("answers"), dict) else {}
+    chosen = payload.get("niches")
+    if not _niche_labels(category, chosen):
+        raise HTTPException(422, "at least one niche is required")
+    exclude = [str(x)[:200] for x in (payload.get("exclude") or [])][:40]
+    count = payload.get("count")
+    try:
+        count = max(3, min(4, int(count))) if count is not None else 4
+    except (TypeError, ValueError):
+        count = 4
+    curated = curated_scenarios(category, chosen, answers, exclude, count)
+    prompt = (
+        _context_text(category, chosen, answers, payload.get("context"))
+        + (("\nDo not repeat these concepts: " + "; ".join(exclude)) if exclude else "")
+        + f"\nPropose {count} meaningfully different channel scenarios built only on "
+          "these selections. Each needs concept, audience (described by need, not "
+          "demographics), positioning, primary_niche, supporting_niches, pillars, "
+          "formats, differentiation, example_videos (working titles), effort, "
+          "production_requirements, advantages and limitations. Be honest about "
+          "limitations."
+    )
+    job_id, model = enqueue_ai(user["id"], "onboarding_scenarios", prompt)
+    return {"source": "curated", "model": None, "job_id": job_id, "job_model": model,
+            "note": CURATED_NOTE, "scenarios": curated}
+
+
+@router.post("/onboarding/persona")
+def persona(request: Request, payload: dict):
+    current_user(request)
+    category = _require_category(payload)
+    answers = payload.get("answers") if isinstance(payload.get("answers"), dict) else {}
+    return build_persona(category, payload.get("niches"), answers,
+                         payload.get("scenarios"), payload.get("channel_public"))
+
+
+@router.get("/onboarding/jobs/{job_id}")
+def job(job_id: str, request: Request):
+    user = current_user(request)
+    return job_status(user["id"], job_id)

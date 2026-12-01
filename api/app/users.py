@@ -24,15 +24,22 @@ def current_user(request: Request) -> dict:
     token = request.cookies.get(settings.session_cookie)
     if not token:
         raise HTTPException(status_code=401, detail="not signed in")
+    # One read-only statement needs no transaction. In autocommit it is a single
+    # round trip instead of BEGIN + SELECT + COMMIT, which on a remote database
+    # was most of the latency of every authenticated request.
     with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT u.id, u.email, u.display_name, u.role "
-                "FROM sessions s JOIN users u ON u.id = s.user_id "
-                "WHERE s.token = %s AND s.expires_at > now()",
-                (hash_token(token),),
-            )
-            row = cur.fetchone()
+        conn.autocommit = True
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT u.id, u.email, u.display_name, u.role "
+                    "FROM sessions s JOIN users u ON u.id = s.user_id "
+                    "WHERE s.token = %s AND s.expires_at > now()",
+                    (hash_token(token),),
+                )
+                row = cur.fetchone()
+        finally:
+            conn.autocommit = False
     if row is None:
         raise HTTPException(status_code=401, detail="session expired")
     return {

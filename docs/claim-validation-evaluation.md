@@ -1,6 +1,6 @@
 # Claim validation evaluation
 
-Dataset version 2; generated 2026-12-01.
+Dataset version 2; generated 2026-12-02.
 Reproduce:
 
 ```sh

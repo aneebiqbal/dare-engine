@@ -1,0 +1,178 @@
+// Client calls for the Research / Production / Settings surfaces (product
+// reset contract). Browser-only: every call goes through the web app's /api
+// proxy with the session cookie, like `lib/api.ts` does on the client.
+import { ApiError } from "./api";
+
+export type IdeaDisplayStatus =
+  | "researching"
+  | "generating_script"
+  | "ready_to_review"
+  | "needs_fact_check"
+  | "approved"
+  | "assigned"
+  | "recorded"
+  | "ready_to_publish"
+  | "rejected";
+
+export type IdeaSummary = {
+  id: string;
+  title: string;
+  channel_id: string | null;
+  channel_name: string | null;
+  created_at: string | null;
+  status: string;
+  display_status: IdeaDisplayStatus | string;
+  evidence_count: number | null;
+  has_script: boolean;
+  script_state: "none" | "generating" | "ready" | "failed" | string;
+  score: number | null;
+  verdict: string | null;
+  is_new: boolean;
+  run_id: string | null;
+  recommended: boolean;
+};
+
+export type IdeaFilter =
+  | "latest"
+  | "unread"
+  | "recommended"
+  | "approved"
+  | "rejected"
+  | "in_production"
+  | "all";
+
+export const IDEA_FILTERS: { id: IdeaFilter; label: string }[] = [
+  { id: "latest", label: "Latest" },
+  { id: "unread", label: "Unread" },
+  { id: "recommended", label: "Recommended" },
+  { id: "approved", label: "Approved" },
+  { id: "rejected", label: "Rejected" },
+  { id: "in_production", label: "In production" },
+  { id: "all", label: "All" },
+];
+
+export type ResearchFeedback =
+  | "too_generic"
+  | "not_interesting"
+  | "wrong_audience"
+  | "too_difficult"
+  | "already_covered"
+  | "not_original"
+  | "not_enough_evidence"
+  | "different_direction";
+
+export const RESEARCH_FEEDBACK: { id: ResearchFeedback; label: string }[] = [
+  { id: "too_generic", label: "Too generic" },
+  { id: "not_interesting", label: "Not interesting" },
+  { id: "wrong_audience", label: "Wrong audience" },
+  { id: "too_difficult", label: "Too difficult" },
+  { id: "already_covered", label: "Already covered" },
+  { id: "not_original", label: "Not original" },
+  { id: "not_enough_evidence", label: "Not enough evidence" },
+  { id: "different_direction", label: "Different direction" },
+];
+
+/** A serialized research run; every field beyond `status` is optional so a
+ * partially-built backend never breaks the list. */
+export type ChannelResearchRun = {
+  id?: string;
+  run_id?: string;
+  status: string;
+  stage?: string | null;
+  detail?: string | null;
+  mode?: string | null;
+  ideas_count?: number | null;
+  error?: string | null;
+  created_at?: string | null;
+  finished_at?: string | null;
+  interest_label?: string | null;
+  source_plan?: { source: string; reason: string }[];
+  failures?: unknown;
+};
+
+export type StartResearchResult = {
+  runs: {
+    run_id: string;
+    job_id: string | null;
+    interest_id: string | null;
+    topic_id: string | null;
+    status: string;
+    duplicate: boolean;
+  }[];
+  waiting_for_worker: boolean;
+};
+
+export type ResearchSource = {
+  id: string;
+  label: string;
+  status: "available" | "unavailable" | "disabled" | string;
+  reason: string | null;
+};
+
+function csrfToken(): string {
+  if (typeof document === "undefined") return "";
+  const match = document.cookie.match(/(?:^|;\s*)clipdesk_csrf=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const csrf = csrfToken();
+  if (csrf) headers["X-CSRF-Token"] = csrf;
+  const res = await fetch(`/api${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const data = await res.json();
+      const raw = data?.error?.message ?? data?.detail ?? data;
+      detail = typeof raw === "string" ? raw : JSON.stringify(raw);
+    } catch {
+      /* keep statusText */
+    }
+    throw new ApiError(res.status, detail);
+  }
+  return (await res.json()) as T;
+}
+
+export const researchApi = {
+  feed: (opts: { channelId?: string; filter?: IdeaFilter; limit?: number; before?: string | null } = {}) => {
+    const q = new URLSearchParams();
+    if (opts.channelId) q.set("channel_id", opts.channelId);
+    q.set("filter", opts.filter ?? "latest");
+    if (opts.limit) q.set("limit", String(opts.limit));
+    if (opts.before) q.set("before", opts.before);
+    return request<{ items: IdeaSummary[]; next_before: string | null }>("GET", `/ideas/feed?${q}`);
+  },
+  markSeen: (id: string) => request<{ ok: boolean }>("POST", `/ideas/${id}/seen`, {}),
+  channelRuns: (channelId: string) =>
+    request<{ runs: ChannelResearchRun[] }>("GET", `/me/channels/${channelId}/research`),
+  startResearch: (
+    channelId: string,
+    body: { mode?: "quick" | "daily" | "deep"; more?: boolean; feedback?: ResearchFeedback[]; note?: string } = {},
+  ) => request<StartResearchResult>("POST", `/me/channels/${channelId}/research`, body),
+  sources: () => request<{ sources: ResearchSource[] }>("GET", "/research/sources"),
+};
+
+export function errorMessage(e: unknown, fallback: string): string {
+  if (e instanceof ApiError && e.status === 404) return `${fallback} (not available on this server yet).`;
+  return e instanceof Error && e.message ? e.message : fallback;
+}
+
+/** "3 h ago" style relative time; empty string when the timestamp is unknown. */
+export function ago(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return "";
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  if (s < 86400 * 30) return `${Math.floor(s / 86400)} d ago`;
+  return new Date(t).toLocaleDateString();
+}

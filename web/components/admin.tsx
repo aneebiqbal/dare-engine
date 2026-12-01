@@ -1049,8 +1049,8 @@ export function AdminPool() {
         title={`Assign ${assignFor?.id ?? ""}`}
       >
         <div className="flex flex-col gap-4">
-          <Select aria-label="Gamer" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-            <option value="">Choose a gamer…</option>
+          <Select aria-label="Creator" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+            <option value="">Choose a creator…</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.display_name ?? u.email ?? u.id}
@@ -1216,7 +1216,7 @@ export function AdminIdeas() {
                 <Td>{i.production_status ?? "idea"}</Td>
                 <Td>
                   <div className="flex flex-wrap gap-2">
-                    <Link href={`/create?idea=${i.id}`}>
+                    <Link href={`/research/ideas/${i.id}`}>
                       <Button size="sm" variant="outline">Open</Button>
                     </Link>
                     <Button size="sm" variant="outline" disabled={busy || i.status === "approved"}

@@ -17,6 +17,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import os
 import pathlib
 import re
 import threading
@@ -656,10 +657,14 @@ def start_scheduler() -> None:
 
     def loop():
         while True:
-            try:
-                daily_research()
-            except Exception:
-                pass
+            # The game-based daily trigger is retired from the creator product.
+            # It stays available behind an explicit opt-in; gaming channels
+            # research through channel interests like every other niche.
+            if os.environ.get("LEGACY_GAME_RESEARCH", "").lower() in ("1", "true"):
+                try:
+                    daily_research()
+                except Exception:
+                    pass
             try:
                 from .intelligence import daily_topic_research
 

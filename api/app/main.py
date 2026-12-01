@@ -12,10 +12,12 @@ from .admin import router as admin_router
 from .ai import router as ai_router
 from .auth import router as auth_router
 from .calendar import router as calendar_router
+from .channel_research import router as channel_research_router
 from .clips import router as clips_router
 from .community import router as community_router
 from .config import settings
 from .creators import router as creators_router
+from .dashboard import router as dashboard_router
 from .director import router as director_router
 from .editorial import router as editorial_router
 from .errors import router as errors_router
@@ -28,11 +30,13 @@ from .longform import router as longform_router
 from .missions import router as missions_router
 from .models import router as models_router
 from .obs import router as obs_router
+from .onboarding import router as onboarding_router
 from .overview import router as overview_router
 from .pipeline import router as pipeline_router
 from .projects import router as projects_router
 from .provider import router as provider_router
 from .rules import router as rules_router
+from .runtime_status import router as runtime_status_router
 from .ratelimit import RateLimitMiddleware
 from .ssd import router as ssd_router
 from .studio import router as studio_router
@@ -115,6 +119,12 @@ async def http_error_handler(request: Request, exc: HTTPException):
 
 for router in (
     auth_router,
+    # Registered before the ideas router so /ideas/feed and /ideas/seen are
+    # not captured by /ideas/{idea_id}.
+    dashboard_router,
+    runtime_status_router,
+    onboarding_router,
+    channel_research_router,
     calendar_router,
     longform_router,
     missions_router,

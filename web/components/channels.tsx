@@ -1,17 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import {
   api,
   type Channel,
   type ChannelPersona,
   type ChannelStrategy,
   type ReferenceChannel,
-  type TopicRun,
-  type VideoIdea,
 } from "@/lib/api";
+import {
+  CONNECTION_LABEL,
+  ago,
+  channelApi,
+  compact,
+  connectionOf,
+  errorText,
+  type ChannelFull,
+} from "@/lib/channel-api";
 import {
   Badge,
   Button,
@@ -25,9 +32,9 @@ import {
   Textarea,
   useToast,
 } from "@/components/ui";
-import { Section, StatusBadge, WorkHeader } from "./work";
+import { Section, WorkHeader } from "./work";
+import { Avatar } from "./channel-chip";
 
-const PLATFORMS = ["youtube"];
 const LEVELS = ["beginner", "intermediate", "advanced", "mixed"];
 const FORMATS = ["youtube_long", "youtube_shorts", "youtube_live"];
 
@@ -145,16 +152,16 @@ function PersonaSummary({ channel }: { channel: Channel }) {
 }
 
 export function ChannelsList() {
-  const [channels, setChannels] = useState<Channel[]>([]);
+  const [channels, setChannels] = useState<ChannelFull[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      setChannels((await api.channels()).items);
+      setChannels((await channelApi.list()).items);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load channels");
+      setError(errorText(e, "Could not load channels"));
     } finally {
       setLoading(false);
     }
@@ -164,19 +171,23 @@ export function ChannelsList() {
     void load();
   }, [load]);
 
+  const primary =
+    "inline-flex items-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink transition hover:opacity-90";
+
   return (
     <div className="flex flex-col gap-6" data-tour="channels-page">
       <WorkHeader
         eyebrow="Workspace"
         title="Channels"
-        status={loading ? "idle" : channels.length ? "done" : "needs"}
         actions={
-          <Link
-            href="/channels/new"
-            className="inline-flex items-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink transition hover:opacity-90"
-          >
-            Add channel
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/channels/new?mode=existing" className="text-sm text-muted hover:text-text">
+              Add existing
+            </Link>
+            <Link href="/channels/new" className={primary}>
+              Create channel
+            </Link>
+          </div>
         }
       />
       <PageState
@@ -184,70 +195,85 @@ export function ChannelsList() {
         error={error}
         empty={!loading && channels.length === 0}
         emptyTitle="No channels yet"
-        emptyBody="Add a channel to get a daily, evidence-backed answer to what you should create."
+        emptyBody="Plan a new channel or add one you already run. It takes about two minutes."
         emptyAction={
-          <Link href="/channels/new" className="text-sm text-accent hover:underline">
-            Add your first channel
+          <Link href="/channels/new" className={primary}>
+            Create channel
           </Link>
         }
       >
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {channels.map((channel) => (
-            <Card key={channel.id} className="flex flex-col gap-3">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h3 className="truncate text-base font-medium leading-snug">
-                    <Link href={`/channels/${channel.id}`} className="hover:text-accent">
-                      {channel.display_name || channel.handle || channel.channel_ref}
-                    </Link>
-                  </h3>
-                  <p className="font-mono text-[10px] text-muted">
-                    {channel.platform}
-                    {channel.handle ? ` · ${channel.handle}` : ""}
-                    {channel.subscribers != null ? ` · ${channel.subscribers} subscribers` : ""}
-                  </p>
-                </div>
-                <Badge tone={channel.verified_ownership ? "success" : "muted"}>
-                  {channel.verified_ownership ? "verified" : channel.connection_method}
-                </Badge>
-              </div>
-              <PersonaSummary channel={channel} />
-              <div className="mt-auto flex flex-wrap gap-2 border-t border-border pt-3">
-                <Link href={`/channels/${channel.id}`} className="text-sm text-accent hover:underline">
-                  Open channel
+        <ul className="flex flex-col gap-2">
+          {channels.map((channel) => {
+            const name = channel.display_name || channel.handle || channel.channel_ref;
+            const connection = connectionOf(channel);
+            const updated = ago(channel.metadata_refreshed_at);
+            const facts = [
+              channel.handle,
+              channel.subscribers != null ? `${compact(channel.subscribers)} subscribers` : null,
+              channel.video_count != null ? `${compact(channel.video_count)} videos` : null,
+              channel.category,
+            ].filter(Boolean);
+            return (
+              <li key={channel.id}>
+                <Link
+                  href={`/channels/${channel.id}`}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-surface p-4 ring-surface transition hover:bg-surface-2"
+                >
+                  <Avatar url={channel.avatar_url} name={name} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-base font-medium leading-snug">{name}</h3>
+                    <p className="truncate text-xs text-muted">
+                      {facts.length ? `${facts.join(" · ")} · ` : ""}
+                      <PersonaSummary channel={channel} />
+                    </p>
+                  </div>
+                  <div className="flex flex-col items-end gap-1">
+                    <Badge tone={connection === "oauth" ? "success" : "muted"}>{CONNECTION_LABEL[connection]}</Badge>
+                    {channel.provider_status === "failed" ? (
+                      <span className="text-xs text-danger">Refresh failed</span>
+                    ) : connection !== "planned" && updated ? (
+                      <span className="text-xs text-muted">
+                        Updated {updated}
+                        {channel.freshness === "stale" ? " · stale" : ""}
+                      </span>
+                    ) : null}
+                  </div>
                 </Link>
-                <Link href={`/channels/new?channel=${channel.id}`} className="text-sm text-muted hover:text-text">
-                  Edit persona
-                </Link>
-                <Link href={`/create?channel=${channel.id}`} className="text-sm text-muted hover:text-text">
-                  Research
-                </Link>
-              </div>
-            </Card>
-          ))}
-        </div>
+              </li>
+            );
+          })}
+        </ul>
       </PageState>
     </div>
   );
 }
 
-export function ChannelNew() {
+/** Versioned persona + strategy editor for an existing channel
+ *  (`PUT /me/channels/{id}` keeps every previous version). */
+export function ChannelPersonaEditor({
+  channelId,
+  embedded = false,
+  onSaved,
+}: {
+  channelId: string;
+  embedded?: boolean;
+  onSaved?: () => void;
+}) {
   const router = useRouter();
-  const params = useSearchParams();
-  const editingId = params.get("channel") || "";
+  const editingId = channelId;
   const [form, setForm] = useState<FormState>({ ...EMPTY });
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [loading, setLoading] = useState(Boolean(editingId));
+  const [loading, setLoading] = useState(true);
   const toast = useToast();
 
   useEffect(() => {
-    if (!editingId) return;
     api
       .channels()
       .then((res) => {
         const channel = res.items.find((c) => c.id === editingId);
         if (channel) setForm(formFrom(channel));
+        else setNotice("Channel not found.");
       })
       .catch((e) => setNotice(e instanceof Error ? e.message : "Could not load the channel"))
       .finally(() => setLoading(false));
@@ -255,26 +281,13 @@ export function ChannelNew() {
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    if (!form.display_name.trim()) {
-      setNotice("A channel name is required.");
-      return;
-    }
     setBusy(true);
     setNotice(null);
     try {
-      const persona = personaFrom(form);
-      const strategy = strategyFrom(form);
-      const channel = editingId
-        ? await api.updateChannel(editingId, { persona, strategy })
-        : await api.createChannel({
-            display_name: form.display_name.trim(),
-            platform: form.platform,
-            channel_ref: form.channel_ref.trim() || undefined,
-            persona,
-            strategy,
-          });
-      toast(editingId ? "Channel updated" : "Channel created", "success");
-      router.push(`/channels/${channel.id}`);
+      await api.updateChannel(editingId, { persona: personaFrom(form), strategy: strategyFrom(form) });
+      toast("Persona and strategy saved as new versions", "success");
+      if (embedded) onSaved?.();
+      else router.push(`/channels/${editingId}`);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Could not save the channel");
     } finally {
@@ -287,45 +300,21 @@ export function ChannelNew() {
 
   return (
     <div className="flex flex-col gap-6">
-      <WorkHeader
-        eyebrow="Workspace"
-        title={editingId ? "Channel persona and strategy" : "Add a channel"}
-        status={loading ? "idle" : "needs"}
-        actions={
-          <Link href="/channels" className="text-sm text-muted hover:text-text">
-            All channels
-          </Link>
-        }
-      />
+      {embedded ? null : (
+        <WorkHeader
+          eyebrow="Channels"
+          title="Persona and strategy"
+          actions={
+            <Link href={`/channels/${editingId}`} className="text-sm text-muted hover:text-text">
+              Back to channel
+            </Link>
+          }
+        />
+      )}
       <PageState loading={loading} error={null} empty={false}>
         <form onSubmit={save} className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-6">
-            <Section title="Channel">
-              <Card className="flex flex-col gap-3">
-                {notice ? <Notice tone="warn">{notice}</Notice> : null}
-                <Field label="Channel name" hint="Your own name for it. Unknown is fine; you can change it later.">
-                  <Input
-                    value={form.display_name}
-                    onChange={(e) => set("display_name")(e.target.value)}
-                    placeholder="e.g. Pindi Coding Club"
-                  />
-                </Field>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="Platform">
-                    <Select value={form.platform} onChange={(e) => set("platform")(e.target.value)}>
-                      {PLATFORMS.map((p) => <option key={p} value={p}>{p}</option>)}
-                    </Select>
-                  </Field>
-                  <Field label="Public reference (optional)" hint="A handle, link or UC… id. Leave empty for a planned channel.">
-                    <Input
-                      value={form.channel_ref}
-                      onChange={(e) => set("channel_ref")(e.target.value)}
-                      placeholder="@handle or youtube.com/channel/UC…"
-                    />
-                  </Field>
-                </div>
-              </Card>
-            </Section>
+            {notice ? <Notice tone="warn">{notice}</Notice> : null}
 
             <Section title="Audience">
               <Card className="flex flex-col gap-3">
@@ -410,20 +399,16 @@ export function ChannelNew() {
             </Section>
 
             <Card className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold">What happens next</h3>
-              <p className="text-sm text-muted">
-                Saving stores this persona and strategy as version 1 on the channel.
-                Research reads them to qualify and write opportunities for this
-                channel specifically. You can edit them any time; every save keeps
-                the previous version.
-              </p>
+              <p className="text-xs text-muted">Every save keeps the previous version. Research reads the latest.</p>
               <div className="flex flex-wrap gap-2">
-                <Button type="submit" disabled={busy || !form.display_name.trim()}>
-                  {editingId ? "Save new versions" : "Create channel"}
+                <Button type="submit" disabled={busy}>
+                  {busy ? "Saving…" : "Save new versions"}
                 </Button>
-                <Link href={editingId ? `/channels/${editingId}` : "/channels"}>
-                  <Button type="button" variant="outline">Cancel</Button>
-                </Link>
+                {embedded ? null : (
+                  <Link href={`/channels/${editingId}`}>
+                    <Button type="button" variant="outline">Cancel</Button>
+                  </Link>
+                )}
               </div>
             </Card>
           </div>
@@ -724,156 +709,5 @@ export function ReferenceChannels({ channelId }: { channelId: string }) {
         )}
       </div>
     </Section>
-  );
-}
-
-export function ChannelDetail({ channelId }: { channelId: string }) {
-  const [channel, setChannel] = useState<Channel | null>(null);
-  const [runs, setRuns] = useState<TopicRun[]>([]);
-  const [ideas, setIdeas] = useState<VideoIdea[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    Promise.all([
-      api.channels(),
-      api.researchRuns(channelId),
-      api.ideas(`?channel_id=${channelId}`),
-    ])
-      .then(([c, r, i]) => {
-        setChannel(c.items.find((x) => x.id === channelId) ?? null);
-        setRuns(r.items);
-        setIdeas(i.items);
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : "Could not load the channel"))
-      .finally(() => setLoading(false));
-  }, [channelId]);
-
-  const latest = useMemo(() => runs.find((r) => r.status === "running") || runs[0] || null, [runs]);
-  const candidates = ideas.filter((i) => i.status === "candidate");
-
-  return (
-    <div className="flex flex-col gap-6">
-      <WorkHeader
-        eyebrow="Workspace"
-        title={channel?.display_name || "Channel"}
-        status={latest?.status === "running" ? "running" : candidates.length ? "needs" : "idle"}
-        actions={
-          <div className="flex gap-2">
-            <Link href={`/channels/new?channel=${channelId}`}>
-              <Button variant="outline" size="sm">Edit persona and strategy</Button>
-            </Link>
-            <Link href={`/create?channel=${channelId}`}>
-              <Button size="sm">Research this channel</Button>
-            </Link>
-          </div>
-        }
-      />
-      <PageState
-        loading={loading}
-        error={error}
-        empty={!loading && !channel}
-        emptyTitle="Channel not found"
-        emptyBody="It may have been removed."
-      >
-        {channel && (
-          <>
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Section title="Persona">
-                <Card className="flex flex-col gap-2">
-                  <div className="flex items-center gap-2">
-                    <Badge tone="muted">v{channel.persona_version || 0}</Badge>
-                    <span className="font-mono text-[10px] text-muted">
-                      {channel.connection_method}
-                      {channel.verified_ownership ? " · verified" : ""}
-                    </span>
-                  </div>
-                  <PersonaSummary channel={channel} />
-                  <dl className="grid gap-1 text-sm">
-                    {Object.entries(channel.persona || {})
-                      .filter(([, v]) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && !v.length))
-                      .map(([k, v]) => (
-                        <div key={k} className="flex gap-2">
-                          <dt className="w-32 shrink-0 text-muted">{k.replace(/_/g, " ")}</dt>
-                          <dd>{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
-                        </div>
-                      ))}
-                  </dl>
-                </Card>
-              </Section>
-              <Section title="Strategy">
-                <Card className="flex flex-col gap-2">
-                  <Badge tone="muted">v{channel.strategy_version || 0}</Badge>
-                  <dl className="grid gap-1 text-sm">
-                    {Object.entries(channel.strategy || {})
-                      .filter(([, v]) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && !v.length))
-                      .map(([k, v]) => (
-                        <div key={k} className="flex gap-2">
-                          <dt className="w-32 shrink-0 text-muted">{k.replace(/_/g, " ")}</dt>
-                          <dd>{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
-                        </div>
-                      ))}
-                  </dl>
-                </Card>
-              </Section>
-            </div>
-
-            <Section title="Research runs" count={runs.length}>
-              <Card>
-                {runs.length === 0 ? (
-                  <p className="text-sm text-muted">No research has run for this channel yet.</p>
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {runs.slice(0, 8).map((run) => (
-                      <li key={run.id} className="flex flex-wrap items-center gap-2 text-sm">
-                        <StatusBadge status={run.status === "running" ? "running" : run.status === "failed" ? "failed" : run.status === "done" || run.status === "partially_completed" ? "done" : "idle"} />
-                        <span className="text-muted">{run.stage ?? "queued"}</span>
-                        <span className="font-mono text-[10px] text-muted">
-                          {run.counters?.evidence ?? 0} evidence · {run.counters?.scripts ?? 0} scripts · {run.mode}
-                        </span>
-                        <span className="font-mono text-[10px] text-muted">{run.created_at?.slice(0, 16).replace("T", " ")}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
-            </Section>
-
-            <Section title="Opportunities" count={candidates.length}>
-              {candidates.length === 0 ? (
-                <Card>
-                  <EmptyState
-                    title="No opportunities yet"
-                    body="Run research for this channel to get evidence-backed opportunities."
-                    action={
-                      <Link href={`/create?channel=${channelId}`} className="text-sm text-accent hover:underline">
-                        Open the research workspace
-                      </Link>
-                    }
-                  />
-                </Card>
-              ) : (
-                <div className="grid gap-3 md:grid-cols-2">
-                  {candidates.map((idea) => (
-                    <Card key={idea.id} className="flex flex-col gap-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-sm font-semibold leading-snug">{idea.title}</h3>
-                        <Badge tone="muted">{idea.editorial?.score?.toFixed(0) ?? "—"}</Badge>
-                      </div>
-                      <p className="text-xs text-muted">{idea.angle}</p>
-                      <div className="mt-auto flex gap-2 pt-2">
-                        <Link href={`/create?channel=${channelId}&idea=${idea.id}`} className="text-sm text-accent hover:underline">
-                          Open
-                        </Link>
-                      </div>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </Section>
-          </>
-        )}
-      </PageState>
-    </div>
   );
 }

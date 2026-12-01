@@ -18,6 +18,7 @@ import hashlib
 import http.client
 import ipaddress
 import json
+import re
 import socket
 import urllib.error
 import urllib.parse
@@ -47,6 +48,13 @@ def _status(provider: str, ok: bool, detail: str) -> None:
     }
 
 
+# Providers channel research may plan. Hacker News was removed by owner
+# decision: the connector function stays for historical provenance and admin
+# probes, but nothing here plans, schedules or falls back to it.
+ACTIVE_PROVIDERS = ("youtube", "gdelt", "rss")
+DISABLED_PROVIDERS = ("hackernews",)
+
+
 class UnsafeDestination(ValueError):
     """The URL must not be fetched (scheme, credentials or private range)."""
 
@@ -54,7 +62,7 @@ class UnsafeDestination(ValueError):
 def health() -> list[dict]:
     """Live-ish provider status. Only reports what a connector actually saw."""
     providers = []
-    for name in ("youtube", "hackernews", "gdelt", "rss"):
+    for name in ACTIVE_PROVIDERS:
         seen = LAST_STATUS.get(name)
         providers.append({
             "provider": name,
@@ -358,7 +366,15 @@ def feed_items(url: str, keywords: list[str] | None = None,
             continue
         fields = {}
         for child in node:
-            fields[child.tag.lower().split("}")[-1]] = (child.text or "").strip()
+            name = child.tag.lower().split("}")[-1]
+            value = (child.text or "").strip()
+            if name == "link" and not value:
+                # Atom carries the URL in an attribute; keep the first
+                # (alternate) link rather than a later rel="self"/"edit" one.
+                value = (child.attrib.get("href") or "").strip()
+                if fields.get("link"):
+                    continue
+            fields[name] = value
         title = fields.get("title") or ""
         link = fields.get("link") or fields.get("id") or ""
         summary = fields.get("description") or fields.get("summary") or ""
@@ -373,6 +389,14 @@ def feed_items(url: str, keywords: list[str] | None = None,
                 parsed = (dt if dt.tzinfo else dt.replace(tzinfo=datetime.timezone.utc)).isoformat()
             except (TypeError, ValueError):
                 parsed = None
+            if parsed is None:
+                # Atom feeds publish ISO-8601 rather than RFC 2822.
+                try:
+                    dt = datetime.datetime.fromisoformat(published.replace("Z", "+00:00"))
+                    parsed = (dt if dt.tzinfo else dt.replace(
+                        tzinfo=datetime.timezone.utc)).isoformat()
+                except ValueError:
+                    parsed = None
         if not link:
             continue
         out.append(_record("rss", "feed.entry", link, title, summary=summary,
@@ -383,20 +407,49 @@ def feed_items(url: str, keywords: list[str] | None = None,
     return out
 
 
-# Initial registry. Entries are public, key-free feeds; each must be verified
-# before its review date (docs/DATA_SOURCE_REGISTRY.md).
+# Registry of public, key-free feeds from well-known publishers. Each must be
+# verified before its review date (docs/DATA_SOURCE_REGISTRY.md). Every fetch
+# still passes the SSRF guard in ``feed_items``. Hacker News is deliberately
+# absent (owner decision).
 CURATED_FEEDS: dict[str, list[str]] = {
-    "technology": ["https://feeds.bbci.co.uk/news/technology/rss.xml"],
-    "programming": ["https://news.ycombinator.com/rss"],
+    "technology": [
+        "https://feeds.bbci.co.uk/news/technology/rss.xml",
+        "https://www.theguardian.com/technology/rss",
+    ],
+    "programming": [
+        "https://github.blog/feed/",
+        "https://stackoverflow.blog/feed/",
+    ],
     "business": [
         "https://feeds.bbci.co.uk/news/business/rss.xml",
         "https://www.theguardian.com/business/rss",
     ],
-    "finance": ["https://www.theguardian.com/business/markets/rss"],
-    "science": ["https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"],
-    "education": ["https://www.theguardian.com/education/rss"],
+    "finance": [
+        "https://www.theguardian.com/business/markets/rss",
+        "https://www.theguardian.com/money/rss",
+        "https://www.federalreserve.gov/feeds/press_all.xml",
+    ],
+    "economics": [
+        "https://feeds.bbci.co.uk/news/business/economy/rss.xml",
+        "https://www.theguardian.com/business/economics/rss",
+    ],
+    "science": [
+        "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+        "https://www.theguardian.com/science/rss",
+        "https://www.sciencedaily.com/rss/top/science.xml",
+    ],
+    "health": [
+        "https://feeds.bbci.co.uk/news/health/rss.xml",
+        "https://www.theguardian.com/society/health/rss",
+        "https://www.who.int/rss-feeds/news-english.xml",
+    ],
+    "education": [
+        "https://www.theguardian.com/education/rss",
+        "https://feeds.bbci.co.uk/news/education/rss.xml",
+    ],
     "entertainment": ["https://www.theguardian.com/culture/rss"],
     "lifestyle": ["https://www.theguardian.com/lifeandstyle/rss"],
+    "travel": ["https://www.theguardian.com/travel/rss"],
     "food": ["https://www.theguardian.com/food/rss"],
     "sports": ["https://www.theguardian.com/sport/rss"],
     "world": [
@@ -412,6 +465,121 @@ CURATED_FEEDS: dict[str, list[str]] = {
         "https://www.eurogamer.net/feed",
     ],
 }
+
+# Word stems that place free text (an interest, a channel category, a niche) in
+# a feed category. Deterministic and deliberately small: no match means no
+# curated feed is queried, never a default one.
+_CATEGORY_STEMS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("food", ("food", "cook", "recipe", "bak", "kitchen", "cuisine", "chef",
+              "meal", "restaurant")),
+    ("finance", ("financ", "money", "invest", "bank", "stock", "crypto",
+                 "wealth", "budget", "saving", "trading", "currenc", "debt",
+                 "tax", "retire")),
+    ("economics", ("econom", "inflation", "monetary", "central bank",
+                   "recession", "gdp", "trade", "currenc", "money")),
+    ("business", ("business", "startup", "entrepreneur", "marketing",
+                  "ecommerce", "e-commerce", "freelanc", "sales", "career")),
+    ("programming", ("programming", "coding", "developer", "software",
+                     "python", "javascript", "devops", "open source")),
+    ("technology", ("tech", "ai", "artificial intelligence", "gadget",
+                    "software", "robot", "cyber", "hardware", "smartphone",
+                    "machine learning")),
+    ("science", ("science", "scientif", "physics", "space", "astronom",
+                 "biolog", "chemi", "climate", "nature", "engineering")),
+    ("health", ("health", "fitness", "medic", "nutrition", "wellness",
+                "mental", "workout", "diet", "sleep", "exercise")),
+    ("education", ("education", "learning", "study", "student", "teach",
+                   "school", "universit", "exam", "tutorial")),
+    ("gaming", ("gaming", "game", "esport", "playstation", "xbox", "nintendo")),
+    ("sports", ("sport", "football", "soccer", "basketball", "cricket",
+                "tennis", "formula 1", "athlet")),
+    ("travel", ("travel", "tourism", "destination", "backpack")),
+    ("lifestyle", ("lifestyle", "fashion", "beauty", "home", "parenting",
+                   "diy", "garden", "minimalis")),
+    ("entertainment", ("entertainment", "movie", "film", "music", "tv",
+                       "celebrit", "anime", "comedy")),
+    ("world", ("politic", "geopolit", "world", "history", "war", "government",
+               "election", "news", "society")),
+)
+
+
+def categories_for_text(*texts: str, limit: int = 3) -> list[str]:
+    """Feed categories for free text, in the order the text earns them."""
+    haystack = " ".join(t for t in texts if t).lower()
+    scored: list[tuple[int, int, str]] = []
+    for order, (category, stems) in enumerate(_CATEGORY_STEMS):
+        hits = sum(
+            1 for stem in stems
+            if re.search(rf"\b{re.escape(stem)}" + (r"\b" if len(stem) <= 3 else ""),
+                         haystack)
+        )
+        if hits:
+            scored.append((-hits, order, category))
+    return [category for _, _, category in sorted(scored)[:limit]]
+
+
+# Every source the product knows about, with its honest state. `integrated`
+# means a connector exists here; anything else is reported unavailable rather
+# than imitated with a scraper.
+SOURCE_REGISTRY: tuple[dict, ...] = (
+    {"id": "youtube", "label": "YouTube search"},
+    {"id": "gdelt", "label": "GDELT news index"},
+    {"id": "rss", "label": "Curated publisher feeds (RSS)"},
+    {"id": "references", "label": "Your reference channels (public feeds)"},
+    {"id": "hackernews", "label": "Hacker News"},
+    {"id": "reddit", "label": "Reddit"},
+    {"id": "x", "label": "X (Twitter)"},
+    {"id": "instagram", "label": "Instagram"},
+    {"id": "tiktok", "label": "TikTok"},
+    {"id": "google_trends", "label": "Google Trends"},
+)
+
+
+def source_status() -> list[dict]:
+    """`[{id, label, status, reason}]` for ``GET /research/sources``.
+
+    `available` means a connector exists and is configured — not that the
+    provider answered just now; the last observed outcome is added when one
+    exists. Nothing is reported available that research cannot actually use.
+    """
+    youtube = bool(resolve("youtube"))
+    out = []
+    for entry in SOURCE_REGISTRY:
+        sid = entry["id"]
+        if sid == "youtube":
+            status = "available" if youtube else "unavailable"
+            reason = ("YouTube Data API key configured" if youtube
+                      else "no YouTube Data API key configured")
+        elif sid == "gdelt":
+            status, reason = "available", "public news index, no key required (rate limited)"
+        elif sid == "rss":
+            status = "available"
+            reason = (f"{sum(len(v) for v in CURATED_FEEDS.values())} public feeds in "
+                      f"{len(CURATED_FEEDS)} categories; used only when a category matches")
+        elif sid == "references":
+            status = "available"
+            reason = "public upload feeds of the reference channels you added"
+        elif sid == "hackernews":
+            status, reason = "disabled", "owner decision"
+        elif sid == "reddit":
+            status, reason = "unavailable", "no working Reddit API credentials"
+        else:
+            status, reason = "unavailable", "not integrated"
+        item = {"id": sid, "label": entry["label"], "status": status, "reason": reason}
+        seen = LAST_STATUS.get(sid)
+        if seen and status == "available":
+            item["last_ok"] = seen["ok"]
+            item["last_checked_at"] = seen["checked_at"]
+        out.append(item)
+    return out
+
+
+def reference_feed_url(resolved_id: str | None) -> str | None:
+    """Public upload feed for a YouTube channel id, or None when not one."""
+    value = (resolved_id or "").strip()
+    if re.fullmatch(r"UC[0-9A-Za-z_-]{22}", value):
+        return "https://www.youtube.com/feeds/videos.xml?channel_id=" + value
+    return None
 
 
 def curated_for(categories: list[str]) -> list[tuple[str, str]]:

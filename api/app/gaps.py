@@ -59,15 +59,35 @@ def plan_followups(clusters: list[dict], existing_queries: list[str],
     return planned
 
 
-def _search(query: str, timeout: int) -> list[dict]:
-    """Ask the permitted no-key sources; keep whatever answers."""
+# With no YouTube key the only other follow-up source is GDELT, which allows one
+# call per 5.5 s; it is used as a small, capped substitute and never unbounded.
+MAX_GDELT_FOLLOWUPS = 3
+
+
+def followup_sources() -> list[str]:
+    """The sources a follow-up may ask. Hacker News is never one of them."""
+    try:
+        from .keys import resolve
+
+        if resolve("youtube"):
+            return ["youtube"]
+    except Exception:
+        pass
+    return ["gdelt"]
+
+
+def _search(query: str, timeout: int, sources: list[str] | None = None) -> list[dict]:
+    """Ask the permitted follow-up sources; keep whatever answers."""
     out: list[dict] = []
-    # GDELT is deliberately absent: it rate-limits to one call per 5.5 s and is
-    # intermittently unhealthy, so it would dominate the follow-up budget.
-    for fn in (
-        lambda: connectors.youtube_search(query, timeout=timeout),
-        lambda: connectors.hackernews_search(query, timeout=timeout),
-    ):
+    registry = {
+        "youtube": lambda: connectors.youtube_search(query, timeout=timeout),
+        "gdelt": lambda: connectors.gdelt_articles(query, max_records=20,
+                                                   timeout=timeout),
+    }
+    for name in (sources if sources is not None else followup_sources()):
+        fn = registry.get(name)
+        if fn is None:
+            continue
         try:
             out.extend(fn() or [])
         except Exception:
@@ -85,6 +105,8 @@ def run_rounds(topic: dict, records: list[dict], clusters: list[dict],
     trace: list[dict] = []
     known = {r["source_url"] for r in records}
     queries = [topic.get("name"), *(topic.get("keywords") or [])]
+    sources = followup_sources()
+    gdelt_budget = MAX_GDELT_FOLLOWUPS
     for _ in range(MAX_ROUNDS):
         followups = plan_followups(clusters, queries)
         if not followups:
@@ -93,11 +115,16 @@ def run_rounds(topic: dict, records: list[dict], clusters: list[dict],
         round_record = {
             "round": len(trace) + 1,
             "gaps": [],
+            "sources": list(sources),
             "added": 0,
             "at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         }
         for gap in followups:
-            found = _search(gap["query"], 10)
+            if sources == ["gdelt"]:
+                if gdelt_budget <= 0:
+                    break
+                gdelt_budget -= 1
+            found = _search(gap["query"], 10, sources)
             new = [r for r in found if r["source_url"] not in known]
             for record in new:
                 known.add(record["source_url"])
