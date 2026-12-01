@@ -1261,6 +1261,20 @@ def _creator_overview(user: dict) -> dict:
         topics.append({"topic_id": tid, "latest_run": run})
     candidates = list_ideas(owner_id=user["id"], limit=20)
     candidates = [i for i in candidates if i["status"] == "candidate"][:6]
+    # One leading decision, honestly stated. A candidate leads only when it has
+    # no hard gate and no creative defect; otherwise we say what is missing
+    # rather than dressing up the best of a weak set.
+    leading = None
+    leading_state = "NO_QUALIFIED_OPPORTUNITY"
+    for item in candidates:
+        gates = (item.get("qualification") or {}).get("gates") or []
+        defects = (item.get("creative") or {}).get("defects") or []
+        if not gates and not defects:
+            leading = item
+            leading_state = "VIABLE"
+            break
+    if leading is None and candidates:
+        leading_state = "NEEDS_MORE_RESEARCH"
     approved = [
         i for i in list_ideas(owner_id=user["id"], limit=50)
         if (i.get("production_status") or "idea") != "idea"
@@ -1312,6 +1326,8 @@ def _creator_overview(user: dict) -> dict:
         ),
         "channels": channels,
         "topics": topics,
+        "leading": leading,
+        "leading_state": leading_state,
         "top_opportunities": candidates,
         "production_queue": approved,
         "emerging": emerging,
