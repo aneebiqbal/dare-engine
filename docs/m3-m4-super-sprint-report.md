@@ -114,6 +114,14 @@ assignment columns to the existing opportunity). A director/editor can assign an
 creator sees it in `GET /creator/my-work`. Assignment is audited. A script that
 is not approved against the stored evidence cannot be assigned.
 
+## 8b. One leading recommendation
+
+`/creator/overview` returns a single leading opportunity plus an honest state:
+`VIABLE`, `NEEDS_MORE_RESEARCH`, or `NO_QUALIFIED_OPPORTUNITY`. A candidate leads
+only when it has no hard qualification gate and no creative defect. Live
+verified: the Django run's leading opportunity was the specific 3-page Django
+app concept with state `VIABLE`.
+
 ## 9. Performance
 
 | Stage | Model | Seconds |
@@ -157,8 +165,8 @@ and receives only persisted idea data. Assignment is role-checked server-side.
 | Fact | Value |
 | --- | --- |
 | Start HEAD | `a4c9d7c` |
-| Final HEAD | `40a15eb` |
-| Commits | `1282980` (feature), `40a15eb` (polish) |
+| Final HEAD | `988a524` |
+| Commits | `1282980` (feature), `40a15eb` (polish), `988a524` (leading recommendation) |
 | Working tree | clean |
 | Pushed / deployed | nothing |
 

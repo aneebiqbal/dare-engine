@@ -31,6 +31,10 @@ example-driven prompt, and a configurable `CREATIVE_MODEL`.
   banner while claims are unresolved.
 - **Team + assignment** (migration 0048): `director`/`editor` roles, assign an
   approved opportunity with due date and priority, creator `my-work` surface.
+- **One leading recommendation**: `/creator/overview` returns a single leading
+  opportunity with an honest state (`VIABLE`, `NEEDS_MORE_RESEARCH`,
+  `NO_QUALIFIED_OPPORTUNITY`). A candidate leads only with no hard gate and no
+  creative defect. Live verified.
 - **Tests**: unit **315 passed, 1 skipped** (was 302); `tsc --noEmit` clean;
   production build exit 0; fresh database through `0048`.
 
