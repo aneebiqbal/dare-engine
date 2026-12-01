@@ -114,6 +114,55 @@ function ClaimList({ claims }: { claims: Claim[] }) {
   );
 }
 
+function DossierPreview({ dossier }: { dossier: Record<string, unknown> }) {
+  const brief = (dossier.executive_brief || {}) as Record<string, unknown>;
+  const why = (dossier.why_this_video || {}) as Record<string, unknown>;
+  const creative = (dossier.creative_direction || {}) as Record<string, unknown>;
+  const script = (dossier.recording_script || {}) as Record<string, unknown>;
+  const fact = (dossier.fact_checking || {}) as Record<string, unknown>;
+  const beats = (script.beats || []) as { beat?: string; narration?: string; visual?: string }[];
+  const verified = (fact.verified_claims || []) as { text?: string; status?: string }[];
+  const unresolved = (fact.unresolved_claims || []) as { text?: string; status?: string }[];
+  return (
+    <div className="flex flex-col gap-3 rounded-md bg-surface-2 p-3 text-xs ring-surface">
+      <div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Objective</span>
+        <p>{String(brief.objective || "—")}</p>
+      </div>
+      <div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Audience problem</span>
+        <p>{String(why.audience_problem || "—")}</p>
+      </div>
+      <div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Premise</span>
+        <p>{String(why.premise || "—")}</p>
+      </div>
+      <div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Recording script</span>
+        <ol className="ml-4 list-decimal gap-1">
+          {beats.map((beat, i) => (
+            <li key={i} className="mb-1">
+              <strong>{beat.beat}</strong> — {beat.narration}
+              {beat.visual ? <span className="text-muted"> · {beat.visual}</span> : null}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Fact check</span>
+        {unresolved.length ? (
+          <p className="text-danger">
+            {unresolved.length} unresolved claim(s):{" "}
+            {unresolved.map((c) => c.text).join(" · ")}
+          </p>
+        ) : (
+          <p>{verified.length} verified claim(s)</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function IdeaDialog({
   idea,
   onClose,
@@ -134,6 +183,14 @@ function IdeaDialog({
   const [claimFreeReason, setClaimFreeReason] = useState("");
   const [rejectReason, setRejectReason] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [showDossier, setShowDossier] = useState(false);
+  const [dossier, setDossier] = useState<Record<string, unknown> | null>(null);
+  const [team, setTeam] = useState<{ id: string; email: string; display_name: string | null; role: string }[]>([]);
+  const [assignee, setAssignee] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [priority, setPriority] = useState("medium");
+  const [role, setRole] = useState<string>("");
+  const canAssign = role === "admin" || role === "director" || role === "editor";
 
   const shown: VideoScript | null =
     viewVersion === null
@@ -155,7 +212,44 @@ function IdeaDialog({
 
   useEffect(() => {
     api.idea(idea.id).then(setDetail).catch(() => {});
-  }, [idea.id]);
+    api.me().then((r) => setRole(r.user.role)).catch(() => {});
+    if (canAssign) {
+      api.team().then((r) => setTeam(r.items)).catch(() => {});
+    }
+  }, [idea.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function loadDossier() {
+    setShowDossier(true);
+    if (dossier) return;
+    try {
+      setDossier(await api.dossier(detail.id));
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not load the dossier");
+    }
+  }
+
+  async function assign() {
+    if (!assignee) {
+      setNotice("Choose a creator or editor to assign.");
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const updated = await api.assignIdea(detail.id, {
+        assignee_id: assignee,
+        due_date: dueDate || undefined,
+        priority,
+      });
+      setDetail(updated);
+      onChanged();
+      toast("Assigned", "success");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Assignment failed");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function patch(fields: Record<string, unknown>) {
     setBusy(true);
@@ -509,6 +603,82 @@ function IdeaDialog({
               }}
             />
           </div>
+
+          {detail.concept && Object.keys(detail.concept).length ? (
+            <div className="flex flex-col gap-1 rounded-md bg-surface-2 p-3 ring-surface">
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                Production concept
+              </span>
+              <p className="text-xs"><strong>Problem:</strong> {detail.concept.audience_problem}</p>
+              <p className="text-xs"><strong>Premise:</strong> {detail.concept.premise}</p>
+              <p className="text-xs"><strong>Demonstration:</strong> {detail.concept.demonstration}</p>
+              <p className="text-xs"><strong>Visible result:</strong> {detail.concept.visible_result}</p>
+              <p className="text-xs"><strong>Viewer transformation:</strong> {detail.concept.viewer_transformation}</p>
+              <p className="text-xs"><strong>Unique contribution:</strong> {detail.concept.unique_contribution}</p>
+            </div>
+          ) : null}
+
+        <div className="flex flex-col gap-3 border-t border-border pt-3">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+            Production dossier
+          </span>
+          <p className="text-xs text-muted">
+            A version-bound PDF with the script, shot list, preparation, packaging
+            and fact-check status. A draft is marked until its claims are resolved.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <a href={api.pdfUrl(detail.id)} download>
+              <Button size="sm">Download production PDF</Button>
+            </a>
+            <Button size="sm" variant="outline" onClick={loadDossier}>
+              {showDossier ? "Hide dossier" : "Preview dossier"}
+            </Button>
+          </div>
+          {showDossier && dossier ? <DossierPreview dossier={dossier} /> : null}
+        </div>
+
+        {canAssign ? (
+          <div className="flex flex-col gap-3 border-t border-border pt-3">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+              Assign production
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+                <option value="">Choose a creator or editor…</option>
+                {team.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.display_name || member.email || member.id}
+                  </option>
+                ))}
+              </Select>
+              <Input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="max-w-[10rem]"
+              />
+              <Select value={priority} onChange={(e) => setPriority(e.target.value)}>
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+              </Select>
+              <Button size="sm" disabled={busy || detail.status !== "approved"} onClick={assign}>
+                Assign
+              </Button>
+            </div>
+            {detail.status !== "approved" ? (
+              <p className="text-xs text-muted">
+                Approve the opportunity before assigning it.
+              </p>
+            ) : null}
+            {detail.assignee_id ? (
+              <p className="text-xs text-muted">
+                Assigned to {detail.assignee_id} · priority {detail.priority}
+                {detail.due_date ? ` · due ${String(detail.due_date).slice(0, 10)}` : ""}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
           <div className="grid gap-2 sm:grid-cols-2">
             {["youtube_long", "youtube_shorts", "tiktok", "instagram_reels"].map(
               (platform) => {

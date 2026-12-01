@@ -15,7 +15,7 @@ from contextlib import closing
 
 from . import db
 
-KIND = "research_topic"
+KINDS = ("research_topic", "research_deepen")
 STALE_SECONDS = int(os.environ.get("RESEARCH_STALE_SECONDS", "600"))
 MAX_RETRIES = 4
 CONCURRENCY = max(1, int(os.environ.get("RESEARCH_CONCURRENCY", "1")))
@@ -37,13 +37,14 @@ def claim(worker_id: str):
                        heartbeat_at = now(), updated_at = now()
                  WHERE id = (
                      SELECT id FROM jobs
-                      WHERE kind = %s AND state = 'queued' AND available_at <= now()
+                      WHERE kind = ANY(%s) AND state = 'queued'
+                         AND available_at <= now()
                       ORDER BY available_at, id
                       FOR UPDATE SKIP LOCKED LIMIT 1
                  )
-                RETURNING id, payload
+                RETURNING id, kind, payload
                 """,
-                (worker_id, KIND),
+                (worker_id, list(KINDS)),
             )
             row = cur.fetchone()
             conn.commit()
@@ -86,17 +87,22 @@ def run_once(worker_id: str) -> bool:
     row = claim(worker_id)
     if row is None:
         return False
-    job_id, payload = str(row[0]), row[1]
+    job_id, kind, payload = str(row[0]), row[1], row[2]
     user_id = (payload or {}).get("user_id")
     if not user_id:
         fail(job_id, "ResearchCancelled: no user on the job")
         return True
     try:
-        intelligence.execute_topic_run(
-            payload["run_id"], payload["topic_id"],
-            {"id": user_id}, resume=bool(payload.get("resume")), job_id=job_id,
-            mode=(payload or {}).get("mode"),
-        )
+        if kind == "research_deepen":
+            intelligence.deepen_idea_job(
+                payload["run_id"], payload["idea_id"], {"id": user_id}, job_id=job_id
+            )
+        else:
+            intelligence.execute_topic_run(
+                payload["run_id"], payload["topic_id"],
+                {"id": user_id}, resume=bool(payload.get("resume")), job_id=job_id,
+                mode=(payload or {}).get("mode"),
+            )
         finish(job_id)
     except Exception as exc:
         traceback.print_exc()
@@ -112,7 +118,7 @@ def reap() -> None:
                 cur.execute(
                     """
                     UPDATE jobs SET state = 'queued', locked_by = NULL
-                     WHERE kind = %s AND state = 'running'
+                     WHERE kind = ANY(%s) AND state = 'running'
                        AND (
                          (heartbeat_at IS NOT NULL
                           AND heartbeat_at < now() - make_interval(secs => %s))
@@ -120,7 +126,7 @@ def reap() -> None:
                              AND updated_at < now() - interval '15 minutes')
                        )
                     """,
-                    (KIND, STALE_SECONDS),
+                    (list(KINDS), STALE_SECONDS),
                 )
             conn.commit()
     except Exception:

@@ -12,7 +12,7 @@ HANDLERS: dict[str, callable] = {}
 MAX_RETRIES = 5
 # Jobs owned by the API's durable research runner. The media worker has no
 # handler for them; claiming one would fail it. They stay queued for the API.
-API_ONLY_KINDS = ("research_topic",)
+API_ONLY_KINDS = ("research_topic", "research_deepen")
 
 
 def register(kind: str):

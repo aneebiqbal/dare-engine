@@ -15,22 +15,13 @@ import argparse
 import datetime
 import json
 import pathlib
-import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "api"))
 sys.path.insert(0, str(ROOT / "shared"))
 
-from app import db  # noqa: E402
-
-GENERIC = re.compile(
-    r"\b(future of|everything you need|top \d+|the ultimate guide|"
-    r"a comprehensive guide|beginner'?s guide|a guide to|introduction to|"
-    r"explained|tips and strategies|for beginners)\b",
-    re.I,
-)
-SPECIFIC = re.compile(r"\b(\d+|python|django|react|rust|docker|sql|gta|arcade|crt)\b", re.I)
+from app import creative, db  # noqa: E402
 
 
 def fetch_run(run_id: str) -> dict:
@@ -47,7 +38,7 @@ def fetch_run(run_id: str) -> dict:
                 raise SystemExit(f"run not found: {run_id}")
             cur.execute(
                 "SELECT id, title, angle, promise, hook, sources, editorial, "
-                "qualification, opportunity_type, demand_signal_ids, angles "
+                "qualification, opportunity_type, demand_signal_ids, angles, concept "
                 "FROM video_ideas WHERE run_id = %s ORDER BY created_at",
                 (run_id,),
             )
@@ -57,6 +48,7 @@ def fetch_run(run_id: str) -> dict:
                     "hook": r[4], "sources": r[5] or [], "editorial": r[6] or {},
                     "qualification": r[7] or {}, "opportunity_type": r[8],
                     "demand_signal_ids": r[9] or [], "angles": r[10] or [],
+                    "concept": r[11] or {},
                 }
                 for r in cur.fetchall()
             ]
@@ -78,8 +70,17 @@ def evaluate(run: dict) -> dict:
         if key in seen:
             duplicates += 1
         seen.add(key)
-    generic = [i["title"] for i in ideas if GENERIC.search(i["title"])]
-    specific = [i["title"] for i in ideas if SPECIFIC.search(i["title"])]
+    # Generic frequency uses the same labelled heuristic the pipeline gates on,
+    # so the metric cannot be improved by redefining the detector.
+    generic = [
+        i["title"] for i in ideas
+        if creative.GENERIC_TITLE.search(i["title"])
+        and creative.title_specificity(i["title"]) < 3
+    ]
+    specific = [
+        i["title"] for i in ideas if creative.title_specificity(i["title"]) >= 3
+    ]
+    concept_complete = [i for i in ideas if creative.concept_score(i) >= 3]
     with_demand = [i for i in ideas if i.get("demand_signal_ids")]
     coverages = [
         (i.get("editorial") or {}).get("coverage") for i in ideas
@@ -99,6 +100,8 @@ def evaluate(run: dict) -> dict:
         "generic_titles": generic,
         "generic_frequency": round(len(generic) / len(ideas), 3) if ideas else 0.0,
         "specific_titles": len(specific),
+        "concept_complete": len(concept_complete),
+        "concept_frequency": round(len(concept_complete) / len(ideas), 3) if ideas else 0.0,
         "duplicates": duplicates,
         "with_demand_evidence": len(with_demand),
         "mean_coverage": round(sum(coverages) / len(coverages), 3) if coverages else 0.0,
@@ -121,6 +124,7 @@ def review_queue(run: dict) -> list[dict]:
             "opportunity_type": i["opportunity_type"],
             "sources": i["sources"][:4],
             "angles": [a.get("angle") for a in i.get("angles") or []],
+            "concept": i.get("concept") or {},
         }
         for i in run["ideas"]
     ]

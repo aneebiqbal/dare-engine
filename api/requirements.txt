@@ -10,3 +10,6 @@ python-multipart==0.0.20
 argon2-cffi==23.1.0
 pyyaml==6.0.2
 simpleobsws==1.4.3
+# Production dossier PDF: embedded font, HarfBuzz shaping for Urdu RTL.
+fpdf2==2.9.0
+uharfbuzz==0.57.0

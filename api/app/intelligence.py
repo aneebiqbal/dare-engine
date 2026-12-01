@@ -16,16 +16,22 @@ import re
 import threading
 import time
 import urllib.error
+import uuid
 from concurrent.futures import ThreadPoolExecutor, FIRST_COMPLETED, wait
 
 from . import claims as claim_plan
-from . import connectors, db, demand, gaps, ideas, personalization, platform_rules, qualification, scripts
+from . import (connectors, creative, db, demand, gaps, ideas, personalization,
+               platform_rules, qualification, scripts)
 from .ai import run_ai
 from .config import settings
 from .editorial import ALGORITHM_VERSION, DIMENSIONS, classify_lifecycle, score_opportunity
 from .users import audit
 
 RESEARCH_WINDOW_DAYS = 14
+# The creative call is deliberately compact: measured on this hardware, a small
+# focused evidence set plus a worked example produced specific concepts far more
+# reliably than the full 14-record context, and it kept the call near a minute.
+CREATIVE_EVIDENCE_LIMIT = 6
 STAGES = (
     "plan", "retrieve", "demand", "cluster", "gap", "qualify", "ideate",
     "angle", "gate", "script", "validate", "save",
@@ -53,6 +59,12 @@ CANDIDATE_SCHEMA = {
                     "why_now": {"type": "string", "minLength": 10},
                     "hook": {"type": "string", "minLength": 5},
                     "promise": {"type": "string", "minLength": 5},
+                    "audience_problem": {"type": "string", "minLength": 12},
+                    "premise": {"type": "string", "minLength": 20},
+                    "demonstration": {"type": "string", "minLength": 15},
+                    "visible_result": {"type": "string", "minLength": 12},
+                    "viewer_transformation": {"type": "string", "minLength": 12},
+                    "unique_contribution": {"type": "string", "minLength": 10},
                     "source_ids": {
                         "type": "array", "minItems": 1,
                         # A candidate may cite several corroborating sources; a
@@ -81,7 +93,10 @@ CANDIDATE_SCHEMA = {
                     },
                 },
                 "required": [
-                    "title", "angle", "audience", "why_now", "hook", "promise", "source_ids",
+                    "title", "angle", "audience", "why_now", "hook", "promise",
+                    "audience_problem", "premise", "demonstration",
+                    "visible_result", "viewer_transformation",
+                    "unique_contribution", "source_ids",
                 ],
             },
             "maxItems": 5,
@@ -89,6 +104,15 @@ CANDIDATE_SCHEMA = {
     },
     "required": ["candidates"],
 }
+
+# A fallback contract without the concept fields, used only when the creative
+# model fails the full contract. The deterministic critic still rejects an
+# undeveloped concept, so a fallback can never ship a broad subject as-is.
+LEGACY_CANDIDATE_SCHEMA = json.loads(json.dumps(CANDIDATE_SCHEMA))
+_legacy_required = LEGACY_CANDIDATE_SCHEMA["properties"]["candidates"]["items"]["required"]
+LEGACY_CANDIDATE_SCHEMA["properties"]["candidates"]["items"]["required"] = [
+    r for r in _legacy_required if r not in creative.CONCEPT_FIELDS
+]
 
 
 # Optional self-ratings are advisory-only and were costing ~2,800 completion
@@ -562,7 +586,6 @@ def quality_filter(candidates: list[dict]) -> tuple[list[dict], int]:
 
 
 def generate_with_user(user: dict, topic: dict, records: list[dict],
-                       clusters: list[dict] | None = None,
                        creator: dict | None = None,
                        evidence_limit: int | None = None) -> tuple[list[dict], bool]:
     """Return (candidates, fallback). Every candidate cites stored evidence.
@@ -572,7 +595,10 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
     """
     if not records:
         return [], True
-    limit = evidence_limit or settings.research_evidence_limit
+    limit = min(
+        evidence_limit or settings.research_evidence_limit,
+        CREATIVE_EVIDENCE_LIMIT,
+    )
     labelled = [
         {
             "id": f"e{i + 1}",
@@ -616,41 +642,28 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
                 else ""
             )
         )
-    cluster_block = ""
-    if clusters:
-        cluster_block = (
-            "Strongest corroborated subjects (members, providers, freshness, "
-            "authority signals — a heuristic ranking, not a truth score):\n"
-            + json.dumps(
-                [
-                    {
-                        "key": c["key"], "title": c["title"], "members": c["members"],
-                        "providers": c["providers"], "age_days": c.get("age_days"),
-                        "authority_signals": c.get("authority_signals"),
-                        "score": c.get("score"),
-                    }
-                    for c in clusters[:8]
-                ],
-                ensure_ascii=False,
-            )
-            + "\n\n"
-        )
     prompt = (
         f"{context}"
         f"Topic: {topic['name']}\nRegion: {topic.get('region') or 'unspecified'}\n"
         f"Language: {topic.get('language') or 'unspecified'}\n\n"
-        + cluster_block
-        + "Evidence (cite ids exactly):\n" + json.dumps(labelled, ensure_ascii=False)
-        + "\n\nA trending subject is not automatically a valuable video; prefer "
-          "a specific, recordable opportunity."
+        + "Evidence (cite ids exactly; do not copy these titles):\n"
+        + json.dumps(labelled, ensure_ascii=False)
+        + creative.CONCEPT_INSTRUCTION
     )
+    model = settings.creative_model or settings.script_model or None
     result, fallback = run_ai(
         user, "topics", "topic_candidates", SYSTEM, prompt,
-        CANDIDATE_GENERATE_SCHEMA,
-        model=settings.script_model or None,
+        CANDIDATE_GENERATE_SCHEMA, model=model,
     )
     # A provider that answers with an unexpected shape is a failure, not an
-    # empty idea list presented as success.
+    # empty idea list presented as success. One bounded retry on the legacy
+    # contract keeps a model that cannot fill the concept fields from losing the
+    # whole brief; the deterministic critic still rejects an undeveloped concept.
+    if fallback or not result or "candidates" not in result:
+        result, fallback = run_ai(
+            user, "topics", "topic_candidates_legacy", SYSTEM, prompt,
+            LEGACY_CANDIDATE_SCHEMA, model=model,
+        )
     if fallback or not result or "candidates" not in result:
         return [], True
     known = {item["id"]: item for item in labelled}
@@ -660,7 +673,11 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
         cited = [i for i in raw.pop("source_ids", []) if i in known]
         if not cited:
             continue  # an uncited angle is never shown
-        out.append({**raw, "sources": [known[i]["url"] for i in cited]})
+        concept = {k: raw.pop(k, None) for k in creative.CONCEPT_FIELDS}
+        out.append({
+            **raw, "concept": concept,
+            "sources": [known[i]["url"] for i in cited],
+        })
     return out, False
 
 
@@ -1028,18 +1045,20 @@ def deterministic_angles(candidate: dict) -> list[dict]:
 def generate_angles(user: dict, topic: dict, candidate: dict,
                     records: list[dict], creator: dict | None) -> list[dict]:
     """Up to three competing original angles for one opportunity."""
+    concept = candidate.get("concept") or {}
     prompt = (
         f"Channel niche: {(creator or {}).get('niche') or topic.get('name')}\n"
         f"Creator expertise: {', '.join((creator or {}).get('expertise') or []) or 'unspecified'}\n"
         f"Opportunity: {candidate.get('title')}\n"
         f"Current angle: {candidate.get('angle')}\n"
         f"Viewer promise: {candidate.get('promise')}\n"
+        f"Concept: {json.dumps(concept, ensure_ascii=False)}\n"
         f"Evidence titles: "
         + json.dumps([r.get("title") for r in records[:8]], ensure_ascii=False)
     )
     result, fallback = run_ai(
         user, "research", "original_angles", ANGLE_SYSTEM, prompt, ANGLE_SCHEMA,
-        model=settings.script_model or None,
+        model=settings.creative_model or settings.script_model or None,
     )
     out: list[dict] = []
     if not fallback and result:
@@ -1270,7 +1289,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("ideate", "Asking the model for original angles…", counters=counters)
             stage_started = time.monotonic()
             generated, ideate_fallback = generate_with_user(
-                user, topic, records, clusters,
+                user, topic, records,
                 _creator_context(user, run.get("channel_id")),
                 evidence_limit=_mode_evidence_limit(mode, settings.research_evidence_limit),
             )
@@ -1324,6 +1343,53 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                      counters=counters, checkpoint="ideate", result=cache)
             checkpoints.append("ideate")
 
+        # Bounded creative critique: one model pass over the shortlist, merged
+        # with the deterministic defects. A model criticism never overrides the
+        # deterministic gate; it only adds a reason to reject.
+        if "critique" not in checkpoints:
+            progress("critique", "Checking each concept is filmable…",
+                     counters=counters)
+            stage_started = time.monotonic()
+            creator_ctx = _creator_context(user, run.get("channel_id"))
+            criticisms: list[dict] = []
+            critique_fallback = True
+            if settings.creative_critique:
+                criticisms, critique_fallback = creative.critique(
+                    user, candidates, records, creator_ctx
+                )
+            by_index: dict[int, list[str]] = {}
+            for item in criticisms:
+                by_index.setdefault(item["index"], []).append(item["defect"])
+            for index, candidate in enumerate(candidates):
+                candidate["creative_defects"] = creative.merge_defects(
+                    candidate, by_index.get(index, [])
+                )
+                block = {
+                    "concept_score": creative.concept_score(candidate),
+                    "defects": candidate["creative_defects"],
+                    "critique_fallback": critique_fallback,
+                    "critique_source": "model" if criticisms else "deterministic",
+                }
+                candidate["creative"] = block
+                qualification_block = candidate.get("qualification") or {}
+                qualification_block["creative"] = block
+                candidate["qualification"] = qualification_block
+            counters["critique_fallback"] = critique_fallback
+            counters["creative_rejected"] = sum(
+                1 for c in candidates if c.get("creative_defects")
+            )
+            counters.setdefault("stage_seconds", {})["critique"] = round(
+                time.monotonic() - stage_started, 2
+            )
+            cache["candidates"] = candidates
+            progress(
+                "critique",
+                f"{counters['creative_rejected']} of {len(candidates)} concept(s) "
+                "failed the creative critic",
+                counters=counters, checkpoint="critique", result=cache,
+            )
+            checkpoints.append("critique")
+
         if "angle" not in checkpoints:
             progress("angle", "Generating competing original angles…", counters=counters)
             stage_started = time.monotonic()
@@ -1350,10 +1416,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             qualified = []
             for candidate in candidates:
                 gates = (candidate.get("qualification") or {}).get("gates") or []
-                if gates:
+                creative_defects = candidate.get("creative_defects") or []
+                if gates or creative_defects:
                     rejected.append({
                         "title": candidate.get("title"),
                         "gates": gates,
+                        "creative_defects": creative_defects,
                         "classification": (candidate.get("qualification") or {}).get(
                             "classification"
                         ),
@@ -1435,6 +1503,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                         angles=candidate.get("angles") or [],
                         gaps=gap_trace,
                         qualification=candidate.get("qualification") or {},
+                        concept=candidate.get("concept") or {},
                     )
             if idea_id:
                 saved_ids.append(idea_id)
@@ -1636,6 +1705,241 @@ def deepen_idea(idea_id: str, user: dict) -> dict:
         "idea": fresh,
         "editorial": editorial,
     })
+    audit(user["id"], "research.deepen", "video_idea", idea_id,
+          {"added": len(added), "version": version})
+    return result
+
+
+def _deepen_run(run_id: str) -> dict | None:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, idea_id, job_id, status, stage, detail, added, revised, "
+                "version, sources, result, error, cancel_requested, created_at, "
+                "finished_at FROM deep_research_runs WHERE id = %s",
+                (run_id,),
+            )
+            row = cur.fetchone()
+    if row is None:
+        return None
+    return {
+        "id": str(row[0]), "idea_id": str(row[1]),
+        "job_id": str(row[2]) if row[2] else None, "status": row[3],
+        "stage": row[4], "detail": row[5], "added": row[6],
+        "revised": row[7], "version": row[8], "sources": row[9] or [],
+        "result": row[10] or {}, "error": row[11],
+        "cancel_requested": bool(row[12]),
+        "created_at": row[13].isoformat() if row[13] else None,
+        "finished_at": row[14].isoformat() if row[14] else None,
+    }
+
+
+def latest_deepen(idea_id: str) -> dict | None:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id FROM deep_research_runs WHERE idea_id = %s "
+                "ORDER BY created_at DESC LIMIT 1",
+                (idea_id,),
+            )
+            row = cur.fetchone()
+    return _deepen_run(str(row[0])) if row else None
+
+
+def _deepen_progress(run_id: str, *, stage=None, detail=None, result=None,
+                     status=None, added=None, revised=None, version=None,
+                     sources=None, error=None) -> None:
+    sets, params = [], []
+    for column, value in (
+        ("stage", stage), ("detail", detail), ("result", result),
+        ("status", status), ("added", added), ("revised", revised),
+        ("version", version), ("sources", sources), ("error", error),
+    ):
+        if value is None:
+            continue
+        sets.append(f"{column} = %s")
+        params.append(json.dumps(value) if isinstance(value, (dict, list)) else value)
+    if status in ("done", "failed", "cancelled"):
+        sets.append("finished_at = now()")
+    if not sets:
+        return
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"UPDATE deep_research_runs SET {', '.join(sets)} WHERE id = %s",
+                params + [run_id],
+            )
+
+
+def _deepen_cancelled(run_id: str) -> bool:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT cancel_requested FROM deep_research_runs WHERE id = %s",
+                (run_id,),
+            )
+            row = cur.fetchone()
+    return bool(row and row[0])
+
+
+def start_deepen(idea_id: str, user: dict) -> dict:
+    """Create one durable deepen run and enqueue it. Idempotent while active."""
+    idea = ideas.get_idea(idea_id)
+    if idea is None:
+        raise ValueError("idea not found")
+    if not idea.get("topic_id"):
+        raise ValueError("this idea has no stored evidence to deepen")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, job_id FROM deep_research_runs "
+                "WHERE idea_id = %s AND status IN ('queued','running') "
+                "ORDER BY created_at DESC LIMIT 1",
+                (idea_id,),
+            )
+            row = cur.fetchone()
+            if row:
+                run = _deepen_run(str(row[0]))
+                return {**run, "reused": True}
+            cur.execute(
+                "INSERT INTO deep_research_runs (idea_id, status, stage, detail) "
+                "VALUES (%s, 'queued', 'queued', 'Waiting for a worker…') RETURNING id",
+                (idea_id,),
+            )
+            run_id = str(cur.fetchone()[0])
+            cur.execute(
+                "INSERT INTO jobs (kind, payload, idempotency_key) "
+                "VALUES ('research_deepen', %s, %s) RETURNING id",
+                (
+                    json.dumps({"run_id": run_id, "idea_id": idea_id,
+                                "user_id": user["id"]}),
+                    f"deepen:{run_id}:{uuid.uuid4().hex}",
+                ),
+            )
+            job_id = str(cur.fetchone()[0])
+            cur.execute(
+                "UPDATE deep_research_runs SET job_id = %s WHERE id = %s",
+                (job_id, run_id),
+            )
+    run = _deepen_run(run_id)
+    audit(user["id"], "research.deepen", "video_idea", idea_id,
+          {"run_id": run_id, "job_id": job_id})
+    return {**run, "reused": False}
+
+
+def deepen_idea_job(run_id: str, idea_id: str, user: dict,
+                    job_id: str | None = None) -> dict:
+    """Durable deepen: targeted evidence, then an immutable script revision.
+
+    The original recommendation is preserved. If no new permitted evidence is
+    found, the run ends with `revised: false` and an explicit reason instead of
+    a cosmetic rewrite.
+    """
+    idea = ideas.get_idea(idea_id)
+    if idea is None:
+        raise ValueError("idea not found")
+    topic = get_topic(idea["topic_id"])
+    if topic is None:
+        raise ValueError("topic no longer exists")
+    channel_id = idea.get("channel_id")
+    creator = _creator_context(user, channel_id)
+    records = _stored_records(topic["id"])
+    known = {r["source_url"] for r in records}
+    _deepen_progress(run_id, status="running", stage="plan",
+                     detail="Planning targeted follow-ups…")
+
+    subject = idea.get("title") or topic["name"]
+    planned = gaps.plan_followups([{"key": "deep", "title": subject}], [], limit=2)
+    _deepen_progress(run_id, stage="retrieve",
+                     detail=f"Searching {len(planned)} targeted question(s)…")
+    added: list[dict] = []
+    for gap in planned:
+        if _deepen_cancelled(run_id):
+            _deepen_progress(run_id, status="cancelled", stage="retrieve",
+                             detail="cancelled by owner")
+            return {"revised": False, "reason": "cancelled by owner"}
+        for record in gaps._search(gap["query"], 8):
+            if record["source_url"] in known:
+                continue
+            known.add(record["source_url"])
+            records.append(record)
+            added.append(record)
+    _deepen_progress(run_id, added=len(added), sources=[
+        r["source_url"] for r in added[:12]
+    ], stage="retrieve",
+        detail=f"{len(added)} new permitted source(s)")
+    if added:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                store_evidence(cur, topic["id"], added)
+    if not added:
+        _deepen_progress(
+            run_id, status="done", revised=False, stage="done",
+            detail="no new permitted evidence",
+            result={"revised": False, "added": 0,
+                    "reason": "no new permitted evidence was found for this "
+                              "opportunity; the recommendation is unchanged"},
+        )
+        audit(user["id"], "research.deepen", "video_idea", idea_id,
+              {"added": 0, "revised": False})
+        return {"revised": False, "added": 0}
+
+    if _deepen_cancelled(run_id):
+        _deepen_progress(run_id, status="cancelled", stage="script",
+                         detail="cancelled by owner")
+        return {"revised": False, "reason": "cancelled by owner"}
+    _deepen_progress(run_id, stage="script", detail="Writing a revised script…")
+    candidate = {
+        "title": idea.get("title"), "angle": idea.get("angle"),
+        "audience": idea.get("audience"), "why_now": idea.get("why_now"),
+        "hook": idea.get("hook"), "promise": idea.get("promise"),
+        "platform": idea.get("platform"), "sources": idea.get("sources") or [],
+        "concept": idea.get("concept") or {},
+    }
+    plan, plan_fallback = claim_plan.plan_evidence(
+        user, topic, candidate, records, creator
+    )
+    script, script_fallback = scripts.generate_script(
+        user, topic, candidate, records, creator, plan
+    )
+    if script_fallback or not script:
+        _deepen_progress(
+            run_id, status="done", revised=False, stage="done",
+            detail="the local AI produced no valid revision",
+            result={"revised": False, "added": len(added),
+                    "reason": "the local AI produced no valid revision from the "
+                              "new evidence"},
+        )
+        return {"revised": False, "added": len(added)}
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            version = ideas._store_version(
+                cur, idea, script, user["id"],
+                f"deep research: {len(added)} new source(s)",
+            )
+    fresh = ideas.get_idea(idea_id)
+    signals = _signals_for(topic["id"], channel_id)
+    editorial, qualification_block = qualification.score(
+        fresh, records, signals, creator, _existing_titles(user, channel_id)
+    )
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE video_ideas SET editorial = %s, qualification = %s, "
+                "updated_at = now() WHERE id = %s",
+                (json.dumps(editorial), json.dumps(qualification_block), idea_id),
+            )
+    result = {
+        "revised": True, "version": version, "added": len(added),
+        "sources": [r["source_url"] for r in added[:12]],
+        "gaps": [{"query": g["query"], "purpose": g["purpose"]} for g in planned],
+        "idea": fresh, "editorial": editorial,
+    }
+    _deepen_progress(
+        run_id, status="done", revised=True, version=version, stage="done",
+        detail=f"new script version {version} from {len(added)} source(s)",
+        result=result,
+    )
     audit(user["id"], "research.deepen", "video_idea", idea_id,
           {"added": len(added), "version": version})
     return result

@@ -110,8 +110,16 @@ class Settings(BaseSettings):
     # After this many consecutive failures a provider is skipped for the rest of
     # the sweep instead of repeating an identical request into a rate limiter.
     retrieval_circuit_threshold: int = 2
-    # Empty = use the configured default model for that stage.
+    # Empty = use the configured default model for that stage. `creative_model`
+    # is separate because creative concept generation measured materially better
+    # on a larger model than on the coding-specialist default (see
+    # docs/m3-m4-super-sprint-report.md); it is a routing choice, not a quality
+    # claim.
     script_model: str = ""
+    creative_model: str = ""
+    # The deterministic creative critic always runs. This optional model pass
+    # adds a second opinion but costs another large-model call; off by default.
+    creative_critique: bool = False
     verify_model: str = ""
     claim_llm_verification: bool = False
     script_compact: bool = False

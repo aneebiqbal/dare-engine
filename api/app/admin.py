@@ -77,8 +77,8 @@ def users(request: Request):
 def update_user(request: Request, user_id: str, payload: dict):
     user = current_user(request)
     role = payload.get("role")
-    if role not in ("admin", "creator"):
-        raise HTTPException(422, "role must be admin or creator")
+    if role not in ("admin", "creator", "director", "editor"):
+        raise HTTPException(422, "role must be admin, creator, director or editor")
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute("UPDATE users SET role = %s WHERE id = %s RETURNING id", (role, user_id))

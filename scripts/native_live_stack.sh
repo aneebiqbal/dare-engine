@@ -15,6 +15,10 @@ export LLM_BASE_URL=http://127.0.0.1:11434/v1
 export LLM_API_KEY=ollama
 export LLM_MODEL="${LLM_MODEL:-qwen2.5-coder:14b}"
 export SCRIPT_MODEL="${SCRIPT_MODEL:-qwen2.5-coder-16k:latest}"
+# Creative concept generation is routed separately: measured on this hardware,
+# the 14B coding model copied evidence titles into generic subjects, while the
+# larger model produced filmable concepts. Override to route everything to one.
+export CREATIVE_MODEL="${CREATIVE_MODEL:-qwen3.8:27b-mlx}"
 export RESEARCH_EVIDENCE_LIMIT="${RESEARCH_EVIDENCE_LIMIT:-14}"
 export SCRIPT_LIMIT="${SCRIPT_LIMIT:-3}"
 export LLM_TIMEOUT="${LLM_TIMEOUT:-600}"

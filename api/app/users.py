@@ -50,6 +50,26 @@ def require_admin(request: Request) -> dict:
     return user
 
 
+def require_role(*roles: str):
+    """Dependency: the current user must hold one of these roles.
+
+    `admin` always passes, so an owner can act as director or editor without a
+    second account.
+    """
+    from fastapi import Depends
+
+    def check(request: Request) -> dict:
+        user = current_user(request)
+        if user["role"] != "admin" and user["role"] not in roles:
+            raise HTTPException(
+                status_code=403,
+                detail=f"requires one of: {', '.join(roles)}",
+            )
+        return user
+
+    return Depends(check)
+
+
 def csrf_protect(request: Request) -> None:
     """Double-submit cookie CSRF check on every state-changing route.
 

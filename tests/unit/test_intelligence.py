@@ -295,7 +295,7 @@ def test_ideation_payload_drops_optional_self_ratings(monkeypatch):
                 "summary": "Evidence", "source_url": "https://x/1",
                 "published_at": "2026-11-27T00:00:00+00:00"}]
     out, fallback = intelligence.generate_with_user(
-        {"id": "u"}, {"name": "AI news"}, records, [], None
+        {"id": "u"}, {"name": "AI news"}, records, None
     )
     assert fallback is False and out
     props = captured["schema"]["properties"]["candidates"]["items"]["properties"]
@@ -330,6 +330,12 @@ def test_candidate_schema_tolerates_verbose_model_output():
         "why_now": "It matters today " * 12,
         "hook": "Wait until you see this result, and then try it yourself tonight " * 3,
         "promise": "You leave with a working result " * 12,
+        "audience_problem": "builders hit this exact friction " * 3,
+        "premise": "a one sentence premise that is specific " * 2,
+        "demonstration": "the creator builds and measures it on camera " * 2,
+        "visible_result": "a chart of the measured result",
+        "viewer_transformation": "you can repeat the measurement yourself",
+        "unique_contribution": "only this creator has the hardware",
         "source_ids": ["e1"],
         "ratings": {
             dim: {"rating": 3, "rationale": "r" * 200, "evidence_ids": ["e1"]}
@@ -348,6 +354,9 @@ def test_candidate_schema_requires_a_citation():
     schema = intelligence.CANDIDATE_SCHEMA
     good = {"title": "t" * 10, "angle": "a" * 20, "audience": "audience",
             "why_now": "w" * 10, "hook": "a real hook", "promise": "payoff",
+            "audience_problem": "p" * 12, "premise": "m" * 20,
+            "demonstration": "d" * 15, "visible_result": "v" * 12,
+            "viewer_transformation": "c" * 12, "unique_contribution": "u" * 10,
             "source_ids": ["e1"]}
     bad = {**good, "source_ids": []}
     import jsonschema

@@ -51,6 +51,9 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-https://opencode.ai/zen/v1}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
+      # Creative concept generation measured materially better on a larger model
+      # than on the coding-specialist default; empty falls back to SCRIPT_MODEL.
+      CREATIVE_MODEL: ${CREATIVE_MODEL:-}
       LLM_RECORDED_RESPONSE: ${LLM_RECORDED_RESPONSE:-/app/app/llm_recorded.json}
       # A 14B local model can take minutes for a long structured script; 300 s
       # was too tight and produced silent fallbacks.

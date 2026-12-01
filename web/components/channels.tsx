@@ -8,6 +8,7 @@ import {
   type Channel,
   type ChannelPersona,
   type ChannelStrategy,
+  type ReferenceChannel,
   type TopicRun,
   type VideoIdea,
 } from "@/lib/api";
@@ -429,6 +430,300 @@ export function ChannelNew() {
         </form>
       </PageState>
     </div>
+  );
+}
+
+const REFERENCE_KINDS = [
+  { value: "CREATOR_ADDED_REFERENCE", label: "Creator added" },
+  { value: "PUBLIC_REFERENCE", label: "Public reference" },
+  { value: "SYSTEM_SUGGESTED_REFERENCE", label: "System suggested" },
+];
+
+function kindTone(kind: string): "success" | "muted" | "accent" {
+  if (kind === "PUBLIC_REFERENCE") return "success";
+  if (kind === "VERIFIED_CONNECTED") return "accent";
+  return "muted";
+}
+
+export function ReferenceChannels({ channelId }: { channelId: string }) {
+  const [items, setItems] = useState<ReferenceChannel[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [ref, setRef] = useState("");
+  const [name, setName] = useState("");
+  const [why, setWhy] = useState("");
+  const [kind, setKind] = useState("CREATOR_ADDED_REFERENCE");
+  const [editing, setEditing] = useState<ReferenceChannel | null>(null);
+  const toast = useToast();
+
+  const load = useCallback(async () => {
+    try {
+      setItems((await api.references(channelId, true)).items);
+      setNotice(null);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not load references");
+    } finally {
+      setLoading(false);
+    }
+  }, [channelId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function add(event: React.FormEvent) {
+    event.preventDefault();
+    if (!ref.trim() && !name.trim()) {
+      setNotice("Add a channel link, handle or name.");
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await api.addReference(channelId, {
+        ref: ref.trim() || undefined,
+        display_name: name.trim() || undefined,
+        kind,
+        why_relevant: why.trim() || undefined,
+      });
+      setItems(res.items);
+      setRef("");
+      setName("");
+      setWhy("");
+      toast("Reference added", "success");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not add the reference");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveEdit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!editing) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await api.updateReference(channelId, editing.id, {
+        why_relevant: editing.why_relevant,
+        notes: editing.notes,
+        observations: editing.observations,
+        content_pillars: editing.content_pillars,
+        video_formats: editing.video_formats,
+        attribution: editing.attribution,
+      });
+      setEditing(null);
+      await load();
+      toast("Reference updated", "success");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not update the reference");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function archive(item: ReferenceChannel) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await api.updateReference(channelId, item.id, { archived: !item.archived });
+      await load();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not update the reference");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(item: ReferenceChannel) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await api.deleteReference(channelId, item.id);
+      await load();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not remove the reference");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addVideo(item: ReferenceChannel) {
+    const url = window.prompt("Paste a video URL to save as a reference");
+    if (!url) return;
+    setBusy(true);
+    try {
+      await api.addReferenceVideo(channelId, item.id, { source_url: url });
+      await load();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not save the video");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeVideo(item: ReferenceChannel, videoId: string) {
+    setBusy(true);
+    try {
+      await api.deleteReferenceVideo(channelId, item.id, videoId);
+      await load();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not remove the video");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const list = items;
+
+  return (
+    <Section title="Reference channels" count={list.length}>
+      <div className="flex flex-col gap-4">
+        <Card className="flex flex-col gap-3">
+          <form onSubmit={add} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <Field label="Channel link or handle" hint="@handle, youtube.com/channel/UC… or a URL.">
+              <Input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="@handle" />
+            </Field>
+            <Field label="Name">
+              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Pindi Kitchen" />
+            </Field>
+            <Field label="Kind">
+              <Select value={kind} onChange={(e) => setKind(e.target.value)}>
+                {REFERENCE_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+              </Select>
+            </Field>
+            <Field label="Why it matters" hint="What this reference contributes to the strategy.">
+              <Input value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Format and packaging reference" />
+            </Field>
+            <div className="sm:col-span-3">
+              <Button type="submit" disabled={busy || (!ref.trim() && !name.trim())}>Add reference</Button>
+            </div>
+          </form>
+          {notice ? <Notice tone="warn">{notice}</Notice> : null}
+          <p className="text-xs text-muted">
+            A reference never claims ownership. Public references resolve through
+            the YouTube Data API and store only what is publicly visible; no
+            analytics are invented.
+          </p>
+        </Card>
+
+        {loading ? (
+          <Card><p className="text-sm text-muted">Loading references…</p></Card>
+        ) : list.length === 0 ? (
+          <Card>
+            <EmptyState
+              title="No references yet"
+              body="Add a competitor, a peer or a format reference to inform this channel's strategy."
+            />
+          </Card>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {list.map((item) =>
+              editing?.id === item.id ? (
+                <Card key={item.id} className="flex flex-col gap-3">
+                  <form onSubmit={saveEdit} className="flex flex-col gap-3">
+                    <Field label="Why it matters">
+                      <Textarea
+                        value={editing.why_relevant || ""}
+                        onChange={(e) => setEditing({ ...editing, why_relevant: e.target.value })}
+                      />
+                    </Field>
+                    <Field label="Content pillars (comma separated)">
+                      <Input
+                        value={(editing.content_pillars || []).join(", ")}
+                        onChange={(e) => setEditing({ ...editing, content_pillars: split(e.target.value) })}
+                      />
+                    </Field>
+                    <Field label="Video formats (comma separated)">
+                      <Input
+                        value={(editing.video_formats || []).join(", ")}
+                        onChange={(e) => setEditing({ ...editing, video_formats: split(e.target.value) })}
+                      />
+                    </Field>
+                    <Field label="Creator observations">
+                      <Textarea
+                        value={editing.observations || ""}
+                        onChange={(e) => setEditing({ ...editing, observations: e.target.value })}
+                        placeholder="What this channel does well, and what it does not"
+                      />
+                    </Field>
+                    <Field label="Source attribution">
+                      <Input
+                        value={editing.attribution || ""}
+                        onChange={(e) => setEditing({ ...editing, attribution: e.target.value })}
+                        placeholder="e.g. YouTube channel URL"
+                      />
+                    </Field>
+                    <div className="flex gap-2">
+                      <Button type="submit" disabled={busy}>Save</Button>
+                      <Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
+                    </div>
+                  </form>
+                </Card>
+              ) : (
+                <Card key={item.id} className="flex flex-col gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold leading-snug">
+                        {item.display_name || item.ref || "Reference"}
+                      </h3>
+                      <p className="font-mono text-[10px] text-muted">
+                        {item.kind}
+                        {item.subscriber_count != null ? ` · ${item.subscriber_count} subscribers` : ""}
+                        {item.freshness_at ? ` · checked ${item.freshness_at.slice(0, 10)}` : ""}
+                      </p>
+                    </div>
+                    <Badge tone={kindTone(item.kind)}>{item.archived ? "archived" : "active"}</Badge>
+                  </div>
+                  {item.source_url ? (
+                    <a href={item.source_url} target="_blank" rel="noreferrer" className="text-xs text-accent hover:underline">
+                      {item.source_url}
+                    </a>
+                  ) : null}
+                  {item.why_relevant ? <p className="text-xs text-muted">{item.why_relevant}</p> : null}
+                  {item.content_pillars?.length ? (
+                    <p className="text-xs text-muted">pillars: {item.content_pillars.join(", ")}</p>
+                  ) : null}
+                  {item.video_formats?.length ? (
+                    <p className="text-xs text-muted">formats: {item.video_formats.join(", ")}</p>
+                  ) : null}
+                  {item.observations ? <p className="text-xs text-muted">{item.observations}</p> : null}
+                  {item.videos?.length ? (
+                    <ul className="flex flex-col gap-1">
+                      {item.videos.map((v) => (
+                        <li key={v.id} className="flex items-center gap-2 text-xs">
+                          <a href={v.source_url} target="_blank" rel="noreferrer" className="truncate text-accent hover:underline">
+                            {v.title || v.source_url}
+                          </a>
+                          <button type="button" className="text-muted hover:text-text" onClick={() => removeVideo(item, v.id)}>
+                            remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  <div className="mt-auto flex flex-wrap gap-3 border-t border-border pt-2">
+                    <button type="button" className="text-sm text-accent hover:underline" onClick={() => setEditing(item)}>
+                      Edit
+                    </button>
+                    <button type="button" className="text-sm text-muted hover:text-text" onClick={() => addVideo(item)}>
+                      Save a video
+                    </button>
+                    <button type="button" className="text-sm text-muted hover:text-text" onClick={() => archive(item)}>
+                      {item.archived ? "Unarchive" : "Archive"}
+                    </button>
+                    <button type="button" className="text-sm text-muted hover:text-text" onClick={() => remove(item)}>
+                      Remove
+                    </button>
+                  </div>
+                </Card>
+              )
+            )}
+          </div>
+        )}
+      </div>
+    </Section>
   );
 }
 

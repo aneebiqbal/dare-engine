@@ -945,7 +945,22 @@ export type VideoIdea = {
     demand?: { observed: number; indirect: number; demand_match: boolean };
     signals?: string[];
     specificity?: { title: number; hook: number; payoff: number };
+    creative?: { concept_score: number; defects: string[]; critique_fallback: boolean };
   };
+  concept?: {
+    audience_problem?: string;
+    premise?: string;
+    demonstration?: string;
+    visible_result?: string;
+    viewer_transformation?: string;
+    unique_contribution?: string;
+  };
+  creative?: { concept_score: number; defects: string[]; critique_fallback: boolean };
+  assignee_id?: string | null;
+  assigned_by?: string | null;
+  assigned_at?: string | null;
+  due_date?: string | null;
+  priority?: string;
   editorial_review?: {
     review: Record<string, { rating: number; rationale: string; evidence_ids?: string[]; limitations?: string }>;
     algorithm_version: string;
@@ -1019,6 +1034,39 @@ export type Channel = {
   persona_version?: number;
   strategy_version?: number;
   updated_at?: string | null;
+};
+
+export type ReferenceVideo = {
+  id: string;
+  source_url: string;
+  title: string | null;
+  note?: string | null;
+};
+
+export type ReferenceChannel = {
+  id: string;
+  channel_id: string;
+  kind: "PUBLIC_REFERENCE" | "VERIFIED_CONNECTED" | "CREATOR_ADDED_REFERENCE" | "SYSTEM_SUGGESTED_REFERENCE";
+  platform: string;
+  ref: string | null;
+  resolved_id?: string | null;
+  resolved_handle?: string | null;
+  display_name?: string | null;
+  source_url?: string | null;
+  avatar_url?: string | null;
+  subscriber_count?: number | null;
+  notes?: string | null;
+  why_relevant?: string | null;
+  content_pillars: string[];
+  video_formats: string[];
+  observations?: string | null;
+  attribution?: string | null;
+  freshness_at?: string | null;
+  archived: boolean;
+  created_by?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  videos: ReferenceVideo[];
 };
 
 export type CreatorTopicRun = TopicRun & { checkpoints?: string[]; job_id?: string | null; cancel_requested?: boolean };

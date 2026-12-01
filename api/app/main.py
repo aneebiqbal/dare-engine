@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from . import db, storage
 from .account import router as account_router
+from .references import router as references_router
 from .admin import router as admin_router
 from .ai import router as ai_router
 from .auth import router as auth_router
@@ -129,6 +130,7 @@ for router in (
     overview_router,
     pipeline_router,
     provider_router,
+    references_router,
     rules_router,
     ssd_router,
     studio_router,

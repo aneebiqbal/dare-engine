@@ -39,6 +39,8 @@ import type {
   Channel,
   ChannelPersona,
   ChannelStrategy,
+  ReferenceChannel,
+  ReferenceVideo,
   Claim,
   CreatorOverview,
   CreatorProfile,
@@ -109,6 +111,8 @@ export type {
   Channel,
   ChannelPersona,
   ChannelStrategy,
+  ReferenceChannel,
+  ReferenceVideo,
   Claim,
   CreatorOverview,
   CreatorProfile,
@@ -555,6 +559,18 @@ export const api = {
     }>(`/ideas/${id}/deepen`, {}),
   reviewIdea: (id: string) =>
     post<{ editorial_review: VideoIdea["editorial_review"] }>(`/ideas/${id}/review`, {}),
+  myWork: () => get<{ items: VideoIdea[] }>("/creator/my-work"),
+  team: () =>
+    get<{ items: { id: string; email: string; display_name: string | null; role: string }[] }>(
+      "/director/team",
+    ),
+  assignIdea: (id: string, fields: Record<string, unknown>) =>
+    post<VideoIdea>(`/ideas/${id}/assign`, fields),
+  dossier: (id: string) => get<Record<string, unknown>>(`/ideas/${id}/dossier`),
+  deepenStatus: (id: string) =>
+    get<{ run: Record<string, unknown> | null }>(`/ideas/${id}/deepen`),
+  cancelDeepen: (id: string, runId: string) =>
+    post<Record<string, unknown>>(`/ideas/${id}/deepen/${runId}/cancel`, {}),
   profile: () => get<{ profile: CreatorProfile | null }>("/me/profile"),
   saveProfile: (fields: Record<string, unknown>) =>
     put<{ profile: CreatorProfile }>("/me/profile", fields),
@@ -577,8 +593,33 @@ export const api = {
     get<{ url: string; state: string; expires_in_seconds: number }>(
       `/me/channels/${id}/connect-url`,
     ),
+  references: (channelId: string, includeArchived = false) =>
+    get<{ items: ReferenceChannel[] }>(
+      `/me/channels/${channelId}/references${includeArchived ? "?include_archived=true" : ""}`,
+    ),
+  addReference: (channelId: string, fields: Record<string, unknown>) =>
+    post<{ items: ReferenceChannel[] }>(
+      `/me/channels/${channelId}/references`,
+      fields,
+    ),
+  updateReference: (channelId: string, id: string, fields: Record<string, unknown>) =>
+    patch<{ reference: ReferenceChannel }>(
+      `/me/channels/${channelId}/references/${id}`,
+      fields,
+    ),
+  deleteReference: (channelId: string, id: string) =>
+    del(`/me/channels/${channelId}/references/${id}`),
+  addReferenceVideo: (channelId: string, id: string, fields: Record<string, unknown>) =>
+    post<{ videos: ReferenceVideo[] }>(
+      `/me/channels/${channelId}/references/${id}/videos`,
+      fields,
+    ),
+  deleteReferenceVideo: (channelId: string, id: string, videoId: string) =>
+    del(`/me/channels/${channelId}/references/${id}/videos/${videoId}`),
 
   cardImageUrl: (id: string) => `${browserBase()}/missions/${id}/card.svg`,
+  pdfUrl: (id: string) => `${browserBase()}/ideas/${id}/pdf`,
+  dossierUrl: (id: string) => `${browserBase()}/ideas/${id}/dossier`,
 
   // --- studio -----------------------------------------------------------
   studioUpload: (file: File) => {
