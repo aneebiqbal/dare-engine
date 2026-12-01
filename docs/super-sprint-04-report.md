@@ -1,7 +1,7 @@
 # Super sprint 04 — report
 
-Date: 2026-12-02 · Branch `main` · Start HEAD `3c94ecb` · Final HEAD `5c11958`
-(this report; the feature commit is `ac887dd`) · **nothing pushed, nothing
+Date: 2026-12-02 · Branch `main` · Start HEAD `3c94ecb` · Final HEAD: see
+`git log` (feature `ac887dd`; doc commits follow) · **nothing pushed, nothing
 deployed.**
 
 ## 1. Scope delivered
