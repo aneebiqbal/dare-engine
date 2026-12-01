@@ -225,3 +225,20 @@ def today() -> dict:
 @router.get("/director/today", dependencies=[require_role("director", "editor")])
 def director_today(request: Request):
     return today()
+
+
+@router.post("/director/compare", dependencies=[require_role("director", "editor")])
+def compare_opportunities(request: Request, payload: dict):
+    """Bounded head-to-head ranking for a shortlist. Comparative, not absolute."""
+    from . import ideas as idea_store
+    from . import pairwise
+
+    user = current_user(request)
+    ids = payload.get("idea_ids") or []
+    items = []
+    for idea_id in ids[: pairwise.MAX_SHORTLIST]:
+        idea = idea_store.get_idea(idea_id)
+        if idea is None or not idea_store._can_view(user, idea):
+            continue
+        items.append(idea)
+    return pairwise.compare(user, items)

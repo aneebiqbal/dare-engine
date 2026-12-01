@@ -125,6 +125,14 @@ export function DirectorToday() {
   const [data, setData] = useState<DirectorToday | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [comparison, setComparison] = useState<{
+    ranking: { id: string; title: string | null; wins?: number; points?: number; source: string }[];
+    comparisons: { a: string | null; b: string | null; winner: string | null; reason: string; source: string }[];
+    fallback: boolean;
+    source: string;
+  } | null>(null);
+  const [comparing, setComparing] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -140,6 +148,23 @@ export function DirectorToday() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  function toggle(id: string) {
+    setSelected((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id].slice(-5),
+    );
+  }
+
+  async function runCompare() {
+    setComparing(true);
+    try {
+      setComparison(await api.compareIdeas(selected));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Comparison failed");
+    } finally {
+      setComparing(false);
+    }
+  }
 
   const leading = data?.leading_overall ?? null;
 
@@ -260,6 +285,45 @@ export function DirectorToday() {
               <ReviewRow key={idea.id} idea={idea} onDone={load} />
             ))}
           </Queue>
+
+          {data?.review_queue?.length ? (
+            <Queue title="Compare opportunities" count={data.review_queue.length}>
+              <div className="flex flex-col gap-1">
+                {data.review_queue.map((idea) => (
+                  <label key={idea.id} className="flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={selected.includes(idea.id)}
+                      onChange={() => toggle(idea.id)}
+                    />
+                    <span className="min-w-0">{idea.title}</span>
+                  </label>
+                ))}
+              </div>
+              <Button size="sm" disabled={selected.length < 2 || comparing} onClick={runCompare}>
+                Compare selected
+              </Button>
+              {comparison ? (
+                <div className="flex flex-col gap-1 border-t border-border pt-2">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                    {comparison.source === "model_pairwise" ? "Model comparison" : "Deterministic comparison"}
+                  </span>
+                  {comparison.ranking.map((row, i) => (
+                    <p key={row.id} className="text-xs">
+                      <strong>{i + 1}.</strong> {row.title}
+                      {row.wins != null ? <span className="text-muted"> · {row.wins} wins</span> : null}
+                    </p>
+                  ))}
+                  {comparison.comparisons.map((c, i) => (
+                    <p key={i} className="text-[11px] text-muted">
+                      {c.a} vs {c.b} → {c.winner}: {c.reason}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
+            </Queue>
+          ) : null}
 
           <Queue title="Recordings awaiting processing" count={data?.recordings_awaiting_processing?.length ?? 0} href="/clips">
             {data?.recordings_awaiting_processing?.map((rec) => (

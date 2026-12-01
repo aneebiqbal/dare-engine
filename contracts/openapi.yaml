@@ -2123,6 +2123,32 @@ paths:
           content:
             application/json:
               schema: {}
+  /director/compare:
+    post:
+      summary: Compare Opportunities
+      description: Bounded head-to-head ranking for a shortlist. Comparative, not
+        absolute.
+      operationId: compare_opportunities_director_compare_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: true
+              type: object
+              title: Payload
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /ai/suggest:
     post:
       summary: Suggest

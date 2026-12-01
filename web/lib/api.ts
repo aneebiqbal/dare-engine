@@ -563,6 +563,13 @@ export const api = {
     post<{ editorial_review: VideoIdea["editorial_review"] }>(`/ideas/${id}/review`, {}),
   myWork: () => get<{ items: VideoIdea[] }>("/creator/my-work"),
   directorToday: () => get<DirectorToday>("/director/today"),
+  compareIdeas: (ids: string[]) =>
+    post<{
+      ranking: { id: string; title: string | null; wins?: number; points?: number; source: string }[];
+      comparisons: { a: string | null; b: string | null; winner: string | null; reason: string; source: string }[];
+      fallback: boolean;
+      source: string;
+    }>("/director/compare", { idea_ids: ids }),
   team: () =>
     get<{ items: { id: string; email: string; display_name: string | null; role: string }[] }>(
       "/director/team",
