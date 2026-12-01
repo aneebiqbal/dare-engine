@@ -259,12 +259,6 @@ export function DirectorToday() {
             ))}
           </Queue>
 
-          <Queue title="Review queue" count={data?.review_queue?.length ?? 0} href="/create">
-            {data?.review_queue?.map((idea) => (
-              <IdeaRow key={idea.id} idea={idea} />
-            ))}
-          </Queue>
-
           <Queue title="Running research" count={data?.running_research?.length ?? 0}>
             {data?.running_research?.map((run) => (
               <div key={run.id} className="flex items-center justify-between gap-2 border-b border-border py-2 text-sm last:border-0">
