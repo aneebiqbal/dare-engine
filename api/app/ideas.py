@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import time
 
 import jsonschema
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -17,7 +18,7 @@ from . import claims as claim_plan
 from . import db, platform_rules, scripts, personalization
 from .ai import run_ai
 from .config import settings
-from .users import audit, current_user, require_admin
+from .users import audit, current_user, require_admin, require_role
 
 REVIEW_SYSTEM = (
     "You are a senior editorial reviewer. Rate each dimension 0-4 against its "
@@ -65,7 +66,9 @@ IDEA_COLUMNS = (
     "updated_at, production_status, production_notes, checklist, "
     "platform_drafts, recording_id, owner_id, editorial_review, "
     "claim_resolutions, rejection_reason, channel_id, approved_version, "
-    "approval_fingerprint"
+    "approval_fingerprint, opportunity_type, demand_signal_ids, angles, "
+    "gaps, qualification, concept, assignee_id, assigned_by, assigned_at, "
+    "due_date, priority"
 )
 
 EDITABLE = {
@@ -76,7 +79,8 @@ EDITABLE = {
 }
 STATUSES = ("candidate", "approved", "rejected", "archived")
 PRODUCTION_STATUSES = (
-    "idea", "approved", "ready_to_record", "recorded", "editing",
+    "idea", "approved", "assigned", "preparing", "ready_to_record",
+    "recorded", "editing", "review_required", "changes_requested",
     "ready_to_publish", "published", "learning", "archived",
 )
 # Explicit, auditable ways a creator may deal with a flagged claim. None of them
@@ -94,10 +98,14 @@ CLAIM_FREE_REASONS = (
 # be recovered back to `idea`; publishing is never automatic.
 TRANSITIONS = {
     "idea": {"approved", "rejected", "archived"},
-    "approved": {"ready_to_record", "archived"},
+    "approved": {"assigned", "ready_to_record", "archived"},
+    "assigned": {"preparing", "ready_to_record", "archived"},
+    "preparing": {"ready_to_record", "archived"},
     "ready_to_record": {"recorded", "archived"},
     "recorded": {"editing", "archived"},
-    "editing": {"ready_to_publish", "archived"},
+    "editing": {"review_required", "archived"},
+    "review_required": {"ready_to_publish", "changes_requested", "archived"},
+    "changes_requested": {"editing", "archived"},
     "ready_to_publish": {"published", "archived"},
     "published": {"learning", "archived"},
     "learning": {"archived"},
@@ -145,6 +153,17 @@ def _idea(row) -> dict:
         "channel_id": str(row[35]) if len(row) > 35 and row[35] else None,
         "approved_version": row[36] if len(row) > 36 else None,
         "approval_fingerprint": row[37] if len(row) > 37 else None,
+        "opportunity_type": row[38] if len(row) > 38 else None,
+        "demand_signal_ids": row[39] or [] if len(row) > 39 else [],
+        "angles": row[40] or [] if len(row) > 40 else [],
+        "gaps": row[41] or [] if len(row) > 41 else [],
+        "qualification": row[42] or {} if len(row) > 42 else {},
+        "concept": row[43] or {} if len(row) > 43 else {},
+        "assignee_id": str(row[44]) if len(row) > 44 and row[44] else None,
+        "assigned_by": str(row[45]) if len(row) > 45 and row[45] else None,
+        "assigned_at": row[46].isoformat() if len(row) > 46 and row[46] else None,
+        "due_date": row[47].isoformat() if len(row) > 47 and row[47] else None,
+        "priority": row[48] if len(row) > 48 else "medium",
     }
 
 
@@ -202,7 +221,10 @@ def count_for_run(run_id: str) -> int:
 def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
               claims: list, editorial: dict, rules_applied: list,
               creator: dict | None = None, owner_id: str | None = None,
-              channel_id: str | None = None):
+              channel_id: str | None = None, opportunity_type: str | None = None,
+              demand_signal_ids: list | None = None, angles: list | None = None,
+              gaps: list | None = None, qualification: dict | None = None,
+               concept: dict | None = None):
     """Insert the opportunity and its first script version. Idempotent.
 
     Returns (idea_id, created). A resumed run finds the existing row and does
@@ -223,9 +245,11 @@ def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
         "audience, why_now, hook, promise, platform, duration_seconds, language, "
         "production_effort, thumbnail_concept, alternative_titles, sources, "
         "editorial, rules_applied, claims, script, status, current_version, "
-        "owner_id, channel_id) "
+        "owner_id, channel_id, opportunity_type, demand_signal_ids, angles, "
+        "gaps, qualification, concept) "
         "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,"
-        "'candidate',1,%s,%s) ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
+        "'candidate',1,%s,%s,%s,%s,%s,%s,%s,%s) "
+        "ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
         (
             topic_id, run_id, fingerprint,
             candidate.get("title"), candidate.get("angle"),
@@ -245,6 +269,12 @@ def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
             json.dumps(script),
             owner_id,
             channel_id,
+            opportunity_type or (candidate.get("qualification") or {}).get("classification"),
+            json.dumps(demand_signal_ids or (candidate.get("qualification") or {}).get("signals") or []),
+            json.dumps(angles if angles is not None else candidate.get("angles") or []),
+            json.dumps(gaps or []),
+            json.dumps(qualification or candidate.get("qualification") or {}),
+            json.dumps(concept or candidate.get("concept") or {}),
         ),
     )
     row = cur.fetchone()
@@ -682,6 +712,16 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
                     "unsupported or disputed claims must be corrected, removed or "
                     "explicitly acknowledged before approval",
                 )
+            if (effective.get("qualification") or {}).get("outcome_pending") and not (
+                payload.get("acknowledge_claims") or payload.get("acknowledge_outcome")
+            ):
+                raise HTTPException(
+                    409,
+                    "this concept asserts an experiment result that has not been "
+                    "run and confirmed yet; record the actual outcome, or "
+                    "explicitly acknowledge that the result is still pending, "
+                    "before approval",
+                )
             if not effective_claims and not any(
                 r.get("action") == "claim_free_format" for r in effective_res
             ):
@@ -856,6 +896,300 @@ def _store_version(cur, idea: dict, script: dict, user_id: str, note: str) -> in
     return version
 
 
+@router.post("/ideas/{idea_id}/deepen")
+def deepen_idea(idea_id: str, request: Request):
+    """Queue a durable deepen. Returns immediately with the run's job id."""
+    from . import intelligence
+
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    try:
+        return intelligence.start_deepen(idea_id, user)
+    except ValueError as exc:
+        if "not found" in str(exc):
+            raise HTTPException(404, str(exc))
+        raise HTTPException(422, str(exc))
+
+
+@router.get("/ideas/{idea_id}/deepen")
+def deepen_status(idea_id: str, request: Request):
+    """The latest durable deepen run for this opportunity."""
+    from . import intelligence
+
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    run = intelligence.latest_deepen(idea_id)
+    return {"run": run}
+
+
+@router.post("/ideas/{idea_id}/deepen/{run_id}/cancel")
+def deepen_cancel(idea_id: str, run_id: str, request: Request):
+    from . import intelligence
+
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    run = intelligence._deepen_run(run_id)
+    if run is None or run["idea_id"] != idea_id:
+        raise HTTPException(404, "deep research run not found")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE deep_research_runs SET cancel_requested = true "
+                "WHERE id = %s AND status IN ('queued','running')",
+                (run_id,),
+            )
+    audit(user["id"], "research.deepen.cancel", "video_idea", idea_id,
+          {"run_id": run_id})
+    return intelligence._deepen_run(run_id)
+
+
+@router.post("/ideas/{idea_id}/assign", dependencies=[require_role("director", "editor")])
+def assign_idea(idea_id: str, request: Request, payload: dict):
+    """Assign an approved opportunity to a creator. Idempotent, audited.
+
+    Assignment is a production transition: the current script version must be
+    approved against the stored evidence first, so an unapproved script can never
+    reach a creator's Today.
+    """
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    assignee_id = payload.get("assignee_id")
+    if not assignee_id:
+        raise HTTPException(422, "assignee_id is required")
+    priority = payload.get("priority") or "medium"
+    if priority not in ("low", "medium", "high"):
+        raise HTTPException(422, "priority must be low, medium or high")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, role, display_name FROM users WHERE id = %s",
+                (assignee_id,),
+            )
+            assignee = cur.fetchone()
+            if assignee is None:
+                raise HTTPException(404, "assignee not found")
+            if assignee[1] not in ("creator", "editor"):
+                raise HTTPException(422, "assignee must be a creator or editor")
+            if idea.get("status") != "approved" or not approval_is_current(idea):
+                raise HTTPException(
+                    409,
+                    "an opportunity must be approved against the stored evidence "
+                    "before it can be assigned",
+                )
+            current = idea.get("production_status") or "idea"
+            if current not in ("idea", "approved", "ready_to_record"):
+                raise HTTPException(
+                    409, f"cannot assign from production state {current}"
+                )
+            cur.execute(
+                "UPDATE video_ideas SET assignee_id = %s, assigned_by = %s, "
+                "assigned_at = now(), due_date = %s, priority = %s, "
+                "production_status = 'assigned', updated_at = now() WHERE id = %s",
+                (
+                    assignee_id, user["id"],
+                    payload.get("due_date") or None, priority, idea_id,
+                ),
+            )
+    audit(user["id"], "idea.assign", "video_idea", idea_id, {
+        "assignee_id": str(assignee_id), "priority": priority,
+    })
+    return get_idea(idea_id)
+
+
+@router.get("/director/team", dependencies=[require_role("director", "editor")])
+def director_team():
+    """Creators and editors available for assignment."""
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, email, display_name, role FROM users "
+                "WHERE role IN ('creator', 'editor') ORDER BY display_name"
+            )
+            rows = cur.fetchall()
+    return {"items": [
+        {"id": str(r[0]), "email": r[1], "display_name": r[2], "role": r[3]}
+        for r in rows
+    ]}
+
+
+@router.get("/ideas/{idea_id}/dossier")
+def idea_dossier(idea_id: str, request: Request):
+    """The complete production dossier for the current script version."""
+    from . import dossier as dossier_store
+    from .intelligence import _creator_context
+
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    channel = None
+    if idea.get("channel_id"):
+        try:
+            from .creators import get_channel
+
+            channel = get_channel(user["id"], idea["channel_id"])
+        except Exception:
+            channel = None
+    creator = _creator_context(user, idea.get("channel_id")) or None
+    records = (
+        _records_for_topic(str(idea["topic_id"])) if idea.get("topic_id") else []
+    )
+    return dossier_store.build(
+        idea, channel=channel, creator=creator, records=records
+    )
+
+
+@router.get("/ideas/{idea_id}/pdf")
+def idea_pdf(idea_id: str, request: Request):
+    """A real, version-bound PDF. Drafts carry an explicit needs-fact-check banner."""
+    from . import pdf as pdf_store
+
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    dossier = idea_dossier(idea_id, request)
+    try:
+        data = pdf_store.render(dossier)
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc))
+    from fastapi.responses import Response
+
+    slug = "".join(
+        c if c.isalnum() else "-" for c in (idea.get("title") or "dossier")
+    ).strip("-")[:60]
+    version = idea.get("current_version") or 1
+    return Response(
+        content=data,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="{slug}-v{version}.pdf"'
+            ),
+            "X-Clipdesk-Script-Version": str(version),
+        },
+    )
+
+
+@router.post("/ideas/{idea_id}/production-review", dependencies=[require_role("director", "editor")])
+def review_production(idea_id: str, request: Request, payload: dict):
+    """An editor/director decision on submitted production work.
+
+    The decision moves the existing production lifecycle; it never creates a
+    parallel status system. A change request keeps the same project and script
+    version and records the note for the creator.
+    """
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    decision = payload.get("decision")
+    if decision not in ("approve", "request_changes", "reject"):
+        raise HTTPException(422, "decision must be approve, request_changes or reject")
+    current = idea.get("production_status") or "idea"
+    if current != "review_required":
+        raise HTTPException(409, "this production is not awaiting review")
+    target = (
+        "ready_to_publish" if decision == "approve" else "changes_requested"
+    )
+    note = (payload.get("note") or "").strip()
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE video_ideas SET production_status = %s, "
+                "production_notes = %s, updated_at = now() WHERE id = %s",
+                (target, note or f"review: {decision}", idea_id),
+            )
+    audit(user["id"], "idea.review", "video_idea", idea_id,
+          {"decision": decision, "target": target})
+    return get_idea(idea_id)
+
+
+@router.get("/ideas/{idea_id}/publishing")
+def idea_publishing(idea_id: str, request: Request):
+    """The publishing package for the current script version."""
+    from . import publishing as publishing_store
+
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    channel = None
+    if idea.get("channel_id"):
+        try:
+            from .creators import get_channel
+
+            channel = get_channel(user["id"], idea["channel_id"])
+        except Exception:
+            channel = None
+    records = (
+        _records_for_topic(str(idea["topic_id"])) if idea.get("topic_id") else []
+    )
+    package = publishing_store.build(idea, records=records, channel=channel)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            package["published"] = publishing_store.publications_for(cur, idea_id)
+    package["ready"] = bool(
+        package["ready"] and not package["published"]
+    ) if package["published"] else package["ready"]
+    return package
+
+
+@router.post("/ideas/{idea_id}/publishing/record")
+def record_publication(idea_id: str, request: Request, payload: dict):
+    """Record a real manual publication. Never claims one without this."""
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise HTTPException(404, "idea not found")
+    if not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    platform = (payload.get("platform") or "").strip()
+    if platform not in (
+        "youtube_long", "youtube_shorts", "youtube_live", "tiktok",
+        "instagram_reels",
+    ):
+        raise HTTPException(422, "unknown platform")
+    url = (payload.get("url") or "").strip() or None
+    if url and not url.startswith("http"):
+        raise HTTPException(422, "url must be a full http(s) link")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO publications (idea_id, platform, url, published_at, "
+                "version, recorded_by) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+                (
+                    idea_id, platform, url,
+                    payload.get("published_at") or None,
+                    idea.get("current_version"), user["id"],
+                ),
+            )
+            cur.fetchone()
+    audit(user["id"], "idea.publish.record", "video_idea", idea_id,
+          {"platform": platform, "url": url})
+    return idea_publishing(idea_id, request)
+
+
 @router.post("/ideas/{idea_id}/regenerate")
 def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None):
     """Append a new AI version; creator-edited fields survive the rewrite."""
@@ -987,10 +1321,8 @@ def idea_feedback(idea_id: str, request: Request, payload: dict):
     return {"idea": get_idea(idea_id), "preferences": prefs}
 
 
-@router.get("/creator/overview")
-def creator_overview(request: Request):
+def _creator_overview(user: dict) -> dict:
     """Everything the 'what is worth creating today' workspace needs in one read."""
-    user = current_user(request)
     today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -1019,8 +1351,8 @@ def creator_overview(request: Request):
             ]
             cur.execute(
                 "SELECT id, topic_id, status, stage, detail, counters, "
-                "source_counts, ideas_count, error, created_at, finished_at "
-                "FROM research_runs WHERE topic_id IS NOT NULL "
+                "source_counts, ideas_count, error, created_at, finished_at, "
+                "channel_id FROM research_runs WHERE topic_id IS NOT NULL "
                 "ORDER BY created_at DESC LIMIT 20"
             )
             runs = [
@@ -1031,6 +1363,7 @@ def creator_overview(request: Request):
                     "ideas_count": r[7], "error": r[8],
                     "created_at": r[9].isoformat() if r[9] else None,
                     "finished_at": r[10].isoformat() if r[10] else None,
+                    "channel_id": str(r[11]) if r[11] else None,
                 }
                 for r in cur.fetchall()
             ]
@@ -1044,19 +1377,43 @@ def creator_overview(request: Request):
         topics.append({"topic_id": tid, "latest_run": run})
     candidates = list_ideas(owner_id=user["id"], limit=20)
     candidates = [i for i in candidates if i["status"] == "candidate"][:6]
+    # One leading decision, honestly stated. A candidate leads only when it has
+    # no hard gate and no creative defect; otherwise we say what is missing
+    # rather than dressing up the best of a weak set.
+    leading = None
+    leading_state = "NO_QUALIFIED_OPPORTUNITY"
+    for item in candidates:
+        gates = (item.get("qualification") or {}).get("gates") or []
+        defects = (item.get("creative") or {}).get("defects") or []
+        if not gates and not defects:
+            leading = item
+            leading_state = "VIABLE"
+            break
+    if leading is None and candidates:
+        leading_state = "NEEDS_MORE_RESEARCH"
     approved = [
         i for i in list_ideas(owner_id=user["id"], limit=50)
         if (i.get("production_status") or "idea") != "idea"
     ]
+    # One read for every finished run's result; a per-run query here made the
+    # creator workspace as slow as the old admin overview.
+    finished = [
+        r["id"] for r in runs if r["status"] in ("done", "partially_completed")
+    ]
+    results: dict[str, dict] = {}
+    if finished:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id, result FROM research_runs WHERE id = ANY(%s::uuid[])",
+                    (finished,),
+                )
+                results = {str(r[0]): (r[1] or {}) for r in cur.fetchall()}
     emerging = []
     for run in runs:
         if run["status"] not in ("done", "partially_completed"):
             continue
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT result FROM research_runs WHERE id = %s", (run["id"],))
-                row = cur.fetchone()
-        result = (row[0] if row else None) or {}
+        result = results.get(run["id"]) or {}
         for cluster in result.get("clusters") or []:
             if cluster.get("members", 0) >= 2:
                 emerging.append({
@@ -1085,8 +1442,44 @@ def creator_overview(request: Request):
         ),
         "channels": channels,
         "topics": topics,
+        "leading": leading,
+        "leading_state": leading_state,
         "top_opportunities": candidates,
         "production_queue": approved,
         "emerging": emerging,
         "recent_activity": [],
     }
+
+
+_CREATOR_CACHE: dict = {}
+CREATOR_TTL = 10.0
+
+
+@router.get("/creator/overview")
+def creator_overview(request: Request):
+    """Per-user cached read; the workspace polls it while research runs."""
+    user = current_user(request)
+    now = time.monotonic()
+    hit = _CREATOR_CACHE.get(user["id"])
+    if hit and now - hit["at"] < CREATOR_TTL:
+        return hit["data"]
+    data = _creator_overview(user)
+    _CREATOR_CACHE[user["id"]] = {"at": now, "data": data}
+    return data
+
+
+@router.get("/creator/my-work")
+def creator_my_work(request: Request):
+    """The work assigned to the signed-in creator, most urgent first."""
+    user = current_user(request)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"SELECT {IDEA_COLUMNS} FROM video_ideas "
+                "WHERE assignee_id = %s AND status <> 'archived' "
+                "ORDER BY COALESCE(due_date, 'infinity'::timestamptz), "
+                "(editorial->>'score')::numeric DESC NULLS LAST LIMIT 50",
+                (user["id"],),
+            )
+            rows = cur.fetchall()
+    return {"items": [_idea(r) for r in rows]}

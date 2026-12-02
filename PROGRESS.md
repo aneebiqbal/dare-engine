@@ -1,5 +1,67 @@
 # Progress
 
+## 2026-12-01 (M4/M5 completion sprint) — integrity, Director Today, publishing
+
+- **Creative factual integrity**: a concept now declares `experiment_status`
+  (PROPOSED_EXPERIMENT / CREATOR_SUPPLIED_EXPERIENCE /
+  VERIFIED_COMPLETED_EXPERIMENT / OBSERVED_EXTERNAL_RESULT /
+  HYPOTHETICAL_OUTCOME). A title that asserts a measured result while the
+  experiment is only proposed is `outcome_pending`, shown in the dossier/PDF and
+  **blocks approval** until the creator records the real outcome or explicitly
+  acknowledges it. Live verified: 409 without acknowledgement, approved with it.
+- **Director Today** (`GET /director/today`, `/director`): one batched read of
+  channels needing attention, leading opportunity per channel and overall,
+  review queue, running research, unassigned approved work, active/overdue
+  assignments, publish-ready items, recordings awaiting processing, clips
+  awaiting review, and honest worker state. Browser-verified.
+- **Creator Today**: `/create` now leads with "Assigned to me" (priority, due
+  date, production PDF) from `/creator/my-work`.
+- **Publishing package** (migration 0049): `GET /ideas/{id}/publishing`
+  assembles title, alternatives, description, thumbnail, captions, platform
+  requirements, disclosure and publication checklists; `POST
+  /ideas/{id}/publishing/record` records a real manual publication. Clipdesk
+  never publishes or claims publication automatically.
+
+## 2026-12-01 (M3 super sprint) — creative intelligence, reference channels, durable deepen, dossier PDF, assignment
+
+**The most important product defect was the idea, not the score.** A measured
+model comparison on identical evidence showed the configured
+`qwen2.5-coder:14b` copied evidence titles into broad subjects ("Django Forms:
+A Beginner's Guide") even with a worked example, while `qwen3.8:27b-mlx`
+produced specific filmable concepts. The fix is a developed-concept contract
+(audience problem, premise, demonstration, visible result, viewer
+transformation, unique contribution), a deterministic creative critic, a compact
+example-driven prompt, and a configurable `CREATIVE_MODEL`.
+
+- **Creative concept engine** (`api/app/creative.py`, migration 0046): every
+  candidate now carries a developed concept; a deterministic critic rejects
+  broad subjects and a specific title with no demonstration. An optional model
+  critique is off by default (it cost another large-model call).
+- **Measured**: compact prompt, 3 concepts — 14B 64.5 s / 1 specific; 27B
+  157.9 s / 3 specific. Full-context 27B: 5 concepts, 5 specific, 0 critic
+  defects, 259 s. Live `Django` run: 2 concepts, both specific, 0 rejected,
+  ideate 271 s.
+- **Reference channels** (migration 0045, `api/app/references.py`): four kinds,
+  public resolution through the permitted YouTube API, creator-added fallback,
+  saved video references, archival, admin library. Live HTTP verified.
+- **Durable deep research** (migration 0047): `POST /ideas/{id}/deepen` returns a
+  job id immediately; `GET` returns real progress; cancel is honoured; the
+  original is preserved and a revision is a new immutable version.
+- **Production dossier + PDF** (`api/app/dossier.py`, `api/app/pdf.py`): ten
+  sections from persisted records; a real PDF with embedded Noto Naskh Arabic
+  and HarfBuzz shaping (Urdu RTL visually verified); version-bound with a DRAFT
+  banner while claims are unresolved.
+- **Team + assignment** (migration 0048): `director`/`editor` roles, assign an
+  approved opportunity with due date and priority, creator `my-work` surface.
+- **One leading recommendation**: `/creator/overview` returns a single leading
+  opportunity with an honest state (`VIABLE`, `NEEDS_MORE_RESEARCH`,
+  `NO_QUALIFIED_OPPORTUNITY`). A candidate leads only with no hard gate and no
+  creative defect. Live verified.
+- **Tests**: unit **315 passed, 1 skipped** (was 302); `tsc --noEmit` clean;
+  production build exit 0; fresh database through `0048`.
+
+Details: `docs/m3-m4-super-sprint-report.md`.
+
 ## 2026-11-29 (cycle 7) — product maturity, distribution readiness, commercial research
 
 Two streams worked this tree concurrently; commits interleave and both are kept.

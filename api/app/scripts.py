@@ -67,24 +67,29 @@ def assemble_compact_script(raw: dict, candidate: dict | None = None) -> dict:
     candidate = candidate or {}
     title = candidate.get("title") or raw.get("title") or ""
     hook = raw.get("hook") or ""
+    angle = raw.get("angle") or ""
     narrative = raw.get("narrative") or []
     effort = str(raw.get("production_effort") or "").strip().lower()
+    # Packaging is assembled deterministically, but it is still specific to this
+    # opportunity: a hardcoded thumbnail or "a practical guide" title would be
+    # the generic fallback the editorial contract rejects.
     return {
         "title": title,
         "why_now": raw.get("why_now"),
         "audience": raw.get("audience"),
-        "angle": raw.get("angle"),
+        "angle": angle,
         "hook": hook,
-        "alternative_hooks": [hook, f"{hook} — try it today"],
+        "alternative_hooks": [hook, candidate.get("hook") or hook],
         "narrative": narrative,
         "payoff": raw.get("payoff"),
         "shot_list": [b.get("visual", "") for b in narrative],
         "broll_requirements": [],
         "demo_requirements": [],
         "thumbnail_concept": (
-            "Before/after split of the replaced paid tool and its free equivalent"
+            f"Title card “{title}” over the video's key moment"
+            if title else "The video's key moment, framed as a title card"
         ),
-        "alternative_titles": [title, f"A practical guide: {(raw.get('angle') or '')[:80]}"],
+        "alternative_titles": [title, hook] if hook and hook != title else [title],
         "estimated_minutes": raw.get("estimated_minutes"),
         "production_effort": _EFFORT_ALIASES.get(effort, effort),
         "used_fact_ids": raw.get("used_fact_ids") or [],
@@ -445,7 +450,7 @@ def generate_script(user: dict, topic: dict, candidate: dict, records: list[dict
     result, fallback = run_ai(
         user, "research", "video_script", SYSTEM,
         build_prompt(topic, candidate, records, creator, plan), schema,
-        model=settings.script_model or None,
+        model=settings.script_model or None, durable=True,
     )
     if fallback or not result:
         return None, True

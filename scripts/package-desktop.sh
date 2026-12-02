@@ -11,10 +11,18 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIST="$ROOT/desktop/runtime-dist"
+# Both supported Mac architectures. Homebrew no longer ships Intel macOS
+# bottles, so the x86_64 runtime comes from universal/Intel builds instead.
+ARCH="${CLIPDESK_PACKAGE_ARCH:-arm64}"
 TAG="${CLIPDESK_PACKAGE_TAG:-arm64_tahoe}"
 WORK="${CLIPDESK_PACKAGE_WORK:-/private/var/folders/m_/fv6fjwk9751_3_tknv5ff7ww0000gn/T/opencode/c9package}"
 NODE_VERSION="24.15.0"
 PYTHON_VERSION="3.14.6"
+NODE_ARCH="arm64"
+[ "$ARCH" = "x86_64" ] && NODE_ARCH="x64"
+POSTGRESAPP_DMG="Postgres-3.0-19.dmg"
+POSTGRESAPP_URL="https://github.com/PostgresApp/PostgresApp/releases/download/v3.0/Postgres-3.0-19.dmg"
+FFMPEG_INTEL_URL="https://www.osxexperts.net/ffmpeg80intel.zip"
 
 log() { printf '\033[1m[package]\033[0m %s\n' "$*"; }
 
@@ -47,9 +55,9 @@ log "bundling node $NODE_VERSION"
 mkdir -p "$DIST/runtime/node/bin"
 if [ ! -x "$DIST/runtime/node/bin/node" ]; then
   curl -fsSL --retry 5 --retry-all-errors -m 600 -o "$WORK/node.tar.xz" \
-    "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-darwin-arm64.tar.xz"
+    "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-darwin-${NODE_ARCH}.tar.xz"
   tar xJf "$WORK/node.tar.xz" -C "$WORK"
-  cp "$WORK/node-v${NODE_VERSION}-darwin-arm64/bin/node" "$DIST/runtime/node/bin/node"
+  cp "$WORK/node-v${NODE_VERSION}-darwin-${NODE_ARCH}/bin/node" "$DIST/runtime/node/bin/node"
 fi
 "$DIST/runtime/node/bin/node" -v
 
@@ -85,28 +93,61 @@ ln -sf ../Python.framework/Versions/3.14/bin/python3 "$DIST/runtime/python/bin/p
 "$PY" -m ensurepip --upgrade >/dev/null 2>&1 || true
 "$PY" -c "import ssl; print('bundled python', __import__('sys').version.split()[0])"
 
-# site-packages: prefer reproducible wheels; fall back to the verified repo venv.
-log "installing python packages"
+# site-packages: prefer reproducible wheels; fall back to the verified repo venv
+# (arm64 only — an Intel bundle must not ship arm64 extension modules).
+log "installing python packages ($ARCH)"
 mkdir -p "$DIST/runtime/pysite"
-if "$PY" -m pip install --quiet --target "$DIST/runtime/pysite" \
-     -r "$ROOT/api/requirements.txt" -r "$ROOT/worker/requirements.txt" \
+PYRUN="$PY"
+[ "$ARCH" = "x86_64" ] && PYRUN="arch -x86_64 $PY"
+REQ_WORKER="$ROOT/worker/requirements.txt"
+if [ "$ARCH" = "x86_64" ]; then
+  # faster-whisper needs onnxruntime, which ships no Intel macOS wheel. The
+  # import is lazy, so the app runs without the CPU fallback; local Whisper on
+  # Intel macOS is therefore unavailable (the MLX bridge is Apple Silicon only).
+  REQ_WORKER="$WORK/worker-requirements-x86.txt"
+  grep -v "^faster-whisper" "$ROOT/worker/requirements.txt" > "$REQ_WORKER"
+fi
+if $PYRUN -m pip install --quiet --target "$DIST/runtime/pysite" \
+     -r "$ROOT/api/requirements.txt" -r "$REQ_WORKER" \
      >/dev/null 2>&1; then
   log "installed pinned requirements into pysite"
-else
+elif [ "$ARCH" = "arm64" ]; then
   log "wheel install unavailable; copying the verified repository virtualenv"
   cp -R "$ROOT/.venv/lib/python3.14/site-packages/." "$DIST/runtime/pysite/"
+else
+  echo "Intel wheel install failed and there is no arch-matched fallback" >&2
+  exit 1
 fi
-PYTHONPATH="$DIST/runtime/pysite" "$PY" -c \
+PYTHONPATH="$DIST/runtime/pysite" $PYRUN -c \
   "import fastapi, uvicorn, psycopg, argon2, cryptography, av; print('python deps ok')"
 
 # --- 5. postgresql ----------------------------------------------------------
-log "bundling postgresql"
-mkdir -p "$DIST/runtime/postgres"
+log "bundling postgresql ($ARCH)"
+mkdir -p "$DIST/runtime/postgres/bin" "$DIST/runtime/postgres/lib"
 if [ ! -x "$DIST/runtime/postgres/bin/initdb" ]; then
-  brew fetch --bottle-tag="$TAG" postgresql@17 >/dev/null 2>&1
-  BOTTLE=$(ls -t "$HOME/Library/Caches/Homebrew/downloads/"*postgresql@17*"$TAG".bottle*.tar.gz 2>/dev/null | head -1)
-  [ -n "$BOTTLE" ] || { echo "no postgresql bottle found" >&2; exit 1; }
-  (cd "$DIST/runtime/postgres" && tar xzf "$BOTTLE" --strip-components=2)
+  if [ "$ARCH" = "arm64" ]; then
+    brew fetch --bottle-tag="$TAG" postgresql@17 >/dev/null 2>&1
+    BOTTLE=$(ls -t "$HOME/Library/Caches/Homebrew/downloads/"*postgresql@17*"$TAG".bottle*.tar.gz 2>/dev/null | head -1)
+    [ -n "$BOTTLE" ] || { echo "no postgresql bottle found" >&2; exit 1; }
+    (cd "$DIST/runtime/postgres" && tar xzf "$BOTTLE" --strip-components=2)
+  else
+    # Homebrew has no Intel macOS bottles; PostgresApp ships a universal build.
+    if [ ! -f "$WORK/$POSTGRESAPP_DMG" ]; then
+      curl -fsSL --retry 5 --retry-all-errors -m 900 -o "$WORK/$POSTGRESAPP_DMG" "$POSTGRESAPP_URL"
+    fi
+    MOUNT=$(hdiutil attach -readonly -nobrowse "$WORK/$POSTGRESAPP_DMG" | awk 'END{print $NF}')
+    V="$MOUNT/Postgres.app/Contents/Versions/19"
+    for b in postgres initdb pg_ctl createdb createuser dropdb dropuser psql \
+             pg_dump pg_restore pg_isready reindexdb vacuumdb; do
+      cp "$V/bin/$b" "$DIST/runtime/postgres/bin/"
+    done
+    for l in libzstd.1.dylib liblz4.1.dylib libxml2.16.dylib libssl.3.dylib \
+             libcrypto.3.dylib libicui18n.78.dylib libicuuc.78.dylib \
+             libicudata.78.dylib libpq.5.dylib; do
+      cp "$V/lib/$l" "$DIST/runtime/postgres/lib/"
+    done
+    hdiutil detach "$MOUNT" >/dev/null 2>&1 || true
+  fi
 fi
 python3 "$ROOT/scripts/bundle-macho-tree.py" "$DIST/runtime/postgres"
 # Second pass: normalise ids of dependencies pulled in during the first.
@@ -124,13 +165,24 @@ sleep 2
 { "$PG/pg_ctl" -D "$WORK/pgtest" -m fast stop || true; } >/dev/null 2>&1
 
 # --- 6. ffmpeg --------------------------------------------------------------
-log "bundling ffmpeg"
-mkdir -p "$DIST/runtime/ffmpeg"
+log "bundling ffmpeg ($ARCH)"
+mkdir -p "$DIST/runtime/ffmpeg/bin" "$DIST/runtime/ffmpeg/lib"
 if [ ! -x "$DIST/runtime/ffmpeg/bin/ffmpeg" ]; then
-  brew fetch --bottle-tag="$TAG" ffmpeg >/dev/null 2>&1
-  BOTTLE=$(ls -t "$HOME/Library/Caches/Homebrew/downloads/"*ffmpeg*"$TAG".bottle*.tar.gz 2>/dev/null | head -1)
-  [ -n "$BOTTLE" ] || { echo "no ffmpeg bottle found" >&2; exit 1; }
-  (cd "$DIST/runtime/ffmpeg" && tar xzf "$BOTTLE" --strip-components=2)
+  if [ "$ARCH" = "arm64" ]; then
+    brew fetch --bottle-tag="$TAG" ffmpeg >/dev/null 2>&1
+    BOTTLE=$(ls -t "$HOME/Library/Caches/Homebrew/downloads/"*ffmpeg*"$TAG".bottle*.tar.gz 2>/dev/null | head -1)
+    [ -n "$BOTTLE" ] || { echo "no ffmpeg bottle found" >&2; exit 1; }
+    (cd "$DIST/runtime/ffmpeg" && tar xzf "$BOTTLE" --strip-components=2)
+  else
+    # Intel ffmpeg build (x86_64, system-framework linked).
+    if [ ! -f "$WORK/ffmpeg80intel.zip" ]; then
+      curl -fsSL --retry 5 --retry-all-errors -m 300 -A "Mozilla/5.0" \
+        -o "$WORK/ffmpeg80intel.zip" "$FFMPEG_INTEL_URL"
+    fi
+    rm -rf "$WORK/ffintel" && mkdir -p "$WORK/ffintel"
+    unzip -o -q "$WORK/ffmpeg80intel.zip" -d "$WORK/ffintel"
+    cp "$WORK/ffintel/ffmpeg" "$DIST/runtime/ffmpeg/bin/ffmpeg"
+  fi
 fi
 # Fetch any dependency bottles referenced by the ffmpeg binaries.
 for round in 1 2 3; do
@@ -165,7 +217,7 @@ FFMPEG_LICENSE="$(head -1 "$DIST/runtime/ffmpeg/LICENSE.md" 2>/dev/null || true)
 cat > "$DIST/runtime-manifest.json" <<EOF
 {
   "builtAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-  "arch": "arm64",
+  "arch": "$ARCH",
   "darwin": "$(uname -r)",
   "runtimes": {
     "node": {"version": "$NODE_VER", "source": "nodejs.org", "license": "MIT"},
@@ -173,7 +225,8 @@ cat > "$DIST/runtime-manifest.json" <<EOF
     "postgresql": {"version": "$POSTGRES_VERSION", "source": "Homebrew bottle (PostgreSQL)", "license": "PostgreSQL"},
     "ffmpeg": {"version": "$FFMPEG_VERSION", "source": "Homebrew bottle (FFmpeg)", "license": "LGPL-2.1-or-later / GPL-2.0 components"}
   },
-  "notes": "Binaries relinked to bundle-relative load paths and ad-hoc signed."
+  "notes": "Binaries relinked to bundle-relative load paths and ad-hoc signed.",
+  "limitations": "$([ "$ARCH" = "x86_64" ] && echo "Intel macOS: faster-whisper is unavailable (onnxruntime has no Intel macOS wheel); local transcription relies on the Apple Silicon MLX bridge, so it is not available on this build." || echo "")"
 }
 EOF
 cp "$DIST/runtime-manifest.json" "$DIST/runtime/manifest.json"
@@ -208,8 +261,8 @@ PY
 # are absent, and the Tauri resource walker refuses to bundle them.
 find "$DIST" -xtype l -delete 2>/dev/null || true
 
-log "building the desktop bundle"
-(cd "$ROOT/desktop" && npm run tauri build)
+log "building the desktop bundle ($ARCH)"
+(cd "$ROOT/desktop" && npm run tauri build -- --target "${ARCH}-apple-darwin")
 
 log "verifying artifacts"
 DMG=$(ls -t "$ROOT/desktop/src-tauri/target/release/bundle/dmg/"*.dmg | head -1)

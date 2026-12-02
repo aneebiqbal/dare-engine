@@ -152,9 +152,11 @@ export function AdminOverview() {
     }
   }, []);
 
+  // Poll quietly: a refresh must update the numbers without turning the whole
+  // page back into skeletons, and a slow response must not stack up.
   useEffect(() => {
     void load(true);
-    const timer = setInterval(() => void load(), 5000);
+    const timer = setInterval(() => void load(), 15000);
     return () => clearInterval(timer);
   }, [load]);
 
@@ -395,7 +397,19 @@ export function AdminOverview() {
 export function AdminUsers() {
   const { items, loading, error, reload, setItems } = useList(api.adminUsers);
   const [resetUrl, setResetUrl] = useState<string | null>(null);
+  const [draft, setDraft] = useState({ email: "", display_name: "", password: "", role: "creator" });
   const toast = useToast();
+
+  async function create() {
+    try {
+      await api.adminCreateUser(draft);
+      setDraft({ email: "", display_name: "", password: "", role: "creator" });
+      await reload();
+      toast("User created", "success");
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Failed", "danger");
+    }
+  }
 
   async function setRole(id: string, role: string) {
     try {
@@ -435,6 +449,42 @@ export function AdminUsers() {
           One-time reset link (give it to the creator): <code className="break-all">{resetUrl}</code>
         </Notice>
       )}
+      <Card>
+        <div className="flex flex-col gap-3">
+          <Field label="Create user" hint="Account with a password, active immediately. No invite needed.">
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                value={draft.email}
+                onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+                placeholder="creator@example.com"
+              />
+              <Input
+                value={draft.display_name}
+                onChange={(e) => setDraft({ ...draft, display_name: e.target.value })}
+                placeholder="Display name"
+              />
+              <Input
+                type="password"
+                value={draft.password}
+                minLength={10}
+                onChange={(e) => setDraft({ ...draft, password: e.target.value })}
+                placeholder="Password (10+ characters)"
+              />
+              <Select
+                aria-label="Role for new user"
+                value={draft.role}
+                onChange={(e) => setDraft({ ...draft, role: e.target.value })}
+              >
+                <option value="creator">creator</option>
+                <option value="admin">admin</option>
+                <option value="director">director</option>
+                <option value="editor">editor</option>
+              </Select>
+              <Button onClick={create}>Create user</Button>
+            </div>
+          </Field>
+        </div>
+      </Card>
       <PageState loading={loading} error={error} empty={items.length === 0}>
         <Table head={["Email", "Name", "Role", "Locked", "Last sign-in", "Actions"]}>
           {items.map((u) => (
@@ -999,8 +1049,8 @@ export function AdminPool() {
         title={`Assign ${assignFor?.id ?? ""}`}
       >
         <div className="flex flex-col gap-4">
-          <Select aria-label="Gamer" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-            <option value="">Choose a gamer…</option>
+          <Select aria-label="Creator" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+            <option value="">Choose a creator…</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.display_name ?? u.email ?? u.id}
@@ -1166,6 +1216,9 @@ export function AdminIdeas() {
                 <Td>{i.production_status ?? "idea"}</Td>
                 <Td>
                   <div className="flex flex-wrap gap-2">
+                    <Link href={`/research/ideas/${i.id}`}>
+                      <Button size="sm" variant="outline">Open</Button>
+                    </Link>
                     <Button size="sm" variant="outline" disabled={busy || i.status === "approved"}
                       onClick={() => void act(i, "approve")}>
                       Approve

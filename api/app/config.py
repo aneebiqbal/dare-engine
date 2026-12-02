@@ -49,6 +49,15 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = ""
     llm_recorded_response: str = "/app/app/llm_recorded.json"
+    # Explicit inference execution mode (see app.execution). Empty = derive
+    # from the provider. REMOTE_WORKER routes inference to a paired local device.
+    execution_mode: str = ""
+    remote_worker_wait_seconds: int = 600
+    remote_worker_poll_seconds: int = 3
+    # Device credential lifetime. Short enough to limit exposure, long enough
+    # that a machine does not re-pair daily; the client stores it in the OS
+    # keychain rather than in a shell history or process argument.
+    worker_token_days: int = 30
     # Long structured research generations can take minutes on a local model;
     # 60 s silently failed them. Still bounded.
     llm_timeout: int = 300
@@ -110,8 +119,19 @@ class Settings(BaseSettings):
     # After this many consecutive failures a provider is skipped for the rest of
     # the sweep instead of repeating an identical request into a rate limiter.
     retrieval_circuit_threshold: int = 2
-    # Empty = use the configured default model for that stage.
+    # Empty = use the configured default model for that stage. `creative_model`
+    # is separate because creative concept generation measured materially better
+    # on a larger model than on the coding-specialist default (see
+    # docs/m3-m4-super-sprint-report.md); it is a routing choice, not a quality
+    # claim.
     script_model: str = ""
+    creative_model: str = ""
+    # Angles are a diversity pass on an already-specific concept; the fast model
+    # is enough and keeps the brief moving. Empty = the configured default.
+    angle_model: str = ""
+    # The deterministic creative critic always runs. This optional model pass
+    # adds a second opinion but costs another large-model call; off by default.
+    creative_critique: bool = False
     verify_model: str = ""
     claim_llm_verification: bool = False
     script_compact: bool = False

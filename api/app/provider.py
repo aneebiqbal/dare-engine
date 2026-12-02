@@ -8,6 +8,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 
 from .config import settings
+from .execution import mode
 from .keys import resolve
 from .settings_store import get, set
 from .users import require_admin
@@ -38,6 +39,7 @@ def provider(request: Request):
             "llm_base_url": base_url,
             "asr": asr,
             "configured": bool(provider == "openai" and base_url and model and resolve("llm")),
+            "execution_mode": mode(),
         },
     }
 

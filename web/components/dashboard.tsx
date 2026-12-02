@@ -1,200 +1,308 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { api, type Clip, type HistoryEntry, type Results, type Today } from "@/lib/api";
-import { DareCard } from "./dare-card";
-import { Badge, Button, Card, Notice, PageState, Progress } from "@/components/ui";
-import { Metric, Section, StatusBadge, WorkHeader, WorkQueue, type WorkItem } from "./work";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ApiError } from "@/lib/api";
+import {
+  dashboardApi,
+  type ActivityItem,
+  type DashboardChannel,
+  type DashboardData,
+  type IdeaSummary,
+} from "@/lib/dashboard-api";
+import { Dialog, Skeleton, useToast } from "./ui";
+import { WorkHeader } from "./work";
+import {
+  ActionRequired,
+  ChannelAvatar,
+  ChannelsSection,
+  IdeasSection,
+  InlineError,
+  LiveExecution,
+  PrimaryActions,
+  RecentSection,
+  Welcome,
+} from "./dashboard-sections";
+import { RuntimePanel } from "./dashboard-runtime";
 
-export function Dashboard({ role }: { role: string }) {
-  const [today, setToday] = useState<Today | null>(null);
-  const [clips, setClips] = useState<Clip[]>([]);
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [results, setResults] = useState<Results | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+const POLL_ACTIVE_MS = 4_000;
+const POLL_IDLE_MS = 30_000;
+const IDEAS_SHOWN = 12;
 
-  useEffect(() => {
-    Promise.all([
-      api.today(),
-      api.clips("?page_size=6"),
-      api.history("?page_size=1"),
-      api.results(),
-    ])
-      .then(([t, c, h, r]) => {
-        setToday(t);
-        setClips(c.items);
-        setHistory(h.items);
-        setResults(r);
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load"))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const ready = clips.filter((c) => c.state === "ready" || c.state === "approved");
-  const rendering = clips.filter((c) => c.stage && !["ready", "approved", "posted", "discarded"].includes(c.state));
-  const recentResults = useMemo(
-    () => [...(results?.clips ?? [])].sort((a, b) => b.views - a.views).slice(0, 4),
-    [results],
-  );
-
-  const next = useMemo(() => {
-    if (!today || Object.keys(today.accepted ?? {}).length === 0)
-      return { label: "Accept today's mission", href: "/today" };
-    if (clips.length === 0) return { label: "Upload a recording", href: "/clips" };
-    const firstReady = clips.find((c) => c.state === "ready");
-    if (firstReady) return { label: "Review your Short", href: `/clips/${firstReady.id}` };
-    return { label: "Watch the render", href: "/clips" };
-  }, [today, clips]);
-
-  // First steps are read from real state, not a local checkbox.
-  const steps = [
-    { id: "mission", label: "Accept a mission", href: "/today", done: Object.keys(today?.accepted ?? {}).length > 0 },
-    { id: "upload", label: "Upload a recording", href: "/clips", done: clips.length > 0 },
-    { id: "render", label: "Render your first Short", href: "/clips", done: ready.length > 0 },
-    { id: "voice", label: "Try a voice-over", href: "/settings", done: clips.some((c) => c.voice_over) },
-  ];
-  const doneCount = steps.filter((s) => s.done).length;
-
-  const renderItems: WorkItem[] = rendering.map((c) => ({
-    id: c.id,
-    title: c.title ?? "Untitled",
-    subtitle: c.error ?? undefined,
-    status: c.state === "failed" ? "failed" : "running",
-    meta: `${c.stage ?? "queued"} · ${c.progress}%`,
-    href: `/clips/${c.id}`,
-  }));
-
-  return (
-    <div className="grid gap-6">
-      <WorkHeader
-        eyebrow="Dashboard"
-        title="Your day"
-        status={rendering.length ? "running" : ready.length ? "done" : "idle"}
-        actions={
-          <div className="flex items-center gap-4">
-            <Metric label="Shorts ready" value={ready.length} />
-            <Metric label="Views" value={(results?.clips ?? []).reduce((n, c) => n + c.views, 0).toLocaleString()} />
-          </div>
-        }
-      />
-
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <section className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold tracking-tight">Today&apos;s dares</h2>
-            <Link href="/today" className="text-sm text-text underline decoration-border underline-offset-4 hover:text-accent">
-              Open Today
-            </Link>
-          </div>
-          <PageState
-            loading={loading}
-            error={error}
-            empty={!today || (today.daily === null && today.picks.length === 0)}
-            emptyTitle="No dares today"
-            emptyBody="The admin pool is empty. Dares appear here once one is approved."
-          >
-            <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3" data-tour="dashboard-today">
-              {today?.daily && <MissionCard card={today.daily} highlight />}
-              {today?.picks?.map((card) => (
-                <MissionCard key={card.id} card={card} />
-              ))}
-            </div>
-          </PageState>
-        </section>
-
-        <aside className="flex flex-col gap-4">
-          <Card>
-            <div className="flex flex-col gap-2">
-              <span className="folio">Next step</span>
-              <Link
-                href={next.href}
-                className="inline-flex items-center justify-center rounded-md bg-accent px-4 py-3 text-sm font-medium text-accent-ink transition hover:bg-accent/92"
-              >
-                {next.label}
-              </Link>
-            </div>
-          </Card>
-          <Card>
-            <div className="flex flex-col gap-4">
-              <h2 className="text-base font-medium">First steps</h2>
-              <div className="flex flex-col gap-2">
-                {steps.map((item) => (
-                  <div key={item.id} className="flex items-center gap-3 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={item.done}
-                      readOnly
-                      aria-label={item.label}
-                      className="h-4 w-4 accent-[var(--accent)]"
-                    />
-                    <Link href={item.href} className="text-muted hover:text-text">
-                      {item.label}
-                    </Link>
-                  </div>
-                ))}
-              </div>
-              <Progress value={(doneCount / steps.length) * 100} label="First steps" />
-              <span className="text-xs text-muted">
-                {doneCount} of {steps.length} complete
-              </span>
-            </div>
-          </Card>
-        </aside>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <div className="flex flex-col gap-3">
-            <h2 className="text-base font-medium">Ready to review</h2>
-            {ready.length === 0 ? (
-              <p className="text-sm text-muted">Nothing is ready yet.</p>
-            ) : (
-              ready.slice(0, 4).map((clip) => (
-                <Link
-                  key={clip.id}
-                  href={`/clips/${clip.id}`}
-                  className="flex items-center justify-between gap-3 text-sm"
-                >
-                  <span className="truncate">{clip.title ?? "Untitled"}</span>
-                  <Badge tone="success">{clip.state}</Badge>
-                </Link>
-              ))
-            )}
-          </div>
-        </Card>
-        <Card>
-          <div className="flex flex-col gap-3">
-            <h2 className="text-base font-medium">Recent results</h2>
-            {recentResults.length === 0 ? (
-              <p className="text-sm text-muted">No views recorded yet.</p>
-            ) : (
-              recentResults.map((r) => (
-                <div key={r.clip_id} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="truncate">{r.title ?? "Untitled"}</span>
-                  <span className="text-muted">
-                    {r.views.toLocaleString()} views
-                    {r.avg_view_percentage != null ? ` · ${r.avg_view_percentage}%` : ""}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-        </Card>
-      </div>
-
-      {renderItems.length > 0 && (
-        <Section title="Rendering now" count={renderItems.length} live>
-          <Card>
-            <WorkQueue items={renderItems} />
-          </Card>
-        </Section>
-      )}
-    </div>
-  );
+function describe(e: unknown, what: string): string {
+  if (e instanceof ApiError) {
+    if (e.status === 404) return `${what} is not available on this server yet (404).`;
+    return `${what} failed to load: ${e.message}`;
+  }
+  return `${what} failed to load${e instanceof Error && e.message ? `: ${e.message}` : "."}`;
 }
 
-function MissionCard({ card, highlight = false }: { card: NonNullable<Today["daily"]>; highlight?: boolean }) {
-  return <DareCard card={card} highlight={highlight} href={`/missions/${card.id}`} />;
+/**
+ * The operating surface at `/`, the same for every role.
+ *
+ * Refresh model: one `GET /dashboard`, then only the cheap
+ * `/dashboard/activity` poll (4 s while something runs, 30 s idle, paused when
+ * the tab is hidden). Poll results are merged into state; the page is only
+ * ever skeletoned on the very first load.
+ */
+export function Dashboard() {
+  const toast = useToast();
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [pollFailed, setPollFailed] = useState(false);
+  const [cancelling, setCancelling] = useState<Set<string>>(new Set());
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [starting, setStarting] = useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  // Mirrors read by the polling loop, so the loop itself never re-subscribes.
+  const dataRef = useRef<DashboardData | null>(null);
+  const cursorRef = useRef<string | null>(null);
+  const refetching = useRef(false);
+  const kick = useRef<() => void>(() => {});
+  dataRef.current = data;
+
+  const loadFull = useCallback(async (background: boolean) => {
+    if (refetching.current) return;
+    refetching.current = true;
+    try {
+      const next = await dashboardApi.dashboard();
+      cursorRef.current = next.cursor ?? cursorRef.current;
+      dataRef.current = next;
+      setData(next);
+      setLoadError(null);
+    } catch (e) {
+      // A failed background refresh keeps what is on screen.
+      if (!background || !dataRef.current) setLoadError(describe(e, "The dashboard"));
+    } finally {
+      refetching.current = false;
+      setLoading(false);
+    }
+  }, []);
+
+  const pollOnce = useCallback(async () => {
+    if (!dataRef.current) {
+      await loadFull(false);
+      return;
+    }
+    let res;
+    try {
+      res = await dashboardApi.activity(cursorRef.current);
+      setPollFailed(false);
+    } catch {
+      setPollFailed(true);
+      return;
+    }
+    if (res.cursor) cursorRef.current = res.cursor;
+
+    const before = dataRef.current;
+    const known = new Set(before.ideas.map((i) => i.id));
+    const fresh = res.new_ideas.filter((i) => !known.has(i.id));
+    // `changed: false` with no list means "nothing moved" — keep the current rows.
+    const nextActive =
+      res.active && !(res.changed === false && res.active.length === 0 && before.active.length > 0)
+        ? res.active
+        : before.active;
+    const next: DashboardData = {
+      ...before,
+      cursor: res.cursor ?? before.cursor,
+      active: nextActive,
+      ideas: fresh.length ? [...fresh, ...before.ideas].slice(0, IDEAS_SHOWN) : before.ideas,
+      worker: res.worker ?? before.worker,
+    };
+    dataRef.current = next;
+    setData(next);
+    setCancelling((prev) => {
+      if (prev.size === 0) return prev;
+      const alive = new Set(nextActive.map((a) => a.id));
+      const kept = new Set([...prev].filter((id) => alive.has(id)));
+      return kept.size === prev.size ? prev : kept;
+    });
+
+    if (res.finished.length > 0) {
+      for (const f of res.finished) {
+        const failed = f.status === "failed" || f.status === "error";
+        const cancelled = f.status === "cancelled" || f.status === "canceled";
+        const isResearch = !f.kind || f.kind.includes("research");
+        const name = isResearch ? "Research" : (f.title ?? "Task");
+        if (failed) toast(`${name} failed`, "danger");
+        else if (cancelled) toast(`${name} cancelled`);
+        else if (isResearch) {
+          // Count only ideas the server actually attributed to this run.
+          const n = next.ideas.filter((i) => i.run_id && i.run_id === f.id).length;
+          toast(n > 0 ? `Research finished — ${n} new ${n === 1 ? "idea" : "ideas"}` : "Research finished", "success");
+        } else toast(`${name} finished`, "success");
+      }
+      // Channels, recent work and actions changed too: one quiet full refresh.
+      void loadFull(true);
+    }
+  }, [loadFull, toast]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    let busy = false;
+    const schedule = () => {
+      clearTimeout(timer);
+      if (stopped || document.hidden) return;
+      const anyActive = (dataRef.current?.active.length ?? 0) > 0;
+      timer = setTimeout(tick, anyActive ? POLL_ACTIVE_MS : POLL_IDLE_MS);
+    };
+    const tick = async () => {
+      if (busy || stopped) return;
+      busy = true;
+      try {
+        await pollOnce();
+      } finally {
+        busy = false;
+        schedule();
+      }
+    };
+    kick.current = () => {
+      clearTimeout(timer);
+      void tick();
+    };
+    const onVisibility = () => {
+      if (document.hidden) clearTimeout(timer);
+      else kick.current();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    void loadFull(false).then(schedule);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [loadFull, pollOnce]);
+
+  const cancel = async (item: ActivityItem) => {
+    if (!item.cancel) return;
+    setCancelling((prev) => new Set(prev).add(item.id));
+    try {
+      await dashboardApi.cancel(item.cancel);
+      toast("Cancel requested");
+      kick.current();
+    } catch (e) {
+      setCancelling((prev) => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
+      toast(e instanceof Error ? `Could not cancel: ${e.message}` : "Could not cancel", "danger");
+    }
+  };
+
+  const startResearch = async (channel: DashboardChannel) => {
+    setStarting(channel.id);
+    setStartError(null);
+    try {
+      const res = await dashboardApi.startResearch(channel.id);
+      setPickerOpen(false);
+      const started = res.runs.filter((r) => !r.duplicate).length;
+      if (res.waiting_for_worker) toast(`Research queued for ${channel.name} — waiting for your computer`);
+      else if (res.runs.length > 0 && started === 0) toast(`Research is already running for ${channel.name}`);
+      else toast(`Research started for ${channel.name}`, "success");
+      kick.current();
+    } catch (e) {
+      setStartError(e instanceof Error ? e.message : "Could not start research");
+    } finally {
+      setStarting(null);
+    }
+  };
+
+  const openIdea = (idea: IdeaSummary) => {
+    if (!idea.is_new) return;
+    void dashboardApi.ideaSeen(idea.id).catch(() => {});
+    setData((prev) =>
+      prev
+        ? {
+            ...prev,
+            ideas: prev.ideas.map((i) => (i.id === idea.id ? { ...i, is_new: false } : i)),
+            channels: prev.channels.map((c) =>
+              c.id === idea.channel_id && c.new_ideas > 0 ? { ...c, new_ideas: c.new_ideas - 1 } : c,
+            ),
+          }
+        : prev,
+    );
+  };
+
+  const channels = data?.channels ?? [];
+  const active = data?.active ?? [];
+  // Welcome replaces the work sections only for a genuinely empty workspace.
+  // A user with no channel of their own but visible ideas or history (an admin,
+  // for instance) still sees that work.
+  const firstRun =
+    !!data && channels.length === 0 && (data.ideas?.length ?? 0) === 0 && (data.recent?.length ?? 0) === 0;
+
+  return (
+    <div className="flex flex-col gap-8">
+      <WorkHeader eyebrow="Clipdesk" title="Dashboard" status={active.length > 0 ? "running" : undefined} />
+
+      <PrimaryActions
+        hasChannels={channels.length > 0}
+        channelsKnown={!!data}
+        onRunResearch={() => {
+          setStartError(null);
+          setPickerOpen(true);
+        }}
+        recent={data?.recent.find((r) => r.href) ?? null}
+      />
+
+      {loadError && <InlineError message={loadError} onRetry={() => void loadFull(false)} />}
+
+      {loading && !data ? (
+        <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-label="Loading dashboard">
+          <Skeleton className="h-16" />
+          <Skeleton className="h-40" />
+          <Skeleton className="h-40" />
+        </div>
+      ) : data ? (
+        <>
+          <ActionRequired actions={data.actions} />
+          {firstRun && <Welcome worker={data.worker} />}
+          {(!firstRun || active.length > 0) && (
+            <LiveExecution active={active} cancelling={cancelling} onCancel={cancel} stale={pollFailed} />
+          )}
+        </>
+      ) : null}
+
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        {data && !firstRun && (
+          <div className="flex min-w-0 flex-col gap-8">
+            <ChannelsSection channels={channels} />
+            <IdeasSection ideas={data.ideas} onOpen={openIdea} />
+          </div>
+        )}
+        <div className="flex min-w-0 flex-col gap-8">
+          <RuntimePanel jobActive={active.length > 0} />
+          {data && !firstRun && <RecentSection recent={data.recent} />}
+        </div>
+      </div>
+
+      <Dialog open={pickerOpen} onClose={() => setPickerOpen(false)} title="Run research on">
+        <div className="flex flex-col gap-3">
+          <p className="text-xs text-muted">Runs every active interest of the channel you pick.</p>
+          <ul className="flex max-h-80 flex-col divide-y divide-border overflow-y-auto rounded-md ring-surface">
+            {channels.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  disabled={starting !== null}
+                  onClick={() => void startResearch(c)}
+                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-surface-2 disabled:opacity-50"
+                >
+                  <ChannelAvatar channel={c} size={28} />
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{c.name}</span>
+                  <span className="shrink-0 text-xs text-muted">
+                    {starting === c.id ? "Starting…" : c.active_runs > 0 ? "Research running" : ""}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {startError && <InlineError message={`Research did not start: ${startError}`} />}
+        </div>
+      </Dialog>
+    </div>
+  );
 }

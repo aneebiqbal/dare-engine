@@ -5,9 +5,12 @@ import datetime
 import hashlib
 import secrets
 
+from argon2 import PasswordHasher
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
 
 from . import db, storage
+from .auth import EMAIL
 from .config import settings
 from .keys import resolve
 from .paging import envelope, order_clause, parse
@@ -16,10 +19,18 @@ from .users import audit, current_user, require_admin
 
 router = APIRouter(dependencies=[Depends(require_admin)])
 
+ROLES = ("admin", "creator", "director", "editor")
 USER_SORT = {"created_at": "created_at", "email": "email", "display_name": "display_name", "role": "role"}
 JOB_SORT = {"updated_at": "updated_at", "created_at": "created_at", "state": "state", "kind": "kind"}
 INVITE_SORT = {"created_at": "created_at", "code": "code"}
 AUDIT_SORT = {"created_at": "a.created_at", "action": "a.action"}
+
+
+class NewUser(BaseModel):
+    email: str
+    password: str = Field(min_length=10)
+    display_name: str = Field(min_length=1, max_length=80)
+    role: str = "creator"
 
 
 @router.get("/admin/templates")
@@ -35,6 +46,40 @@ def templates(request: Request):
             )
             rows = cur.fetchall()
     return envelope([{"id": r[0], "config": r[1], "weight": r[2]} for r in rows], total, page, size)
+
+
+@router.post("/admin/users")
+def create_user(request: Request, payload: NewUser):
+    """Admins create an account directly; no invite round-trip."""
+    user = current_user(request)
+    email = payload.email.strip().lower()
+    if not EMAIL.match(email):
+        raise HTTPException(422, "a valid email is required")
+    if payload.role not in ROLES:
+        raise HTTPException(422, f"role must be one of: {', '.join(ROLES)}")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id FROM users WHERE lower(email) = %s", (email,))
+            if cur.fetchone() is not None:
+                raise HTTPException(409, "an account with that email already exists")
+            cur.execute(
+                "INSERT INTO users (email, display_name, password_hash, role) "
+                "VALUES (%s, %s, %s, %s) RETURNING id",
+                (
+                    email,
+                    payload.display_name.strip(),
+                    PasswordHasher().hash(payload.password),
+                    payload.role,
+                ),
+            )
+            user_id = cur.fetchone()[0]
+    audit(user["id"], "user.create", "user", str(user_id), {"email": email, "role": payload.role})
+    return {
+        "id": str(user_id),
+        "email": email,
+        "display_name": payload.display_name.strip(),
+        "role": payload.role,
+    }
 
 
 @router.get("/admin/users")
@@ -77,8 +122,8 @@ def users(request: Request):
 def update_user(request: Request, user_id: str, payload: dict):
     user = current_user(request)
     role = payload.get("role")
-    if role not in ("admin", "creator"):
-        raise HTTPException(422, "role must be admin or creator")
+    if role not in ROLES:
+        raise HTTPException(422, f"role must be one of: {', '.join(ROLES)}")
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute("UPDATE users SET role = %s WHERE id = %s RETURNING id", (role, user_id))
@@ -185,7 +230,8 @@ def jobs(request: Request):
             cur.execute(f"SELECT count(*) FROM jobs {where}", params)
             total = cur.fetchone()[0]
             cur.execute(
-                "SELECT id, kind, state, attempts, retry_count, error, payload, updated_at, stage "
+                "SELECT id, kind, state, attempts, retry_count, error, payload, updated_at, stage, "
+                "capability, user_id, result "
                 f"FROM jobs {where} ORDER BY {order_clause(sort, JOB_SORT, 'updated_at', order)} "
                 "LIMIT %s OFFSET %s",
                 params + [size, (page - 1) * size],
@@ -203,6 +249,9 @@ def jobs(request: Request):
                 "payload": r[6],
                 "updated_at": r[7].isoformat(),
                 "stage": r[8],
+                "capability": r[9],
+                "user_id": str(r[10]) if r[10] else None,
+                "result": r[11],
             }
             for r in rows
         ],

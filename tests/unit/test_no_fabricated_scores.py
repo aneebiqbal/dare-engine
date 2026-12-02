@@ -39,8 +39,8 @@ def test_no_production_module_silently_uses_the_sample_feed():
 
 
 def test_empty_sources_yield_no_invented_evidence(monkeypatch):
+    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: True)
     monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: [])
-    monkeypatch.setattr(connectors, "hackernews_search", lambda *a, **k: [])
     monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: [])
     monkeypatch.setattr(connectors, "curated_for", lambda cats: [])
     records, counters = intelligence.collect_evidence({

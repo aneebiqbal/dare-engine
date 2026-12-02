@@ -107,7 +107,7 @@ def plan_evidence(user: dict, topic: dict, candidate: dict, records: list[dict],
     )
     result, fallback = run_ai(
         user, "research", "evidence_plan", PLAN_SYSTEM, prompt, PLAN_SCHEMA,
-        model=settings.script_model or None,
+        model=settings.script_model or None, durable=True,
     )
     if fallback or not result:
         return {"facts": [], "must_verify": []}, True
@@ -234,7 +234,7 @@ def verify_claims_batch(user: dict, claims: list[dict], records: list[dict]) -> 
     )
     result, fallback = run_ai(
         user, "research", "claim_verify", VERIFY_SYSTEM, prompt, VERIFY_SCHEMA,
-        model=settings.verify_model or settings.script_model or None,
+        model=settings.verify_model or settings.script_model or None, durable=True,
     )
     if fallback or not result:
         return claims

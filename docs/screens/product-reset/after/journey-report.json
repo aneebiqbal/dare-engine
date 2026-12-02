@@ -1,0 +1,274 @@
+{
+  "steps": [
+    {
+      "step": "1",
+      "title": "dashboard",
+      "status": "FAIL",
+      "notes": [
+        "ok create channel",
+        "ok live execution",
+        "ok local ai",
+        "MISSING latest ideas",
+        "MISSING recent work",
+        "ok action required",
+        "MISSING sidebar exactly 5 (got ['clipdesk', 'Dashboard', 'Channels', 'Research', 'Production', 'Settings'])"
+      ],
+      "sidebar": [
+        "clipdesk",
+        "Dashboard",
+        "Channels",
+        "Research",
+        "Production",
+        "Settings"
+      ]
+    },
+    {
+      "step": "2",
+      "title": "create channel wizard",
+      "status": "PASS",
+      "notes": [
+        "niche source line: 'CURATED\\nCurated starting points \u2014 not research. AI suggestions are being generated\u2026'; 9 suggestions",
+        "5 questions answered (1 skipped)",
+        "ok 3-4 scenarios (got 4); source: 'CURATED\\nCurated starting points \u2014 not research. AI suggestions are being generated\u2026'",
+        "ok provenance tags ['YOU SELECTED', 'YOU WROTE']",
+        "ok channel saved id=71cd5fb5-f5b1-49e6-9453-e50a03aebeeb"
+      ],
+      "niches": [
+        "Personal budgeting",
+        "Investing basics",
+        "Retirement planning",
+        "Tax explainers",
+        "Financial independence",
+        "Economics explained",
+        "Debt and credit",
+        "Side income analysis",
+        "Digital payments and fintech"
+      ],
+      "questions": [
+        "What kind of finance videos about Personal budgeting, Investing basics do you want to make? -> Concept explainers with charts",
+        "What is your real experience with Personal budgeting, Investing basics? -> [Not sure]",
+        "How much time can you realistically give this each week? -> Up to 2 hours a week",
+        "What do you want this finance channel to do? -> Improve financial literacy",
+        "What do you want this finance channel to do? -> \u2713"
+      ],
+      "scenarios": [
+        "A focused channel on Personal budgeting",
+        "Investing basics from the ground up",
+        "A working journal of Personal budgeting",
+        "Answering real questions about Investing basics and Personal budgeting"
+      ],
+      "provenance_badges": [
+        "YOU SELECTED",
+        "YOU WROTE"
+      ]
+    },
+    {
+      "step": "3",
+      "title": "interests + start research",
+      "status": "PASS",
+      "notes": [
+        "suggested interest picked: 'Personal budgeting' (5 offered)",
+        "ok free-text interest chip added",
+        "ok research started runs=['193333c6-fb63-4773-96a5-eb7aadddd44c', 'f16cc5d7-0d9b-45a4-9d55-3e8e9f9d8371'] waiting_for_worker=True",
+        "ok run visible under Live execution"
+      ],
+      "runs": [
+        {
+          "run_id": "193333c6-fb63-4773-96a5-eb7aadddd44c",
+          "job_id": "5d577e57-9a28-47b2-8557-bead455145f9",
+          "interest_id": "258de9b2-d9bd-49ed-b6e6-2081641e1789",
+          "topic_id": "5d93824a-4dae-4761-959e-5ceaa9404bd3",
+          "status": "running",
+          "duplicate": false
+        },
+        {
+          "run_id": "f16cc5d7-0d9b-45a4-9d55-3e8e9f9d8371",
+          "job_id": "2b968962-6521-4f87-a974-97392dbc19e8",
+          "interest_id": "94aa2e08-697f-466e-a5c5-a169c410483d",
+          "topic_id": "7e589c34-8de5-4ffb-b9bc-f6b6a0acfa21",
+          "status": "running",
+          "duplicate": false
+        }
+      ],
+      "live_execution_text": "Live execution\n(7)\nResearch: Who controls the worldwide money? \u2014 Money Explained (sprint check)\nRUNNING\n0:12\nCancel\nPlan\n\u00b7\nPlanning research for Who controls the worldwide money?\u2026\n\u00b7\n0/12\n\u00b7\n0 ideas so far\nResearch: Personal budgeting \u2014 Money Explained (sprint check)\nRUNNING\n0:23\nCancel\nRetrieve\n\u00b7\nFetching permitted sources\u2026\n\u00b7\n1/12\n\u00b7\n0 ideas so far\nResearch: AI coding tools\nWAITING FOR YOUR COMPUTER\n1:10:55\nCancel\nQueued\n\u00b7\nWaiting for an authorized local worker\n\u00b7\nqueries 4\n\u00b7\nretrieved 90\n\u00b7\nevidence 79\n\u00b7\nclusters 49\n\u00b7\nstored 30\n\u00b7\n0 ideas so far\n\u00b7\nqwen2.5-coder:14b\n\nThe owner has no paired local worker.\n\nLocal AI task\nWAITING FOR YOUR COMPUTER\n0:49\nqwen2.5-coder:14b\n\nNo local worker is paired. P"
+    },
+    {
+      "step": "4",
+      "title": "channel detail",
+      "status": "PASS",
+      "notes": [
+        "ok channel listed in dashboard Channels section",
+        "ok free-text interest listed",
+        "ok no Hacker News in source plan",
+        "ok source plan shown",
+        "ok ideas filters ['Latest', 'Unread', 'Recommended', 'Approved', 'Rejected', 'In production', 'All']"
+      ],
+      "url": "/channels/71cd5fb5-f5b1-49e6-9453-e50a03aebeeb",
+      "page_text": "Skip to content\nclipdesk\n\u00ab\nDashboard\nChannels\nResearch\nProduction\nSettings\nReplay tour\n\u2600\nADMIN\nA\nAdmin\n\u2190 CHANNELS\nMO\nMoney Explained (sprint check)\n\nPLANNED IN CLIPDESK\n\nfinance \u00b7 Personal budgeting \u00b7 Investing basics\n\nA plan inside Clipdesk. No YouTube channel is linked, so there is no public data to show.\n\nInterests\n(2)\nResearch all active\nAdd\n\nPersonal budgeting\n\nWhat is changing in Personal budgeting, and what do viewers still find confusing about it? \u00b7 Researched just now\n\n\u2191\n\u2193\nResearch this\nPause\nRemove\n\nWho controls the worldwide money?\n\nResearched just now\n\n\u2191\n\u2193\nResearch this\nPause\nRemove\nSuggest interests\nIdeas\nResearch more\n\u2713\nLatest\nUnread\nRecommended\nApproved\nRejected\nIn production\nAll\n\nNo ideas yet. Research an interest to get the first ones.\n\nRecent research\n(2)\nRUNNING\nWho controls the worldwide money?\nretrieve \u00b7 daily \u00b7 just now\nCancel\n\nNo sources collected yet \u00b7 0 ideas\n\nRUNNING\nPersonal budgeting\ndemand \u00b7 daily \u00b7 just now\nCancel\n\nNo sources collected yet \u00b7 0 ideas\n\nFailed: gdelt: rate_limited; rss:finance: deadline_exceeded\n\nPersona and strategy\npersona v1 \u00b7 strategy v1\nReference channels"
+    },
+    {
+      "step": "5",
+      "title": "existing channel resolve",
+      "status": "PASS",
+      "notes": [
+        "ok nonexistent handle not found (provider_status=not_found)",
+        "ok nonexistent handle not offered as verified/attachable"
+      ],
+      "ui": {
+        "@YouTube": "CHANNELS\nCreate a channel\nAll channels\n1 START\n2 CATEGORY\n3 NICHES\n4 QUESTIONS\n5 DIRECTION\n6 PERSONA\n7 INTERESTS\nHow do you want to start?\nCreate a new channel plan\nPlanned inside Clipdesk. This does not create a YouTube channel.\nAdd an existing channel\nPaste a handle, URL or channel ID. We look up its public details.\nFind channel\n\nEntering a public URL does not prove ownership. Connecting with Google (OAuth) is optional.\n\nYouTube\n\n@youtube \u00b7 46.8M subscribers \u00b7 1.7K videos\n\nhttps://www.youtube.com/channel/UCBR8-60-B28hp2BmDPdntcQ\nYes, this is the channel\nNot this one\nContinue",
+        "@zzqx-no-such-channel-918273": "CHANNELS\nCreate a channel\nAll channels\n1 START\n2 CATEGORY\n3 NICHES\n4 QUESTIONS\n5 DIRECTION\n6 PERSONA\n7 INTERESTS\nHow do you want to start?\nCreate a new channel plan\nPlanned inside Clipdesk. This does not create a YouTube channel.\nAdd an existing channel\nPaste a handle, URL or channel ID. We look up its public details.\nFind channel\n\nEntering a public URL does not prove ownership. Connecting with Google (OAuth) is optional.\n\nNo public YouTube channel matched \u201c@zzqx-no-such-channel-918273\u201d. Nothing was added \u2014 check the handle or paste the full URL.\n\nContinue"
+      },
+      "resolve": [
+        {
+          "ref": "@YouTube",
+          "response": {
+            "found": true,
+            "provider_status": "ok",
+            "channel": {
+              "resolved_id": "UCBR8-60-B28hp2BmDPdntcQ",
+              "handle": "@youtube",
+              "display_name": "YouTube",
+              "avatar_url": "https://yt3.ggpht.com/dGNn7Pvba_vNjZOsQ7mgIBxiRipRV6hresM8ZsYP3fwvEBULYUip7cXyBUa3nx0HK7OwCRYd4w=s240-c-k-c0x00ffffff-no-rj",
+              "description": "YouTube Recap 2026 is here \u2728",
+              "subscriber_count": 46800000,
+              "video_count": 1748,
+              "channel_created_at": "1970-01-01T00:00:00Z",
+              "public_url": "https://www.youtube.com/channel/UCBR8-60-B28hp2BmDPdntcQ",
+              "country": "US",
+              "default_language": "en"
+            },
+            "already_attached": null
+          }
+        },
+        {
+          "ref": "@zzqx-no-such-channel-918273",
+          "response": {
+            "found": false,
+            "provider_status": "not_found",
+            "channel": null,
+            "already_attached": null
+          }
+        }
+      ]
+    },
+    {
+      "step": "6",
+      "title": "research/production/settings/workers",
+      "status": "FAIL",
+      "notes": [
+        "idea /research/ideas/13624fe1-876b-41dd-a812-a5913b2c3c48: script=True evidence=False",
+        "MISSING Research more button",
+        "ok /production renders",
+        "ok /settings renders",
+        "ok /admin/local-workers renders"
+      ],
+      "research_text": "Skip to content\nclipdesk\n\u00ab\nDashboard\nChannels\nResearch\nProduction\nSettings\nReplay tour\n\u2600\nADMIN\nA\nAdmin\n\nEvery idea across your channels, newest first. Run research per channel.Got it\n\nRESEARCH\nIdeas\nAll channels\nMoney Explained (sprint check)\nTOP PICK\nShwarma Recipe: How to Make Delicious Shwarma at Home\nPindi Kitchen (Urdu/English)\nLatest\nUnread\nRecommended\nApproved\nRejected\nIn production\nAll\nShwarma Recipe: How to Make Delicious Shwarma at Home\n\nPindi Kitchen (Urdu/English) \u00b7 22 h ago \u00b7 1 sources \u00b7 script ready\n\nNEW\nNEEDS FACT CHECK\nStreet Food at Home: How to Make Tawa Kaleji, a Famous Paki",
+      "idea": "/research/ideas/13624fe1-876b-41dd-a812-a5913b2c3c48",
+      "/production": "Skip to content\nclipdesk\n\u00ab\nDashboard\nChannels\nResearch\nProduction\nSettings\nReplay tour\n\u2600\nADMIN\nA\nAdmin\n\nApproved ideas, assignments, recordings, clips and exports.Got it\n\nPRODUCTION\nFrom approved idea to export\nApproved ideas\n(1)\nResearch\nReal-World Python Projects for Beginners\n\nPindi Coding Club \u00b7 1 d ago \u00b7 3 sources \u00b7 script ready\n\nNEW\nAPPROVED\nAssignments\n(0)\n\nNothing is assigned to you right ",
+      "/settings": "Skip to content\nclipdesk\n\u00ab\nDashboard\nChannels\nResearch\nProduction\nSettings\nReplay tour\n\u2600\nADMIN\nA\nAdmin\n\nYour account, research sources and this computer's local AI.Got it\n\nSETTINGS\nSettings\nThis computer & local AI\nThis computer\nPair a device and see whether it is online.\nLocal AI models\nInstall, load and free the models on your device.\nResearch sources\nYouTube search\nAVAILABLE\nGDELT news index\nAV",
+      "/admin/local-workers": "Skip to content\nclipdesk\n\u00ab\nDashboard\nChannels\nResearch\nProduction\nSettings\nReplay tour\n\u2600\nADMIN\nA\nAdmin\nSYSTEM\nLocal AI workers\nDONE\n1 online \u00b7 0 paired\nConnect this computer\n\u25cc\nNo local devices\n\nConnect this computer to run inference, transcription and media jobs on your own hardware."
+    },
+    {
+      "step": "7",
+      "title": "legacy redirects",
+      "status": "PASS",
+      "notes": [
+        "ok /create -> /",
+        "ok /admin/games -> /",
+        "ok /today -> /",
+        "ok /admin/topics -> /research"
+      ],
+      "redirects": {
+        "/create": "/",
+        "/admin/games": "/",
+        "/today": "/",
+        "/admin/topics": "/research"
+      }
+    }
+  ],
+  "channel_id": "71cd5fb5-f5b1-49e6-9453-e50a03aebeeb",
+  "runs": [
+    {
+      "run_id": "193333c6-fb63-4773-96a5-eb7aadddd44c",
+      "job_id": "5d577e57-9a28-47b2-8557-bead455145f9",
+      "interest_id": "258de9b2-d9bd-49ed-b6e6-2081641e1789",
+      "topic_id": "5d93824a-4dae-4761-959e-5ceaa9404bd3",
+      "status": "running",
+      "duplicate": false
+    },
+    {
+      "run_id": "f16cc5d7-0d9b-45a4-9d55-3e8e9f9d8371",
+      "job_id": "2b968962-6521-4f87-a974-97392dbc19e8",
+      "interest_id": "94aa2e08-697f-466e-a5c5-a169c410483d",
+      "topic_id": "7e589c34-8de5-4ffb-b9bc-f6b6a0acfa21",
+      "status": "running",
+      "duplicate": false
+    }
+  ],
+  "resolve": [
+    {
+      "ref": "@YouTube",
+      "response": {
+        "found": true,
+        "provider_status": "ok",
+        "channel": {
+          "resolved_id": "UCBR8-60-B28hp2BmDPdntcQ",
+          "handle": "@youtube",
+          "display_name": "YouTube",
+          "avatar_url": "https://yt3.ggpht.com/dGNn7Pvba_vNjZOsQ7mgIBxiRipRV6hresM8ZsYP3fwvEBULYUip7cXyBUa3nx0HK7OwCRYd4w=s240-c-k-c0x00ffffff-no-rj",
+          "description": "YouTube Recap 2026 is here \u2728",
+          "subscriber_count": 46800000,
+          "video_count": 1748,
+          "channel_created_at": "1970-01-01T00:00:00Z",
+          "public_url": "https://www.youtube.com/channel/UCBR8-60-B28hp2BmDPdntcQ",
+          "country": "US",
+          "default_language": "en"
+        },
+        "already_attached": null
+      }
+    },
+    {
+      "ref": "@zzqx-no-such-channel-918273",
+      "response": {
+        "found": false,
+        "provider_status": "not_found",
+        "channel": null,
+        "already_attached": null
+      }
+    }
+  ],
+  "console_errors": [],
+  "bad_network": [
+    {
+      "step": "1",
+      "method": "GET",
+      "path": "/api/dashboard/runtime",
+      "status": "FAILED net::ERR_ABORTED"
+    },
+    {
+      "step": "1",
+      "method": "GET",
+      "path": "/api/dashboard",
+      "status": "FAILED net::ERR_ABORTED"
+    },
+    {
+      "step": "1",
+      "method": "GET",
+      "path": "/api/tours",
+      "status": "FAILED net::ERR_ABORTED"
+    },
+    {
+      "step": "6",
+      "method": "GET",
+      "path": "/api/ideas/13624fe1-876b-41dd-a812-a5913b2c3c48",
+      "status": "FAILED net::ERR_ABORTED"
+    },
+    {
+      "step": "6",
+      "method": "GET",
+      "path": "/api/me",
+      "status": "FAILED net::ERR_ABORTED"
+    }
+  ],
+  "api_calls": 62
+}

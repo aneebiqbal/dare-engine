@@ -1,0 +1,71 @@
+{
+  "base": "http://localhost:3100",
+  "captured_at": "2026-12-01T22:57:31.909705+00:00",
+  "viewport": [
+    1440,
+    900
+  ],
+  "theme": null,
+  "shots": [
+    {
+      "route": "/",
+      "file": "dashboard.png",
+      "status": 200,
+      "final_url": "/"
+    },
+    {
+      "route": "/channels",
+      "file": "channels.png",
+      "status": 200,
+      "final_url": "/channels"
+    },
+    {
+      "route": "/channels/new",
+      "file": "channels-new.png",
+      "status": 200,
+      "final_url": "/channels/new"
+    },
+    {
+      "route": "/research",
+      "file": "research.png",
+      "status": 200,
+      "final_url": "/research"
+    },
+    {
+      "route": "/production",
+      "file": "production.png",
+      "status": 200,
+      "final_url": "/production"
+    },
+    {
+      "route": "/settings",
+      "file": "settings.png",
+      "status": 200,
+      "final_url": "/settings"
+    },
+    {
+      "route": "/create",
+      "file": "create.png",
+      "status": 200,
+      "final_url": "/"
+    },
+    {
+      "route": "/admin",
+      "file": "admin.png",
+      "status": 200,
+      "final_url": "/"
+    },
+    {
+      "route": "/admin/games",
+      "file": "admin-games.png",
+      "status": 200,
+      "final_url": "/"
+    },
+    {
+      "route": "/admin/topics",
+      "file": "admin-topics.png",
+      "status": 200,
+      "final_url": "/research"
+    }
+  ]
+}

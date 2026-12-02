@@ -1,0 +1,1463 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "@/lib/api";
+import {
+  channelApi,
+  compact,
+  errorText,
+  pollJob,
+  type Answers,
+  type Category,
+  type Horizon,
+  type Niche,
+  type NichesResult,
+  type OpportunityType,
+  type PersonaField,
+  type PersonaResult,
+  type Provenance,
+  type Question,
+  type ResolveResult,
+  type Scenario,
+  type ScenariosResult,
+  type SuggestedInterest,
+} from "@/lib/channel-api";
+import { Badge, Button, Card, Input, Notice, Skeleton, Textarea, useToast } from "@/components/ui";
+import { WorkHeader } from "./work";
+import { Avatar, Chip, ChoiceCard } from "./channel-chip";
+
+const STORE_KEY = "clipdesk.channel-wizard.v1";
+const STEPS = ["Start", "Category", "Niches", "Questions", "Direction", "Persona", "Interests"];
+
+const OPPORTUNITY: Record<OpportunityType, string> = {
+  CURRENT_OBSERVED_OPPORTUNITY: "Current",
+  EMERGING_OPPORTUNITY: "Emerging",
+  EVERGREEN_OPPORTUNITY: "Evergreen",
+  LONG_TERM_HYPOTHESIS: "Long-term hypothesis",
+};
+const PROVENANCE: Record<Provenance, string> = {
+  USER_SELECTED: "You selected",
+  USER_SUPPLIED: "You wrote",
+  AI_SUGGESTED: "AI suggested",
+  PUBLIC_CHANNEL_OBSERVED: "From public channel",
+};
+const HORIZONS: { id: Horizon; label: string }[] = [
+  { id: "now", label: "Now" },
+  { id: "2027", label: "2027" },
+  { id: "2030", label: "2030" },
+];
+const NOT_SURE = "not_sure";
+
+type Sourced<T> = T & { _source?: "ai" | "curated"; _model?: string | null };
+type Fields = Record<string, PersonaField>;
+type PickedInterest = { label: string; question?: string; source: "suggested" | "user" };
+
+type WizardState = {
+  step: number;
+  maxStep: number;
+  mode: "new" | "existing" | null;
+  ref: string;
+  resolved: ResolveResult | null;
+  confirmed: boolean;
+  draft: boolean;
+  name: string;
+  category: string | null;
+  categoryLabel: string | null;
+  horizon: Horizon;
+  niches: Niche[];
+  questions: Question[];
+  qIndex: number;
+  answers: Answers;
+  skipped: string[];
+  scenarios: Sourced<Scenario>[];
+  chosen: string[];
+  scenarioSig: string | null;
+  persona: Fields | null;
+  strategy: Fields | null;
+  personaSig: string | null;
+  personaSource: string | null;
+  suggested: SuggestedInterest[];
+  channelId: string | null;
+  interests: PickedInterest[];
+};
+
+const INITIAL: WizardState = {
+  step: 0, maxStep: 0, mode: null, ref: "", resolved: null, confirmed: false, draft: false,
+  name: "", category: null, categoryLabel: null, horizon: "now", niches: [], questions: [],
+  qIndex: 0, answers: {}, skipped: [], scenarios: [], chosen: [], scenarioSig: null,
+  persona: null, strategy: null, personaSig: null, personaSource: null, suggested: [],
+  channelId: null, interests: [],
+};
+
+function wrapFields(obj: Record<string, unknown> | undefined | null): Fields {
+  const out: Fields = {};
+  for (const [k, v] of Object.entries(obj || {})) {
+    if (v && typeof v === "object" && !Array.isArray(v) && "value" in (v as object)) {
+      const f = v as { value: unknown; provenance?: Provenance | null };
+      out[k] = { value: f.value, provenance: f.provenance ?? null };
+    } else {
+      out[k] = { value: v, provenance: null };
+    }
+  }
+  return out;
+}
+
+function plain(fields: Fields | null): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, f] of Object.entries(fields || {})) {
+    if (f.value === null || f.value === undefined || f.value === "") continue;
+    out[k] = f.value;
+  }
+  return out;
+}
+
+/** Regenerated drafts never overwrite what the user wrote. */
+function mergeFields(prev: Fields | null, next: Fields): Fields {
+  const out = { ...next };
+  for (const [k, f] of Object.entries(prev || {})) {
+    if (f.provenance === "USER_SUPPLIED") out[k] = f;
+  }
+  return out;
+}
+
+function mergeById<T extends { id: string }>(first: T[], rest: T[]): T[] {
+  const seen = new Set<string>();
+  return [...first, ...rest].filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)));
+}
+
+const labelsOf = (niches: Niche[]) => niches.map((n) => n.label);
+const humanise = (k: string) => k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+function selectionSig(s: WizardState) {
+  return JSON.stringify([s.category, labelsOf(s.niches), s.answers]);
+}
+
+export function ChannelWizard() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const toast = useToast();
+  const [s, setS] = useState<WizardState>(INITIAL);
+  const [ready, setReady] = useState(false);
+  const update = useCallback((patch: Partial<WizardState> | ((p: WizardState) => Partial<WizardState>)) => {
+    setS((prev) => ({ ...prev, ...(typeof patch === "function" ? patch(prev) : patch) }));
+  }, []);
+
+  // Restore answers after a reload; ?mode= only preselects an untouched wizard.
+  useEffect(() => {
+    let restored: WizardState = INITIAL;
+    try {
+      const raw = window.sessionStorage.getItem(STORE_KEY);
+      if (raw) restored = { ...INITIAL, ...(JSON.parse(raw) as Partial<WizardState>) };
+    } catch {
+      /* storage unavailable: start fresh */
+    }
+    const mode = params.get("mode");
+    if ((mode === "existing" || mode === "new") && restored.maxStep === 0) restored = { ...restored, mode };
+    setS(restored);
+    setReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      window.sessionStorage.setItem(STORE_KEY, JSON.stringify(s));
+    } catch {
+      /* ignore */
+    }
+  }, [s, ready]);
+
+  const go = useCallback(
+    (step: number) => update((p) => ({ step, maxStep: Math.max(p.maxStep, step) })),
+    [update],
+  );
+
+  function reset() {
+    try {
+      window.sessionStorage.removeItem(STORE_KEY);
+    } catch {
+      /* ignore */
+    }
+    setS(INITIAL);
+  }
+
+  const identityOk = s.mode === "new" || (s.mode === "existing" && (s.confirmed || (s.draft && !!s.name.trim())));
+  const reachable = (i: number) => {
+    if (i === 0) return true;
+    if (i === 6) return !!s.channelId;
+    if (!identityOk) return false;
+    if (i >= 2 && !s.category) return false;
+    if (i >= 3 && s.niches.length === 0) return false;
+    if (i >= 5 && s.chosen.length === 0) return false;
+    return i <= Math.max(s.maxStep, s.step);
+  };
+
+  if (!ready) {
+    return (
+      <div className="flex flex-col gap-6" aria-busy="true">
+        <WorkHeader eyebrow="Channels" title="Create a channel" />
+        <Skeleton className="h-64" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+      <WorkHeader
+        eyebrow="Channels"
+        title="Create a channel"
+        actions={
+          <div className="flex items-center gap-3">
+            {s.maxStep > 0 ? (
+              <button type="button" onClick={reset} className="text-sm text-muted hover:text-text">
+                Start over
+              </button>
+            ) : null}
+            <Link href="/channels" className="text-sm text-muted hover:text-text">
+              All channels
+            </Link>
+          </div>
+        }
+      />
+
+      <nav aria-label="Steps" className="flex flex-wrap gap-1.5">
+        {STEPS.map((label, i) => {
+          const can = reachable(i);
+          const current = s.step === i;
+          return (
+            <button
+              key={label}
+              type="button"
+              disabled={!can}
+              aria-current={current ? "step" : undefined}
+              onClick={() => go(i)}
+              className={`rounded-full px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] transition disabled:opacity-40 ${
+                current ? "bg-accent text-accent-ink" : "bg-surface-2 text-muted hover:text-text"
+              }`}
+            >
+              {i + 1} {label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {s.step === 0 && <StepStart s={s} update={update} next={() => go(1)} identityOk={identityOk} />}
+      {s.step === 1 && <StepCategory s={s} update={update} next={() => go(2)} />}
+      {s.step === 2 && <StepNiches s={s} update={update} next={() => go(3)} back={() => go(1)} />}
+      {s.step === 3 && <StepQuestions s={s} update={update} next={() => go(4)} back={() => go(2)} />}
+      {s.step === 4 && <StepScenarios s={s} update={update} next={() => go(5)} back={() => go(3)} />}
+      {s.step === 5 && <StepPersona s={s} update={update} next={() => go(6)} back={() => go(4)} />}
+      {s.step === 6 && s.channelId && (
+        <StepInterests
+          s={s}
+          update={update}
+          onDone={(target) => {
+            reset();
+            if (target === "research") toast("Research started", "success");
+            router.push(target === "research" ? "/" : `/channels/${s.channelId}`);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+type StepProps = {
+  s: WizardState;
+  update: (patch: Partial<WizardState> | ((p: WizardState) => Partial<WizardState>)) => void;
+  next: () => void;
+  back?: () => void;
+};
+
+function StepFrame({
+  title,
+  hint,
+  children,
+  footer,
+}: {
+  title: string;
+  hint?: React.ReactNode;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-xl font-semibold tracking-[-0.01em]">{title}</h2>
+        {hint ? <p className="text-sm text-muted">{hint}</p> : null}
+      </div>
+      {children}
+      {footer ? <div className="flex flex-wrap items-center gap-2 pt-1">{footer}</div> : null}
+    </section>
+  );
+}
+
+function SourceLine({
+  source,
+  model,
+  jobStatus,
+  jobError,
+}: {
+  source: "ai" | "curated" | null;
+  model?: string | null;
+  jobStatus?: string | null;
+  jobError?: string | null;
+}) {
+  if (!source) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-xs text-muted" role="status">
+      <Badge tone={source === "ai" ? "accent" : "muted"}>{source === "ai" ? "AI" : "Curated"}</Badge>
+      {source === "ai"
+        ? `AI suggestions${model ? ` · ${model}` : ""}`
+        : "Curated starting points — not research."}
+      {jobStatus === "waiting_for_worker"
+        ? " AI suggestions are waiting for your worker to come online."
+        : jobStatus === "queued" || jobStatus === "running"
+          ? " AI suggestions are being generated…"
+          : null}
+      {jobError ? <span className="text-danger">{jobError}</span> : null}
+    </p>
+  );
+}
+
+/* ------------------------------------------------------------------ step 0 */
+
+function StepStart({ s, update, next, identityOk }: StepProps & { identityOk: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const r = s.resolved;
+  const unavailable = r?.provider_status === "unavailable";
+
+  async function find(event: React.FormEvent) {
+    event.preventDefault();
+    const ref = s.ref.trim();
+    if (!ref) return;
+    setBusy(true);
+    setError(null);
+    update({ resolved: null, confirmed: false, draft: false });
+    try {
+      update({ resolved: await channelApi.resolve(ref) });
+    } catch (e) {
+      setError(errorText(e, "Could not look up that channel"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <StepFrame
+      title="How do you want to start?"
+      footer={
+        <Button onClick={next} disabled={!identityOk}>
+          Continue
+        </Button>
+      }
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <ChoiceCard selected={s.mode === "new"} onClick={() => update({ mode: "new" })}>
+          <span className="text-base font-semibold">Create a new channel plan</span>
+          <span className="text-sm text-muted">
+            Planned inside Clipdesk. This does not create a YouTube channel.
+          </span>
+        </ChoiceCard>
+        <ChoiceCard selected={s.mode === "existing"} onClick={() => update({ mode: "existing" })}>
+          <span className="text-base font-semibold">Add an existing channel</span>
+          <span className="text-sm text-muted">Paste a handle, URL or channel ID. We look up its public details.</span>
+        </ChoiceCard>
+      </div>
+
+      {s.mode === "existing" && (
+        <Card className="flex flex-col gap-3">
+          <form onSubmit={find} className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              aria-label="Channel handle, URL or ID"
+              value={s.ref}
+              onChange={(e) => update({ ref: e.target.value })}
+              placeholder="@handle, youtube.com/… or UC… channel ID"
+            />
+            <Button type="submit" disabled={busy || !s.ref.trim()} className="shrink-0">
+              {busy ? "Looking up…" : "Find channel"}
+            </Button>
+          </form>
+          <p className="text-xs text-muted">
+            Entering a public URL does not prove ownership. Connecting with Google (OAuth) is optional.
+          </p>
+          {error ? <Notice tone="warn">{error}</Notice> : null}
+
+          {r && r.found && r.channel ? (
+            <div className="flex flex-col gap-3 rounded-md bg-surface-2 p-4">
+              <div className="flex items-center gap-3">
+                <Avatar url={r.channel.avatar_url} name={r.channel.display_name || s.ref} size={48} />
+                <div className="min-w-0">
+                  <p className="truncate text-base font-semibold">{r.channel.display_name || "Unnamed channel"}</p>
+                  <p className="font-mono text-[11px] text-muted">
+                    {[
+                      r.channel.handle,
+                      r.channel.subscriber_count != null ? `${compact(r.channel.subscriber_count)} subscribers` : "subscribers unknown",
+                      r.channel.video_count != null ? `${compact(r.channel.video_count)} videos` : "videos unknown",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </div>
+              </div>
+              {r.channel.public_url ? (
+                <a href={r.channel.public_url} target="_blank" rel="noreferrer" className="truncate text-xs text-accent hover:underline">
+                  {r.channel.public_url}
+                </a>
+              ) : null}
+              {r.already_attached ? (
+                <p className="text-sm">
+                  This channel is already in your workspace.{" "}
+                  <Link href={`/channels/${r.already_attached}`} className="text-accent hover:underline">
+                    Open it
+                  </Link>
+                </p>
+              ) : s.confirmed ? (
+                <p className="flex flex-wrap items-center gap-2 text-sm">
+                  <Badge tone="success">Confirmed</Badge> Added as a public reference · ownership not verified.
+                  <button type="button" className="text-muted hover:text-text" onClick={() => update({ confirmed: false })}>
+                    Change
+                  </button>
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" onClick={() => update({ confirmed: true, draft: false })}>
+                    Yes, this is the channel
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => update({ resolved: null })}>
+                    Not this one
+                  </Button>
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          {r && !r.found && !unavailable ? (
+            <Notice tone="warn">
+              No public YouTube channel matched “{s.ref.trim()}”. Nothing was added — check the handle or paste the full URL.
+            </Notice>
+          ) : null}
+
+          {r && unavailable ? (
+            <div className="flex flex-col gap-3 rounded-md bg-surface-2 p-4">
+              <p className="text-sm">
+                YouTube lookup is unavailable right now, so this channel could not be checked.
+              </p>
+              {s.draft ? (
+                <>
+                  <Badge tone="needs">Manual draft · unverified</Badge>
+                  <Input
+                    aria-label="Channel name for the manual draft"
+                    value={s.name}
+                    onChange={(e) => update({ name: e.target.value })}
+                    placeholder="Channel name"
+                  />
+                  <p className="text-xs text-muted">
+                    Saved without any public data. You can refresh it from the channel page once lookup works.
+                  </p>
+                </>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => update({ draft: true, confirmed: false })}>
+                    Continue with a manual draft
+                  </Button>
+                </div>
+              )}
+            </div>
+          ) : null}
+        </Card>
+      )}
+    </StepFrame>
+  );
+}
+
+/* ------------------------------------------------------------------ step 1 */
+
+function StepCategory({ s, update, next }: StepProps) {
+  const [cats, setCats] = useState<Category[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    setError(null);
+    channelApi
+      .categories()
+      .then((res) => setCats(res.categories || []))
+      .catch((e) => setError(errorText(e, "Could not load categories")));
+  }, []);
+  useEffect(load, [load]);
+
+  return (
+    <StepFrame
+      title="What is the channel broadly about?"
+      hint="Pick one. You get specific next."
+      footer={
+        <Button onClick={next} disabled={!s.category}>
+          Continue
+        </Button>
+      }
+    >
+      {error ? (
+        <div className="flex flex-col items-start gap-2">
+          <Notice tone="warn">{error}</Notice>
+          <Button size="sm" variant="outline" onClick={load}>
+            Try again
+          </Button>
+        </div>
+      ) : !cats ? (
+        <Skeleton className="h-40" />
+      ) : cats.length === 0 ? (
+        <Notice>No categories are available yet.</Notice>
+      ) : (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          {cats.map((c) => (
+            <ChoiceCard
+              key={c.id}
+              selected={s.category === c.id}
+              onClick={() => {
+                update({ category: c.id, categoryLabel: c.label });
+                if (s.category !== c.id) next();
+              }}
+              className="!p-3"
+            >
+              <span className="text-sm font-medium">{c.label}</span>
+            </ChoiceCard>
+          ))}
+        </div>
+      )}
+    </StepFrame>
+  );
+}
+
+/* ------------------------------------------------------------------ step 2 */
+
+function StepNiches({ s, update, next, back }: StepProps) {
+  const [data, setData] = useState<NichesResult | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [jobStatus, setJobStatus] = useState<string | null>(null);
+  const [jobError, setJobError] = useState<string | null>(null);
+  const [custom, setCustom] = useState("");
+  const [reload, setReload] = useState(0);
+  const selectedRef = useRef(s.niches);
+  selectedRef.current = s.niches;
+
+  useEffect(() => {
+    if (!s.category) return;
+    const signal = { cancelled: false };
+    setLoading(true);
+    setError(null);
+    setJobStatus(null);
+    setJobError(null);
+    channelApi
+      .niches({ category: s.category, selected: labelsOf(selectedRef.current), horizon: s.horizon })
+      .then(async (res) => {
+        if (signal.cancelled) return;
+        setData(res);
+        setLoading(false);
+        if (!res.job_id) return;
+        setJobStatus("queued");
+        const done = await pollJob<NichesResult | Niche[]>(res.job_id, { signal, onStatus: (st) => !signal.cancelled && setJobStatus(st) });
+        if (signal.cancelled) return;
+        setJobStatus(null);
+        if (done.error) setJobError(done.error);
+        const ai = Array.isArray(done.result) ? done.result : done.result?.niches;
+        if (ai?.length) {
+          const model = Array.isArray(done.result) ? null : done.result?.model ?? null;
+          setData((prev) => ({
+            source: "ai",
+            model: model ?? prev?.model ?? null,
+            job_id: null,
+            niches: mergeById(ai, prev?.niches || []),
+          }));
+        }
+      })
+      .catch((e) => {
+        if (signal.cancelled) return;
+        setError(errorText(e, "Could not load niche suggestions"));
+        setLoading(false);
+      });
+    return () => {
+      signal.cancelled = true;
+    };
+  }, [s.category, s.horizon, reload]);
+
+  const isSelected = (n: Niche) => s.niches.some((x) => x.id === n.id || x.label.toLowerCase() === n.label.toLowerCase());
+  const toggle = (n: Niche) =>
+    update((p) => ({
+      niches: p.niches.some((x) => x.id === n.id || x.label.toLowerCase() === n.label.toLowerCase())
+        ? p.niches.filter((x) => x.id !== n.id && x.label.toLowerCase() !== n.label.toLowerCase())
+        : [...p.niches, n],
+    }));
+
+  function addCustom(event: React.FormEvent) {
+    event.preventDefault();
+    const label = custom.trim();
+    if (!label) return;
+    if (!s.niches.some((x) => x.label.toLowerCase() === label.toLowerCase())) {
+      update((p) => ({ niches: [...p.niches, { id: `custom:${label.toLowerCase()}`, label }] }));
+    }
+    setCustom("");
+  }
+
+  const suggestions = data?.niches || [];
+  const extra = s.niches.filter((n) => !suggestions.some((x) => x.id === n.id || x.label.toLowerCase() === n.label.toLowerCase()));
+
+  return (
+    <StepFrame
+      title="Which niches fit you?"
+      hint={`Within ${s.categoryLabel || "your category"}. Pick as many as you like.`}
+      footer={
+        <>
+          <Button onClick={next} disabled={s.niches.length === 0}>
+            Continue{s.niches.length ? ` with ${s.niches.length}` : ""}
+          </Button>
+          <Button variant="ghost" onClick={back}>
+            Back
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="folio">Horizon</span>
+        <div role="group" aria-label="Opportunity horizon" className="flex gap-1">
+          {HORIZONS.map((h) => (
+            <Chip key={h.id} selected={s.horizon === h.id} onClick={() => update({ horizon: h.id })}>
+              {h.label}
+            </Chip>
+          ))}
+        </div>
+        {s.horizon === "2030" ? (
+          <Badge tone="needs">Scenario, not fact</Badge>
+        ) : s.horizon === "2027" ? (
+          <span className="text-xs text-muted">Projection — treat as a hypothesis.</span>
+        ) : null}
+      </div>
+
+      <SourceLine source={data?.source ?? null} model={data?.model} jobStatus={jobStatus} jobError={jobError} />
+
+      {error ? (
+        <div className="flex flex-col items-start gap-2">
+          <Notice tone="warn">{error} You can still add your own niche below.</Notice>
+          <Button size="sm" variant="outline" onClick={() => setReload((n) => n + 1)}>
+            Try again
+          </Button>
+        </div>
+      ) : loading ? (
+        <Skeleton className="h-40" />
+      ) : suggestions.length === 0 ? (
+        <Notice>No suggestions came back for this category. Add your own niche below.</Notice>
+      ) : (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {suggestions.map((n) => (
+            <ChoiceCard key={n.id} selected={isSelected(n)} onClick={() => toggle(n)} className="!p-3">
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-medium">{n.label}</span>
+                {n.opportunity_type && OPPORTUNITY[n.opportunity_type] ? (
+                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                    {OPPORTUNITY[n.opportunity_type]}
+                  </span>
+                ) : null}
+              </span>
+              {n.why ? <span className="text-xs text-muted">{n.why}</span> : null}
+            </ChoiceCard>
+          ))}
+        </div>
+      )}
+
+      {extra.length ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="folio">Also selected</span>
+          {extra.map((n) => (
+            <Chip key={n.id} selected onClick={() => toggle(n)}>
+              {n.label}
+            </Chip>
+          ))}
+        </div>
+      ) : null}
+
+      <form onSubmit={addCustom} className="flex gap-2">
+        <Input
+          aria-label="Add your own niche"
+          value={custom}
+          onChange={(e) => setCustom(e.target.value)}
+          placeholder="Add your own niche"
+        />
+        <Button type="submit" variant="outline" disabled={!custom.trim()} className="shrink-0">
+          Add
+        </Button>
+      </form>
+    </StepFrame>
+  );
+}
+
+/* ------------------------------------------------------------------ step 3 */
+
+function StepQuestions({ s, update, next, back }: StepProps) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [custom, setCustom] = useState("");
+  const inflight = useRef(false);
+  const questionsRef = useRef(s.questions);
+  questionsRef.current = s.questions;
+
+  /** Fetch questions for the current answers; returns how many new ones arrived. */
+  const fetchQuestions = useCallback(
+    async (answers: Answers): Promise<number | null> => {
+      if (!s.category || inflight.current) return null;
+      inflight.current = true;
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await channelApi.questions({ category: s.category, niches: labelsOf(s.niches), answers });
+        const incoming = res.questions || [];
+        const prev = questionsRef.current;
+        const known = new Set(prev.map((q) => q.id));
+        const fresh = incoming.filter((q) => !known.has(q.id));
+        const merged = [...prev.map((q) => incoming.find((n) => n.id === q.id) ?? q), ...fresh];
+        questionsRef.current = merged;
+        update({ questions: merged });
+        return fresh.length;
+      } catch (e) {
+        setError(errorText(e, "Could not load questions"));
+        return null;
+      } finally {
+        inflight.current = false;
+        setLoading(false);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [s.category, s.niches, update],
+  );
+
+  useEffect(() => {
+    void fetchQuestions(s.answers);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const index = Math.min(s.qIndex, Math.max(0, s.questions.length - 1));
+  const q: Question | undefined = s.questions[index];
+  const current = q ? s.answers[q.id] || [] : [];
+  const optionIds = new Set((q?.options || []).map((o) => o.id));
+  const customValues = current.filter((v) => !optionIds.has(v) && v !== NOT_SURE);
+
+  async function advance(answers: Answers) {
+    setCustom("");
+    if (index < s.questions.length - 1) {
+      update({ qIndex: index + 1 });
+      return;
+    }
+    const before = s.questions.length;
+    const added = await fetchQuestions(answers);
+    if (added && added > 0) update({ qIndex: before });
+    else if (added !== null) next();
+  }
+
+  function setAnswer(values: string[], thenAdvance: boolean) {
+    if (!q) return;
+    const answers = { ...s.answers };
+    if (values.length) answers[q.id] = values;
+    else delete answers[q.id];
+    update((p) => ({ answers, skipped: p.skipped.filter((id) => id !== q.id) }));
+    if (thenAdvance) void advance(answers);
+  }
+
+  function pick(optionId: string) {
+    if (!q) return;
+    if (q.multi) {
+      const base = current.filter((v) => v !== NOT_SURE);
+      setAnswer(base.includes(optionId) ? base.filter((v) => v !== optionId) : [...base, optionId], false);
+    } else {
+      setAnswer([optionId], true);
+    }
+  }
+
+  function addCustom(event: React.FormEvent) {
+    event.preventDefault();
+    const text = custom.trim();
+    if (!text || !q) return;
+    if (q.multi) {
+      setAnswer([...current.filter((v) => v !== NOT_SURE && v !== text), text], false);
+      setCustom("");
+    } else {
+      setAnswer([text], true);
+    }
+  }
+
+  function skip() {
+    if (!q) return;
+    const answers = { ...s.answers };
+    delete answers[q.id];
+    update((p) => ({ answers, skipped: Array.from(new Set([...p.skipped, q.id])) }));
+    void advance(answers);
+  }
+
+  return (
+    <StepFrame
+      title="A few quick questions"
+      hint="Tap an answer. Skip anything you like."
+      footer={
+        <>
+          {q?.multi ? (
+            <Button onClick={() => void advance(s.answers)} disabled={loading}>
+              Next
+            </Button>
+          ) : null}
+          <Button variant="ghost" onClick={() => (index > 0 ? update({ qIndex: index - 1 }) : back?.())}>
+            Back
+          </Button>
+          <Button variant="ghost" onClick={next}>
+            Skip to directions
+          </Button>
+        </>
+      }
+    >
+      {error ? (
+        <div className="flex flex-col items-start gap-2">
+          <Notice tone="warn">{error}</Notice>
+          <Button size="sm" variant="outline" onClick={() => void fetchQuestions(s.answers)}>
+            Try again
+          </Button>
+        </div>
+      ) : null}
+
+      {!q ? (
+        loading ? (
+          <Skeleton className="h-40" />
+        ) : !error ? (
+          <Notice>No extra questions for this selection. Continue to directions.</Notice>
+        ) : null
+      ) : (
+        <Card className="flex flex-col gap-4">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="text-lg font-medium leading-snug">{q.prompt}</h3>
+            <span className="shrink-0 font-mono text-[11px] text-muted">
+              {index + 1} of {s.questions.length}
+            </span>
+          </div>
+          {q.multi ? <p className="-mt-2 text-xs text-muted">Choose any that apply.</p> : null}
+          <div className="flex flex-wrap gap-2" role="group" aria-label={q.prompt}>
+            {q.options.map((o) => (
+              <Chip key={o.id} selected={current.includes(o.id)} onClick={() => pick(o.id)}>
+                {o.label}
+                {o.recommended ? (
+                  <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
+                    Recommended
+                  </span>
+                ) : null}
+              </Chip>
+            ))}
+            {customValues.map((v) => (
+              <Chip key={v} selected onClick={() => setAnswer(current.filter((x) => x !== v), false)}>
+                {v}
+              </Chip>
+            ))}
+          </div>
+          {q.allow_custom !== false ? (
+            <form onSubmit={addCustom} className="flex gap-2">
+              <Input
+                aria-label="Your own answer"
+                value={custom}
+                onChange={(e) => setCustom(e.target.value)}
+                placeholder="Or write your own"
+              />
+              <Button type="submit" variant="outline" disabled={!custom.trim()} className="shrink-0">
+                Use
+              </Button>
+            </form>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <Chip selected={current.includes(NOT_SURE)} onClick={() => setAnswer([NOT_SURE], true)}>
+              Not sure
+            </Chip>
+            {q.allow_skip !== false ? (
+              <Chip selected={s.skipped.includes(q.id) && !current.length} onClick={skip}>
+                Skip
+              </Chip>
+            ) : null}
+          </div>
+        </Card>
+      )}
+    </StepFrame>
+  );
+}
+
+/* ------------------------------------------------------------------ step 4 */
+
+function ListLine({ label, items }: { label: string; items?: string[] | string | null }) {
+  const list = Array.isArray(items) ? items.filter(Boolean) : items ? [items] : [];
+  if (!list.length) return null;
+  return (
+    <span className="text-xs">
+      <span className="text-muted">{label}: </span>
+      {list.join(" · ")}
+    </span>
+  );
+}
+
+function StepScenarios({ s, update, next, back }: StepProps) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [jobStatus, setJobStatus] = useState<string | null>(null);
+  const [jobError, setJobError] = useState<string | null>(null);
+  const [source, setSource] = useState<{ source: "ai" | "curated"; model: string | null } | null>(null);
+  const inflight = useRef(false);
+  const signal = useRef({ cancelled: false });
+  const sig = selectionSig(s);
+
+  useEffect(() => {
+    const current = { cancelled: false };
+    signal.current = current;
+    return () => {
+      current.cancelled = true;
+    };
+  }, []);
+
+  const load = useCallback(
+    async (more: boolean) => {
+      if (!s.category || inflight.current) return;
+      inflight.current = true;
+      setLoading(true);
+      setError(null);
+      setJobError(null);
+      const live = signal.current;
+      try {
+        const res: ScenariosResult = await channelApi.scenarios({
+          category: s.category,
+          niches: labelsOf(s.niches),
+          answers: s.answers,
+          exclude: more ? s.scenarios.map((x) => x.id) : undefined,
+          count: 4,
+        });
+        if (live.cancelled) return;
+        const tag = (list: Scenario[], src: "ai" | "curated", model: string | null): Sourced<Scenario>[] =>
+          (list || []).map((x) => ({ ...x, _source: src, _model: model }));
+        setSource({ source: res.source, model: res.model });
+        update((p) => ({
+          scenarios: more
+            ? mergeById(p.scenarios, tag(res.scenarios, res.source, res.model))
+            : mergeById(tag(res.scenarios, res.source, res.model), p.scenarios.filter((x) => p.chosen.includes(x.id))),
+          scenarioSig: sig,
+        }));
+        setLoading(false);
+        if (res.job_id) {
+          setJobStatus("queued");
+          const done = await pollJob<ScenariosResult | Scenario[]>(res.job_id, {
+            signal: live,
+            onStatus: (st) => !live.cancelled && setJobStatus(st),
+          });
+          if (live.cancelled) return;
+          setJobStatus(null);
+          if (done.error) setJobError(done.error);
+          const ai = Array.isArray(done.result) ? done.result : done.result?.scenarios;
+          if (ai?.length) {
+            const model = Array.isArray(done.result) ? res.model : done.result?.model ?? res.model;
+            setSource({ source: "ai", model });
+            update((p) => ({ scenarios: mergeById(tag(ai, "ai", model), p.scenarios) }));
+          }
+        }
+      } catch (e) {
+        if (!live.cancelled) setError(errorText(e, "Could not load channel directions"));
+      } finally {
+        inflight.current = false;
+        if (!live.cancelled) setLoading(false);
+      }
+    },
+    [s.category, s.niches, s.answers, s.scenarios, sig, update],
+  );
+
+  useEffect(() => {
+    if (s.scenarios.length === 0) void load(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const toggle = (id: string) =>
+    update((p) => ({ chosen: p.chosen.includes(id) ? p.chosen.filter((x) => x !== id) : [...p.chosen, id] }));
+  const stale = s.scenarios.length > 0 && s.scenarioSig !== null && s.scenarioSig !== sig;
+
+  return (
+    <StepFrame
+      title="Pick a direction"
+      hint="Choose one, or combine several."
+      footer={
+        <>
+          <Button onClick={next} disabled={s.chosen.length === 0}>
+            {s.chosen.length > 1 ? `Combine ${s.chosen.length} directions` : "Use this direction"}
+          </Button>
+          <Button variant="outline" onClick={() => void load(true)} disabled={loading}>
+            {loading ? "Generating…" : "Generate more"}
+          </Button>
+          <Button variant="ghost" onClick={back}>
+            Back
+          </Button>
+        </>
+      }
+    >
+      <SourceLine source={source?.source ?? null} model={source?.model} jobStatus={jobStatus} jobError={jobError} />
+      {stale ? (
+        <Notice>Your niches or answers changed since these were drafted. “Generate more” uses the new selection.</Notice>
+      ) : null}
+      {error ? <Notice tone="warn">{error}</Notice> : null}
+      {s.scenarios.length === 0 ? (
+        loading ? (
+          <Skeleton className="h-56" />
+        ) : !error ? (
+          <Notice>No directions came back. Try “Generate more”, or go back and adjust your niches.</Notice>
+        ) : null
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          {s.scenarios.map((sc) => (
+            <ChoiceCard key={sc.id} selected={s.chosen.includes(sc.id)} onClick={() => toggle(sc.id)}>
+              <span className="flex items-start justify-between gap-2">
+                <span className="text-base font-semibold leading-snug">{sc.concept}</span>
+                {sc._source ? (
+                  <Badge tone={sc._source === "ai" ? "accent" : "muted"}>{sc._source === "ai" ? "AI" : "Curated"}</Badge>
+                ) : null}
+              </span>
+              {sc.positioning ? <span className="text-sm">{sc.positioning}</span> : null}
+              <ListLine label="Audience" items={sc.audience} />
+              <ListLine label="Pillars" items={sc.pillars} />
+              <ListLine label="Formats" items={sc.formats} />
+              <ListLine label="Example videos" items={sc.example_videos} />
+              <ListLine label="Effort" items={sc.effort} />
+              <ListLine label="Needs" items={sc.production_requirements} />
+              <ListLine label="Advantages" items={sc.advantages} />
+              <ListLine label="Limitations" items={sc.limitations} />
+            </ChoiceCard>
+          ))}
+        </div>
+      )}
+    </StepFrame>
+  );
+}
+
+/* ------------------------------------------------------------------ step 5 */
+
+function FieldRow({
+  name,
+  field,
+  onChange,
+}: {
+  name: string;
+  field: PersonaField;
+  onChange: (value: unknown) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const isList = Array.isArray(field.value);
+  const editable = isList || field.value == null || ["string", "number"].includes(typeof field.value);
+  const text = isList
+    ? (field.value as unknown[]).map(String).join("\n")
+    : field.value == null
+      ? ""
+      : typeof field.value === "object"
+        ? JSON.stringify(field.value)
+        : String(field.value);
+  const [draft, setDraft] = useState(text);
+
+  function commit() {
+    setEditing(false);
+    if (draft === text) return;
+    onChange(isList ? draft.split("\n").map((x) => x.trim()).filter(Boolean) : draft.trim());
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5 border-t border-border py-3 first:border-t-0 first:pt-0">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="folio">{humanise(name)}</span>
+        {field.provenance && PROVENANCE[field.provenance] ? (
+          <Badge tone={field.provenance === "AI_SUGGESTED" ? "accent" : field.provenance === "PUBLIC_CHANNEL_OBSERVED" ? "success" : "muted"}>
+            {PROVENANCE[field.provenance]}
+          </Badge>
+        ) : null}
+        {editable && !editing ? (
+          <button
+            type="button"
+            className="ml-auto text-xs text-accent hover:underline"
+            aria-label={`Edit ${humanise(name)}`}
+            onClick={() => {
+              setDraft(text);
+              setEditing(true);
+            }}
+          >
+            Edit
+          </button>
+        ) : null}
+      </div>
+      {editing ? (
+        <div className="flex flex-col gap-2">
+          {isList || text.length > 70 ? (
+            <Textarea
+              autoFocus
+              aria-label={humanise(name)}
+              rows={isList ? Math.max(3, draft.split("\n").length) : 3}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+          ) : (
+            <Input autoFocus aria-label={humanise(name)} value={draft} onChange={(e) => setDraft(e.target.value)} />
+          )}
+          {isList ? <span className="text-xs text-muted">One per line.</span> : null}
+          <div className="flex gap-2">
+            <Button size="sm" onClick={commit}>
+              Done
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : isList ? (
+        (field.value as unknown[]).length ? (
+          <ul className="flex flex-wrap gap-1.5">
+            {(field.value as unknown[]).map((v, i) => (
+              <li key={i} className="rounded-sm bg-surface-2 px-2 py-0.5 text-sm">
+                {String(v)}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <span className="text-sm text-muted">Not set</span>
+        )
+      ) : (
+        <p className={`text-sm ${text ? "" : "text-muted"}`}>{text || "Not set"}</p>
+      )}
+    </div>
+  );
+}
+
+function StepPersona({ s, update, next, back }: StepProps) {
+  const toast = useToast();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [jobStatus, setJobStatus] = useState<string | null>(null);
+  const inflight = useRef(false);
+  const signal = useRef({ cancelled: false });
+  const sig = JSON.stringify([selectionSig(s), [...s.chosen].sort()]);
+  const publicChannel = s.mode === "existing" && s.confirmed ? s.resolved?.channel ?? null : null;
+
+  useEffect(() => {
+    const current = { cancelled: false };
+    signal.current = current;
+    return () => {
+      current.cancelled = true;
+    };
+  }, []);
+
+  const apply = useCallback(
+    (res: PersonaResult) => {
+      update((p) => ({
+        persona: mergeFields(p.persona, wrapFields(res.persona)),
+        strategy: mergeFields(p.strategy, wrapFields(res.strategy)),
+        suggested: res.suggested_interests?.length ? res.suggested_interests : p.suggested,
+        personaSig: sig,
+        personaSource: res.source ? `${res.source}${res.model ? ` · ${res.model}` : ""}` : p.personaSource,
+      }));
+    },
+    [sig, update],
+  );
+
+  const load = useCallback(async () => {
+    if (!s.category || inflight.current) return;
+    inflight.current = true;
+    setLoading(true);
+    setError(null);
+    const live = signal.current;
+    try {
+      const chosen = s.scenarios
+        .filter((x) => s.chosen.includes(x.id))
+        .map(({ _source, _model, ...rest }) => {
+          void _source;
+          void _model;
+          return rest as Scenario;
+        });
+      const res = await channelApi.persona({
+        category: s.category,
+        niches: labelsOf(s.niches),
+        answers: s.answers,
+        scenarios: chosen,
+        channel_public: publicChannel,
+      });
+      if (live.cancelled) return;
+      apply(res);
+      setLoading(false);
+      if (res.job_id) {
+        setJobStatus("queued");
+        const done = await pollJob<PersonaResult>(res.job_id, { signal: live, onStatus: (st) => !live.cancelled && setJobStatus(st) });
+        if (live.cancelled) return;
+        setJobStatus(null);
+        if (done.result?.persona) apply({ ...done.result, source: done.result.source ?? "ai" });
+      }
+    } catch (e) {
+      if (!live.cancelled) setError(errorText(e, "Could not draft the persona"));
+    } finally {
+      inflight.current = false;
+      if (!live.cancelled) setLoading(false);
+    }
+  }, [s.category, s.niches, s.answers, s.scenarios, s.chosen, publicChannel, apply]);
+
+  useEffect(() => {
+    if (!s.persona) void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const setField = (group: "persona" | "strategy", key: string, value: unknown) =>
+    update((p) => ({
+      [group]: { ...(p[group] || {}), [key]: { value, provenance: "USER_SUPPLIED" as Provenance } },
+    }));
+
+  const planned = s.mode === "new";
+  const displayName = planned || s.draft ? s.name.trim() : publicChannel?.display_name || "";
+  const stale = !!s.persona && s.personaSig !== null && s.personaSig !== sig;
+
+  async function save() {
+    if (planned && !displayName) {
+      setSaveError("Give the planned channel a name.");
+      return;
+    }
+    setSaving(true);
+    setSaveError(null);
+    const persona = plain(s.persona);
+    const strategy = plain(s.strategy);
+    try {
+      if (s.channelId) {
+        await api.updateChannel(s.channelId, { persona, strategy });
+      } else {
+        const channel = await channelApi.create({
+          ref: planned ? undefined : publicChannel?.resolved_id || s.ref.trim() || undefined,
+          display_name: displayName || undefined,
+          persona,
+          strategy,
+          category: s.category || undefined,
+          niches: labelsOf(s.niches),
+          allow_draft: s.mode === "existing" && s.draft ? true : undefined,
+        });
+        if (!channel?.id) throw new Error("The channel was not saved.");
+        update({ channelId: channel.id });
+      }
+      toast(s.channelId ? "Persona updated" : "Channel saved", "success");
+      next();
+    } catch (e) {
+      setSaveError(errorText(e, "Could not save the channel"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const groups: { key: "persona" | "strategy"; title: string; fields: Fields | null }[] = [
+    { key: "persona", title: "Persona", fields: s.persona },
+    { key: "strategy", title: "Strategy", fields: s.strategy },
+  ];
+
+  return (
+    <StepFrame
+      title="Review the persona"
+      hint="Edit anything. Nothing is saved until you press Save."
+      footer={
+        <>
+          <Button onClick={() => void save()} disabled={saving || loading || !s.persona}>
+            {saving ? "Saving…" : s.channelId ? "Save changes" : "Save channel"}
+          </Button>
+          <Button variant="outline" onClick={() => void load()} disabled={loading}>
+            {loading ? "Drafting…" : "Regenerate"}
+          </Button>
+          <Button variant="ghost" onClick={back}>
+            Back
+          </Button>
+        </>
+      }
+    >
+      <Card className="flex flex-col gap-2">
+        {planned || s.draft ? (
+          <label className="flex flex-col gap-2">
+            <span className="folio">Channel name</span>
+            <Input value={s.name} onChange={(e) => update({ name: e.target.value })} placeholder="Name your channel plan" />
+            <span className="text-xs text-muted">
+              {planned ? "A plan inside Clipdesk — no YouTube channel is created." : "Manual draft · unverified."}
+            </span>
+          </label>
+        ) : (
+          <div className="flex items-center gap-3">
+            <Avatar url={publicChannel?.avatar_url} name={displayName} />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">{displayName || s.ref}</p>
+              <p className="text-xs text-muted">Public channel · ownership not verified</p>
+            </div>
+          </div>
+        )}
+      </Card>
+
+      {s.personaSource || jobStatus ? (
+        <p className="text-xs text-muted" role="status">
+          {s.personaSource ? `Draft source: ${s.personaSource}.` : null}
+          {jobStatus === "waiting_for_worker"
+            ? " AI refinement is waiting for your worker."
+            : jobStatus
+              ? " AI refinement is running…"
+              : null}
+        </p>
+      ) : null}
+      {stale ? (
+        <Notice>Your selections changed since this draft. “Regenerate” updates it and keeps the fields you wrote.</Notice>
+      ) : null}
+      {error ? <Notice tone="warn">{error}</Notice> : null}
+
+      {!s.persona ? (
+        loading ? (
+          <Skeleton className="h-64" />
+        ) : null
+      ) : (
+        <div className="grid gap-3 lg:grid-cols-2">
+          {groups.map((g) =>
+            g.fields && Object.keys(g.fields).length ? (
+              <Card key={g.key} className="flex flex-col">
+                <h3 className="pb-3 text-base font-semibold">{g.title}</h3>
+                {Object.entries(g.fields).map(([k, f]) => (
+                  <FieldRow key={k} name={k} field={f} onChange={(v) => setField(g.key, k, v)} />
+                ))}
+              </Card>
+            ) : null,
+          )}
+        </div>
+      )}
+      {saveError ? <Notice tone="warn">{saveError}</Notice> : null}
+    </StepFrame>
+  );
+}
+
+/* ------------------------------------------------------------------ step 6 */
+
+function StepInterests({
+  s,
+  update,
+  onDone,
+}: {
+  s: WizardState;
+  update: StepProps["update"];
+  onDone: (target: "research" | "later") => void;
+}) {
+  const channelId = s.channelId as string;
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState<"research" | "later" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [suggestNote, setSuggestNote] = useState<string | null>(null);
+  const saved = useRef(false);
+
+  // Persona drafting normally returns suggestions; ask the channel if it did not.
+  useEffect(() => {
+    if (s.suggested.length) return;
+    let cancelled = false;
+    channelApi
+      .suggestInterests(channelId)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.items?.length) update({ suggested: res.items });
+        else setSuggestNote("No suggestions yet — add your own below.");
+      })
+      .catch((e) => !cancelled && setSuggestNote(errorText(e, "Could not load suggested interests")));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [channelId]);
+
+  const has = (label: string) => s.interests.some((i) => i.label.toLowerCase() === label.toLowerCase());
+  const toggle = (item: PickedInterest) =>
+    update((p) => ({
+      interests: p.interests.some((i) => i.label.toLowerCase() === item.label.toLowerCase())
+        ? p.interests.filter((i) => i.label.toLowerCase() !== item.label.toLowerCase())
+        : [...p.interests, item],
+    }));
+
+  function add(event: React.FormEvent) {
+    event.preventDefault();
+    const value = text.trim();
+    if (!value) return;
+    if (!has(value)) {
+      toggle({ label: value, question: value.endsWith("?") ? value : undefined, source: "user" });
+    }
+    setText("");
+  }
+
+  async function finish(target: "research" | "later") {
+    setBusy(target);
+    setError(null);
+    try {
+      if (s.interests.length && !saved.current) {
+        await channelApi.addInterests(channelId, s.interests);
+        saved.current = true;
+      }
+      if (target === "research") await channelApi.research(channelId, {});
+      onDone(target);
+    } catch (e) {
+      setError(errorText(e, target === "research" && saved.current ? "Interests saved, but research could not start" : "Could not save interests"));
+      setBusy(null);
+    }
+  }
+
+  const own = s.interests.filter((i) => !s.suggested.some((x) => x.label.toLowerCase() === i.label.toLowerCase()));
+
+  return (
+    <StepFrame
+      title="What should we research for this channel?"
+      hint="Pick topics, or ask a specific question."
+      footer={
+        <>
+          <Button onClick={() => void finish("research")} disabled={!!busy || s.interests.length === 0}>
+            {busy === "research" ? "Starting…" : "Start research"}
+          </Button>
+          <Button variant="ghost" onClick={() => void finish("later")} disabled={!!busy}>
+            {busy === "later" ? "Saving…" : "Later"}
+          </Button>
+          {s.interests.length === 0 ? <span className="text-xs text-muted">Select at least one interest to start research.</span> : null}
+        </>
+      }
+    >
+      {s.suggested.length ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Suggested interests">
+          {s.suggested.map((it) => (
+            <Chip
+              key={it.label}
+              selected={has(it.label)}
+              title={it.question || undefined}
+              onClick={() => toggle({ label: it.label, question: it.question || undefined, source: "suggested" })}
+            >
+              {it.label}
+            </Chip>
+          ))}
+        </div>
+      ) : suggestNote ? (
+        <Notice>{suggestNote}</Notice>
+      ) : (
+        <Skeleton className="h-12" />
+      )}
+
+      {own.length ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="folio">Yours</span>
+          {own.map((it) => (
+            <Chip key={it.label} selected onClick={() => toggle(it)}>
+              {it.label}
+            </Chip>
+          ))}
+        </div>
+      ) : null}
+
+      <form onSubmit={add} className="flex gap-2">
+        <Input
+          aria-label="Add a topic or a question"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="A topic, or a question like “Who controls the worldwide money?”"
+        />
+        <Button type="submit" variant="outline" disabled={!text.trim()} className="shrink-0">
+          Add
+        </Button>
+      </form>
+      {error ? <Notice tone="warn">{error}</Notice> : null}
+    </StepFrame>
+  );
+}

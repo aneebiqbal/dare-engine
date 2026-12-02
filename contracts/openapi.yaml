@@ -1667,6 +1667,28 @@ paths:
           content:
             application/json:
               schema: {}
+    post:
+      summary: Create User
+      description: Admins create an account directly; no invite round-trip.
+      operationId: create_user_admin_users_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewUser'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /admin/users/{user_id}:
     patch:
       summary: Update User
@@ -1953,6 +1975,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
   /me/channels/{channel_id}:
+    put:
+      summary: Save Channel
+      operationId: save_channel_me_channels__channel_id__put
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
     delete:
       summary: Remove Channel
       operationId: remove_channel_me_channels__channel_id__delete
@@ -1963,6 +2015,35 @@ paths:
         schema:
           type: string
           title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/versions/{kind}:
+    get:
+      summary: Channel Version History
+      operationId: channel_version_history_me_channels__channel_id__versions__kind__get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Kind
       responses:
         '200':
           description: Successful Response
@@ -2042,6 +2123,42 @@ paths:
           - type: string
           - type: 'null'
           title: Code
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /director/today:
+    get:
+      summary: Director Today
+      operationId: director_today_director_today_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /director/compare:
+    post:
+      summary: Compare Opportunities
+      description: Bounded head-to-head ranking for a shortlist. Comparative, not
+        absolute.
+      operationId: compare_opportunities_director_compare_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: true
+              type: object
+              title: Payload
+        required: true
       responses:
         '200':
           description: Successful Response
@@ -2632,6 +2749,277 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/deepen:
+    post:
+      summary: Deepen Idea
+      description: Queue a durable deepen. Returns immediately with the run's job
+        id.
+      operationId: deepen_idea_ideas__idea_id__deepen_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      summary: Deepen Status
+      description: The latest durable deepen run for this opportunity.
+      operationId: deepen_status_ideas__idea_id__deepen_get
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/deepen/{run_id}/cancel:
+    post:
+      summary: Deepen Cancel
+      operationId: deepen_cancel_ideas__idea_id__deepen__run_id__cancel_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/assign:
+    post:
+      summary: Assign Idea
+      description: 'Assign an approved opportunity to a creator. Idempotent, audited.
+
+
+        Assignment is a production transition: the current script version must be
+
+        approved against the stored evidence first, so an unapproved script can never
+
+        reach a creator''s Today.'
+      operationId: assign_idea_ideas__idea_id__assign_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /director/team:
+    get:
+      summary: Director Team
+      description: Creators and editors available for assignment.
+      operationId: director_team_director_team_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /ideas/{idea_id}/dossier:
+    get:
+      summary: Idea Dossier
+      description: The complete production dossier for the current script version.
+      operationId: idea_dossier_ideas__idea_id__dossier_get
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/pdf:
+    get:
+      summary: Idea Pdf
+      description: A real, version-bound PDF. Drafts carry an explicit needs-fact-check
+        banner.
+      operationId: idea_pdf_ideas__idea_id__pdf_get
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/production-review:
+    post:
+      summary: Review Production
+      description: 'An editor/director decision on submitted production work.
+
+
+        The decision moves the existing production lifecycle; it never creates a
+
+        parallel status system. A change request keeps the same project and script
+
+        version and records the note for the creator.'
+      operationId: review_production_ideas__idea_id__production_review_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/publishing:
+    get:
+      summary: Idea Publishing
+      description: The publishing package for the current script version.
+      operationId: idea_publishing_ideas__idea_id__publishing_get
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/publishing/record:
+    post:
+      summary: Record Publication
+      description: Record a real manual publication. Never claims one without this.
+      operationId: record_publication_ideas__idea_id__publishing_record_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /ideas/{idea_id}/regenerate:
     post:
       summary: Regenerate Idea
@@ -2726,9 +3114,19 @@ paths:
   /creator/overview:
     get:
       summary: Creator Overview
-      description: Everything the 'what is worth creating today' workspace needs in
-        one read.
+      description: Per-user cached read; the workspace polls it while research runs.
       operationId: creator_overview_creator_overview_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /creator/my-work:
+    get:
+      summary: Creator My Work
+      description: The work assigned to the signed-in creator, most urgent first.
+      operationId: creator_my_work_creator_my_work_get
       responses:
         '200':
           description: Successful Response
@@ -3023,6 +3421,214 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/references:
+    get:
+      summary: List References
+      operationId: list_references_me_channels__channel_id__references_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: include_archived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Include Archived
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      summary: Add Reference
+      operationId: add_reference_me_channels__channel_id__references_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/references/{reference_id}:
+    patch:
+      summary: Update Reference
+      operationId: update_reference_me_channels__channel_id__references__reference_id__patch
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: reference_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Reference Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      summary: Delete Reference
+      operationId: delete_reference_me_channels__channel_id__references__reference_id__delete
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: reference_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Reference Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/references/{reference_id}/videos:
+    post:
+      summary: Add Reference Video
+      operationId: add_reference_video_me_channels__channel_id__references__reference_id__videos_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: reference_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Reference Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/references/{reference_id}/videos/{video_id}:
+    delete:
+      summary: Delete Reference Video
+      operationId: delete_reference_video_me_channels__channel_id__references__reference_id__videos__video_id__delete
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: reference_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Reference Id
+      - name: video_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Video Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/reference-channels:
+    get:
+      summary: Admin Reference Channels
+      description: Every reference with its channel and owner, for the admin library.
+      operationId: admin_reference_channels_admin_reference_channels_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /platform-rules:
     get:
       summary: Public Rules
@@ -3626,16 +4232,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /admin/research/runs:
+  /admin/research-runs:
     get:
       summary: Research Runs
       operationId: research_runs_admin_research_runs_get
+      parameters:
+      - name: channel_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Channel Id
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /admin/research/health:
     get:
       summary: Research Health
@@ -4005,6 +4626,30 @@ components:
       required:
       - mission_id
       title: MissionIn
+    NewUser:
+      properties:
+        email:
+          type: string
+          title: Email
+        password:
+          type: string
+          minLength: 10
+          title: Password
+        display_name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Display Name
+        role:
+          type: string
+          title: Role
+          default: creator
+      type: object
+      required:
+      - email
+      - password
+      - display_name
+      title: NewUser
     QuestionsIn:
       properties:
         questions:

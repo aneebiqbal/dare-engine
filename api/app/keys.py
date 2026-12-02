@@ -110,13 +110,29 @@ def research_sources_configured() -> bool:
     return bool(resolve("youtube") or (resolve("reddit_client") and resolve("reddit_secret")))
 
 
+def _rows() -> dict:
+    """Every stored key in one round trip; the admin overview polls this."""
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT name, value_encrypted, status, status_detail, tested_at "
+                    "FROM integration_keys WHERE name = ANY(%s)",
+                    (list(INTEGRATIONS),),
+                )
+                return {r[0]: r for r in cur.fetchall()}
+    except Exception:
+        return {}
+
+
 def status_list() -> dict:
+    rows = _rows()
     integrations = []
     for name, spec in INTEGRATIONS.items():
-        row = _row(name)
+        row = rows.get(name)
         env_value = getattr(settings, spec["env"], "") or ""
-        stored_value = bool(row and row[0])
-        value = decrypt(settings.session_secret, row[0]) if stored_value else env_value
+        stored_value = bool(row and row[1])
+        value = decrypt(settings.session_secret, row[1]) if stored_value else env_value
         integrations.append({
             "name": name,
             "label": spec["label"],
@@ -126,13 +142,19 @@ def status_list() -> dict:
             "masked": mask(value),
             "configured": bool(value),
             "source": "stored" if stored_value else ("env" if env_value else "none"),
-            "status": (row[1] if row else None) or "untested",
-            "status_detail": row[2] if row else None,
-            "tested_at": row[3].isoformat() if row and row[3] else None,
+            "status": (row[2] if row else None) or "untested",
+            "status_detail": row[3] if row else None,
+            "tested_at": row[4].isoformat() if row and row[4] else None,
         })
+    by_name = {i["name"]: i for i in integrations}
+    configured = bool(
+        by_name.get("youtube", {}).get("configured")
+        or (by_name.get("reddit_client", {}).get("configured")
+            and by_name.get("reddit_secret", {}).get("configured"))
+    )
     return {
         "integrations": integrations,
-        "research_sources_configured": research_sources_configured(),
+        "research_sources_configured": configured,
     }
 
 

@@ -127,7 +127,8 @@ def test_injected_source_text_never_becomes_an_instruction(monkeypatch):
     }
     captured = {}
 
-    def fake_run_ai(user, page, kind, system, prompt, schema=None, model=None):
+    def fake_run_ai(user, page, kind, system, prompt, schema=None, model=None,
+                    durable=False):
         captured["prompt"] = prompt
         captured["system"] = system
         # A malicious provider echoes the injection as a candidate without citations.

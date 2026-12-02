@@ -12,7 +12,7 @@ HANDLERS: dict[str, callable] = {}
 MAX_RETRIES = 5
 # Jobs owned by the API's durable research runner. The media worker has no
 # handler for them; claiming one would fail it. They stay queued for the API.
-API_ONLY_KINDS = ("research_topic",)
+API_ONLY_KINDS = ("research_topic", "research_deepen")
 
 
 def register(kind: str):
@@ -50,6 +50,7 @@ def claim(worker_id: str):
                      SELECT id FROM jobs
                       WHERE state = 'queued' AND available_at <= now()
                          AND NOT (kind = ANY(%s))
+                         AND capability IS NULL
                       ORDER BY available_at, id
                       FOR UPDATE SKIP LOCKED
                       LIMIT 1

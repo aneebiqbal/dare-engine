@@ -24,15 +24,22 @@ def current_user(request: Request) -> dict:
     token = request.cookies.get(settings.session_cookie)
     if not token:
         raise HTTPException(status_code=401, detail="not signed in")
+    # One read-only statement needs no transaction. In autocommit it is a single
+    # round trip instead of BEGIN + SELECT + COMMIT, which on a remote database
+    # was most of the latency of every authenticated request.
     with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT u.id, u.email, u.display_name, u.role "
-                "FROM sessions s JOIN users u ON u.id = s.user_id "
-                "WHERE s.token = %s AND s.expires_at > now()",
-                (hash_token(token),),
-            )
-            row = cur.fetchone()
+        conn.autocommit = True
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT u.id, u.email, u.display_name, u.role "
+                    "FROM sessions s JOIN users u ON u.id = s.user_id "
+                    "WHERE s.token = %s AND s.expires_at > now()",
+                    (hash_token(token),),
+                )
+                row = cur.fetchone()
+        finally:
+            conn.autocommit = False
     if row is None:
         raise HTTPException(status_code=401, detail="session expired")
     return {
@@ -50,6 +57,26 @@ def require_admin(request: Request) -> dict:
     return user
 
 
+def require_role(*roles: str):
+    """Dependency: the current user must hold one of these roles.
+
+    `admin` always passes, so an owner can act as director or editor without a
+    second account.
+    """
+    from fastapi import Depends
+
+    def check(request: Request) -> dict:
+        user = current_user(request)
+        if user["role"] != "admin" and user["role"] not in roles:
+            raise HTTPException(
+                status_code=403,
+                detail=f"requires one of: {', '.join(roles)}",
+            )
+        return user
+
+    return Depends(check)
+
+
 def csrf_protect(request: Request) -> None:
     """Double-submit cookie CSRF check on every state-changing route.
 
@@ -59,7 +86,9 @@ def csrf_protect(request: Request) -> None:
     """
     if request.method in ("GET", "HEAD", "OPTIONS"):
         return
-    if request.url.path.startswith("/hooks/"):
+    # Relay hooks use a shared secret; local workers use short-lived bearer
+    # tokens. Neither has the double-submit cookie.
+    if request.url.path.startswith("/hooks/") or request.url.path.startswith("/worker/"):
         return
     sent = request.headers.get("x-csrf-token")
     cookie = request.cookies.get(settings.csrf_cookie)

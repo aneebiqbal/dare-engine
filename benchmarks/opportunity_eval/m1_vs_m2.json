@@ -1,0 +1,222 @@
+{
+  "generated_at": "2026-11-30T23:24:29.702007+00:00",
+  "runs": [
+    {
+      "run_id": "fa14aa1f-663a-4386-bffa-c82fbd640c7d",
+      "topic": "Python programming for beginners",
+      "status": "done",
+      "ai_fallback": false,
+      "counters": {
+        "stored": 0,
+        "queries": 4,
+        "scripts": 2,
+        "skipped": {},
+        "clusters": 43,
+        "evidence": 65,
+        "failures": {
+          "gdelt": {
+            "count": 4,
+            "detail": "rate limited or non-JSON response",
+            "reason": "rate_limited"
+          },
+          "youtube": {
+            "count": 1,
+            "detail": "no answer within 25.0s",
+            "reason": "deadline_exceeded"
+          },
+          "rss:education": {
+            "count": 1,
+            "detail": "not started within 25.0s",
+            "reason": "deadline_exceeded"
+          },
+          "rss:technology": {
+            "count": 1,
+            "detail": "not started within 25.0s",
+            "reason": "deadline_exceeded"
+          }
+        },
+        "requests": 17,
+        "providers": {
+          "youtube": 30,
+          "hackernews": 35
+        },
+        "retrieved": 68,
+        "candidates": 2,
+        "stage_seconds": {
+          "ideate": 77.54,
+          "cluster": 0.0,
+          "retrieve": 25.01,
+          "script:0": 91.06,
+          "script:1": 129.65
+        },
+        "flagged_claims": 2,
+        "rejected_generic": 3,
+        "duplicates_removed": 3,
+        "requests_by_provider": {
+          "rss": 6,
+          "gdelt": 3,
+          "youtube": 4,
+          "hackernews": 4
+        }
+      },
+      "ideas": 2,
+      "generic_titles": [
+        "Real-World Python Projects for Beginners"
+      ],
+      "generic_frequency": 0.5,
+      "specific_titles": 2,
+      "duplicates": 0,
+      "with_demand_evidence": 0,
+      "mean_coverage": 0.25,
+      "mean_score": 7.5,
+      "verdicts": {
+        "WEAK": 2
+      }
+    },
+    {
+      "run_id": "719f7f67-2856-4c2a-9cea-b576341f718b",
+      "topic": "Python programming for beginners",
+      "status": "partially_completed",
+      "ai_fallback": true,
+      "counters": {
+        "angles": 7,
+        "stored": 2,
+        "queries": 4,
+        "scripts": 2,
+        "skipped": {},
+        "clusters": 49,
+        "evidence": 74,
+        "failures": {
+          "gdelt": {
+            "count": 4,
+            "detail": "rate limited or non-JSON response",
+            "reason": "rate_limited"
+          },
+          "rss:education": {
+            "count": 1,
+            "detail": "not started within 25.0s",
+            "reason": "deadline_exceeded"
+          },
+          "rss:technology": {
+            "count": 1,
+            "detail": "not started within 25.0s",
+            "reason": "deadline_exceeded"
+          }
+        },
+        "requests": 17,
+        "gap_added": 56,
+        "providers": {
+          "youtube": 40,
+          "hackernews": 34
+        },
+        "qualified": 3,
+        "retrieved": 74,
+        "candidates": 3,
+        "gap_rounds": 2,
+        "stage_seconds": {
+          "gap": 161.18,
+          "angle": 79.46,
+          "ideate": 102.28,
+          "cluster": 0.01,
+          "retrieve": 25.01,
+          "script:0": 238.62,
+          "script:1": 158.71
+        },
+        "flagged_claims": 1,
+        "rejected_gates": 0,
+        "demand_indirect": 3,
+        "demand_observed": 22,
+        "rejected_generic": 2,
+        "duplicates_removed": 0,
+        "requests_by_provider": {
+          "rss": 6,
+          "gdelt": 3,
+          "youtube": 4,
+          "hackernews": 4
+        }
+      },
+      "ideas": 2,
+      "generic_titles": [
+        "Python Interview Questions and Tips for Beginners"
+      ],
+      "generic_frequency": 0.5,
+      "specific_titles": 2,
+      "duplicates": 0,
+      "with_demand_evidence": 2,
+      "mean_coverage": 0.5,
+      "mean_score": 71.25,
+      "verdicts": {
+        "VIABLE": 2
+      }
+    }
+  ],
+  "review_queue": [
+    {
+      "run_id": "fa14aa1f-663a-4386-bffa-c82fbd640c7d",
+      "items": [
+        {
+          "title": "Real-World Python Projects for Beginners",
+          "angle": "Explore practical Python projects that solve real-world problems.",
+          "promise": "You'll learn to build a simple project from scratch and understand its components.",
+          "hook": "Discover how Python can be used to solve everyday problems.",
+          "opportunity_type": null,
+          "sources": [
+            "https://www.youtube.com/watch?v=1_mReLPvX6c",
+            "https://www.youtube.com/watch?v=eUgqw7Agb7M",
+            "https://www.youtube.com/watch?v=kTWDl45BeAc"
+          ],
+          "angles": []
+        },
+        {
+          "title": "Python Interview Preparation: Essential Questions and Tips",
+          "angle": "Get ready for your Python interviews with these essential questions and tips.",
+          "promise": "By the end of this video, you'll be ready to answer common Python interview questions.",
+          "hook": "Ace your Python interview with confidence.",
+          "opportunity_type": null,
+          "sources": [
+            "https://www.youtube.com/watch?v=6X2rdUi-KSw",
+            "https://www.youtube.com/watch?v=NMBuP0yEjsY"
+          ],
+          "angles": []
+        }
+      ]
+    },
+    {
+      "run_id": "719f7f67-2856-4c2a-9cea-b576341f718b",
+      "items": [
+        {
+          "title": "Real-World Python Project: Building a Simple Web Application",
+          "angle": "Walk through the process of building a basic web application using Python and Django, with a focus on practical implementation.",
+          "promise": "You'll learn the fundamentals of Django and gain experience in building a simple web application.",
+          "hook": "Discover how to create a functional web application from scratch using Python and Django.",
+          "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+          "sources": [
+            "https://www.youtube.com/watch?v=1_mReLPvX6c",
+            "https://www.youtube.com/watch?v=eUgqw7Agb7M",
+            "https://www.youtube.com/watch?v=XKLSLHSTAfs"
+          ],
+          "angles": [
+            "Building a Simple E-commerce Store with Django for Urdu-Speaking Beginners",
+            "Creating a Personal Blog with Django: A Step-by-Step Guide for Urdu Beginners"
+          ]
+        },
+        {
+          "title": "Python Interview Questions and Tips for Beginners",
+          "angle": "Prepare for your Python interviews with common interview questions and tips, specifically tailored for Urdu-speaking beginners.",
+          "promise": "By the end of this video, you'll be confident in answering common Python interview questions.",
+          "hook": "Get ready for your Python interviews with these essential questions and tips.",
+          "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+          "sources": [
+            "https://www.youtube.com/watch?v=6X2rdUi-KSw",
+            "https://www.youtube.com/watch?v=NMBuP0yEjsY"
+          ],
+          "angles": [
+            "Master Python Interview Questions with Real-Life Examples for Urdu-Speaking Beginners",
+            "Python Interview Preparation: Common Mistakes and How to Avoid Them for Urdu-Speaking Beginners",
+            "Python Interview Success: Tips and Tricks for Urdu-Speaking Beginners from a Django Expert"
+          ]
+        }
+      ]
+    }
+  ]
+}

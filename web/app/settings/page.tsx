@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
 import { AppPage } from "@/components/app-page";
-import { Settings } from "@/components/settings";
+import { SettingsHub } from "@/components/settings-hub";
 import { PageState } from "@/components/ui";
 import { api, type Me, type Settings as SettingsData } from "@/lib/api";
 import { requireUser } from "@/lib/server";
@@ -16,13 +16,13 @@ async function SettingsData({ user }: { user: Me }) {
   } catch {
     loadError = true;
   }
-  return <Settings user={user} initial={settings} loadError={loadError} />;
+  return <SettingsHub user={user} initial={settings} loadError={loadError} />;
 }
 
 export default async function SettingsPage() {
   const user = await requireUser();
   return (
-    <AppPage user={user} eyebrow="Settings" title="Account settings" header={false}>
+    <AppPage user={user} eyebrow="Settings" title="Settings" header={false}>
       <Suspense fallback={<PageState loading />}>
         <SettingsData user={user} />
       </Suspense>

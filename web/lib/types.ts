@@ -139,6 +139,10 @@ export type TopicResult = {
   clusters: { key: string; title: string; members: number; providers: string[] }[];
   candidates: TopicCandidate[];
   ai_fallback: boolean;
+  demand_signals?: string[];
+  demand_counts?: Record<string, number>;
+  gap_trace?: { round: number; added: number; gaps: { query: string; purpose: string; added: number }[] }[];
+  rejected?: { title: string; gates: string[]; classification?: string | null }[];
 };
 
 export type Topic = {
@@ -177,6 +181,11 @@ export type TopicRun = {
   fallback: boolean;
   error: string | null;
   result: TopicResult | null;
+  channel_id?: string | null;
+  mode?: string;
+  checkpoints?: string[];
+  job_id?: string | null;
+  cancel_requested?: boolean;
   created_at: string | null;
   finished_at: string | null;
 };
@@ -459,6 +468,9 @@ export type Job = {
   payload: Record<string, unknown>;
   updated_at: string;
   stage?: string | null;
+  capability?: string | null;
+  user_id?: string | null;
+  result?: Record<string, unknown> | null;
 };
 
 export type AuditEntry = {
@@ -923,6 +935,37 @@ export type VideoIdea = {
   platform_drafts: Record<string, { title?: string; description?: string }>;
   recording_id: string | null;
   owner_id: string | null;
+  channel_id?: string | null;
+  opportunity_type?: string | null;
+  demand_signal_ids?: string[];
+  angles?: { angle: string; approach?: string; why_original?: string; source?: string }[];
+  gaps?: { round: number; added: number; gaps: { query: string; purpose: string; added: number }[] }[];
+  qualification?: {
+    algorithm_version?: string;
+    classification?: string;
+    gates?: string[];
+    deferred_reasons?: string[];
+    demand?: { observed: number; indirect: number; demand_match: boolean };
+    signals?: string[];
+    specificity?: { title: number; hook: number; payoff: number };
+    creative?: { concept_score: number; defects: string[]; critique_fallback: boolean };
+    outcome_pending?: boolean;
+  };
+  concept?: {
+    audience_problem?: string;
+    premise?: string;
+    demonstration?: string;
+    visible_result?: string;
+    viewer_transformation?: string;
+    unique_contribution?: string;
+    experiment_status?: string;
+  };
+  creative?: { concept_score: number; defects: string[]; critique_fallback: boolean };
+  assignee_id?: string | null;
+  assigned_by?: string | null;
+  assigned_at?: string | null;
+  due_date?: string | null;
+  priority?: string;
   editorial_review?: {
     review: Record<string, { rating: number; rationale: string; evidence_ids?: string[]; limitations?: string }>;
     algorithm_version: string;
@@ -952,6 +995,35 @@ export type CreatorProfile = {
   daily_research_enabled: boolean;
 };
 
+export type ChannelPersona = {
+  niche?: string;
+  audience?: string;
+  audience_level?: string;
+  expertise?: string[];
+  interests?: string[];
+  point_of_view?: string;
+  equipment?: string;
+  format?: string;
+  time_availability?: string;
+  language?: string;
+  region?: string;
+  goals?: string[];
+  preferred_formats?: string[];
+  content_pillars?: string[];
+  exclusions?: string[];
+  avoid_topics?: string[];
+  production_resources?: Record<string, unknown>;
+};
+
+export type ChannelStrategy = {
+  positioning?: string;
+  content_pillars?: string[];
+  cadence?: string;
+  differentiators?: string[];
+  goals?: string[];
+  notes?: string;
+};
+
 export type Channel = {
   id: string;
   platform: string;
@@ -962,7 +1034,76 @@ export type Channel = {
   connection_method: string;
   verified_ownership: boolean;
   scopes?: string[];
+  persona?: ChannelPersona;
+  strategy?: ChannelStrategy;
+  persona_version?: number;
+  strategy_version?: number;
   updated_at?: string | null;
+};
+
+export type ReferenceVideo = {
+  id: string;
+  source_url: string;
+  title: string | null;
+  note?: string | null;
+};
+
+export type ReferenceChannel = {
+  id: string;
+  channel_id: string;
+  kind: "PUBLIC_REFERENCE" | "VERIFIED_CONNECTED" | "CREATOR_ADDED_REFERENCE" | "SYSTEM_SUGGESTED_REFERENCE";
+  platform: string;
+  ref: string | null;
+  resolved_id?: string | null;
+  resolved_handle?: string | null;
+  display_name?: string | null;
+  source_url?: string | null;
+  avatar_url?: string | null;
+  subscriber_count?: number | null;
+  notes?: string | null;
+  why_relevant?: string | null;
+  content_pillars: string[];
+  video_formats: string[];
+  observations?: string | null;
+  attribution?: string | null;
+  freshness_at?: string | null;
+  archived: boolean;
+  created_by?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  videos: ReferenceVideo[];
+};
+
+export type DirectorToday = {
+  generated_at: string;
+  channels_requiring_attention: Channel[];
+  channels: Channel[];
+  leading_by_channel: {
+    channel_id: string;
+    channel: string | null;
+    opportunity: VideoIdea | null;
+    state: "VIABLE" | "NEEDS_MORE_RESEARCH" | "NO_QUALIFIED_OPPORTUNITY";
+  }[];
+  leading_overall: VideoIdea | null;
+  review_queue: VideoIdea[];
+  needs_review: VideoIdea[];
+  running_research: {
+    id: string; channel_id: string | null; topic_id: string | null;
+    status: string; stage: string | null; detail: string | null; created_at: string | null;
+  }[];
+  unassigned_approved: VideoIdea[];
+  active_assignments: VideoIdea[];
+  overdue: VideoIdea[];
+  publish_ready: VideoIdea[];
+  recordings_awaiting_processing: {
+    id: string; filename: string; duration_seconds: number | null;
+    width: number | null; height: number | null; candidates: number;
+    awaiting_processing: boolean; created_at: string | null;
+  }[];
+  clips_awaiting_review: {
+    id: string; title: string | null; state: string; created_at: string | null;
+  }[];
+  worker: { state: string; detail: string | null };
 };
 
 export type CreatorTopicRun = TopicRun & { checkpoints?: string[]; job_id?: string | null; cancel_requested?: boolean };

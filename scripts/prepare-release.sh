@@ -2,40 +2,44 @@
 # Prepare a production release: copy the installers into the web app's public
 # downloads folder and write the manifest the landing page reads.
 #
-#   scripts/prepare-release.sh 0.1.0 ./Clipdesk_0.1.0_aarch64.dmg ./Clipdesk_0.1.0_x64.exe [demo.mp4]
+#   scripts/prepare-release.sh <version> <mac-arm64.dmg> <mac-x86_64.dmg> [windows.exe] [demo.mp4]
 #
-# Run it before pushing (or on the server after cloning) so /landing offers
-# real files. Binaries stay gitignored; only releases/manifest.json is committed.
+# Windows is optional (it is built on a Windows machine). Binaries stay
+# gitignored; only releases/manifest.json is committed.
 set -euo pipefail
 
 if [ "$#" -lt 3 ]; then
-  echo "usage: $0 <version> <mac.dmg> <windows.exe> [demo.mp4]" >&2
+  echo "usage: $0 <version> <mac-arm64.dmg> <mac-x86_64.dmg> [windows.exe] [demo.mp4]" >&2
   exit 2
 fi
 
 VERSION="$1"
-MAC="$2"
-WIN="$3"
-DEMO="${4:-}"
+MAC_ARM="$2"
+MAC_X86="$3"
+WIN="${4:-}"
+DEMO="${5:-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIR="$ROOT/web/public/downloads"
 mkdir -p "$DIR"
 
-[ -f "$MAC" ] || { echo "not found: $MAC" >&2; exit 1; }
-[ -f "$WIN" ] || { echo "not found: $WIN" >&2; exit 1; }
-
-cp -f "$MAC" "$DIR/Clipdesk_${VERSION}_aarch64.dmg"
-cp -f "$WIN" "$DIR/Clipdesk_${VERSION}_x64.exe"
-[ -n "$DEMO" ] && cp -f "$DEMO" "$DIR/demo.mp4"
+[ -f "$MAC_ARM" ] || { echo "not found: $MAC_ARM" >&2; exit 1; }
+[ -f "$MAC_X86" ] || { echo "not found: $MAC_X86" >&2; exit 1; }
 
 A="Clipdesk_${VERSION}_aarch64.dmg"
-W="Clipdesk_${VERSION}_x64.exe"
-export ROOT
+X="Clipdesk_${VERSION}_x86_64.dmg"
+cp -f "$MAC_ARM" "$DIR/$A"
+cp -f "$MAC_X86" "$DIR/$X"
+if [ -n "$WIN" ]; then
+  [ -f "$WIN" ] || { echo "not found: $WIN" >&2; exit 1; }
+  cp -f "$WIN" "$DIR/Clipdesk_${VERSION}_x64.exe"
+fi
+[ -n "$DEMO" ] && cp -f "$DEMO" "$DIR/demo.mp4"
 
-python3 - "$VERSION" "$DIR" "$A" "$W" "$DEMO" <<'PY'
+export ROOT
+python3 - "$VERSION" "$DIR" "$A" "$X" "$WIN" "$DEMO" <<'PY'
 import hashlib, json, os, sys
 
-version, directory, mac_name, win_name, demo = sys.argv[1:6]
+version, directory, arm_name, x86_name, win, demo = sys.argv[1:7]
 
 def entry(eid, title, body, requirements, name):
     path = os.path.join(directory, name)
@@ -47,13 +51,18 @@ def entry(eid, title, body, requirements, name):
     }
 
 downloads = [
-    entry("mac", "macOS",
+    entry("mac-arm64", "macOS (Apple Silicon)",
           "The admin's local engine: capture, SSD import, MLX Whisper, models and rendering. Nothing heavy leaves the Mac.",
-          "macOS 13+, Apple Silicon", mac_name),
-    entry("windows", "Windows",
-          "The same shell on Windows, with the bundled FFmpeg recorder. See docs/desktop-app.md for the build and signing steps.",
-          "Windows 10+, 64-bit", win_name),
+          "macOS 13+, Apple Silicon (M1 and later)", arm_name),
+    entry("mac-x86_64", "macOS (Intel)",
+          "The same shell on an Intel Mac. Local MLX Whisper is Apple Silicon only, so transcription on this build is unavailable.",
+          "macOS 13+, Intel", x86_name),
 ]
+if win:
+    downloads.append(entry(
+        "windows", "Windows",
+        "The same shell on Windows, with the bundled FFmpeg recorder. See docs/desktop-app.md for the build and signing steps.",
+        "Windows 10+, 64-bit", f"Clipdesk_{version}_x64.exe"))
 demo_file = "demo.mp4" if demo and os.path.exists(os.path.join(directory, "demo.mp4")) else ""
 manifest = {
     "version": version,

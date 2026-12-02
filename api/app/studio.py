@@ -196,14 +196,21 @@ def candidate_thumb(request: Request, candidate_id: str):
 
 @router.get("/studio/recordings")
 def recordings(request: Request):
-    """The admin's recent studio sessions, newest first."""
+    """The admin's studio recordings, newest first, with optional search."""
     user = current_user(request)
+    q = (request.query_params.get("q") or "").strip()
     with db.session() as conn:
         with conn.cursor() as cur:
+            where = "WHERE user_id = %s"
+            params: list = [user["id"]]
+            if q:
+                where += " AND filename ILIKE %s"
+                params.append(f"%{q}%")
             cur.execute(
-                "SELECT id, filename, duration_seconds, width, height FROM studio_recordings "
-                "WHERE user_id = %s ORDER BY created_at DESC LIMIT 20",
-                (user["id"],),
+                "SELECT id, filename, duration_seconds, width, height, drive, "
+                "recorded_at, source_fingerprint, created_at "
+                f"FROM studio_recordings {where} ORDER BY created_at DESC LIMIT 50",
+                params,
             )
             rows = cur.fetchall()
     return {
@@ -214,6 +221,10 @@ def recordings(request: Request):
                 "duration_seconds": r[2],
                 "width": r[3],
                 "height": r[4],
+                "drive": r[5],
+                "recorded_at": r[6].isoformat() if r[6] else None,
+                "source_fingerprint": r[7],
+                "created_at": r[8].isoformat(),
             }
             for r in rows
         ]

@@ -20,6 +20,7 @@ COPY shared/platforms.py /app/platforms.py
 COPY shared/editorial.py /app/editorial.py
 COPY shared/platform_rules_seed.py /app/platform_rules_seed.py
 COPY worker/clip/templates.json /app/app/clip_templates.json
+COPY worker/clip/fonts/NotoNaskhArabic-Regular.ttf /app/app/NotoNaskhArabic-Regular.ttf
 
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

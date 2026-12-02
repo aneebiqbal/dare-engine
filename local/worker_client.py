@@ -1,0 +1,604 @@
+"""A local AI worker client.
+
+Pairs with the cloud control plane, claims typed jobs and executes them on the
+authorized local machine. This is the real device side of the worker protocol:
+it never accepts a shell command, only a typed job contract.
+
+Credentials are stored in the OS keychain where available (macOS `security`,
+Linux `secret-tool`), otherwise in a 0600 file under ``~/.clipdesk``. They are
+never written to shell history and never required as a process argument.
+
+Usage:
+    python local/worker_client.py pair --api http://localhost:8000 \
+        --device <id> --code <code> --fingerprint <fp>
+    python local/worker_client.py run --api http://localhost:8000 \
+        --model qwen2.5-coder:14b --loop
+
+While `run --loop` is active the client heartbeats every HEARTBEAT_SECONDS,
+idle or busy, and attaches a runtime report built only from real local probes
+(Ollama inventory and loaded models, MLX bridge, FFmpeg, memory, current job).
+`python local/worker_client.py runtime` prints that report without sending it.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import platform
+import re
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+
+OLLAMA = os.environ.get("OLLAMA_URL", "http://localhost:11434/v1")
+OLLAMA_API = os.environ.get("OLLAMA_API", "http://localhost:11434")
+MLX_BRIDGE = os.environ.get("MODEL_BRIDGE_URL", "http://127.0.0.1:8798")
+TOKEN_FILE = pathlib.Path(os.environ.get("CLIPDESK_WORKER_TOKEN_FILE",
+                                         pathlib.Path.home() / ".clipdesk" / "worker-token"))
+KEYCHAIN_SERVICE = "clipdesk-worker-token"
+WHISPER_MODEL = os.environ.get("MLX_WHISPER_MODEL", "mlx-community/whisper-large-v3-mlx")
+CLIENT_VERSION = "2"
+# Steady liveness interval, idle or busy. The cloud treats a device as offline
+# after roughly three missed beats.
+HEARTBEAT_SECONDS = 20
+
+# Capabilities this client can advertise, with the runtime each one needs.
+CAPABILITY_TESTS = (
+    ("TEXT_INFERENCE", "ollama"),
+    ("CREATIVE_INFERENCE", "ollama"),
+    ("VISION_INFERENCE", "vision"),
+    ("TRANSCRIPTION", "whisper"),
+    ("MEDIA_ANALYSIS", "ffprobe"),
+    ("VIDEO_RENDER", "ffmpeg"),
+)
+
+
+class WorkerHTTPError(Exception):
+    """The control plane answered with an HTTP error. An ordinary exception, so
+    one rejected call never terminates the polling loop."""
+
+    def __init__(self, code: int, detail: str):
+        super().__init__(f"HTTP {code}: {detail}")
+        self.code = code
+
+
+def _request(method: str, url: str, body: dict | None = None,
+             token: str | None = None, timeout: int = 120) -> dict:
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, method=method)
+    if data:
+        req.add_header("Content-Type", "application/json")
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.load(resp)
+    except urllib.error.HTTPError as exc:
+        raise WorkerHTTPError(exc.code, exc.read()[:400].decode(errors="replace"))
+
+
+# --- capability detection ---------------------------------------------------
+
+def _ollama_models() -> list[str]:
+    try:
+        with urllib.request.urlopen(f"{OLLAMA_API}/api/tags", timeout=5) as resp:
+            return [m.get("name", "") for m in json.load(resp).get("models", [])]
+    except Exception:
+        return []
+
+
+def _reachable(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(url, timeout=3) as resp:
+            return resp.status < 500
+    except urllib.error.HTTPError:
+        return True
+    except Exception:
+        return False
+
+
+def _which(name: str) -> bool:
+    from shutil import which
+
+    return bool(which(name))
+
+
+def _whisper_available() -> bool:
+    if _reachable(f"{MLX_BRIDGE}/health"):
+        return True
+    try:
+        import faster_whisper  # noqa: F401
+
+        return True
+    except Exception:
+        return False
+
+
+def detect_capabilities() -> list[str]:
+    """Only advertise a capability whose runtime is actually present."""
+    models = _ollama_models()
+    tests = {
+        "ollama": bool(models),
+        "vision": any("vl" in m or "vision" in m or "llava" in m for m in models)
+        or _reachable(f"{MLX_BRIDGE}/health"),
+        "whisper": _whisper_available(),
+        "ffprobe": _which("ffprobe"),
+        "ffmpeg": _which("ffmpeg"),
+    }
+    return [cap for cap, need in CAPABILITY_TESTS if tests.get(need)]
+
+
+# --- runtime report (real probes only; unknown stays None) -------------------
+
+_current_job: dict | None = None
+_job_lock = threading.Lock()
+_ffmpeg_cache: dict | None = None
+
+
+def _set_current_job(job: dict | None) -> None:
+    global _current_job
+    with _job_lock:
+        _current_job = job
+
+
+def _get_json(url: str, timeout: float = 4):
+    with urllib.request.urlopen(url, timeout=timeout) as resp:
+        return json.load(resp)
+
+
+def _ollama_runtime() -> dict:
+    out: dict = {"reachable": False, "models": [], "loaded": []}
+    try:
+        tags = _get_json(f"{OLLAMA_API}/api/tags")
+    except Exception:
+        return out
+    out["reachable"] = True
+    out["models"] = [
+        {"name": m.get("name", ""), "size_bytes": int(m.get("size", 0) or 0)}
+        for m in tags.get("models", []) if m.get("name")
+    ]
+    try:
+        ps = _get_json(f"{OLLAMA_API}/api/ps")
+        out["loaded"] = [
+            {"name": m.get("name", ""), "size_bytes": int(m.get("size", 0) or 0)}
+            for m in ps.get("models", []) if m.get("name")
+        ]
+    except Exception:
+        pass
+    return out
+
+
+def _mlx_runtime() -> dict:
+    """The MLX bridge answers `GET /health` with {ok, compute, model}."""
+    try:
+        data = _get_json(f"{MLX_BRIDGE}/health", timeout=3)
+    except Exception:
+        return {"reachable": False, "model": None}
+    if not isinstance(data, dict) or not data.get("ok"):
+        return {"reachable": False, "model": None}
+    return {"reachable": True, "model": data.get("model")}
+
+
+def _whisper_runtime(mlx: dict) -> dict:
+    slug = WHISPER_MODEL.replace("/", "--")
+    cache = pathlib.Path.home() / ".cache" / "huggingface" / "hub"
+    try:
+        downloaded = any(cache.glob(f"models--{slug}*"))
+    except Exception:
+        downloaded = None
+    if mlx.get("reachable"):
+        return {"available": True, "engine": "mlx",
+                "model": mlx.get("model") or WHISPER_MODEL, "downloaded": downloaded}
+    try:
+        import importlib.util
+
+        local = importlib.util.find_spec("faster_whisper") is not None
+    except Exception:
+        local = False
+    if local:
+        return {"available": True, "engine": "faster_whisper", "model": None,
+                "downloaded": None}
+    return {"available": False, "engine": None, "model": WHISPER_MODEL,
+            "downloaded": downloaded}
+
+
+def _ffmpeg_runtime() -> dict:
+    global _ffmpeg_cache
+    if _ffmpeg_cache is not None:
+        return _ffmpeg_cache
+    from shutil import which
+
+    path = which("ffmpeg")
+    if not path:
+        return {"present": False, "version": None}
+    version = None
+    try:
+        first = subprocess.run(
+            [path, "-version"], capture_output=True, text=True, timeout=5,
+        ).stdout.splitlines()[0]
+        match = re.match(r"ffmpeg version (\S+)", first)
+        version = match.group(1) if match else None
+    except Exception:
+        pass
+    _ffmpeg_cache = {"present": True, "version": version}
+    return _ffmpeg_cache
+
+
+def _memory_runtime() -> dict | None:
+    """Total and used physical memory, or None when it cannot be measured."""
+    try:
+        if sys.platform == "darwin":
+            total = int(subprocess.run(
+                ["sysctl", "-n", "hw.memsize"], capture_output=True, text=True,
+                timeout=3, check=True,
+            ).stdout.strip())
+            stat = subprocess.run(
+                ["vm_stat"], capture_output=True, text=True, timeout=3, check=True,
+            ).stdout
+            page = int(re.search(r"page size of (\d+) bytes", stat).group(1))
+            pages = {
+                key.strip(): int(value)
+                for key, value in re.findall(r"^(.+?):\s+(\d+)\.?$", stat, re.M)
+            }
+            used = page * (
+                pages.get("Pages active", 0)
+                + pages.get("Pages wired down", 0)
+                + pages.get("Pages occupied by compressor", 0)
+            )
+            return {"total_bytes": total, "used_bytes": min(used, total)}
+        info = {}
+        for line in pathlib.Path("/proc/meminfo").read_text().splitlines():
+            key, _, rest = line.partition(":")
+            info[key] = int(rest.split()[0]) * 1024
+        total = info["MemTotal"]
+        return {"total_bytes": total, "used_bytes": total - info["MemAvailable"]}
+    except Exception:
+        return None
+
+
+def collect_runtime(default_model: str | None = None) -> dict:
+    mlx = _mlx_runtime()
+    with _job_lock:
+        job = dict(_current_job) if _current_job else None
+    return {
+        "ollama": _ollama_runtime(),
+        "mlx": mlx,
+        "whisper": _whisper_runtime(mlx),
+        "ffmpeg": _ffmpeg_runtime(),
+        "memory": _memory_runtime(),
+        "job": job,
+        "client": {
+            "version": CLIENT_VERSION,
+            "platform": f"{platform.system()} {platform.machine()}",
+            "default_model": default_model,
+            "heartbeat_seconds": HEARTBEAT_SECONDS,
+        },
+    }
+
+
+# --- credential storage -----------------------------------------------------
+
+def _keychain_save(token: str) -> bool:
+    if sys.platform == "darwin":
+        try:
+            subprocess.run(
+                ["security", "add-generic-password", "-a", KEYCHAIN_SERVICE,
+                 "-s", KEYCHAIN_SERVICE, "-w", token, "-U"],
+                capture_output=True, check=True,
+            )
+            return True
+        except Exception:
+            return False
+    return False
+
+
+def _keychain_load() -> str | None:
+    if sys.platform != "darwin":
+        return None
+    try:
+        out = subprocess.run(
+            ["security", "find-generic-password", "-a", KEYCHAIN_SERVICE,
+             "-s", KEYCHAIN_SERVICE, "-w"],
+            capture_output=True, text=True, check=True,
+        )
+        return out.stdout.strip() or None
+    except Exception:
+        return None
+
+
+def load_token(explicit: str | None = None) -> str | None:
+    if explicit:
+        return explicit
+    env = os.environ.get("CLIPDESK_WORKER_TOKEN")
+    if env:
+        return env
+    keychain = _keychain_load()
+    if keychain:
+        return keychain
+    if TOKEN_FILE.exists():
+        return TOKEN_FILE.read_text().strip() or None
+    return None
+
+
+def save_token(token: str) -> None:
+    if not _keychain_save(token):
+        TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
+        TOKEN_FILE.write_text(token)
+        os.chmod(TOKEN_FILE, 0o600)
+
+
+# --- protocol ---------------------------------------------------------------
+
+def pair(api: str, device: str, code: str, fingerprint: str,
+         capabilities: list[str] | None = None) -> dict:
+    return _request("POST", f"{api}/worker/pair", {
+        "device_id": device, "pairing_code": code, "fingerprint": fingerprint,
+        "capabilities": capabilities if capabilities is not None else detect_capabilities(),
+    })
+
+
+def heartbeat(api: str, token: str, runtime: dict | None = None) -> dict:
+    """Liveness beat. A control plane that predates runtime reporting ignores
+    the extra field, so the same call works against old and new servers."""
+    body = {"runtime": runtime} if runtime is not None else {}
+    return _request("POST", f"{api}/worker/heartbeat", body, token=token, timeout=15)
+
+
+def fail(api: str, token: str, job_id: str, attempt_id: str, error: str) -> dict:
+    return _request("POST", f"{api}/worker/jobs/{job_id}/fail",
+                    {"attempt_id": attempt_id, "error": error[:500]}, token=token)
+
+
+def rotate(api: str, token: str) -> dict:
+    return _request("POST", f"{api}/worker/rotate", {}, token=token)
+
+
+def claim(api: str, token: str, limit: int = 1) -> list[dict]:
+    return _request("POST", f"{api}/worker/jobs/claim", {"limit": limit},
+                    token=token).get("items", [])
+
+
+def renew(api: str, token: str, job_id: str, attempt_id: str) -> dict:
+    return _request("POST", f"{api}/worker/jobs/{job_id}/renew",
+                    {"attempt_id": attempt_id}, token=token)
+
+
+def progress(api: str, token: str, job_id: str, attempt_id: str, stage: str) -> dict:
+    return _request("POST", f"{api}/worker/jobs/{job_id}/progress",
+                    {"attempt_id": attempt_id, "stage": stage}, token=token)
+
+
+def complete(api: str, token: str, job_id: str, attempt_id: str, key: str,
+             result: dict) -> dict:
+    return _request("POST", f"{api}/worker/jobs/{job_id}/complete",
+                    {"idempotency_key": key, "attempt_id": attempt_id, "result": result},
+                    token=token)
+
+
+# --- local execution --------------------------------------------------------
+
+def local_inference(model: str, system: str, prompt: str, schema: dict | None = None) -> str:
+    """Run the job locally. Only ever called for a typed inference contract.
+
+    The schema is included in the prompt so the model returns the exact shape on
+    the first attempt; the cloud validates the result against the same schema.
+    """
+    if schema:
+        prompt = f"{prompt}\n\nReturn JSON only. Schema: {json.dumps(schema)}"
+    body = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system or "You are a helpful assistant."},
+            {"role": "user", "content": prompt},
+        ],
+        "stream": False,
+        "options": {"temperature": 0},
+    }
+    req = urllib.request.Request(
+        f"{OLLAMA}/chat/completions", data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=900) as resp:
+        data = json.load(resp)
+    return data["choices"][0]["message"]["content"]
+
+
+class _Renewer(threading.Thread):
+    """Renew the lease while a long inference runs, so a 270 s generation is not
+    reaped at the 300 s boundary."""
+
+    def __init__(self, api: str, token: str, job_id: str, attempt_id: str):
+        super().__init__(daemon=True)
+        self._api, self._token = api, token
+        self._job_id, self._attempt_id = job_id, attempt_id
+        self._stop = threading.Event()
+
+    def run(self) -> None:
+        while not self._stop.wait(60):
+            try:
+                renew(self._api, self._token, self._job_id, self._attempt_id)
+            except WorkerHTTPError:
+                return  # the lease is gone; completion will be fenced
+            except Exception:
+                continue  # transient network error; try again next tick
+
+    def stop(self) -> None:
+        self._stop.set()
+
+
+class _Heartbeat(threading.Thread):
+    """Beat every HEARTBEAT_SECONDS for the life of the process, idle or
+    mid-inference, carrying the runtime report."""
+
+    def __init__(self, api: str, token: str, model: str,
+                 every: float = HEARTBEAT_SECONDS):
+        super().__init__(daemon=True)
+        self._api, self._token, self._model, self._every = api, token, model, every
+        self._stop = threading.Event()
+        self.unauthorized = False
+
+    def beat(self) -> None:
+        try:
+            heartbeat(self._api, self._token, collect_runtime(self._model))
+        except WorkerHTTPError as exc:
+            if exc.code == 401:
+                self.unauthorized = True
+            print(f"heartbeat rejected: {exc}", flush=True)
+        except Exception as exc:  # noqa: BLE001 - network blips are expected
+            print(f"heartbeat failed: {type(exc).__name__}: {exc}", flush=True)
+
+    def run(self) -> None:
+        self.beat()
+        while not self._stop.wait(self._every):
+            self.beat()
+
+    def stop(self) -> None:
+        self._stop.set()
+
+
+def _run_job(api: str, token: str, job: dict, model: str) -> dict:
+    job_id = job["id"]
+    attempt_id = job.get("attempt_id") or ""
+    payload = job.get("payload") or {}
+    capability = job.get("capability")
+    use_model = payload.get("model") or model
+
+    def report_failure(message: str) -> None:
+        try:
+            fail(api, token, job_id, attempt_id, message)
+        except Exception:  # noqa: BLE001 - an older server has no /fail route
+            try:
+                progress(api, token, job_id, attempt_id, f"failed: {message}")
+            except Exception:  # noqa: BLE001
+                pass
+
+    if capability not in ("TEXT_INFERENCE", "CREATIVE_INFERENCE"):
+        report_failure(f"this client cannot execute {capability}")
+        raise RuntimeError(f"this client cannot execute {capability}")
+    _set_current_job({"id": job_id, "kind": capability, "model": use_model})
+    renewer = _Renewer(api, token, job_id, attempt_id)
+    renewer.start()
+    try:
+        progress(api, token, job_id, attempt_id, "loading local model")
+        output = local_inference(
+            use_model,
+            payload.get("system", ""),
+            payload.get("prompt", ""),
+            payload.get("schema"),
+        )
+    except Exception as exc:  # noqa: BLE001 - reported, never silent
+        report_failure(f"{type(exc).__name__}: {exc}")
+        raise RuntimeError(f"{type(exc).__name__}: {exc}") from exc
+    finally:
+        renewer.stop()
+        _set_current_job(None)
+    out = complete(api, token, job_id, attempt_id, f"{job_id}:{attempt_id}", {
+        "kind": capability.lower(),
+        "model": use_model,
+        "output": output[:8000],
+    })
+    print(json.dumps({"id": out.get("id"), "status": out.get("status"),
+                      "model": use_model, "chars": len(output)}), flush=True)
+    return out
+
+
+def run(api: str, token: str, model: str, loop: bool = False,
+        interval: float = 5.0) -> None:
+    beat = _Heartbeat(api, token, model) if loop else None
+    if beat is not None:
+        beat.start()
+        print(f"worker online: polling {api} every {interval:g}s, "
+              f"heartbeat every {HEARTBEAT_SECONDS}s", flush=True)
+    while True:
+        if beat is not None and beat.unauthorized:
+            raise SystemExit(
+                "the worker token was rejected (expired or revoked); pair again"
+            )
+        try:
+            jobs = claim(api, token)
+        except WorkerHTTPError as exc:
+            if exc.code == 401:
+                raise SystemExit(
+                    "the worker token was rejected (expired or revoked); pair again"
+                )
+            print(exc, flush=True)
+            if not loop:
+                return
+            time.sleep(interval)
+            continue
+        except Exception as exc:  # noqa: BLE001 - a restart must not kill the loop
+            print(f"{type(exc).__name__}: {exc}", flush=True)
+            if not loop:
+                return
+            time.sleep(interval)
+            continue
+        if not jobs:
+            if not loop:
+                print("no jobs")
+                return
+            time.sleep(interval)
+            continue
+        for job in jobs:
+            try:
+                _run_job(api, token, job, model)
+            except Exception as exc:  # noqa: BLE001 - report and keep polling
+                print(f"job {job.get('id')} failed: {exc}", flush=True)
+        if not loop:
+            return
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=["pair", "heartbeat", "run", "rotate",
+                                           "capabilities", "runtime"])
+    parser.add_argument("--api", default="http://localhost:8000")
+    parser.add_argument("--device")
+    parser.add_argument("--code")
+    parser.add_argument("--fingerprint", default="local-mac-1")
+    parser.add_argument("--token")
+    parser.add_argument("--token-file")
+    parser.add_argument("--model", default="qwen2.5-coder:14b")
+    parser.add_argument("--loop", action="store_true")
+    parser.add_argument("--interval", type=float, default=5.0)
+    args = parser.parse_args()
+    try:
+        _dispatch(args)
+    except WorkerHTTPError as exc:
+        raise SystemExit(str(exc))
+
+
+def _dispatch(args) -> None:
+    if args.action == "runtime":
+        print(json.dumps(collect_runtime(args.model), indent=2))
+        return
+    if args.action == "capabilities":
+        print(json.dumps(detect_capabilities(), indent=2))
+        return
+    if args.action == "pair":
+        out = pair(args.api, args.device, args.code, args.fingerprint)
+        save_token(out["token"])
+        # The token goes to the keychain only; it is never echoed.
+        print(json.dumps({k: v for k, v in out.items() if k != "token"}, indent=2))
+        return
+    token = load_token(args.token)
+    if args.token_file:
+        token = pathlib.Path(args.token_file).read_text().strip()
+    if not token:
+        raise SystemExit("no worker token; pair first or set CLIPDESK_WORKER_TOKEN")
+    if args.action == "heartbeat":
+        print(json.dumps(
+            heartbeat(args.api, token, collect_runtime(args.model)), indent=2))
+    elif args.action == "rotate":
+        out = rotate(args.api, token)
+        save_token(out["token"])
+        print(json.dumps({k: v for k, v in out.items() if k != "token"}, indent=2))
+    else:
+        run(args.api, token, args.model, loop=args.loop, interval=args.interval)
+
+
+if __name__ == "__main__":
+    main()

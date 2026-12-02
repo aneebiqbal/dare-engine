@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   api,
@@ -28,16 +29,21 @@ import { LiveDot, Section, WorkHeader } from "@/components/work";
 import { CreatorProfile } from "./creator-profile";
 
 const STAGE_ORDER = [
-  "plan", "retrieve", "cluster", "qualify", "ideate", "script", "validate", "save",
+  "plan", "retrieve", "demand", "cluster", "gap", "qualify", "ideate",
+  "angle", "gate", "script", "validate", "save",
 ];
 
 // Mirrors the backend transition table; publishing is never automatic.
 const PRODUCTION_NEXT: Record<string, string[]> = {
   idea: ["approved", "rejected", "archived"],
-  approved: ["ready_to_record", "archived"],
+  approved: ["assigned", "ready_to_record", "archived"],
+  assigned: ["preparing", "ready_to_record", "archived"],
+  preparing: ["ready_to_record", "archived"],
   ready_to_record: ["recorded", "archived"],
   recorded: ["editing", "archived"],
-  editing: ["ready_to_publish", "archived"],
+  editing: ["review_required", "archived"],
+  review_required: ["ready_to_publish", "changes_requested", "archived"],
+  changes_requested: ["editing", "archived"],
   ready_to_publish: ["published", "archived"],
   published: ["learning", "archived"],
   learning: ["archived"],
@@ -113,14 +119,69 @@ function ClaimList({ claims }: { claims: Claim[] }) {
   );
 }
 
-function IdeaDialog({
+function DossierPreview({ dossier }: { dossier: Record<string, unknown> }) {
+  const brief = (dossier.executive_brief || {}) as Record<string, unknown>;
+  const why = (dossier.why_this_video || {}) as Record<string, unknown>;
+  const creative = (dossier.creative_direction || {}) as Record<string, unknown>;
+  const script = (dossier.recording_script || {}) as Record<string, unknown>;
+  const fact = (dossier.fact_checking || {}) as Record<string, unknown>;
+  const beats = (script.beats || []) as { beat?: string; narration?: string; visual?: string }[];
+  const verified = (fact.verified_claims || []) as { text?: string; status?: string }[];
+  const unresolved = (fact.unresolved_claims || []) as { text?: string; status?: string }[];
+  return (
+    <div className="flex flex-col gap-3 rounded-md bg-surface-2 p-3 text-xs ring-surface">
+      <div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Objective</span>
+        <p>{String(brief.objective || "—")}</p>
+      </div>
+      <div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Audience problem</span>
+        <p>{String(why.audience_problem || "—")}</p>
+      </div>
+      <div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Premise</span>
+        <p>{String(why.premise || "—")}</p>
+      </div>
+      <div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Recording script</span>
+        <ol className="ml-4 list-decimal gap-1">
+          {beats.map((beat, i) => (
+            <li key={i} className="mb-1">
+              <strong>{beat.beat}</strong> — {beat.narration}
+              {beat.visual ? <span className="text-muted"> · {beat.visual}</span> : null}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Fact check</span>
+        {unresolved.length ? (
+          <p className="text-danger">
+            {unresolved.length} unresolved claim(s):{" "}
+            {unresolved.map((c) => c.text).join(" · ")}
+          </p>
+        ) : (
+          <p>{verified.length} verified claim(s)</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// The idea detail. Rendered as a dialog inside Create, or inline (`inline`)
+// as the body of the /research/ideas/[id] page.
+export function IdeaDialog({
   idea,
   onClose,
   onChanged,
+  onDeepen,
+  inline = false,
 }: {
   idea: VideoIdea;
   onClose: () => void;
   onChanged: () => void;
+  onDeepen?: (idea: VideoIdea) => void;
+  inline?: boolean;
 }) {
   const toast = useToast();
   const [detail, setDetail] = useState(idea);
@@ -131,6 +192,18 @@ function IdeaDialog({
   const [claimFreeReason, setClaimFreeReason] = useState("");
   const [rejectReason, setRejectReason] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [showDossier, setShowDossier] = useState(false);
+  const [dossier, setDossier] = useState<Record<string, unknown> | null>(null);
+  const [publishing, setPublishing] = useState<Record<string, unknown> | null>(null);
+  const [showPublishing, setShowPublishing] = useState(false);
+  const [pubPlatform, setPubPlatform] = useState("youtube_long");
+  const [pubUrl, setPubUrl] = useState("");
+  const [team, setTeam] = useState<{ id: string; email: string; display_name: string | null; role: string }[]>([]);
+  const [assignee, setAssignee] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [priority, setPriority] = useState("medium");
+  const [role, setRole] = useState<string>("");
+  const canAssign = role === "admin" || role === "director" || role === "editor";
 
   const shown: VideoScript | null =
     viewVersion === null
@@ -152,7 +225,72 @@ function IdeaDialog({
 
   useEffect(() => {
     api.idea(idea.id).then(setDetail).catch(() => {});
-  }, [idea.id]);
+    api.me().then((r) => setRole(r.user.role)).catch(() => {});
+    if (canAssign) {
+      api.team().then((r) => setTeam(r.items)).catch(() => {});
+    }
+  }, [idea.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function loadDossier() {
+    setShowDossier(true);
+    if (dossier) return;
+    try {
+      setDossier(await api.dossier(detail.id));
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not load the dossier");
+    }
+  }
+
+  async function assign() {
+    if (!assignee) {
+      setNotice("Choose a creator or editor to assign.");
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const updated = await api.assignIdea(detail.id, {
+        assignee_id: assignee,
+        due_date: dueDate || undefined,
+        priority,
+      });
+      setDetail(updated);
+      onChanged();
+      toast("Assigned", "success");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Assignment failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadPublishing() {
+    setShowPublishing(true);
+    if (publishing) return;
+    try {
+      setPublishing(await api.publishing(detail.id));
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not load the publishing package");
+    }
+  }
+
+  async function recordPublication() {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const updated = await api.recordPublication(detail.id, {
+        platform: pubPlatform,
+        url: pubUrl || undefined,
+      });
+      setPublishing(updated);
+      setPubUrl("");
+      toast("Publication recorded", "success");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not record the publication");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function patch(fields: Record<string, unknown>) {
     setBusy(true);
@@ -194,8 +332,8 @@ function IdeaDialog({
   }
 
   return (
-    <Dialog open onClose={onClose} title={detail.title}>
-      <div className="flex max-h-[75vh] flex-col gap-4 overflow-y-auto pr-1">
+    <IdeaFrame inline={inline} onClose={onClose} title={detail.title}>
+      <div className={inline ? "flex flex-col gap-4" : "flex max-h-[75vh] flex-col gap-4 overflow-y-auto pr-1"}>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={detail.status === "approved" ? "success" : detail.status === "rejected" ? "danger" : "accent"}>
             {detail.status}
@@ -234,6 +372,11 @@ function IdeaDialog({
                 </option>
               ))}
             </Select>
+          ) : null}
+          {onDeepen && detail.topic_id ? (
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => onDeepen(detail)}>
+              Deepen research
+            </Button>
           ) : null}
         </div>
 
@@ -501,6 +644,129 @@ function IdeaDialog({
               }}
             />
           </div>
+
+          {detail.concept && Object.keys(detail.concept).length ? (
+            <div className="flex flex-col gap-1 rounded-md bg-surface-2 p-3 ring-surface">
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                Production concept
+              </span>
+              <p className="text-xs"><strong>Problem:</strong> {detail.concept.audience_problem}</p>
+              <p className="text-xs"><strong>Premise:</strong> {detail.concept.premise}</p>
+              <p className="text-xs"><strong>Demonstration:</strong> {detail.concept.demonstration}</p>
+              <p className="text-xs"><strong>Visible result:</strong> {detail.concept.visible_result}</p>
+              <p className="text-xs"><strong>Viewer transformation:</strong> {detail.concept.viewer_transformation}</p>
+              <p className="text-xs"><strong>Unique contribution:</strong> {detail.concept.unique_contribution}</p>
+            </div>
+          ) : null}
+
+        <div className="flex flex-col gap-3 border-t border-border pt-3">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+            Production dossier
+          </span>
+          <p className="text-xs text-muted">
+            A version-bound PDF with the script, shot list, preparation, packaging
+            and fact-check status. A draft is marked until its claims are resolved.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <a href={api.pdfUrl(detail.id)} download>
+              <Button size="sm">Download production PDF</Button>
+            </a>
+            <Button size="sm" variant="outline" onClick={loadDossier}>
+              {showDossier ? "Hide dossier" : "Preview dossier"}
+            </Button>
+          </div>
+          {showDossier && dossier ? <DossierPreview dossier={dossier} /> : null}
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-border pt-3">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+            Publishing package
+          </span>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={loadPublishing}>
+              {showPublishing ? "Hide publishing" : "Prepare publishing"}
+            </Button>
+          </div>
+          {showPublishing && publishing ? (
+            <div className="flex flex-col gap-3 rounded-md bg-surface-2 p-3 text-xs ring-surface">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={publishing.ready ? "success" : "muted"}>
+                  {publishing.ready ? "ready" : "not ready"}
+                </Badge>
+                <span className="text-muted">v{String(publishing.script_version ?? "—")} · {String(publishing.format ?? "—")}</span>
+              </div>
+              <p><strong>Title:</strong> {String(publishing.title || "—")}</p>
+              <p><strong>Description:</strong> {String(publishing.description || "—")}</p>
+              <p><strong>Thumbnail:</strong> {String(publishing.thumbnail_concept || "—")}</p>
+              <p><strong>Requirements:</strong> {String((publishing.requirements as Record<string, unknown>)?.aspect || "")} · {(publishing.publication_checklist as string[])?.join(" · ")}</p>
+              {(publishing.fact_status as Record<string, unknown>)?.outcome_pending ? (
+                <p className="text-danger">Outcome pending — record the real result before publishing.</p>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
+                <Select value={pubPlatform} onChange={(e) => setPubPlatform(e.target.value)}>
+                  {["youtube_long", "youtube_shorts", "youtube_live", "tiktok", "instagram_reels"].map((p) => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </Select>
+                <Input
+                  className="max-w-sm"
+                  placeholder="https://… (published URL)"
+                  value={pubUrl}
+                  onChange={(e) => setPubUrl(e.target.value)}
+                />
+                <Button size="sm" variant="outline" disabled={busy} onClick={recordPublication}>
+                  Record publication
+                </Button>
+              </div>
+              <p className="text-muted">
+                Recording a publication is manual and honest; Clipdesk never publishes for you.
+              </p>
+            </div>
+          ) : null}
+        </div>
+
+        {canAssign ? (
+          <div className="flex flex-col gap-3 border-t border-border pt-3">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+              Assign production
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+                <option value="">Choose a creator or editor…</option>
+                {team.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.display_name || member.email || member.id}
+                  </option>
+                ))}
+              </Select>
+              <Input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="max-w-[10rem]"
+              />
+              <Select value={priority} onChange={(e) => setPriority(e.target.value)}>
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+              </Select>
+              <Button size="sm" disabled={busy || detail.status !== "approved"} onClick={assign}>
+                Assign
+              </Button>
+            </div>
+            {detail.status !== "approved" ? (
+              <p className="text-xs text-muted">
+                Approve the opportunity before assigning it.
+              </p>
+            ) : null}
+            {detail.assignee_id ? (
+              <p className="text-xs text-muted">
+                Assigned to {detail.assignee_id} · priority {detail.priority}
+                {detail.due_date ? ` · due ${String(detail.due_date).slice(0, 10)}` : ""}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
           <div className="grid gap-2 sm:grid-cols-2">
             {["youtube_long", "youtube_shorts", "tiktok", "instagram_reels"].map(
               (platform) => {
@@ -667,15 +933,46 @@ function IdeaDialog({
           </div>
         </div>
       </div>
-    </Dialog>
+    </IdeaFrame>
   );
 }
 
-export function Create() {
+function IdeaFrame({
+  inline,
+  title,
+  onClose,
+  children,
+}: {
+  inline: boolean;
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  if (!inline) {
+    return (
+      <Dialog open onClose={onClose} title={title}>
+        {children}
+      </Dialog>
+    );
+  }
+  return (
+    <article className="flex min-w-0 flex-col gap-4">
+      <h1 className="text-balance text-[clamp(1.5rem,3vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.02em]">
+        {title}
+      </h1>
+      {children}
+    </article>
+  );
+}
+
+export function Create({ initialChannel = "", initialIdea = "" }: {
+  initialChannel?: string;
+  initialIdea?: string;
+}) {
   const [overview, setOverview] = useState<CreatorOverview | null>(null);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [topicId, setTopicId] = useState("");
-  const [channelId, setChannelId] = useState("");
+  const [channelId, setChannelId] = useState(initialChannel);
   const [researchMode, setResearchMode] = useState("daily");
   const [run, setRun] = useState<Run | null>(null);
   const [openIdea, setOpenIdea] = useState<VideoIdea | null>(null);
@@ -684,6 +981,7 @@ export function Create() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  const [myWork, setMyWork] = useState<VideoIdea[] | null>(null);
   // Progressive delivery: a script saved mid-run must appear without waiting
   // for the whole brief to finish.
   const deliveredScripts = useRef(0);
@@ -691,11 +989,28 @@ export function Create() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [ov, tp] = await Promise.all([api.creatorOverview(), api.enabledTopics()]);
+      const [ov, tp, work] = await Promise.all([
+        api.creatorOverview(),
+        api.enabledTopics(),
+        api.myWork().catch(() => ({ items: [] })),
+      ]);
       setOverview(ov);
       setTopics(tp.items);
-      if (!topicId && tp.items.length) setTopicId(tp.items[0].id);
-      const running = ov.topics.find((t) => t.latest_run.status === "running");
+      setMyWork(work.items);
+      // Default the brief to the selected channel's own latest research, so the
+      // context is channel-scoped rather than the alphabetically first topic.
+      const channelRun = channelId
+        ? ov.topics.find((t) => t.latest_run.channel_id === channelId)
+        : undefined;
+      if (!topicId && channelRun?.topic_id) {
+        setTopicId(channelRun.topic_id);
+      } else if (!topicId && tp.items.length) {
+        setTopicId(tp.items[0].id);
+      }
+      const running = ov.topics.find(
+        (t) => t.latest_run.status === "running"
+          && (!channelId || t.latest_run.channel_id === channelId),
+      );
       if (running) {
         setTopicId(running.topic_id ?? topicId);
         setRun({
@@ -717,6 +1032,12 @@ export function Create() {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A deep link from Channels or Opportunities opens the idea directly.
+  useEffect(() => {
+    if (!initialIdea) return;
+    api.idea(initialIdea).then(setOpenIdea).catch(() => {});
+  }, [initialIdea]);
 
   useEffect(() => {
     if (!run || run.status !== "running") return;
@@ -760,17 +1081,37 @@ export function Create() {
   const top = ideas[0];
   const rest = ideas.slice(1);
 
-  async function researchNow() {
+  async function researchNow(force = false) {
     if (!topicId) return;
     setBusy(true);
     setNotice(null);
     try {
-      const started = await api.runTopicResearch(topicId, channelId, researchMode);
+      const started = await api.runTopicResearch(topicId, channelId, researchMode, force);
       const fresh = (await api.topicRun(started.run_id)) as Run;
       setRun(fresh);
-      toast("Research started", "success");
+      toast(force ? "New run started" : "Research started", "success");
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Could not start research");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deepenIdea(idea: VideoIdea) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await api.deepenIdea(idea.id);
+      if (res.revised && res.idea) setOpenIdea(res.idea);
+      await load();
+      toast(
+        res.revised
+          ? `Deep research added ${res.added} source(s) — new version v${res.version}`
+          : (res.reason ?? "No new evidence changed the recommendation"),
+        res.revised ? "success" : "info",
+      );
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Could not deepen this opportunity");
     } finally {
       setBusy(false);
     }
@@ -836,7 +1177,13 @@ export function Create() {
             </Select>
             <Select
               value={channelId}
-              onChange={(e) => setChannelId(e.target.value)}
+              onChange={(e) => {
+                setChannelId(e.target.value);
+                const match = overview?.topics.find(
+                  (t) => t.latest_run.channel_id === e.target.value,
+                );
+                if (match?.topic_id) setTopicId(match.topic_id);
+              }}
               aria-label="Research channel"
             >
               <option value="">All channels</option>
@@ -855,15 +1202,52 @@ export function Create() {
               <option value="daily">Daily edition</option>
               <option value="deep">Deep research</option>
             </Select>
-            <Button onClick={researchNow} disabled={busy || !topicId || run?.status === "running"}>
+            <Button onClick={() => researchNow(false)} disabled={busy || !topicId || run?.status === "running"}>
               Research now
             </Button>
+            {run?.status !== "running" ? (
+              <Button variant="outline" onClick={() => researchNow(true)} disabled={busy || !topicId}>
+                New run
+              </Button>
+            ) : null}
           </div>
         }
       />
 
       <PageState loading={loading} error={error}>
         {notice ? <Notice tone="info">{notice}</Notice> : null}
+
+        {myWork && myWork.length ? (
+          <Section title="Assigned to me" count={myWork.length}>
+            <Card className="flex flex-col gap-3">
+              {myWork.map((idea) => (
+                <div key={idea.id} className="flex flex-col gap-1 border-b border-border py-2 last:border-0">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link href={`/research/ideas/${idea.id}`} className="text-sm font-medium leading-snug hover:text-accent">
+                        {idea.title}
+                      </Link>
+                      <p className="text-xs text-muted">
+                        {idea.production_status?.replace(/_/g, " ") || "assigned"}
+                        {idea.priority ? ` · ${idea.priority}` : ""}
+                        {idea.due_date ? ` · due ${String(idea.due_date).slice(0, 10)}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <a href={api.pdfUrl(idea.id)} download>
+                        <Button size="sm" variant="outline">Production PDF</Button>
+                      </a>
+                      <Link href={`/research/ideas/${idea.id}`}>
+                        <Button size="sm">Open</Button>
+                      </Link>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted">{idea.promise}</p>
+                </div>
+              ))}
+            </Card>
+          </Section>
+        ) : null}
 
         {run && ["running", "failed", "interrupted", "cancelled", "partially_completed"].includes(run.status) ? (
           <Card className="flex flex-col gap-4">
@@ -928,8 +1312,12 @@ export function Create() {
                 ["requests", run.counters.requests],
                 ["evidence", run.counters.evidence],
                 ["providers", run.counters.providers ? Object.keys(run.counters.providers).length : 0],
+                ["demand", run.counters.demand_observed],
+                ["gap rounds", run.counters.gap_rounds],
                 ["clusters", run.counters.clusters],
                 ["candidates", run.counters.candidates],
+                ["qualified", run.counters.qualified],
+                ["rejected", run.counters.rejected_gates],
                 ["scripts", run.counters.scripts],
                 ["flagged claims", run.counters.flagged_claims],
               ].map(([label, value]) => (
@@ -983,6 +1371,60 @@ export function Create() {
                 <p className="text-sm text-muted">{top.angle}</p>
                 <p className="text-sm">{top.why_now}</p>
               </div>
+              {top.qualification ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <Badge tone="accent">
+                    {top.qualification.classification?.replace(/_/g, " ").toLowerCase()}
+                  </Badge>
+                  <span className="text-muted">
+                    demand {top.qualification.demand?.observed ?? 0} observed ·{" "}
+                    {top.qualification.demand?.indirect ?? 0} indirect
+                  </span>
+                  {top.qualification.gates?.length ? (
+                    <span className="text-danger">
+                      gates: {top.qualification.gates.join(", ")}
+                    </span>
+                  ) : (
+                    <span className="text-success">no hard gates</span>
+                  )}
+                  {top.qualification.deferred_reasons?.length ? (
+                    <span className="text-muted">
+                      deferred: {top.qualification.deferred_reasons.join(", ")}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+              {top.angles?.length ? (
+                <div className="flex flex-col gap-1">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                    Competing angles
+                  </span>
+                  <ul className="flex flex-col gap-1 text-sm">
+                    {top.angles.map((angle, i) => (
+                      <li key={i}>
+                        <span className="text-xs text-muted">{angle.approach}:</span>{" "}
+                        {angle.angle}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {top.gaps?.length ? (
+                <div className="flex flex-col gap-1">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                    Evidence gaps investigated
+                  </span>
+                  <ul className="flex flex-col gap-1 text-sm">
+                    {top.gaps.flatMap((round) => round.gaps).slice(0, 6).map((gap, i) => (
+                      <li key={i}>
+                        <span className="text-xs text-muted">{gap.purpose}:</span>{" "}
+                        {gap.query}
+                        <span className="text-xs text-muted"> (+{gap.added})</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
@@ -1124,9 +1566,11 @@ export function Create() {
 
       {openIdea ? (
         <IdeaDialog
+          key={`${openIdea.id}:${openIdea.current_version}`}
           idea={openIdea}
           onClose={() => setOpenIdea(null)}
           onChanged={() => load()}
+          onDeepen={deepenIdea}
         />
       ) : null}
     </div>

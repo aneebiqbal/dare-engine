@@ -16,7 +16,12 @@ async def lifespan(app: FastAPI):
     from . import db
     with db.session() as conn:
         with conn.cursor() as cur:
-            cur.execute("UPDATE jobs SET state = 'queued', locked_by = NULL WHERE state = 'running'")
+            # Only media jobs. A remote-worker job belongs to the authenticated
+            # device and keeps its own lease.
+            cur.execute(
+                "UPDATE jobs SET state = 'queued', locked_by = NULL "
+                "WHERE state = 'running' AND capability IS NULL"
+            )
     threading.Thread(target=worker.loop, args=(WORKER_ID,), daemon=True).start()
     yield
 

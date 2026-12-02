@@ -37,6 +37,11 @@ import type {
   TopicDetail,
   TopicRun,
   Channel,
+  ChannelPersona,
+  ChannelStrategy,
+  ReferenceChannel,
+  ReferenceVideo,
+  DirectorToday,
   Claim,
   CreatorOverview,
   CreatorProfile,
@@ -105,6 +110,11 @@ export type {
   TopicDetail,
   TopicRun,
   Channel,
+  ChannelPersona,
+  ChannelStrategy,
+  ReferenceChannel,
+  ReferenceVideo,
+  DirectorToday,
   Claim,
   CreatorOverview,
   CreatorProfile,
@@ -385,6 +395,8 @@ export const api = {
 
   // --- admin -----------------------------------------------------------
   adminUsers: (params = "") => get<List<User>>(`/admin/users${params}`),
+  adminCreateUser: (body: { email: string; password: string; display_name: string; role: string }) =>
+    post<User>("/admin/users", body),
   adminUpdateUser: (id: string, role: string) =>
     patch<{ id: string; role: string }>(`/admin/users/${id}`, { role }),
   adminResetLink: (id: string) => post<{ url: string }>(`/admin/users/${id}/reset-link`, {}),
@@ -393,6 +405,14 @@ export const api = {
     post<{ id: string; code: string; url: string }>("/admin/invites", { email }),
   adminRevokeInvite: (id: string) => post(`/admin/invites/${id}/revoke`, {}),
   adminJobs: (params = "") => get<List<Job>>(`/admin/jobs${params}`),
+  adminWorkerDevices: () =>
+    get<{
+      items: {
+        id: string; name: string; fingerprint: string | null;
+        capabilities: string[]; status: string; paired_at: string | null;
+        last_seen_at: string | null; created_at: string;
+      }[];
+    }>("/admin/worker-devices"),
   retryJob: (id: string) => post(`/admin/jobs/${id}/retry`, {}),
   adminAudit: (params = "") => get<List<AuditEntry>>(`/admin/audit${params}`),
   adminAiUsage: (params = "") => get<List<AiUsage>>(`/admin/ai-usage${params}`),
@@ -486,15 +506,20 @@ export const api = {
   updateTopic: (id: string, fields: Record<string, unknown>) =>
     patch<Topic>(`/admin/topics/${id}`, fields),
   deleteTopic: (id: string) => del(`/admin/topics/${id}`),
-  runTopicResearch: (id: string, channelId = "", mode = "daily") =>
+  runTopicResearch: (id: string, channelId = "", mode = "daily", force = false) =>
     post<{ run_id: string; status: string }>(
       `/admin/topics/${id}/research`,
       {
         ...(channelId ? { channel_id: channelId } : {}),
         ...(mode !== "daily" ? { mode } : {}),
+        ...(force ? { force: true } : {}),
       },
     ),
   topicRun: (runId: string) => get<TopicRun>(`/admin/research-runs/${runId}`),
+  researchRuns: (channelId = "") =>
+    get<{ items: TopicRun[] }>(
+      `/admin/research-runs${channelId ? `?channel_id=${channelId}` : ""}`,
+    ),
   resumeResearchRun: (runId: string) =>
     post<{ run_id: string; job_id: string; status: string }>(
       `/admin/research-runs/${runId}/resume`,
@@ -533,8 +558,44 @@ export const api = {
       { reason, note },
     ),
   regenerateIdea: (id: string) => post<VideoIdea>(`/ideas/${id}/regenerate`, {}),
+  deepenIdea: (id: string) =>
+    post<{
+      idea_id: string;
+      added: number;
+      revised: boolean;
+      version?: number;
+      sources: string[];
+      gaps: { query: string; purpose: string }[];
+      idea?: VideoIdea;
+      reason?: string;
+    }>(`/ideas/${id}/deepen`, {}),
   reviewIdea: (id: string) =>
     post<{ editorial_review: VideoIdea["editorial_review"] }>(`/ideas/${id}/review`, {}),
+  myWork: () => get<{ items: VideoIdea[] }>("/creator/my-work"),
+  directorToday: () => get<DirectorToday>("/director/today"),
+  compareIdeas: (ids: string[]) =>
+    post<{
+      ranking: { id: string; title: string | null; wins?: number; points?: number; source: string }[];
+      comparisons: { a: string | null; b: string | null; winner: string | null; reason: string; source: string }[];
+      fallback: boolean;
+      source: string;
+    }>("/director/compare", { idea_ids: ids }),
+  team: () =>
+    get<{ items: { id: string; email: string; display_name: string | null; role: string }[] }>(
+      "/director/team",
+    ),
+  assignIdea: (id: string, fields: Record<string, unknown>) =>
+    post<VideoIdea>(`/ideas/${id}/assign`, fields),
+  reviewProduction: (id: string, decision: string, note = "") =>
+    post<VideoIdea>(`/ideas/${id}/production-review`, { decision, note }),
+  dossier: (id: string) => get<Record<string, unknown>>(`/ideas/${id}/dossier`),
+  publishing: (id: string) => get<Record<string, unknown>>(`/ideas/${id}/publishing`),
+  recordPublication: (id: string, fields: Record<string, unknown>) =>
+    post<Record<string, unknown>>(`/ideas/${id}/publishing/record`, fields),
+  deepenStatus: (id: string) =>
+    get<{ run: Record<string, unknown> | null }>(`/ideas/${id}/deepen`),
+  cancelDeepen: (id: string, runId: string) =>
+    post<Record<string, unknown>>(`/ideas/${id}/deepen/${runId}/cancel`, {}),
   profile: () => get<{ profile: CreatorProfile | null }>("/me/profile"),
   saveProfile: (fields: Record<string, unknown>) =>
     put<{ profile: CreatorProfile }>("/me/profile", fields),
@@ -542,6 +603,14 @@ export const api = {
     get<{ items: Channel[]; oauth_configured: boolean }>("/me/channels"),
   attachChannel: (channel_ref: string) =>
     post<Channel>("/me/channels", { channel_ref }),
+  createChannel: (fields: Record<string, unknown>) =>
+    post<Channel>("/me/channels", fields),
+  updateChannel: (id: string, fields: Record<string, unknown>) =>
+    put<Channel>(`/me/channels/${id}`, fields),
+  channelVersions: (id: string, kind: "persona" | "strategy") =>
+    get<{ items: { version: number; payload: Record<string, unknown>; created_at: string | null }[] }>(
+      `/me/channels/${id}/versions/${kind}`,
+    ),
   deleteChannel: (id: string) => del(`/me/channels/${id}`),
   disconnectChannel: (id: string) =>
     post<{ ok: boolean }>(`/me/channels/${id}/disconnect`, {}),
@@ -549,8 +618,33 @@ export const api = {
     get<{ url: string; state: string; expires_in_seconds: number }>(
       `/me/channels/${id}/connect-url`,
     ),
+  references: (channelId: string, includeArchived = false) =>
+    get<{ items: ReferenceChannel[] }>(
+      `/me/channels/${channelId}/references${includeArchived ? "?include_archived=true" : ""}`,
+    ),
+  addReference: (channelId: string, fields: Record<string, unknown>) =>
+    post<{ items: ReferenceChannel[] }>(
+      `/me/channels/${channelId}/references`,
+      fields,
+    ),
+  updateReference: (channelId: string, id: string, fields: Record<string, unknown>) =>
+    patch<{ reference: ReferenceChannel }>(
+      `/me/channels/${channelId}/references/${id}`,
+      fields,
+    ),
+  deleteReference: (channelId: string, id: string) =>
+    del(`/me/channels/${channelId}/references/${id}`),
+  addReferenceVideo: (channelId: string, id: string, fields: Record<string, unknown>) =>
+    post<{ videos: ReferenceVideo[] }>(
+      `/me/channels/${channelId}/references/${id}/videos`,
+      fields,
+    ),
+  deleteReferenceVideo: (channelId: string, id: string, videoId: string) =>
+    del(`/me/channels/${channelId}/references/${id}/videos/${videoId}`),
 
   cardImageUrl: (id: string) => `${browserBase()}/missions/${id}/card.svg`,
+  pdfUrl: (id: string) => `${browserBase()}/ideas/${id}/pdf`,
+  dossierUrl: (id: string) => `${browserBase()}/ideas/${id}/dossier`,
 
   // --- studio -----------------------------------------------------------
   studioUpload: (file: File) => {
