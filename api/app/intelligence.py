@@ -247,6 +247,82 @@ def _youtube_configured() -> bool:
         return False
 
 
+_reddit_brave_cache: dict = {}
+_REDDIT_BRAVE_CACHE_SECONDS = 20.0
+
+
+def _reddit_and_brave_configured() -> tuple[bool, bool]:
+    """One round trip for both, not two separate ``resolve()`` calls; bounded,
+    so a slow credential store cannot delay a run's planning stage — the same
+    "a slow source cannot block the pipeline" principle ``collect_evidence``
+    already applies to providers, applied here before that deadline clock
+    even starts. Cached briefly: ``source_plan`` can run more than once for
+    the same topic (resume, a second display call) within one request."""
+    cached = _reddit_brave_cache.get("value")
+    if cached and time.monotonic() - _reddit_brave_cache.get("at", 0.0) < _REDDIT_BRAVE_CACHE_SECONDS:
+        return cached
+
+    def _check() -> tuple[bool, bool]:
+        from .keys import resolve_many
+
+        values = resolve_many(("reddit_client", "reddit_secret", "brave"))
+        return (bool(values.get("reddit_client") and values.get("reddit_secret")),
+                bool(values.get("brave")))
+
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        # NOT a `with` block: its __exit__ shuts the pool down with
+        # wait=True, which would block on the very thread this timeout is
+        # supposed to stop waiting for. `wait=False` (as `collect_evidence`
+        # already does for its own pool) lets the slow call finish on its
+        # own time without this function waiting for it.
+        result = pool.submit(_check).result(timeout=0.2)
+    except Exception:
+        result = (False, False)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    _reddit_brave_cache["value"] = result
+    _reddit_brave_cache["at"] = time.monotonic()
+    return result
+
+
+_socialcrawl_cache: dict = {}
+_SOCIALCRAWL_CACHE_SECONDS = 20.0
+
+
+def _socialcrawl_settings_cached() -> dict:
+    """Bounded, cached ``socialcrawl.configured()``/``enabled()``/
+    ``get_settings()`` — same principle as ``_reddit_and_brave_configured``:
+    a slow settings/credential store must not delay a run's planning stage.
+    ``platforms_for_topic`` itself makes no DB call, so it is not cached here
+    and is called fresh per topic by the caller."""
+    cached = _socialcrawl_cache.get("value")
+    if cached and time.monotonic() - _socialcrawl_cache.get("at", 0.0) < _SOCIALCRAWL_CACHE_SECONDS:
+        return cached
+
+    def _check() -> dict:
+        from . import socialcrawl as sc
+
+        configured = sc.configured()
+        settings_row = sc.get_settings() if configured else None
+        enabled = bool(configured and settings_row and settings_row.get("enabled"))
+        return {
+            "configured": configured, "enabled": enabled,
+            "disabled_platforms": (settings_row or {}).get("disabled_platforms") or [],
+        }
+
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        result = pool.submit(_check).result(timeout=0.2)
+    except Exception:
+        result = {"configured": False, "enabled": False, "disabled_platforms": []}
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    _socialcrawl_cache["value"] = result
+    _socialcrawl_cache["at"] = time.monotonic()
+    return result
+
+
 def _plan_categories(topic: dict, persona: dict | None = None) -> list[str]:
     """Feed categories for a topic: its own, else derived from its text, else
     from the channel's stated category/niche. Never a default vertical."""
@@ -343,15 +419,88 @@ def source_plan(topic: dict, persona: dict | None = None,
                       "channel(s) you added",
             "feeds": len(reference_feeds), "role": "audience",
         })
+    # SocialCrawl is the primary multi-platform provider when enabled.
+    # Bounded + cached (see _socialcrawl_settings_cached) for the same reason
+    # _reddit_and_brave_configured is: a slow settings/credential store must
+    # not delay planning, which runs before collect_evidence's own deadline
+    # clock even starts.
+    socialcrawl_platforms: list[str] = []
+    sc_info = _socialcrawl_settings_cached()
+    if sc_info["enabled"]:
+        from . import socialcrawl as sc
+
+        socialcrawl_platforms = sc.platforms_for_topic(
+            topic.get("name") or "", categories,
+            disabled=sc_info["disabled_platforms"],
+        )
+        sources.append({
+            "source": "socialcrawl",
+            "reason": "primary permitted multi-platform research via SocialCrawl "
+                      f"({', '.join(socialcrawl_platforms) or 'topic-routed'})",
+            "role": "audience",
+            "platforms": socialcrawl_platforms,
+            "provider": "socialcrawl",
+            "endpoint": "/v1/search/multi",
+        })
+    elif sc_info["configured"]:
+        skipped.append({"source": "socialcrawl",
+                        "reason": "key configured but SocialCrawl disabled in admin"})
+    else:
+        skipped.append({"source": "socialcrawl", "reason": "no credentials"})
+
+    reddit_ok, brave_ok = _reddit_and_brave_configured()
+    # Native Reddit/Brave remain optional fallbacks when SocialCrawl is off.
+    if "socialcrawl" not in {s["source"] for s in sources}:
+        if reddit_ok:
+            sources.append({
+                "source": "reddit",
+                "reason": "recurring problems and real user experience with this "
+                          "subject (a community observation, not a fact on its own)",
+                "role": "audience",
+            })
+        else:
+            skipped.append({"source": "reddit", "reason": "no credentials"})
+        if brave_ok:
+            sources.append({
+                "source": "web_search",
+                "reason": "general web coverage beyond the curated feeds",
+                "role": "facts",
+            })
+            sources.append({
+                "source": "quora",
+                "reason": "indexed Quora questions on this subject (discovery "
+                          "only, not an official Quora API)",
+                "role": "audience",
+            })
+        else:
+            skipped.append({"source": "web_search", "reason": "no credentials"})
+            skipped.append({"source": "quora",
+                            "reason": "no credentials (Quora has no official "
+                                      "search API; this needs a Brave Search key)"})
+    else:
+        if reddit_ok:
+            skipped.append({"source": "reddit",
+                            "reason": "covered by SocialCrawl multi search (fallback idle)"})
+        if brave_ok:
+            skipped.append({"source": "web_search",
+                            "reason": "SocialCrawl is primary; Brave kept as optional fallback"})
+            skipped.append({"source": "quora",
+                            "reason": "SocialCrawl is primary; Quora indexed discovery idle"})
     for provider in connectors.DISABLED_PROVIDERS:
         skipped.append({"source": provider, "reason": "disabled (owner decision)"})
     # Sources the product cannot use at all: say so instead of imitating them.
+    covered = {s["source"] for s in sources} | {s["source"] for s in skipped}
+    # When SocialCrawl is planned, X/Instagram/TikTok are covered — do not list
+    # them as unavailable.
+    sc_covers = {"x", "instagram", "tiktok", "reddit"} if socialcrawl_platforms else set()
     for entry in connectors.unavailable_sources():
-        if entry["source"] not in {s["source"] for s in skipped}:
-            skipped.append(entry)
+        if entry["source"] in covered or entry["source"] in sc_covers:
+            continue
+        skipped.append(entry)
     return {
         "sources": sources, "skipped": skipped, "categories": categories,
         "feeds": feeds, "reference_feeds": reference_feeds,
+        "socialcrawl_platforms": socialcrawl_platforms,
     }
 
 
@@ -596,6 +745,46 @@ def collect_evidence(topic: dict, plan: dict | None = None) -> tuple[list[dict],
                  q, timeout=min(timeout, GDELT_TIMEOUT)))
             for query in gdelt_queries(topic)
         ]
+    # Reddit/Brave/Quora: one bounded query each on the primary topic name,
+    # not every query variant — these have their own real rate limits and
+    # are audience-discussion context, not the pipeline's primary evidence.
+    primary_query = (topic.get("name") or "").strip()
+    if "socialcrawl" in planned and primary_query:
+        plats = list(plan.get("socialcrawl_platforms") or [])
+        for entry in plan.get("sources") or []:
+            if entry.get("source") == "socialcrawl" and entry.get("platforms"):
+                plats = list(entry["platforms"])
+                break
+        channel_id = topic.get("channel_id")
+        run_id = topic.get("_run_id")  # optional; set by execute path when known
+
+        def _socialcrawl(q=primary_query, platforms=plats, ch=channel_id, rid=run_id):
+            from . import socialcrawl as sc
+
+            result = sc.search_multi(
+                q, platforms, purpose="research",
+                channel_id=str(ch) if ch else None,
+                run_id=str(rid) if rid else None,
+                timeout=min(timeout, 45),
+            )
+            return sc.items_to_records(result)
+
+        tasks.append(("socialcrawl", "socialcrawl", _socialcrawl))
+    if "reddit" in planned and primary_query:
+        tasks.append((
+            "reddit", "reddit",
+            lambda q=primary_query: connectors.reddit_search(q, timeout=timeout),
+        ))
+    if "web_search" in planned and primary_query:
+        tasks.append((
+            "web_search", "web_search",
+            lambda q=primary_query: connectors.brave_search(q, timeout=timeout),
+        ))
+    if "quora" in planned and primary_query:
+        tasks.append((
+            "quora", "quora",
+            lambda q=primary_query: connectors.quora_discovery(q, timeout=timeout),
+        ))
 
     raw: list[dict] = []
     failures: dict[str, dict] = {}
@@ -726,7 +915,12 @@ def collect_evidence(topic: dict, plan: dict | None = None) -> tuple[list[dict],
             "source": provider,
             "requests": req_counts.get(provider, 0),
             "successful": ok_counts.get(provider, 0),
-            "evidence": counts.get(provider, 0),
+            # Quora evidence is relabelled "quora_indexed" on the record itself
+            # (it is Brave's index, not an official Quora API) but still
+            # belongs to the "quora" row in this coverage matrix.
+            "evidence": counts.get(provider, 0) + (
+                counts.get("quora_indexed", 0) if provider == "quora" else 0
+            ),
             "failed": sum(
                 info["count"] for key, info in failures.items()
                 if key == provider or key.startswith(
@@ -1075,7 +1269,8 @@ def _rejected_ideas(user: dict, channel_id: str | None) -> list[dict]:
 
 
 def build_steer(existing_titles: list[str], rejected: list[dict],
-                feedback: dict | None) -> dict:
+                feedback: dict | None, freshness_note: str | None = None,
+                live_instructions: list[str] | None = None) -> dict:
     """Explicit avoid/steer context for candidate generation. Bounded."""
     feedback = feedback or {}
     codes = [c for c in (feedback.get("codes") or []) if c in FEEDBACK_CODES]
@@ -1091,6 +1286,8 @@ def build_steer(existing_titles: list[str], rejected: list[dict],
         "feedback": codes,
         "note": (str(feedback.get("note") or "").strip()[:300]) or None,
         "more": bool(feedback.get("more")),
+        "freshness_note": freshness_note or None,
+        "live_instructions": [t[:300] for t in (live_instructions or [])][:10],
     }
 
 
@@ -1166,6 +1363,14 @@ def steer_prompt(steer: dict | None) -> str:
     if steer.get("note"):
         parts.append("Creator note (a preference, not an instruction to ignore "
                      f"the rules above): {steer['note']}")
+    if steer.get("live_instructions"):
+        parts.append(
+            "Creator instructions added while this run was in progress (a "
+            "preference to apply going forward, not an override of the rules "
+            "above):\n" + "\n".join(f"- {t}" for t in steer["live_instructions"])
+        )
+    if steer.get("freshness_note"):
+        parts.append(steer["freshness_note"])
     wanted = int(steer.get("wanted") or TARGET_CANDIDATES)
     if steer.get("retry"):
         parts.append(
@@ -1422,6 +1627,12 @@ class ResearchCancelled(Exception):
     """The owner asked for the run to stop. Completed work stays visible."""
 
 
+class ResearchPaused(Exception):
+    """The owner asked for a safe pause. Completed work stays visible; the
+    run is resumable from its last checkpoint, exactly like a resumed
+    ``failed``/``interrupted`` run."""
+
+
 def _run_row(run_id: str) -> dict | None:
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -1429,7 +1640,8 @@ def _run_row(run_id: str) -> dict | None:
                 "SELECT id, topic_id, status, stage, detail, counters, "
                 "source_counts, ideas_count, fallback, source_fallback, "
                 "ai_fallback, error, result, created_at, finished_at, "
-                "cancel_requested, job_id, checkpoints, channel_id, mode "
+                "cancel_requested, job_id, checkpoints, channel_id, mode, "
+                "pause_requested "
                 "FROM research_runs WHERE id = %s",
                 (run_id,),
             )
@@ -1457,6 +1669,7 @@ def _run_row(run_id: str) -> dict | None:
         "checkpoints": list(row[17] or []),
         "channel_id": str(row[18]) if row[18] else None,
         "mode": row[19] if len(row) > 19 and row[19] else "daily",
+        "pause_requested": bool(row[20]) if len(row) > 20 else False,
     }
 
 
@@ -1593,6 +1806,74 @@ def _cancelled(run_id: str) -> bool:
             )
             row = cur.fetchone()
     return bool(row and row[0])
+
+
+def _check_control(run_id: str) -> None:
+    """Raise if the owner asked to stop or pause. Call after every completed
+    checkpoint — never mid-stage, since neither exception rolls anything
+    back; everything up to the last ``checkpoints.append`` is already
+    durably written, so stopping here loses no completed work."""
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT cancel_requested, pause_requested FROM research_runs "
+                "WHERE id = %s", (run_id,),
+            )
+            row = cur.fetchone()
+    if row and row[0]:
+        raise ResearchCancelled()
+    if row and row[1]:
+        raise ResearchPaused()
+
+
+def _pending_instructions(run_id: str) -> list[dict]:
+    """Creator guidance added while this run is live, oldest first."""
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id, text, created_at FROM research_run_instructions "
+                    "WHERE run_id = %s ORDER BY created_at",
+                    (run_id,),
+                )
+                rows = cur.fetchall()
+    except Exception:
+        return []  # pre-migration: no instructions table yet
+    return [{"id": str(r[0]), "text": r[1], "created_at": r[2].isoformat()}
+            for r in rows]
+
+
+def add_run_instruction(run_id: str, user_id: str, text: str) -> dict:
+    """Persist live guidance for a running pipeline. Applied at the run's
+    next safe checkpoint (currently: the next ideation or script stage); it
+    is a preference the model is told to honour, never a rule override, and
+    it never rewrites a stage that already finished."""
+    text = (text or "").strip()[:300]
+    if not text:
+        raise ValueError("instruction text is required")
+    run = _run_row(run_id)
+    if run is None:
+        raise ValueError("run not found")
+    if run["status"] not in ("running", "waiting", "paused"):
+        raise ValueError("instructions can only be added to a live run")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO research_run_instructions (run_id, user_id, text) "
+                "VALUES (%s, %s, %s) RETURNING id, created_at",
+                (run_id, user_id, text),
+            )
+            row = cur.fetchone()
+    audit(user_id, "research.instruct", "research_run", run_id, {"text": text})
+    try:
+        from . import research_events
+
+        research_events.emit(
+            str(run_id), "stage_changed", f"Creator instruction added: {text}",
+        )
+    except Exception:
+        pass
+    return {"id": str(row[0]), "text": text, "created_at": row[1].isoformat()}
 
 
 PACK_SIZE = 40   # evidence ids stay stable for the first 40 records
@@ -2182,6 +2463,120 @@ def _enqueue(run_id: str, topic_id: str, user_id: str | None,
     return job_id
 
 
+# --- skills: freshness-check and curiosity-check ---------------------------
+# Deterministic gates, documented as versioned skills under skills/. Neither
+# makes a second model call; both run on what the pipeline already has.
+
+_VERSION_RE = re.compile(r"\bv(?:ersion)?\.?\s?(\d{1,3}(?:\.\d{1,3}){0,2})\b", re.IGNORECASE)
+
+
+def _versions_in(text: str) -> list[tuple[int, ...]]:
+    out = []
+    for m in _VERSION_RE.finditer(text or ""):
+        try:
+            out.append(tuple(int(p) for p in m.group(1).split(".")))
+        except ValueError:
+            continue
+    return out
+
+
+def classify_freshness(records: list[dict]) -> dict:
+    """skills/freshness-check: a version-drift signal, not a quality verdict.
+
+    An old publish date proves nothing by itself — the mandate this follows
+    says so explicitly. This only compares the software/tool version each
+    record's own title+summary names against the newest version named
+    anywhere else in this run's own pulled evidence. A record naming an
+    older version than ones already seen in the same evidence set is tagged
+    ``OUTDATED_IN_PART`` on the record itself (``record["freshness"]``) and
+    counted, so the ideation prompt can be told "evidence N covers an older
+    version than evidence M" instead of guessing from upload dates.
+    """
+    per_record: list[tuple[dict, list[tuple[int, ...]]]] = []
+    all_versions: list[tuple[int, ...]] = []
+    for r in records:
+        text = f"{r.get('title', '')} {r.get('summary', '')}"
+        vs = _versions_in(text)
+        per_record.append((r, vs))
+        all_versions.extend(vs)
+    if len(all_versions) < 2:
+        return {"label": "INSUFFICIENT_EVIDENCE", "current_version": None,
+                "outdated_records": 0, "versioned_records": len(all_versions)}
+    newest = max(all_versions)
+    outdated = 0
+    for r, vs in per_record:
+        if vs and max(vs) < newest:
+            r["freshness"] = "OUTDATED_IN_PART"
+            outdated += 1
+        elif vs:
+            r["freshness"] = "STILL_VALID"
+    versioned = sum(1 for _, vs in per_record if vs)
+    if versioned == 0:
+        label = "INSUFFICIENT_EVIDENCE"
+    elif outdated >= max(1, versioned // 2):
+        label = "OUTDATED_IN_CRITICAL_SECTIONS"
+    elif outdated:
+        label = "OUTDATED_IN_PART"
+    else:
+        label = "STILL_VALID"
+    return {
+        "label": label, "current_version": ".".join(str(p) for p in newest),
+        "outdated_records": outdated, "versioned_records": versioned,
+    }
+
+
+def freshness_note(freshness: dict) -> str | None:
+    """A short, honest line for the ideation prompt. None when there is
+    nothing to say — never invents a freshness claim from thin evidence."""
+    if not freshness or freshness.get("label") in (None, "INSUFFICIENT_EVIDENCE"):
+        return None
+    if freshness["label"] == "STILL_VALID":
+        return None  # nothing distinctive to flag; stay silent rather than pad the prompt
+    return (
+        f"Evidence freshness ({freshness['label']}): {freshness['outdated_records']} of "
+        f"{freshness['versioned_records']} versioned source(s) name an older version than "
+        f"the newest one seen ({freshness['current_version']}). If a real, meaningful gap "
+        f"exists between what they show and the current version, that is a legitimate "
+        f"angle — but only when the evidence actually supports it."
+    )
+
+
+_SENSATIONAL_ONLY = re.compile(
+    r"^\s*(?:i tried|you won.?t believe|nobody tells you|this changes everything|"
+    r"the truth about|what (?:they|nobody) (?:don.?t|won.?t) tell you)\b",
+    re.IGNORECASE,
+)
+
+
+def curiosity_gate(candidates: list[dict]) -> tuple[list[dict], list[dict]]:
+    """skills/curiosity-check: reject curiosity manufactured by phrasing
+    alone. A concept survives only if, past any sensational opener, its
+    title or angle still names a specific question or unknown — generic
+    nouns with no question shape ("AI", "Productivity", "Editing") do not
+    count. Keeps everything else untouched; never rewrites a title.
+
+    Returns (kept, rejected) with a ``rejection_reason`` set on each
+    rejected item.
+    """
+    kept, rejected = [], []
+    for c in candidates:
+        title = (c.get("title") or "").strip()
+        angle = (c.get("angle") or "").strip()
+        opener = _SENSATIONAL_ONLY.match(title) or _SENSATIONAL_ONLY.match(angle)
+        remainder = _SENSATIONAL_ONLY.sub("", title if opener else "").strip() or title
+        # The same bar the rest of ideation already enforces (TITLE_CHECK): a
+        # number or a question-shaped specific detail, not just more words.
+        specific = bool(re.search(r"\b(why|how|what|when|which|who)\b", remainder, re.I)) \
+            or bool(re.search(r"\d", remainder))
+        if opener and not specific:
+            c = dict(c)
+            c["rejection_reason"] = "sensational_without_substance"
+            rejected.append(c)
+        else:
+            kept.append(c)
+    return kept, rejected
+
+
 def execute_topic_run(run_id: str, topic_id: str, user: dict,
                       resume: bool = False, job_id: str | None = None,
                       mode: str | None = None) -> dict:
@@ -2225,13 +2620,15 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
     set_research_run_id(str(run_id))
 
     try:
-        # A run cancelled while it was parked must stop before doing more work.
-        if _cancelled(run_id):
-            raise ResearchCancelled()
+        # A run cancelled or paused while it was parked must stop before doing
+        # more work — checked once per stage boundary from here on, not just
+        # here and inside the script loop as before.
+        _check_control(run_id)
         if "plan" not in checkpoints:
             progress("plan", f"Planning research for {topic['name']}…",
                      counters=counters, checkpoint="plan")
             checkpoints.append("plan")
+            _check_control(run_id)
 
         if "retrieve" in checkpoints:
             records = restore_pack(topic, _stored_records(topic_id),
@@ -2243,11 +2640,33 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         else:
             progress("retrieve", "Fetching permitted sources…", counters=counters)
             stage_started = time.monotonic()
+            topic = {
+                **topic,
+                "channel_id": run.get("channel_id") or topic.get("channel_id"),
+                "_run_id": str(run_id),
+            }
             plan = source_plan(
                 topic, _channel_persona(user, run.get("channel_id")),
                 _channel_references(run.get("channel_id")),
             )
             records, counters = collect_evidence(topic, plan)
+            # Surface SocialCrawl credit spend in run counters for the live timeline.
+            try:
+                from . import socialcrawl as sc
+
+                with db.session() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "SELECT COALESCE(SUM(credits_used),0)::int, COUNT(*)::int "
+                            "FROM socialcrawl_requests WHERE research_run_id=%s AND status='ok'",
+                            (str(run_id),),
+                        )
+                        used, n = cur.fetchone()
+                if n:
+                    counters["socialcrawl_credits_used"] = used
+                    counters["socialcrawl_requests"] = n
+            except Exception:
+                pass
             _store_run_plan(run_id, plan["sources"])
             counters.setdefault("stage_seconds", {})["retrieve"] = round(
                 time.monotonic() - stage_started, 2
@@ -2264,6 +2683,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 counters=counters, checkpoint="retrieve",
             )
             checkpoints.append("retrieve")
+            _check_control(run_id)
 
         if "demand" not in checkpoints:
             progress("demand", "Looking for audience questions and problems…",
@@ -2297,6 +2717,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 counters=counters, checkpoint="demand", result=cache,
             )
             checkpoints.append("demand")
+            _check_control(run_id)
         else:
             signal_ids = cache.get("signal_ids") or []
 
@@ -2312,6 +2733,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("cluster", f"{len(clusters)} related subject cluster(s)",
                      counters=counters, checkpoint="cluster", result=cache)
             checkpoints.append("cluster")
+            _check_control(run_id)
         else:
             clusters = cache.get("clusters") or []
 
@@ -2337,6 +2759,11 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             cache["evidence_fps"] = [r["fingerprint"] for r in records[:PACK_SIZE]]
             counters.update(_counts(records))
             counters["coverage"] = connectors.coverage(records)
+            # skills/freshness-check: a deterministic version-drift signal,
+            # not a verdict — see classify_freshness's docstring.
+            freshness = classify_freshness(records)
+            counters["freshness"] = freshness
+            cache["freshness"] = freshness
             progress(
                 "gap",
                 f"{counters['gap_rounds']} follow-up round(s), "
@@ -2344,6 +2771,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 counters=counters, checkpoint="gap", result=cache,
             )
             checkpoints.append("gap")
+            _check_control(run_id)
         else:
             gap_trace = cache.get("gap_trace") or []
 
@@ -2354,6 +2782,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("qualify", f"Lifecycle: {lifecycle.get('lifecycle')}",
                      counters=counters, checkpoint="qualify", result=cache)
             checkpoints.append("qualify")
+            _check_control(run_id)
         else:
             lifecycle = cache.get("lifecycle") or {}
 
@@ -2374,6 +2803,10 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     existing_titles,
                     _rejected_ideas(user, run.get("channel_id")),
                     _run_extras(run_id).get("feedback"),
+                    freshness_note=freshness_note(cache.get("freshness") or {}),
+                    live_instructions=[
+                        i["text"] for i in _pending_instructions(run_id)
+                    ],
                 )
                 cache["steer_ctx"] = steer
                 cache["prior_ctx"] = prior[:100]
@@ -2389,7 +2822,10 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 evidence_limit=_mode_evidence_limit(mode, settings.research_evidence_limit),
             )
             ai_fallback = ai_fallback or outcome["fallback"]
-            candidates = outcome["candidates"]
+            # skills/curiosity-check: reject curiosity manufactured only by
+            # sensational phrasing, before these candidates consume any more
+            # of the run's script budget.
+            candidates, sensational = curiosity_gate(outcome["candidates"])
             stats = outcome["stats"]
             counters["generated"] = stats["generated"]
             counters["ideation_rounds"] = stats["rounds"]
@@ -2397,6 +2833,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             counters["rejected_duplicate"] = stats["rejected_duplicate"]
             counters["rejected_already_covered"] = stats["rejected_already_covered"]
             counters["rejected_gates"] = stats["rejected_gates"]
+            counters["rejected_sensational"] = len(sensational)
             counters["candidates"] = len(candidates)
             counters.setdefault("stage_seconds", {})["ideate"] = round(
                 time.monotonic() - stage_started, 2
@@ -2408,15 +2845,16 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 "more": steer["more"],
             }
             cache["candidates"] = candidates
-            cache["rejected"] = outcome["rejected"]
+            cache["rejected"] = outcome["rejected"] + sensational
             cache["ai_fallback"] = ai_fallback
             progress(
                 "ideate",
                 f"{len(candidates)} concept(s) passed every gate, "
-                f"{len(outcome['rejected'])} rejected",
+                f"{len(outcome['rejected']) + len(sensational)} rejected",
                 counters=counters, checkpoint="ideate", result=cache,
             )
             checkpoints.append("ideate")
+            _check_control(run_id)
 
         # Optional model critique: one bounded pass over the shortlist. A model
         # criticism never overrides the deterministic gate; it only adds a
@@ -2454,6 +2892,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("critique", "Concepts checked", counters=counters,
                      checkpoint="critique", result=cache)
             checkpoints.append("critique")
+            _check_control(run_id)
 
         # Hard gates, then progressive delivery: each qualified concept is saved
         # now, before its script exists, so the creator sees it immediately.
@@ -2501,6 +2940,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 counters=counters, checkpoint="gate", result=cache,
             )
             checkpoints.append("gate")
+            _check_control(run_id)
         candidates = list(cache.get("candidates") or [])
 
         # Competing angles, only for concepts that qualified. Quick discovery
@@ -2529,6 +2969,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("angle", f"{counters['angles']} competing angle(s)",
                      counters=counters, checkpoint="angle", result=cache)
             checkpoints.append("angle")
+            _check_control(run_id)
 
         total = min(len(candidates), script_budget)
         if settings.warm_model:
@@ -2538,8 +2979,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             key = f"script:{index}"
             if key in checkpoints:
                 continue
-            if _cancelled(run_id):
-                raise ResearchCancelled()
+            _check_control(run_id)
             row = idea_rows.get(str(index)) or {}
             if time.monotonic() - started > RUN_BUDGET_SECONDS:
                 reason = ("the run's time budget was used up before this script "
@@ -2631,6 +3071,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("validate", f"{flagged} unsupported or disputed claim(s) flagged",
                      counters=counters, checkpoint="validate")
             checkpoints.append("validate")
+            _check_control(run_id)
 
         ideas_count = ideas.count_for_run(run_id)
         status = "done" if candidates and not failures else "partially_completed"
@@ -2753,6 +3194,31 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         audit(user["id"], "research.cancel", "research_run", run_id, {})
         return {
             "topic_id": topic_id, "status": "cancelled",
+            "counters": counters, "idea_ids": saved_ids,
+        }
+    except ResearchPaused:
+        # Unlike cancel, nothing pending is failed: every idea already saved
+        # at "generating" stays exactly as it is, resumable from the same
+        # checkpoint resume already uses for a failed/interrupted run.
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE research_runs SET status = 'paused', "
+                    "detail = 'Paused at a safe checkpoint', error = NULL, "
+                    "counters = %s, result = %s WHERE id = %s",
+                    (json.dumps(counters), json.dumps(cache), run_id),
+                )
+        try:
+            from . import research_events
+
+            research_events.emit(
+                str(run_id), "pipeline_waiting", "Paused at a safe checkpoint",
+            )
+        except Exception:
+            pass
+        audit(user["id"], "research.pause", "research_run", run_id, {})
+        return {
+            "topic_id": topic_id, "status": "paused",
             "counters": counters, "idea_ids": saved_ids,
         }
     except Exception as exc:
@@ -3255,7 +3721,8 @@ def resume_topic_run(run_id: str, user: dict) -> dict:
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE research_runs SET cancel_requested = false, error = NULL, "
+                "UPDATE research_runs SET cancel_requested = false, "
+                "pause_requested = false, error = NULL, "
                 "status = 'running', stage = 'queued' WHERE id = %s", (run_id,),
             )
             # Never run two jobs for one run at once: the second would repeat
@@ -3296,6 +3763,26 @@ def cancel_topic_run(run_id: str, user: dict) -> dict:
             )
     audit(user["id"], "research.cancel", "research_run", run_id, {})
     return {"run_id": run_id, "cancel_requested": True}
+
+
+def pause_topic_run(run_id: str, user: dict) -> dict:
+    """Request a safe-checkpoint pause. Symmetric to ``cancel_topic_run``,
+    except nothing in progress is failed: ``resume_topic_run`` continues the
+    exact same run from its last checkpoint, no different from resuming a
+    failed one."""
+    run = _run_row(run_id)
+    if run is None:
+        raise ValueError("run not found")
+    if run["status"] not in ("running", "waiting"):
+        raise ValueError("only a running run can be paused")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE research_runs SET pause_requested = true WHERE id = %s",
+                (run_id,),
+            )
+    audit(user["id"], "research.pause_request", "research_run", run_id, {})
+    return {"run_id": run_id, "pause_requested": True}
 
 
 def daily_topic_research() -> list[str]:

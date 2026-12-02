@@ -67,7 +67,12 @@ CATALOG = (
         "required_model": "TEXT_INFERENCE / CREATIVE_INFERENCE on device",
         "stages": list(STAGES),
         "job_kinds": [KIND_TOPIC],
-        "dependencies": ["topics", "research_runs", "research_execution_events", "jobs"],
+        "dependencies": [
+            "topics", "research_runs", "research_execution_events", "jobs",
+            "socialcrawl (primary multi search when enabled)",
+        ],
+        "notes": "SocialCrawl /v1/search/multi is the primary social/web provider when enabled; "
+                 "native YouTube/Reddit/Brave remain optional fallbacks. Hacker News stays excluded.",
     },
     {
         "id": "CREATIVE_IDEATION",

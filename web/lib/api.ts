@@ -482,6 +482,34 @@ export const api = {
   adminRemoveKey: (name: string) => del<{ ok: boolean }>(`/admin/keys/${name}`),
   adminTestKey: (name: string) =>
     post<KeyTestResponse>("/admin/keys/test", { name }),
+  adminSocialcrawl: () =>
+    get<{
+      configured: boolean;
+      settings: Record<string, unknown>;
+      today: { credits_used: number; requests: number };
+      by_channel: { channel_id: string; credits_used: number; requests: number }[];
+      history: Record<string, unknown>[];
+      balance: Record<string, unknown> | null;
+      balance_error: string | null;
+    }>("/admin/socialcrawl"),
+  adminSocialcrawlPatch: (fields: Record<string, unknown>) =>
+    patch<Record<string, unknown>>("/admin/socialcrawl", fields),
+  adminSocialcrawlTest: (body?: {
+    mode?: "connection" | "live";
+    query?: string;
+    platforms?: string[];
+  }) =>
+    post<{
+      ok: boolean;
+      mode: string;
+      credits_used?: number;
+      balance?: Record<string, unknown>;
+      total?: number;
+      platforms?: string[];
+      request_id?: string;
+      sample?: unknown[];
+      sources?: unknown;
+    }>("/admin/socialcrawl/test", body || { mode: "connection" }),
 
   // --- games / research -------------------------------------------------
   games: () => get<Game[]>("/games"),

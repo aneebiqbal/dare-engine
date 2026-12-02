@@ -28,7 +28,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from key_crypto import decrypt, encrypt
 
-from . import db
+from . import dashboard, db
 from .config import settings
 from .keys import resolve
 from .users import audit, current_user
@@ -529,6 +529,7 @@ def add_channel(user_id: str, ref: str, *, display_name: str | None = None,
                 _save_version(cur, channel_id, "strategy", strategy, user_id)
     audit(user_id, "channel.attach", "creator_channel", channel_id,
           {"ref": ref or name, "method": method, "already_attached": already})
+    dashboard.invalidate(user_id)
     channel = get_channel(user_id, channel_id) or {}
     channel["already_attached"] = already
     return channel
@@ -651,6 +652,10 @@ def refresh_channel(user_id: str, channel_id: str, *, force: bool = False) -> di
                 )
     finally:
         lock.release()
+    # Cheap even when nothing changed (a cache pop); keeps a long-lived
+    # dashboard tab from going stale between its own 3s server-side TTL
+    # windows once a refresh has actually run.
+    dashboard.invalidate(user_id)
     channel = get_channel(user_id, channel_id) or {}
     channel["refresh"] = outcome
     return channel
@@ -701,6 +706,7 @@ def save_channel_plan(user_id: str, channel_id: str, payload: dict) -> dict:
                 _save_version(cur, channel_id, "strategy", strategy, user_id)
     audit(user_id, "channel.plan", "creator_channel", channel_id,
           {"persona": persona is not None, "strategy": strategy is not None})
+    dashboard.invalidate(user_id)
     return get_channel(user_id, channel_id)
 
 
@@ -786,6 +792,7 @@ def delete_channel(user_id: str, channel_id: str) -> None:
                 raise HTTPException(404, "channel not found")
     audit(user_id, "channel.delete", "creator_channel", channel_id,
           {"provider_revoked": revocation["revoked"]})
+    dashboard.invalidate(user_id)
 
 
 # --- verified OAuth connection --------------------------------------------
@@ -939,6 +946,11 @@ def callback(state: str, code: str) -> dict:
                 ),
             )
     audit(None, "channel.oauth", "creator_channel", channel_id, {})
+    # The OAuth callback has no user_id in scope (only channel_id and a
+    # redeemed authorization code); clearing every cached dashboard is cheap
+    # and this path runs rarely, so it is not worth a lookup query just to
+    # scope the invalidation to one user.
+    dashboard.invalidate()
     return {"ok": True, "channel_id": channel_id, "verified_ownership": True}
 
 
@@ -961,6 +973,7 @@ def disconnect(user_id: str, channel_id: str) -> dict:
                 raise HTTPException(404, "channel not found")
     audit(user_id, "channel.disconnect", "creator_channel", channel_id,
           {"provider_revoked": revocation["revoked"]})
+    dashboard.invalidate(user_id)
     # Local credentials are always cleared, even when the provider call fails.
     return {
         "ok": True,

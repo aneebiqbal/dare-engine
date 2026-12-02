@@ -347,7 +347,9 @@ def worker_reason(paired: bool, mine: bool = True) -> str:
 
 
 def run_status(status: str, inference_state: str | None, device_online: bool) -> str:
-    """queued | running | waiting_for_worker for an active research run."""
+    """queued | running | waiting_for_worker | paused for an active research run."""
+    if status == "paused":
+        return "paused"
     if inference_state == "running":
         return "running"
     if status == "waiting":
@@ -446,7 +448,22 @@ def _run_item(row: dict) -> dict:
         ),
         "_mine": bool(row.get("mine")),
         "partial": {"ideas": int(row.get("ideas") or 0)},
-        "cancel": {"method": "POST", "path": f"/me/research-runs/{row['id']}/cancel"},
+        # Only a run truly running/waiting can be cancelled or paused; only a
+        # paused one can be resumed here (a failed/interrupted run is resumed
+        # from Recent work instead, once it has left this active list).
+        "cancel": (
+            {"method": "POST", "path": f"/me/research-runs/{row['id']}/cancel"}
+            if status != "paused" else None
+        ),
+        "pause": (
+            {"method": "POST", "path": f"/me/research-runs/{row['id']}/pause"}
+            if status != "paused" else None
+        ),
+        "resume": (
+            {"method": "POST", "path": f"/me/research-runs/{row['id']}/resume"}
+            if status == "paused" else None
+        ),
+        "instruct": {"method": "POST", "path": f"/me/research-runs/{row['id']}/instructions"},
         "href": f"/channels/{channel_id}" if channel_id else "/research",
         # The inference job this run is waiting on, shown under the run row.
         "child": child,
@@ -775,7 +792,7 @@ _ACTIVE_CTES = (
     " to_jsonb(r)->'source_plan' AS plan, "
     " COALESCE(rj.user_id::text, rj.payload->>'user_id') AS run_user "
     " FROM research_runs r LEFT JOIN jobs rj ON rj.id = r.job_id "
-    " WHERE r.status IN ('running', 'waiting') AND r.topic_id IS NOT NULL "
+    " WHERE r.status IN ('running', 'waiting', 'paused') AND r.topic_id IS NOT NULL "
     f" AND {_RUN_VISIBLE} "
     " ORDER BY r.created_at DESC, r.id DESC LIMIT %(active)s), "
     "run_items AS MATERIALIZED ("

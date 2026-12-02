@@ -200,6 +200,7 @@ const ACTIVITY_STATUS: Record<string, { label: string; tone: "accent" | "needs" 
   queued: { label: "Queued", tone: "muted" },
   waiting_for_worker: { label: "Waiting for your computer", tone: "needs" },
   failed: { label: "Failed", tone: "danger" },
+  paused: { label: "Paused", tone: "muted" },
 };
 
 function counterParts(counters: Record<string, unknown> | null): string[] {
@@ -234,6 +235,10 @@ export function SourcesSummary({ sources, className = "" }: { sources: RunSource
               ? `${sources.successful_requests} requests succeeded`
               : null,
           sources.evidence != null ? `${sources.evidence} evidence` : null,
+          sources.socialcrawl_credits_used != null
+            ? `SocialCrawl ${sources.socialcrawl_credits_used} cr` +
+              (sources.socialcrawl_requests != null ? ` (${sources.socialcrawl_requests} req)` : "")
+            : null,
           typeof level === "string" || typeof level === "number" ? `coverage ${level}` : null,
         ]}
       />
@@ -308,15 +313,84 @@ function RunEventTimeline({ runId }: { runId: string }) {
   );
 }
 
+function InstructionRow({ item, onInstruct }: { item: ActivityItem; onInstruct: (item: ActivityItem, text: string) => Promise<boolean> }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!item.instruct) return null;
+  if (!open) {
+    return (
+      <Button variant="ghost" size="sm" className="shrink-0 !px-2 !py-1" onClick={() => setOpen(true)}>
+        Add instruction
+      </Button>
+    );
+  }
+  return (
+    <div className="mt-2 flex items-center gap-2 pl-[18px]">
+      <input
+        autoFocus
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="e.g. Exclude paid plugins"
+        maxLength={300}
+        className="min-w-0 flex-1 rounded-md border border-border bg-surface px-2 py-1 text-xs"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && text.trim() && !busy) {
+            setBusy(true);
+            void onInstruct(item, text.trim()).then((ok) => {
+              setBusy(false);
+              if (ok) {
+                setText("");
+                setOpen(false);
+              }
+            });
+          }
+          if (e.key === "Escape") setOpen(false);
+        }}
+      />
+      <Button
+        size="sm"
+        className="shrink-0 !px-2 !py-1"
+        disabled={busy || !text.trim()}
+        onClick={() => {
+          setBusy(true);
+          void onInstruct(item, text.trim()).then((ok) => {
+            setBusy(false);
+            if (ok) {
+              setText("");
+              setOpen(false);
+            }
+          });
+        }}
+      >
+        {busy ? "Sending…" : "Send"}
+      </Button>
+      <Button variant="ghost" size="sm" className="shrink-0 !px-2 !py-1" onClick={() => setOpen(false)}>
+        Cancel
+      </Button>
+    </div>
+  );
+}
+
 export function LiveExecution({
   active,
   cancelling,
   onCancel,
+  pausing,
+  onPause,
+  resuming,
+  onResume,
+  onInstruct,
   stale,
 }: {
   active: ActivityItem[];
   cancelling: Set<string>;
   onCancel: (item: ActivityItem) => void;
+  pausing: Set<string>;
+  onPause: (item: ActivityItem) => void;
+  resuming: Set<string>;
+  onResume: (item: ActivityItem) => void;
+  onInstruct: (item: ActivityItem, text: string) => Promise<boolean>;
   /** The last activity poll failed; what is shown may be out of date. */
   stale: boolean;
 }) {
@@ -364,6 +438,28 @@ export function LiveExecution({
                       {time}
                     </span>
                   )}
+                  {a.pause && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="shrink-0 !px-2 !py-1"
+                      disabled={pausing.has(a.id)}
+                      onClick={() => onPause(a)}
+                    >
+                      {pausing.has(a.id) ? "Pausing…" : "Pause"}
+                    </Button>
+                  )}
+                  {a.resume && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0 !px-2 !py-1"
+                      disabled={resuming.has(a.id)}
+                      onClick={() => onResume(a)}
+                    >
+                      {resuming.has(a.id) ? "Resuming…" : "Resume"}
+                    </Button>
+                  )}
                   {a.cancel && (
                     <Button
                       variant="ghost"
@@ -396,6 +492,7 @@ export function LiveExecution({
                   {pct != null && <Progress value={pct} className="mt-2" label={`${a.label} progress`} />}
                   <SourcesSummary sources={a.sources} className="mt-1.5" />
                   {isResearch && <RunEventTimeline runId={a.id} />}
+                  {isResearch && <InstructionRow item={a} onInstruct={onInstruct} />}
                   {a.child && (
                     <div className="mt-2 flex items-center gap-2 border-l border-border pl-3 text-xs text-muted">
                       <span aria-hidden className="text-border">

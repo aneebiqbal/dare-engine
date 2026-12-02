@@ -38,6 +38,7 @@ from .projects import router as projects_router
 from .provider import router as provider_router
 from .rules import router as rules_router
 from .runtime_status import router as runtime_status_router
+from .socialcrawl import router as socialcrawl_router
 from .ratelimit import RateLimitMiddleware
 from .ssd import router as ssd_router
 from .studio import router as studio_router
@@ -150,6 +151,7 @@ for router in (
     pipeline_router,
     pipeline_catalog_router,
     provider_router,
+    socialcrawl_router,
     references_router,
     rules_router,
     system_status_router,

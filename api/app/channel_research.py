@@ -692,8 +692,79 @@ def cancel_run(run_id: str, request: Request):
     return {"ok": True, "status": "cancelling"}
 
 
+@router.post("/me/research-runs/{run_id}/pause")
+def pause_run(run_id: str, request: Request):
+    """Request a safe-checkpoint pause. The pipeline finishes whatever stage
+    it is already in, then stops before the next one — it does not kill an
+    in-flight model call."""
+    user = current_user(request)
+    run = _owned_run(run_id, user)
+    if run["status"] not in ("running", "waiting"):
+        return {"ok": False, "status": run["status"]}
+    intelligence.pause_topic_run(run["id"], user)
+    return {"ok": True, "status": "pause_requested"}
+
+
+@router.post("/me/research-runs/{run_id}/resume")
+def resume_run(run_id: str, request: Request):
+    """Continue a paused/failed/interrupted run from its last checkpoint.
+    Never repeats a stage that already completed."""
+    user = current_user(request)
+    run = _owned_run(run_id, user)
+    try:
+        result = intelligence.resume_topic_run(run["id"], user)
+    except ValueError as exc:
+        if "not found" in str(exc):
+            raise HTTPException(404, str(exc))
+        raise HTTPException(409, str(exc))
+    return result
+
+
+@router.post("/me/research-runs/{run_id}/instructions")
+def add_instruction(run_id: str, request: Request, payload: dict | None = None):
+    """Live guidance for a running pipeline — a preference applied at the
+    next safe checkpoint, never an override of the hard rules."""
+    user = current_user(request)
+    run = _owned_run(run_id, user)
+    text = ((payload or {}).get("text") or "").strip()
+    try:
+        return intelligence.add_run_instruction(run["id"], user["id"], text)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+
 @router.get("/research/sources")
 def research_sources(request: Request):
     """Every source the product knows, with its honest state."""
     current_user(request)
     return {"sources": connectors.source_status()}
+
+
+@router.get("/me/channels/{channel_id}/automation")
+def get_automation(channel_id: str, request: Request):
+    """This channel's trend-radar settings: a bounded, staged, opt-in scan —
+    never a full research-and-script pipeline on a timer. See
+    ``trend_radar.py``."""
+    from . import trend_radar
+
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    return trend_radar.get_settings(channel_id)
+
+
+@router.put("/me/channels/{channel_id}/automation")
+def save_automation(channel_id: str, request: Request, payload: dict | None = None):
+    from . import trend_radar
+
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    payload = payload or {}
+    try:
+        return trend_radar.save_settings(
+            channel_id,
+            enabled=bool(payload.get("enabled")),
+            interval_minutes=int(payload.get("interval_minutes") or 60),
+            max_new_opportunities=int(payload.get("max_new_opportunities") or 1),
+        )
+    except (TypeError, ValueError):
+        raise HTTPException(422, "interval_minutes and max_new_opportunities must be numbers")

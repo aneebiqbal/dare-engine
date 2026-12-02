@@ -50,6 +50,18 @@ INTEGRATIONS: dict[str, dict[str, str]] = {
         "docs": "https://rawg.io/apidocs",
         "group": "Research sources",
     },
+    "brave": {
+        "label": "Brave Search (web search + Quora indexed discovery)",
+        "env": "brave_api_key",
+        "docs": "https://api-dashboard.search.brave.com/documentation",
+        "group": "Research sources",
+    },
+    "socialcrawl": {
+        "label": "SocialCrawl (primary social + web research)",
+        "env": "socialcrawl_api_key",
+        "docs": "https://www.socialcrawl.dev/dashboard/api",
+        "group": "Research sources",
+    },
     "llm": {
         "label": "AI provider key",
         "env": "llm_api_key",
@@ -58,7 +70,7 @@ INTEGRATIONS: dict[str, dict[str, str]] = {
     },
 }
 
-RESEARCH_KEYS = ("youtube", "reddit_client", "reddit_secret")
+RESEARCH_KEYS = ("youtube", "reddit_client", "reddit_secret", "brave", "socialcrawl")
 
 
 # --- storage ---------------------------------------------------------------
@@ -107,7 +119,29 @@ def resolve(name: str) -> str:
 
 
 def research_sources_configured() -> bool:
-    return bool(resolve("youtube") or (resolve("reddit_client") and resolve("reddit_secret")))
+    return bool(
+        resolve("youtube")
+        or resolve("socialcrawl")
+        or (resolve("reddit_client") and resolve("reddit_secret"))
+    )
+
+
+def resolve_many(names: tuple[str, ...]) -> dict[str, str]:
+    """``resolve()`` for several integrations in the one round trip ``_rows()``
+    already makes, instead of one query per name. Use this wherever more
+    than one credential's presence is checked in the same call (e.g. a
+    research run's source plan) — not ``resolve()`` in a loop."""
+    rows = _rows()
+    out: dict[str, str] = {}
+    for name in names:
+        spec = INTEGRATIONS.get(name)
+        if spec is None:
+            out[name] = ""
+            continue
+        row = rows.get(name)
+        value = decrypt(settings.session_secret, row[1]) if row and row[1] else ""
+        out[name] = value or (getattr(settings, spec["env"], "") or "")
+    return out
 
 
 def _rows() -> dict:
@@ -223,6 +257,56 @@ def _test_rawg(key: str) -> tuple[str, str]:
     return "unreachable", f"RAWG returned HTTP {code}."
 
 
+def _test_brave(key: str) -> tuple[str, str]:
+    url = "https://api.search.brave.com/res/v1/web/search?" + urllib.parse.urlencode(
+        {"q": "test", "count": "1"}
+    )
+    code, err = _status_from_http(url, {
+        "Accept": "application/json", "X-Subscription-Token": key,
+    })
+    if code == 200:
+        return "connected", "Brave Search accepted the key."
+    if code in (401, 403):
+        return "invalid", f"Brave rejected the key (HTTP {code})."
+    if code == 429:
+        return "connected", "Key accepted; Brave rate-limited this test call."
+    if code is None:
+        return "unreachable", f"Could not reach Brave ({err})."
+    return "unreachable", f"Brave returned HTTP {code}."
+
+
+def _test_socialcrawl(key: str) -> tuple[str, str]:
+    """Free balance check — 0 credits (docs/credits.md). Never logs the key."""
+    if not key:
+        return "untested", "No SocialCrawl API key saved."
+    req = urllib.request.Request(
+        "https://www.socialcrawl.dev/v1/credits/balance",
+        headers={
+            "x-api-key": key,
+            "Accept": "application/json",
+            "User-Agent": "clipdesk-research/0.2",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.load(resp)
+        if not data.get("success"):
+            return "invalid", "SocialCrawl rejected the key."
+        balance = (data.get("data") or {}).get("balance")
+        if balance is None:
+            balance = data.get("credits_remaining")
+        detail = "SocialCrawl accepted the key (0-credit balance check)."
+        if balance is not None:
+            detail = f"Connected. Balance: {balance} credits (connection test used 0)."
+        return "connected", detail
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            return "invalid", f"SocialCrawl rejected the key (HTTP {exc.code})."
+        return "unreachable", f"SocialCrawl returned HTTP {exc.code}."
+    except Exception as exc:
+        return "unreachable", f"Could not reach SocialCrawl ({type(exc).__name__})."
+
+
 def _test_llm(key: str) -> tuple[str, str]:
     provider = (stored("llm_provider") or settings.llm_provider or "").lower()
     if provider != "openai":
@@ -264,6 +348,10 @@ def run_test(name: str) -> tuple[str, str]:
         return status, detail
     if name == "rawg":
         return _test_rawg(resolve("rawg"))
+    if name == "brave":
+        return _test_brave(resolve("brave"))
+    if name == "socialcrawl":
+        return _test_socialcrawl(resolve("socialcrawl"))
     if name == "llm":
         return _test_llm(resolve("llm"))
     raise HTTPException(404, "unknown integration")
@@ -298,6 +386,7 @@ def save_key(request: Request, payload: dict):
                 (name, encrypt(settings.session_secret, value)),
             )
     audit(user["id"], "key.save", "integration", name, {})
+    _invalidate_source_cache(name)
     return {"ok": True, "name": name, "masked": mask(value)}
 
 
@@ -314,7 +403,21 @@ def remove_key(request: Request, name: str):
                 (name,),
             )
     audit(user["id"], "key.remove", "integration", name, {})
+    _invalidate_source_cache(name)
     return {"ok": True}
+
+
+def _invalidate_source_cache(name: str) -> None:
+    """A changed reddit/brave credential must be visible on the next research
+    run, not after ``intelligence``'s own short cache window — never fatal."""
+    if name not in ("reddit_client", "reddit_secret", "brave", "socialcrawl"):
+        return
+    try:
+        from . import intelligence
+
+        intelligence._reddit_brave_cache.pop("value", None)
+    except Exception:
+        pass
 
 
 @router.post("/admin/keys/test")

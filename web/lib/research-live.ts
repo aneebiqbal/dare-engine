@@ -144,7 +144,23 @@ export function runSourcesOf(run: Loose): RunSources | null {
     successful = Math.max(0, requests - failed.reduce((sum, f) => sum + (f.count ?? 1), 0));
   }
   const evidence = numOf(coverage.evidence, counters.evidence);
-  if (!selected.length && !queried?.length && !skipped.length && !failed.length && requests == null && evidence == null) {
+  const socialcrawlCredits = numOf(
+    coverage.socialcrawl_credits_used,
+    counters.socialcrawl_credits_used,
+  );
+  const socialcrawlRequests = numOf(
+    coverage.socialcrawl_requests,
+    counters.socialcrawl_requests,
+  );
+  if (
+    !selected.length &&
+    !queried?.length &&
+    !skipped.length &&
+    !failed.length &&
+    requests == null &&
+    evidence == null &&
+    socialcrawlCredits == null
+  ) {
     return null;
   }
   const flat = Object.fromEntries(
@@ -159,6 +175,8 @@ export function runSourcesOf(run: Loose): RunSources | null {
     requests,
     successful_requests: successful,
     evidence,
+    socialcrawl_credits_used: socialcrawlCredits,
+    socialcrawl_requests: socialcrawlRequests,
     coverage: Object.keys(flat).length ? flat : null,
   };
 }

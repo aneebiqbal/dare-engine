@@ -12,6 +12,7 @@ multicast range. Custom feeds go through the same check.
 """
 from __future__ import annotations
 
+import base64
 import datetime
 import email.utils
 import hashlib
@@ -23,6 +24,7 @@ import re
 import socket
 import urllib.error
 import urllib.parse
+import urllib.request
 import xml.etree.ElementTree as ET
 
 from .keys import resolve
@@ -570,7 +572,7 @@ _AUTHORITATIVE_DOMAINS = (
     "brookings.edu",
 )
 _VIDEO_PROVIDERS = ("youtube", "references")
-_SOCIAL_PROVIDERS = ("hackernews", "reddit", "x", "tiktok", "instagram")
+_SOCIAL_PROVIDERS = ("hackernews", "reddit", "x", "tiktok", "instagram", "quora_indexed")
 _VIDEO_DOMAINS = ("youtube.com", "youtu.be", "vimeo.com", "tiktok.com")
 
 
@@ -611,6 +613,133 @@ def is_authoritative(record: dict) -> bool:
     return (record.get("authority") or authority_class(
         record.get("provider"), record.get("source_url") or record.get("url")
     )) in ("official", "authoritative")
+
+
+# --- Reddit ----------------------------------------------------------------
+# App-only (client_credentials) OAuth: read access to public Reddit search,
+# no username/password needed. The same grant `keys.py`'s admin "Test" button
+# already exercises; this is the first thing that actually calls it for
+# research instead of just confirming the credential works.
+
+_reddit_token_lock = threading.Lock()
+_reddit_token: dict = {}
+
+
+def _reddit_access_token() -> str | None:
+    client_id, secret = resolve("reddit_client"), resolve("reddit_secret")
+    if not (client_id and secret):
+        return None
+    with _reddit_token_lock:
+        cached = _reddit_token.get("access_token")
+        if cached and time.monotonic() < _reddit_token.get("expires_at", 0.0):
+            return cached
+        basic = base64.b64encode(f"{client_id}:{secret}".encode()).decode()
+        req = urllib.request.Request(
+            "https://www.reddit.com/api/v1/access_token",
+            data=urllib.parse.urlencode({"grant_type": "client_credentials"}).encode(),
+            headers={"User-Agent": USER_AGENT, "Authorization": f"Basic {basic}"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.load(resp)
+        except (urllib.error.URLError, ValueError, TimeoutError) as exc:
+            _status("reddit", False, f"could not reach the OAuth endpoint ({type(exc).__name__})")
+            return None
+        token = data.get("access_token")
+        if not token:
+            _status("reddit", False, "Reddit returned no access token")
+            return None
+        _reddit_token["access_token"] = token
+        _reddit_token["expires_at"] = (
+            time.monotonic() + float(data.get("expires_in") or 3600) - 60
+        )
+        return token
+
+
+def reddit_search(query: str, max_results: int = 15,
+                  timeout: int | None = None) -> list[dict]:
+    """Real Reddit search through the admin-configured app. Returns nothing
+    — never a fabricated result — when no credential is stored or the token
+    exchange fails."""
+    token = _reddit_access_token()
+    if not token:
+        return []
+    params = {"q": query, "limit": max_results, "sort": "relevance", "type": "link"}
+    url = "https://oauth.reddit.com/search?" + urllib.parse.urlencode(params)
+    data = fetch_json(url, headers={
+        "Authorization": f"Bearer {token}", "User-Agent": USER_AGENT,
+    }, timeout=timeout)
+    children = ((data or {}).get("data") or {}).get("children") or []
+    _status("reddit", data is not None,
+            f"{len(children)} result(s)" if data else "no response")
+    out = []
+    for child in children:
+        post = child.get("data") or {}
+        permalink, title = post.get("permalink"), post.get("title")
+        if not (permalink and title):
+            continue
+        created = post.get("created_utc")
+        out.append(_record(
+            "reddit", "search", f"https://www.reddit.com{permalink}", title,
+            external_id=post.get("id"),
+            summary=(post.get("selftext") or "")[:800] or None,
+            published_at=(
+                datetime.datetime.fromtimestamp(
+                    float(created), tz=datetime.timezone.utc
+                ).isoformat() if created else None
+            ),
+        ))
+    return out
+
+
+# --- Brave Search (general web; also permitted Quora indexed discovery) ---
+
+def brave_search(query: str, max_results: int = 10, timeout: int | None = None,
+                 site: str | None = None) -> list[dict]:
+    """General web search via Brave. ``site`` scopes to one domain — used for
+    permitted indexed discovery (e.g. Quora), never an official API for that
+    site. Brave's result shape has no reliable structured publish date for an
+    arbitrary web page, so ``published_at`` stays unset rather than guessed."""
+    api_key = resolve("brave")
+    if not api_key:
+        return []
+    q = f"site:{site} {query}" if site else query
+    url = "https://api.search.brave.com/res/v1/web/search?" + urllib.parse.urlencode(
+        {"q": q, "count": max_results}
+    )
+    data = fetch_json(url, headers={
+        "Accept": "application/json", "X-Subscription-Token": api_key,
+    }, timeout=timeout)
+    results = ((data or {}).get("web") or {}).get("results") or []
+    _status("brave", data is not None,
+            f"{len(results)} result(s)" if data else "no response")
+    out = []
+    for item in results:
+        page_url, title = item.get("url"), item.get("title")
+        if not (page_url and title):
+            continue
+        out.append(_record(
+            "brave", "web.search", page_url, html.unescape(title),
+            summary=html.unescape(item.get("description") or "") or None,
+        ))
+    return out
+
+
+def quora_discovery(query: str, max_results: int = 10,
+                    timeout: int | None = None) -> list[dict]:
+    """Permitted indexed discovery of Quora questions through Brave's general
+    web index — NOT an official Quora search API; Quora publishes none, and
+    this never reverse-engineers one. Every record is relabelled
+    ``quora_indexed`` so nothing downstream can mistake it for a direct
+    Quora API result."""
+    records = brave_search(query, max_results=max_results, timeout=timeout,
+                           site="quora.com")
+    for r in records:
+        r["provider"] = "quora_indexed"
+        r["fingerprint"] = hashlib.sha256(
+            f"quora_indexed:{r['source_url']}".encode()
+        ).hexdigest()
+    return records
 
 
 def coverage(records: list[dict]) -> dict:
@@ -730,6 +859,7 @@ def categories_for_text(*texts: str, limit: int = 3) -> list[str]:
 # means a connector exists here; anything else is reported unavailable rather
 # than imitated with a scraper.
 SOURCE_REGISTRY: tuple[dict, ...] = (
+    {"id": "socialcrawl", "label": "SocialCrawl multi-platform search"},
     {"id": "youtube", "label": "YouTube search"},
     {"id": "gdelt", "label": "GDELT news index"},
     {"id": "rss", "label": "Curated publisher feeds (RSS)"},
@@ -737,6 +867,8 @@ SOURCE_REGISTRY: tuple[dict, ...] = (
     {"id": "hackernews", "label": "Hacker News"},
     {"id": "reddit", "label": "Reddit"},
     {"id": "x", "label": "X (Twitter)"},
+    {"id": "web_search", "label": "Web search (Brave)"},
+    {"id": "quora", "label": "Quora (indexed discovery only, not an official API)"},
     {"id": "instagram", "label": "Instagram"},
     {"id": "tiktok", "label": "TikTok"},
     {"id": "google_trends", "label": "Google Trends"},
@@ -751,13 +883,31 @@ def source_status() -> list[dict]:
     exists. Nothing is reported available that research cannot actually use.
     """
     youtube = bool(resolve("youtube"))
+    socialcrawl_key = bool(resolve("socialcrawl"))
+    socialcrawl_on = False
+    if socialcrawl_key:
+        try:
+            from . import socialcrawl as sc
+
+            socialcrawl_on = bool(sc.enabled())
+        except Exception:
+            socialcrawl_on = False
     out = []
     for entry in SOURCE_REGISTRY:
         sid = entry["id"]
-        if sid == "youtube":
+        if sid == "socialcrawl":
+            if socialcrawl_on:
+                status, reason = "available", "SocialCrawl enabled (primary multi-platform research)"
+            elif socialcrawl_key:
+                status, reason = "unavailable", "key saved but SocialCrawl is disabled in admin"
+            else:
+                status, reason = "unavailable", "no SocialCrawl API key configured"
+        elif sid == "youtube":
             status = "available" if youtube else "unavailable"
             reason = ("YouTube Data API key configured" if youtube
                       else "no YouTube Data API key configured")
+            if socialcrawl_on:
+                reason += "; also reachable via SocialCrawl multi search"
         elif sid == "gdelt":
             status = "available"
             reason = ("public news index, no key required; one query per run "
@@ -771,6 +921,32 @@ def source_status() -> list[dict]:
             reason = "public upload feeds of the reference channels you added"
         elif sid == "hackernews":
             status, reason = "disabled", "owner decision"
+        elif sid == "reddit":
+            reddit_ok = bool(resolve("reddit_client") and resolve("reddit_secret"))
+            if socialcrawl_on:
+                status, reason = "available", "via SocialCrawl multi search (primary)"
+            elif reddit_ok:
+                status, reason = "available", "Reddit app credentials configured (fallback)"
+            else:
+                status, reason = "unavailable", "no Reddit credentials and SocialCrawl off"
+        elif sid in ("x", "instagram", "tiktok"):
+            if socialcrawl_on:
+                status = "available"
+                reason = f"via SocialCrawl multi search ({sid if sid != 'x' else 'twitter'})"
+            else:
+                status = "unavailable"
+                reason = dict(UNAVAILABLE_SOURCES).get(sid, "not integrated")
+        elif sid == "web_search":
+            brave_ok = bool(resolve("brave"))
+            status = "available" if brave_ok else "unavailable"
+            reason = ("Brave Search key configured" if brave_ok
+                      else "no Brave Search key configured")
+        elif sid == "quora":
+            brave_ok = bool(resolve("brave"))
+            status = "available" if brave_ok else "unavailable"
+            reason = ("indexed discovery through Brave Search; not an official "
+                      "Quora API, since Quora publishes none" if brave_ok
+                      else "needs a Brave Search key; Quora has no official search API")
         else:
             status = "unavailable"
             reason = dict(UNAVAILABLE_SOURCES).get(sid, "not integrated")
@@ -809,7 +985,6 @@ def curated_for(categories: list[str]) -> list[tuple[str, str]]:
 # Sources with no usable connector, and the honest reason. Static: asking for
 # this list never touches a key store or the network.
 UNAVAILABLE_SOURCES: tuple[tuple[str, str], ...] = (
-    ("reddit", "no credentials"),
     ("x", "not integrated"),
     ("instagram", "not integrated"),
     ("tiktok", "not integrated"),

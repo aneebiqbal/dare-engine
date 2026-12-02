@@ -124,6 +124,8 @@ class Settings(BaseSettings):
     reddit_username: str = ""
     reddit_password: str = ""
     reddit_user_agent: str = "clipdesk-research/0.1"
+    brave_api_key: str = ""
+    socialcrawl_api_key: str = ""
     research_enabled: bool = True
     research_hour: int = 5
     research_timezone: str = "UTC"

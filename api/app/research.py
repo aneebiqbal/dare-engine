@@ -671,6 +671,16 @@ def start_scheduler() -> None:
                 daily_topic_research()
             except Exception:
                 pass
+            # Opt-in, per-channel trend radar: the same loop, a second gated
+            # call, never a second scheduler. Each channel's own interval is
+            # enforced inside `scan_due_channels` itself (a DB read), so this
+            # outer 300s tick is just how often it gets a chance to check.
+            try:
+                from . import trend_radar
+
+                trend_radar.scan_due_channels()
+            except Exception:
+                pass
             time.sleep(300)
 
     threading.Thread(target=loop, name="research-scheduler", daemon=True).start()

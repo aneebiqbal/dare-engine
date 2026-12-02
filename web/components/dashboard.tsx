@@ -29,6 +29,12 @@ import { RuntimePanel } from "./dashboard-runtime";
 const POLL_ACTIVE_MS = 4_000;
 const POLL_IDLE_MS = 30_000;
 const IDEAS_SHOWN = 12;
+// A channel deleted, disconnected, or merged elsewhere (another tab, another
+// device, or the dashboard itself after a long idle stretch) produces no
+// "finished" job, so the activity poll never sees it and a stale card keeps
+// linking to a channel id that is already gone. Force a full resync on this
+// cadence regardless, so a tab left open can't 404 a channel link forever.
+const FULL_RESYNC_MS = 45_000;
 
 function describe(e: unknown, what: string): string {
   if (e instanceof ApiError) {
@@ -53,6 +59,8 @@ export function Dashboard() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pollFailed, setPollFailed] = useState(false);
   const [cancelling, setCancelling] = useState<Set<string>>(new Set());
+  const [pausing, setPausing] = useState<Set<string>>(new Set());
+  const [resuming, setResuming] = useState<Set<string>>(new Set());
   const [pickerOpen, setPickerOpen] = useState(false);
   const [starting, setStarting] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
@@ -61,6 +69,7 @@ export function Dashboard() {
   const dataRef = useRef<DashboardData | null>(null);
   const cursorRef = useRef<string | null>(null);
   const refetching = useRef(false);
+  const lastFullRef = useRef<number>(0);
   // Ids already announced by a toast. The poll overlaps its cursor by a few
   // seconds, so the same idea or finished run can be reported twice.
   const announced = useRef<Set<string>>(new Set());
@@ -77,6 +86,7 @@ export function Dashboard() {
       dataRef.current = next;
       setData(next);
       setLoadError(null);
+      lastFullRef.current = Date.now();
     } catch (e) {
       // A failed background refresh keeps what is on screen.
       if (!background || !dataRef.current) setLoadError(describe(e, "The dashboard"));
@@ -162,6 +172,11 @@ export function Dashboard() {
       }
       // Channels, recent work and actions changed too: one quiet full refresh.
       void loadFull(true);
+    } else if (Date.now() - lastFullRef.current > FULL_RESYNC_MS) {
+      // Nothing finished this poll, so the merge above never reconciled
+      // `channels` — periodically resync anyway in case one was deleted,
+      // disconnected, or merged elsewhere without a job completing.
+      void loadFull(true);
     }
   }, [loadFull, toast]);
 
@@ -216,6 +231,55 @@ export function Dashboard() {
         return next;
       });
       toast(e instanceof Error ? `Could not cancel: ${e.message}` : "Could not cancel", "danger");
+    }
+  };
+
+  const pause = async (item: ActivityItem) => {
+    if (!item.pause) return;
+    setPausing((prev) => new Set(prev).add(item.id));
+    try {
+      await dashboardApi.pause(item.pause);
+      toast("Pause requested — finishing the current step first");
+      kick.current();
+    } catch (e) {
+      toast(e instanceof Error ? `Could not pause: ${e.message}` : "Could not pause", "danger");
+    } finally {
+      setPausing((prev) => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
+    }
+  };
+
+  const resume = async (item: ActivityItem) => {
+    if (!item.resume) return;
+    setResuming((prev) => new Set(prev).add(item.id));
+    try {
+      const res = await dashboardApi.resume(item.resume);
+      toast(res.duplicate ? "Already resuming" : "Resumed", "success");
+      kick.current();
+    } catch (e) {
+      toast(e instanceof Error ? `Could not resume: ${e.message}` : "Could not resume", "danger");
+    } finally {
+      setResuming((prev) => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
+    }
+  };
+
+  const addInstruction = async (item: ActivityItem, text: string): Promise<boolean> => {
+    if (!item.instruct) return false;
+    try {
+      await dashboardApi.addInstruction(item.instruct, text);
+      toast("Instruction added — applied at the next checkpoint", "success");
+      kick.current();
+      return true;
+    } catch (e) {
+      toast(e instanceof Error ? `Could not add instruction: ${e.message}` : "Could not add instruction", "danger");
+      return false;
     }
   };
 
@@ -307,7 +371,17 @@ export function Dashboard() {
           <ActionRequired actions={data.actions} />
           {firstRun && <Welcome worker={data.worker} />}
           {(!firstRun || active.length > 0) && (
-            <LiveExecution active={active} cancelling={cancelling} onCancel={cancel} stale={pollFailed} />
+            <LiveExecution
+              active={active}
+              cancelling={cancelling}
+              onCancel={cancel}
+              pausing={pausing}
+              onPause={pause}
+              resuming={resuming}
+              onResume={resume}
+              onInstruct={addInstruction}
+              stale={pollFailed}
+            />
           )}
         </>
       ) : null}

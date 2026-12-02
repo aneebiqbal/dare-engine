@@ -24,7 +24,7 @@ export type DashboardChannel = {
   active_runs: number;
 };
 
-export type ActivityStatus = "queued" | "running" | "waiting_for_worker" | "failed";
+export type ActivityStatus = "queued" | "running" | "waiting_for_worker" | "failed" | "paused";
 
 export type ActivityItem = {
   id: string;
@@ -45,6 +45,12 @@ export type ActivityItem = {
   reason: string | null;
   partial: { ideas?: number } | null;
   cancel: { method: string; path: string } | null;
+  /** Present only while the run is actually live; absent once paused. */
+  pause: { method: string; path: string } | null;
+  /** Present only on a paused run. */
+  resume: { method: string; path: string } | null;
+  /** Always present on a research run: add live guidance at the next checkpoint. */
+  instruct: { method: string; path: string } | null;
   href: string | null;
   /** The inference job a research run is waiting on, shown under the run. */
   child: ActivityChild | null;
@@ -74,6 +80,8 @@ export type RunSources = {
   requests: number | null;
   successful_requests: number | null;
   evidence: number | null;
+  socialcrawl_credits_used?: number | null;
+  socialcrawl_requests?: number | null;
   coverage: Record<string, string | number | boolean | null> | null;
 };
 
@@ -310,6 +318,8 @@ export function normSources(v: unknown): RunSources | null {
     requests: num(r.requests),
     successful_requests: num(r.successful_requests),
     evidence: num(r.evidence),
+    socialcrawl_credits_used: num(r.socialcrawl_credits_used),
+    socialcrawl_requests: num(r.socialcrawl_requests),
     coverage: coverage
       ? (Object.fromEntries(
           Object.entries(coverage).filter(([, x]) => x === null || ["string", "number", "boolean"].includes(typeof x)),
@@ -325,6 +335,12 @@ function normActivity(r: Raw): ActivityItem {
   const total = p ? num(p.total) : null;
   const c = obj(r.cancel);
   const cancelPath = c ? str(c.path) : null;
+  const pz = obj(r.pause);
+  const pausePath = pz ? str(pz.path) : null;
+  const rs = obj(r.resume);
+  const resumePath = rs ? str(rs.path) : null;
+  const ins = obj(r.instruct);
+  const instructPath = ins ? str(ins.path) : null;
   const partial = obj(r.partial);
   return {
     id: str(r.id) ?? "",
@@ -345,6 +361,9 @@ function normActivity(r: Raw): ActivityItem {
     reason: str(r.reason),
     partial: partial ? { ideas: num(partial.ideas) ?? undefined } : null,
     cancel: cancelPath ? { method: str(c?.method) ?? "POST", path: cancelPath } : null,
+    pause: pausePath ? { method: str(pz?.method) ?? "POST", path: pausePath } : null,
+    resume: resumePath ? { method: str(rs?.method) ?? "POST", path: resumePath } : null,
+    instruct: instructPath ? { method: str(ins?.method) ?? "POST", path: instructPath } : null,
     href: str(r.href),
     child: ch && str(ch.id)
       ? {
@@ -577,6 +596,17 @@ export const dashboardApi = {
   /** Runs the server-provided cancel action (`cancel: {method, path}`). */
   cancel: (action: { method: string; path: string }) =>
     dashboardRequest<{ ok?: boolean; status?: string }>(action.method || "POST", action.path),
+  /** Requests a safe-checkpoint pause (`pause: {method, path}`). */
+  pause: (action: { method: string; path: string }) =>
+    dashboardRequest<{ ok?: boolean; status?: string }>(action.method || "POST", action.path),
+  /** Resumes a paused/failed/interrupted run from its last checkpoint. */
+  resume: (action: { method: string; path: string }) =>
+    dashboardRequest<{ run_id?: string; status?: string; duplicate?: boolean }>(
+      action.method || "POST", action.path,
+    ),
+  /** Adds live guidance, applied at the run's next safe checkpoint. */
+  addInstruction: (action: { method: string; path: string }, text: string) =>
+    dashboardRequest<{ id?: string; text?: string }>(action.method || "POST", action.path, { text }),
   /** Re-runs script generation through the existing regenerate route. */
   retryScript: (action: { method: string; path: string }) =>
     dashboardRequest<unknown>(action.method || "POST", action.path, {}),
