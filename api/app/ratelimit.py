@@ -47,6 +47,13 @@ def client_ip(request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+POLL_PREFIXES = (
+    "/dashboard", "/me", "/research/sources", "/system/status", "/tours",
+    "/ideas/feed", "/settings", "/channels", "/projects", "/clips",
+    "/creator/my-work", "/platforms",
+)
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
     def __init__(
         self,
@@ -54,11 +61,16 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         limit: int = 60,
         window_seconds: float = 60,
         auth_limit: int = 10,
+        poll_limit: int = 300,
         clock=time.time,
     ):
         super().__init__(app)
         self.window_seconds = window_seconds
         self.general = SlidingWindow(limit, window_seconds)
+        # Read-only dashboard/inspector polling is legitimate and frequent; it
+        # gets its own budget so a live page is never throttled into "device
+        # status could not be refreshed". Mutating and auth routes stay strict.
+        self.poll = SlidingWindow(poll_limit, window_seconds)
         self.auth = SlidingWindow(auth_limit, window_seconds)
         self._clock = clock
 
@@ -70,7 +82,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         strict = path.startswith("/auth/") or (
             path.startswith("/admin/") and request.method != "GET"
         )
-        allowed = (self.auth if strict else self.general).allow(key, self._clock())
+        if request.method == "GET" and path.startswith(POLL_PREFIXES):
+            allowed = self.poll.allow(key, self._clock())
+        else:
+            allowed = (self.auth if strict else self.general).allow(key, self._clock())
         if not allowed:
             return JSONResponse(
                 status_code=429,

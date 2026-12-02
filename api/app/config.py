@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     rate_limit_requests: int = 60
     rate_limit_window: int = 60
     rate_limit_auth: int = 10
+    # Separate, larger budget for frequent read-only dashboard/inspector polls.
+    rate_limit_poll: int = 300
 
     app_env: str = "development"
     web_origin: str = "http://localhost:3100"

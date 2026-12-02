@@ -102,3 +102,16 @@ def test_forwarded_for_is_honoured_behind_a_proxy():
     assert _denied(middleware, "/open", ip="10.0.0.1", forwarded="8.8.8.8", now=1).status_code == 429
     # A different client IP is a different bucket.
     assert _denied(middleware, "/open", ip="10.0.0.1", forwarded="8.8.8.7", now=2).status_code == 200
+
+
+def test_dashboard_polling_has_its_own_larger_budget():
+    middleware = RateLimitMiddleware(
+        None, limit=2, window_seconds=60, auth_limit=1, poll_limit=5, clock=lambda: 0.0
+    )
+    for i in range(5):
+        assert _denied(middleware, "/dashboard/activity", now=i).status_code == 200
+    assert _denied(middleware, "/dashboard/activity", now=5).status_code == 429
+    # A non-poll path still uses the small general budget.
+    assert _denied(middleware, "/open", now=0).status_code == 200
+    assert _denied(middleware, "/open", now=1).status_code == 200
+    assert _denied(middleware, "/open", now=2).status_code == 429

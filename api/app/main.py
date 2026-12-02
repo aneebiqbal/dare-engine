@@ -108,6 +108,7 @@ app.add_middleware(
     limit=settings.rate_limit_requests,
     window_seconds=settings.rate_limit_window,
     auth_limit=settings.rate_limit_auth,
+    poll_limit=settings.rate_limit_poll,
 )
 
 
