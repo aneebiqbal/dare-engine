@@ -46,6 +46,72 @@ _QUESTION_WORDS = {
 }
 
 
+def _norm(text: str) -> str:
+    return " ".join((re.sub(r"[^\w\s&'\-]", " ", text or "", flags=re.UNICODE).lower()).split())
+
+
+def _clean_topic(text: str, limit: int = 90) -> str:
+    """Readable topic label: drop hashtags/emoji/punctuation noise."""
+    text = re.sub(r"#\S+", " ", text or "")
+    text = " ".join(re.sub(r"[^\w\s&'\-]", " ", text, flags=re.UNICODE).split())
+    return text.strip(" -|:")[:limit].rstrip()
+
+
+def _existing_topics(channel_id: str) -> set[str]:
+    rows = db.read(
+        "SELECT name FROM topics WHERE channel_id = %s "
+        "UNION SELECT label FROM channel_interests WHERE channel_id = %s "
+        "UNION SELECT title FROM video_ideas WHERE channel_id = %s",
+        (channel_id, channel_id, channel_id),
+    )
+    return {_norm(r[0]) for r in rows if r[0]}
+
+
+def suggest_topics(channel_id: str, limit: int = MAX_SUGGESTIONS) -> list[dict]:
+    """Unique topic suggestions mined from this channel's own research.
+
+    Deterministic and model-free: candidates come from observed audience
+    questions and stored evidence titles for the channel's topics, minus
+    anything the channel already has. Each carries its observation class and
+    source, so a suggestion is never presented as invented.
+    """
+    taken = _existing_topics(channel_id)
+    out: list[dict] = []
+    seen: set[str] = set()
+
+    def add(label, question, source, classification):
+        label = _clean_topic(label)
+        key = _norm(label)
+        if not label or len(key) < 4 or key in taken or key in seen:
+            return
+        seen.add(key)
+        out.append({
+            "label": label,
+            "question": (question or label)[:MAX_QUESTION],
+            "source": source,
+            "classification": classification,
+        })
+
+    rows = db.read(
+        "SELECT d.subject, d.question, d.classification FROM demand_signals d "
+        "WHERE d.channel_id = %s AND coalesce(d.subject,'') <> '' "
+        "ORDER BY d.created_at DESC LIMIT 300",
+        (channel_id,),
+    )
+    for subject, question, classification in rows:
+        add(subject, question, "observed_audience_question", classification)
+    ev = db.read(
+        "SELECT DISTINCT e.title FROM evidence_items e "
+        "JOIN topics t ON t.id = e.topic_id "
+        "WHERE t.channel_id = %s AND coalesce(e.title,'') <> '' "
+        "ORDER BY e.retrieved_at DESC LIMIT 200",
+        (channel_id,),
+    )
+    for (title,) in ev:
+        add(title, None, "research_evidence", "RESEARCH_SUPPORTED")
+    return out[:limit]
+
+
 # --- helpers ----------------------------------------------------------------
 
 def _uuid(value: str, what: str) -> str:
@@ -412,14 +478,17 @@ def delete_interest(channel_id: str, interest_id: str, request: Request):
 
 @router.post("/me/channels/{channel_id}/interests/suggest")
 def suggest_interests(channel_id: str, request: Request):
-    """Starting points taken only from what the creator already told us.
+    """Unique, research-backed starting points for this channel.
 
-    ``source`` is ``curated``: these are the channel's own stated pillars,
-    interests and niches, offered back as candidates. No model is called and
-    nothing is presented as researched demand.
+    Prefers topics mined from the channel's own audience questions and stored
+    evidence (never a repeat of what it already has); falls back to the
+    channel's stated pillars only when there is no research history yet.
     """
     user = current_user(request)
     channel_id = _own(channel_id, user)
+    mined = suggest_topics(channel_id)
+    if mined:
+        return {"source": "research_mined", "job_id": None, "items": mined}
     brief = _channel_brief(channel_id)
     persona, strategy = brief["persona"], brief["strategy"]
     pools = [
