@@ -149,8 +149,10 @@ if [ ! -x "$DIST/runtime/postgres/bin/initdb" ]; then
       cp "$V/lib/$l" "$DIST/runtime/postgres/lib/"
     done
     # initdb needs share/postgresql/postgres.bki and friends; without it the
-    # bundled local database cannot be created.
+    # bundled local database cannot be created. Extension modules
+    # (lib/postgresql/dict_snowball.dylib, plpgsql, ...) are required too.
     cp -R "$V/share" "$DIST/runtime/postgres/share"
+    cp -R "$V/lib/postgresql" "$DIST/runtime/postgres/lib/postgresql"
     hdiutil detach "$MOUNT" >/dev/null 2>&1 || true
   fi
 fi
