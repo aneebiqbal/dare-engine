@@ -17,6 +17,7 @@ from fastapi import APIRouter, HTTPException, Request
 from . import db, execution, remote_inference
 from .config import settings
 from .users import current_user
+from .worker_protocol import ONLINE_WINDOW_SECONDS as ONLINE_SECONDS
 
 router = APIRouter()
 
@@ -25,7 +26,6 @@ CURATED_NOTE = (
     "or a growth prediction."
 )
 PROVENANCES = ("USER_SELECTED", "USER_SUPPLIED", "AI_SUGGESTED", "PUBLIC_CHANNEL_OBSERVED")
-ONLINE_SECONDS = 120
 
 
 def _slug(text: str) -> str:

@@ -496,6 +496,8 @@ def _channel_references(channel_id: str | None) -> list[dict]:
 
 def _failure_detail(exc: BaseException) -> dict:
     text = f"{type(exc).__name__}: {exc}"
+    # Upstream error bodies can carry a contact address; never store or show it.
+    text = re.sub(r"[A-Za-z0-9._%+-]{2,}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[address removed]", text)
     if isinstance(exc, connectors.RateLimited):
         reason = "rate_limited"
     elif isinstance(exc, connectors.UnsafeDestination):
@@ -2154,12 +2156,14 @@ def _enqueue(run_id: str, topic_id: str, user_id: str | None,
     }
     with db.session() as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                "INSERT INTO jobs (kind, payload, idempotency_key) "
-                "VALUES ('research_topic', %s, %s) RETURNING id",
-                (json.dumps(payload), f"research:{run_id}:{uuid.uuid4().hex}"),
+            # Versioned kind + deployment stamp: an older runner attached to
+            # the same database can neither claim nor reap this job.
+            from . import research_worker
+
+            job_id = research_worker.enqueue(
+                cur, research_worker.KIND_TOPIC, payload,
+                f"research:{run_id}:{uuid.uuid4().hex}",
             )
-            job_id = str(cur.fetchone()[0])
             cur.execute(
                 "UPDATE research_runs SET job_id = %s WHERE id = %s", (job_id, run_id)
             )
@@ -2936,16 +2940,13 @@ def start_deepen(idea_id: str, user: dict) -> dict:
                 (idea_id,),
             )
             run_id = str(cur.fetchone()[0])
-            cur.execute(
-                "INSERT INTO jobs (kind, payload, idempotency_key) "
-                "VALUES ('research_deepen', %s, %s) RETURNING id",
-                (
-                    json.dumps({"run_id": run_id, "idea_id": idea_id,
-                                "user_id": user["id"]}),
-                    f"deepen:{run_id}:{uuid.uuid4().hex}",
-                ),
+            from . import research_worker
+
+            job_id = research_worker.enqueue(
+                cur, research_worker.KIND_DEEPEN,
+                {"run_id": run_id, "idea_id": idea_id, "user_id": user["id"]},
+                f"deepen:{run_id}:{uuid.uuid4().hex}",
             )
-            job_id = str(cur.fetchone()[0])
             cur.execute(
                 "UPDATE deep_research_runs SET job_id = %s WHERE id = %s",
                 (job_id, run_id),
@@ -3122,13 +3123,39 @@ def start_topic_run(topic_id: str, user: dict,
         raise ValueError("unknown research mode")
     if not _channel_owned(channel_id, user["id"]):
         raise ValueError("channel not found")
-    # Idempotency: one brief per topic per channel per day. A still-running run
-    # is returned, never duplicated by a second click.
+    # Idempotency: an active pipeline is always reused (any day). A delivered
+    # brief is one-per-topic-per-channel-per-day. `force` (Research more) skips both.
     with db.session() as conn:
         with conn.cursor() as cur:
             if channel_id:
                 cur.execute(
-                    "SELECT id, status FROM research_runs "
+                    "SELECT id, status, stage FROM research_runs "
+                    "WHERE topic_id = %s AND channel_id = %s "
+                    "AND status IN ('running', 'waiting') "
+                    "ORDER BY created_at DESC LIMIT 1 "
+                    "FOR UPDATE",
+                    (topic_id, channel_id),
+                )
+            else:
+                cur.execute(
+                    "SELECT id, status, stage FROM research_runs "
+                    "WHERE topic_id = %s AND channel_id IS NULL "
+                    "AND status IN ('running', 'waiting') "
+                    "ORDER BY created_at DESC LIMIT 1 "
+                    "FOR UPDATE",
+                    (topic_id,),
+                )
+            active = cur.fetchone()
+            if active and not force:
+                return {
+                    "run_id": str(active[0]),
+                    "status": active[1],
+                    "stage": active[2],
+                    "duplicate": True,
+                }
+            if channel_id:
+                cur.execute(
+                    "SELECT id, status, stage FROM research_runs "
                     "WHERE topic_id = %s AND channel_id = %s "
                     "AND created_at::date = current_date "
                     "ORDER BY created_at DESC LIMIT 1",
@@ -3136,7 +3163,7 @@ def start_topic_run(topic_id: str, user: dict,
                 )
             else:
                 cur.execute(
-                    "SELECT id, status FROM research_runs "
+                    "SELECT id, status, stage FROM research_runs "
                     "WHERE topic_id = %s AND channel_id IS NULL "
                     "AND created_at::date = current_date "
                     "ORDER BY created_at DESC LIMIT 1",
@@ -3147,7 +3174,7 @@ def start_topic_run(topic_id: str, user: dict,
         return {
             "run_id": str(existing[0]),
             "status": existing[1],
-            "stage": None,
+            "stage": existing[2],
             "duplicate": True,
         }
     run_id = _start_run(topic_id, channel_id, mode)
@@ -3218,12 +3245,13 @@ def cancel_topic_run(run_id: str, user: dict) -> dict:
 
 
 def daily_topic_research() -> list[str]:
-    """Daily scheduling for creator topics.
+    """Daily scheduling for creator topics bound to a channel.
 
-    One brief per topic per day is shared by every creator (public intelligence
-    is not repeated per channel); a run missed while the machine was off is
-    caught up once the local preferred hour has passed. Honest limit: a powered
-    -off machine cannot run anything, and no cloud worker is assumed.
+    Channel-less topics are skipped: they produced duplicate parent pipelines
+    with no dashboard channel and no authorized worker ownership. A run missed
+    while the machine was off is caught up once the local preferred hour has
+    passed. Honest limit: a powered-off machine cannot run anything, and no
+    cloud worker is assumed.
     """
     import zoneinfo
 
@@ -3234,9 +3262,20 @@ def daily_topic_research() -> list[str]:
                 "FROM creator_profiles WHERE daily_research_enabled = true"
             )
             profiles = cur.fetchall()
-            cur.execute("SELECT id FROM topics WHERE enabled = true ORDER BY name")
-            topic_ids = [str(r[0]) for r in cur.fetchall()]
+            # Only topics that belong to a channel owned by the profile user.
+            cur.execute(
+                "SELECT t.id::text, t.channel_id::text, p.user_id::text "
+                "FROM topics t "
+                "JOIN creator_channels c ON c.id = t.channel_id "
+                "JOIN creator_profiles p ON p.id = c.profile_id "
+                "WHERE t.enabled = true AND t.channel_id IS NOT NULL "
+                "ORDER BY t.name"
+            )
+            bound = cur.fetchall()
     ran: list[str] = []
+    by_user: dict[str, list[tuple[str, str]]] = {}
+    for topic_id, channel_id, owner_id in bound:
+        by_user.setdefault(owner_id, []).append((topic_id, channel_id))
     for user_id, tz_name, hour in profiles:
         try:
             now = datetime.datetime.now(zoneinfo.ZoneInfo(tz_name))
@@ -3244,9 +3283,11 @@ def daily_topic_research() -> list[str]:
             now = datetime.datetime.now(datetime.timezone.utc)
         if now.hour < int(hour or 9):
             continue
-        for topic_id in topic_ids:
+        for topic_id, channel_id in by_user.get(str(user_id), []):
             try:
-                result = start_topic_run(topic_id, {"id": str(user_id)})
+                result = start_topic_run(
+                    topic_id, {"id": str(user_id)}, channel_id=channel_id,
+                )
             except Exception:
                 continue
             if not result.get("duplicate"):
@@ -3254,11 +3295,23 @@ def daily_topic_research() -> list[str]:
     return ran
 
 
+def _current_research_kinds() -> list:
+    from . import research_worker
+
+    return list(research_worker.KINDS)
+
+
+# Waiting without a worker past this bound is not "still starting" — it is stuck.
+WAITING_STALE_HOURS = 2
+
+
 def recover_interrupted() -> int:
     """Mark orphan runs interrupted; a run with a live lease belongs to a worker.
 
     The job itself is reaped back to ``queued`` by the research runner, so a
-    completed stage is never executed twice.
+    completed stage is never executed twice. Stale ``waiting`` runs (no worker
+    arrived within WAITING_STALE_HOURS) are interrupted with an actionable error;
+    their orphaned queued inference children are failed, not completed.
     """
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -3273,15 +3326,38 @@ def recover_interrupted() -> int:
                 ")"
             )
             interrupted = cur.rowcount
+            cur.execute(
+                "UPDATE research_runs r SET status = 'interrupted', "
+                "error = 'waiting for worker timed out', "
+                "detail = 'No authorized local worker claimed this run in time', "
+                "finished_at = now() "
+                "WHERE r.status = 'waiting' "
+                "AND r.created_at < now() - make_interval(hours => %s) "
+                "RETURNING id::text",
+                (WAITING_STALE_HOURS,),
+            )
+            stale_ids = [row[0] for row in cur.fetchall()]
+            interrupted += len(stale_ids)
+            if stale_ids:
+                cur.execute(
+                    "UPDATE jobs j SET state = 'failed', "
+                    "error = 'parent research waiting timed out', "
+                    "updated_at = now() "
+                    "WHERE j.state = 'queued' "
+                    "AND j.kind IN ('TEXT_INFERENCE', 'CREATIVE_INFERENCE') "
+                    "AND j.payload->>'run_id' = ANY(%s)",
+                    (stale_ids,),
+                )
             # A job left `running` by a dead worker blocks the run's own Resume
             # button (resume sees an active job and returns a duplicate). Reclaim
             # those leases at boot so the owner can continue immediately.
             cur.execute(
                 "UPDATE jobs j SET state = 'queued', locked_by = NULL, "
                 "available_at = now(), updated_at = now() "
-                "WHERE j.kind = 'research_topic' AND j.state = 'running' "
+                "WHERE j.kind = ANY(%s) AND j.state = 'running' "
                 "AND (j.heartbeat_at IS NULL "
-                "     OR j.heartbeat_at < now() - interval '15 minutes')"
+                "     OR j.heartbeat_at < now() - interval '15 minutes')",
+                (_current_research_kinds(),),
             )
             return interrupted
 

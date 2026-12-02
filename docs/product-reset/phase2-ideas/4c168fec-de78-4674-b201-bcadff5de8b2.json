@@ -1,0 +1,642 @@
+{
+  "id": "4c168fec-de78-4674-b201-bcadff5de8b2",
+  "topic_id": "28a196e6-b011-49da-93c4-4c241ac62176",
+  "run_id": "d947116c-9031-4d46-bc04-f4e97e920018",
+  "fingerprint": "15dc11f2d2a4d8d0cc105dfb64d9e6b3298f3a956125e6e20cb66d3b3819df8c",
+  "title": "How Currency Risk Affects Remittance Fees: A Real-World Example",
+  "angle": "An analysis of how currency risk impacts remittance fees, using real-world examples and official data.",
+  "audience": "People new to personal finance and economics",
+  "why_now": "Remittance fees are a significant concern for individuals sending money across borders.",
+  "hook": "Uncover the hidden costs of remittances and how currency risk affects them.",
+  "promise": "You'll see a real-world example of how currency risk drives remittance fees.",
+  "platform": "youtube_long",
+  "duration_seconds": 12,
+  "language": "en",
+  "production_effort": "medium",
+  "thumbnail_concept": "A global map with currency icons and a financial graph",
+  "alternative_titles": [
+    "How Currency Fluctuations Impact Remittance Fees",
+    "The True Cost of Sending Money Overseas"
+  ],
+  "sources": [
+    "https://cepr.org/voxeu/columns/currency-risk-drives-remittance-fees-much-markups-do"
+  ],
+  "editorial": {
+    "score": 67.5,
+    "verdict": "VIABLE",
+    "coverage": 0.5,
+    "rejected": false,
+    "breakdown": {
+      "timeliness": {
+        "rating": 4.0,
+        "weight": 5,
+        "anchor_4": "it matters this week, not last year",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "evidence_quality": {
+        "rating": 2.0,
+        "weight": 5,
+        "anchor_4": "claims trace to legitimate sources",
+        "weighted": 2.5,
+        "evidenced": true
+      },
+      "audience_relevance": {
+        "rating": 2.0,
+        "weight": 20,
+        "anchor_4": "the intended audience clearly wants this",
+        "weighted": 10.0,
+        "evidenced": false
+      },
+      "viewer_value_payoff": {
+        "rating": 2.0,
+        "weight": 15,
+        "anchor_4": "the promised value is delivered inside",
+        "weighted": 7.5,
+        "evidenced": false
+      },
+      "creator_production_fit": {
+        "rating": 2.0,
+        "weight": 10,
+        "anchor_4": "the creator can actually make it",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "verified_current_demand": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "permitted current evidence shows demand",
+        "weighted": 15.0,
+        "evidenced": true
+      },
+      "hook_packaging_potential": {
+        "rating": 2.0,
+        "weight": 15,
+        "anchor_4": "a strong opening and an honest title",
+        "weighted": 7.5,
+        "evidenced": false
+      },
+      "originality_differentiation": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "a distinguishable take, not a copy",
+        "weighted": 15.0,
+        "evidenced": true
+      }
+    },
+    "score_max": 100,
+    "uncertainty": 0.5,
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 0,
+        "observed": 13,
+        "demand_match": false
+      },
+      "signals": [
+        "a32da109-3190-44f9-900b-c2c81cfcc24f",
+        "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+        "17135730-dc8b-4799-96c7-f0622c39ef01",
+        "b9597542-7c82-4e19-a7bd-456795ebbad7",
+        "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+        "dae1b25b-055e-4109-99db-cac8a7c30802",
+        "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+        "5504a013-2337-4514-a42b-c762a5f83999",
+        "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+        "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+        "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+        "2ba23e69-b1f7-4a55-8235-38175cad9bd1"
+      ],
+      "creative": {
+        "defects": [],
+        "concept_score": 3,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "specificity": {
+        "hook": 2,
+        "title": 2,
+        "payoff": 2
+      },
+      "evidence_refs": [
+        {
+          "id": "e6",
+          "url": "https://cepr.org/voxeu/columns/currency-risk-drives-remittance-fees-much-markups-do",
+          "title": "Currency risk drives remittance fees as much as markups do",
+          "provider": "rss",
+          "authority": "authoritative",
+          "published_at": "2026-11-16T00:00:00+00:00"
+        }
+      ],
+      "classification": "CONTENT_GAP_HYPOTHESIS",
+      "outcome_pending": false,
+      "deferred_reasons": [],
+      "algorithm_version": "ccie-qualification-1",
+      "evidence_authority": {
+        "news": 0,
+        "total": 1,
+        "video": 0,
+        "official": 0,
+        "authoritative": 1,
+        "social_discussion": 0
+      }
+    },
+    "rules_applied": [
+      "audience_relevance",
+      "creator_production_fit",
+      "evidence_quality",
+      "hook_packaging_potential",
+      "originality_differentiation",
+      "timeliness",
+      "verified_current_demand",
+      "viewer_value_payoff"
+    ],
+    "rejection_gates": [],
+    "algorithm_version": "ccie-editorial-1"
+  },
+  "rules_applied": [
+    {
+      "slug": "platform_access_policy",
+      "version": 1
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "version": 1
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "version": 1
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "version": 1
+    },
+    {
+      "slug": "yt_live_discovery",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_originality",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "version": 1
+    }
+  ],
+  "claims": [
+    {
+      "text": "Currency risk drives remittance fees as much as markups do across 339 remittance corridors worldwide.",
+      "reason": "cited evidence covers 100% of the claim terms",
+      "status": "SUPPORTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e6"
+      ],
+      "validated_at": "2026-12-02T11:10:48.048651+00:00",
+      "script_version": 1,
+      "evidence_overlap": 1.0,
+      "source_authority": "authoritative",
+      "script_fingerprint": "67ec7ca1f8880a2e306ca32a3764e457632253cd02d24f87e921edf684d206a8"
+    },
+    {
+      "text": "Imagine Maria, who sends money from the United States to support her family in Mexico.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T11:10:48.048651+00:00",
+      "script_version": 1,
+      "script_fingerprint": "67ec7ca1f8880a2e306ca32a3764e457632253cd02d24f87e921edf684d206a8"
+    }
+  ],
+  "script": {
+    "hook": "Uncover the hidden costs of remittances and how currency risk affects them.",
+    "angle": "An analysis of how currency risk impacts remittance fees, using real-world examples and official data.",
+    "title": "How Currency Risk Affects Remittance Fees: A Real-World Example",
+    "payoff": "You'll see a real-world example of how currency risk drives remittance fees.",
+    "shorts": [
+      {
+        "hook": "Uncover the hidden costs of currency risk on remittance fees",
+        "title": "How Currency Risk Affects Remittances",
+        "script": "Currency risk drives remittance fees as much as markups do across 339 corridors. Exchange rate fluctuations affect costs. For example, if the dollar strengthens against the peso, Maria must pay more. Understanding this risk helps manage fees effectively.",
+        "from_beat": "Currency Risk Impact"
+      },
+      {
+        "hook": "See how currency risk impacts remittance fees in a real-world scenario",
+        "title": "Real-World Example of Remittance Fees",
+        "script": "Imagine Maria sends money from the U.S. to Mexico. When the dollar strengthens, Maria pays more. This real-world example shows currency risk's effect on remittance fees. Stay informed about exchange rates for cost-effective decisions.",
+        "from_beat": "Real-World Example"
+      },
+      {
+        "hook": "Learn strategies to manage remittance fees affected by currency risk",
+        "title": "Managing Remittance Fees with Currency Risk",
+        "script": "Understanding currency risk is crucial for managing remittance fees. Tools to track currency fluctuations and alert to favorable rates can help. Stay informed and make more cost-effective decisions when sending money overseas.",
+        "from_beat": "Conclusion"
+      }
+    ],
+    "why_now": "Remittance fees are a significant concern for individuals sending money across borders.",
+    "audience": "People new to personal finance and economics",
+    "narrative": [
+      {
+        "beat": "Introduction",
+        "visual": "A map showing global remittance corridors.",
+        "narration": "Remittance fees are a hidden cost that affects millions of people sending money globally. Sending money to loved ones overseas often comes with unexpected expenses. These fees can eat into the funds meant for essentials like food and healthcare. Understanding where these fees come from is crucial for financial planning. One major factor behind these fees is currency risk. Currency risk arises from fluctuations in exchange rates between two countries. When the currency of the receiving country strengthens, the cost of sending money increases. Conversely, when the sending currency strengthens, the cost may decrease temporarily. However, these fluctuations are unpredictable and can lead to significant variations in remittance costs. This unpredictability can be especially challenging for those relying on regular remittances. Many people send money to support families, pay for education, or invest in their home country. These funds are essential, but they must often navigate the complexities of international finance. To better manage these costs, it's important to understand the factors that influence remittance fees. In this video, we'll explore how currency risk impacts remittance fees globally. Stay with us to uncover the hidden dynamics behind this important financial transaction.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "Currency Risk Impact",
+        "visual": "A chart showing the breakdown of remittance fees with currency risk highlighted.",
+        "narration": "Currency risk drives remittance fees as much as markups do across 339 remittance corridors worldwide. This means that exchange rate fluctuations significantly affect how much a remittance costs. For example, if the receiving currency appreciates, the sender must pay more to send the same amount. Conversely, if the sending currency appreciates, the fee might decrease for a period. However, these changes are often sudden and can be difficult to predict. Markups by money transfer companies also contribute to these fees, but currency risk is equally significant. In 339 different routes where money is sent internationally, currency risk plays a major role. This widespread impact underscores the importance of understanding currency risk for remitters. Many remitters are unaware of the extent to which currency risk influences their transactions. As a result, they may end up paying more than they anticipated, affecting their financial planning. By knowing how currency risk works, remitters can make more informed decisions about when to send money. They can also look for services that offer better protection against currency fluctuations. Understanding this dynamic can help reduce the financial strain on those relying on remittances. In the next segment, we'll explore a real-world example to illustrate how currency risk affects remittance fees. Stay tuned to see how these principles play out in a practical scenario.",
+        "duration_seconds": 30
+      },
+      {
+        "beat": "Real-World Example",
+        "visual": "A worked example of a remittance transaction, showing the impact of currency risk.",
+        "narration": "Let's look at a real-world example to understand how currency risk affects remittance fees. Imagine Maria, who sends money from the United States to support her family in Mexico. One month, the U.S. dollar strengthens against the Mexican peso. Maria has to pay more to send the same amount of money to her family. This unexpected increase in fees can be a significant financial burden. On the other hand, if the dollar weakens against the peso, Maria pays less. But this is where the unpredictability of currency risk becomes apparent. Maria must constantly monitor exchange rates to plan her remittances effectively. Many remitters face similar challenges, trying to navigate the complexities of international finance. By understanding currency risk, Maria can better manage her finances and support her family. For instance, she might choose to send money when the exchange rate is more favorable. This real-world example highlights the practical implications of currency risk for remittance fees. In the final segment, we'll discuss how understanding currency risk can help manage these fees more effectively. Stay with us to learn more about the strategies and tools available to remitters.",
+        "duration_seconds": 60
+      },
+      {
+        "beat": "Conclusion",
+        "visual": "A summary of key points with a call to action.",
+        "narration": "Understanding currency risk is crucial for managing remittance fees effectively. By staying informed about exchange rates, you can make more cost-effective decisions. Many remittance services offer tools to track currency fluctuations and alert you to favorable exchange rates. Consider using money transfer services that offer fixed-rate transfers to avoid the volatility of spot rates. Some financial institutions and apps provide budgeting tools to help you plan and manage your remittances more efficiently. Educating yourself about different remittance options and their associated fees can save you money in the long run. It's also important to consider the fees charged by your bank or financial institution when sending money. Some governments offer incentives or subsidies to reduce remittance fees for their citizens, so it's worth checking if you qualify. Building a relationship with a financial advisor who specializes in international transactions can provide personalized advice and potentially better rates. Remember, the more you know about currency risk and remittance fees, the better equipped you are to make informed decisions and minimize costs. In conclusion, by understanding how currency risk impacts remittance fees, you can take steps to protect your finances and support your loved ones more effectively. Thank you for watching this video. We hope you found it informative and useful.",
+        "duration_seconds": 15
+      }
+    ],
+    "shot_list": [
+      "Introduction shot with a map showing global remittance corridors",
+      "A chart illustrating the breakdown of remittance fees with currency risk highlighted",
+      "A worked example of a remittance transaction demonstrating currency risk impact",
+      "Summary shot with key points and a call to action"
+    ],
+    "structure": [
+      {
+        "beat": "Introduction",
+        "point": "Remittance fees are a hidden cost that affects millions of people sending money globally."
+      },
+      {
+        "beat": "Currency Risk Impact",
+        "point": "Currency risk drives remittance fees as much as markups do across 339 remittance corridors worldwide."
+      },
+      {
+        "beat": "Real-World Example",
+        "point": "Let's look at a real-world example to understand how currency risk affects remittance fees."
+      },
+      {
+        "beat": "Conclusion",
+        "point": "Understanding currency risk is crucial for managing remittance fees effectively."
+      }
+    ],
+    "topped_up": false,
+    "plan_bound": true,
+    "word_count": 804,
+    "next_action": "Fact-check 1 flagged claim(s): correct, re-source or remove each one before approval.",
+    "used_fact_ids": [
+      "f3"
+    ],
+    "package_source": "model",
+    "recording_prep": [
+      "Set up the map and chart visuals for the introduction and explanation shots",
+      "Prepare the worked example with detailed calculations for the real-world example"
+    ],
+    "alternative_hooks": [
+      "Discover the hidden costs of international remittances",
+      "How currency risk inflates remittance fees"
+    ],
+    "demo_requirements": [],
+    "estimated_minutes": 12,
+    "production_effort": "medium",
+    "thumbnail_concept": "A global map with currency icons and a financial graph",
+    "alternative_titles": [
+      "How Currency Fluctuations Impact Remittance Fees",
+      "The True Cost of Sending Money Overseas"
+    ],
+    "broll_requirements": [
+      "Footage of people using money transfer apps or ATMs",
+      "Interview clips of individuals discussing the impact of remittance fees",
+      "Stock footage of currency exchanges and international trade"
+    ]
+  },
+  "status": "candidate",
+  "current_version": 1,
+  "edited_fields": [],
+  "created_at": "2026-12-02T11:00:27.126466+00:00",
+  "updated_at": "2026-12-02T11:10:48.050126+00:00",
+  "production_status": "idea",
+  "production_notes": null,
+  "checklist": {},
+  "platform_drafts": {},
+  "recording_id": null,
+  "owner_id": "55987ee1-0274-459e-a83b-2923c982de32",
+  "editorial_review": null,
+  "claim_resolutions": [],
+  "rejection_reason": null,
+  "channel_id": "fe1ed96e-06f4-4d05-8a51-deb56e25e82d",
+  "approved_version": null,
+  "approval_fingerprint": null,
+  "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+  "demand_signal_ids": [
+    "a32da109-3190-44f9-900b-c2c81cfcc24f",
+    "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+    "17135730-dc8b-4799-96c7-f0622c39ef01",
+    "b9597542-7c82-4e19-a7bd-456795ebbad7",
+    "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+    "dae1b25b-055e-4109-99db-cac8a7c30802",
+    "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+    "5504a013-2337-4514-a42b-c762a5f83999",
+    "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+    "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+    "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+    "2ba23e69-b1f7-4a55-8235-38175cad9bd1",
+    "14c999e0-a005-4417-b02e-adcfd285ece7"
+  ],
+  "angles": [
+    {
+      "angle": "The Human Impact of Currency Risk on Remittances: Stories from Frontline Workers",
+      "source": "model",
+      "approach": "Interview real-life front-line workers who regularly send money to their families abroad, discussing their experiences with currency risk and how it affects their remittances.",
+      "why_original": "This angle offers a personal, relatable perspective that goes beyond just data and numbers, showing the real-life impact of currency risk."
+    },
+    {
+      "angle": "Breaking Down the Mechanics: How Currency Risk Affects Remittance Fees on a Microeconomic Level",
+      "source": "model",
+      "approach": "Explain the microeconomic principles behind currency risk, using real-world examples of small transactions to illustrate how even minor fluctuations can affect remittance fees.",
+      "why_original": "This angle delves into the technical aspects of currency risk in a way that is accessible and educational, providing viewers with a deeper understanding of the economic forces at play."
+    }
+  ],
+  "gaps": [
+    {
+      "at": "2026-12-02T10:58:30.278354+00:00",
+      "gaps": [
+        {
+          "added": 3,
+          "query": "Federal Reserve issues FOMC statement problem",
+          "purpose": "audience_need",
+          "subject": "Federal Reserve issues FOMC statement"
+        },
+        {
+          "added": 6,
+          "query": "Federal Reserve issues FOMC statement tutorial",
+          "purpose": "existing_coverage",
+          "subject": "Federal Reserve issues FOMC statement"
+        },
+        {
+          "added": 2,
+          "query": "Federal Reserve issues FOMC statement alternative",
+          "purpose": "originality",
+          "subject": "Federal Reserve issues FOMC statement"
+        }
+      ],
+      "added": 11,
+      "round": 1,
+      "sources": [
+        "youtube"
+      ]
+    }
+  ],
+  "qualification": {
+    "gates": [],
+    "demand": {
+      "indirect": 0,
+      "observed": 13,
+      "demand_match": false
+    },
+    "signals": [
+      "a32da109-3190-44f9-900b-c2c81cfcc24f",
+      "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+      "17135730-dc8b-4799-96c7-f0622c39ef01",
+      "b9597542-7c82-4e19-a7bd-456795ebbad7",
+      "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+      "dae1b25b-055e-4109-99db-cac8a7c30802",
+      "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+      "5504a013-2337-4514-a42b-c762a5f83999",
+      "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+      "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+      "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+      "2ba23e69-b1f7-4a55-8235-38175cad9bd1"
+    ],
+    "creative": {
+      "defects": [],
+      "concept_score": 3,
+      "critique_source": "deterministic",
+      "critique_fallback": true
+    },
+    "specificity": {
+      "hook": 2,
+      "title": 2,
+      "payoff": 2
+    },
+    "evidence_refs": [
+      {
+        "id": "e6",
+        "url": "https://cepr.org/voxeu/columns/currency-risk-drives-remittance-fees-much-markups-do",
+        "title": "Currency risk drives remittance fees as much as markups do",
+        "provider": "rss",
+        "authority": "authoritative",
+        "published_at": "2026-11-16T00:00:00+00:00"
+      }
+    ],
+    "classification": "CONTENT_GAP_HYPOTHESIS",
+    "outcome_pending": false,
+    "deferred_reasons": [],
+    "algorithm_version": "ccie-qualification-1",
+    "evidence_authority": {
+      "news": 0,
+      "total": 1,
+      "video": 0,
+      "official": 0,
+      "authoritative": 1,
+      "social_discussion": 0
+    }
+  },
+  "concept": {
+    "premise": "Currency risk is a major factor in determining remittance fees, influencing the cost of cross-border transactions.",
+    "demonstration": "Work through a real-world example of a remittance transaction, illustrating how currency risk impacts the fee.",
+    "visible_result": "A detailed breakdown of a remittance transaction, showing how currency risk affects the fee.",
+    "audience_problem": "Individuals often find it difficult to understand the factors that affect remittance fees.",
+    "existing_coverage": [
+      {
+        "url": "https://www.youtube.com/watch?v=Zvaml2mIjik",
+        "title": "How Britain Lost Control of the World's Most Important Currency",
+        "published_at": "2026-11-25T11:33:17Z",
+        "shared_terms": 2
+      }
+    ],
+    "experiment_status": "PROPOSED_EXPERIMENT",
+    "unique_contribution": "Provides a practical example of how currency risk affects remittance fees.",
+    "viewer_transformation": "Viewers will understand how currency risk influences remittance fees."
+  },
+  "assignee_id": null,
+  "assigned_by": null,
+  "assigned_at": null,
+  "due_date": null,
+  "priority": "medium",
+  "channel_name": "Money Explained",
+  "versions": [
+    {
+      "id": "ae144620-f145-4e0f-99bc-ab9f3432f1e0",
+      "version": 1,
+      "edit_note": "generated",
+      "created_at": "2026-12-02T11:10:48.050126+00:00"
+    }
+  ],
+  "blocking_claims": [
+    {
+      "text": "Imagine Maria, who sends money from the United States to support her family in Mexico.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T11:10:48.048651+00:00",
+      "script_version": 1,
+      "script_fingerprint": "67ec7ca1f8880a2e306ca32a3764e457632253cd02d24f87e921edf684d206a8"
+    }
+  ],
+  "readiness": "NEEDS_FACT_CHECK",
+  "viewer": {
+    "role": "admin"
+  },
+  "rules": [
+    {
+      "slug": "platform_access_policy",
+      "format": "all",
+      "version": 1,
+      "platform": "all",
+      "statement": "Use official APIs within their terms and quotas; do not circumvent restrictions or scrape in place of a restricted API.",
+      "limitations": "Applies to every platform adapter, including future ones.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/developer-policies"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "format": "reels",
+      "version": 1,
+      "platform": "instagram",
+      "statement": "Publish Reels as vertical, natively presented video; watermarked re-uploads from other apps are treated as lower quality.",
+      "limitations": "General platform guidance; specifics change, re-verify at review date.",
+      "source_urls": [
+        "https://developers.facebook.com/docs/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "format": "short_video",
+      "version": 1,
+      "platform": "tiktok",
+      "statement": "TikTok documents interest-based delivery; the opening must signal who the video is for.",
+      "limitations": "Creator-support documentation is general; no algorithmic detail.",
+      "source_urls": [
+        "https://support.tiktok.com/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Creating additional derived metrics or retaining data beyond ordinary conditions requires the applicable approval; standard mode shows authorised native statistics only.",
+      "limitations": "Mandatory gate; cannot be disabled by an editorial preference.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/derived-metrics-policy"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Synthetic or AI-generated content that could be mistaken for real may require a disclosure label.",
+      "limitations": "Mandatory gate; disclosure requirements evolve, re-verify at review date.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/14328491"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_live_discovery",
+      "format": "live",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Live streams appear in dedicated live surfaces as well as in recommendations; state clearly what a live session will cover before it starts.",
+      "limitations": "Same source as long-form discovery; live-specific detail is limited.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Match the video to the viewers it is meant for: YouTube documents that recommendations and search results are personalised from watch and search history.",
+      "limitations": "Platform description, not a published weight or formula.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_originality",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Do not rebroadcast or lightly repackage existing content; monetisation policies distinguish original work with added value from repeats.",
+      "limitations": "Policy text is high level; case-by-case decisions belong to the platform.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/1311392"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Shorts are discovered in a separate feed; make the subject understandable in the first moments without external context.",
+      "limitations": "Documentation describes discovery surfaces, not ranking weights.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/11914225"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Clipdesk editorial hypothesis: a Short that resolves its promise inside itself is more useful than one that points at another video.",
+      "limitations": "Hypothesis awaiting human-labelled validation; no official confirmation.",
+      "source_urls": [],
+      "evidence_level": "E",
+      "enforcement_type": "EXPERIMENTAL_HYPOTHESIS"
+    }
+  ]
+}

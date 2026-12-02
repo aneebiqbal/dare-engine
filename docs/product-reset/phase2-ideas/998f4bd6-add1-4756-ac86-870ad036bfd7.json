@@ -1,0 +1,678 @@
+{
+  "id": "998f4bd6-add1-4756-ac86-870ad036bfd7",
+  "topic_id": "28a196e6-b011-49da-93c4-4c241ac62176",
+  "run_id": "d947116c-9031-4d46-bc04-f4e97e920018",
+  "fingerprint": "fc1c520556ed4ea954c8e63c0e7c9087809f77ac431d87de30226c84fb9b7081",
+  "title": "Monetary Policy in Europe: Insights from the New ECB President",
+  "angle": "An in-depth look at how the European Central Bank (ECB) operates under its new president, Pablo Hern\u00e1ndez de Cos, with a focus on monetary policy.",
+  "audience": "People new to personal finance and economics",
+  "why_now": "The appointment of a new ECB president marks a significant change in European monetary policy.",
+  "hook": "Meet the new ECB president and learn about the changes in European monetary policy.",
+  "promise": "You'll hear from Pablo Hern\u00e1ndez de Cos and understand the key elements of the ECB's new monetary policy approach.",
+  "platform": "youtube_long",
+  "duration_seconds": 7,
+  "language": "en",
+  "production_effort": "medium",
+  "thumbnail_concept": "A chart showing the transition of ECB presidents with a focus on Pablo Hern\u00e1ndez de Cos.",
+  "alternative_titles": [
+    "ECB President's New Monetary Policy",
+    "Climate Change and ECB Policy",
+    "Economic Stability Under New ECB Leadership"
+  ],
+  "sources": [
+    "https://www.theguardian.com/business/2026/nov/26/spain-pablo-hernandez-de-cos-next-ecb-president"
+  ],
+  "editorial": {
+    "score": 67.5,
+    "verdict": "VIABLE",
+    "coverage": 0.5,
+    "rejected": false,
+    "breakdown": {
+      "timeliness": {
+        "rating": 4.0,
+        "weight": 5,
+        "anchor_4": "it matters this week, not last year",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "evidence_quality": {
+        "rating": 2.0,
+        "weight": 5,
+        "anchor_4": "claims trace to legitimate sources",
+        "weighted": 2.5,
+        "evidenced": true
+      },
+      "audience_relevance": {
+        "rating": 2.0,
+        "weight": 20,
+        "anchor_4": "the intended audience clearly wants this",
+        "weighted": 10.0,
+        "evidenced": false
+      },
+      "viewer_value_payoff": {
+        "rating": 2.0,
+        "weight": 15,
+        "anchor_4": "the promised value is delivered inside",
+        "weighted": 7.5,
+        "evidenced": false
+      },
+      "creator_production_fit": {
+        "rating": 2.0,
+        "weight": 10,
+        "anchor_4": "the creator can actually make it",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "verified_current_demand": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "permitted current evidence shows demand",
+        "weighted": 15.0,
+        "evidenced": true
+      },
+      "hook_packaging_potential": {
+        "rating": 2.0,
+        "weight": 15,
+        "anchor_4": "a strong opening and an honest title",
+        "weighted": 7.5,
+        "evidenced": false
+      },
+      "originality_differentiation": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "a distinguishable take, not a copy",
+        "weighted": 15.0,
+        "evidenced": true
+      }
+    },
+    "score_max": 100,
+    "uncertainty": 0.5,
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 0,
+        "observed": 13,
+        "demand_match": false
+      },
+      "signals": [
+        "a32da109-3190-44f9-900b-c2c81cfcc24f",
+        "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+        "17135730-dc8b-4799-96c7-f0622c39ef01",
+        "b9597542-7c82-4e19-a7bd-456795ebbad7",
+        "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+        "dae1b25b-055e-4109-99db-cac8a7c30802",
+        "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+        "5504a013-2337-4514-a42b-c762a5f83999",
+        "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+        "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+        "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+        "2ba23e69-b1f7-4a55-8235-38175cad9bd1"
+      ],
+      "creative": {
+        "defects": [],
+        "concept_score": 3,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "specificity": {
+        "hook": 2,
+        "title": 2,
+        "payoff": 2
+      },
+      "evidence_refs": [
+        {
+          "id": "e3",
+          "url": "https://www.theguardian.com/business/2026/nov/26/spain-pablo-hernandez-de-cos-next-ecb-president",
+          "title": "Spain\u2019s Pablo Hern\u00e1ndez de Cos wins race to be next ECB president",
+          "provider": "rss",
+          "authority": "news",
+          "published_at": "2026-11-26T17:50:54+00:00"
+        }
+      ],
+      "classification": "CONTENT_GAP_HYPOTHESIS",
+      "outcome_pending": false,
+      "deferred_reasons": [],
+      "algorithm_version": "ccie-qualification-1",
+      "evidence_authority": {
+        "news": 1,
+        "total": 1,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 0
+      }
+    },
+    "rules_applied": [
+      "audience_relevance",
+      "creator_production_fit",
+      "evidence_quality",
+      "hook_packaging_potential",
+      "originality_differentiation",
+      "timeliness",
+      "verified_current_demand",
+      "viewer_value_payoff"
+    ],
+    "rejection_gates": [],
+    "algorithm_version": "ccie-editorial-1"
+  },
+  "rules_applied": [
+    {
+      "slug": "platform_access_policy",
+      "version": 1
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "version": 1
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "version": 1
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "version": 1
+    },
+    {
+      "slug": "yt_live_discovery",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_originality",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "version": 1
+    }
+  ],
+  "claims": [
+    {
+      "text": "Pablo Hern\u00e1ndez de Cos is the new president of the European Central Bank (ECB), succeeding Christine Lagarde.",
+      "reason": "cited evidence covers 89% of the claim terms",
+      "status": "SUPPORTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e3"
+      ],
+      "validated_at": "2026-12-02T11:07:19.624345+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.889,
+      "source_authority": "news",
+      "script_fingerprint": "efe250462d6f90c25c1f5474ef060c47326708b473034c95dca74cdc18882670"
+    },
+    {
+      "text": "Climate mitigation policies can generate short- and medium-term economic effects that imply trade-offs for central banks.",
+      "reason": "a cited source directly disputes the claim",
+      "status": "DISPUTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e10"
+      ],
+      "validated_at": "2026-12-02T11:07:19.624345+00:00",
+      "script_version": 1,
+      "evidence_overlap": 1.0,
+      "source_authority": "authoritative",
+      "script_fingerprint": "efe250462d6f90c25c1f5474ef060c47326708b473034c95dca74cdc18882670"
+    },
+    {
+      "text": "Food price inflation in the UK could hit 5% next year, according to the Bank of England.",
+      "reason": "cited evidence covers 88% of the claim terms",
+      "status": "SUPPORTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e11"
+      ],
+      "validated_at": "2026-12-02T11:07:19.624345+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.875,
+      "source_authority": "news",
+      "script_fingerprint": "efe250462d6f90c25c1f5474ef060c47326708b473034c95dca74cdc18882670"
+    }
+  ],
+  "script": {
+    "hook": "Meet the new ECB president and learn about the changes in European monetary policy.",
+    "angle": "An in-depth look at how the European Central Bank (ECB) operates under its new president, Pablo Hern\u00e1ndez de Cos, with a focus on monetary policy.",
+    "title": "Monetary Policy in Europe: Insights from the New ECB President",
+    "payoff": "You'll gain insights into the new ECB president's approach to monetary policy and understand how climate change influences economic decisions.",
+    "shorts": [
+      {
+        "hook": "Learn how climate change influences the ECB's economic decisions.",
+        "title": "ECB President's Climate Policy",
+        "script": "Under the new ECB president, climate mitigation policies are becoming a key part of economic strategy. The Bank of England warns of rising food price inflation, affecting economic stability. This shift highlights the need for central banks to balance environmental concerns with economic growth.",
+        "from_beat": "Climate and Monetary Policy"
+      },
+      {
+        "hook": "Meet the new ECB president and his vision for monetary policy.",
+        "title": "Transition of ECB Leadership",
+        "script": "Pablo Hern\u00e1ndez de Cos, the new ECB president, brings fresh ideas to the European Central Bank. His approach aims to strengthen the ECB's role in promoting economic stability. The transition from Christine Lagarde to Hern\u00e1ndez de Cos marks a new era in European monetary policy.",
+        "from_beat": "Introduction"
+      },
+      {
+        "hook": "Explore how economic indicators shape the ECB's decisions.",
+        "title": "Economic Indicators and ECB Policy",
+        "script": "Looking ahead, economic indicators like food price inflation in the UK are a cause for concern. The Bank of England warns that food price inflation could reach 5% next year. This trend affects the ECB's policy decisions, emphasizing the need for economic stability and growth.",
+        "from_beat": "Economic Indicators"
+      }
+    ],
+    "why_now": "The appointment of a new ECB president marks a significant change in European monetary policy.",
+    "audience": "People new to personal finance and economics",
+    "narrative": [
+      {
+        "beat": "Introduction",
+        "visual": "A chart showing the transition of ECB presidents.",
+        "narration": "Pablo Hern\u00e1ndez de Cos is the new president of the European Central Bank, succeeding Christine Lagarde. He brings a fresh perspective to one of the world's most influential financial institutions. Hern\u00e1ndez de Cos has a background in economics and finance, which positions him well for his new role. The ECB plays a crucial role in shaping monetary policy for the eurozone. Under his leadership, the ECB aims to maintain price stability and support economic growth. Hern\u00e1ndez de Cos will focus on addressing the economic challenges facing Europe. His vision for the ECB includes modernizing its operations and improving its communication with the public. He emphasizes the need for transparency and accountability in monetary policy decisions. His background in academic and policy research will inform his approach to central banking. Hern\u00e1ndez de Cos has experience in both domestic and international economics. His appointment signals a new chapter for the ECB under his leadership. He is committed to fostering economic resilience in the face of global challenges. Hern\u00e1ndez de Cos will work closely with member states to achieve the ECB's objectives. His leadership will be crucial in navigating the complex economic landscape of the eurozone. We'll explore his vision for European monetary policy and the changes he intends to implement.",
+        "duration_seconds": 10
+      },
+      {
+        "beat": "Monetary Policy Focus",
+        "visual": "A document with the new ECB president's policy objectives.",
+        "narration": "The new ECB president has outlined his vision for European monetary policy, emphasizing key areas for change. His approach aims to strengthen the ECB's role in promoting economic stability and growth. Hern\u00e1ndez de Cos is focused on ensuring price stability across the eurozone. He recognizes the importance of maintaining low and stable inflation rates. His strategy involves using monetary policy to support economic recovery and investment. He is committed to fostering a sustainable and resilient economy. Hern\u00e1ndez de Cos is also looking at ways to improve financial inclusion and access to credit. His vision includes modernizing monetary policy tools to better serve the needs of the eurozone. He aims to enhance the ECB's ability to respond to economic shocks. His approach emphasizes the need for collaboration with other central banks and financial institutions. Hern\u00e1ndez de Cos is focused on promoting sustainable economic growth in the long term. His strategy includes supporting innovation and the development of new technologies. He recognizes the importance of addressing climate change and its impact on the economy. His vision for monetary policy is forward-looking and aims to address emerging economic challenges. We'll delve into the specific areas of focus for the new ECB president and how they will shape European monetary policy.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "Climate and Monetary Policy",
+        "visual": "A map showing the impact of climate change on different regions.",
+        "narration": "Climate mitigation policies can generate short- and medium-term economic effects that imply trade-offs for central banks. Central banks must consider the economic impacts of climate change in their decision-making. Hern\u00e1ndez de Cos recognizes the need to integrate climate considerations into monetary policy. His approach involves balancing economic stability with efforts to combat climate change. Climate policies can lead to changes in consumer behavior and business investment. Central banks must be prepared for the economic consequences of transitioning to a low-carbon economy. Hern\u00e1ndez de Cos is focused on ensuring that monetary policy supports the transition to a sustainable economy. His strategy includes providing liquidity to sectors affected by climate change policies. He recognizes the potential for climate policies to impact inflation and interest rates. Central banks must navigate the trade-offs between economic growth and climate action. Hern\u00e1ndez de Cos is committed to promoting economic resilience in the face of climate change. His approach involves working with governments and businesses to address climate-related risks. He recognizes the importance of aligning monetary policy with long-term sustainability goals. Central banks must consider the physical impacts of climate change on the economy. Hern\u00e1ndez de Cos is focused on ensuring that monetary policy supports a sustainable and resilient future.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "Economic Indicators",
+        "visual": "A graph showing inflation rates in the UK.",
+        "narration": "Looking ahead, economic indicators like food price inflation in the UK are cause for concern. The Bank of England warns that food price inflation could reach 5% next year. This increase is part of a broader trend of rising costs due to various factors. One significant contributor to this trend is the anticipated hike in energy prices. Experts also factor in the potential impact of the El Ni\u00f1o weather pattern, which could exacerbate cost pressures. These rising costs have implications for households and businesses across the UK. The effects of inflation are not limited to the UK; similar trends are observed in other European countries. Consumers are feeling the pinch as essential goods become more expensive. This situation underscores the importance of monetary policy in managing inflation. The ECB, under its new president, is closely monitoring these economic indicators. Understanding these indicators is crucial for grasping the challenges faced by central banks. Central banks must balance the need to curb inflation with the goal of maintaining economic growth. This balance is particularly delicate in an era of climate change and its economic impacts. As central banks respond to these challenges, they must also consider long-term sustainability goals. The coming months will reveal how the ECB will navigate these complex economic waters.",
+        "duration_seconds": 10
+      }
+    ],
+    "shot_list": [
+      "Close-up of Pablo Hern\u00e1ndez de Cos in an interview setting.",
+      "Shot of a document with the new ECB president's policy objectives.",
+      "A map showing the impact of climate change on different regions.",
+      "Graph showing inflation rates in the UK.",
+      "Chart illustrating economic indicators and trends.",
+      "Interview footage with Pablo Hern\u00e1ndez de Cos discussing climate policy.",
+      "Wide shot of ECB headquarters.",
+      "Cutaway to economic data visualization."
+    ],
+    "structure": [
+      {
+        "beat": "Introduction",
+        "point": "Pablo Hern\u00e1ndez de Cos is the new president of the European Central Bank (ECB), succeeding Christine Lagarde."
+      },
+      {
+        "beat": "Monetary Policy Focus",
+        "point": "The new ECB president has outlined his vision for European monetary policy, emphasizing key areas for change."
+      },
+      {
+        "beat": "Climate and Monetary Policy",
+        "point": "Climate mitigation policies can generate short- and medium-term economic effects that imply trade-offs for central banks."
+      },
+      {
+        "beat": "Economic Indicators",
+        "point": "Food price inflation in the UK could hit 5% next year, according to the Bank of England."
+      }
+    ],
+    "topped_up": false,
+    "plan_bound": true,
+    "word_count": 829,
+    "next_action": "Fact-check 1 flagged claim(s): correct, re-source or remove each one before approval.",
+    "used_fact_ids": [
+      "f1",
+      "f4",
+      "f5"
+    ],
+    "package_source": "model",
+    "recording_prep": [
+      "Set up interview location with appropriate lighting and sound.",
+      "Prepare interview questions based on ECB president's statements and objectives.",
+      "Ensure all economic data and visuals are up-to-date and accurate."
+    ],
+    "alternative_hooks": [
+      "Discover the new ECB president's plans for monetary policy.",
+      "Explore how climate change affects European economic decisions.",
+      "Understand the new ECB president's focus on economic stability."
+    ],
+    "demo_requirements": [],
+    "estimated_minutes": 7,
+    "production_effort": "medium",
+    "thumbnail_concept": "A chart showing the transition of ECB presidents with a focus on Pablo Hern\u00e1ndez de Cos.",
+    "alternative_titles": [
+      "ECB President's New Monetary Policy",
+      "Climate Change and ECB Policy",
+      "Economic Stability Under New ECB Leadership"
+    ],
+    "broll_requirements": [
+      "B-roll of ECB headquarters and its surroundings.",
+      "Footage of economists discussing monetary policy.",
+      "Visualization of climate change impacts on Europe.",
+      "Graphs and charts of economic data.",
+      "Cutaway to financial markets."
+    ]
+  },
+  "status": "candidate",
+  "current_version": 1,
+  "edited_fields": [],
+  "created_at": "2026-12-02T11:00:27.123218+00:00",
+  "updated_at": "2026-12-02T11:07:19.626172+00:00",
+  "production_status": "idea",
+  "production_notes": null,
+  "checklist": {},
+  "platform_drafts": {},
+  "recording_id": null,
+  "owner_id": "55987ee1-0274-459e-a83b-2923c982de32",
+  "editorial_review": null,
+  "claim_resolutions": [],
+  "rejection_reason": null,
+  "channel_id": "fe1ed96e-06f4-4d05-8a51-deb56e25e82d",
+  "approved_version": null,
+  "approval_fingerprint": null,
+  "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+  "demand_signal_ids": [
+    "a32da109-3190-44f9-900b-c2c81cfcc24f",
+    "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+    "17135730-dc8b-4799-96c7-f0622c39ef01",
+    "b9597542-7c82-4e19-a7bd-456795ebbad7",
+    "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+    "dae1b25b-055e-4109-99db-cac8a7c30802",
+    "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+    "5504a013-2337-4514-a42b-c762a5f83999",
+    "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+    "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+    "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+    "2ba23e69-b1f7-4a55-8235-38175cad9bd1",
+    "14c999e0-a005-4417-b02e-adcfd285ece7"
+  ],
+  "angles": [
+    {
+      "angle": "Exploring the Impact of ECB's New Monetary Policy on Small Businesses in Europe",
+      "source": "model",
+      "approach": "Documentary-style interview series featuring small business owners across Europe discussing how the new monetary policy is affecting their operations and financial outlook.",
+      "why_original": "This angle provides a real-world perspective on the economic impacts of monetary policy changes, making it relatable and engaging for viewers."
+    },
+    {
+      "angle": "The Evolution of ECB's Monetary Policy: A Comparison with Other Central Banks",
+      "source": "model",
+      "approach": "Analytical comparison video examining the ECB's new monetary policy in the context of policies from other major central banks like the Federal Reserve and the Bank of Japan.",
+      "why_original": "This angle offers viewers a global perspective, highlighting unique aspects of the ECB's approach compared to others."
+    },
+    {
+      "angle": "Interactive Q&A Session with Pablo Hern\u00e1ndez de Cos",
+      "source": "model",
+      "approach": "Live Q&A session where viewers can ask questions directly to Pablo Hern\u00e1ndez de Cos, providing insights into the new monetary policy and its implications.",
+      "why_original": "This angle directly connects viewers to the decision-makers, offering an interactive and personalized learning experience."
+    }
+  ],
+  "gaps": [
+    {
+      "at": "2026-12-02T10:58:30.278354+00:00",
+      "gaps": [
+        {
+          "added": 3,
+          "query": "Federal Reserve issues FOMC statement problem",
+          "purpose": "audience_need",
+          "subject": "Federal Reserve issues FOMC statement"
+        },
+        {
+          "added": 6,
+          "query": "Federal Reserve issues FOMC statement tutorial",
+          "purpose": "existing_coverage",
+          "subject": "Federal Reserve issues FOMC statement"
+        },
+        {
+          "added": 2,
+          "query": "Federal Reserve issues FOMC statement alternative",
+          "purpose": "originality",
+          "subject": "Federal Reserve issues FOMC statement"
+        }
+      ],
+      "added": 11,
+      "round": 1,
+      "sources": [
+        "youtube"
+      ]
+    }
+  ],
+  "qualification": {
+    "gates": [],
+    "demand": {
+      "indirect": 0,
+      "observed": 13,
+      "demand_match": false
+    },
+    "signals": [
+      "a32da109-3190-44f9-900b-c2c81cfcc24f",
+      "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+      "17135730-dc8b-4799-96c7-f0622c39ef01",
+      "b9597542-7c82-4e19-a7bd-456795ebbad7",
+      "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+      "dae1b25b-055e-4109-99db-cac8a7c30802",
+      "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+      "5504a013-2337-4514-a42b-c762a5f83999",
+      "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+      "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+      "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+      "2ba23e69-b1f7-4a55-8235-38175cad9bd1"
+    ],
+    "creative": {
+      "defects": [],
+      "concept_score": 3,
+      "critique_source": "deterministic",
+      "critique_fallback": true
+    },
+    "specificity": {
+      "hook": 2,
+      "title": 2,
+      "payoff": 2
+    },
+    "evidence_refs": [
+      {
+        "id": "e3",
+        "url": "https://www.theguardian.com/business/2026/nov/26/spain-pablo-hernandez-de-cos-next-ecb-president",
+        "title": "Spain\u2019s Pablo Hern\u00e1ndez de Cos wins race to be next ECB president",
+        "provider": "rss",
+        "authority": "news",
+        "published_at": "2026-11-26T17:50:54+00:00"
+      }
+    ],
+    "classification": "CONTENT_GAP_HYPOTHESIS",
+    "outcome_pending": false,
+    "deferred_reasons": [],
+    "algorithm_version": "ccie-qualification-1",
+    "evidence_authority": {
+      "news": 1,
+      "total": 1,
+      "video": 0,
+      "official": 0,
+      "authoritative": 0,
+      "social_discussion": 0
+    }
+  },
+  "concept": {
+    "premise": "Pablo Hern\u00e1ndez de Cos, the new ECB president, has outlined his vision for European monetary policy.",
+    "demonstration": "Interview Pablo Hern\u00e1ndez de Cos and discuss his plans for monetary policy, backed by official statements and economic data.",
+    "visible_result": "A summary of Pablo Hern\u00e1ndez de Cos's key points on monetary policy and his vision for the ECB.",
+    "audience_problem": "Newcomers often find it challenging to understand the complexities of European monetary policy.",
+    "existing_coverage": [],
+    "experiment_status": "PROPOSED_EXPERIMENT",
+    "unique_contribution": "Provides a direct connection to the new ECB president's vision and its implications for monetary policy.",
+    "viewer_transformation": "Viewers will gain insights into the new ECB president's approach to monetary policy."
+  },
+  "assignee_id": null,
+  "assigned_by": null,
+  "assigned_at": null,
+  "due_date": null,
+  "priority": "medium",
+  "channel_name": "Money Explained",
+  "versions": [
+    {
+      "id": "23166aa7-5d7d-4ad8-8120-e88e3aaa453a",
+      "version": 1,
+      "edit_note": "generated",
+      "created_at": "2026-12-02T11:07:19.626172+00:00"
+    }
+  ],
+  "blocking_claims": [
+    {
+      "text": "Climate mitigation policies can generate short- and medium-term economic effects that imply trade-offs for central banks.",
+      "reason": "a cited source directly disputes the claim",
+      "status": "DISPUTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e10"
+      ],
+      "validated_at": "2026-12-02T11:07:19.624345+00:00",
+      "script_version": 1,
+      "evidence_overlap": 1.0,
+      "source_authority": "authoritative",
+      "script_fingerprint": "efe250462d6f90c25c1f5474ef060c47326708b473034c95dca74cdc18882670"
+    }
+  ],
+  "readiness": "BLOCKED",
+  "viewer": {
+    "role": "admin"
+  },
+  "rules": [
+    {
+      "slug": "platform_access_policy",
+      "format": "all",
+      "version": 1,
+      "platform": "all",
+      "statement": "Use official APIs within their terms and quotas; do not circumvent restrictions or scrape in place of a restricted API.",
+      "limitations": "Applies to every platform adapter, including future ones.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/developer-policies"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "format": "reels",
+      "version": 1,
+      "platform": "instagram",
+      "statement": "Publish Reels as vertical, natively presented video; watermarked re-uploads from other apps are treated as lower quality.",
+      "limitations": "General platform guidance; specifics change, re-verify at review date.",
+      "source_urls": [
+        "https://developers.facebook.com/docs/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "format": "short_video",
+      "version": 1,
+      "platform": "tiktok",
+      "statement": "TikTok documents interest-based delivery; the opening must signal who the video is for.",
+      "limitations": "Creator-support documentation is general; no algorithmic detail.",
+      "source_urls": [
+        "https://support.tiktok.com/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Creating additional derived metrics or retaining data beyond ordinary conditions requires the applicable approval; standard mode shows authorised native statistics only.",
+      "limitations": "Mandatory gate; cannot be disabled by an editorial preference.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/derived-metrics-policy"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Synthetic or AI-generated content that could be mistaken for real may require a disclosure label.",
+      "limitations": "Mandatory gate; disclosure requirements evolve, re-verify at review date.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/14328491"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_live_discovery",
+      "format": "live",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Live streams appear in dedicated live surfaces as well as in recommendations; state clearly what a live session will cover before it starts.",
+      "limitations": "Same source as long-form discovery; live-specific detail is limited.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Match the video to the viewers it is meant for: YouTube documents that recommendations and search results are personalised from watch and search history.",
+      "limitations": "Platform description, not a published weight or formula.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_originality",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Do not rebroadcast or lightly repackage existing content; monetisation policies distinguish original work with added value from repeats.",
+      "limitations": "Policy text is high level; case-by-case decisions belong to the platform.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/1311392"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Shorts are discovered in a separate feed; make the subject understandable in the first moments without external context.",
+      "limitations": "Documentation describes discovery surfaces, not ranking weights.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/11914225"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Clipdesk editorial hypothesis: a Short that resolves its promise inside itself is more useful than one that points at another video.",
+      "limitations": "Hypothesis awaiting human-labelled validation; no official confirmation.",
+      "source_urls": [],
+      "evidence_level": "E",
+      "enforcement_type": "EXPERIMENTAL_HYPOTHESIS"
+    }
+  ]
+}

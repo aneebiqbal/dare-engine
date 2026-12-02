@@ -1,0 +1,763 @@
+{
+  "id": "cc11301f-c421-4e01-88e6-6752201e7c82",
+  "topic_id": "28a196e6-b011-49da-93c4-4c241ac62176",
+  "run_id": "8701ff46-3d0e-4bcf-81b6-d815b5902d5d",
+  "fingerprint": "79aee5ac77a80ed1dc1a771f731e8296bd8cc1dd09e0bf3facc80fa3c0656bce",
+  "title": "How Does the ECB Control European Money? A New President's Insight",
+  "angle": "An analysis of the European Central Bank's role in controlling European money, with a focus on the incoming president's vision.",
+  "audience": "People new to personal finance and economics",
+  "why_now": "With a new ECB president on the horizon, it's crucial to understand how the ECB controls European money and its future direction.",
+  "hook": "The ECB's power over European money is immense, but what does the incoming president plan to do?",
+  "promise": "An in-depth look at the ECB's control over European money and the plans of its new president.",
+  "platform": "youtube_long",
+  "duration_seconds": 60,
+  "language": "en",
+  "production_effort": "medium",
+  "thumbnail_concept": "ECB President Pablo Hern\u00e1ndez de Cos standing in front of a European map, holding a financial document.",
+  "alternative_titles": [
+    "ECB's New President: A Game-Changer for European Finance",
+    "The ECB's Monetary Policies and Their Impact",
+    "Understanding the ECB's Role in European Money"
+  ],
+  "sources": [
+    "https://www.theguardian.com/business/2026/nov/26/spain-pablo-hernandez-de-cos-next-ecb-president",
+    "https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm",
+    "https://cepr.org/voxeu/columns/not-just-another-supply-shock-monetary-policy-trade-offs-climate-mitigation-policies"
+  ],
+  "editorial": {
+    "score": 71.25,
+    "verdict": "VIABLE",
+    "coverage": 0.5,
+    "rejected": false,
+    "breakdown": {
+      "timeliness": {
+        "rating": 4.0,
+        "weight": 5,
+        "anchor_4": "it matters this week, not last year",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "evidence_quality": {
+        "rating": 2.0,
+        "weight": 5,
+        "anchor_4": "claims trace to legitimate sources",
+        "weighted": 2.5,
+        "evidenced": true
+      },
+      "audience_relevance": {
+        "rating": 2.0,
+        "weight": 20,
+        "anchor_4": "the intended audience clearly wants this",
+        "weighted": 10.0,
+        "evidenced": false
+      },
+      "viewer_value_payoff": {
+        "rating": 2.0,
+        "weight": 15,
+        "anchor_4": "the promised value is delivered inside",
+        "weighted": 7.5,
+        "evidenced": false
+      },
+      "creator_production_fit": {
+        "rating": 2.0,
+        "weight": 10,
+        "anchor_4": "the creator can actually make it",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "verified_current_demand": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "permitted current evidence shows demand",
+        "weighted": 15.0,
+        "evidenced": true
+      },
+      "hook_packaging_potential": {
+        "rating": 3.0,
+        "weight": 15,
+        "anchor_4": "a strong opening and an honest title",
+        "weighted": 11.25,
+        "evidenced": false
+      },
+      "originality_differentiation": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "a distinguishable take, not a copy",
+        "weighted": 15.0,
+        "evidenced": true
+      }
+    },
+    "score_max": 100,
+    "uncertainty": 0.5,
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 0,
+        "observed": 13,
+        "demand_match": false
+      },
+      "signals": [
+        "a32da109-3190-44f9-900b-c2c81cfcc24f",
+        "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+        "17135730-dc8b-4799-96c7-f0622c39ef01",
+        "b9597542-7c82-4e19-a7bd-456795ebbad7",
+        "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+        "dae1b25b-055e-4109-99db-cac8a7c30802",
+        "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+        "5504a013-2337-4514-a42b-c762a5f83999",
+        "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+        "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+        "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+        "2ba23e69-b1f7-4a55-8235-38175cad9bd1"
+      ],
+      "creative": {
+        "defects": [],
+        "concept_score": 3,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "specificity": {
+        "hook": 2,
+        "title": 2,
+        "payoff": 2
+      },
+      "evidence_refs": [
+        {
+          "id": "e3",
+          "url": "https://www.theguardian.com/business/2026/nov/26/spain-pablo-hernandez-de-cos-next-ecb-president",
+          "title": "Spain\u2019s Pablo Hern\u00e1ndez de Cos wins race to be next ECB president",
+          "provider": "rss",
+          "authority": "news",
+          "published_at": "2026-11-26T17:50:54+00:00"
+        },
+        {
+          "id": "e9",
+          "url": "https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm",
+          "title": "Federal Reserve Board finalizes rule that will allow U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow\u00ae Service, the Federal Reserve\u2019s instant payments infrastructure",
+          "provider": "rss",
+          "authority": "official",
+          "published_at": "2026-12-01T21:00:00+00:00"
+        },
+        {
+          "id": "e10",
+          "url": "https://cepr.org/voxeu/columns/not-just-another-supply-shock-monetary-policy-trade-offs-climate-mitigation-policies",
+          "title": "Not just another supply shock: Monetary policy trade-offs from climate mitigation policies",
+          "provider": "rss",
+          "authority": "authoritative",
+          "published_at": "2026-11-29T00:00:00+00:00"
+        }
+      ],
+      "classification": "CONTENT_GAP_HYPOTHESIS",
+      "outcome_pending": false,
+      "deferred_reasons": [],
+      "algorithm_version": "ccie-qualification-1",
+      "evidence_authority": {
+        "news": 1,
+        "total": 3,
+        "video": 0,
+        "official": 1,
+        "authoritative": 2,
+        "social_discussion": 0
+      }
+    },
+    "rules_applied": [
+      "audience_relevance",
+      "creator_production_fit",
+      "evidence_quality",
+      "hook_packaging_potential",
+      "originality_differentiation",
+      "timeliness",
+      "verified_current_demand",
+      "viewer_value_payoff"
+    ],
+    "rejection_gates": [],
+    "algorithm_version": "ccie-editorial-1"
+  },
+  "rules_applied": [
+    {
+      "slug": "platform_access_policy",
+      "version": 1
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "version": 1
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "version": 1
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "version": 1
+    },
+    {
+      "slug": "yt_live_discovery",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_originality",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "version": 1
+    }
+  ],
+  "claims": [
+    {
+      "text": "The European Central Bank (ECB) will get a new president, Pablo Hern\u00e1ndez de Cos, succeeding Christine Lagarde.",
+      "reason": "cited evidence covers 89% of the claim terms",
+      "status": "SUPPORTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e3"
+      ],
+      "validated_at": "2026-12-02T10:47:31.872405+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.889,
+      "source_authority": "news",
+      "script_fingerprint": "f7b9a187bcdddab5a7f38719cb480e3e994a8c301ff8f40f7b86ed963c92000b"
+    },
+    {
+      "text": "The ECB plays a significant role in controlling European money through monetary policy.",
+      "reason": "the named entity is absent from the cited evidence",
+      "status": "UNSUPPORTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e1",
+        "e4"
+      ],
+      "validated_at": "2026-12-02T10:47:31.872405+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.222,
+      "source_authority": "official",
+      "script_fingerprint": "f7b9a187bcdddab5a7f38719cb480e3e994a8c301ff8f40f7b86ed963c92000b"
+    },
+    {
+      "text": "Monetary policy trade-offs can occur with climate mitigation policies, affecting central banks' decisions.",
+      "reason": "a cited source directly disputes the claim",
+      "status": "DISPUTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e10"
+      ],
+      "validated_at": "2026-12-02T10:47:31.872405+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.75,
+      "source_authority": "authoritative",
+      "script_fingerprint": "f7b9a187bcdddab5a7f38719cb480e3e994a8c301ff8f40f7b86ed963c92000b"
+    },
+    {
+      "text": "The incoming ECB president's vision will influence the bank's role in controlling European money.",
+      "reason": "citation only partially covers the claim",
+      "status": "PARTIALLY_SUPPORTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e3"
+      ],
+      "validated_at": "2026-12-02T10:47:31.872405+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.333,
+      "source_authority": "news",
+      "script_fingerprint": "f7b9a187bcdddab5a7f38719cb480e3e994a8c301ff8f40f7b86ed963c92000b"
+    },
+    {
+      "text": "This aligns with the ECB's commitment to supporting the European Union's objectives.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:47:31.872405+00:00",
+      "script_version": 1,
+      "script_fingerprint": "f7b9a187bcdddab5a7f38719cb480e3e994a8c301ff8f40f7b86ed963c92000b"
+    }
+  ],
+  "script": {
+    "hook": "The ECB's power over European money is immense, but what does the incoming president plan to do?",
+    "angle": "An analysis of the European Central Bank's role in controlling European money, with a focus on the incoming president's vision.",
+    "title": "How Does the ECB Control European Money? A New President's Insight",
+    "payoff": "An in-depth look at the ECB's control over European money and the plans of its new president.",
+    "shorts": [
+      {
+        "hook": "Learn about Pablo Hern\u00e1ndez de Cos' vision for the ECB and European money.",
+        "title": "ECB's New President: What to Expect",
+        "script": "The European Central Bank gets a new president, Pablo Hern\u00e1ndez de Cos. His goals include economic growth and sustainability. The ECB influences European money through monetary policy, setting interest rates and managing the money supply. This change brings new leadership to a crucial institution in European finance.",
+        "from_beat": "Introduction"
+      },
+      {
+        "hook": "Discover the ECB's key responsibilities in European finance.",
+        "title": "ECB's Role in Controlling European Money",
+        "script": "The European Central Bank plays a significant role in controlling European money through monetary policy. It sets interest rates and manages the money supply, impacting economies across Europe. The ECB's primary goal is to maintain price stability and support the euro's purchasing power.",
+        "from_beat": "ECB's Role"
+      },
+      {
+        "hook": "Explore the trade-offs between monetary policy and environmental sustainability.",
+        "title": "Monetary Policy and Climate Mitigation",
+        "script": "Monetary policy trade-offs can occur with climate mitigation policies. Central banks must balance economic growth with environmental sustainability. For instance, implementing aggressive climate measures can affect interest rates. Understanding these trade-offs is crucial for the ECB's new president, Pablo Hern\u00e1ndez de Cos.",
+        "from_beat": "Monetary Policy Trade-offs"
+      }
+    ],
+    "why_now": "With a new ECB president on the horizon, it's crucial to understand how the ECB controls European money and its future direction.",
+    "audience": "People new to personal finance and economics",
+    "narrative": [
+      {
+        "beat": "Introduction",
+        "visual": "A map showing the location of the European Central Bank in Frankfurt",
+        "narration": "The European Central Bank (ECB) will soon have a new president, Pablo Hern\u00e1ndez de Cos, succeeding Christine Lagarde. This change brings new leadership to one of the most influential institutions in European finance. Understanding the ECB's role is crucial for grasping how European money is controlled. The ECB plays a significant role in controlling European money through monetary policy. Monetary policy involves setting interest rates and managing the money supply. These actions can have far-reaching effects on economies across Europe. The incoming president's vision will influence the bank's role in controlling European money. This new leadership may bring changes in how the ECB approaches its monetary policy goals. But how exactly will these changes affect European money and its control? Let's dive deeper into the ECB's role in European monetary policy. The ECB's power over European money is immense, but what does the incoming president plan to do? We'll explore the incoming president's vision and its potential impact on European finances. Understanding these mechanisms is essential for anyone interested in personal finance and economics. Stay tuned as we uncover the details of the ECB's control over European money. This will give us an in-depth look at the ECB's role and the plans of its new president.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "ECB's Role",
+        "visual": "A flowchart illustrating the ECB's decision-making process",
+        "narration": "The ECB plays a significant role in controlling European money through monetary policy. Monetary policy involves setting interest rates and managing the money supply. These actions can have far-reaching effects on economies across Europe. The ECB's primary goal is to maintain price stability and support the general economic policy of the European Union. This involves keeping inflation at a moderate level, which is crucial for economic growth. The ECB uses various instruments to achieve its goals, such as open market operations and targeted long-term refinancing operations. These tools help manage the money supply and influence interest rates. By adjusting these variables, the ECB can stimulate or cool down the economy as needed. The ECB also oversees the euro, which is the official currency of the Eurozone. This involves ensuring the stability and integrity of the currency in the face of economic challenges. The ECB's role is complex and multifaceted, balancing economic growth with price stability. Understanding these mechanisms is crucial for anyone interested in European finance. We'll now explore the incoming president's vision and its potential impact on these policies. Stay tuned as we uncover the details of the ECB's role and the plans of its new president. This will give us an in-depth look at the ECB's control over European money.",
+        "duration_seconds": 20
+      },
+      {
+        "beat": "Incoming President's Vision",
+        "visual": "A diagram showing the ECB's structure with a focus on the president's role",
+        "narration": "The incoming ECB president's vision will influence the bank's role in controlling European money. Pablo Hern\u00e1ndez de Cos has a clear agenda for the ECB, focusing on economic growth and stability. He emphasizes the importance of sustainable development and climate mitigation. This aligns with the ECB's commitment to supporting the European Union's objectives. However, these goals can sometimes conflict with monetary policy objectives. The ECB must navigate these trade-offs carefully to achieve its dual mandate. The new president plans to use monetary policy to support the transition to a green economy. This involves encouraging sustainable investments and helping businesses adapt to climate change. At the same time, he recognizes the need to maintain price stability and avoid inflationary pressures. The ECB will continue to monitor the economic impact of climate policies closely. The incoming president also aims to enhance the ECB's digital presence and financial services. He plans to explore the potential of central bank digital currencies (CBDCs) to improve monetary policy. CBDCs could offer households direct access to central bank money, enhancing financial inclusion. However, the ECB must balance these innovations with the stability of the current financial system. Stay tuned as we explore the ECB's role and the plans of its new president. This will give us an in-depth look at the ECB's control over European money.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "Monetary Policy Trade-offs",
+        "visual": "A graph showing the impact of climate mitigation on interest rates",
+        "narration": "Monetary policy trade-offs can occur with climate mitigation policies, affecting central banks' decisions. These trade-offs arise because central banks must balance economic growth with environmental sustainability. For instance, implementing aggressive climate policies could lead to higher inflation. Conversely, focusing solely on economic stability might undermine climate goals. The incoming ECB president will need to navigate these complex trade-offs carefully. This involves finding a balance between supporting the economy and addressing climate change. The ECB might consider using monetary policy to incentivize green investments. However, these interventions must not disrupt financial stability or lead to economic overheating. The Bank of England warns that over 400,000 UK homeowners will face a \u00a3500-a-month increase in their mortgage payments as interest rates rise. This example highlights the delicate balance central banks face between economic growth and climate mitigation. Food price inflation in the UK could hit 5% next year, according to the Bank of England. Such inflation could erode purchasing power and affect the overall economic health. Therefore, the new ECB president must ensure that any climate actions do not exacerbate inflationary pressures. Monetary policy must also consider the long-term economic impacts of climate policies. In summary, the incoming ECB president will have to manage the dual challenges of economic stability and climate change.",
+        "duration_seconds": 20
+      }
+    ],
+    "shot_list": [
+      "Exterior shot of the European Central Bank building in Frankfurt",
+      "Close-up of a map showing Europe with Frankfurt highlighted",
+      "Flowchart animation illustrating ECB's decision-making process",
+      "Diagram of the ECB's structure with Pablo Hern\u00e1ndez de Cos highlighted",
+      "Graph animation showing the impact of climate mitigation on interest rates",
+      "Close-up of Pablo Hern\u00e1ndez de Cos speaking to a camera"
+    ],
+    "structure": [
+      {
+        "beat": "Introduction",
+        "point": "The European Central Bank (ECB) will soon have a new president, Pablo Hern\u00e1ndez de Cos, succeeding Christine Lagarde."
+      },
+      {
+        "beat": "ECB's Role",
+        "point": "The ECB plays a significant role in controlling European money through monetary policy."
+      },
+      {
+        "beat": "Incoming President's Vision",
+        "point": "The incoming ECB president's vision will influence the bank's role in controlling European money."
+      },
+      {
+        "beat": "Monetary Policy Trade-offs",
+        "point": "Monetary policy trade-offs can occur with climate mitigation policies, affecting central banks' decisions."
+      }
+    ],
+    "topped_up": false,
+    "plan_bound": true,
+    "word_count": 847,
+    "next_action": "Fact-check 3 flagged claim(s): correct, re-source or remove each one before approval.",
+    "used_fact_ids": [
+      "f1",
+      "f2",
+      "f4",
+      "f11"
+    ],
+    "package_source": "model",
+    "recording_prep": [
+      "Set up the ECB building exterior shot with a drone",
+      "Prepare a clean, flat background for Pablo Hern\u00e1ndez de Cos",
+      "Ensure all visual aids (maps, flowcharts, diagrams) are ready for animation"
+    ],
+    "alternative_hooks": [
+      "Get ready to learn how the new ECB president will shape European money!",
+      "Discover the secrets behind the ECB's control over Europe's financial landscape.",
+      "The new ECB president's vision for economic growth and sustainability."
+    ],
+    "demo_requirements": [],
+    "estimated_minutes": 60,
+    "production_effort": "medium",
+    "thumbnail_concept": "ECB President Pablo Hern\u00e1ndez de Cos standing in front of a European map, holding a financial document.",
+    "alternative_titles": [
+      "ECB's New President: A Game-Changer for European Finance",
+      "The ECB's Monetary Policies and Their Impact",
+      "Understanding the ECB's Role in European Money"
+    ],
+    "broll_requirements": [
+      "B-roll of Frankfurt cityscape",
+      "B-roll of financial markets in Europe",
+      "B-roll of central bank officials in meetings",
+      "B-roll of economic data dashboards",
+      "B-roll of sustainable development projects"
+    ]
+  },
+  "status": "candidate",
+  "current_version": 1,
+  "edited_fields": [],
+  "created_at": "2026-12-02T10:43:08.166921+00:00",
+  "updated_at": "2026-12-02T10:47:31.875313+00:00",
+  "production_status": "idea",
+  "production_notes": null,
+  "checklist": {},
+  "platform_drafts": {},
+  "recording_id": null,
+  "owner_id": "55987ee1-0274-459e-a83b-2923c982de32",
+  "editorial_review": null,
+  "claim_resolutions": [],
+  "rejection_reason": null,
+  "channel_id": "fe1ed96e-06f4-4d05-8a51-deb56e25e82d",
+  "approved_version": null,
+  "approval_fingerprint": null,
+  "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+  "demand_signal_ids": [
+    "a32da109-3190-44f9-900b-c2c81cfcc24f",
+    "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+    "17135730-dc8b-4799-96c7-f0622c39ef01",
+    "b9597542-7c82-4e19-a7bd-456795ebbad7",
+    "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+    "dae1b25b-055e-4109-99db-cac8a7c30802",
+    "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+    "5504a013-2337-4514-a42b-c762a5f83999",
+    "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+    "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+    "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+    "2ba23e69-b1f7-4a55-8235-38175cad9bd1",
+    "14c999e0-a005-4417-b02e-adcfd285ece7"
+  ],
+  "angles": [
+    {
+      "angle": "Exploring the ECB's Daily Decisions: How the New President Shapes European Monetary Policy",
+      "source": "model",
+      "approach": "Interview-based",
+      "why_original": "Provides a behind-the-scenes look at the ECB's day-to-day operations and the influence of the new president's decisions on European money."
+    },
+    {
+      "angle": "The ECB and You: How Central Bank Actions Affect Your Wallet",
+      "source": "model",
+      "approach": "Explanatory video",
+      "why_original": "Breaks down complex monetary policies into understandable concepts, illustrating how ECB decisions impact individuals' financial lives."
+    },
+    {
+      "angle": "Comparing the ECB and the Fed: A Side-by-Side Analysis of Money Control Strategies",
+      "source": "model",
+      "approach": "Comparative analysis",
+      "why_original": "Highlights the similarities and differences in how the ECB and the Federal Reserve control money, offering a global perspective on monetary policies."
+    }
+  ],
+  "gaps": [
+    {
+      "at": "2026-12-02T10:41:07.872667+00:00",
+      "gaps": [
+        {
+          "added": 3,
+          "query": "Federal Reserve issues FOMC statement problem",
+          "purpose": "audience_need",
+          "subject": "Federal Reserve issues FOMC statement"
+        },
+        {
+          "added": 6,
+          "query": "Federal Reserve issues FOMC statement tutorial",
+          "purpose": "existing_coverage",
+          "subject": "Federal Reserve issues FOMC statement"
+        },
+        {
+          "added": 2,
+          "query": "Federal Reserve issues FOMC statement alternative",
+          "purpose": "originality",
+          "subject": "Federal Reserve issues FOMC statement"
+        }
+      ],
+      "added": 11,
+      "round": 1,
+      "sources": [
+        "youtube"
+      ]
+    }
+  ],
+  "qualification": {
+    "gates": [],
+    "demand": {
+      "indirect": 0,
+      "observed": 13,
+      "demand_match": false
+    },
+    "signals": [
+      "a32da109-3190-44f9-900b-c2c81cfcc24f",
+      "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+      "17135730-dc8b-4799-96c7-f0622c39ef01",
+      "b9597542-7c82-4e19-a7bd-456795ebbad7",
+      "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+      "dae1b25b-055e-4109-99db-cac8a7c30802",
+      "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+      "5504a013-2337-4514-a42b-c762a5f83999",
+      "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+      "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+      "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+      "2ba23e69-b1f7-4a55-8235-38175cad9bd1"
+    ],
+    "creative": {
+      "defects": [],
+      "concept_score": 3,
+      "critique_source": "deterministic",
+      "critique_fallback": true
+    },
+    "specificity": {
+      "hook": 2,
+      "title": 2,
+      "payoff": 2
+    },
+    "evidence_refs": [
+      {
+        "id": "e3",
+        "url": "https://www.theguardian.com/business/2026/nov/26/spain-pablo-hernandez-de-cos-next-ecb-president",
+        "title": "Spain\u2019s Pablo Hern\u00e1ndez de Cos wins race to be next ECB president",
+        "provider": "rss",
+        "authority": "news",
+        "published_at": "2026-11-26T17:50:54+00:00"
+      },
+      {
+        "id": "e9",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm",
+        "title": "Federal Reserve Board finalizes rule that will allow U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow\u00ae Service, the Federal Reserve\u2019s instant payments infrastructure",
+        "provider": "rss",
+        "authority": "official",
+        "published_at": "2026-12-01T21:00:00+00:00"
+      },
+      {
+        "id": "e10",
+        "url": "https://cepr.org/voxeu/columns/not-just-another-supply-shock-monetary-policy-trade-offs-climate-mitigation-policies",
+        "title": "Not just another supply shock: Monetary policy trade-offs from climate mitigation policies",
+        "provider": "rss",
+        "authority": "authoritative",
+        "published_at": "2026-11-29T00:00:00+00:00"
+      }
+    ],
+    "classification": "CONTENT_GAP_HYPOTHESIS",
+    "outcome_pending": false,
+    "deferred_reasons": [],
+    "algorithm_version": "ccie-qualification-1",
+    "evidence_authority": {
+      "news": 1,
+      "total": 3,
+      "video": 0,
+      "official": 1,
+      "authoritative": 2,
+      "social_discussion": 0
+    }
+  },
+  "concept": {
+    "premise": "The European Central Bank, led by its new president, has significant control over European money and monetary policy.",
+    "demonstration": "Examine the ECB's structure, its key decisions, and the impact of the new president's vision on European money.",
+    "visible_result": "A detailed explanation of the ECB's decision-making process and the new president's plans for European money.",
+    "audience_problem": "Viewers are unclear about who controls European money and the ECB's role in the European economy.",
+    "existing_coverage": [],
+    "experiment_status": "PROPOSED_EXPERIMENT",
+    "unique_contribution": "A beginner-friendly, easy-to-follow explanation of the ECB's control over European money.",
+    "viewer_transformation": "Viewers will understand the ECB's control over European money and the future direction of European monetary policy."
+  },
+  "assignee_id": null,
+  "assigned_by": null,
+  "assigned_at": null,
+  "due_date": null,
+  "priority": "medium",
+  "channel_name": "Money Explained",
+  "versions": [
+    {
+      "id": "04c0c8bd-812c-49d3-ae65-b2fd26e40021",
+      "version": 1,
+      "edit_note": "generated",
+      "created_at": "2026-12-02T10:47:31.875313+00:00"
+    }
+  ],
+  "blocking_claims": [
+    {
+      "text": "The ECB plays a significant role in controlling European money through monetary policy.",
+      "reason": "the named entity is absent from the cited evidence",
+      "status": "UNSUPPORTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e1",
+        "e4"
+      ],
+      "validated_at": "2026-12-02T10:47:31.872405+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.222,
+      "source_authority": "official",
+      "script_fingerprint": "f7b9a187bcdddab5a7f38719cb480e3e994a8c301ff8f40f7b86ed963c92000b"
+    },
+    {
+      "text": "Monetary policy trade-offs can occur with climate mitigation policies, affecting central banks' decisions.",
+      "reason": "a cited source directly disputes the claim",
+      "status": "DISPUTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e10"
+      ],
+      "validated_at": "2026-12-02T10:47:31.872405+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.75,
+      "source_authority": "authoritative",
+      "script_fingerprint": "f7b9a187bcdddab5a7f38719cb480e3e994a8c301ff8f40f7b86ed963c92000b"
+    },
+    {
+      "text": "This aligns with the ECB's commitment to supporting the European Union's objectives.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:47:31.872405+00:00",
+      "script_version": 1,
+      "script_fingerprint": "f7b9a187bcdddab5a7f38719cb480e3e994a8c301ff8f40f7b86ed963c92000b"
+    }
+  ],
+  "readiness": "BLOCKED",
+  "viewer": {
+    "role": "admin"
+  },
+  "rules": [
+    {
+      "slug": "platform_access_policy",
+      "format": "all",
+      "version": 1,
+      "platform": "all",
+      "statement": "Use official APIs within their terms and quotas; do not circumvent restrictions or scrape in place of a restricted API.",
+      "limitations": "Applies to every platform adapter, including future ones.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/developer-policies"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "format": "reels",
+      "version": 1,
+      "platform": "instagram",
+      "statement": "Publish Reels as vertical, natively presented video; watermarked re-uploads from other apps are treated as lower quality.",
+      "limitations": "General platform guidance; specifics change, re-verify at review date.",
+      "source_urls": [
+        "https://developers.facebook.com/docs/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "format": "short_video",
+      "version": 1,
+      "platform": "tiktok",
+      "statement": "TikTok documents interest-based delivery; the opening must signal who the video is for.",
+      "limitations": "Creator-support documentation is general; no algorithmic detail.",
+      "source_urls": [
+        "https://support.tiktok.com/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Creating additional derived metrics or retaining data beyond ordinary conditions requires the applicable approval; standard mode shows authorised native statistics only.",
+      "limitations": "Mandatory gate; cannot be disabled by an editorial preference.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/derived-metrics-policy"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Synthetic or AI-generated content that could be mistaken for real may require a disclosure label.",
+      "limitations": "Mandatory gate; disclosure requirements evolve, re-verify at review date.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/14328491"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_live_discovery",
+      "format": "live",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Live streams appear in dedicated live surfaces as well as in recommendations; state clearly what a live session will cover before it starts.",
+      "limitations": "Same source as long-form discovery; live-specific detail is limited.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Match the video to the viewers it is meant for: YouTube documents that recommendations and search results are personalised from watch and search history.",
+      "limitations": "Platform description, not a published weight or formula.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_originality",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Do not rebroadcast or lightly repackage existing content; monetisation policies distinguish original work with added value from repeats.",
+      "limitations": "Policy text is high level; case-by-case decisions belong to the platform.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/1311392"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Shorts are discovered in a separate feed; make the subject understandable in the first moments without external context.",
+      "limitations": "Documentation describes discovery surfaces, not ranking weights.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/11914225"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Clipdesk editorial hypothesis: a Short that resolves its promise inside itself is more useful than one that points at another video.",
+      "limitations": "Hypothesis awaiting human-labelled validation; no official confirmation.",
+      "source_urls": [],
+      "evidence_level": "E",
+      "enforcement_type": "EXPERIMENTAL_HYPOTHESIS"
+    }
+  ]
+}

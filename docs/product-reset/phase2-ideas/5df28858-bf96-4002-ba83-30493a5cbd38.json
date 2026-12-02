@@ -1,0 +1,795 @@
+{
+  "id": "5df28858-bf96-4002-ba83-30493a5cbd38",
+  "topic_id": "28a196e6-b011-49da-93c4-4c241ac62176",
+  "run_id": "d947116c-9031-4d46-bc04-f4e97e920018",
+  "fingerprint": "47da35a6b8de1e33f0883d7f8a8002d9fb72e5ac971274632079ca75ed078ba1",
+  "title": "The Federal Reserve\u2019s Decision-Making Process: How Interest Rates are Set",
+  "angle": "A beginner-friendly explanation of how the Federal Reserve sets interest rates, using official statements and real-world examples.",
+  "audience": "People new to personal finance and economics",
+  "why_now": "Understanding the Federal Reserve's role in setting interest rates is crucial for grasping monetary policy.",
+  "hook": "Ever wondered how the Federal Reserve decides interest rates? Let's break it down.",
+  "promise": "You'll see a step-by-step explanation of the Federal Reserve\u2019s decision-making process for setting interest rates.",
+  "platform": "youtube_long",
+  "duration_seconds": 15,
+  "language": "en",
+  "production_effort": "medium",
+  "thumbnail_concept": "A montage of the Federal Reserve building, charts, graphs, and economic maps.",
+  "alternative_titles": [
+    "The Fed\u2019s Interest Rate Decision-Making",
+    "Understanding the Fed's Rate Setting",
+    "How the Fed Affects Your Wallet"
+  ],
+  "sources": [
+    "https://www.federalreserve.gov/newsevents/speech/jefferson20261119a.htm",
+    "https://www.youtube.com/watch?v=ehz84230StU"
+  ],
+  "editorial": {
+    "score": 77.5,
+    "verdict": "VIABLE",
+    "coverage": 0.7,
+    "rejected": false,
+    "breakdown": {
+      "timeliness": {
+        "rating": 4.0,
+        "weight": 5,
+        "anchor_4": "it matters this week, not last year",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "evidence_quality": {
+        "rating": 2.0,
+        "weight": 5,
+        "anchor_4": "claims trace to legitimate sources",
+        "weighted": 2.5,
+        "evidenced": true
+      },
+      "audience_relevance": {
+        "rating": 4.0,
+        "weight": 20,
+        "anchor_4": "the intended audience clearly wants this",
+        "weighted": 20.0,
+        "evidenced": true
+      },
+      "viewer_value_payoff": {
+        "rating": 2.0,
+        "weight": 15,
+        "anchor_4": "the promised value is delivered inside",
+        "weighted": 7.5,
+        "evidenced": false
+      },
+      "creator_production_fit": {
+        "rating": 2.0,
+        "weight": 10,
+        "anchor_4": "the creator can actually make it",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "verified_current_demand": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "permitted current evidence shows demand",
+        "weighted": 15.0,
+        "evidenced": true
+      },
+      "hook_packaging_potential": {
+        "rating": 2.0,
+        "weight": 15,
+        "anchor_4": "a strong opening and an honest title",
+        "weighted": 7.5,
+        "evidenced": false
+      },
+      "originality_differentiation": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "a distinguishable take, not a copy",
+        "weighted": 15.0,
+        "evidenced": true
+      }
+    },
+    "score_max": 100,
+    "uncertainty": 0.3,
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 0,
+        "observed": 13,
+        "demand_match": true
+      },
+      "signals": [
+        "a32da109-3190-44f9-900b-c2c81cfcc24f",
+        "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+        "17135730-dc8b-4799-96c7-f0622c39ef01",
+        "b9597542-7c82-4e19-a7bd-456795ebbad7",
+        "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+        "dae1b25b-055e-4109-99db-cac8a7c30802",
+        "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+        "5504a013-2337-4514-a42b-c762a5f83999",
+        "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+        "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+        "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+        "2ba23e69-b1f7-4a55-8235-38175cad9bd1"
+      ],
+      "creative": {
+        "defects": [],
+        "concept_score": 3,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "specificity": {
+        "hook": 2,
+        "title": 2,
+        "payoff": 2
+      },
+      "evidence_refs": [
+        {
+          "id": "e1",
+          "url": "https://www.federalreserve.gov/newsevents/speech/jefferson20261119a.htm",
+          "title": "Jefferson, Monetary Policy amid Frequent and Complex Shocks",
+          "provider": "rss",
+          "authority": "official",
+          "published_at": "2026-11-19T14:25:00+00:00"
+        },
+        {
+          "id": "e5",
+          "url": "https://www.youtube.com/watch?v=ehz84230StU",
+          "title": "The Federal Reserve Explained: How Interest Rates Control Your Money",
+          "provider": "youtube",
+          "authority": "video",
+          "published_at": "2026-11-27T11:05:11Z"
+        }
+      ],
+      "classification": "EMERGING_TOPIC",
+      "outcome_pending": false,
+      "deferred_reasons": [],
+      "algorithm_version": "ccie-qualification-1",
+      "evidence_authority": {
+        "news": 0,
+        "total": 2,
+        "video": 1,
+        "official": 1,
+        "authoritative": 1,
+        "social_discussion": 0
+      }
+    },
+    "rules_applied": [
+      "audience_relevance",
+      "creator_production_fit",
+      "evidence_quality",
+      "hook_packaging_potential",
+      "originality_differentiation",
+      "timeliness",
+      "verified_current_demand",
+      "viewer_value_payoff"
+    ],
+    "rejection_gates": [],
+    "algorithm_version": "ccie-editorial-1"
+  },
+  "rules_applied": [
+    {
+      "slug": "platform_access_policy",
+      "version": 1
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "version": 1
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "version": 1
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "version": 1
+    },
+    {
+      "slug": "yt_live_discovery",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_originality",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "version": 1
+    }
+  ],
+  "claims": [
+    {
+      "text": "The Federal Reserve sets interest rates through a process involving its leadership and task forces.",
+      "reason": "the named entity is absent from the cited evidence",
+      "status": "UNSUPPORTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e4"
+      ],
+      "validated_at": "2026-12-02T11:03:51.922271+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.455,
+      "source_authority": "official",
+      "script_fingerprint": "d2c8f046ff1f46e51a4c17a858aab2e1db5978f8a1729114c44ae49cc73fa906"
+    },
+    {
+      "text": "Interest rates affect mortgage payments, as seen in the UK where over 400,000 homeowners may face a \u00a3500 increase.",
+      "reason": "cited evidence covers 70% of the claim terms",
+      "status": "SUPPORTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e7"
+      ],
+      "validated_at": "2026-12-02T11:03:51.922271+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.7,
+      "source_authority": "news",
+      "script_fingerprint": "d2c8f046ff1f46e51a4c17a858aab2e1db5978f8a1729114c44ae49cc73fa906"
+    },
+    {
+      "text": "Monetary policy must adapt to slow labor market growth, implying changes in traditional rules.",
+      "reason": "a cited source directly disputes the claim",
+      "status": "DISPUTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e14"
+      ],
+      "validated_at": "2026-12-02T11:03:51.922271+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.667,
+      "source_authority": "authoritative",
+      "script_fingerprint": "d2c8f046ff1f46e51a4c17a858aab2e1db5978f8a1729114c44ae49cc73fa906"
+    },
+    {
+      "text": "The Federal Reserve's decision-making process involves multiple task forces to advance monetary policy.",
+      "reason": "the named entity is absent from the cited evidence",
+      "status": "UNSUPPORTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e4"
+      ],
+      "validated_at": "2026-12-02T11:03:51.922271+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.583,
+      "source_authority": "official",
+      "script_fingerprint": "d2c8f046ff1f46e51a4c17a858aab2e1db5978f8a1729114c44ae49cc73fa906"
+    },
+    {
+      "text": "Imagine you're a homeowner in the UK, and your mortgage suddenly becomes more expensive by \u00a3500 each month.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T11:03:51.922271+00:00",
+      "script_version": 1,
+      "script_fingerprint": "d2c8f046ff1f46e51a4c17a858aab2e1db5978f8a1729114c44ae49cc73fa906"
+    },
+    {
+      "text": "These task forces analyze data and make recommendations to the Federal Open Market Committee.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T11:03:51.922271+00:00",
+      "script_version": 1,
+      "script_fingerprint": "d2c8f046ff1f46e51a4c17a858aab2e1db5978f8a1729114c44ae49cc73fa906"
+    }
+  ],
+  "script": {
+    "hook": "Ever wondered how the Federal Reserve decides interest rates? Let's break it down.",
+    "angle": "A beginner-friendly explanation of how the Federal Reserve sets interest rates, using official statements and real-world examples.",
+    "title": "The Federal Reserve\u2019s Decision-Making Process: How Interest Rates are Set",
+    "payoff": "You'll now understand how the Federal Reserve's decision-making process for setting interest rates works, helping you grasp the broader implications for your finances and the economy.",
+    "shorts": [
+      {
+        "hook": "Discover the process behind the Fed's rate decisions.",
+        "title": "How the Fed Sets Interest Rates",
+        "script": "The Federal Reserve sets interest rates through a process involving its leadership and task forces. These experts meet regularly to discuss economic conditions, gather data, and analyze it to determine the best course of action. Imagine you're shopping for a new house, and the interest rates go up. Your monthly payments suddenly become more expensive.",
+        "from_beat": "Process Overview"
+      },
+      {
+        "hook": "See how rising rates affect your mortgage payments.",
+        "title": "Impact of Interest Rates on Homeowners",
+        "script": "Interest rates affect mortgage payments, as seen in the UK where over 400,000 homeowners may face a \u00a3500 increase. Imagine you're a homeowner in the UK, and your mortgage suddenly becomes more expensive by \u00a3500 each month. This happens when the Federal Reserve changes interest rates to manage economic conditions.",
+        "from_beat": "Impact of Rates"
+      },
+      {
+        "hook": "Learn how the Fed adapts to economic changes.",
+        "title": "Economic Considerations in Rate Setting",
+        "script": "Monetary policy must adapt to slow labor market growth, implying changes in traditional rules. This means the Federal Reserve might adjust its approach to stimulating the economy. For example, if the labor market is slow, the Fed might consider keeping interest rates low to encourage borrowing and investment.",
+        "from_beat": "Economic Considerations"
+      }
+    ],
+    "why_now": "Understanding the Federal Reserve's role in setting interest rates is crucial for grasping monetary policy.",
+    "audience": "People new to personal finance and economics",
+    "narrative": [
+      {
+        "beat": "Introduction",
+        "visual": "A chart showing the Federal Reserve building.",
+        "narration": "The Federal Reserve plays a critical role in setting interest rates, affecting everything from mortgage payments to economic growth. Imagine you're shopping for a new house, and the interest rates go up. Your monthly payments suddenly become more expensive. But how does the Federal Reserve decide when to raise or lower these rates? Today, we're going to break down the Federal Reserve's decision-making process for setting interest rates. Understanding this can help you make better decisions about your finances and the economy as a whole. So, let's dive into how the Federal Reserve works.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "Process Overview",
+        "visual": "A diagram illustrating the Federal Reserve's decision-making process.",
+        "narration": "The Federal Reserve sets interest rates through a process involving its leadership and task forces. Think of it like a team of experts who meet regularly to discuss economic conditions. These task forces gather data and analyze it to determine the best course of action for interest rates. For example, if inflation is high, they might raise interest rates to curb spending. Conversely, if the economy is struggling, they might lower rates to stimulate growth. This process is crucial because interest rates affect borrowing costs for businesses and consumers alike. The Federal Reserve's decision-making process involves multiple task forces to advance monetary policy. Each task force focuses on different aspects of the economy, ensuring a well-rounded decision. The Federal Reserve's leadership then reviews the recommendations from these task forces. They consider factors like inflation, employment rates, and global economic conditions. The ultimate goal is to maintain a stable economy and keep inflation under control. This process is not just theoretical; it directly impacts the cost of loans and savings for individuals. Understanding how the Federal Reserve sets interest rates can help you predict economic trends. Now that we know the basics of the process, let's look at its real-world impact.",
+        "duration_seconds": 30
+      },
+      {
+        "beat": "Impact of Rates",
+        "visual": "A graph showing mortgage payments changing with interest rates.",
+        "narration": "Interest rates affect mortgage payments, as seen in the UK where over 400,000 homeowners may face a \u00a3500 increase. Imagine you're a homeowner in the UK, and your mortgage suddenly becomes more expensive by \u00a3500 each month. This happens when the Federal Reserve raises interest rates, making borrowing more costly. Higher interest rates can also affect other types of loans, like car loans and credit cards. When rates go up, it becomes more expensive to borrow money, which can slow down spending. On the other hand, lower interest rates make borrowing cheaper, encouraging more spending and investment. This is why the Federal Reserve's decisions about interest rates are so important. Understanding these impacts can help you plan your finances more effectively. For instance, if you're thinking about buying a house, you might want to monitor interest rates to find the best time to buy. Similarly, if you're a business owner, you might adjust your plans based on the current interest rate environment. By understanding how interest rates affect your finances, you can make more informed decisions. So, the next time you hear about the Federal Reserve changing interest rates, you'll know exactly what that means for you. Now that we've seen the impact of interest rates, let's explore the broader economic considerations.",
+        "duration_seconds": 30
+      },
+      {
+        "beat": "Economic Considerations",
+        "visual": "A map highlighting labor market growth trends.",
+        "narration": "Monetary policy must adapt to slow labor market growth, implying changes in traditional rules. This means the Federal Reserve might adjust its approach to stimulating the economy. For example, if the labor market is slow, the Fed might consider keeping interest rates lower for longer. This can help encourage businesses to hire more people and invest in growth. However, low interest rates can also lead to inflation, so the Fed has to walk a fine line. Balancing job growth with price stability is a constant challenge for the Federal Reserve. Climate change policies also impact monetary policy through various economic channels. For instance, the Fed might consider the economic effects of transitioning to renewable energy sources. This could affect industries like fossil fuels and clean technology. The Federal Reserve's decision-making process involves multiple task forces to advance monetary policy. These task forces analyze data and make recommendations to the Federal Open Market Committee. The committee then decides on the appropriate course of action for monetary policy. Understanding these broader economic considerations helps us see the full impact of interest rate decisions. So, the next time you hear about the Federal Reserve changing interest rates, you'll know exactly what that means for you. By understanding how interest rates affect your finances, you can make more informed decisions.",
+        "duration_seconds": 30
+      }
+    ],
+    "shot_list": [
+      "Close-up of the Federal Reserve building.",
+      "Visual of a chart showing the Federal Reserve building.",
+      "Diagram illustrating the Federal Reserve's decision-making process.",
+      "Graph showing mortgage payments changing with interest rates.",
+      "Map highlighting labor market growth trends."
+    ],
+    "structure": [
+      {
+        "beat": "Introduction",
+        "point": "The Federal Reserve plays a critical role in setting interest rates, affecting everything from mortgage payments to economic growth."
+      },
+      {
+        "beat": "Process Overview",
+        "point": "The Federal Reserve sets interest rates through a process involving its leadership and task forces."
+      },
+      {
+        "beat": "Impact of Rates",
+        "point": "Interest rates affect mortgage payments, as seen in the UK where over 400,000 homeowners may face a \u00a3500 increase."
+      },
+      {
+        "beat": "Economic Considerations",
+        "point": "Monetary policy must adapt to slow labor market growth, implying changes in traditional rules."
+      }
+    ],
+    "topped_up": false,
+    "plan_bound": true,
+    "word_count": 722,
+    "next_action": "Fact-check 5 flagged claim(s): correct, re-source or remove each one before approval.",
+    "used_fact_ids": [
+      "f1",
+      "f3",
+      "f8",
+      "f13"
+    ],
+    "package_source": "model",
+    "recording_prep": [
+      "Prepare a timeline of the Federal Reserve's recent interest rate decisions.",
+      "Gather data and analyze factors influencing interest rate changes."
+    ],
+    "alternative_hooks": [
+      "Ever wondered how the Fed decides interest rates? Here's how!",
+      "Unraveling the mystery of the Fed's rate-setting process.",
+      "Discover how the Fed's decisions impact your finances"
+    ],
+    "demo_requirements": [],
+    "estimated_minutes": 15,
+    "production_effort": "medium",
+    "thumbnail_concept": "A montage of the Federal Reserve building, charts, graphs, and economic maps.",
+    "alternative_titles": [
+      "The Fed\u2019s Interest Rate Decision-Making",
+      "Understanding the Fed's Rate Setting",
+      "How the Fed Affects Your Wallet"
+    ],
+    "broll_requirements": [
+      "Footage of economists discussing monetary policy.",
+      "Interviews with homeowners affected by interest rate changes.",
+      "Historical footage of the Federal Reserve.",
+      "Animations of economic data and charts."
+    ]
+  },
+  "status": "candidate",
+  "current_version": 1,
+  "edited_fields": [],
+  "created_at": "2026-12-02T11:00:27.119942+00:00",
+  "updated_at": "2026-12-02T11:03:51.924097+00:00",
+  "production_status": "idea",
+  "production_notes": null,
+  "checklist": {},
+  "platform_drafts": {},
+  "recording_id": null,
+  "owner_id": "55987ee1-0274-459e-a83b-2923c982de32",
+  "editorial_review": null,
+  "claim_resolutions": [],
+  "rejection_reason": null,
+  "channel_id": "fe1ed96e-06f4-4d05-8a51-deb56e25e82d",
+  "approved_version": null,
+  "approval_fingerprint": null,
+  "opportunity_type": "EMERGING_TOPIC",
+  "demand_signal_ids": [
+    "a32da109-3190-44f9-900b-c2c81cfcc24f",
+    "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+    "17135730-dc8b-4799-96c7-f0622c39ef01",
+    "b9597542-7c82-4e19-a7bd-456795ebbad7",
+    "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+    "dae1b25b-055e-4109-99db-cac8a7c30802",
+    "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+    "5504a013-2337-4514-a42b-c762a5f83999",
+    "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+    "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+    "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+    "2ba23e69-b1f7-4a55-8235-38175cad9bd1",
+    "14c999e0-a005-4417-b02e-adcfd285ece7"
+  ],
+  "angles": [
+    {
+      "angle": "A Day in the Life of a Federal Reserve Decision-Maker: Unpacking the Behind-the-Scenes Process",
+      "source": "model",
+      "approach": "Interview",
+      "why_original": "This angle offers a unique, personal perspective by allowing the creator to interview someone directly involved in the Federal Reserve's decision-making process, providing viewers with an insider's view."
+    },
+    {
+      "angle": "Simulating the Federal Reserve's Interest Rate Decision: A Game-Based Learning Experience",
+      "source": "model",
+      "approach": "Interactive Video",
+      "why_original": "This approach creates an engaging, hands-on experience where viewers can simulate the Federal Reserve's decision-making process, making the complex economic concepts more accessible and memorable."
+    },
+    {
+      "angle": "The Global Impact of Federal Reserve Interest Rate Decisions: A Comparative Analysis",
+      "source": "model",
+      "approach": "Data-Driven Analysis",
+      "why_original": "By comparing the Federal Reserve's decisions with those of other central banks, viewers can understand the broader implications of interest rate changes on global economies, offering a more comprehensive view."
+    }
+  ],
+  "gaps": [
+    {
+      "at": "2026-12-02T10:58:30.278354+00:00",
+      "gaps": [
+        {
+          "added": 3,
+          "query": "Federal Reserve issues FOMC statement problem",
+          "purpose": "audience_need",
+          "subject": "Federal Reserve issues FOMC statement"
+        },
+        {
+          "added": 6,
+          "query": "Federal Reserve issues FOMC statement tutorial",
+          "purpose": "existing_coverage",
+          "subject": "Federal Reserve issues FOMC statement"
+        },
+        {
+          "added": 2,
+          "query": "Federal Reserve issues FOMC statement alternative",
+          "purpose": "originality",
+          "subject": "Federal Reserve issues FOMC statement"
+        }
+      ],
+      "added": 11,
+      "round": 1,
+      "sources": [
+        "youtube"
+      ]
+    }
+  ],
+  "qualification": {
+    "gates": [],
+    "demand": {
+      "indirect": 0,
+      "observed": 13,
+      "demand_match": true
+    },
+    "signals": [
+      "a32da109-3190-44f9-900b-c2c81cfcc24f",
+      "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+      "17135730-dc8b-4799-96c7-f0622c39ef01",
+      "b9597542-7c82-4e19-a7bd-456795ebbad7",
+      "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+      "dae1b25b-055e-4109-99db-cac8a7c30802",
+      "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+      "5504a013-2337-4514-a42b-c762a5f83999",
+      "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+      "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+      "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+      "2ba23e69-b1f7-4a55-8235-38175cad9bd1"
+    ],
+    "creative": {
+      "defects": [],
+      "concept_score": 3,
+      "critique_source": "deterministic",
+      "critique_fallback": true
+    },
+    "specificity": {
+      "hook": 2,
+      "title": 2,
+      "payoff": 2
+    },
+    "evidence_refs": [
+      {
+        "id": "e1",
+        "url": "https://www.federalreserve.gov/newsevents/speech/jefferson20261119a.htm",
+        "title": "Jefferson, Monetary Policy amid Frequent and Complex Shocks",
+        "provider": "rss",
+        "authority": "official",
+        "published_at": "2026-11-19T14:25:00+00:00"
+      },
+      {
+        "id": "e5",
+        "url": "https://www.youtube.com/watch?v=ehz84230StU",
+        "title": "The Federal Reserve Explained: How Interest Rates Control Your Money",
+        "provider": "youtube",
+        "authority": "video",
+        "published_at": "2026-11-27T11:05:11Z"
+      }
+    ],
+    "classification": "EMERGING_TOPIC",
+    "outcome_pending": false,
+    "deferred_reasons": [],
+    "algorithm_version": "ccie-qualification-1",
+    "evidence_authority": {
+      "news": 0,
+      "total": 2,
+      "video": 1,
+      "official": 1,
+      "authoritative": 1,
+      "social_discussion": 0
+    }
+  },
+  "concept": {
+    "premise": "The Federal Reserve uses a complex process involving economic data and expert judgment to set interest rates.",
+    "demonstration": "Build a timeline of the Federal Reserve's recent interest rate decisions and analyze the factors that influenced each change.",
+    "visible_result": "A timeline showing the Federal Reserve's interest rate changes alongside relevant economic indicators.",
+    "audience_problem": "Newcomers to personal finance struggle to understand how central banks like the Federal Reserve set interest rates.",
+    "existing_coverage": [
+      {
+        "url": "https://www.youtube.com/watch?v=ehz84230StU",
+        "title": "The Federal Reserve Explained: How Interest Rates Control Your Money",
+        "published_at": "2026-11-27T11:05:11Z",
+        "shared_terms": 4
+      },
+      {
+        "url": "https://www.youtube.com/watch?v=AUWi1LtbZ0s",
+        "title": "How the Fed Sets Interest Rates (Mortgages Ignore It)",
+        "published_at": "2026-10-09T19:00:29Z",
+        "shared_terms": 3
+      },
+      {
+        "url": "https://www.youtube.com/watch?v=PxHWF1nCD-o",
+        "title": "The Federal Reserve Explained: Who Really Controls America's Money?",
+        "published_at": "2026-11-27T23:00:17Z",
+        "shared_terms": 2
+      }
+    ],
+    "experiment_status": "PROPOSED_EXPERIMENT",
+    "unique_contribution": "Provides a beginner-friendly, visual explanation of the Federal Reserve's decision-making process.",
+    "viewer_transformation": "Viewers will gain a clear understanding of the Federal Reserve's role in setting interest rates."
+  },
+  "assignee_id": null,
+  "assigned_by": null,
+  "assigned_at": null,
+  "due_date": null,
+  "priority": "medium",
+  "channel_name": "Money Explained",
+  "versions": [
+    {
+      "id": "68b6527a-1a72-458c-ba1f-37b5a3de35d7",
+      "version": 1,
+      "edit_note": "generated",
+      "created_at": "2026-12-02T11:03:51.924097+00:00"
+    }
+  ],
+  "blocking_claims": [
+    {
+      "text": "The Federal Reserve sets interest rates through a process involving its leadership and task forces.",
+      "reason": "the named entity is absent from the cited evidence",
+      "status": "UNSUPPORTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e4"
+      ],
+      "validated_at": "2026-12-02T11:03:51.922271+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.455,
+      "source_authority": "official",
+      "script_fingerprint": "d2c8f046ff1f46e51a4c17a858aab2e1db5978f8a1729114c44ae49cc73fa906"
+    },
+    {
+      "text": "Monetary policy must adapt to slow labor market growth, implying changes in traditional rules.",
+      "reason": "a cited source directly disputes the claim",
+      "status": "DISPUTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e14"
+      ],
+      "validated_at": "2026-12-02T11:03:51.922271+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.667,
+      "source_authority": "authoritative",
+      "script_fingerprint": "d2c8f046ff1f46e51a4c17a858aab2e1db5978f8a1729114c44ae49cc73fa906"
+    },
+    {
+      "text": "The Federal Reserve's decision-making process involves multiple task forces to advance monetary policy.",
+      "reason": "the named entity is absent from the cited evidence",
+      "status": "UNSUPPORTED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e4"
+      ],
+      "validated_at": "2026-12-02T11:03:51.922271+00:00",
+      "script_version": 1,
+      "evidence_overlap": 0.583,
+      "source_authority": "official",
+      "script_fingerprint": "d2c8f046ff1f46e51a4c17a858aab2e1db5978f8a1729114c44ae49cc73fa906"
+    },
+    {
+      "text": "Imagine you're a homeowner in the UK, and your mortgage suddenly becomes more expensive by \u00a3500 each month.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T11:03:51.922271+00:00",
+      "script_version": 1,
+      "script_fingerprint": "d2c8f046ff1f46e51a4c17a858aab2e1db5978f8a1729114c44ae49cc73fa906"
+    },
+    {
+      "text": "These task forces analyze data and make recommendations to the Federal Open Market Committee.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T11:03:51.922271+00:00",
+      "script_version": 1,
+      "script_fingerprint": "d2c8f046ff1f46e51a4c17a858aab2e1db5978f8a1729114c44ae49cc73fa906"
+    }
+  ],
+  "readiness": "BLOCKED",
+  "viewer": {
+    "role": "admin"
+  },
+  "rules": [
+    {
+      "slug": "platform_access_policy",
+      "format": "all",
+      "version": 1,
+      "platform": "all",
+      "statement": "Use official APIs within their terms and quotas; do not circumvent restrictions or scrape in place of a restricted API.",
+      "limitations": "Applies to every platform adapter, including future ones.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/developer-policies"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "format": "reels",
+      "version": 1,
+      "platform": "instagram",
+      "statement": "Publish Reels as vertical, natively presented video; watermarked re-uploads from other apps are treated as lower quality.",
+      "limitations": "General platform guidance; specifics change, re-verify at review date.",
+      "source_urls": [
+        "https://developers.facebook.com/docs/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "format": "short_video",
+      "version": 1,
+      "platform": "tiktok",
+      "statement": "TikTok documents interest-based delivery; the opening must signal who the video is for.",
+      "limitations": "Creator-support documentation is general; no algorithmic detail.",
+      "source_urls": [
+        "https://support.tiktok.com/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Creating additional derived metrics or retaining data beyond ordinary conditions requires the applicable approval; standard mode shows authorised native statistics only.",
+      "limitations": "Mandatory gate; cannot be disabled by an editorial preference.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/derived-metrics-policy"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Synthetic or AI-generated content that could be mistaken for real may require a disclosure label.",
+      "limitations": "Mandatory gate; disclosure requirements evolve, re-verify at review date.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/14328491"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_live_discovery",
+      "format": "live",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Live streams appear in dedicated live surfaces as well as in recommendations; state clearly what a live session will cover before it starts.",
+      "limitations": "Same source as long-form discovery; live-specific detail is limited.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Match the video to the viewers it is meant for: YouTube documents that recommendations and search results are personalised from watch and search history.",
+      "limitations": "Platform description, not a published weight or formula.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_originality",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Do not rebroadcast or lightly repackage existing content; monetisation policies distinguish original work with added value from repeats.",
+      "limitations": "Policy text is high level; case-by-case decisions belong to the platform.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/1311392"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Shorts are discovered in a separate feed; make the subject understandable in the first moments without external context.",
+      "limitations": "Documentation describes discovery surfaces, not ranking weights.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/11914225"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Clipdesk editorial hypothesis: a Short that resolves its promise inside itself is more useful than one that points at another video.",
+      "limitations": "Hypothesis awaiting human-labelled validation; no official confirmation.",
+      "source_urls": [],
+      "evidence_level": "E",
+      "enforcement_type": "EXPERIMENTAL_HYPOTHESIS"
+    }
+  ]
+}
