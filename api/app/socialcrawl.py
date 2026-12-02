@@ -301,19 +301,39 @@ def _add_daily(credits: int) -> None:
             )
 
 
+# Serializes the daily-budget check and reservation across API replicas: the
+# advisory transaction lock is held from the check through the insert, so two
+# concurrent identical requests cannot both pass the budget and over-reserve.
+_BUDGET_LOCK_KEY = 0x53434C44
+
+
 def _reserve(purpose: str, endpoint: str, query: str, platforms: list[str],
              reserved: int, *, channel_id: str | None, run_id: str | None,
-             idempotency_key: str) -> str:
+             idempotency_key: str, daily_budget: int) -> str:
     with db.session() as conn:
         with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(%s)", (_BUDGET_LOCK_KEY,))
+            # A duplicate is free to reuse: look it up before spending budget
+            # headroom, so an exhausted day never blocks an already-paid result.
             cur.execute(
-                "SELECT id::text, status, credits_used FROM socialcrawl_requests "
-                "WHERE idempotency_key = %s",
+                "SELECT id::text FROM socialcrawl_requests WHERE idempotency_key = %s",
                 (idempotency_key,),
             )
             existing = cur.fetchone()
             if existing:
                 return existing[0]
+            cur.execute(
+                "SELECT credits_used FROM socialcrawl_daily WHERE day = %s",
+                (datetime.date.today(),),
+            )
+            row = cur.fetchone()
+            used = int(row[0]) if row else 0
+            if used + reserved > int(daily_budget):
+                raise SocialCrawlError(
+                    f"Daily SocialCrawl budget would be exceeded "
+                    f"({used}+{reserved} > {daily_budget})",
+                    code="DAILY_BUDGET",
+                )
             cur.execute(
                 "INSERT INTO socialcrawl_requests "
                 "(channel_id, research_run_id, purpose, endpoint, query, platforms, "
@@ -330,18 +350,22 @@ def _finish(request_id: str, *, status: str, credits_used: int,
             credits_remaining, remote_request_id: str | None,
             remote_run_id: str | None, http_status: int | None,
             error: str | None, summary: dict) -> None:
+    # Idempotent: only a row still in flight is finalized. Two concurrent
+    # identical requests must not both count their charge against the budget.
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 "UPDATE socialcrawl_requests SET status=%s, credits_used=%s, "
                 "credits_remaining=%s, remote_request_id=%s, remote_run_id=%s, "
                 "http_status=%s, error=%s, response_summary=%s::jsonb "
-                "WHERE id=%s",
+                "WHERE id=%s AND status IN ('reserved', 'running') "
+                "RETURNING id",
                 (status, credits_used, credits_remaining, remote_request_id,
                  remote_run_id, http_status, (error or "")[:2000] or None,
                  json.dumps(summary), request_id),
             )
-    if credits_used:
+            finalized = cur.fetchone()
+    if finalized and credits_used:
         # Count every charged request, including one the provider reported as
         # failed: an uncertain outcome must not silently bypass the daily budget.
         _add_daily(credits_used)
@@ -407,6 +431,7 @@ def search_multi(
     local_id = _reserve(
         purpose, "/search/multi", query, plats, reserved,
         channel_id=channel_id, run_id=run_id, idempotency_key=idem,
+        daily_budget=settings["daily_budget"],
     )
     # Reuse completed identical request without a second charge.
     with db.session() as conn:

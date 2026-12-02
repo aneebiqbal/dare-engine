@@ -68,7 +68,7 @@ export function Projects() {
     if (initial) setLoading(true);
     try {
       const [p, r, pipe] = await Promise.all([
-        api.projects(),
+        api.adminProjects(),
         api.studioRecordings(),
         api.pipelines(),
       ]);
@@ -77,6 +77,8 @@ export function Projects() {
       setRuns(pipe.items);
       setError(null);
     } catch (e) {
+      // Keep the last good list: a transient poll failure must not wipe it.
+      setItems((prev) => prev ?? []);
       setError(e instanceof Error ? e.message : "Failed to load");
     } finally {
       setLoading(false);
@@ -152,6 +154,7 @@ export function Projects() {
   }
 
   async function remove(id: string) {
+    if (!window.confirm("Delete this project? This cannot be undone.")) return;
     try {
       await api.deleteProject(id);
       await load();
@@ -255,9 +258,10 @@ export function Projects() {
         ))}
       </div>
 
+      {items.length > 0 && error ? <Notice tone="warn">{error}</Notice> : null}
       <PageState
         loading={loading}
-        error={error}
+        error={items.length === 0 ? error : null}
         empty={items.length === 0}
         emptyTitle="No projects yet"
         emptyBody="Create a project, or import a recording — it starts one automatically."

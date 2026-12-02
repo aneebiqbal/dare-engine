@@ -85,6 +85,16 @@ function Row({ href, title, meta, badge }: { href: string; title: string; meta?:
 
 const EXPORTABLE: Clip["state"][] = ["approved", "posted"];
 
+const STAGE_LABEL: Record<string, string> = {
+  planned: "Planned",
+  recording: "Recording",
+  imported: "Footage imported",
+  analyzing: "Analysing",
+  clips_ready: "Clips ready",
+  reviewed: "Reviewed",
+  exported: "Exported",
+};
+
 export function ProductionBoard({ user }: { user: Me }) {
   const admin = user.role === "admin";
   const approved = useList<IdeaSummary>(
@@ -122,7 +132,14 @@ export function ProductionBoard({ user }: { user: Me }) {
           empty="No approved ideas yet. Approve one in Research to start production."
           more={{ href: "/research", label: "Research" }}
         >
-          {(items) => items.map((idea) => <IdeaRow key={idea.id} idea={idea} />)}
+          {(items) => items.map((idea) => (
+            <IdeaRow
+              key={idea.id}
+              idea={idea}
+              actionHref={`/create?idea=${idea.id}`}
+              actionLabel="Start production"
+            />
+          ))}
         </Block>
 
         <Block title="Assignments" state={work} empty="Nothing is assigned to you right now.">
@@ -149,19 +166,19 @@ export function ProductionBoard({ user }: { user: Me }) {
         </Block>
 
         <Block
-          title="Recordings"
+          title="Projects"
           state={projects}
-          empty="No recordings yet."
-          more={admin ? { href: "/admin/projects", label: "All projects" } : undefined}
+          empty="No projects yet. Create one or import a recording."
+          more={{ href: "/production", label: "Refresh" }}
         >
           {(items) =>
             items.slice(0, 8).map((p) => (
               <Row
                 key={p.id}
-                href={admin ? "/admin/projects" : "/clips"}
+                href={`/production/${p.id}`}
                 title={p.name}
                 meta={[
-                  p.stage_note,
+                  STAGE_LABEL[p.stage] ?? p.stage_note,
                   p.clips ? `${p.clips.ready} of ${p.clips.total} clips ready` : null,
                 ]
                   .filter(Boolean)

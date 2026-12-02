@@ -35,12 +35,17 @@ export function IdeaRow({
   showChannel = true,
   onRetry,
   retrying = false,
+  actionHref,
+  actionLabel = "Start production",
 }: {
   idea: IdeaSummary;
   showChannel?: boolean;
   /** Re-run a failed script through the existing regenerate route. */
   onRetry?: (idea: IdeaSummary) => void;
   retrying?: boolean;
+  /** Optional contextual action (e.g. open the production workspace). */
+  actionHref?: string;
+  actionLabel?: string;
 }) {
   const meta = [
     showChannel ? idea.channel_name : null,
@@ -75,6 +80,14 @@ export function IdeaRow({
           >
             {retrying ? "Retrying…" : "Retry script"}
           </button>
+        ) : null}
+        {actionHref ? (
+          <Link
+            href={actionHref}
+            className="rounded px-2 py-0.5 text-xs text-accent hover:bg-surface-2"
+          >
+            {actionLabel}
+          </Link>
         ) : null}
       </div>
     </li>

@@ -42,6 +42,9 @@ export function Studio() {
   const [captionStyles, setCaptionStyles] = useState<string[]>(["word", "line", "pop"]);
   const [clipEdits, setClipEdits] = useState<Record<string, { template: string; captions: string }>>({});
   const [file, setFile] = useState<File | null>(null);
+  // Remounting the file input after an upload clears the browser's stored
+  // filename, so the control never shows a stale file the app no longer has.
+  const [fileKey, setFileKey] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [detecting, setDetecting] = useState(false);
   const [visionOn, setVisionOn] = useState(false);
@@ -143,6 +146,7 @@ export function Studio() {
       setClips([]);
       setEdits({});
       setFile(null);
+      setFileKey((k) => k + 1);
       toast("Recording ready", "success");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
@@ -282,6 +286,13 @@ export function Studio() {
       setError("Accept at least one moment.");
       return;
     }
+    const invalid = windows.find(
+      (w) => !Number.isFinite(w.start) || !Number.isFinite(w.end) || w.start < 0 || w.end <= w.start,
+    );
+    if (invalid) {
+      setError("Each clip needs a valid start and end, with the end after the start.");
+      return;
+    }
     setError(null);
     setGenerating(true);
     try {
@@ -372,6 +383,7 @@ export function Studio() {
           <div className="grid gap-4 md:grid-cols-[1fr_1fr]">
             <Field label="File">
               <Input
+                key={fileKey}
                 type="file"
                 accept="video/*,audio/*"
                 data-testid="studio-file"
@@ -644,7 +656,7 @@ export function Studio() {
                   </option>
                 ))}
               </Select>
-              <Button onClick={generate} disabled={generating || !missionId} data-testid="studio-generate">
+              <Button onClick={generate} disabled={generating} data-testid="studio-generate">
                 {generating ? "Generating…" : "Generate"}
               </Button>
             </div>

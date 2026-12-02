@@ -87,3 +87,90 @@ def test_assert_budget_blocks_everywhere_default_overspend(monkeypatch):
     with pytest.raises(sc.SocialCrawlError) as exc:
         sc.assert_budget(sc.EVERYWHERE_CREDITS, purpose="research")
     assert exc.value.code == "PER_RUN_BUDGET"
+
+
+# --- atomic reservation -----------------------------------------------------
+
+class _Cur:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def execute(self, sql, params=()):
+        self.calls.append((sql, params))
+
+    def fetchone(self):
+        return self.responses.pop(0) if self.responses else None
+
+
+class _Session:
+    def __init__(self, cur):
+        self.cur = cur
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def cursor(self):
+        return self.cur
+
+
+def _with_cursor(monkeypatch, cur):
+    monkeypatch.setattr(sc.db, "session", lambda *a, **k: _Session(cur))
+
+
+def test_reserve_takes_the_advisory_lock_and_checks_budget_inside_it(monkeypatch):
+    # no existing request, then a day already at 25 credits
+    cur = _Cur([None, (25,)])
+    _with_cursor(monkeypatch, cur)
+    with pytest.raises(sc.SocialCrawlError) as exc:
+        sc._reserve("research", "/search/multi", "q", ["youtube"], 10,
+                    channel_id="c", run_id="r", idempotency_key="k",
+                    daily_budget=30)
+    assert exc.value.code == "DAILY_BUDGET"
+    assert "pg_advisory_xact_lock" in cur.calls[0][0]
+
+
+def test_reserve_reuses_a_paid_request_without_spending_budget(monkeypatch):
+    cur = _Cur([("req-1",)])  # existing idempotency row
+    _with_cursor(monkeypatch, cur)
+    out = sc._reserve("research", "/search/multi", "q", ["youtube"], 10,
+                      channel_id="c", run_id="r", idempotency_key="k",
+                      daily_budget=10)
+    assert out == "req-1"
+    assert not [c for c in cur.calls if "socialcrawl_daily" in c[0]], \
+        "a reusable duplicate must not be blocked by the budget"
+
+
+def test_reserve_inserts_a_new_reservation_when_under_budget(monkeypatch):
+    cur = _Cur([None, None, ("req-2",)])  # no existing, no usage, insert
+    _with_cursor(monkeypatch, cur)
+    out = sc._reserve("research", "/search/multi", "q", ["youtube"], 10,
+                      channel_id="c", run_id="r", idempotency_key="k",
+                      daily_budget=30)
+    assert out == "req-2"
+    assert "INSERT INTO socialcrawl_requests" in cur.calls[-1][0]
+
+
+def test_finish_counts_a_charge_only_once(monkeypatch):
+    added = []
+    monkeypatch.setattr(sc, "_add_daily", lambda c: added.append(c))
+    # First finish: the row was in flight, so it is finalized and counted.
+    _with_cursor(monkeypatch, _Cur([("req-1",)]))
+    sc._finish("req-1", status="ok", credits_used=3, credits_remaining=7,
+               remote_request_id=None, remote_run_id=None, http_status=200,
+               error=None, summary={})
+    # Second (concurrent duplicate) finish: already finalized, not counted again.
+    _with_cursor(monkeypatch, _Cur([None]))
+    sc._finish("req-1", status="ok", credits_used=3, credits_remaining=7,
+               remote_request_id=None, remote_run_id=None, http_status=200,
+               error=None, summary={})
+    assert added == [3]

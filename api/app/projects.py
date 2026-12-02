@@ -17,13 +17,16 @@ from __future__ import annotations
 import json
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request
 
 from . import db
-from .users import current_user, require_admin
+from .users import current_user
 from platforms import is_valid as platform_valid
 
-router = APIRouter(dependencies=[Depends(require_admin)])
+# Every route below scopes by the signed-in user (or checks ownership), so this
+# router is authenticated rather than admin-only: creators must see their own
+# production work. `/admin/projects` remains the cross-user admin overview.
+router = APIRouter()
 
 STAGES = [
     "planned",
@@ -372,14 +375,24 @@ def queue(request: Request, project_id: str, payload: dict | None = None):
                 "UPDATE projects SET queued_at = now(), updated_at = now() WHERE id = %s",
                 (project_id,),
             )
+            # One active analysis per project: a repeated click (or a retry
+            # after a reconnect) must not enqueue a second heavy job.
             cur.execute(
-                "INSERT INTO jobs (kind, payload, idempotency_key) "
-                "VALUES ('run_project', %s, %s)",
-                (
-                    json.dumps({"project_id": project_id}),
-                    f"run-project:{project_id}:{uuid.uuid4().hex}",
-                ),
+                "SELECT 1 FROM jobs WHERE kind = 'run_project' "
+                "AND payload->>'project_id' = %s AND state IN ('queued', 'running') "
+                "LIMIT 1",
+                (project_id,),
             )
+            already = cur.fetchone() is not None
+            if not already:
+                cur.execute(
+                    "INSERT INTO jobs (kind, payload, idempotency_key) "
+                    "VALUES ('run_project', %s, %s)",
+                    (
+                        json.dumps({"project_id": project_id}),
+                        f"run-project:{project_id}:{uuid.uuid4().hex}",
+                    ),
+                )
             state = project_state(cur, project_id)
     return {"queued": True, "project_id": project_id, "state": state}
 
