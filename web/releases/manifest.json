@@ -1,27 +1,30 @@
 {
   "version": "0.1.0",
   "web_portal_url": "",
-  "demo_clip": { "file": "", "url": "" },
+  "demo_clip": {
+    "file": "",
+    "url": ""
+  },
   "downloads": [
     {
-      "id": "mac",
-      "title": "macOS",
+      "id": "mac-arm64",
+      "title": "macOS (Apple Silicon)",
       "body": "The admin's local engine: capture, SSD import, MLX Whisper, models and rendering. Nothing heavy leaves the Mac.",
-      "requirements": "macOS 13+, Apple Silicon",
+      "requirements": "macOS 13+, Apple Silicon (M1 and later)",
       "file": "Clipdesk_0.1.0_aarch64.dmg",
       "url": "",
-      "size": 2484674,
-      "sha256": "a8aad18ff50537fb44d2781e8df1dbf503825c50bad7c8d6469304a8bde612cc"
+      "size": 296387060,
+      "sha256": "315e9d0430dba01f0a3dd673973c1dd10b6a0342b6507e6fca9fa0a985f6e5e1"
     },
     {
-      "id": "windows",
-      "title": "Windows",
-      "body": "The same shell on Windows, with the bundled FFmpeg recorder. See docs/desktop-app.md for the build and signing steps.",
-      "requirements": "Windows 10+, 64-bit",
-      "file": "Clipdesk_0.1.0_x64.exe",
+      "id": "mac-x86_64",
+      "title": "macOS (Intel)",
+      "body": "The same shell on an Intel Mac. Local MLX Whisper is Apple Silicon only, so transcription on this build is unavailable.",
+      "requirements": "macOS 13+, Intel",
+      "file": "Clipdesk_0.1.0_x86_64.dmg",
       "url": "",
-      "size": 0,
-      "sha256": ""
+      "size": 300575421,
+      "sha256": "5c3a8af93f2721e701a7d5802d8a421a04ca0634886a70fd9b21cf082822978b"
     }
   ]
 }
