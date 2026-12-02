@@ -81,3 +81,34 @@ def test_create_from_idea_refuses_unapproved_or_other_peoples_ideas():
     unapproved = _ProjectCur(idea=("T", "c", "youtube_long", 1, 1, "u1", "candidate"))
     with pytest.raises(ValueError):
         projects.create_from_idea(unapproved, {"id": "u1", "role": "creator"}, "i")
+
+
+class _RowSession:
+    def __init__(self, row):
+        self.row = row
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def cursor(self):
+        return self
+
+    def execute(self, sql, params):
+        pass
+
+    def fetchone(self):
+        return self.row
+
+
+def test_ready_to_publish_requires_a_real_owned_recording(monkeypatch):
+    uuid = "00000000-0000-0000-0000-000000000000"
+    monkeypatch.setattr(ideas.db, "session", lambda: _RowSession(("u1",)))
+    assert ideas._recording_owned("u1", uuid) is True
+    assert ideas._recording_owned("u2", uuid) is False, "another user's recording"
+    assert ideas._recording_owned("u1", "not-a-uuid") is False
+    assert ideas._recording_owned("u1", None) is False
+    monkeypatch.setattr(ideas.db, "session", lambda: _RowSession(None))
+    assert ideas._recording_owned("u1", uuid) is False, "missing recording"

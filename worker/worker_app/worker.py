@@ -12,6 +12,27 @@ CONCURRENCY = max(1, int(os.environ.get("WORKER_CONCURRENCY", os.cpu_count() or 
 STALE_SECONDS = int(os.environ.get("WORKER_STALE_SECONDS", 600))
 
 
+def _mark_entity_failed(payload: dict, exc: Exception) -> None:
+    """A failed render/preview must not leave the clip or voice-over stuck in
+    queued/rendering forever: the job fails and so does the thing it was for."""
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                if payload.get("clip_id"):
+                    cur.execute(
+                        "UPDATE clips SET state = 'failed', error = %s "
+                        "WHERE id = %s AND state <> 'ready'",
+                        (str(exc)[:300], payload["clip_id"]),
+                    )
+                if payload.get("voice_over_id"):
+                    cur.execute(
+                        "UPDATE voice_overs SET state = 'failed' WHERE id = %s",
+                        (payload["voice_over_id"],),
+                    )
+    except Exception:
+        traceback.print_exc()
+
+
 def run_once(worker_id: str) -> bool:
     row = jobs.claim(worker_id)
     if row is None:
@@ -32,6 +53,7 @@ def run_once(worker_id: str) -> bool:
         events.log("job_failed", f"{kind} {job_id}: {type(exc).__name__}")
         traceback.print_exc()
         jobs.fail(job_id, f"{type(exc).__name__}: {exc}")
+        _mark_entity_failed(payload, exc)
     return True
 
 

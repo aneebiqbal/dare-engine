@@ -193,18 +193,34 @@ def _fetch(url: str, headers: dict | None = None, timeout: int | None = None) ->
     return _raw_fetch(url, merged, float(wait))
 
 
+def _note_http(provider: str | None, exc: BaseException) -> None:
+    """Record the HTTP status so a 401/403/429 is never reported as a network
+    outage. No secret is in the status line."""
+    code = getattr(exc, "code", None)
+    if provider and code:
+        _status(provider, False, f"http {int(code)}")
+
+
 def fetch_json(url: str, headers: dict | None = None,
-               timeout: int | None = None) -> dict | None:
+               timeout: int | None = None,
+               provider: str | None = None) -> dict | None:
     try:
         return json.loads(_fetch(url, headers, timeout))
+    except urllib.error.HTTPError as exc:
+        _note_http(provider, exc)
+        return None
     except (urllib.error.URLError, ValueError, json.JSONDecodeError):
         return None
 
 
 def fetch_text(url: str, headers: dict | None = None,
-               timeout: int | None = None) -> str | None:
+               timeout: int | None = None,
+               provider: str | None = None) -> str | None:
     try:
         return _fetch(url, headers, timeout).decode("utf-8", "replace")
+    except urllib.error.HTTPError as exc:
+        _note_http(provider, exc)
+        return None
     except urllib.error.URLError:
         return None
 
@@ -254,7 +270,7 @@ def youtube_search(query: str, published_after: str | None = None,
     if published_after:
         params["publishedAfter"] = published_after
     url = "https://www.googleapis.com/youtube/v3/search?" + urllib.parse.urlencode(params)
-    data = fetch_json(url, timeout=timeout)
+    data = fetch_json(url, timeout=timeout, provider="youtube")
     _status("youtube", data is not None,
             f"{len((data or {}).get('items', []))} items" if data else "no response")
     out = []
@@ -287,7 +303,7 @@ def hackernews_search(query: str, max_results: int = 15,
         endpoint = "search_by_date"
         params["numericFilters"] = f"created_at_i>{int(time.time() - since_days * 86400)}"
     url = f"https://hn.algolia.com/api/v1/{endpoint}?" + urllib.parse.urlencode(params)
-    data = fetch_json(url, timeout=timeout)
+    data = fetch_json(url, timeout=timeout, provider="hackernews")
     _status("hackernews", data is not None,
             f"{len((data or {}).get('hits', []))} hits" if data else "no response")
     out = []
@@ -434,7 +450,7 @@ def feed_items(url: str, keywords: list[str] | None = None,
     except UnsafeDestination:
         _status("rss", False, f"blocked destination {url}")
         raise
-    text = fetch_text(url, timeout=timeout)
+    text = fetch_text(url, timeout=timeout, provider="rss")
     if not text:
         _status("rss", False, "no response")
         return []
@@ -698,7 +714,7 @@ def reddit_search(query: str, max_results: int = 15,
     url = "https://oauth.reddit.com/search?" + urllib.parse.urlencode(params)
     data = fetch_json(url, headers={
         "Authorization": f"Bearer {token}", "User-Agent": USER_AGENT,
-    }, timeout=timeout)
+    }, timeout=timeout, provider="reddit")
     children = ((data or {}).get("data") or {}).get("children") or []
     _status("reddit", data is not None,
             f"{len(children)} result(s)" if data else "no response")
@@ -739,7 +755,7 @@ def brave_search(query: str, max_results: int = 10, timeout: int | None = None,
     )
     data = fetch_json(url, headers={
         "Accept": "application/json", "X-Subscription-Token": api_key,
-    }, timeout=timeout)
+    }, timeout=timeout, provider="brave")
     results = ((data or {}).get("web") or {}).get("results") or []
     _status("brave", data is not None,
             f"{len(results)} result(s)" if data else "no response")

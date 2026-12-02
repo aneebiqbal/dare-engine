@@ -644,7 +644,12 @@ def approve(request: Request, clip_id: str):
     with db.session() as conn:
         with conn.cursor() as cur:
             _owned_clip(cur, request, clip_id)
-            cur.execute("UPDATE clips SET state = 'approved' WHERE id = %s", (clip_id,))
+            cur.execute(
+                "UPDATE clips SET state = 'approved' WHERE id = %s AND state = 'ready'",
+                (clip_id,),
+            )
+            if cur.rowcount == 0:
+                raise HTTPException(409, "only a rendered clip can be approved")
     return {"id": clip_id, "state": "approved"}
 
 
@@ -654,7 +659,12 @@ def post(request: Request, clip_id: str):
     with db.session() as conn:
         with conn.cursor() as cur:
             _owned_clip(cur, request, clip_id)
-            cur.execute("UPDATE clips SET state = 'posted' WHERE id = %s", (clip_id,))
+            cur.execute(
+                "UPDATE clips SET state = 'posted' WHERE id = %s AND state = 'approved'",
+                (clip_id,),
+            )
+            if cur.rowcount == 0:
+                raise HTTPException(409, "only an approved clip can be posted")
     return {"id": clip_id, "state": "posted", "unproven": "youtube"}
 
 
@@ -726,6 +736,8 @@ def create_export(request: Request, clip_id: str, payload: dict):
             row = cur.fetchone()
             if not row:
                 raise HTTPException(404, "clip not found")
+            if not row[4]:
+                raise HTTPException(409, "this clip has no rendered video to export")
             title = payload.get("title") or row[1] or row[0] or "Untitled"
             description = payload.get("description") if "description" in payload else (row[2] or "")
             tags = payload.get("tags") if "tags" in payload else (row[3] or [])
@@ -826,7 +838,13 @@ def _enqueue_render(
     trim_end: float | None = None,
     template_id: str | None = None,
 ) -> None:
-    key = f"render:{clip_id}:{start}:{end}:{layout}:{caption_style}:{voice_over}:{voice}"
+    # Every field that changes the output must be in the key, or a template/trim
+    # change with the same window hits ON CONFLICT DO NOTHING and is silently
+    # dropped while the UI reports success.
+    key = (
+        f"render:{clip_id}:{start}:{end}:{layout}:{caption_style}:{voice_over}:"
+        f"{voice}:{trim_start}:{trim_end}:{template_id}"
+    )
     cur.execute(
         "INSERT INTO jobs (kind, payload, idempotency_key) VALUES ('render_clip', %s, %s) "
         "ON CONFLICT (idempotency_key) DO NOTHING",

@@ -213,7 +213,7 @@ def test_atom_feed_links_and_dates_are_read(monkeypatch):
         '<published>2026-11-20T10:00:00+00:00</published></entry></feed>'
     )
     monkeypatch.setattr(connectors, "validate_destination", lambda u: u)
-    monkeypatch.setattr(connectors, "fetch_text", lambda u, timeout=None: atom)
+    monkeypatch.setattr(connectors, "fetch_text", lambda u, timeout=None, provider=None: atom)
     out = connectors.feed_items("https://www.youtube.com/feeds/videos.xml?channel_id=x")
     assert out[0]["source_url"] == "https://www.youtube.com/watch?v=abc"
     assert out[0]["published_at"].startswith("2026-11-20T10:00:00")

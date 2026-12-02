@@ -232,6 +232,24 @@ def _is_uuid(value: str) -> bool:
     return True
 
 
+def _recording_owned(user_id: str, recording_id) -> bool:
+    """True only when the recording exists and belongs to this user.
+
+    `video_ideas.recording_id` has no foreign key, so the gate that marks a
+    video ready to publish must verify ownership rather than trust a non-null
+    value.
+    """
+    if not recording_id or not _is_uuid(str(recording_id)):
+        return False
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT user_id FROM studio_recordings WHERE id = %s", (str(recording_id),)
+            )
+            row = cur.fetchone()
+    return row is not None and str(row[0]) == str(user_id)
+
+
 def load_for_viewer(request: Request, idea_id: str) -> tuple[dict, dict]:
     """(user, idea) for a read endpoint, in one round trip.
 
@@ -916,6 +934,13 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
     if not _can_view(user, idea):
         raise HTTPException(404, "idea not found")
     changed = [k for k in payload if k in EDITABLE and payload[k] != idea.get(k)]
+    if "recording_id" in changed:
+        # recording_id is FK-less; validate the uuid and its ownership here.
+        rid = payload.get("recording_id")
+        if rid in (None, ""):
+            payload["recording_id"] = None
+        elif not _recording_owned(user["id"], rid):
+            raise HTTPException(404, "recording not found")
     # Re-approving an already-approved but edited script must count as a change:
     # otherwise the stale binding would never be refreshed.
     if (
@@ -1029,9 +1054,11 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
             )
         effective_recording = payload.get("recording_id", idea.get("recording_id"))
         effective_drafts = payload.get("platform_drafts", idea.get("platform_drafts"))
-        if new_status == "ready_to_publish" and not effective_recording:
+        if new_status == "ready_to_publish" and not _recording_owned(
+            user["id"], effective_recording
+        ):
             raise HTTPException(
-                409, "attach a recorded video before marking ready to publish"
+                409, "attach a recording you own before marking ready to publish"
             )
         if new_status == "published" and not effective_drafts:
             raise HTTPException(
@@ -1446,9 +1473,9 @@ def review_production(idea_id: str, request: Request, payload: dict):
                 "the current script version is not approved against the stored "
                 "evidence; re-approve before marking it ready to publish",
             )
-        if not idea.get("recording_id"):
+        if not _recording_owned(user["id"], idea.get("recording_id")):
             raise HTTPException(
-                409, "attach a recorded video before marking ready to publish"
+                409, "attach a recording you own before marking ready to publish"
             )
     target = (
         "ready_to_publish" if decision == "approve" else "changes_requested"

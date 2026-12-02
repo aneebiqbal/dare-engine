@@ -660,6 +660,15 @@ def _failure_detail(exc: BaseException) -> dict:
         reason = "policy_restricted"
     elif isinstance(exc, urllib.error.HTTPError) and exc.code in (401, 403):
         reason = "unauthorized"
+    elif isinstance(exc, urllib.error.HTTPError) and exc.code == 429:
+        reason = "rate_limited"
+    elif type(exc).__name__ == "SocialCrawlError":
+        code = getattr(exc, "code", "")
+        reason = {
+            "DAILY_BUDGET": "budget_exhausted", "PER_RUN_BUDGET": "budget_exhausted",
+            "INSUFFICIENT_CREDITS": "budget_exhausted", "LIVE_TEST_BUDGET": "budget_exhausted",
+            "NO_KEY": "unauthorized", "DISABLED": "policy_restricted",
+        }.get(code, "provider_error")
     elif isinstance(exc, (urllib.error.URLError, TimeoutError, OSError)):
         reason = "network"
     else:
@@ -673,7 +682,17 @@ def _empty_provider_failure(provider: str) -> dict | None:
     if not seen or seen.get("ok") is not False:
         return None
     detail = seen.get("detail") or ""
-    reason = "rate_limited" if "rate limit" in detail.lower() else "network"
+    match = re.search(r"http (\d{3})", detail)
+    if match:
+        code = int(match.group(1))
+        if code in (401, 403):
+            reason = "unauthorized"
+        elif code == 429:
+            reason = "rate_limited"
+        else:
+            reason = "provider_error"
+    else:
+        reason = "rate_limited" if "rate limit" in detail.lower() else "network"
     return {"reason": reason, "detail": detail[:200]}
 
 
@@ -1868,6 +1887,24 @@ def _pending_instructions(run_id: str) -> list[dict]:
             for r in rows]
 
 
+def _take_instructions(run_id: str, cache: dict) -> list[str]:
+    """Texts of instructions not yet applied, marking them applied.
+
+    An instruction is consumed at the next model-driven stage: if it arrived
+    before ideation it shapes the concepts; if it arrived after, it shapes the
+    script. Consuming once means a later AI revision never silently re-applies
+    (or drops) guidance the creator gave.
+    """
+    applied = set(cache.get("applied_instructions") or [])
+    pending = [
+        i for i in _pending_instructions(run_id)
+        if str(i["id"]) not in applied
+    ]
+    applied.update(str(i["id"]) for i in pending)
+    cache["applied_instructions"] = sorted(applied)
+    return [i["text"] for i in pending]
+
+
 def add_run_instruction(run_id: str, user_id: str, text: str) -> dict:
     """Persist live guidance for a running pipeline. Applied at the run's
     next safe checkpoint (currently: the next ideation or script stage); it
@@ -2396,7 +2433,8 @@ def next_action(script: dict | None, claims: list[dict] | None,
 
 
 def write_script(user: dict, topic: dict, candidate: dict, records: list[dict],
-                 creator: dict | None = None, plan: dict | None = None) -> dict:
+                 creator: dict | None = None, plan: dict | None = None,
+                 instructions: list[str] | None = None) -> dict:
     """Evidence plan -> complete script -> production package -> validated claims.
 
     Returns ``{"script", "claims", "plan", "plan_fallback", "error", "words",
@@ -2410,7 +2448,7 @@ def write_script(user: dict, topic: dict, candidate: dict, records: list[dict],
             user, topic, candidate, records, creator
         )
     script, error = scripts.generate_full_script(
-        user, topic, candidate, records, creator, plan
+        user, topic, candidate, records, creator, plan, instructions
     )
     if error or not script:
         return {"script": None, "claims": [], "plan": plan,
@@ -2843,9 +2881,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     _rejected_ideas(user, run.get("channel_id")),
                     _run_extras(run_id).get("feedback"),
                     freshness_note=freshness_note(cache.get("freshness") or {}),
-                    live_instructions=[
-                        i["text"] for i in _pending_instructions(run_id)
-                    ],
+                    live_instructions=_take_instructions(run_id, cache),
                 )
                 cache["steer_ctx"] = steer
                 cache["prior_ctx"] = prior[:100]
@@ -3014,6 +3050,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         if settings.warm_model:
             _warm_model()
         plans = dict(cache.get("plans") or {})
+        # Creator guidance added after ideation applies to the script stage.
+        script_instructions = _take_instructions(run_id, cache)
         for index, candidate in enumerate(candidates[:total]):
             key = f"script:{index}"
             if key in checkpoints:
@@ -3037,7 +3075,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 if not plan_fallback:
                     plans[fingerprint] = plan
                     cache["plans"] = plans
-            written = write_script(user, topic, candidate, records, creator, plan)
+            written = write_script(user, topic, candidate, records, creator, plan,
+                                  script_instructions)
             counters.setdefault("stage_seconds", {})[key] = round(
                 time.monotonic() - stage_started, 2
             )

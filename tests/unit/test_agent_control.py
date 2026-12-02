@@ -153,3 +153,46 @@ def test_check_control_enforces_the_budget_before_touching_the_database(monkeypa
 
 def test_budget_exhausted_is_a_delivered_outcome_not_a_retry():
     assert intelligence.should_dedupe("budget_exhausted") is True
+
+
+# --- live instructions at every model stage ---------------------------------
+
+def test_instructions_are_consumed_once_at_the_next_stage(monkeypatch):
+    rows = [{"id": "i1", "text": "make it shorter", "created_at": "t1"},
+            {"id": "i2", "text": "only free tools", "created_at": "t2"}]
+    monkeypatch.setattr(intelligence, "_pending_instructions", lambda run_id: list(rows))
+    cache: dict = {}
+    assert intelligence._take_instructions("run", cache) == [
+        "make it shorter", "only free tools",
+    ]
+    assert intelligence._take_instructions("run", cache) == [], "applied once"
+    rows.append({"id": "i3", "text": "cite official docs", "created_at": "t3"})
+    assert intelligence._take_instructions("run", cache) == ["cite official docs"]
+
+
+def test_script_prompt_carries_creator_instructions():
+    from app import scripts
+
+    prompt = scripts.build_prompt(
+        {"name": "DaVinci Resolve", "language": "en"},
+        {"platform": "youtube_long"}, [],
+        None, None, ["make it shorter", "only free tools"],
+    )
+    assert "make it shorter" in prompt and "only free tools" in prompt
+    assert "CREATOR INSTRUCTIONS" in prompt
+
+
+def test_provider_failure_reason_distinguishes_http_status(monkeypatch):
+    from app import connectors
+
+    def reason_for(detail):
+        monkeypatch.setattr(connectors, "LAST_STATUS", {
+            "p": {"ok": False, "detail": detail},
+        })
+        return intelligence._empty_provider_failure("p")["reason"]
+
+    assert reason_for("http 401") == "unauthorized"
+    assert reason_for("http 403") == "unauthorized"
+    assert reason_for("http 429") == "rate_limited"
+    assert reason_for("http 500") == "provider_error"
+    assert reason_for("no response") == "network"

@@ -419,7 +419,8 @@ def _labelled(records: list[dict]) -> list[dict]:
 
 
 def build_prompt(topic: dict, candidate: dict, records: list[dict],
-                 creator: dict | None = None, plan: dict | None = None) -> str:
+                 creator: dict | None = None, plan: dict | None = None,
+                 instructions: list[str] | None = None) -> str:
     context = ""
     if creator:
         context = (
@@ -457,6 +458,14 @@ def build_prompt(topic: dict, candidate: dict, records: list[dict],
             "No validated fact plan was produced. Write framing only; do not "
             "assert specific facts, numbers, dates or named entities."
         )
+    instruction_block = ""
+    if instructions:
+        instruction_block = (
+            "\nCREATOR INSTRUCTIONS for this script — apply them going forward "
+            "(a preference, not an override of factual integrity):\n"
+            + "\n".join(f"- {t}" for t in instructions)
+            + "\n"
+        )
     return (
         f"{context}"
         f"Topic: {topic['name']}\n"
@@ -465,6 +474,7 @@ def build_prompt(topic: dict, candidate: dict, records: list[dict],
         f"Requested language: {language}\n\n"
         f"Opportunity:\n{json.dumps(candidate, ensure_ascii=False)}\n\n"
         + evidence_block
+        + instruction_block
     )
 
 
@@ -807,7 +817,8 @@ def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
 
 def generate_full_script(user: dict, topic: dict, candidate: dict,
                          records: list[dict], creator: dict | None = None,
-                         plan: dict | None = None) -> tuple[dict | None, str | None]:
+                         plan: dict | None = None,
+                         instructions: list[str] | None = None) -> tuple[dict | None, str | None]:
     """Return (script, error). A complete long-form script, or a real reason.
 
     Bounded calls: one outline, the narration three beats at a time (two calls
@@ -822,7 +833,7 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     slim["concept"] = candidate.get("concept") or {}
     outline, fallback = run_ai(
         user, "research", "video_script", SYSTEM,
-        build_prompt(topic, slim, records, creator, plan) + OUTLINE_INSTRUCTION,
+        build_prompt(topic, slim, records, creator, plan, instructions) + OUTLINE_INSTRUCTION,
         OUTLINE_SCHEMA, model=settings.script_model or None, durable=True,
     )
     if fallback or not outline:

@@ -20,7 +20,7 @@ def test_reddit_search_normalizes_results(monkeypatch):
     monkeypatch.setattr(connectors, "resolve",
                         lambda name: "x" if name in ("reddit_client", "reddit_secret") else "")
     monkeypatch.setattr(connectors, "_reddit_access_token", lambda: "tok")
-    monkeypatch.setattr(connectors, "fetch_json", lambda url, headers=None, timeout=None: {
+    monkeypatch.setattr(connectors, "fetch_json", lambda url, headers=None, timeout=None, provider=None: {
         "data": {"children": [
             {"data": {
                 "id": "abc123", "title": "Why are free DaVinci plugins disappearing?",
@@ -106,6 +106,19 @@ def test_reddit_token_is_bound_to_the_credential_and_can_be_invalidated(monkeypa
     assert len(calls) == 3, "invalidation forces a fresh token"
 
 
+def test_http_status_is_recorded_not_reported_as_a_network_outage(monkeypatch):
+    import urllib.error
+
+    def boom(url, headers=None, timeout=None):
+        raise urllib.error.HTTPError(url, 401, "Unauthorized", {}, None)
+
+    monkeypatch.setattr(connectors, "_fetch", boom)
+    connectors.LAST_STATUS.pop("youtube", None)
+    assert connectors.fetch_json("https://example.com", provider="youtube") is None
+    assert connectors.LAST_STATUS["youtube"]["detail"] == "http 401"
+    connectors.LAST_STATUS.pop("youtube", None)
+
+
 def test_brave_search_returns_nothing_without_key(monkeypatch):
     monkeypatch.setattr(connectors, "resolve", lambda name: "")
     assert connectors.brave_search("Django deployment") == []
@@ -115,7 +128,7 @@ def test_brave_search_normalizes_results(monkeypatch):
     monkeypatch.setattr(connectors, "resolve", lambda name: "key" if name == "brave" else "")
     seen_urls = []
 
-    def fake_fetch(url, headers=None, timeout=None):
+    def fake_fetch(url, headers=None, timeout=None, provider=None):
         seen_urls.append(url)
         return {"web": {"results": [
             {"url": "https://example.com/django-5", "title": "Django 5 upgrade notes",
@@ -135,7 +148,7 @@ def test_quora_discovery_is_labelled_indexed_not_official(monkeypatch):
     monkeypatch.setattr(connectors, "resolve", lambda name: "key" if name == "brave" else "")
     seen_urls = []
 
-    def fake_fetch(url, headers=None, timeout=None):
+    def fake_fetch(url, headers=None, timeout=None, provider=None):
         seen_urls.append(url)
         return {"web": {"results": [
             {"url": "https://www.quora.com/Why-is-X-true", "title": "Why is X true?",

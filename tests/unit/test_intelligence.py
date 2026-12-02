@@ -39,7 +39,7 @@ def test_youtube_search_records_provenance(monkeypatch):
     }]}
     seen = {}
 
-    def fake_fetch(url, timeout=None):
+    def fake_fetch(url, timeout=None, provider=None):
         seen["url"] = url
         return payload
 
@@ -56,7 +56,7 @@ def test_youtube_search_records_provenance(monkeypatch):
 
 
 def test_hackernews_search(monkeypatch):
-    monkeypatch.setattr(connectors, "fetch_json", lambda url, timeout=None: {"hits": [{
+    monkeypatch.setattr(connectors, "fetch_json", lambda url, timeout=None, provider=None: {"hits": [{
         "objectID": "1", "title": "Show HN: thing", "url": "https://x.test",
         "created_at": "2026-11-21T10:00:00.000Z",
     }]})
@@ -85,7 +85,7 @@ def test_feed_filters_by_keyword_and_keeps_missing_dates(monkeypatch):
       <item><title>Cooking with lentils</title><link>https://f.test/2</link></item>
     </channel></rss>"""
     monkeypatch.setattr(connectors, "validate_destination", lambda url: url)
-    monkeypatch.setattr(connectors, "fetch_text", lambda url, timeout=None: xml)
+    monkeypatch.setattr(connectors, "fetch_text", lambda url, timeout=None, provider=None: xml)
     out = connectors.feed_items("https://f.test/rss", keywords=["AI"])
     assert [r["source_url"] for r in out] == ["https://f.test/1"]
     assert out[0]["published_at"].startswith("2026-11-25T09:00:00")
