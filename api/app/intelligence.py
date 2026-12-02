@@ -3867,6 +3867,25 @@ def start_topic_run(topic_id: str, user: dict,
             "stage": existing[2],
             "duplicate": True,
         }
+    # One active run per channel: the daily scheduler and the UI must never
+    # stack a queue of research behind a single worker. A deliberate "research
+    # more" (force) still creates its own run.
+    if not force and channel_id:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id, stage FROM research_runs WHERE channel_id = %s "
+                    "AND status IN ('running', 'waiting') AND topic_id <> %s "
+                    "ORDER BY created_at DESC LIMIT 1",
+                    (channel_id, topic_id),
+                )
+                busy = cur.fetchone()
+        if busy:
+            return {
+                "run_id": str(busy[0]), "status": "running", "stage": busy[1],
+                "duplicate": True,
+                "reason": "another research is already running for this channel",
+            }
     run_id = _start_run(topic_id, channel_id, mode)
     # Annotate before the job exists so the worker always sees the feedback.
     annotated = _annotate_run(run_id, interest_id, feedback)
