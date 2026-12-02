@@ -189,6 +189,14 @@ if [ ! -x "$DIST/runtime/ffmpeg/bin/ffmpeg" ]; then
     rm -rf "$WORK/ffintel" && mkdir -p "$WORK/ffintel"
     unzip -o -q "$WORK/ffmpeg80intel.zip" -d "$WORK/ffintel"
     cp "$WORK/ffintel/ffmpeg" "$DIST/runtime/ffmpeg/bin/ffmpeg"
+    # osxexperts ships no ffprobe; evermeet's Intel build provides it.
+    if [ ! -f "$WORK/ffprobe-intel.zip" ]; then
+      curl -fsSL --retry 5 --retry-all-errors -m 300 -o "$WORK/ffprobe-intel.zip" \
+        "https://evermeet.cx/ffmpeg/ffprobe-7.1.1.zip"
+    fi
+    rm -rf "$WORK/ffprobeintel" && mkdir -p "$WORK/ffprobeintel"
+    unzip -o -q "$WORK/ffprobe-intel.zip" -d "$WORK/ffprobeintel"
+    cp "$WORK/ffprobeintel/ffprobe" "$DIST/runtime/ffmpeg/bin/ffprobe"
   fi
 fi
 # Fetch any dependency bottles referenced by the ffmpeg binaries.
