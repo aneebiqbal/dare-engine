@@ -402,7 +402,12 @@ def delete_project(request: Request, project_id: str):
     user = current_user(request)
     with db.session() as conn:
         with conn.cursor() as cur:
-            cur.execute("DELETE FROM projects WHERE id = %s AND user_id = %s", (project_id, user["id"]))
+            cur.execute(
+                "DELETE FROM projects WHERE id = %s AND user_id = %s RETURNING id",
+                (project_id, user["id"]),
+            )
+            if cur.fetchone() is None:
+                raise HTTPException(404, "project not found")
     return {"deleted": True}
 
 

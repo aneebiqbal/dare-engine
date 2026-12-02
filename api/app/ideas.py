@@ -217,7 +217,7 @@ LEFT JOIN LATERAL (
             AND pv.version::text = a.item->>'version') AS rules
     FROM video_ideas v
     WHERE v.id = %s
-      AND (me.role = 'admin' OR v.owner_id IS NULL OR v.owner_id = me.id)
+      AND (me.role = 'admin' OR v.owner_id = me.id OR v.assignee_id = me.id)
 ) i ON true
 """
 
@@ -265,8 +265,13 @@ def load_for_viewer(request: Request, idea_id: str) -> tuple[dict, dict]:
 
 
 def _can_view(user: dict, idea: dict) -> bool:
-    """Cross-creator isolation: staff only, otherwise the owner."""
-    return user.get("role") == "admin" or idea.get("owner_id") in (None, user["id"])
+    """Cross-creator isolation: staff, the owner, or the assigned creator.
+
+    An ownerless legacy row is admin-only; it is never world-readable.
+    """
+    if user.get("role") == "admin":
+        return True
+    return idea.get("owner_id") == user["id"] or idea.get("assignee_id") == user["id"]
 
 
 def list_ideas(status: str | None = None, topic_id: str | None = None,
@@ -277,7 +282,7 @@ def list_ideas(status: str | None = None, topic_id: str | None = None,
         where.append("status = %s")
         params.append(status)
     if owner_id:
-        where.append("(owner_id = %s OR owner_id IS NULL)")
+        where.append("owner_id = %s")
         params.append(owner_id)
     if channel_id:
         where.append("channel_id = %s")
@@ -1432,6 +1437,19 @@ def review_production(idea_id: str, request: Request, payload: dict):
     current = idea.get("production_status") or "idea"
     if current != "review_required":
         raise HTTPException(409, "this production is not awaiting review")
+    if decision == "approve":
+        # The same gates patch_idea enforces: a stale/unapproved script with no
+        # recording must never become ready to publish.
+        if not approval_is_current(idea) or missing_citations(idea, _labelled_records(idea)):
+            raise HTTPException(
+                409,
+                "the current script version is not approved against the stored "
+                "evidence; re-approve before marking it ready to publish",
+            )
+        if not idea.get("recording_id"):
+            raise HTTPException(
+                409, "attach a recorded video before marking ready to publish"
+            )
     target = (
         "ready_to_publish" if decision == "approve" else "changes_requested"
     )
@@ -1488,6 +1506,13 @@ def record_publication(idea_id: str, request: Request, payload: dict):
     url = (payload.get("url") or "").strip() or None
     if url and not url.startswith("http"):
         raise HTTPException(422, "url must be a full http(s) link")
+    if not approval_is_current(idea):
+        raise HTTPException(
+            409,
+            "the current script version is not approved; record a publication "
+            "against an approved version",
+        )
+    version = idea.get("approved_version") or idea.get("current_version")
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -1496,10 +1521,17 @@ def record_publication(idea_id: str, request: Request, payload: dict):
                 (
                     idea_id, platform, url,
                     payload.get("published_at") or None,
-                    idea.get("current_version"), user["id"],
+                    version, user["id"],
                 ),
             )
             cur.fetchone()
+            # A real publication record advances a ready project; readiness alone
+            # is never reported as published.
+            cur.execute(
+                "UPDATE video_ideas SET production_status = 'published', "
+                "updated_at = now() WHERE id = %s AND production_status = 'ready_to_publish'",
+                (idea_id,),
+            )
     audit(user["id"], "idea.publish.record", "video_idea", idea_id,
           {"platform": platform, "url": url})
     return idea_publishing(idea_id, request)

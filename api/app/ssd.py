@@ -32,11 +32,22 @@ HOW_TO = "Start the host bridge with `make ssd-bridge` and plug in the drive."
 def _bridge(path: str, method: str = "GET", body: dict | None = None) -> dict:
     data = json.dumps(body).encode() if body is not None else None
     headers = {"Content-Type": "application/json"} if data else {}
+    if settings.ssd_bridge_token:
+        headers["X-Bridge-Token"] = settings.ssd_bridge_token
     req = urllib.request.Request(
         settings.ssd_bridge_url + path, data=data, method=method, headers=headers
     )
     with urllib.request.urlopen(req, timeout=120) as resp:
         return json.load(resp)
+
+
+def _inbox_file(name: str) -> pathlib.Path:
+    """Resolve a bridge-provided filename, refusing anything outside the inbox."""
+    inbox = pathlib.Path(settings.ssd_inbox_dir).resolve()
+    path = (inbox / str(name)).resolve()
+    if path == inbox or not path.is_relative_to(inbox):
+        raise HTTPException(400, "the host bridge returned an invalid filename")
+    return path
 
 
 def _unavailable(exc: Exception) -> dict:
@@ -82,7 +93,7 @@ def ssd_import(request: Request, payload: dict):
         raise HTTPException(502, f"the host bridge could not import that file: {exc}")
 
     filename = imported["filename"]
-    local = pathlib.Path(settings.ssd_inbox_dir) / filename
+    local = _inbox_file(filename)
     if not local.exists():
         raise HTTPException(502, "the imported file is not in the shared inbox")
 

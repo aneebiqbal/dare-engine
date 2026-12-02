@@ -95,3 +95,15 @@ def test_api_reports_a_clear_error_when_the_bridge_is_down(monkeypatch):
     assert out["enabled"] is True
     assert out["error"]
     assert out["how_to"]
+
+
+def test_inbox_file_refuses_a_bridge_name_that_escapes(tmp_path, monkeypatch):
+    from fastapi import HTTPException
+
+    monkeypatch.setattr(ssd.settings, "ssd_inbox_dir", str(tmp_path / "inbox"))
+    for bad in ("../secret.mp4", "/etc/passwd", "a/../../b.mp4"):
+        with pytest.raises(HTTPException) as exc:
+            ssd._inbox_file(bad)
+        assert exc.value.status_code == 400
+    ok = ssd._inbox_file("clip.mp4")
+    assert ok == (tmp_path / "inbox" / "clip.mp4").resolve()

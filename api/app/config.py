@@ -108,6 +108,7 @@ class Settings(BaseSettings):
     # --- SSD import -------------------------------------------------------
     # A host bridge (local/ssd_bridge.py) sees /Volumes; the container cannot.
     ssd_bridge_url: str = "http://host.docker.internal:8799"
+    ssd_bridge_token: str = ""
     ssd_inbox_dir: str = "/ssd-inbox"
     ssd_mount_dir: str = "/Volumes"
 

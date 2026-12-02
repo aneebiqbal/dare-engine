@@ -323,12 +323,14 @@ def research_run(request: Request, run_id: str):
 def admin_projects(request: Request):
     """Every user's projects, for the admin overview. `/projects` stays
     user-scoped."""
-    from .projects import project_state
+    from .projects import project_states
 
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT id FROM projects ORDER BY created_at DESC LIMIT 50")
-            items = [project_state(cur, str(r[0])) for r in cur.fetchall()]
+            ids = [str(r[0]) for r in cur.fetchall()]
+        items = project_states(cur, where="WHERE id = ANY(%s::uuid[])",
+                               params=(ids,), limit=len(ids)) if ids else []
     return {"items": [i for i in items if i]}
 
 

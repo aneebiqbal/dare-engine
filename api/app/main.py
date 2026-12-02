@@ -120,6 +120,24 @@ async def http_error_handler(request: Request, exc: HTTPException):
     )
 
 
+# A non-UUID path id against a uuid column raises this; without a handler it is
+# an unhandled 500. Report it as the client error it is.
+try:
+    from psycopg.errors import InvalidTextRepresentation
+
+    @app.exception_handler(InvalidTextRepresentation)
+    async def invalid_id_handler(request: Request, exc: InvalidTextRepresentation):
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": "invalid id",
+                "error": {"status": 422, "message": "invalid id"},
+            },
+        )
+except Exception:  # pragma: no cover - psycopg always present in the app
+    pass
+
+
 for router in (
     auth_router,
     # Registered before the ideas router so /ideas/feed and /ideas/seen are

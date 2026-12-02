@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime
 import json
 import pathlib
+import re
 import shutil
 import tempfile
 import uuid
@@ -126,7 +127,14 @@ def mark(request: Request, payload: dict):
 def _upload_dir(upload_id: str) -> pathlib.Path:
     from .config import settings
 
-    path = pathlib.Path(settings.upload_tmp_dir) / upload_id
+    # A bare token only: a traversal (`../`) or a non-hex id must never create
+    # or write a directory outside the upload root.
+    if not re.fullmatch(r"[0-9a-fA-F]{32}", upload_id or ""):
+        raise HTTPException(404, "upload not found")
+    base = pathlib.Path(settings.upload_tmp_dir).resolve()
+    path = (base / upload_id).resolve()
+    if not path.is_relative_to(base):
+        raise HTTPException(404, "upload not found")
     path.mkdir(parents=True, exist_ok=True)
     return path
 

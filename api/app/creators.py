@@ -85,7 +85,9 @@ def save_profile(user_id: str, payload: dict) -> dict:
         sets["research_hour"] = hour
     columns = ", ".join(sets)
     placeholders = ", ".join(["%s"] * len(sets))
-    values = list(sets.values())
+    # jsonb columns (e.g. production_resources) must be serialized: psycopg3
+    # does not adapt a plain dict.
+    values = [json.dumps(v) if isinstance(v, (dict, list)) else v for v in sets.values()]
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(

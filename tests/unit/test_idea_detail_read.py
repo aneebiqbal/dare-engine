@@ -104,7 +104,7 @@ def test_detail_is_one_statement_without_validation(reads, monkeypatch):
 def test_detail_sql_enforces_the_same_isolation_rule():
     sql = " ".join(ideas._VIEWER_IDEA_SQL.split())
     assert "s.expires_at > now()" in sql
-    assert "me.role = 'admin' OR v.owner_id IS NULL OR v.owner_id = me.id" in sql
+    assert "me.role = 'admin' OR v.owner_id = me.id OR v.assignee_id = me.id" in sql
 
 
 def test_hidden_or_missing_idea_is_404_and_dead_session_is_401(reads):
