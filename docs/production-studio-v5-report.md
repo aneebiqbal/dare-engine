@@ -1,6 +1,6 @@
 # Production Studio V5 — actual session report
 
-Date: 2026-12-03 · Starting HEAD `e8183eb` (`main`) · Final HEAD `f13a660`
+Date: 2026-12-03 · Starting HEAD `e8183eb` (`main`) · Final HEAD `ff582b1`
 (nothing pushed or deployed).
 
 This is a bounded pass against a 100-hour mandate. It is **not** a complete

@@ -1,7 +1,7 @@
 # Creator OS V4 — audit remediation report
 
 Date: 2026-12-03 · Starting HEAD `6acd93a` → `e8183eb` → `d7271a6` → `59be14e`
-→ `f13a660` on `main`. Nothing pushed or deployed.
+→ `f13a660` → `ff582b1` on `main`. Nothing pushed or deployed.
 
 This is a bounded pass against the 60-hour audit remediation mandate. It is
 **not** complete. Items are classified per §23; nothing is inflated.
@@ -54,6 +54,24 @@ with truthful `budget_exhausted`; cross-host redirect credential stripping;
 time-bucketed SocialCrawl reuse; capped/attributed trend-radar Stage A; daily
 ledger counts charged-but-failed calls.
 
+### 2.4 Backend audit P0 security/correctness (`ff582b1`)
+`IMPLEMENTED / UNIT_TESTED`.
+- Chunked-upload path traversal / storage-key escape contained (32-hex token +
+  resolve-under-root).
+- Ownerless ideas are admin-only; assignees can open their assigned idea.
+- `production-review` approve enforces the same approval/recording gates as
+  `patch_idea`; `record_publication` requires a currently approved version,
+  stores it, and advances a ready project to `published`.
+- SSD bridge filename containment + bridge token.
+- `save_profile` serializes jsonb; `projects.delete` no longer lies; N+1 in
+  `/admin/projects`; non-UUID ids are 422, not 500.
+
+Still open from the same audit: unvalidated `video_ideas.recording_id`
+(no FK/ownership), duplicate projects for one recording, clip render idempotency
+key omits `template_id`, render failures never set `failed`, `run_project`
+claims the globally oldest queued project, queue_position is cross-tenant, and
+the canonical-lifecycle / idea→project version binding.
+
 ## 3. Not done (mandate §23 checklist is not met)
 
 - **True deadline propagation (§5/§6).** The parent budget is enforced at stage
@@ -84,7 +102,7 @@ ledger counts charged-but-failed calls.
 
 | Gate | Result |
 | --- | --- |
-| `pytest tests/unit` (combined tree) | 580 passed, 2 skipped |
+| `pytest tests/unit` (combined tree) | 583 passed, 2 skipped |
 | `e8183eb` isolated worktree | 570 passed, 2 skipped |
 | `794a3b5` isolated worktree | 574 passed, 2 skipped |
 | `tsc --noEmit` | 0 errors |
