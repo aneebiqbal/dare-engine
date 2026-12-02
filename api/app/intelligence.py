@@ -2424,7 +2424,10 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
             row["round"] = round_no
         rejected += generic + covered_rows + repeats + gated
         qualified += passed
-        if len(qualified) >= MIN_QUALIFIED:
+        if qualified:
+            # Prioritise the first complete script (mandate §8): one qualifying
+            # concept is enough to move on. Extra rounds cost more budget than
+            # they are worth and starve the script stage.
             break
     qualified.sort(key=_rank_key, reverse=True)
     return {

@@ -369,7 +369,7 @@ def test_rewordings_are_dropped_and_nothing_is_added():
     assert intelligence.concept_similarity(a, c)["duplicate"] is False
 
 
-def test_ideation_retries_once_with_the_reasons_and_never_pads(monkeypatch):
+def test_ideation_retries_only_when_the_first_round_qualifies_nothing(monkeypatch):
     prompts = []
     good = [
         _candidate("The 12 Votes That Set the Price of Your Mortgage",
@@ -379,7 +379,7 @@ def test_ideation_retries_once_with_the_reasons_and_never_pads(monkeypatch):
     ]
     weak = _candidate("The Ultimate Guide to Central Banks",
                       "A guide to what central banks around the world are doing")
-    replies = [[good[0], weak], [good[1], dict(good[0])], []]
+    replies = [[weak], [good[0], good[1]], []]
 
     def fake_generate(user, topic, records, creator=None, evidence_limit=None,
                       steer=None):
@@ -391,17 +391,14 @@ def test_ideation_retries_once_with_the_reasons_and_never_pads(monkeypatch):
                        "Federal Reserve issues FOMC statement")]
     out = intelligence.ideate({"id": "u"}, _topic(), records, creator=None,
                               signals=[], prior=[], steer=None, record_rules=False)
-    assert len(prompts) == intelligence.MAX_IDEATION_ROUNDS == 3
+    # One qualifying concept is enough to move on and fund the first script.
+    assert len(prompts) == 2
     assert "The Ultimate Guide to Central Banks" in prompts[1]
     assert "generic packaging" in prompts[1]
-    assert "already accepted" in prompts[1] and good[0]["title"] in prompts[1]
     assert "Before you answer, check every candidate" in prompts[0]
-    assert [c["title"] for c in out["candidates"]] and len(out["candidates"]) == 2
-    assert out["stats"]["generated"] == 4 and out["stats"]["rejected_generic"] == 1
-    assert out["stats"]["rejected_duplicate"] == 1, "a resubmitted concept is dropped"
+    assert len(out["candidates"]) == 2
+    assert out["stats"]["generated"] == 3 and out["stats"]["rejected_generic"] == 1
     assert out["rejected"][0]["gates"] == ["generic_packaging"]
-    assert out["rejected"][1]["gates"] == ["near_duplicate"]
-    assert len(out["candidates"]) < intelligence.MIN_QUALIFIED, "never padded"
 
 
 def test_one_ideation_pass_is_enough_when_three_qualify(monkeypatch):
