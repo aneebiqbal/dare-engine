@@ -72,20 +72,23 @@ CANDIDATE_SCHEMA = {
             "type": "array",
             "items": {
                 "type": "object",
-                "additionalProperties": False,
                 "properties": {
-                    "title": {"type": "string", "minLength": 10},
-                    "angle": {"type": "string", "minLength": 20},
-                    "audience": {"type": "string", "minLength": 5},
-                    "why_now": {"type": "string", "minLength": 10},
-                    "hook": {"type": "string", "minLength": 5},
-                    "promise": {"type": "string", "minLength": 5},
-                    "audience_problem": {"type": "string", "minLength": 12},
-                    "premise": {"type": "string", "minLength": 20},
-                    "demonstration": {"type": "string", "minLength": 15},
-                    "visible_result": {"type": "string", "minLength": 12},
-                    "viewer_transformation": {"type": "string", "minLength": 12},
-                    "unique_contribution": {"type": "string", "minLength": 10},
+                    # Lengths are deliberately not enforced here: one short field
+                    # in one candidate must not discard the whole result. The
+                    # deterministic critic judges substance; this schema only
+                    # guarantees structure and a citation.
+                    "title": {"type": "string", "minLength": 1},
+                    "angle": {"type": "string"},
+                    "audience": {"type": "string"},
+                    "why_now": {"type": "string"},
+                    "hook": {"type": "string"},
+                    "promise": {"type": "string"},
+                    "audience_problem": {"type": "string"},
+                    "premise": {"type": "string"},
+                    "demonstration": {"type": "string"},
+                    "visible_result": {"type": "string"},
+                    "viewer_transformation": {"type": "string"},
+                    "unique_contribution": {"type": "string"},
                     "experiment_status": {
                         "type": "string",
                         "enum": list(creative.EXPERIMENT_STATUSES),
@@ -106,7 +109,7 @@ CANDIDATE_SCHEMA = {
                                 "additionalProperties": False,
                                 "properties": {
                                     "rating": {"type": "number", "minimum": 0, "maximum": 4},
-                                    "rationale": {"type": "string", "minLength": 10},
+                                    "rationale": {"type": "string"},
                                     "evidence_ids": {
                                         "type": "array", "items": {"type": "string"}, "maxItems": 4,
                                     },
@@ -118,10 +121,7 @@ CANDIDATE_SCHEMA = {
                     },
                 },
                 "required": [
-                    "title", "angle", "audience", "why_now", "promise",
-                    "audience_problem", "premise", "demonstration",
-                    "visible_result", "viewer_transformation",
-                    "unique_contribution", "source_ids",
+                    "title", "angle", "source_ids",
                 ],
             },
             "maxItems": 5,
