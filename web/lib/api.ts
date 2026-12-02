@@ -396,13 +396,6 @@ export const api = {
       } | null;
       inference?: { ready?: boolean; reason?: string; action?: string | null };
     }>("/system/status"),
-  pipelines: () =>
-    get<{
-      items: Array<Record<string, unknown> & { id: string; label: string; status: string }>;
-      contract_version?: number;
-      capabilities?: string[];
-      research_stages?: string[];
-    }>("/pipelines"),
   updateSettings: (fields: Record<string, unknown>) =>
     patch<{ ok: boolean } & Record<string, unknown>>("/settings", fields),
   deleteAccount: () => del("/account"),

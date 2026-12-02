@@ -92,7 +92,7 @@ function asList(raw: unknown): string {
   return Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v);
 }
 
-function tagged(value: unknown, provenance = "USER_SUPPLIED") {
+function tagged<T>(value: T, provenance = "USER_SUPPLIED") {
   return { value, provenance };
 }
 
