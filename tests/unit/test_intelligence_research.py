@@ -982,7 +982,7 @@ def test_a_finished_run_reports_queued_active_and_wall_time(monkeypatch):
         "created_at": datetime.now(timezone.utc)})
     result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
     counters = result["counters"]
-    assert counters["budget_seconds"] == 300
+    assert counters["budget_seconds"] == intelligence.settings.run_budget_seconds
     assert counters["active_seconds"] >= 0
     assert counters["wall_seconds"] >= 0
     assert counters["budget_remaining_seconds"] >= 0

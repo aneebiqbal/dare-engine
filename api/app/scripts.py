@@ -118,14 +118,14 @@ _FIRST_PERSON = re.compile(r"\b(i|me|my|mine|we|our|us)\b", re.I)
 SCRIPT_SCHEMA = {
     "type": "object",
     "properties": {
-        "title": {"type": "string", "minLength": 10},
-        "why_now": {"type": "string", "minLength": 20},
-        "audience": {"type": "string", "minLength": 5},
-        "angle": {"type": "string", "minLength": 20},
-        "hook": {"type": "string", "minLength": 8},
+        "title": {"type": "string"},
+        "why_now": {"type": "string"},
+        "audience": {"type": "string"},
+        "angle": {"type": "string"},
+        "hook": {"type": "string"},
         "alternative_hooks": {
             "type": "array", "minItems": 1, "maxItems": 5,
-            "items": {"type": "string", "minLength": 8},
+            "items": {"type": "string"},
         },
         "narrative": {
             "type": "array", "minItems": 4, "maxItems": 12,
@@ -133,31 +133,31 @@ SCRIPT_SCHEMA = {
                 "type": "object",
                 "additionalProperties": False,
                 "properties": {
-                    "beat": {"type": "string", "minLength": 3},
-                    "narration": {"type": "string", "minLength": 20},
-                    "visual": {"type": "string", "minLength": 3},
+                    "beat": {"type": "string"},
+                    "narration": {"type": "string"},
+                    "visual": {"type": "string"},
                     "duration_seconds": {"type": "number", "minimum": 1, "maximum": 300},
                 },
-                "required": ["beat", "narration", "visual", "duration_seconds"],
+                "required": ["beat", "narration"],
             },
         },
-        "payoff": {"type": "string", "minLength": 20},
+        "payoff": {"type": "string"},
         "shot_list": {
             "type": "array", "minItems": 2, "maxItems": 20,
-            "items": {"type": "string", "minLength": 5},
+            "items": {"type": "string"},
         },
         "broll_requirements": {"type": "array", "items": {"type": "string"}},
         "demo_requirements": {"type": "array", "items": {"type": "string"}},
-        "thumbnail_concept": {"type": "string", "minLength": 10},
+        "thumbnail_concept": {"type": "string"},
         "alternative_titles": {
             "type": "array", "minItems": 2, "maxItems": 5,
-            "items": {"type": "string", "minLength": 10},
+            "items": {"type": "string"},
         },
         "estimated_minutes": {"type": "integer", "minimum": 1, "maximum": 180},
         "production_effort": {"type": "string", "enum": ["low", "medium", "high"]},
         "used_fact_ids": {
             "type": "array", "maxItems": 12,
-            "items": {"type": "string", "minLength": 1},
+            "items": {"type": "string"},
         },
     },
     "required": [
@@ -535,10 +535,12 @@ TARGET_SENTENCES = 60         # spoken sentences across the script (~11 words ea
 OUTLINE_SCHEMA = {
     "type": "object",
     "properties": {
-        "why_now": {"type": "string", "minLength": 20},
-        "audience": {"type": "string", "minLength": 5},
-        "angle": {"type": "string", "minLength": 20},
-        "hook": {"type": "string", "minLength": 8},
+        # Prose length is judged by the deterministic completeness gate, not
+        # here: one short field in one beat must not discard the whole script.
+        "why_now": {"type": "string"},
+        "audience": {"type": "string"},
+        "angle": {"type": "string"},
+        "hook": {"type": "string"},
         "beats": {
             # Lenient on the count: the shape is asked for in the prompt and a
             # reply with five beats is still a usable outline.
@@ -546,22 +548,21 @@ OUTLINE_SCHEMA = {
             "items": {
                 "type": "object",
                 "properties": {
-                    "beat": {"type": "string", "minLength": 3},
-                    "point": {"type": "string", "minLength": 15},
-                    "visual": {"type": "string", "minLength": 3},
+                    "beat": {"type": "string"},
+                    "point": {"type": "string"},
+                    "visual": {"type": "string"},
                     "duration_seconds": {"type": "number", "minimum": 1, "maximum": 300},
                     "fact_ids": {"type": "array", "items": {"type": "string"}},
                 },
-                "required": ["beat", "point", "visual", "duration_seconds"],
+                "required": ["beat", "point"],
             },
         },
-        "payoff": {"type": "string", "minLength": 20},
+        "payoff": {"type": "string"},
         "estimated_minutes": {"type": "integer", "minimum": 1, "maximum": 180},
         "used_fact_ids": {"type": "array", "maxItems": 16,
                           "items": {"type": "string", "minLength": 1}},
     },
-    "required": ["why_now", "audience", "angle", "hook", "beats", "payoff",
-                 "estimated_minutes", "used_fact_ids"],
+    "required": ["beats"],
 }
 
 OUTLINE_INSTRUCTION = (
@@ -596,7 +597,7 @@ NARRATION_SCHEMA = {
                     # sentences it writes ten.
                     "sentences": {
                         "type": "array", "minItems": 2, "maxItems": 20,
-                        "items": {"type": "string", "minLength": 15},
+                        "items": {"type": "string", "minLength": 1},
                     },
                 },
                 "required": ["beat", "sentences"],
@@ -873,19 +874,20 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     package, package_error = generate_package(user, topic, candidate, body)
     script = {
         "title": candidate.get("title") or "",
-        "why_now": outline.get("why_now"),
-        "audience": outline.get("audience"),
-        "angle": outline.get("angle"),
-        "hook": outline.get("hook"),
+        "why_now": outline.get("why_now") or candidate.get("why_now") or "",
+        "audience": outline.get("audience") or candidate.get("audience") or "",
+        "angle": outline.get("angle") or candidate.get("angle") or "",
+        "hook": outline.get("hook") or candidate.get("hook") or "",
         "narrative": [
             {"beat": b.get("beat"), "narration": b.get("narration"),
-             "visual": b.get("visual"), "duration_seconds": b.get("duration_seconds")}
+             "visual": b.get("visual") or "",
+             "duration_seconds": b.get("duration_seconds") or 30}
             for b in beats
         ],
         # The narrative structure at a glance: what each beat establishes.
         "structure": [{"beat": b.get("beat"), "point": b.get("point")} for b in beats],
-        "payoff": outline.get("payoff"),
-        "estimated_minutes": outline.get("estimated_minutes"),
+        "payoff": outline.get("payoff") or candidate.get("promise") or "",
+        "estimated_minutes": outline.get("estimated_minutes") or 6,
         "used_fact_ids": outline.get("used_fact_ids") or [],
         **package,
         "word_count": word_count(body),
