@@ -40,6 +40,7 @@ from .runtime_status import router as runtime_status_router
 from .ratelimit import RateLimitMiddleware
 from .ssd import router as ssd_router
 from .studio import router as studio_router
+from .system_status import router as system_status_router
 from .topics import router as topics_router
 from .tours import router as tours_router
 from .users import csrf_protect
@@ -149,6 +150,7 @@ for router in (
     provider_router,
     references_router,
     rules_router,
+    system_status_router,
     ssd_router,
     studio_router,
     topics_router,

@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Job } from "@/lib/api";
 import {
-  fillSteps, runtimeApi,
-  type ModelTest, type PairingTicket, type RuntimeDeviceRow, type RuntimeModelRow,
+  runtimeApi,
+  type ModelTest, type RuntimeDeviceRow, type RuntimeModelRow,
   type RuntimeModelState, type RuntimePayload,
 } from "@/lib/runtime-api";
-import { Badge, Button, Card, EmptyState, Input, Notice, PageState, Table, Td, Tr } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Notice, PageState, Table, Td, Tr } from "@/components/ui";
+import { ConnectFlow } from "./connect-computer";
 import { Section, StatusBadge, WorkHeader } from "./work";
 
 type Device = {
@@ -48,125 +49,6 @@ function when(iso: string | null | undefined): string {
   return iso ? iso.slice(0, 16).replace("T", " ") : "never";
 }
 
-function CommandLine({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="flex items-start gap-2 rounded-sm bg-surface-2 px-3 py-2">
-      <code className="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-xs">{text}</code>
-      <button
-        type="button"
-        className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-muted hover:text-text"
-        onClick={() => {
-          void navigator.clipboard?.writeText(text.split("   #")[0]).then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-          });
-        }}
-      >
-        {copied ? "copied" : "copy"}
-      </button>
-    </div>
-  );
-}
-
-/** Pairing code, the real commands, and a live wait for the first heartbeat. */
-function ConnectPanel({
-  runtime, ticket, onTicket, onClose,
-}: {
-  runtime: RuntimePayload | null;
-  ticket: PairingTicket | null;
-  onTicket: (ticket: PairingTicket) => void;
-  onClose: () => void;
-}) {
-  const [name, setName] = useState("This computer");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const device = ticket ? runtime?.devices.find((d) => d.id === ticket.device_id) : undefined;
-  const connected = device?.status === "online";
-  const paired = connected || (device && device.status !== "pending");
-  const expired = ticket && !paired ? Date.parse(ticket.expires_at) < Date.now() : false;
-  const steps = fillSteps(runtime?.setup.steps ?? [], ticket);
-
-  const create = async () => {
-    setBusy(true);
-    try {
-      onTicket(await runtimeApi.createDevice(name.trim() || "This computer"));
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not create a pairing code");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Card>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold">Connect this computer</h2>
-          <Button variant="ghost" size="sm" onClick={onClose}>Close</Button>
-        </div>
-        {!ticket ? (
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex min-w-[14rem] flex-1 flex-col gap-1 text-xs text-muted">
-              Device name
-              <Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
-            </label>
-            <Button size="sm" disabled={busy} onClick={() => void create()}>
-              {busy ? "Creating…" : "Get pairing code"}
-            </Button>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
-            <span className="text-muted">
-              Pairing code{" "}
-              <span className="ml-1 font-mono text-base font-semibold tracking-[0.2em] text-text">
-                {ticket.pairing_code}
-              </span>
-            </span>
-            <span className="text-muted">
-              Device <span className="font-mono text-text">{ticket.device_id}</span>
-            </span>
-            <span className="text-muted">
-              {paired ? "code used" : expired ? "code expired — get a new one" : `valid until ${when(ticket.expires_at).slice(11)} UTC`}
-            </span>
-          </div>
-        )}
-        {error && <Notice tone="warn">{error}</Notice>}
-        {steps.length > 0 && (
-          <ol className="flex flex-col gap-2">
-            {steps.map((step, i) => (
-              <li key={i} className="flex items-start gap-3">
-                <span className="mt-2 w-4 shrink-0 font-mono text-[10px] text-muted">{i + 1}</span>
-                <div className="min-w-0 flex-1"><CommandLine text={step} /></div>
-              </li>
-            ))}
-          </ol>
-        )}
-        <p className="text-xs text-muted">
-          Run these in the Clipdesk folder on the computer that has Ollama. The worker only makes
-          outbound calls; its token stays in the system keychain.
-        </p>
-        {ticket && (
-          <div className="flex items-center gap-3 text-xs" role="status">
-            <StatusBadge
-              status={connected ? "done" : paired ? "running" : "idle"}
-              label={connected ? "connected" : paired ? "paired" : "waiting"}
-            />
-            <span className="text-muted">
-              {connected
-                ? `Heartbeat received ${when(device?.last_seen_at)} UTC. This computer is online.`
-                : paired
-                  ? "Paired. Waiting for the first heartbeat — run the last command."
-                  : "Waiting for this computer to pair. Checking every 3 seconds."}
-            </span>
-          </div>
-        )}
-      </div>
-    </Card>
-  );
-}
-
 function deviceTools(device: RuntimeDeviceRow): string {
   const parts = (["ollama", "mlx", "ffmpeg"] as const)
     .filter((k) => device.tools[k] !== null)
@@ -178,7 +60,6 @@ export function LocalWorkers() {
   const [runtime, setRuntime] = useState<RuntimePayload | null>(null);
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
-  const [ticket, setTicket] = useState<PairingTicket | null>(null);
   const [tests, setTests] = useState<Record<string, ModelTest | { error: string }>>({});
   const alive = useRef(true);
 
@@ -226,11 +107,8 @@ export function LocalWorkers() {
     };
   }, [load]);
 
-  // While a pairing is in progress poll fast until the device heartbeats.
-  const pairedOnline = ticket
-    ? runtime?.devices.find((d) => d.id === ticket.device_id)?.status === "online"
-    : false;
-  const fast = connecting && !!ticket && !pairedOnline;
+  // While the connect panel is open, refresh faster so the new device appears.
+  const fast = connecting;
   useEffect(() => {
     void loadRuntime();
     const timer = setInterval(() => void loadRuntime(), fast ? 3000 : 10000);
@@ -275,16 +153,20 @@ export function LocalWorkers() {
         }
       />
       {connecting && (
-        <ConnectPanel
-          runtime={runtime}
-          ticket={ticket}
-          onTicket={(t) => {
-            setTicket(t);
-            void load();
-            void loadRuntime();
-          }}
-          onClose={() => setConnecting(false)}
-        />
+        <Card>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold">Connect this computer</h2>
+              <Button variant="ghost" size="sm" onClick={() => setConnecting(false)}>Close</Button>
+            </div>
+            <ConnectFlow
+              onChange={() => {
+                void load();
+                void loadRuntime();
+              }}
+            />
+          </div>
+        </Card>
       )}
       {runtimeError && !runtime && (
         <Notice>Live runtime status is unavailable ({runtimeError}). Devices below show pairing state only.</Notice>

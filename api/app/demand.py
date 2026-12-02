@@ -24,7 +24,6 @@ from . import connectors, db
 # Question-shaped queries. A topic search returns tutorials and news; these ask
 # the sources for the audience's own words.
 QUESTION_QUERIES = (
-    "Ask HN {topic}",
     '"how do I" {topic}',
     "{topic} problem",
     "{topic} question",
@@ -132,11 +131,12 @@ def retrieve(topic: dict, timeout: int = 10) -> list[dict]:
         if not query.strip() or query in seen:
             continue
         seen.add(query)
-        for fn in (connectors.hackernews_search, connectors.youtube_search):
-            try:
-                records.extend(fn(query, timeout=timeout) or [])
-            except Exception:
-                continue
+        # YouTube only. Hacker News was removed from every research path by
+        # owner decision; a disabled provider is never asked, not even here.
+        try:
+            records.extend(connectors.youtube_search(query, timeout=timeout) or [])
+        except Exception:
+            continue
     return extract(records)
 
 

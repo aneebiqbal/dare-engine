@@ -19,6 +19,17 @@ import {
   type Interest,
   type SuggestedInterest,
 } from "@/lib/channel-api";
+import { mergeIdeas } from "@/lib/dashboard-api";
+import {
+  ACTIVE_RUN,
+  DONE_RUN,
+  LIVE_POLL_MS,
+  ideaChip,
+  runOutcome,
+  runSourcesOf,
+  scriptFailuresOf,
+} from "@/lib/research-live";
+import { SourcesSummary } from "./dashboard-sections";
 import { Badge, Button, Card, Input, Notice, PageState, Skeleton, useToast } from "@/components/ui";
 import { Section, StatusBadge, type WorkStatus } from "./work";
 import { Avatar, Chip } from "./channel-chip";
@@ -34,14 +45,40 @@ const FILTERS: { id: IdeaFilter; label: string }[] = [
   { id: "all", label: "All" },
 ];
 
-const ACTIVE = new Set(["queued", "running", "waiting_for_worker", "pending"]);
+// `waiting` is a run parked for the local worker: still live, still polled.
+const ACTIVE = ACTIVE_RUN;
 
 function runStatus(status: string): WorkStatus {
   if (status === "running") return "running";
   if (status === "failed") return "failed";
-  if (status === "done" || status === "partially_completed" || status === "completed") return "done";
-  if (status === "waiting_for_worker") return "needs";
+  if (DONE_RUN.has(status)) return "done";
+  if (status === "waiting_for_worker" || status === "waiting") return "needs";
   return "idle";
+}
+
+const RUN_LABEL: Record<string, string> = {
+  waiting: "waiting for your computer",
+  waiting_for_worker: "waiting for your computer",
+  partially_completed: "partially completed",
+};
+
+/**
+ * What an interest's research line says. "Researched …" is only ever the time
+ * a run FINISHED; while one is in flight it reads "Researching…". The
+ * interest's own `last_researched_at` is stamped when a run starts, so it is
+ * used only when the run history shown here is too short to know better.
+ */
+function researchedLine(it: Interest, runs: ChannelRun[] | null): string {
+  if (runs === null) return it.last_researched_at ? "…" : "Not researched yet";
+  const mine = runs.filter((r) => r.interest_id === it.id);
+  if (mine.some((r) => ACTIVE.has(r.status))) return "Researching…";
+  const finished = mine.find((r) => DONE_RUN.has(r.status));
+  if (finished) return `Researched ${ago(finished.finished_at || finished.created_at) ?? "earlier"}`;
+  if (mine[0]?.status === "failed") return "Last research failed";
+  if (mine[0]?.status === "cancelled") return "Last research was cancelled";
+  // No run for this interest in the recent history: an older one may exist.
+  if (it.last_researched_at && mine.length === 0 && runs.length >= 20) return `Researched ${ago(it.last_researched_at)}`;
+  return "Not researched yet";
 }
 
 /* ------------------------------------------------------------------ header */
@@ -138,7 +175,15 @@ function Header({
 
 /* --------------------------------------------------------------- interests */
 
-function Interests({ channelId, onResearch }: { channelId: string; onResearch: () => void }) {
+function Interests({
+  channelId,
+  onResearch,
+  runs,
+}: {
+  channelId: string;
+  onResearch: () => void;
+  runs: ChannelRun[] | null;
+}) {
   const toast = useToast();
   const [items, setItems] = useState<Interest[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -321,7 +366,7 @@ function Interests({ channelId, onResearch }: { channelId: string; onResearch: (
                     {[
                       it.question && it.question !== it.label ? it.question : null,
                       it.status === "paused" ? "Paused" : null,
-                      it.last_researched_at ? `Researched ${ago(it.last_researched_at)}` : "Not researched yet",
+                      researchedLine(it, runs),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -395,8 +440,21 @@ function Interests({ channelId, onResearch }: { channelId: string; onResearch: (
 
 /* -------------------------------------------------------------- ideas feed */
 
-function IdeasFeed({ channelId, bump, onResearch }: { channelId: string; bump: number; onResearch: () => void }) {
+function IdeasFeed({
+  channelId,
+  bump,
+  live,
+  onResearch,
+}: {
+  channelId: string;
+  bump: number;
+  /** Ticks every ~5 s while this channel has an active run. */
+  live: number;
+  onResearch: () => void;
+}) {
   const toast = useToast();
+  const [retrying, setRetrying] = useState<string | null>(null);
+  const known = useRef<Set<string> | null>(null);
   const [filter, setFilter] = useState<IdeaFilter>("latest");
   const [items, setItems] = useState<IdeaSummary[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -417,6 +475,7 @@ function IdeasFeed({ channelId, bump, onResearch }: { channelId: string; bump: n
         if (cancelled) return;
         setItems(res.items || []);
         setNext(res.next_before ?? null);
+        known.current = new Set((res.items || []).map((i) => i.id));
       })
       .catch((e) => !cancelled && setError(errorText(e, "Could not load ideas")));
     return () => {
@@ -424,12 +483,53 @@ function IdeasFeed({ channelId, bump, onResearch }: { channelId: string; bump: n
     };
   }, [channelId, filter, bump]);
 
+  // Live merge while a run is active: re-read the first page and merge by id,
+  // so an idea appears as soon as it is saved and its row updates in place
+  // when its script finishes. No skeleton, no scroll jump.
+  useEffect(() => {
+    if (live === 0) return;
+    let cancelled = false;
+    channelApi
+      .feed(channelId, filter)
+      .then((res) => {
+        if (cancelled || known.current === null) return;
+        const incoming = res.items || [];
+        const fresh = incoming.filter((i) => !known.current?.has(i.id));
+        for (const i of incoming) known.current.add(i.id);
+        setItems((prev) => mergeIdeas(prev || [], incoming));
+        if (filter === "latest" || filter === "all" || filter === "unread") {
+          if (fresh.length > 3) toast(`${fresh.length} new ideas`, "success");
+          else for (const i of [...fresh].reverse()) toast(`New idea: ${i.title}`, "success");
+        }
+      })
+      .catch(() => undefined); // the next tick retries; the list stays as it is
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live]);
+
+  async function retry(idea: IdeaSummary) {
+    setRetrying(idea.id);
+    try {
+      await channelApi.retryScript(idea.id);
+      toast("Script regenerated", "success");
+      const res = await channelApi.feed(channelId, filter);
+      setItems((prev) => mergeIdeas(prev || [], res.items || []));
+    } catch (e) {
+      toast(errorText(e, "Script retry failed"), "danger");
+    } finally {
+      setRetrying(null);
+    }
+  }
+
   async function more() {
     if (!next) return;
     setLoadingMore(true);
     try {
       const res = await channelApi.feed(channelId, filter, next);
-      setItems((prev) => [...(prev || []), ...(res.items || [])]);
+      setItems((prev) => mergeIdeas(prev || [], res.items || []));
+      for (const i of res.items || []) known.current?.add(i.id);
       setNext(res.next_before ?? null);
     } catch (e) {
       setError(errorText(e, "Could not load more ideas"));
@@ -516,23 +616,37 @@ function IdeasFeed({ channelId, bump, onResearch }: { channelId: string; bump: n
           </p>
         ) : (
           <ul className="flex flex-col">
-            {items.map((idea) => (
-              <li key={idea.id} className="border-t border-border first:border-t-0">
-                <Link
-                  href={`/research/ideas/${idea.id}`}
-                  onClick={() => seen(idea)}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:text-accent"
-                >
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{idea.title}</span>
-                  {idea.is_new ? <Badge tone="accent">New</Badge> : null}
-                  {idea.recommended ? <Badge tone="success">Recommended</Badge> : null}
-                  {idea.display_status ? <Badge tone="muted">{idea.display_status.replace(/_/g, " ")}</Badge> : null}
-                  <span className="font-mono text-[11px] text-muted">
-                    {[idea.evidence_count != null ? `${idea.evidence_count} evidence` : null, ago(idea.created_at)].filter(Boolean).join(" · ")}
-                  </span>
-                </Link>
-              </li>
-            ))}
+            {items.map((idea) => {
+              const chip = ideaChip(idea);
+              const failed = idea.script_state === "failed" && idea.status !== "rejected";
+              return (
+                <li key={idea.id} className="flex items-center gap-2 border-t border-border first:border-t-0">
+                  <Link
+                    href={`/research/ideas/${idea.id}`}
+                    onClick={() => seen(idea)}
+                    className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:text-accent"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{idea.title}</span>
+                    {idea.is_new ? <Badge tone="accent">New</Badge> : null}
+                    {idea.recommended ? <Badge tone="success">Recommended</Badge> : null}
+                    {chip ? <Badge tone={chip.tone}>{chip.label}</Badge> : null}
+                    <span className="font-mono text-[11px] text-muted">
+                      {[idea.evidence_count != null ? `${idea.evidence_count} evidence` : null, ago(idea.created_at)].filter(Boolean).join(" · ")}
+                    </span>
+                  </Link>
+                  {failed ? (
+                    <button
+                      type="button"
+                      disabled={retrying === idea.id}
+                      onClick={() => void retry(idea)}
+                      className="shrink-0 rounded px-2 py-1 text-xs text-accent hover:bg-surface-2 disabled:opacity-40"
+                    >
+                      {retrying === idea.id ? "Retrying…" : "Retry script"}
+                    </button>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         )}
         {next && !error ? (
@@ -549,28 +663,46 @@ function IdeasFeed({ channelId, bump, onResearch }: { channelId: string; bump: n
 
 /* -------------------------------------------------------------------- runs */
 
-function failuresOf(run: ChannelRun): string[] {
-  const f = run.failures;
-  if (!f) return [];
-  if (Array.isArray(f)) {
-    return f.map((x) => (typeof x === "string" ? x : [x.source, x.reason || x.error].filter(Boolean).join(": "))).filter(Boolean);
-  }
-  return Object.entries(f).map(([k, v]) => `${k}: ${v}`);
-}
-
-function Runs({ channelId, bump, onSettled }: { channelId: string; bump: number; onSettled: () => void }) {
+function Runs({
+  channelId,
+  bump,
+  onSettled,
+  onRuns,
+  onTick,
+}: {
+  channelId: string;
+  bump: number;
+  onSettled: () => void;
+  /** Every loaded run list, so the interests can say "Researching…". */
+  onRuns: (runs: ChannelRun[]) => void;
+  /** Fired on each poll while a run is active: the ideas feed live-merges. */
+  onTick: () => void;
+}) {
+  const toast = useToast();
   const [runs, setRuns] = useState<ChannelRun[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const wasActive = useRef(false);
+  const liveIds = useRef<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     try {
       const res = await channelApi.runs(channelId);
       const list = res.runs || [];
       setRuns(list);
+      onRuns(list);
       setError(null);
+      // A run seen in flight that is now terminal just finished: say what it
+      // produced, in the run's own words (ideas saved, or nothing new).
+      for (const run of list) {
+        if (ACTIVE.has(run.status)) liveIds.current.add(run.id);
+        else if (liveIds.current.delete(run.id)) {
+          const outcome = runOutcome(run);
+          toast(outcome.text, outcome.tone === "info" ? undefined : outcome.tone);
+        }
+      }
       const active = list.some((r) => ACTIVE.has(r.status));
+      if (active) onTick();
       if (wasActive.current && !active) onSettled();
       wasActive.current = active;
       return active;
@@ -578,14 +710,15 @@ function Runs({ channelId, bump, onSettled }: { channelId: string; bump: number;
       setError(errorText(e, "Could not load research runs"));
       return false;
     }
-  }, [channelId, onSettled]);
+  }, [channelId, onSettled, onRuns, onTick, toast]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let cancelled = false;
     const tick = async () => {
       const active = await load();
-      if (!cancelled && active) timer = setTimeout(tick, 5000);
+      // Polls only while this channel has a run in flight.
+      if (!cancelled && active) timer = setTimeout(tick, LIVE_POLL_MS);
     };
     void tick();
     return () => {
@@ -618,29 +751,32 @@ function Runs({ channelId, bump, onSettled }: { channelId: string; bump: number;
           <ul className="flex flex-col">
             {runs.slice(0, 8).map((run) => {
               const used = Object.entries(run.source_counts || {}).filter(([, n]) => Number(n) > 0);
-              const failed = failuresOf(run);
-              const planned = (run.source_plan || []).map((p) => p.source).filter((x) => !used.some(([k]) => k === x));
+              const sources = runSourcesOf(run as unknown as Record<string, unknown>);
+              const scriptFailures = scriptFailuresOf(run as unknown as Record<string, unknown>);
+              const live = ACTIVE.has(run.status);
+              const nothingNew = !live && DONE_RUN.has(run.status) && run.result?.no_new_opportunities === true;
               return (
                 <li key={run.id} className="flex flex-col gap-1 border-t border-border py-2.5 first:border-t-0">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <StatusBadge status={runStatus(run.status)} label={run.status.replace(/_/g, " ")} />
+                    <StatusBadge status={runStatus(run.status)} label={RUN_LABEL[run.status] ?? run.status.replace(/_/g, " ")} />
                     <span className="min-w-0 flex-1 truncate font-medium">{run.interest_label || "Channel research"}</span>
                     <span className="font-mono text-[11px] text-muted">
                       {[run.stage, run.mode, ago(run.created_at)].filter(Boolean).join(" · ")}
                     </span>
-                    {ACTIVE.has(run.status) ? (
+                    {live ? (
                       <button type="button" disabled={cancelling === run.id} onClick={() => void cancel(run)} className="text-xs text-muted hover:text-danger">
                         {cancelling === run.id ? "Cancelling…" : "Cancel"}
                       </button>
                     ) : null}
                   </div>
                   <p className="text-xs text-muted">
-                    {used.length ? `Sources used: ${used.map(([k, n]) => `${k} (${n})`).join(", ")}` : ACTIVE.has(run.status) ? "No sources collected yet" : "No sources returned results"}
-                    {planned.length && ACTIVE.has(run.status) ? ` · planned: ${planned.join(", ")}` : ""}
-                    {run.ideas_count != null ? ` · ${run.ideas_count} ideas` : ""}
+                    {used.length ? `Evidence by source: ${used.map(([k, n]) => `${k} (${n})`).join(", ")}` : live ? "No evidence collected yet" : "No source returned evidence"}
+                    {run.ideas_count != null ? ` · ${run.ideas_count} ${run.ideas_count === 1 ? "idea" : "ideas"}` : ""}
+                    {nothingNew ? " · no new qualified ideas this time" : ""}
                   </p>
-                  {failed.length ? <p className="text-xs text-danger">Failed: {failed.join("; ")}</p> : null}
-                  {run.error ? <p className="text-xs text-danger">{run.error}</p> : null}
+                  <SourcesSummary sources={sources} />
+                  {scriptFailures.length ? <p className="text-xs text-danger">Script failed: {scriptFailures.join("; ")}</p> : null}
+                  {run.error ? <p className="break-words text-xs text-danger">{run.error}</p> : null}
                 </li>
               );
             })}
@@ -658,7 +794,9 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [runBump, setRunBump] = useState(0);
-  const [ideaBump, setIdeaBump] = useState(0);
+  const [ideaBump] = useState(0);
+  const [liveTick, setLiveTick] = useState(0);
+  const [runs, setRuns] = useState<ChannelRun[] | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -677,7 +815,9 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
   }, [load]);
 
   const onResearch = useCallback(() => setRunBump((n) => n + 1), []);
-  const onSettled = useCallback(() => setIdeaBump((n) => n + 1), []);
+  // A finished run is merged like any other tick: the list never blanks.
+  const onSettled = useCallback(() => setLiveTick((n) => n + 1), []);
+  const onTick = useCallback(() => setLiveTick((n) => n + 1), []);
 
   return (
     <PageState
@@ -695,9 +835,9 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
       {channel ? (
         <div className="flex flex-col gap-6">
           <Header channel={channel} onChannel={setChannel} />
-          <Interests channelId={channelId} onResearch={onResearch} />
-          <IdeasFeed channelId={channelId} bump={ideaBump} onResearch={onResearch} />
-          <Runs channelId={channelId} bump={runBump} onSettled={onSettled} />
+          <Interests channelId={channelId} onResearch={onResearch} runs={runs} />
+          <IdeasFeed channelId={channelId} bump={ideaBump} live={liveTick} onResearch={onResearch} />
+          <Runs channelId={channelId} bump={runBump} onSettled={onSettled} onRuns={setRuns} onTick={onTick} />
 
           <details className="group rounded-md bg-surface ring-surface">
             <summary className="flex cursor-pointer items-center justify-between gap-2 px-5 py-4 text-base font-semibold">

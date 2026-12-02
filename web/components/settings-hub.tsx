@@ -11,7 +11,7 @@ import { Section, WorkHeader } from "./work";
 type LinkItem = { href: string; label: string; body: string };
 
 const LOCAL: LinkItem[] = [
-  { href: "/admin/local-workers", label: "This computer", body: "Pair a device and see whether it is online." },
+  { href: "/settings/devices", label: "This computer", body: "Pair a device and see whether it is online." },
   { href: "/admin/models", label: "Local AI models", body: "Install, load and free the models on your device." },
 ];
 

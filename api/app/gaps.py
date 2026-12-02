@@ -11,9 +11,12 @@ import re
 
 from . import connectors, db
 
-MAX_ROUNDS = 2
-MAX_QUERIES_PER_ROUND = 6
-MAX_NEW_RECORDS = 40
+# One bounded round: follow-ups only reach search providers (video), which
+# answer "what does the audience already watch", never a factual question.
+# Three searches keep the YouTube quota and the run time predictable.
+MAX_ROUNDS = 1
+MAX_QUERIES_PER_ROUND = 3
+MAX_NEW_RECORDS = 20
 # What the pipeline is trying to learn, and the query shapes that answer it.
 _PURPOSES = (
     ("audience_need", "{t} problem"),
@@ -61,7 +64,7 @@ def plan_followups(clusters: list[dict], existing_queries: list[str],
 
 # With no YouTube key the only other follow-up source is GDELT, which allows one
 # call per 5.5 s; it is used as a small, capped substitute and never unbounded.
-MAX_GDELT_FOLLOWUPS = 3
+MAX_GDELT_FOLLOWUPS = 1
 
 
 def followup_sources() -> list[str]:

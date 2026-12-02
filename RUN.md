@@ -54,6 +54,57 @@ Edit `.env` and set these three (see `docs/SETUP_KEYS.md` for where to get each)
 Then restart: `make up`. To use a managed database instead of the local
 container, also set `DATABASE_URL` and `DATABASE_URL_DIRECT`.
 
+## Where AI work runs
+
+`make up` ends by printing the resolved runtime, for example:
+
+```
+OK    execution mode: REMOTE_WORKER — development default (EXECUTION_MODE_DEFAULT)
+OK    worker models — text: the device chooses; creative: the device chooses
+OK    local worker (optional) — 0 online of 1 paired — AI work waits until …
+OK    deployment id: development-1a2b3c4d — job contract v2; …
+OK    database: local — local compose Postgres
+```
+
+Print it again at any time with `make status`. The web app reads the same facts
+from `GET /system/status`.
+
+- With no cloud provider fully configured (`LLM_PROVIDER=recorded`, or a
+  missing key/model) a development stack selects **REMOTE_WORKER**: AI work is
+  queued for a computer you paired under **Local workers** and resumes when the
+  Clipdesk worker on that computer is running. You do not need to type
+  `EXECUTION_MODE=…` in front of `make up`.
+- `LLM_MODEL` is the cloud provider's model id. It is never sent to a paired
+  computer. To pin local models set `WORKER_TEXT_MODEL` / `WORKER_CREATIVE_MODEL`
+  in `.env` (Ollama tags); leave them empty and the computer picks from what it
+  has installed.
+- Production must set `EXECUTION_MODE` explicitly; the default is ignored there.
+
+## One database per environment
+
+| Environment | Database | How |
+| --- | --- | --- |
+| Development | local `db` container, database `clipdesk` | leave `DATABASE_URL` and `DATABASE_URL_DIRECT` empty in `.env` |
+| Certification | local `db` container, database `clipdesk_cert` | `make up-cert` / `make down-cert` |
+| Acceptance tests | throwaway `clipdesk_test` in a separate Compose project | `make accept` |
+| Staging | its own managed database | its own `.env` on the staging host |
+| Production | its own managed database | its own `.env` on the production host |
+
+**Current state of this machine:** `.env` sets `DATABASE_URL` to a managed Neon
+database, so `make up` runs *development* against that managed database, and
+another, older deployment is attached to the same database and consumes the
+same job queue (`docs/product-reset/competing-runtime.md`). Until that is
+resolved, use `make up-cert` for any run whose results matter, and never point
+two environments at one database. Research jobs are fenced (versioned job
+kinds plus a `DEPLOYMENT_ID` namespace), but users, ideas, topics and the daily
+scheduler of the other deployment are still shared data.
+
+`make up-cert` creates `clipdesk_cert` if it does not exist, starts the same
+stack against it with `EXECUTION_MODE=REMOTE_WORKER`, `DEPLOYMENT_ID=cert` and
+the development sign-in enabled, and passes source keys through from `.env`
+without printing them. It uses the same ports as `make up`, so run one or the
+other. `make up` afterwards returns to whatever `.env` says.
+
 ## Check it is healthy
 
 ```sh
@@ -61,7 +112,8 @@ make doctor
 ```
 
 A healthy local run prints `PASS` for every line except `LLM_API_KEY present`
-and `LLM_MODEL set` (those need a real key). It ends with `11/13 checks passed`.
+and `LLM_MODEL set` (those need a real key). The last lines repeat the resolved
+runtime shown by `make status`.
 
 ## Troubleshooting
 

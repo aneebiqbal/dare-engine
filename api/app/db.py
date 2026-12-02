@@ -45,6 +45,40 @@ def session(direct: bool = False):
         yield conn
 
 
+def read(sql: str, params=None) -> list[tuple]:
+    """Run ONE read-only statement in autocommit and return every row.
+
+    Pooled connections are non-autocommit, so a plain read costs three round
+    trips (BEGIN, the statement, COMMIT). A single SELECT needs no transaction:
+    in autocommit it is one round trip, and one statement is its own consistent
+    snapshot. Never use this for writes or for multi-statement reads that must
+    agree with each other; fold those into one statement or use `session()`.
+    """
+    with _pool.connection() as conn:
+        conn.autocommit = True
+        try:
+            with conn.cursor() as cur:
+                cur.execute(sql, params)
+                return cur.fetchall()
+        finally:
+            conn.autocommit = False
+
+
+def write_one(sql: str, params=None) -> None:
+    """Run ONE self-contained write (e.g. an audit INSERT) in autocommit.
+
+    A single statement is atomic on its own, so this is one round trip instead
+    of three. Anything that must commit together belongs in `session()`.
+    """
+    with _pool.connection() as conn:
+        conn.autocommit = True
+        try:
+            with conn.cursor() as cur:
+                cur.execute(sql, params)
+        finally:
+            conn.autocommit = False
+
+
 def migrate() -> None:
     """Apply numbered migration files once each, in order, on an empty or
     existing database. `direct=True` because DDL over PgBouncer is unsupported.

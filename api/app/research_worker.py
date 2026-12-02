@@ -4,9 +4,32 @@ Claims are atomic (``FOR UPDATE SKIP LOCKED``), every checkpoint refreshes the
 lease heartbeat, and a crashed lease returns to the queue. Running in the API
 process keeps retrieval, the shared AI client and the evidence store together;
 several API replicas may run this loop without claiming the same job twice.
+
+Runtime isolation
+-----------------
+More than one application version can be attached to the same database. Every
+runner released before this contract claims ``kind IN ('research_topic',
+'research_deepen')`` and its reaper resets ``running`` rows of those kinds, so a
+filter added only here would not stop an old process from taking current work.
+Three independent fences keep the runtimes apart:
+
+1. **Versioned kinds.** Current jobs are ``research_topic.v2`` and
+   ``research_deepen.v2``. No released predicate matches them, so an old
+   runner can neither claim nor reap them.
+2. **Capability.** Current research jobs carry ``capability = 'API_RESEARCH'``.
+   The media worker (since the worker protocol) claims and boot-resets only
+   ``capability IS NULL`` rows, and a paired device claims only a capability it
+   advertises for its own ``user_id``; neither can take a research job.
+3. **Deployment namespace.** The payload carries ``deployment_id`` and
+   ``contract``. This runner claims and reaps only rows stamped with its own
+   values, so two current deployments on one database stay separate too.
+
+The legacy kinds are never claimed here: an old deployment keeps creating them
+(its scheduler and its users) and they remain that deployment's work.
 """
 from __future__ import annotations
 
+import json
 import os
 import threading
 import time
@@ -15,7 +38,21 @@ from contextlib import closing
 
 from . import db
 
-KINDS = ("research_topic", "research_deepen")
+# Single source of truth for the queue contract. Every producer and matcher
+# of a research kind must import these; never spell the string again.
+JOB_CONTRACT_VERSION = 2
+KIND_TOPIC = f"research_topic.v{JOB_CONTRACT_VERSION}"
+KIND_DEEPEN = f"research_deepen.v{JOB_CONTRACT_VERSION}"
+KINDS = (KIND_TOPIC, KIND_DEEPEN)
+# What every runner before this contract claims and reaps. Kept only so the
+# UI can still label historical rows and tests can prove the fence.
+LEGACY_KINDS = ("research_topic", "research_deepen")
+TOPIC_KINDS = (KIND_TOPIC, "research_topic")        # current first, then legacy
+DEEPEN_KINDS = (KIND_DEEPEN, "research_deepen")
+ALL_KINDS = KINDS + LEGACY_KINDS
+# Not a device capability: it only makes the row invisible to claimers that
+# take `capability IS NULL` work.
+CAPABILITY = "API_RESEARCH"
 STALE_SECONDS = int(os.environ.get("RESEARCH_STALE_SECONDS", "600"))
 MAX_RETRIES = 4
 CONCURRENCY = max(1, int(os.environ.get("RESEARCH_CONCURRENCY", "1")))
@@ -32,28 +69,99 @@ def _connect():
     return psycopg.connect(settings.direct_url, application_name="api-research")
 
 
+def deployment_id() -> str:
+    from .config import settings
+
+    return settings.resolved_deployment_id
+
+
+def stamp(payload: dict) -> dict:
+    """Mark a payload as belonging to this deployment and this contract."""
+    return {
+        **(payload or {}),
+        "deployment_id": deployment_id(),
+        "contract": JOB_CONTRACT_VERSION,
+    }
+
+
+def owns(payload: dict | None) -> bool:
+    """True only for a job this deployment enqueued under this contract."""
+    body = payload or {}
+    return (
+        body.get("deployment_id") == deployment_id()
+        and str(body.get("contract")) == str(JOB_CONTRACT_VERSION)
+    )
+
+
+def enqueue(cur, kind: str, payload: dict, idempotency_key: str) -> str:
+    """Insert one research job under the current contract; returns its id.
+
+    The only supported way to create a research job. It refuses a legacy kind
+    so a caller cannot put current work where an old runner would take it.
+    """
+    if kind not in KINDS:
+        raise ValueError(f"not a current research job kind: {kind!r}")
+    cur.execute(
+        "INSERT INTO jobs (kind, capability, payload, idempotency_key) "
+        "VALUES (%s, %s, %s, %s) RETURNING id",
+        (kind, CAPABILITY, json.dumps(stamp(payload)), idempotency_key),
+    )
+    return str(cur.fetchone()[0])
+
+
+CLAIM_SQL = """
+    UPDATE jobs
+       SET state = 'running', locked_by = %s, attempts = attempts + 1,
+           heartbeat_at = now(), updated_at = now()
+     WHERE id = (
+         SELECT id FROM jobs
+          WHERE kind = ANY(%s) AND state = 'queued'
+             AND available_at <= now()
+             AND payload->>'deployment_id' = %s
+             AND payload->>'contract' = %s
+          ORDER BY available_at, id
+          FOR UPDATE SKIP LOCKED LIMIT 1
+     )
+    RETURNING id, kind, payload
+"""
+
+REAP_SQL = """
+    UPDATE jobs SET state = 'queued', locked_by = NULL
+     WHERE kind = ANY(%s) AND state = 'running'
+       AND payload->>'deployment_id' = %s
+       AND payload->>'contract' = %s
+       AND (
+         (heartbeat_at IS NOT NULL
+          AND heartbeat_at < now() - make_interval(secs => %s))
+         OR (heartbeat_at IS NULL
+             AND updated_at < now() - interval '15 minutes')
+       )
+"""
+
+
+def _scope() -> tuple:
+    return (list(KINDS), deployment_id(), str(JOB_CONTRACT_VERSION))
+
+
 def claim(worker_id: str):
     with closing(_connect()) as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                """
-                UPDATE jobs
-                   SET state = 'running', locked_by = %s, attempts = attempts + 1,
-                       heartbeat_at = now(), updated_at = now()
-                 WHERE id = (
-                     SELECT id FROM jobs
-                      WHERE kind = ANY(%s) AND state = 'queued'
-                         AND available_at <= now()
-                      ORDER BY available_at, id
-                      FOR UPDATE SKIP LOCKED LIMIT 1
-                 )
-                RETURNING id, kind, payload
-                """,
-                (worker_id, list(KINDS)),
-            )
+            cur.execute(CLAIM_SQL, (worker_id, *_scope()))
             row = cur.fetchone()
             conn.commit()
             return row
+
+
+def release(job_id: str) -> None:
+    """Hand back a job that is not ours, exactly as it was found."""
+    with closing(_connect()) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE jobs SET state = 'queued', locked_by = NULL, "
+                "attempts = GREATEST(attempts - 1, 0) WHERE id = %s",
+                (job_id,),
+            )
+        conn.commit()
 
 
 def finish(job_id: str) -> None:
@@ -106,12 +214,17 @@ def run_once(worker_id: str) -> bool:
     if row is None:
         return False
     job_id, kind, payload = str(row[0]), row[1], row[2]
+    if kind not in KINDS or not owns(payload):
+        # The claim predicate already excludes these; this is the second lock.
+        # Another deployment's job is never executed, failed or finished here.
+        release(job_id)
+        return False
     user_id = (payload or {}).get("user_id")
     if not user_id:
         fail(job_id, "ResearchCancelled: no user on the job")
         return True
     try:
-        if kind == "research_deepen":
+        if kind == KIND_DEEPEN:
             intelligence.deepen_idea_job(
                 payload["run_id"], payload["idea_id"], {"id": user_id}, job_id=job_id
             )
@@ -138,19 +251,8 @@ def reap() -> None:
     try:
         with closing(_connect()) as conn:
             with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    UPDATE jobs SET state = 'queued', locked_by = NULL
-                     WHERE kind = ANY(%s) AND state = 'running'
-                       AND (
-                         (heartbeat_at IS NOT NULL
-                          AND heartbeat_at < now() - make_interval(secs => %s))
-                         OR (heartbeat_at IS NULL
-                             AND updated_at < now() - interval '15 minutes')
-                       )
-                    """,
-                    (list(KINDS), STALE_SECONDS),
-                )
+                kinds, deployment, contract = _scope()
+                cur.execute(REAP_SQL, (kinds, deployment, contract, STALE_SECONDS))
             conn.commit()
     except Exception:
         traceback.print_exc()

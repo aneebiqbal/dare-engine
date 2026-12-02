@@ -128,7 +128,7 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
                 user["id"], kind, system, prompt, schema, model=model,
                 on_wait=_on_wait.get(),
             )
-            usage = {"provider": "remote_worker", "model": model or settings.llm_model}
+            usage = {"provider": "remote_worker", "model": model or settings.worker_text_model or "device default"}
             fallback = False
         except RemotePending:
             if durable:

@@ -535,7 +535,8 @@ def _compact_result(result: dict | None) -> dict:
     ]
     out["rejected"] = [
         {"title": r.get("title"), "gates": r.get("gates"),
-         "creative_defects": r.get("creative_defects")}
+         "creative_defects": r.get("creative_defects"),
+         "stage": r.get("stage"), "similar_to": r.get("similar_to")}
         for r in (result.get("rejected") or []) if isinstance(r, dict)
     ]
     return out
@@ -592,6 +593,18 @@ def channel_runs(channel_id: str, request: Request, limit: int = 20,
             plan if isinstance(plan, list) else counters.get("source_plan") or []
         )
         run["sources_skipped"] = counters.get("sources_skipped") or []
+        # What was actually asked and what came back, per source; how much of
+        # the evidence is primary, news or video; and each idea of the run with
+        # its script state, as it lands. Absent on runs older than these fields.
+        run["sources_queried"] = counters.get("sources_queried") or []
+        run["queried"] = [
+            q.get("source") for q in run["sources_queried"]
+            if isinstance(q, dict) and q.get("requests")
+        ] or [k for k, n in (counters.get("requests_by_provider") or {}).items() if n]
+        run["evidence_by_source"] = counters.get("evidence_by_source") or {}
+        run["coverage"] = counters.get("coverage")
+        run["missing_credentials"] = counters.get("missing_credentials") or []
+        run["ideas"] = counters.get("idea_progress") or []
         run["feedback"] = feedback if isinstance(feedback, dict) else None
         run["waiting_for_worker"] = run.get("status") == "waiting"
         runs.append(run)

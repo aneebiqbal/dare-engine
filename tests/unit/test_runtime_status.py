@@ -83,7 +83,8 @@ def test_sanitize_drops_unknown_keys_and_truncates():
     assert set(out["ollama"]) == {"reachable", "models", "loaded"}
     assert out["ollama"]["models"] == [{"name": "m" * 160, "size_bytes": 5}]
     assert out["ffmpeg"] == {"present": None, "version": "7" * 60}
-    assert out["job"] == {"id": "j1", "kind": "TEXT_INFERENCE", "model": "a"}
+    assert out["job"] == {"id": "j1", "kind": "TEXT_INFERENCE", "model": "a",
+                          "task": None, "stage": None}
     assert "rm -rf" not in json.dumps(out) and "curl" not in json.dumps(out)
 
 
@@ -156,7 +157,8 @@ def test_running_requires_a_leased_job():
     model = _state(out, "qwen2.5-coder:14b")
     assert model["state"] == "RUNNING" and "TEXT_INFERENCE" in model["running_task"]
     assert out["devices"][0]["running_job"] == {
-        "id": "job-1", "kind": "TEXT_INFERENCE", "model": "qwen2.5-coder:14b"}
+        "id": "job-1", "kind": "TEXT_INFERENCE", "model": "qwen2.5-coder:14b",
+        "stage": "inference"}
     # A job leased but the model not yet in memory is LOADING, never RUNNING.
     out = _build([_device(runtime=_runtime())], jobs)
     assert _state(out, "qwen2.5-coder:14b")["state"] == "LOADING"
@@ -199,11 +201,73 @@ def test_only_the_latest_offline_device_lists_models():
     assert [d["status"] for d in out["devices"]] == ["offline", "offline", "pending"]
 
 
-def test_setup_steps_are_the_real_client_commands():
-    steps = _build([])["setup"]["steps"]
-    assert any("local/worker_client.py pair --api http://localhost:8000" in s for s in steps)
-    assert any("local/worker_client.py run --api http://localhost:8000" in s
-               and "--loop" in s for s in steps)
+def test_setup_points_every_user_at_the_devices_page():
+    setup = _build([])["setup"]
+    assert setup["pair_href"] == "/settings/devices"
+    text = " ".join(setup["steps"])
+    assert "Connect this computer" in text and "ollama pull" in text
+    # No placeholders, ids or cloud aliases leak into user-facing steps.
+    assert "<" not in text and ":cloud" not in text
+
+
+# --- state derivation, one test per state ------------------------------------
+
+MODEL = "qwen2.5-coder:14b"
+
+
+def test_state_installed_when_present_but_not_routed():
+    out = _build([_device(runtime=_runtime())])
+    assert _state(out, "extra:latest")["state"] == "INSTALLED"
+    assert _state(out, "extra:latest")["running_task"] is None
+
+
+def test_state_available_when_routed_and_not_loaded():
+    model = _state(_build([_device(runtime=_runtime())]), MODEL)
+    assert (model["state"], model["loaded"], model["running_task"]) == ("AVAILABLE", False, None)
+
+
+def test_state_idle_when_loaded_without_a_job():
+    model = _state(_build([_device(runtime=_runtime([MODEL]))]), MODEL)
+    assert (model["state"], model["loaded"], model["running_task"]) == ("IDLE", True, None)
+
+
+def test_state_running_uses_the_model_and_stage_the_device_reported():
+    # The cloud asked for a model this device does not have; the device fell
+    # back to an installed one and said so in its immediate runtime report.
+    report = _runtime([MODEL], job={
+        "id": "job-9", "kind": "TEXT_INFERENCE", "model": MODEL,
+        "task": "research_angles", "stage": "angles"})
+    jobs = [_job("cloud-model:cloud", state="running", running="job-9", stage="running on x")]
+    out = _build([_device(runtime=report)], jobs)
+    model = _state(out, MODEL)
+    assert model["state"] == "RUNNING"
+    assert model["running_task"] == "TEXT_INFERENCE · research_angles · angles"
+    assert out["devices"][0]["running_job"] == {
+        "id": "job-9", "kind": "TEXT_INFERENCE", "model": MODEL, "stage": "angles"}
+    # Finished: the lease is gone, the model stays loaded -> IDLE again.
+    done = [_job(MODEL, state="done", success_ago=1)]
+    after = _state(_build([_device(runtime=_runtime([MODEL]))], done), MODEL)
+    assert after["state"] == "IDLE" and after["running_task"] is None
+
+
+def test_state_offline_when_the_device_stopped_beating():
+    out = _build([_device(seen_ago=600, runtime=_runtime([MODEL]), runtime_ago=600)])
+    assert {m["state"] for m in out["models"]} == {"OFFLINE"}
+    assert out["setup"]["connected"] is False
+
+
+def test_state_failed_when_the_last_job_failed():
+    jobs = [_job(MODEL, state="queued", error="no local text model installed")]
+    model = _state(_build([_device(runtime=_runtime())], jobs), MODEL)
+    assert model["state"] == "FAILED" and "no local text model" in model["last_error"]
+
+
+def test_runtime_report_keeps_job_task_and_stage_bounded():
+    clean = worker_protocol.sanitize_runtime({"job": {
+        "id": "j", "kind": "TEXT_INFERENCE", "model": "m", "task": "t" * 500,
+        "stage": "s" * 500, "cmd": "rm -rf /"}})
+    assert set(clean["job"]) == {"id", "kind", "model", "task", "stage"}
+    assert len(clean["job"]["task"]) == 60 and len(clean["job"]["stage"]) == 80
 
 
 # --- client ------------------------------------------------------------------

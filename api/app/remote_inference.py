@@ -41,6 +41,29 @@ def _capability(kind: str) -> str:
     return "CREATIVE_INFERENCE" if kind in CREATIVE_KINDS else "TEXT_INFERENCE"
 
 
+def worker_model(kind: str, requested: str | None = None) -> str:
+    """The model name to stamp on a job for a local device ("" = device picks).
+
+    ``LLM_MODEL`` is the cloud provider's model id. A device cannot run it, and
+    a device that receives it either fails the job or silently substitutes, so
+    it is never sent unless ``LLM_BASE_URL`` is itself a local endpoint (the
+    owner pointed the provider at Ollama, so the id is a local model name).
+    """
+    cloud_only = (settings.llm_model or "").strip()
+    if settings.llm_is_local:
+        cloud_only = ""
+    name = (requested or "").strip()
+    if name and name == cloud_only:
+        name = ""
+    if not name and _capability(kind) == "CREATIVE_INFERENCE":
+        name = (settings.worker_creative_model or "").strip()
+    if not name:
+        name = (settings.worker_text_model or "").strip()
+    if not name and settings.llm_is_local:
+        name = (settings.llm_model or "").strip()
+    return name
+
+
 def _key(user_id: str, kind: str, model: str, system: str, prompt: str) -> str:
     raw = json.dumps([user_id, kind, model or "", system, prompt], ensure_ascii=False)
     return "infer:" + hashlib.sha256(raw.encode()).hexdigest()[:24]
@@ -104,7 +127,8 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     key = _key(user_id, kind, model, system, prompt)
     body = {
         "system": system, "prompt": prompt, "schema": schema,
-        "kind": kind, "model": model or settings.llm_model,
+        "kind": kind, "model": worker_model(kind, model) or None,
+        "deployment_id": settings.resolved_deployment_id,
     }
     with db.session() as conn:
         with conn.cursor() as cur:

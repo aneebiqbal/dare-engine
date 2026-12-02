@@ -15,6 +15,7 @@ from __future__ import annotations
 import datetime
 import email.utils
 import hashlib
+import html
 import http.client
 import ipaddress
 import json
@@ -243,11 +244,12 @@ def youtube_search(query: str, published_after: str | None = None,
         snippet = item.get("snippet") or {}
         if not video_id or not snippet.get("title"):
             continue
+        # The API returns HTML-escaped text ("America&#39;s"); evidence is words.
         out.append(_record(
             "youtube", "search.list",
             f"https://www.youtube.com/watch?v={video_id}",
-            snippet["title"], external_id=video_id,
-            summary=snippet.get("description"),
+            html.unescape(snippet["title"]), external_id=video_id,
+            summary=html.unescape(snippet.get("description") or "") or None,
             published_at=snippet.get("publishedAt"),
         ))
     return out
@@ -303,28 +305,81 @@ def _gdelt_date(value: str | None) -> str | None:
 
 
 _gdelt_lock = threading.Lock()
+# After GDELT answers with its plain-text rate-limit notice (or HTTP 429) it is
+# not asked again for this long: repeating the request only extends the block.
+GDELT_COOLDOWN = 60.0
+_gdelt_blocked_until = 0.0
+MAX_GDELT_QUERIES_PER_RUN = 2
+
+
+class RateLimited(RuntimeError):
+    """The provider refused the request because of its rate limit."""
+
+
+def gdelt_query(terms: list[str], language: str | None = "english") -> str:
+    """One well-formed GDELT DOC query from a few phrases.
+
+    GDELT rejects words shorter than three characters and bare punctuation;
+    phrases are quoted and OR-ed inside one parenthesised group, so a run asks
+    one question instead of one per phrase."""
+    cleaned: list[str] = []
+    for term in terms:
+        words = [w for w in re.findall(r"[A-Za-z0-9]+", term or "") if len(w) >= 3]
+        if not words:
+            continue
+        phrase = " ".join(words[:5])
+        value = f'"{phrase}"' if len(words) > 1 else phrase
+        if value.lower() not in [c.lower() for c in cleaned]:
+            cleaned.append(value)
+    if not cleaned:
+        return ""
+    body = cleaned[0] if len(cleaned) == 1 else "(" + " OR ".join(cleaned[:5]) + ")"
+    return body + (f" sourcelang:{language}" if language else "")
 
 
 def gdelt_articles(query: str, max_records: int = 60,
-                   timeout: int | None = None) -> list[dict]:
-    global _last_gdelt_call
-    # GDELT rate-limits to one request per five seconds and answers a plain-text
-    # warning when exceeded; wait our turn instead of hammering it. The lock also
-    # serialises concurrent research threads sharing this process.
+                   timeout: int | None = None,
+                   timespan: str | None = None) -> list[dict]:
+    """Recent articles for one query. Raises ``RateLimited`` when GDELT refuses.
+
+    GDELT allows one request every five seconds and answers a plain-text notice
+    (HTTP 429) when exceeded. We wait our turn, and after a refusal we stop
+    asking for ``GDELT_COOLDOWN`` seconds instead of hammering it. The lock also
+    serialises concurrent research threads sharing this process.
+    """
+    global _last_gdelt_call, _gdelt_blocked_until
     with _gdelt_lock:
+        if time.monotonic() < _gdelt_blocked_until:
+            _status("gdelt", False, "rate limited; cooling down")
+            raise RateLimited("GDELT rate limit: cooling down, not asked again yet")
         wait = GDELT_MIN_INTERVAL - (time.monotonic() - _last_gdelt_call)
         if wait > 0:
             time.sleep(wait)
-        _last_gdelt_call = time.monotonic()
-        url = "https://api.gdeltproject.org/api/v2/doc/doc?" + urllib.parse.urlencode({
+        params = {
             "query": query, "mode": "ArtList", "format": "json",
             "maxrecords": max_records, "sort": "DateDesc",
-        })
+        }
+        if timespan:
+            params["timespan"] = timespan
+        url = "https://api.gdeltproject.org/api/v2/doc/doc?" + urllib.parse.urlencode(params)
         try:
             body = _fetch(url, timeout=timeout).decode("utf-8", "replace")
+        except urllib.error.URLError:
+            _last_gdelt_call = time.monotonic()
+            _status("gdelt", False, "no response")
+            return []
+        finally:
+            _last_gdelt_call = time.monotonic()
+        try:
             data = json.loads(body)
-        except (urllib.error.URLError, ValueError):
-            _status("gdelt", False, "rate limited or non-JSON response")
+        except ValueError:
+            # Not JSON: this is GDELT's rate-limit (or query-error) notice.
+            limited = "limit requests" in body.lower() or not body.strip()
+            if limited:
+                _gdelt_blocked_until = time.monotonic() + GDELT_COOLDOWN
+                _status("gdelt", False, "rate limited (non-JSON response)")
+                raise RateLimited("GDELT rate limit: " + " ".join(body.split())[:120])
+            _status("gdelt", False, "non-JSON response: " + " ".join(body.split())[:120])
             return []
     _status("gdelt", True, f"{len((data or {}).get('articles', []))} articles")
     out = []
@@ -343,6 +398,15 @@ def gdelt_articles(query: str, max_records: int = 60,
 
 
 # --- RSS / Atom -----------------------------------------------------------
+
+_TAG = re.compile(r"<[^>]{0,400}>")
+
+
+def plain_text(value: str) -> str:
+    """Feed descriptions carry HTML; evidence text must be the words only."""
+    text = _TAG.sub(" ", html.unescape(value or ""))
+    return " ".join(html.unescape(text).split())
+
 
 def feed_items(url: str, keywords: list[str] | None = None,
                max_items: int = 30, timeout: int | None = None) -> list[dict]:
@@ -375,9 +439,12 @@ def feed_items(url: str, keywords: list[str] | None = None,
                 if fields.get("link"):
                     continue
             fields[name] = value
-        title = fields.get("title") or ""
+        title = plain_text(fields.get("title") or "")
         link = fields.get("link") or fields.get("id") or ""
-        summary = fields.get("description") or fields.get("summary") or ""
+        summary = plain_text(
+            fields.get("description") or fields.get("summary")
+            or fields.get("encoded") or fields.get("content") or ""
+        )
         haystack = f"{title} {summary}".lower()
         if needles and not any(n in haystack for n in needles):
             continue
@@ -397,7 +464,7 @@ def feed_items(url: str, keywords: list[str] | None = None,
                         tzinfo=datetime.timezone.utc)).isoformat()
                 except ValueError:
                     parsed = None
-        if not link:
+        if not link or not title:
             continue
         out.append(_record("rss", "feed.entry", link, title, summary=summary,
                            published_at=parsed))
@@ -424,12 +491,30 @@ CURATED_FEEDS: dict[str, list[str]] = {
         "https://feeds.bbci.co.uk/news/business/rss.xml",
         "https://www.theguardian.com/business/rss",
     ],
+    # Finance and economics lead with primary sources: the institutions that
+    # actually set policy publish their own decisions, speeches and research.
+    # Every URL here answered with items when it was added (2026-12); feeds that
+    # refused this client (IMF 403, World Bank 404, St. Louis Fed TLS refusal,
+    # OECD 403) or exceed the response cap (Liberty Street Economics, >2 MB)
+    # are deliberately absent rather than listed and never read.
     "finance": [
+        "https://www.federalreserve.gov/feeds/press_all.xml",
+        "https://www.federalreserve.gov/feeds/speeches.xml",
+        "https://www.ecb.europa.eu/rss/press.html",
+        "https://www.bankofengland.co.uk/rss/news",
+        "https://www.bis.org/doclist/cbspeeches.rss",
+        "https://www.frbsf.org/feed/",
         "https://www.theguardian.com/business/markets/rss",
         "https://www.theguardian.com/money/rss",
-        "https://www.federalreserve.gov/feeds/press_all.xml",
     ],
     "economics": [
+        "https://www.federalreserve.gov/feeds/press_monetary.xml",
+        "https://www.ecb.europa.eu/rss/blog.html",
+        "https://www.bankofengland.co.uk/rss/bank-overground",
+        "https://www.bis.org/doclist/all_pressrels.rss",
+        "https://cepr.org/rss/vox-content",
+        "https://www.piie.com/rss/update.xml",
+        "https://theconversation.com/global/business/articles.atom",
         "https://feeds.bbci.co.uk/news/business/economy/rss.xml",
         "https://www.theguardian.com/business/economics/rss",
     ],
@@ -465,6 +550,129 @@ CURATED_FEEDS: dict[str, list[str]] = {
         "https://www.eurogamer.net/feed",
     ],
 }
+
+# Authority class of a source, by domain. A labelled, editable heuristic:
+#   official       the institution itself (central banks, governments, bodies)
+#   authoritative  research and expert explainers with named authors/editors
+#   news           reporting and commentary
+# Video and social records are classed by provider, never by domain.
+AUTHORITY_CLASSES = ("official", "authoritative", "news", "video", "social")
+_OFFICIAL_DOMAINS = (
+    "federalreserve.gov", "ecb.europa.eu", "bankofengland.co.uk", "bis.org",
+    "imf.org", "worldbank.org", "treasury.gov", "boj.or.jp", "snb.ch",
+    "bankofcanada.ca", "who.int", "europa.eu", "un.org", "oecd.org", "wto.org",
+    ".gov", ".gov.uk",
+)
+_AUTHORITATIVE_DOMAINS = (
+    "newyorkfed.org", "stlouisfed.org", "frbsf.org", "cepr.org", "nber.org",
+    "piie.com", "theconversation.com", "bankunderground.co.uk", "nature.com",
+    "science.org", "arxiv.org", "sciencedaily.com", ".edu", ".ac.uk",
+    "brookings.edu",
+)
+_VIDEO_PROVIDERS = ("youtube", "references")
+_SOCIAL_PROVIDERS = ("hackernews", "reddit", "x", "tiktok", "instagram")
+_VIDEO_DOMAINS = ("youtube.com", "youtu.be", "vimeo.com", "tiktok.com")
+
+
+def _host(url: str) -> str:
+    try:
+        return (urllib.parse.urlparse(url or "").hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def _domain_in(host: str, domains: tuple[str, ...]) -> bool:
+    for domain in domains:
+        if domain.startswith("."):
+            if host.endswith(domain):
+                return True
+        elif host == domain or host.endswith("." + domain):
+            return True
+    return False
+
+
+def authority_class(provider: str | None, url: str | None) -> str:
+    """official | authoritative | news | video | social for one evidence record."""
+    provider = (provider or "").lower()
+    host = _host(url or "")
+    if provider in _SOCIAL_PROVIDERS:
+        return "social"
+    if provider in _VIDEO_PROVIDERS or _domain_in(host, _VIDEO_DOMAINS):
+        return "video"
+    if _domain_in(host, _OFFICIAL_DOMAINS):
+        return "official"
+    if _domain_in(host, _AUTHORITATIVE_DOMAINS):
+        return "authoritative"
+    return "news"
+
+
+def is_authoritative(record: dict) -> bool:
+    """True when a factual claim may rest on this record alone."""
+    return (record.get("authority") or authority_class(
+        record.get("provider"), record.get("source_url") or record.get("url")
+    )) in ("official", "authoritative")
+
+
+def coverage(records: list[dict]) -> dict:
+    """How many records of each authority class a run actually holds."""
+    out = {"official": 0, "authoritative": 0, "news": 0, "video": 0,
+           "social_discussion": 0}
+    for record in records:
+        kind = record.get("authority") or authority_class(
+            record.get("provider"), record.get("source_url"))
+        out["social_discussion" if kind == "social" else kind] += 1
+    # `authoritative` is what a reader means by "sources I can check": the
+    # institution itself plus expert research. `official` stays visible on its own.
+    out["authoritative"] += out["official"]
+    out["total"] = len(records)
+    return out
+
+
+# A creator's question rarely uses the words its primary sources use: "who
+# controls the money" is answered by documents about central banks and monetary
+# policy. These are the subject's own terms, used only to recognise an on-topic
+# item in a feed already chosen for the category. Deterministic, small, and a
+# heuristic: no match means the plain topic words decide alone.
+_CONCEPT_TERMS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+    (("money", "monetary", "currenc", "central bank", "dollar", "reserve",
+      "federal reserve", "interest rate"),
+     ("central bank", "monetary policy", "federal reserve", "interest rate",
+      "policy rate", "reserve currency", "money supply", "exchange rate",
+      "foreign exchange", "balance sheet", "quantitative", "liquidity",
+      "fomc", "monetary", "currency", "dollar", "euro area", "reserves",
+      "payment system", "payments", "stablecoin", "digital currency", "cbdc",
+      "digital euro", "sovereign debt", "treasury", "financial stability",
+      "international monetary", "global financial", "banking system",
+      "inflation", "swift")),
+    (("inflation", "prices", "cost of living"),
+     ("inflation", "consumer prices", "price stability", "cost of living",
+      "interest rate", "wage", "monetary policy")),
+    (("invest", "stock", "market", "wealth", "retire", "saving"),
+     ("stock market", "equities", "bond", "yield", "investor", "pension",
+      "savings", "interest rate", "valuation", "index fund")),
+    (("debt", "deficit", "budget", "tax"),
+     ("public debt", "sovereign debt", "deficit", "fiscal", "budget", "tax",
+      "bond market", "borrowing")),
+    (("crypto", "bitcoin", "stablecoin"),
+     ("crypto", "bitcoin", "stablecoin", "digital asset", "digital currency",
+      "cbdc", "tokenis", "tokeniz")),
+    (("trade", "tariff", "globalis", "globaliz", "econom", "recession", "gdp"),
+     ("tariff", "trade", "recession", "growth", "gdp", "labour market",
+      "labor market", "unemployment", "productivity", "supply chain")),
+)
+
+
+def concept_terms(*texts: str) -> list[str]:
+    """Subject terms for free text, in registry order. Empty when none apply."""
+    haystack = " ".join(t for t in texts if t).lower()
+    out: list[str] = []
+    for triggers, terms in _CONCEPT_TERMS:
+        if any(re.search(rf"\b{re.escape(trigger)}", haystack) for trigger in triggers):
+            for term in terms:
+                if term not in out:
+                    out.append(term)
+    return out
+
 
 # Word stems that place free text (an interest, a channel category, a niche) in
 # a feed category. Deterministic and deliberately small: no match means no
@@ -551,7 +759,9 @@ def source_status() -> list[dict]:
             reason = ("YouTube Data API key configured" if youtube
                       else "no YouTube Data API key configured")
         elif sid == "gdelt":
-            status, reason = "available", "public news index, no key required (rate limited)"
+            status = "available"
+            reason = ("public news index, no key required; one query per run "
+                      "and it often refuses with a rate limit")
         elif sid == "rss":
             status = "available"
             reason = (f"{sum(len(v) for v in CURATED_FEEDS.values())} public feeds in "
@@ -561,10 +771,9 @@ def source_status() -> list[dict]:
             reason = "public upload feeds of the reference channels you added"
         elif sid == "hackernews":
             status, reason = "disabled", "owner decision"
-        elif sid == "reddit":
-            status, reason = "unavailable", "no working Reddit API credentials"
         else:
-            status, reason = "unavailable", "not integrated"
+            status = "unavailable"
+            reason = dict(UNAVAILABLE_SOURCES).get(sid, "not integrated")
         item = {"id": sid, "label": entry["label"], "status": status, "reason": reason}
         seen = LAST_STATUS.get(sid)
         if seen and status == "available":
@@ -582,6 +791,9 @@ def reference_feed_url(resolved_id: str | None) -> str | None:
     return None
 
 
+MAX_FEEDS_PER_RUN = 24
+
+
 def curated_for(categories: list[str]) -> list[tuple[str, str]]:
     """(category, url) pairs for the requested categories, deduplicated."""
     pairs = []
@@ -591,4 +803,20 @@ def curated_for(categories: list[str]) -> list[tuple[str, str]]:
             if url not in seen:
                 seen.add(url)
                 pairs.append((category, url))
-    return pairs
+    return pairs[:MAX_FEEDS_PER_RUN]
+
+
+# Sources with no usable connector, and the honest reason. Static: asking for
+# this list never touches a key store or the network.
+UNAVAILABLE_SOURCES: tuple[tuple[str, str], ...] = (
+    ("reddit", "no credentials"),
+    ("x", "not integrated"),
+    ("instagram", "not integrated"),
+    ("tiktok", "not integrated"),
+    ("google_trends", "not integrated"),
+)
+
+
+def unavailable_sources() -> list[dict]:
+    """Sources research cannot use, with the honest reason for each."""
+    return [{"source": sid, "reason": reason} for sid, reason in UNAVAILABLE_SOURCES]

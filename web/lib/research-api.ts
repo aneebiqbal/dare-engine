@@ -12,7 +12,8 @@ export type IdeaDisplayStatus =
   | "assigned"
   | "recorded"
   | "ready_to_publish"
-  | "rejected";
+  | "rejected"
+  | "script_failed";
 
 export type IdeaSummary = {
   id: string;
@@ -30,6 +31,9 @@ export type IdeaSummary = {
   is_new: boolean;
   run_id: string | null;
   recommended: boolean;
+  updated_at?: string | null;
+  /** Present only when the script failed: the existing regenerate route. */
+  retry?: { method: string; path: string } | null;
 };
 
 export type IdeaFilter =
@@ -87,7 +91,15 @@ export type ChannelResearchRun = {
   finished_at?: string | null;
   interest_label?: string | null;
   source_plan?: { source: string; reason: string }[];
+  sources_skipped?: unknown;
   failures?: unknown;
+  counters?: Record<string, unknown> | null;
+  coverage?: Record<string, unknown> | null;
+  result?: {
+    no_new_opportunities?: boolean | null;
+    no_new_reason?: string | null;
+    idea_ids?: string[] | null;
+  } | null;
 };
 
 export type StartResearchResult = {
@@ -155,7 +167,9 @@ export const researchApi = {
   startResearch: (
     channelId: string,
     body: { mode?: "quick" | "daily" | "deep"; more?: boolean; feedback?: ResearchFeedback[]; note?: string } = {},
-  ) => request<StartResearchResult>("POST", `/me/channels/${channelId}/research`, body),
+    // `daily` is the mode that saves ideas with scripts; `quick` saves none.
+  ) => request<StartResearchResult>("POST", `/me/channels/${channelId}/research`, { mode: "daily", ...body }),
+  retryScript: (ideaId: string) => request<unknown>("POST", `/ideas/${ideaId}/regenerate`, {}),
   sources: () => request<{ sources: ResearchSource[] }>("GET", "/research/sources"),
 };
 

@@ -46,6 +46,35 @@ export type ActivityItem = {
   partial: { ideas?: number } | null;
   cancel: { method: string; path: string } | null;
   href: string | null;
+  /** The inference job a research run is waiting on, shown under the run. */
+  child: ActivityChild | null;
+  /** Sources selected vs actually reached; `null` when the run recorded none. */
+  sources: RunSources | null;
+};
+
+export type ActivityChild = {
+  id: string;
+  kind: string | null;
+  label: string | null;
+  status: string | null;
+  stage: string | null;
+  model: string | null;
+  worker_name: string | null;
+};
+
+export type SourceNote = { source: string; reason: string | null; detail?: string | null; count?: number | null };
+
+/** What a run asked for versus what it reached. `null` numbers = not recorded. */
+export type RunSources = {
+  selected: string[];
+  queried: string[] | null;
+  skipped: SourceNote[];
+  failed: SourceNote[];
+  missing_credentials: string[];
+  requests: number | null;
+  successful_requests: number | null;
+  evidence: number | null;
+  coverage: Record<string, string | number | boolean | null> | null;
 };
 
 export type IdeaDisplayStatus =
@@ -57,7 +86,8 @@ export type IdeaDisplayStatus =
   | "assigned"
   | "recorded"
   | "ready_to_publish"
-  | "rejected";
+  | "rejected"
+  | "script_failed";
 
 export type IdeaSummary = {
   id: string;
@@ -75,6 +105,9 @@ export type IdeaSummary = {
   is_new: boolean;
   run_id: string | null;
   recommended: boolean;
+  updated_at: string | null;
+  /** Present only when the script failed: the existing regenerate route. */
+  retry: { method: string; path: string } | null;
 };
 
 export type RecentItem = {
@@ -122,7 +155,13 @@ export type FinishedItem = {
   title: string | null;
   status: string | null;
   channel_id: string | null;
+  channel_name: string | null;
   href: string | null;
+  /** Ideas the run saved; `null` when the server did not say. */
+  ideas: number | null;
+  /** The run's own record that it found nothing new; `null` = not recorded. */
+  no_new_opportunities: boolean | null;
+  no_new_reason: string | null;
 };
 
 export type ActivityPoll = {
@@ -131,6 +170,8 @@ export type ActivityPoll = {
   /** `null` when the server omitted the list (treat as "no change"). */
   active: ActivityItem[] | null;
   new_ideas: IdeaSummary[];
+  /** Ideas already on screen that changed (script finished/failed, approved…). */
+  updated_ideas: IdeaSummary[];
   finished: FinishedItem[];
   worker: WorkerSummary | null;
 };
@@ -249,7 +290,35 @@ function normChannel(r: Raw): DashboardChannel {
   };
 }
 
+function normNotes(v: unknown): SourceNote[] {
+  return arr(v)
+    .map((x) => ({ source: str(x.source) ?? "", reason: str(x.reason), detail: str(x.detail), count: num(x.count) }))
+    .filter((x) => x.source);
+}
+
+export function normSources(v: unknown): RunSources | null {
+  const r = obj(v);
+  if (!r) return null;
+  const coverage = obj(r.coverage);
+  return {
+    selected: strs(r.selected),
+    queried: Array.isArray(r.queried) ? strs(r.queried) : null,
+    skipped: normNotes(r.skipped),
+    failed: normNotes(r.failed),
+    missing_credentials: strs(r.missing_credentials),
+    requests: num(r.requests),
+    successful_requests: num(r.successful_requests),
+    evidence: num(r.evidence),
+    coverage: coverage
+      ? (Object.fromEntries(
+          Object.entries(coverage).filter(([, x]) => x === null || ["string", "number", "boolean"].includes(typeof x)),
+        ) as RunSources["coverage"])
+      : null,
+  };
+}
+
 function normActivity(r: Raw): ActivityItem {
+  const ch = obj(r.child);
   const p = obj(r.progress);
   const done = p ? num(p.done) : null;
   const total = p ? num(p.total) : null;
@@ -276,11 +345,25 @@ function normActivity(r: Raw): ActivityItem {
     partial: partial ? { ideas: num(partial.ideas) ?? undefined } : null,
     cancel: cancelPath ? { method: str(c?.method) ?? "POST", path: cancelPath } : null,
     href: str(r.href),
+    child: ch && str(ch.id)
+      ? {
+          id: str(ch.id) as string,
+          kind: str(ch.kind),
+          label: str(ch.label),
+          status: str(ch.status),
+          stage: str(ch.stage),
+          model: str(ch.model),
+          worker_name: str(ch.worker_name),
+        }
+      : null,
+    sources: normSources(r.sources),
   };
 }
 
 function normIdea(r: Raw): IdeaSummary {
   const scriptState = str(r.script_state);
+  const retry = obj(r.retry);
+  const retryPath = retry ? str(retry.path) : null;
   return {
     id: str(r.id) ?? "",
     title: str(r.title) ?? "Untitled idea",
@@ -297,7 +380,37 @@ function normIdea(r: Raw): IdeaSummary {
     is_new: bool(r.is_new) ?? false,
     run_id: str(r.run_id),
     recommended: bool(r.recommended) ?? false,
+    updated_at: str(r.updated_at),
+    // Only in-app idea routes are ever called back.
+    retry: retryPath && /^\/ideas\/[^/]+\/regenerate$/.test(retryPath)
+      ? { method: str(retry?.method) ?? "POST", path: retryPath }
+      : null,
   };
+}
+
+/**
+ * Merge polled ideas into a list by id: an idea already shown is updated in
+ * place (its script finished, it was approved…), a new one is added, and the
+ * list stays newest-first by `created_at`. A row the user already opened is
+ * never turned "New" again by a late poll.
+ */
+export function mergeIdeas<T extends { id: string; created_at?: string | null; is_new?: boolean }>(
+  current: T[],
+  incoming: T[],
+  limit?: number,
+): T[] {
+  if (incoming.length === 0) return current;
+  const byId = new Map(current.map((i) => [i.id, i]));
+  for (const next of incoming) {
+    const prev = byId.get(next.id);
+    byId.set(next.id, prev && prev.is_new === false ? { ...prev, ...next, is_new: false } : { ...prev, ...next });
+  }
+  const time = (i: T) => {
+    const t = i.created_at ? Date.parse(i.created_at) : NaN;
+    return Number.isNaN(t) ? 0 : t;
+  };
+  const merged = [...byId.values()].sort((a, b) => time(b) - time(a) || (a.id < b.id ? 1 : -1));
+  return typeof limit === "number" ? merged.slice(0, limit) : merged;
 }
 
 function normWorker(v: unknown): WorkerSummary | null {
@@ -349,13 +462,18 @@ function normPoll(v: unknown): ActivityPoll {
     changed: bool(r.changed),
     active: Array.isArray(r.active) ? arr(r.active).map(normActivity).filter((a) => a.id) : null,
     new_ideas: arr(r.new_ideas).map(normIdea).filter((i) => i.id),
+    updated_ideas: arr(r.updated_ideas).map(normIdea).filter((i) => i.id),
     finished: arr(r.finished).map((x) => ({
       id: str(x.id) ?? "",
       kind: str(x.kind),
       title: str(x.title),
       status: str(x.status),
       channel_id: str(x.channel_id),
+      channel_name: str(x.channel_name),
       href: str(x.href),
+      ideas: num(x.ideas),
+      no_new_opportunities: bool(x.no_new_opportunities),
+      no_new_reason: str(x.no_new_reason),
     })),
     worker: normWorker(r.worker),
   };
@@ -417,7 +535,7 @@ function normRuntime(v: unknown): RuntimeStatus {
       connected: bool(setup.connected),
       steps: strs(setup.steps),
       // In-app paths only; anything else falls back to the known pairing page.
-      pair_href: /^\/(?!\/)/.test(str(setup.pair_href) ?? "") ? (str(setup.pair_href) as string) : "/admin/local-workers",
+      pair_href: /^\/(?!\/)/.test(str(setup.pair_href) ?? "") ? (str(setup.pair_href) as string) : "/settings/devices",
     },
   };
 }
@@ -438,7 +556,12 @@ export const dashboardApi = {
     dashboardRequest<{ ok: boolean }>("POST", `/ideas/${encodeURIComponent(id)}/seen`),
   startResearch: async (channelId: string): Promise<ResearchStart> => {
     const r =
-      obj(await dashboardRequest<unknown>("POST", `/me/channels/${encodeURIComponent(channelId)}/research`, {})) ?? {};
+      obj(
+        // `daily` is the mode that saves ideas with scripts; `quick` saves none.
+        await dashboardRequest<unknown>("POST", `/me/channels/${encodeURIComponent(channelId)}/research`, {
+          mode: "daily",
+        }),
+      ) ?? {};
     return {
       runs: arr(r.runs).map((x) => ({
         run_id: str(x.run_id) ?? "",
@@ -452,7 +575,28 @@ export const dashboardApi = {
   /** Runs the server-provided cancel action (`cancel: {method, path}`). */
   cancel: (action: { method: string; path: string }) =>
     dashboardRequest<{ ok?: boolean; status?: string }>(action.method || "POST", action.path),
+  /** Re-runs script generation through the existing regenerate route. */
+  retryScript: (action: { method: string; path: string }) =>
+    dashboardRequest<unknown>(action.method || "POST", action.path, {}),
 };
+
+/** The honest one-line outcome of a finished research run. */
+export function researchOutcome(f: Pick<FinishedItem, "ideas" | "no_new_opportunities">, counted?: number): string {
+  const n = f.ideas ?? counted ?? null;
+  if (f.no_new_opportunities === true || n === 0) return "No new qualified ideas this time";
+  if (n != null && n > 0) return `Research finished — ${n} new ${n === 1 ? "idea" : "ideas"}`;
+  return "Research finished";
+}
+
+const SOURCE_REASON: Record<string, string> = {
+  rate_limited: "rate limited",
+  deadline_exceeded: "timed out",
+  quota_exhausted: "quota exhausted",
+  unauthorized: "credentials rejected",
+};
+
+export const sourceReason = (reason: string | null | undefined): string =>
+  reason ? (SOURCE_REASON[reason] ?? reason.replace(/_/g, " ")) : "no reason recorded";
 
 /* ---------------------------------------------------------------- display */
 

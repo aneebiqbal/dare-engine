@@ -169,7 +169,7 @@ export function RuntimePanel({ jobActive }: { jobActive: boolean }) {
     setRetrying(false);
   };
 
-  const pairHref = status?.setup.pair_href ?? "/admin/local-workers";
+  const pairHref = status?.setup.pair_href ?? "/settings/devices";
   const connected = status ? status.setup.connected === true || status.devices.some((d) => d.status === "online") : null;
 
   return (

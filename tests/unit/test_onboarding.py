@@ -216,3 +216,280 @@ def test_job_status_is_owner_scoped_and_honest(monkeypatch):
     state["row"] = ("done", {"output": output}, None, {"kind": "video_script"})
     with pytest.raises(HTTPException):
         onboarding.job_status("u1", "j1")
+
+
+# --- the AI chain, with the result shape the worker client really stores ----
+
+class _Cur:
+    """A cursor over one job row and a device-online flag."""
+
+    def __init__(self, state):
+        self.state = state
+
+    def execute(self, sql, params=()):
+        self.last, self.params = sql, params
+        self.state.setdefault("sql", []).append((sql, params))
+
+    def fetchone(self):
+        if "FROM jobs" in self.last:
+            return self.state.get("row")
+        if "count(*)" in self.last:
+            return self.state.get("devices", (1, 1))
+        if "onboarding_drafts" in self.last:
+            return self.state.get("draft")
+        return (1,) if self.state.get("online", True) else None
+
+
+def _fake_db(monkeypatch, state):
+    import contextlib
+
+    class DB:
+        @contextlib.contextmanager
+        def session(self):
+            yield self
+
+        @contextlib.contextmanager
+        def cursor(self):
+            yield _Cur(state)
+
+    monkeypatch.setattr(onboarding, "db", DB())
+
+
+def _worker_result(output, model="qwen2.5-coder:14b"):
+    # Exactly what local/worker_client.py `_run_job` posts to /complete.
+    return {"kind": "creative_inference", "model": model, "output": output[:8000]}
+
+
+SCENARIO = {
+    "concept": "Index funds, one question at a time", "audience": "People opening a first account",
+    "positioning": "Plain answers with sources", "primary_niche": "Investing basics",
+    "supporting_niches": ["Tax explainers"], "pillars": ["Fees", "Accounts"],
+    "formats": ["Spreadsheet and calculation walkthroughs"], "differentiation": "Shows the maths",
+    "example_videos": ["What a 1% fee costs over 30 years"], "effort": "3 to 5 hours a week",
+    "production_requirements": ["Screen recording"], "advantages": ["Evergreen questions"],
+    "limitations": ["Rules differ by country"],
+}
+
+
+def test_prompt_carries_the_creators_answers_and_a_strict_json_contract():
+    pro = onboarding._slug(onboarding.BANK["finance"]["experience"][0])
+    followups = [{"id": "ai-depth", "prompt": "How deep should episodes go?",
+                  "options": [{"id": "deep", "label": "Deep dives"}]}]
+    context = onboarding._context_text(
+        "finance", ["investing-basics", "My own niche"],
+        {"experience": [pro], "capacity": ["3-5h"], "ai-depth": ["deep"]},
+        None, followups,
+        {"display_name": "Money Desk", "subscriber_count": 1200, "video_count": 40})
+    assert "Category: Finance" in context
+    assert "Investing basics; My own niche" in context
+    assert onboarding.BANK["finance"]["experience"][0] in context
+    assert "3 to 5 hours a week" in context
+    assert "How deep should episodes go? -> Deep dives" in context
+    assert "observed facts" in context and "subscribers: 1200" in context
+    for kind in onboarding.JOB_KINDS:
+        prompt = onboarding.build_prompt(kind, context, "Do the task.")
+        assert context in prompt and "exactly one JSON object" in prompt
+        assert onboarding._SHAPES[kind] in prompt
+    assert "CURRENT_OBSERVED" not in onboarding._SHAPES["onboarding_niches"]
+    assert "exactly one JSON object" in onboarding.SYSTEM
+
+
+@pytest.mark.parametrize("wrap", [
+    lambda body: body,
+    lambda body: "```json\n" + body + "\n```",
+    lambda body: "Here is the plan:\n\n```\n" + body + "\n```\nHope this helps!",
+    lambda body: "<think>the user wants json</think>\nSure. " + body + " Let me know.",
+])
+def test_model_output_is_parsed_through_fences_and_prose(wrap):
+    body = json.dumps({"scenarios": [SCENARIO]})
+    parsed = onboarding.parse_model_output(wrap(body), "scenarios")
+    assert parsed["scenarios"][0]["concept"] == SCENARIO["concept"]
+
+
+def test_bare_array_and_truncated_output_keep_only_complete_items():
+    bare = json.dumps([SCENARIO])
+    assert onboarding.parse_model_output(bare, "scenarios")["scenarios"] == [SCENARIO]
+    second = dict(SCENARIO, concept="A second complete one")
+    cut = json.dumps({"scenarios": [SCENARIO, second, SCENARIO]})[:-200]
+    kept = onboarding.parse_model_output(cut, "scenarios")["scenarios"]
+    assert [s["concept"] for s in kept] == [SCENARIO["concept"], "A second complete one"]
+    with pytest.raises(ValueError):
+        onboarding.parse_model_output("I could not do that.", "scenarios")
+
+
+def test_scenarios_reject_invented_experience_and_demographics():
+    context = "experience: I manage my own money carefully"
+    invented = dict(SCENARIO, concept="Expert desk",
+                    differentiation="Built on your 10 years of experience in banking")
+    demographic = dict(SCENARIO, concept="For the young", audience="Men aged 18-34")
+    demand = dict(SCENARIO, concept="Hot takes", advantages=["High demand right now"])
+    partial = {"concept": "Only a concept"}
+    shaped = onboarding.shape_result(
+        "onboarding_scenarios",
+        {"scenarios": [invented, demographic, demand, partial, SCENARIO]}, "m", None, context)
+    assert [s["concept"] for s in shaped["scenarios"]] == [SCENARIO["concept"]]
+    assert shaped["scenarios"][0]["source"] == "ai" and shaped["model"] == "m"
+    assert set(onboarding.SCENARIO_FIELDS) <= set(shaped["scenarios"][0])
+    with pytest.raises(ValueError):
+        onboarding.shape_result("onboarding_scenarios", {"scenarios": [invented]}, "m", None, context)
+    # Years the creator actually stated are theirs, not an invention.
+    stated = onboarding.shape_result(
+        "onboarding_scenarios", {"scenarios": [invented]}, "m", None,
+        "Creator's own note: I have 10 years of experience in banking")
+    assert stated["scenarios"][0]["concept"] == "Expert desk"
+
+
+def test_ai_niches_never_carry_observed_demand():
+    out = onboarding.shape_result("onboarding_niches", {"niches": [
+        {"label": "ISAs for first-time savers", "why": "Consider that rules change yearly.",
+         "opportunity_type": "evergreen"},
+        {"label": "What is hot", "why": "It is popular.",
+         "opportunity_type": "CURRENT_OBSERVED_OPPORTUNITY"},
+    ]}, "m", "now")
+    assert [(n["label"], n["opportunity_type"], n["horizon"]) for n in out["niches"]] == [
+        ("ISAs for first-time savers", "EVERGREEN_OPPORTUNITY", "now")]
+
+
+def test_ai_followup_questions_are_optional_selectable_and_never_personal():
+    out = onboarding.shape_result("onboarding_questions", {"questions": [
+        {"prompt": "How old are you?", "options": ["18", "30"]},
+        {"prompt": "Which account types will you cover?", "multi": True,
+         "options": ["ISAs", {"label": "Pensions"}, "General accounts"]},
+        {"prompt": "How deep should each episode go?", "options": ["Overview", "Deep dive"]},
+        {"prompt": "A third question that is one too many?", "options": ["a", "b"]},
+    ]}, "m")
+    assert len(out["questions"]) == 2
+    first = out["questions"][0]
+    assert first["id"].startswith("ai-") and first["multi"] is True and first["optional"] is True
+    assert [o["label"] for o in first["options"]] == ["ISAs", "Pensions", "General accounts"]
+    assert first["allow_skip"] is True and first["source"] == "ai"
+    with pytest.raises(ValueError):
+        onboarding.shape_result("onboarding_questions", {"questions": [
+            {"prompt": "What is your income?", "options": ["low", "high"]}]}, "m")
+
+
+def test_persona_ai_fills_only_empty_ai_fields_and_user_selections_win():
+    pro = onboarding._slug(onboarding.BANK["finance"]["experience"][0])
+    answers = {"experience": [pro], "tone": ["Dry and precise"]}
+    base = onboarding.build_persona("finance", ["Investing basics"], answers)
+    proposal = {
+        "audience": "People choosing a first index fund", "tone": "Hype",
+        "audience_knowledge_level": "Beginner", "preferred_duration": "8 to 12 minutes",
+        "differentiation": "As a certified adviser you bring authority",
+        "expertise": "20 years on Wall Street", "equipment": ["Sony FX3"],
+        "region": "United States", "interests": [{"label": "Fund fees"}],
+    }
+    merged, filled = onboarding.merge_persona_ai(base, proposal, "")
+    p = merged["persona"]
+    assert p["tone"] == {"value": "Dry and precise", "provenance": "USER_SUPPLIED"}
+    assert p["expertise"]["provenance"] == "USER_SELECTED"
+    assert p["equipment"]["value"] is None and p["region"]["value"] is None
+    assert p["differentiation"]["value"] is None  # invented credential was dropped
+    for field in ("audience", "audience_knowledge_level", "preferred_duration"):
+        assert p[field]["provenance"] == "AI_SUGGESTED", field
+    assert p["audience_knowledge_level"]["value"] == "beginner"
+    assert set(filled) == {"audience", "audience_knowledge_level", "preferred_duration",
+                           "suggested_interests"}
+    assert merged["suggested_interests"][-1]["label"] == "Fund fees"
+    assert base["persona"]["audience"]["value"] is None  # the base is not mutated
+    for field, value in p.items():
+        if value["provenance"] == "AI_SUGGESTED":
+            assert field in onboarding.AI_PERSONA_FIELDS
+    with pytest.raises(ValueError):
+        onboarding.shape_result("onboarding_persona", {"audience": "Women aged 25-40"},
+                                "m", None, "", base)
+
+
+def test_job_status_end_to_end_with_a_fake_worker_result(monkeypatch):
+    state = {}
+    _fake_db(monkeypatch, state)
+    prompt = onboarding.build_prompt("onboarding_scenarios", "Category: Finance", "task")
+    payload = {"kind": "onboarding_scenarios", "model": "requested-model",
+               "prompt": prompt, "context": prompt, "schema": onboarding.SCENARIOS_SCHEMA}
+    state["row"] = ("running", None, None, payload, "loading local model")
+    out = onboarding.job_status("u1", "j1")
+    assert out["status"] == "running" and out["stage"] == "loading local model"
+    assert out["model"] == "requested-model"
+    fenced = "```json\n" + json.dumps({"scenarios": [SCENARIO]}) + "\n```"
+    state["row"] = ("done", _worker_result(fenced), None, payload, None)
+    out = onboarding.job_status("u1", "j1")
+    assert out["status"] == "done" and out["error"] is None
+    # The label shows the model the worker reported, not the one requested.
+    assert out["model"] == "qwen2.5-coder:14b" and out["result"]["model"] == "qwen2.5-coder:14b"
+    assert out["result"]["scenarios"][0]["id"].startswith("ai-")
+    state["row"] = ("done", _worker_result("Sorry, I cannot help."), None, payload, None)
+    out = onboarding.job_status("u1", "j1")
+    assert out["status"] == "failed" and out["result"] is None and "unusable" in out["error"]
+    # Persona: the base stored in the job payload is merged server-side.
+    base = onboarding.build_persona("finance", ["Investing basics"], {})
+    payload = {"kind": "onboarding_persona", "model": "m", "base": base, "context": ""}
+    state["row"] = ("done", _worker_result(json.dumps({"tone": "Calm and exact"})), None,
+                    payload, None)
+    out = onboarding.job_status("u1", "j1")
+    assert out["result"]["persona"]["tone"] == {"value": "Calm and exact",
+                                                "provenance": "AI_SUGGESTED"}
+    assert out["result"]["ai_fields"] == ["tone"] and out["result"]["source"] == "ai"
+
+
+def test_no_job_is_queued_when_no_device_is_online(monkeypatch):
+    state = {"devices": (0, 0)}
+    _fake_db(monkeypatch, state)
+    monkeypatch.setattr(onboarding.execution, "is_remote", lambda: True)
+    called = []
+    monkeypatch.setattr(onboarding, "enqueue_ai", lambda *a, **k: called.append(a) or ("j", "m"))
+    assert onboarding._ai("u1", "onboarding_niches", "p") == {
+        "job_id": None, "job_model": None, "ai_status": "no_device"}
+    state["devices"] = (1, 0)
+    assert onboarding._ai("u1", "onboarding_niches", "p")["ai_status"] == "device_offline"
+    assert called == []
+    state["devices"] = (1, 1)
+    assert onboarding._ai("u1", "onboarding_niches", "p") == {
+        "job_id": "j", "job_model": "m", "ai_status": "queued"}
+    monkeypatch.setattr(onboarding.execution, "is_remote", lambda: False)
+    assert onboarding._ai("u1", "onboarding_niches", "p")["ai_status"] == "not_configured"
+
+
+def test_enqueue_uses_the_typed_worker_contract(monkeypatch):
+    seen = {}
+    _fake_db(monkeypatch, {"row": ("queued",)})
+    monkeypatch.setattr(onboarding.execution, "is_remote", lambda: True)
+
+    def fake_enqueue(cur, user_id, capability, key, body):
+        seen.update(user_id=user_id, capability=capability, key=key, body=body)
+        return "job-1"
+
+    monkeypatch.setattr(onboarding.remote_inference, "_enqueue", fake_enqueue)
+    job_id, _ = onboarding.enqueue_ai("u1", "onboarding_scenarios", "PROMPT", {"context": "c"})
+    assert job_id == "job-1" and seen["user_id"] == "u1"
+    assert seen["capability"] == "CREATIVE_INFERENCE"
+    body = seen["body"]
+    # Every key the worker client reads, plus the kind the status route gates on.
+    assert body["system"] == onboarding.SYSTEM and body["prompt"] == "PROMPT"
+    assert body["schema"] is onboarding.SCENARIOS_SCHEMA
+    assert body["kind"] == "onboarding_scenarios" and "model" in body
+    onboarding.enqueue_ai("u1", "onboarding_niches", "PROMPT")
+    assert seen["capability"] == "TEXT_INFERENCE"
+
+
+def test_draft_round_trip_is_per_user_and_survives_a_missing_table(monkeypatch):
+    state = {"draft": None}
+    _fake_db(monkeypatch, state)
+    assert onboarding.get_draft("u1") == {"state": None, "updated_at": None, "persisted": True}
+    state["draft"] = ({"step": 3, "category": "finance"}, "2026-12-02T10:00:00+00:00")
+    out = onboarding.get_draft("u1")
+    assert out["state"]["step"] == 3 and out["persisted"] is True
+    sql, params = state["sql"][-1]
+    assert "WHERE user_id = %s" in sql and params == ("u1",)
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException):
+        onboarding.save_draft("u1", {"blob": "x" * (onboarding.DRAFT_MAX_BYTES + 1)})
+
+    class Broken:
+        def session(self):
+            raise RuntimeError("relation onboarding_drafts does not exist")
+
+    monkeypatch.setattr(onboarding, "db", Broken())
+    assert onboarding.get_draft("u1")["persisted"] is False
+    assert onboarding.save_draft("u1", {"step": 1})["ok"] is False
+    assert onboarding.clear_draft("u1") is False

@@ -18,7 +18,9 @@ from . import claims as claim_plan
 from . import db, platform_rules, scripts, personalization
 from .ai import run_ai
 from .config import settings
-from .users import audit, current_user, require_admin, require_role
+from .users import (
+    audit, current_user, require_admin, require_role, session_token_hash,
+)
 
 REVIEW_SYSTEM = (
     "You are a senior editorial reviewer. Rate each dimension 0-4 against its "
@@ -168,11 +170,98 @@ def _idea(row) -> dict:
 
 
 def get_idea(idea_id: str) -> dict | None:
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(f"SELECT {IDEA_COLUMNS} FROM video_ideas WHERE id = %s", (idea_id,))
-            row = cur.fetchone()
-    return _idea(row) if row else None
+    # A single read-only statement: one round trip in autocommit.
+    rows = db.read(f"SELECT {IDEA_COLUMNS} FROM video_ideas WHERE id = %s", (idea_id,))
+    return _idea(rows[0]) if rows else None
+
+
+_IDEA_COLUMN_COUNT = len(IDEA_COLUMNS.split(","))
+_V_COLUMNS = ", ".join(f"v.{c.strip()}" for c in IDEA_COLUMNS.split(","))
+
+# The whole idea page in ONE statement: the session and its user, the idea (only
+# if this viewer may see it), the channel name, the version list (metadata only;
+# old scripts load on demand) and the published statements of the applied rules.
+# Opening an idea therefore costs one round trip, runs no validator and calls no
+# model or provider.
+_VIEWER_IDEA_SQL = f"""
+WITH me AS (
+    SELECT u.id, u.email, u.display_name, u.role
+    FROM sessions s JOIN users u ON u.id = s.user_id
+    WHERE s.token = %s AND s.expires_at > now()
+)
+SELECT me.id, me.email, me.display_name, me.role, i.*
+FROM me
+LEFT JOIN LATERAL (
+    SELECT {_V_COLUMNS},
+        (SELECT c.display_name FROM creator_channels c
+          WHERE c.id = v.channel_id) AS channel_name,
+        (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                    'id', x.id, 'version', x.version, 'edit_note', x.edit_note,
+                    'created_at', x.created_at) ORDER BY x.version), '[]'::jsonb)
+           FROM video_idea_versions x WHERE x.idea_id = v.id) AS versions,
+        (SELECT coalesce(jsonb_agg(jsonb_build_object(
+                    'slug', r.slug, 'version', pv.version,
+                    'platform', r.platform, 'format', r.format,
+                    'statement', pv.statement,
+                    'evidence_level', pv.evidence_level,
+                    'source_urls', coalesce(to_jsonb(pv.source_urls), '[]'::jsonb),
+                    'enforcement_type', pv.enforcement_type,
+                    'limitations', pv.limitations) ORDER BY a.ord), '[]'::jsonb)
+           FROM jsonb_array_elements(
+                    CASE WHEN jsonb_typeof(v.rules_applied) = 'array'
+                         THEN v.rules_applied ELSE '[]'::jsonb END
+                ) WITH ORDINALITY AS a(item, ord)
+           JOIN platform_rules r ON r.slug = a.item->>'slug'
+           JOIN platform_rule_versions pv
+             ON pv.rule_id = r.id AND pv.status = 'published'
+            AND pv.version::text = a.item->>'version') AS rules
+    FROM video_ideas v
+    WHERE v.id = %s
+      AND (me.role = 'admin' OR v.owner_id IS NULL OR v.owner_id = me.id)
+) i ON true
+"""
+
+
+def _is_uuid(value: str) -> bool:
+    import uuid
+
+    try:
+        uuid.UUID(str(value))
+    except (ValueError, AttributeError, TypeError):
+        return False
+    return True
+
+
+def load_for_viewer(request: Request, idea_id: str) -> tuple[dict, dict]:
+    """(user, idea) for a read endpoint, in one round trip.
+
+    Collapses the session lookup, the idea read and the visibility check that
+    each read route used to do as separate transactions. Raises 401 without a
+    live session and 404 when the idea does not exist or is not this viewer's
+    (same isolation rule as `_can_view`). The idea carries three extra keys:
+    `channel_name`, `versions` (metadata) and `rules`.
+    """
+    token_hash = session_token_hash(request)
+    if not _is_uuid(idea_id):
+        # Still authenticate, so an anonymous caller gets 401, not 404.
+        current_user(request)
+        raise HTTPException(404, "idea not found")
+    rows = db.read(_VIEWER_IDEA_SQL, (token_hash, idea_id))
+    if not rows:
+        raise HTTPException(status_code=401, detail="session expired")
+    row = rows[0]
+    user = {
+        "id": str(row[0]), "email": row[1], "display_name": row[2], "role": row[3],
+    }
+    idea_row = row[4:]
+    if idea_row[0] is None:
+        raise HTTPException(404, "idea not found")
+    idea = _idea(idea_row[:_IDEA_COLUMN_COUNT])
+    extra = idea_row[_IDEA_COLUMN_COUNT:]
+    idea["channel_name"] = extra[0]
+    idea["versions"] = extra[1] or []
+    idea["rules"] = extra[2] or []
+    return user, idea
 
 
 def _can_view(user: dict, idea: dict) -> bool:
@@ -291,16 +380,158 @@ def save_idea(cur, *, topic_id, run_id, candidate: dict, script: dict,
     return idea_id, True
 
 
+# --- progressive research writes -------------------------------------------
+#
+# A research run saves a concept the moment it qualifies, then writes its
+# script. The idea row is the same one throughout: `script_state` moves
+# generating -> ready | failed (`none` for a concept-only run), and a failure
+# keeps the real reason in `script_error`. Columns come from migration 0060;
+# before it is applied the state is simply not stored and readers derive it
+# from the script body and the run, as they always did.
+
+SCRIPT_STATES = ("none", "generating", "ready", "failed")
+
+
+def _set_script_state(cur, idea_id: str, state: str, error: str | None = None) -> bool:
+    """Store the script state on the idea. False when 0060 is not applied."""
+    cur.execute("SAVEPOINT script_state")
+    try:
+        cur.execute(
+            "UPDATE video_ideas SET script_state = %s, script_error = %s, "
+            "script_updated_at = now(), updated_at = now() WHERE id = %s",
+            (state, (error or None) and str(error)[:500], idea_id),
+        )
+        cur.execute("RELEASE SAVEPOINT script_state")
+        return True
+    except Exception:  # noqa: BLE001 - the column does not exist yet
+        cur.execute("ROLLBACK TO SAVEPOINT script_state")
+        return False
+
+
+def save_concept(cur, *, topic_id, run_id, candidate: dict, editorial: dict,
+                 rules_applied: list, creator: dict | None = None,
+                 owner_id: str | None = None, channel_id: str | None = None,
+                 demand_signal_ids: list | None = None, gaps: list | None = None,
+                 script_state: str = "generating"):
+    """Insert a qualified concept before its script exists. Idempotent.
+
+    Returns (idea_id, created). No script and no version row are written: the
+    first version is the first real script (``attach_script``). A resumed run
+    finds the row by fingerprint and never duplicates it.
+    """
+    fingerprint = scripts.idea_fingerprint(
+        topic_id, candidate.get("title", ""), candidate.get("angle", "")
+    )
+    qualification = candidate.get("qualification") or {}
+    cur.execute(
+        "INSERT INTO video_ideas (topic_id, run_id, fingerprint, title, angle, "
+        "audience, why_now, hook, promise, platform, language, sources, "
+        "editorial, rules_applied, claims, script, status, current_version, "
+        "owner_id, channel_id, opportunity_type, demand_signal_ids, angles, "
+        "gaps, qualification, concept) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'[]',NULL,"
+        "'candidate',0,%s,%s,%s,%s,%s,%s,%s,%s) "
+        "ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
+        (
+            topic_id, run_id, fingerprint,
+            candidate.get("title"), candidate.get("angle"),
+            candidate.get("audience") or "", candidate.get("why_now") or "",
+            candidate.get("hook") or "", candidate.get("promise") or "",
+            candidate.get("platform") or "youtube_long",
+            (creator or {}).get("language"),
+            json.dumps(candidate.get("sources") or []),
+            json.dumps(editorial or {}),
+            json.dumps(rules_applied or []),
+            owner_id, channel_id,
+            qualification.get("classification"),
+            json.dumps(demand_signal_ids or qualification.get("signals") or []),
+            json.dumps(candidate.get("angles") or []),
+            json.dumps(gaps or []),
+            json.dumps(qualification),
+            json.dumps(candidate.get("concept") or {}),
+        ),
+    )
+    row = cur.fetchone()
+    if row is None:
+        cur.execute("SELECT id FROM video_ideas WHERE fingerprint = %s", (fingerprint,))
+        existing = cur.fetchone()
+        return (str(existing[0]) if existing else None), False
+    idea_id = str(row[0])
+    _set_script_state(cur, idea_id, script_state)
+    return idea_id, True
+
+
+def set_idea_angles(cur, idea_id: str, angles: list) -> None:
+    cur.execute(
+        "UPDATE video_ideas SET angles = %s, updated_at = now() WHERE id = %s",
+        (json.dumps(angles or []), idea_id),
+    )
+
+
+def attach_script(cur, idea_id: str, script: dict, claims: list,
+                  creator: dict | None = None) -> bool:
+    """Write the finished script onto the concept row as version 1.
+
+    Returns False when the idea already has a script (a resumed run, or a
+    creator who regenerated in the meantime): nothing is overwritten.
+    """
+    validation_fingerprint = script_fingerprint(script)
+    for claim in claims:
+        claim["script_version"] = 1
+        claim["script_fingerprint"] = validation_fingerprint
+    cur.execute(
+        "UPDATE video_ideas SET script = %s, claims = %s, current_version = 1, "
+        "hook = COALESCE(%s, hook), duration_seconds = %s, production_effort = %s, "
+        "thumbnail_concept = %s, alternative_titles = %s, updated_at = now() "
+        "WHERE id = %s AND current_version = 0 "
+        "AND (script IS NULL OR script = '{}'::jsonb) RETURNING id",
+        (
+            json.dumps(script), json.dumps(claims), script.get("hook"),
+            script.get("estimated_minutes"), script.get("production_effort"),
+            script.get("thumbnail_concept"),
+            json.dumps(script.get("alternative_titles") or []), idea_id,
+        ),
+    )
+    if cur.fetchone() is None:
+        return False
+    cur.execute(
+        "INSERT INTO video_idea_versions (idea_id, version, script, claims, edit_note) "
+        "VALUES (%s, 1, %s, %s, %s) ON CONFLICT DO NOTHING",
+        (idea_id, json.dumps(script), json.dumps(claims), "generated"),
+    )
+    _set_script_state(cur, idea_id, "ready")
+    return True
+
+
+def fail_script(cur, idea_id: str, error: str) -> None:
+    """Record that this idea's script could not be written, and why. The
+    concept stays; the creator can retry through the regenerate route."""
+    _set_script_state(cur, idea_id, "failed", error)
+
+
+def fail_pending_scripts(run_id: str, error: str) -> int:
+    """A run that stops leaves no idea claiming its script is still coming."""
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE video_ideas SET script_state = 'failed', "
+                    "script_error = %s, script_updated_at = now() "
+                    "WHERE run_id = %s AND script_state = 'generating'",
+                    (str(error)[:500], run_id),
+                )
+                return cur.rowcount
+    except Exception:  # noqa: BLE001 - pre-0060: nothing was stored to correct
+        return 0
+
+
 def _records_for_topic(topic_id: str) -> list[dict]:
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT provider, method, source_url, external_id, title, summary, "
-                "published_at, fingerprint FROM evidence_items "
-                "WHERE topic_id = %s ORDER BY retrieved_at DESC LIMIT 200",
-                (topic_id,),
-            )
-            rows = cur.fetchall()
+    rows = db.read(
+        "SELECT provider, method, source_url, external_id, title, summary, "
+        "published_at, fingerprint FROM evidence_items "
+        "WHERE topic_id = %s ORDER BY retrieved_at DESC LIMIT 200",
+        (topic_id,),
+    )
     return [
         {
             "provider": r[0], "method": r[1], "source_url": r[2],
@@ -603,43 +834,72 @@ def admin_creator_channels():
     } for r in rows]}
 
 
+def _invalidate_dashboard(*user_ids: str | None) -> None:
+    """Drop the cached dashboard so the change shows at once. Never fatal."""
+    try:
+        from . import dashboard
+
+        for user_id in user_ids:
+            if user_id:
+                dashboard.invalidate(str(user_id))
+    except Exception:
+        pass
+
+
 @router.get("/ideas/{idea_id}")
 def idea_detail(idea_id: str, request: Request):
-    user = current_user(request)
-    idea = get_idea(idea_id)
-    if idea is None:
-        raise HTTPException(404, "idea not found")
-    if not _can_view(user, idea):
-        raise HTTPException(404, "idea not found")
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT id, version, script, claims, edit_note, created_at "
-                "FROM video_idea_versions WHERE idea_id = %s ORDER BY version",
-                (idea_id,),
-            )
-            versions = [
-                {
-                    "id": str(r[0]), "version": r[1], "script": r[2],
-                    "claims": r[3], "edit_note": r[4],
-                    "created_at": r[5].isoformat() if r[5] else None,
-                }
-                for r in cur.fetchall()
-            ]
-    payload = {**idea, "versions": versions, "blocking_claims": blocking_claims(idea),
-               "readiness": readiness(idea)}
-    hints = [
-        repair_hint(claim, _labelled_records(idea))
-        for claim in blocking_claims(idea)
-    ]
-    if hints:
-        payload["repair_hints"] = hints
+    """The idea and its current script: one statement, no validation, no model.
+
+    Readiness and the blocking-claim list are derived in memory from the stored
+    claim statuses. Old script versions (`/versions`) and repair suggestions
+    (`/repair-hints`) are separate, on-demand reads; approval still validates
+    server-side at approve time.
+    """
+    user, idea = load_for_viewer(request, idea_id)
+    rules = idea.pop("rules")
+    payload = {
+        **idea, "blocking_claims": blocking_claims(idea),
+        "readiness": readiness(idea),
+        # Lets the page decide what to show without a second request. No email.
+        "viewer": {"role": user["role"]},
+    }
     if idea.get("rules_applied"):
-        payload["rules"] = describe_applied_rules(
-            idea["rules_applied"],
-            platform_rules.list_versions(status="published"),
-        )
+        payload["rules"] = rules
     return payload
+
+
+@router.get("/ideas/{idea_id}/versions")
+def idea_versions(idea_id: str, request: Request):
+    """Every stored script version, loaded when the history is opened."""
+    load_for_viewer(request, idea_id)
+    rows = db.read(
+        "SELECT id, version, script, claims, edit_note, created_at "
+        "FROM video_idea_versions WHERE idea_id = %s ORDER BY version",
+        (idea_id,),
+    )
+    return {"items": [
+        {
+            "id": str(r[0]), "version": r[1], "script": r[2],
+            "claims": r[3], "edit_note": r[4],
+            "created_at": r[5].isoformat() if r[5] else None,
+        }
+        for r in rows
+    ]}
+
+
+@router.get("/ideas/{idea_id}/repair-hints")
+def idea_repair_hints(idea_id: str, request: Request):
+    """Repair suggestions for the unresolved claims, on request only.
+
+    This is the one read that re-runs the deterministic validator, so it is not
+    part of opening the idea. The evidence is read once, not once per claim.
+    """
+    _, idea = load_for_viewer(request, idea_id)
+    blocking = blocking_claims(idea)
+    if not blocking:
+        return {"items": []}
+    records = _labelled_records(idea)
+    return {"items": [repair_hint(claim, records) for claim in blocking]}
 
 
 @router.patch("/ideas/{idea_id}")
@@ -801,6 +1061,7 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
                     params + [list(changed), idea_id],
                 )
     audit(user["id"], "idea.update", "video_idea", idea_id, {"fields": changed})
+    _invalidate_dashboard(user["id"], idea.get("owner_id"), idea.get("assignee_id"))
     return get_idea(idea_id)
 
 
@@ -920,12 +1181,7 @@ def deepen_status(idea_id: str, request: Request):
     """The latest durable deepen run for this opportunity."""
     from . import intelligence
 
-    user = current_user(request)
-    idea = get_idea(idea_id)
-    if idea is None:
-        raise HTTPException(404, "idea not found")
-    if not _can_view(user, idea):
-        raise HTTPException(404, "idea not found")
+    load_for_viewer(request, idea_id)
     run = intelligence.latest_deepen(idea_id)
     return {"run": run}
 
@@ -1007,52 +1263,114 @@ def assign_idea(idea_id: str, request: Request, payload: dict):
     audit(user["id"], "idea.assign", "video_idea", idea_id, {
         "assignee_id": str(assignee_id), "priority": priority,
     })
+    _invalidate_dashboard(user["id"], str(assignee_id), idea.get("owner_id"))
     return get_idea(idea_id)
 
 
 @router.get("/director/team", dependencies=[require_role("director", "editor")])
 def director_team():
     """Creators and editors available for assignment."""
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT id, email, display_name, role FROM users "
-                "WHERE role IN ('creator', 'editor') ORDER BY display_name"
-            )
-            rows = cur.fetchall()
+    rows = db.read(
+        "SELECT id, email, display_name, role FROM users "
+        "WHERE role IN ('creator', 'editor') ORDER BY display_name"
+    )
     return {"items": [
         {"id": str(r[0]), "email": r[1], "display_name": r[2], "role": r[3]}
         for r in rows
     ]}
 
 
-@router.get("/ideas/{idea_id}/dossier")
-def idea_dossier(idea_id: str, request: Request):
-    """The complete production dossier for the current script version."""
-    from . import dossier as dossier_store
-    from .intelligence import _creator_context
+# Everything the dossier and the publishing package need besides the idea, in
+# one statement: the viewer's channel (ownership-scoped, as `get_channel`), the
+# creator profile with the channel's persona and strategy, and the stored
+# evidence for the idea's topic.
+_PRODUCTION_CONTEXT_SQL = """
+SELECT
+    (SELECT jsonb_build_object(
+                'id', c.id, 'display_name', c.display_name,
+                'persona', c.persona, 'strategy', c.strategy)
+       FROM creator_channels c JOIN creator_profiles p ON p.id = c.profile_id
+      WHERE c.id = %(channel)s::uuid AND p.user_id = %(user)s::uuid) AS channel,
+    (SELECT jsonb_build_object(
+                'expertise', p.expertise, 'interests', p.interests,
+                'audience', p.audience, 'language', p.language,
+                'region', p.region, 'goals', p.goals,
+                'preferred_formats', p.preferred_formats,
+                'production_resources', p.production_resources,
+                'avoid_topics', p.avoid_topics)
+       FROM creator_profiles p WHERE p.user_id = %(user)s::uuid LIMIT 1) AS profile,
+    (SELECT coalesce(jsonb_agg(to_jsonb(e) ORDER BY e.retrieved_at DESC), '[]'::jsonb)
+       FROM (SELECT provider, method, source_url, external_id, title, summary,
+                    published_at, fingerprint, retrieved_at
+               FROM evidence_items WHERE topic_id = %(topic)s::uuid
+              ORDER BY retrieved_at DESC LIMIT 200) e) AS records
+"""
 
-    user = current_user(request)
-    idea = get_idea(idea_id)
-    if idea is None:
-        raise HTTPException(404, "idea not found")
-    if not _can_view(user, idea):
-        raise HTTPException(404, "idea not found")
+
+def _production_context(user: dict, idea: dict) -> tuple[dict | None, dict | None, list[dict]]:
+    """(channel, creator, records) for the dossier, in one round trip.
+
+    Mirrors `creators.get_channel` + `intelligence._creator_context` +
+    `_records_for_topic`: the channel answers win over the user-level profile,
+    and a blank channel answer never erases a useful profile value.
+    """
+    row = db.read(_PRODUCTION_CONTEXT_SQL, {
+        "channel": idea.get("channel_id"), "user": user["id"],
+        "topic": idea.get("topic_id"),
+    })[0]
+    channel_row, profile_row, record_rows = row[0], row[1], row[2] or []
     channel = None
-    if idea.get("channel_id"):
-        try:
-            from .creators import get_channel
+    merged: dict = {}
+    if profile_row:
+        merged = {
+            "expertise": profile_row.get("expertise") or [],
+            "interests": profile_row.get("interests") or [],
+            "audience": profile_row.get("audience"),
+            "language": profile_row.get("language"),
+            "region": profile_row.get("region"),
+            "goals": profile_row.get("goals") or [],
+            "preferred_formats": profile_row.get("preferred_formats") or [],
+            "production_resources": profile_row.get("production_resources") or {},
+            "avoid_topics": profile_row.get("avoid_topics") or [],
+        }
+    if channel_row:
+        channel = {
+            "id": str(channel_row.get("id")),
+            "display_name": channel_row.get("display_name"),
+        }
+        for key, value in (channel_row.get("persona") or {}).items():
+            if value in (None, [], {}, ""):
+                continue
+            merged[key] = value
+        if channel_row.get("strategy"):
+            merged["strategy"] = channel_row["strategy"]
+    records = [
+        {
+            "provider": r.get("provider"), "method": r.get("method"),
+            "source_url": r.get("source_url"), "external_id": r.get("external_id"),
+            "title": r.get("title"), "summary": r.get("summary"),
+            "published_at": r.get("published_at"),
+            "fingerprint": r.get("fingerprint"),
+        }
+        for r in record_rows
+    ]
+    return channel, (merged or None), records
 
-            channel = get_channel(user["id"], idea["channel_id"])
-        except Exception:
-            channel = None
-    creator = _creator_context(user, idea.get("channel_id")) or None
-    records = (
-        _records_for_topic(str(idea["topic_id"])) if idea.get("topic_id") else []
-    )
+
+def _build_dossier(user: dict, idea: dict) -> dict:
+    from . import dossier as dossier_store
+
+    channel, creator, records = _production_context(user, idea)
     return dossier_store.build(
         idea, channel=channel, creator=creator, records=records
     )
+
+
+@router.get("/ideas/{idea_id}/dossier")
+def idea_dossier(idea_id: str, request: Request):
+    """The complete production dossier for the current script version."""
+    user, idea = load_for_viewer(request, idea_id)
+    return _build_dossier(user, idea)
 
 
 @router.get("/ideas/{idea_id}/pdf")
@@ -1060,13 +1378,10 @@ def idea_pdf(idea_id: str, request: Request):
     """A real, version-bound PDF. Drafts carry an explicit needs-fact-check banner."""
     from . import pdf as pdf_store
 
-    user = current_user(request)
-    idea = get_idea(idea_id)
-    if idea is None:
-        raise HTTPException(404, "idea not found")
-    if not _can_view(user, idea):
-        raise HTTPException(404, "idea not found")
-    dossier = idea_dossier(idea_id, request)
+    # Two reads in total (viewer + idea, then the dossier context); the dossier
+    # is built from the idea already in hand instead of loading it again.
+    user, idea = load_for_viewer(request, idea_id)
+    dossier = _build_dossier(user, idea)
     try:
         data = pdf_store.render(dossier)
     except RuntimeError as exc:
@@ -1077,6 +1392,16 @@ def idea_pdf(idea_id: str, request: Request):
         c if c.isalnum() else "-" for c in (idea.get("title") or "dossier")
     ).strip("-")[:60]
     version = idea.get("current_version") or 1
+    # Recorded so Recent work can show the export. Never blocks the download.
+    try:
+        audit(user["id"], "idea.dossier.pdf", "video_idea", idea["id"], {
+            "version": version, "title": (idea.get("title") or "")[:200],
+            "channel_id": idea.get("channel_id"),
+            "draft": idea.get("status") != "approved" or not approval_is_current(idea),
+        })
+    except Exception:
+        pass
+    _invalidate_dashboard(user["id"])
     return Response(
         content=data,
         media_type="application/pdf",
@@ -1120,6 +1445,7 @@ def review_production(idea_id: str, request: Request, payload: dict):
             )
     audit(user["id"], "idea.review", "video_idea", idea_id,
           {"decision": decision, "target": target})
+    _invalidate_dashboard(user["id"], idea.get("owner_id"), idea.get("assignee_id"))
     return get_idea(idea_id)
 
 
@@ -1128,27 +1454,16 @@ def idea_publishing(idea_id: str, request: Request):
     """The publishing package for the current script version."""
     from . import publishing as publishing_store
 
-    user = current_user(request)
-    idea = get_idea(idea_id)
-    if idea is None:
-        raise HTTPException(404, "idea not found")
-    if not _can_view(user, idea):
-        raise HTTPException(404, "idea not found")
-    channel = None
-    if idea.get("channel_id"):
-        try:
-            from .creators import get_channel
-
-            channel = get_channel(user["id"], idea["channel_id"])
-        except Exception:
-            channel = None
-    records = (
-        _records_for_topic(str(idea["topic_id"])) if idea.get("topic_id") else []
-    )
+    user, idea = load_for_viewer(request, idea_id)
+    channel, _creator, records = _production_context(user, idea)
     package = publishing_store.build(idea, records=records, channel=channel)
     with db.session() as conn:
-        with conn.cursor() as cur:
-            package["published"] = publishing_store.publications_for(cur, idea_id)
+        conn.autocommit = True  # one read-only statement: no transaction needed
+        try:
+            with conn.cursor() as cur:
+                package["published"] = publishing_store.publications_for(cur, idea_id)
+        finally:
+            conn.autocommit = False
     package["ready"] = bool(
         package["ready"] and not package["published"]
     ) if package["published"] else package["ready"]
@@ -1217,6 +1532,11 @@ def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None)
         "why_now": idea["why_now"], "hook": idea["hook"], "promise": idea["promise"],
         "platform": idea["platform"], "sources": idea.get("sources") or [],
     }
+    if not (idea.get("script") or {}).get("narrative"):
+        # The research run saved this concept but never delivered its script
+        # (it failed, or the run stopped). A retry writes the complete script
+        # the run would have written, as version 1 of the same idea.
+        return _retry_research_script(user, idea, topic, candidate)
     script, fallback = scripts.generate_script(
         user, topic, candidate, _records_for_topic(topic["id"]), None
     )
@@ -1234,7 +1554,39 @@ def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None)
                 if field in protected and field in script:
                     script[field] = idea.get(field)
             _store_version(cur, idea, script, user["id"], "ai regeneration")
+            _set_script_state(cur, idea_id, "ready")
     audit(user["id"], "idea.regenerate", "video_idea", idea_id, {})
+    return get_idea(idea_id)
+
+
+def _retry_research_script(user: dict, idea: dict, topic: dict, candidate: dict):
+    """Write the script a research run failed to deliver for a saved concept."""
+    from . import intelligence  # imported late: intelligence imports this module
+
+    idea_id = str(idea["id"])
+    candidate = {**candidate, "concept": idea.get("concept") or {}}
+    records = intelligence.rank_evidence(topic, _records_for_topic(topic["id"]))
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            _set_script_state(cur, idea_id, "generating")
+    try:
+        written = intelligence.write_script(user, topic, candidate, records, None)
+    except Exception as exc:  # noqa: BLE001 - the state must not stay "generating"
+        written = {"error": f"{type(exc).__name__}: {str(exc)[:200]}"}
+    if written.get("error"):
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                fail_script(cur, idea_id, written["error"])
+        raise HTTPException(
+            503, f"no complete script was written: {written['error']}"
+        )
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            attached = attach_script(cur, idea_id, written["script"], written["claims"])
+    if not attached:
+        raise HTTPException(409, "this idea already has a script")
+    audit(user["id"], "idea.regenerate", "video_idea", idea_id,
+          {"retry": True, "words": written.get("words")})
     return get_idea(idea_id)
 
 
@@ -1276,6 +1628,7 @@ def review_idea(idea_id: str, request: Request):
                  idea_id),
             )
     audit(user["id"], "idea.review", "video_idea", idea_id, {})
+    _invalidate_dashboard(user["id"], idea.get("owner_id"))
     return {"editorial_review": get_idea(idea_id)["editorial_review"]}
 
 

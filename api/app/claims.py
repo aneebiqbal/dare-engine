@@ -19,7 +19,7 @@ PLAN_SCHEMA = {
     "properties": {
         "facts": {
             "type": "array",
-            "maxItems": 12,
+            "maxItems": 16,
             "items": {
                 "type": "object",
                 "additionalProperties": False,
@@ -68,7 +68,12 @@ PLAN_SYSTEM = (
     "statements that a careful reader could verify from the cited evidence ids. "
     "Never add outside knowledge, statistics, dates or interpretations. If a "
     "source is thin, mark certainty UNCERTAIN; if sources conflict, mark "
-    "DISPUTED and say so in verification_note. Return JSON only."
+    "DISPUTED and say so in verification_note. Each evidence item carries an "
+    "`authority`: official, authoritative and news items are sources for "
+    "facts; a `video` or `social` item only shows what an audience watches or "
+    "asks, so never extract a fact from one. Prefer official and authoritative "
+    "items, quote their figures and names exactly, and write up to 14 short, "
+    "self-contained facts. Return JSON only."
 )
 
 VERIFY_SYSTEM = (
@@ -111,12 +116,19 @@ def plan_evidence(user: dict, topic: dict, candidate: dict, records: list[dict],
     )
     if fallback or not result:
         return {"facts": [], "must_verify": []}, True
-    known = {item["id"] for item in labelled}
+    known = {item["id"]: item for item in labelled}
     facts = []
+    dropped = 0
     for raw in result.get("facts") or []:
         fixed = dict(raw)
         fixed["source_ids"] = [i for i in (fixed.get("source_ids") or []) if i in known]
         if not fixed["source_ids"]:
+            continue
+        # A video or a discussion thread is an audience signal, not a source: a
+        # "fact" that rests on nothing else never reaches the script.
+        if all(scripts._authority(known[i]) in ("video", "social")
+               for i in fixed["source_ids"]):
+            dropped += 1
             continue
         fixed["certainty"] = fixed.get("certainty", "UNCERTAIN")
         facts.append(fixed)
@@ -129,6 +141,7 @@ def plan_evidence(user: dict, topic: dict, candidate: dict, records: list[dict],
     return {
         "facts": validated,
         "must_verify": must_verify,
+        "dropped_non_authoritative": dropped,
         "fallback": False,
     }, False
 
@@ -139,8 +152,12 @@ def _compact_evidence(labelled: list[dict]) -> str:
     return json.dumps(
         [
             {
-                "id": item["id"], "title": item["title"],
-                "summary": (item.get("summary") or "")[:140],
+                "id": item["id"], "authority": item.get("authority"),
+                "title": item["title"],
+                # A primary source earns room for what it actually says; a video
+                # description is mostly promotion and stays short.
+                "summary": (item.get("summary") or "")[
+                    :100 if item.get("authority") in ("video", "social") else 420],
                 "published_at": item.get("published_at"),
             }
             for item in labelled

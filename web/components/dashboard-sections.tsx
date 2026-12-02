@@ -6,11 +6,13 @@ import {
   elapsed,
   humanize,
   relativeTime,
+  sourceReason,
   type ActionItem,
   type ActivityItem,
   type DashboardChannel,
   type IdeaSummary,
   type RecentItem,
+  type RunSources,
   type WorkerSummary,
 } from "@/lib/dashboard-api";
 import { Badge, Button, Progress } from "./ui";
@@ -134,11 +136,13 @@ export function PrimaryActions({
           <Icon name="search" /> Run research
         </Button>
         {recent?.href && (
-          <LinkButton href={recent.href}>
-            <span className="text-muted">Continue</span>
-            <span className="max-w-[16rem] truncate">{recent.title}</span>
-            <Icon name="arrow" />
-          </LinkButton>
+          <span className="min-w-0 max-w-full">
+            <LinkButton href={recent.href}>
+              <span className="shrink-0 text-muted">Continue</span>
+              <span className="min-w-0 max-w-[16rem] truncate">{recent.title}</span>
+              <Icon name="arrow" className="shrink-0" />
+            </LinkButton>
+          </span>
         )}
       </div>
       {why && channelsKnown && (
@@ -203,6 +207,52 @@ function counterParts(counters: Record<string, unknown> | null): string[] {
     .filter(([, v]) => typeof v === "number" || (typeof v === "string" && v !== ""))
     .slice(0, 5)
     .map(([k, v]) => `${humanize(k).toLowerCase()} ${v}`);
+}
+
+/**
+ * Source transparency for one research run: what was selected, what was
+ * actually queried, how many requests succeeded, how much evidence came back,
+ * and every source that failed or had no credentials, with its reason.
+ * Numbers the run did not record are omitted, never shown as zero.
+ */
+export function SourcesSummary({ sources, className = "" }: { sources: RunSources | null; className?: string }) {
+  if (!sources) return null;
+  const { selected, queried, failed, skipped, missing_credentials: missing } = sources;
+  const notQueried = queried ? selected.filter((x) => !queried.includes(x)) : [];
+  const otherSkipped = skipped.filter((x) => !missing.includes(x.source));
+  const level = sources.coverage ? (sources.coverage.level ?? sources.coverage.label ?? sources.coverage.status) : null;
+  return (
+    <div className={`flex flex-col gap-0.5 text-xs text-muted ${className}`}>
+      <Meta
+        parts={[
+          selected.length ? `${selected.length} ${selected.length === 1 ? "source" : "sources"} selected` : null,
+          queried ? `${queried.length} queried${queried.length ? ` (${queried.join(", ")})` : ""}` : null,
+          sources.requests != null && sources.successful_requests != null
+            ? `${sources.successful_requests}/${sources.requests} requests succeeded`
+            : sources.successful_requests != null
+              ? `${sources.successful_requests} requests succeeded`
+              : null,
+          sources.evidence != null ? `${sources.evidence} evidence` : null,
+          typeof level === "string" || typeof level === "number" ? `coverage ${level}` : null,
+        ]}
+      />
+      {failed.length > 0 && (
+        <p className="break-words text-danger">
+          Failed:{" "}
+          {failed
+            .map((f) => `${f.source} — ${sourceReason(f.reason)}${f.count && f.count > 1 ? ` ×${f.count}` : ""}`)
+            .join("; ")}
+        </p>
+      )}
+      {missing.length > 0 && <p className="break-words text-needs">Missing credentials: {missing.join(", ")}</p>}
+      {otherSkipped.length > 0 && (
+        <p className="break-words">
+          Not used: {otherSkipped.map((x) => `${x.source}${x.reason ? ` — ${x.reason}` : ""}`).join("; ")}
+        </p>
+      )}
+      {notQueried.length > 0 && <p className="break-words">Selected but not queried: {notQueried.join(", ")}</p>}
+    </div>
+  );
 }
 
 export function LiveExecution({
@@ -280,8 +330,8 @@ export function LiveExecution({
                       a.progress ? `${a.progress.done}/${a.progress.total}` : null,
                       ...counterParts(a.counters),
                       typeof partialIdeas === "number" ? `${partialIdeas} ideas so far` : null,
-                      a.worker_name ? `on ${a.worker_name}` : null,
-                      a.model ? <span className="font-mono">{a.model}</span> : null,
+                      !a.child && a.worker_name ? `on ${a.worker_name}` : null,
+                      !a.child && a.model ? <span className="font-mono">{a.model}</span> : null,
                     ]}
                   />
                   {a.reason && (
@@ -290,6 +340,25 @@ export function LiveExecution({
                     </p>
                   )}
                   {pct != null && <Progress value={pct} className="mt-2" label={`${a.label} progress`} />}
+                  <SourcesSummary sources={a.sources} className="mt-1.5" />
+                  {a.child && (
+                    <div className="mt-2 flex items-center gap-2 border-l border-border pl-3 text-xs text-muted">
+                      <span aria-hidden className="text-border">
+                        ↳
+                      </span>
+                      <Meta
+                        parts={[
+                          <span key="l" className="text-text">
+                            {a.child.label ?? "Local AI task"}
+                          </span>,
+                          a.child.status ? (ACTIVITY_STATUS[a.child.status]?.label ?? humanize(a.child.status)) : null,
+                          a.child.stage ? humanize(a.child.stage) : null,
+                          a.child.model ? <span className="font-mono">{a.child.model}</span> : null,
+                          a.child.worker_name ? `on ${a.child.worker_name}` : null,
+                        ]}
+                      />
+                    </div>
+                  )}
                 </div>
               </li>
             );
@@ -369,7 +438,12 @@ export function ChannelsSection({ channels }: { channels: DashboardChannel[] }) 
                       c.platform ? humanize(c.platform) : null,
                       c.category ? humanize(c.category) : null,
                       c.connection ? (CONNECTION_LABEL[c.connection] ?? humanize(c.connection)) : null,
-                      researched ? `Researched ${researched}` : "Not researched yet",
+                      // "Researched …" is only ever the time a run FINISHED.
+                      c.active_runs > 0
+                        ? "Researching…"
+                        : researched
+                          ? `Researched ${researched}`
+                          : "Not researched yet",
                     ]}
                   />
                 </div>
@@ -397,9 +471,10 @@ export function ChannelsSection({ channels }: { channels: DashboardChannel[] }) 
 
 const IDEA_STATUS: Record<string, { label: string; tone: "muted" | "accent" | "needs" | "success" | "danger" }> = {
   researching: { label: "Researching", tone: "accent" },
-  generating_script: { label: "Writing script", tone: "accent" },
+  generating_script: { label: "Generating script", tone: "accent" },
   ready_to_review: { label: "Ready to review", tone: "needs" },
-  needs_fact_check: { label: "Needs fact check", tone: "needs" },
+  needs_fact_check: { label: "Needs fact-check", tone: "needs" },
+  script_failed: { label: "Script failed", tone: "danger" },
   approved: { label: "Approved", tone: "success" },
   assigned: { label: "Assigned", tone: "muted" },
   recorded: { label: "Recorded", tone: "muted" },
@@ -414,7 +489,18 @@ const SCRIPT_LABEL: Record<string, string> = {
   none: "No script",
 };
 
-export function IdeasSection({ ideas, onOpen }: { ideas: IdeaSummary[]; onOpen: (idea: IdeaSummary) => void }) {
+export function IdeasSection({
+  ideas,
+  onOpen,
+  onRetry,
+  retrying,
+}: {
+  ideas: IdeaSummary[];
+  onOpen: (idea: IdeaSummary) => void;
+  /** Re-run a failed script through the existing regenerate route. */
+  onRetry?: (idea: IdeaSummary) => void;
+  retrying?: Set<string>;
+}) {
   const now = useNow(true, 60_000);
   return (
     <Section
@@ -440,11 +526,11 @@ export function IdeasSection({ ideas, onOpen }: { ideas: IdeaSummary[]; onOpen: 
                 ? "Script ready"
                 : null;
             return (
-              <li key={i.id}>
+              <li key={i.id} className="flex items-center transition hover:bg-surface-2/60">
                 <Link
                   href={`/research/ideas/${i.id}`}
                   onClick={() => onOpen(i)}
-                  className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-surface-2/60"
+                  className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5"
                 >
                   <div className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
@@ -474,6 +560,17 @@ export function IdeasSection({ ideas, onOpen }: { ideas: IdeaSummary[]; onOpen: 
                     </Badge>
                   )}
                 </Link>
+                {i.retry && onRetry && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="mr-2 shrink-0 !px-2 !py-1"
+                    disabled={retrying?.has(i.id)}
+                    onClick={() => onRetry(i)}
+                  >
+                    {retrying?.has(i.id) ? "Retrying…" : "Retry"}
+                  </Button>
+                )}
               </li>
             );
           })}
@@ -485,6 +582,18 @@ export function IdeasSection({ ideas, onOpen }: { ideas: IdeaSummary[]; onOpen: 
 
 /* ----------------------------------------------------------- F. recent work */
 
+const RECENT_KIND: Record<string, string> = {
+  research_run: "Research",
+  idea: "Idea",
+  script: "Script",
+  approval: "Approved",
+  assignment: "Assigned",
+  dossier: "Dossier PDF",
+  recording: "Recording",
+  clip: "Clip",
+  export: "Export",
+};
+
 export function RecentSection({ recent }: { recent: RecentItem[] }) {
   const now = useNow(true, 60_000);
   return (
@@ -495,17 +604,17 @@ export function RecentSection({ recent }: { recent: RecentItem[] }) {
         <Rows>
           {recent.map((r) => {
             const body = (
-              <div className="flex items-center gap-3 px-4 py-2">
-                <span className="w-24 shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                  {humanize(r.kind)}
+              // Two lines, every part allowed to shrink: a long title or channel
+              // name truncates instead of pushing the row past the column.
+              <div className="flex min-w-0 items-start gap-3 px-4 py-2">
+                <span className="w-[5.5rem] shrink-0 truncate pt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                  {RECENT_KIND[r.kind] ?? humanize(r.kind)}
                 </span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 overflow-hidden">
                   <span className="block truncate text-sm">{r.title}</span>
+                  <Meta parts={[r.channel_name, r.status ? humanize(r.status) : null]} />
                 </div>
-                <Meta
-                  className="hidden shrink-0 sm:flex"
-                  parts={[r.channel_name, r.status ? humanize(r.status) : null, relativeTime(r.at, now)]}
-                />
+                <span className="shrink-0 whitespace-nowrap pt-0.5 text-xs text-muted">{relativeTime(r.at, now)}</span>
               </div>
             );
             return (
@@ -541,7 +650,7 @@ export function Welcome({ worker }: { worker: WorkerSummary | null }) {
       body: paired
         ? `${worker?.device_name ?? "A computer"} is paired.`
         : "Pair this computer so local AI can run research and scripts.",
-      href: "/admin/local-workers",
+      href: "/settings/devices",
       done: paired,
     },
     {

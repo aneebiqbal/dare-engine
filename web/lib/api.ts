@@ -550,6 +550,11 @@ export const api = {
     get<VideoIdea & { versions: NonNullable<VideoIdea["versions"]>; blocking_claims: Claim[] }>(
       `/ideas/${id}`,
     ),
+  // Loaded on demand: the detail carries version metadata only.
+  ideaVersions: (id: string) =>
+    get<{ items: NonNullable<VideoIdea["versions"]> }>(`/ideas/${id}/versions`),
+  ideaRepairHints: (id: string) =>
+    get<{ items: NonNullable<VideoIdea["repair_hints"]> }>(`/ideas/${id}/repair-hints`),
   updateIdea: (id: string, fields: Record<string, unknown>) =>
     patch<VideoIdea>(`/ideas/${id}`, fields),
   rejectIdea: (id: string, reason: string, note = "") =>

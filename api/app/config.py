@@ -1,6 +1,10 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+LOCAL_DB_HOSTS = ("db", "localhost", "127.0.0.1", "::1", "host.docker.internal")
+LOCAL_LLM_HOSTS = ("localhost", "127.0.0.1", "::1", "host.docker.internal", "ollama")
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -52,6 +56,23 @@ class Settings(BaseSettings):
     # Explicit inference execution mode (see app.execution). Empty = derive
     # from the provider. REMOTE_WORKER routes inference to a paired local device.
     execution_mode: str = ""
+    # Used only when EXECUTION_MODE is empty, no authorized cloud provider is
+    # fully configured and APP_ENV is not production. `docker-compose.yml` sets
+    # it to REMOTE_WORKER so a plain `make up` selects the local-worker mode;
+    # the code default stays empty so tests and bare processes are unchanged.
+    # Production ignores it: production must state EXECUTION_MODE explicitly.
+    execution_mode_default: str = ""
+    # Model names for jobs sent to a paired local device. Empty = the device
+    # chooses from its own installed models. These are local model names
+    # (for example an Ollama tag); LLM_MODEL is the cloud provider's model id
+    # and is never sent to a device unless LLM_BASE_URL is itself local.
+    worker_text_model: str = ""
+    worker_creative_model: str = ""
+    # Queue namespace. Jobs are stamped with it and the research runner claims
+    # only its own. Empty = derived from APP_ENV and a hash of the database
+    # host and name (never from a credential). Two deployments that share one
+    # database AND one APP_ENV must set distinct values explicitly.
+    deployment_id: str = ""
     remote_worker_wait_seconds: int = 600
     remote_worker_poll_seconds: int = 3
     # Device credential lifetime. Short enough to limit exposure, long enough
@@ -160,6 +181,53 @@ class Settings(BaseSettings):
     @property
     def direct_url(self) -> str:
         return self.database_url_direct or self.database_url
+
+    @property
+    def database_host(self) -> str:
+        from urllib.parse import urlparse
+
+        try:
+            return (urlparse(self.direct_url).hostname or "").lower()
+        except ValueError:
+            return ""
+
+    @property
+    def database_name(self) -> str:
+        from urllib.parse import urlparse
+
+        try:
+            return (urlparse(self.direct_url).path or "").lstrip("/")
+        except ValueError:
+            return ""
+
+    @property
+    def database_kind(self) -> str:
+        """`local` for the compose/loopback Postgres, otherwise `managed`."""
+        return "local" if self.database_host in LOCAL_DB_HOSTS else "managed"
+
+    @property
+    def resolved_deployment_id(self) -> str:
+        explicit = (self.deployment_id or "").strip()
+        if explicit:
+            return explicit[:64]
+        import hashlib
+
+        # Host and database name only: user, password and query string (which
+        # can carry tokens) never enter the hash.
+        raw = f"{self.database_host}/{self.database_name}".encode()
+        digest = hashlib.sha256(raw).hexdigest()[:8]
+        return f"{(self.app_env or 'development').lower()}-{digest}"
+
+    @property
+    def llm_is_local(self) -> bool:
+        """True when LLM_BASE_URL points at this machine (Ollama and similar)."""
+        from urllib.parse import urlparse
+
+        try:
+            host = (urlparse(self.llm_base_url).hostname or "").lower()
+        except ValueError:
+            return False
+        return host in LOCAL_LLM_HOSTS
 
     @property
     def cookies_secure(self) -> bool:

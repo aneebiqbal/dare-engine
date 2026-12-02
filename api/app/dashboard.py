@@ -19,7 +19,7 @@ import uuid
 from fastapi import APIRouter, HTTPException, Request
 
 from . import db
-from .users import current_user
+from .users import audit, current_user
 
 router = APIRouter()
 
@@ -35,6 +35,19 @@ ACTION_SCAN_LIMIT = 200
 FEED_DEFAULT, FEED_MAX = 20, 50
 SEEN_MAX = 200
 DASHBOARD_TTL = 3.0
+# A queued job with no parent run is shown for this long, then drops out of
+# Live execution (it stays in the queue and in Settings; it is not deleted).
+JOB_WINDOW_MINUTES = 30
+# The poll re-reads this much before its cursor: a row committed by a
+# transaction that started before the previous poll would otherwise be missed.
+# The client merges by id, so the overlap can only repeat, never duplicate.
+CURSOR_OVERLAP_SECONDS = 5
+ACTIVITY_IDEAS_LIMIT = 30
+INFERENCE_JOB_KINDS = ("TEXT_INFERENCE", "CREATIVE_INFERENCE")
+# Audit actions that mean "a production dossier / PDF was generated".
+DOSSIER_ACTIONS = ("idea.pdf", "idea.dossier", "idea.dossier.pdf", "idea.pdf.download")
+SCRIPT_PENDING = ("generating", "pending", "queued", "running")
+SCRIPT_FAILED = ("failed", "error")
 
 # Mirrors ideas.GATE_RESOLVING_ACTIONS / intelligence.STAGES. Kept literal so
 # this module imports nothing heavy; a unit test pins them to the originals.
@@ -75,9 +88,17 @@ _INFERENCE_KINDS = {
     "deepen": ("deep_research", "Deep research"),
     "evidence_plan": ("deep_research", "Planning evidence"),
     "claim_review": ("inference", "Reviewing claims"),
+    "onboarding_niches": ("inference", "Personalising niche suggestions"),
+    "onboarding_questions": ("inference", "Personalising follow-up questions"),
+    "onboarding_scenarios": ("inference", "Personalising channel directions"),
+    "onboarding_persona": ("inference", "Personalising the persona"),
+    "interest_suggestions": ("inference", "Suggesting research interests"),
+    "editorial_review": ("inference", "Editorial review"),
 }
 _JOB_KINDS = {
     "research_topic": ("research", "Research"),
+    "research_topic.v2": ("research", "Research"),
+    "research_deepen.v2": ("deep_research", "Deep research"),
     "detect_moments": ("media_analysis", "Finding moments"),
     "run_pipeline": ("media_analysis", "Processing a recording"),
     "run_project": ("media_analysis", "Processing a project"),
@@ -105,8 +126,20 @@ def is_new(seen: bool, created_at, now: datetime.datetime | None = None,
     return now - created_at <= datetime.timedelta(days=days)
 
 
-def script_state(has_script: bool, run_status: str | None) -> str:
-    """none | generating | ready | failed, from the idea and its source run."""
+def script_state(has_script: bool, run_status: str | None,
+                 marker: str | None = None) -> str:
+    """none | generating | ready | failed.
+
+    `marker` is the script state the pipeline stored on the idea itself
+    (`generating` when the concept is saved before its script, then `ready` or
+    `failed`). When there is none the state is derived as before, from the
+    script body and the source run.
+    """
+    marker = (marker or "").strip().lower()
+    if marker in SCRIPT_PENDING:
+        return "generating"
+    if marker in SCRIPT_FAILED:
+        return "failed"
     if has_script:
         return "ready"
     if run_status in ("running", "waiting"):
@@ -129,7 +162,8 @@ def display_status(*, status: str | None, production_status: str | None,
                    has_script: bool, open_claims: int = 0, claims_total: int = 0,
                    claim_free: bool = False, run_status: str | None = None,
                    deepening: bool = False, assigned: bool = False,
-                   has_recording: bool = False) -> str:
+                   has_recording: bool = False,
+                   script: str | None = None) -> str:
     production = production_status or "idea"
     if status == "rejected":
         return "rejected"
@@ -145,6 +179,10 @@ def display_status(*, status: str | None, production_status: str | None,
         return "approved"
     if deepening:
         return "researching"
+    if script == "failed":
+        return "script_failed"
+    if script == "generating":
+        return "generating_script"
     if not has_script:
         return (
             "generating_script" if run_status in ("running", "waiting")
@@ -216,6 +254,91 @@ def job_kind(kind: str | None, inference_kind: str | None) -> tuple[str, str]:
     return ("media_analysis", (kind or "task").replace("_", " ").capitalize())
 
 
+def _names(raw) -> list[str]:
+    out: list[str] = []
+    for item in raw if isinstance(raw, list) else []:
+        name = item.get("source") or item.get("provider") if isinstance(item, dict) else item
+        if isinstance(name, str) and name and name not in out:
+            out.append(name)
+    return out
+
+
+def _reasons(raw) -> list[dict]:
+    """[{source, reason, detail?, count?}] from a list or a keyed object."""
+    out: list[dict] = []
+    if isinstance(raw, dict):
+        raw = [{"source": k, **(v if isinstance(v, dict) else {"reason": v})}
+               for k, v in raw.items()]
+    for item in raw if isinstance(raw, list) else []:
+        if isinstance(item, str):
+            item = {"source": item}
+        if not isinstance(item, dict) or not (item.get("source") or item.get("provider")):
+            continue
+        reason = item.get("reason") or item.get("error")
+        entry = {"source": str(item.get("source") or item.get("provider")),
+                 "reason": str(reason)[:160] if reason else None}
+        if item.get("detail"):
+            entry["detail"] = str(item["detail"])[:200]
+        if isinstance(item.get("count"), (int, float)):
+            entry["count"] = item["count"]
+        out.append(entry)
+    return out[:20]
+
+
+_CREDENTIAL_WORDS = ("credential", "api key", "api_key", "not configured",
+                     "missing key", "no key", "token", "unauthor")
+
+
+def run_sources(counters, plan=None) -> dict | None:
+    """What a run asked for versus what it actually reached. Never guessed.
+
+    Reads the counters the pipeline records today (`source_plan`,
+    `sources_skipped`, `failures`, `requests`, `requests_by_provider`,
+    `providers`, `evidence`) and, when present, the newer `coverage` object and
+    `queried` list. A number the run did not record is `None`, not zero.
+    """
+    counters = counters if isinstance(counters, dict) else {}
+    coverage = counters.get("coverage") if isinstance(counters.get("coverage"), dict) else {}
+    selected = _names(plan) or _names(coverage.get("selected")) or _names(counters.get("source_plan"))
+    skipped = _reasons(coverage.get("skipped") or counters.get("sources_skipped"))
+    failed = _reasons(coverage.get("failed") or coverage.get("failures")
+                      or counters.get("failures"))
+    by_provider = counters.get("requests_by_provider")
+    queried = _names(coverage.get("queried")) or _names(counters.get("queried"))
+    if not queried and isinstance(by_provider, dict):
+        queried = [k for k, v in by_provider.items() if isinstance(v, (int, float)) and v > 0]
+    missing = _names(coverage.get("missing_credentials")) or _names(
+        counters.get("missing_credentials"))
+    if not missing:
+        missing = [e["source"] for e in skipped
+                   if any(w in (e.get("reason") or "").lower() for w in _CREDENTIAL_WORDS)]
+
+    def number(*values):
+        for value in values:
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                return value
+        return None
+
+    requests = number(coverage.get("requests"), counters.get("requests"))
+    successful = number(coverage.get("successful_requests"), coverage.get("successful"),
+                        counters.get("successful_requests"))
+    if successful is None and requests is not None:
+        failures = sum(e.get("count") or 1 for e in failed)
+        successful = max(0, requests - failures)
+    evidence = number(coverage.get("evidence"), counters.get("evidence"))
+    if not (selected or queried or skipped or failed or requests is not None
+            or evidence is not None):
+        return None
+    return {
+        "selected": selected, "queried": queried if queried or by_provider is not None
+        or coverage else None,
+        "skipped": skipped, "failed": failed, "missing_credentials": missing,
+        "requests": requests, "successful_requests": successful, "evidence": evidence,
+        "coverage": {k: v for k, v in coverage.items()
+                     if isinstance(v, (str, int, float, bool)) or v is None} or None,
+    }
+
+
 def worker_reason(paired: bool, mine: bool = True) -> str:
     if not mine:
         return ("The owner's paired device is offline." if paired
@@ -240,7 +363,11 @@ def run_status(status: str, inference_state: str | None, device_online: bool) ->
 # ------------------------------------------------------------------ shaping
 
 def _summary(row: dict, now: datetime.datetime | None = None) -> dict:
-    has_script = bool(row.get("has_script"))
+    state = script_state(bool(row.get("has_script")), row.get("run_status"),
+                         row.get("script_marker"))
+    # A body that is still being written (or failed) is not a script to review.
+    has_script = bool(row.get("has_script")) and state == "ready"
+    retry = state == "failed" and row.get("status") not in ("rejected", "archived")
     return {
         "id": row["id"],
         "title": row.get("title"),
@@ -259,15 +386,20 @@ def _summary(row: dict, now: datetime.datetime | None = None) -> dict:
             deepening=bool(row.get("deepening")),
             assigned=bool(row.get("assigned")),
             has_recording=bool(row.get("has_recording")),
+            script=state,
         ),
         "evidence_count": int(row.get("evidence_count") or 0),
         "has_script": has_script,
-        "script_state": script_state(has_script, row.get("run_status")),
+        "script_state": state,
         "score": row.get("score"),
         "verdict": row.get("verdict"),
         "is_new": is_new(not row.get("unseen"), row.get("created_at"), now),
         "run_id": row.get("run_id"),
         "recommended": bool(row.get("recommended")),
+        "updated_at": row.get("updated_at") or row.get("created_at"),
+        # The existing regenerate route writes a fresh script version.
+        "retry": ({"method": "POST", "path": f"/ideas/{row['id']}/regenerate"}
+                  if retry else None),
     }
 
 
@@ -284,6 +416,17 @@ def _run_item(row: dict) -> dict:
     deep = row.get("mode") == "deep"
     label = ("Deep research" if deep else "Research") + (f": {topic}" if topic else "")
     channel_id = row.get("channel_id")
+    child = None
+    if row.get("inf_id"):
+        _, child_label = job_kind("TEXT_INFERENCE", row.get("inf_kind"))
+        child_status = "running" if row.get("inf_state") == "running" else "queued"
+        if child_status == "queued" and not row.get("device_online"):
+            child_status = "waiting_for_worker"
+        child = {
+            "id": row["inf_id"], "kind": row.get("inf_kind"), "label": child_label,
+            "status": child_status, "stage": row.get("inf_stage"),
+            "model": row.get("model"), "worker_name": row.get("worker_name"),
+        }
     return {
         "id": row["id"],
         "source": "research_run",
@@ -308,6 +451,9 @@ def _run_item(row: dict) -> dict:
         "partial": {"ideas": int(row.get("ideas") or 0)},
         "cancel": {"method": "POST", "path": f"/me/research-runs/{row['id']}/cancel"},
         "href": f"/channels/{channel_id}" if channel_id else "/research",
+        # The inference job this run is waiting on, shown under the run row.
+        "child": child,
+        "sources": run_sources(row.get("src"), row.get("plan")),
     }
 
 
@@ -319,13 +465,22 @@ def _job_item(row: dict) -> dict:
     if status == "queued" and row.get("capability") and not row.get("device_online"):
         status = "waiting_for_worker"
         reason = worker_reason(bool(row.get("device_paired")), bool(row.get("mine")))
+    inference = row.get("kind") in INFERENCE_JOB_KINDS
+    onboarding = str(row.get("ikind") or "").startswith("onboarding_")
+    channel_id = row.get("channel_id")
+    # Only the owner's own inference job that no device has claimed yet can be
+    # cancelled here; a claimed one is already running on the device.
+    cancel = (
+        {"method": "POST", "path": f"/dashboard/jobs/{row['id']}/cancel"}
+        if inference and row.get("mine") and row.get("state") == "queued" else None
+    )
     return {
         "id": row["id"],
         "source": "job",
         "kind": kind,
         "label": label,
-        "channel_id": None,
-        "channel_name": None,
+        "channel_id": channel_id,
+        "channel_name": row.get("channel_name"),
         "status": status,
         "stage": row.get("stage"),
         "detail": None,
@@ -338,8 +493,14 @@ def _job_item(row: dict) -> dict:
         "reason": reason,
         "_mine": bool(row.get("mine")),
         "partial": None,
-        "cancel": None,
-        "href": "/settings" if row.get("capability") else "/production",
+        "cancel": cancel,
+        "href": (
+            "/channels/new" if onboarding
+            else f"/channels/{channel_id}" if channel_id
+            else "/settings" if row.get("capability") else "/production"
+        ),
+        "child": None,
+        "sources": None,
     }
 
 
@@ -366,6 +527,8 @@ def _deepen_item(row: dict) -> dict:
         "cancel": {"method": "POST",
                    "path": f"/ideas/{idea_id}/deepen/{row['id']}/cancel"},
         "href": f"/research/ideas/{idea_id}",
+        "child": None,
+        "sources": None,
     }
 
 
@@ -500,7 +663,19 @@ _CLAIM_FREE = (
     "jsonb_typeof(i.claim_resolutions) = 'array' THEN i.claim_resolutions "
     "ELSE '[]'::jsonb END) r WHERE r->>'action' = 'claim_free_format')"
 )
-_HAS_SCRIPT = "(i.script IS NOT NULL AND jsonb_typeof(i.script) = 'object' AND i.script <> '{}'::jsonb)"
+# The script state the pipeline stores on the idea while the script is still
+# being written. Read through to_jsonb so the statement is valid whether it is
+# a column (`script_state` / `script_status`) or a key inside the script.
+_SCRIPT_MARKER = (
+    "lower(COALESCE(to_jsonb(i)->>'script_state', to_jsonb(i)->>'script_status', "
+    "CASE WHEN jsonb_typeof(i.script) = 'object' THEN "
+    "COALESCE(i.script->>'_state', i.script->>'state') END))"
+)
+_HAS_SCRIPT = (
+    "(i.script IS NOT NULL AND jsonb_typeof(i.script) = 'object' "
+    "AND i.script <> '{}'::jsonb "
+    f"AND COALESCE({_SCRIPT_MARKER}, '') <> ALL(%(script_not_ready)s))"
+)
 _RECOMMENDED = (
     "(i.status = 'candidate' AND i.editorial->>'verdict' = 'VIABLE' "
     "AND COALESCE(i.editorial->>'rejected', 'false') <> 'true' "
@@ -517,6 +692,7 @@ _IDEA_COLS = (
     "production_status", "run_id", "assigned", "has_recording", "has_script",
     "evidence_count", "claims_total", "open_claims", "claim_free", "score",
     "verdict", "recommended", "run_status", "deepening", "unseen",
+    "script_marker", "updated_at",
 )
 _RECENT_COLS = ("id", "kind", "title", "channel_id", "status", "at", "ref",
                 "channel_name")
@@ -567,7 +743,8 @@ _IDEA_SELECT = (
     f"{_RECOMMENDED} AS recommended, rr.status AS run_status, "
     "EXISTS (SELECT 1 FROM deep_research_runs d WHERE d.idea_id = i.id "
     "AND d.status IN ('queued', 'running')) AS deepening, "
-    "(s.idea_id IS NULL) AS unseen "
+    "(s.idea_id IS NULL) AS unseen, "
+    f"{_SCRIPT_MARKER} AS script_marker, i.updated_at "
     "FROM video_ideas i "
     "LEFT JOIN creator_channels cc ON cc.id = i.channel_id "
     "LEFT JOIN research_runs rr ON rr.id = i.run_id "
@@ -591,6 +768,7 @@ _ACTIVE_CTES = (
     "runs AS MATERIALIZED ("
     " SELECT r.id, r.topic_id, r.channel_id, r.status, r.stage, r.detail, "
     " r.counters, r.created_at, r.mode, rj.updated_at AS job_updated, "
+    " to_jsonb(r)->'source_plan' AS plan, "
     " COALESCE(rj.user_id::text, rj.payload->>'user_id') AS run_user "
     " FROM research_runs r LEFT JOIN jobs rj ON rj.id = r.job_id "
     " WHERE r.status IN ('running', 'waiting') AND r.topic_id IS NOT NULL "
@@ -603,10 +781,20 @@ _ACTIVE_CTES = (
     "  ELSE '{}'::jsonb END) e(k, v) WHERE e.k = ANY(%(counter_keys)s) "
     "  AND jsonb_typeof(e.v) = 'number') AS counters, "
     " r.created_at, r.mode, r.job_updated, t.name AS topic_name, "
+    # Source transparency: small keys only, never the evidence itself.
+    " CASE WHEN jsonb_typeof(r.counters) = 'object' THEN jsonb_build_object("
+    "  'source_plan', r.counters->'source_plan', "
+    "  'sources_skipped', r.counters->'sources_skipped', "
+    "  'failures', r.counters->'failures', 'coverage', r.counters->'coverage', "
+    "  'queried', r.counters->'queried', 'requests', r.counters->'requests', "
+    "  'requests_by_provider', r.counters->'requests_by_provider', "
+    "  'missing_credentials', r.counters->'missing_credentials', "
+    "  'evidence', r.counters->'evidence') END AS src, "
+    " CASE WHEN jsonb_typeof(r.plan) = 'array' THEN r.plan END AS plan, "
     " cc.display_name AS channel_name, (r.run_user = %(uid)s::text) AS mine, "
     " (SELECT count(*) FROM video_ideas vi WHERE vi.run_id = r.id) AS ideas, "
     " ij.id AS inf_id, ij.state AS inf_state, ij.model, ij.updated_at AS inf_updated, "
-    " ij.worker_name, "
+    " ij.worker_name, ij.stage AS inf_stage, ij.ikind AS inf_kind, "
     " EXISTS (SELECT 1 FROM dev WHERE dev.user_id::text = r.run_user AND dev.online) "
     "  AS device_online, "
     " EXISTS (SELECT 1 FROM dev WHERE dev.user_id::text = r.run_user) AS device_paired "
@@ -616,23 +804,35 @@ _ACTIVE_CTES = (
     "  WHERE a.action = 'research.waiting' AND a.target_id = r.id::text "
     "  ORDER BY a.created_at DESC LIMIT 1) wj ON true "
     " LEFT JOIN LATERAL (SELECT j.id, j.state, j.payload->>'model' AS model, "
-    "  j.updated_at, wd.name AS worker_name FROM jobs j "
+    "  j.updated_at, wd.name AS worker_name, j.stage, j.payload->>'kind' AS ikind "
+    "  FROM jobs j "
     "  LEFT JOIN worker_devices wd ON wd.id = j.worker_device_id "
     "  WHERE j.kind IN ('TEXT_INFERENCE', 'CREATIVE_INFERENCE') "
     "  AND j.state IN ('queued', 'running') "
-    "  AND (j.id::text = wj.job_id OR (wj.job_id IS NULL "
-    "       AND j.user_id::text = r.run_user AND j.created_at >= r.created_at)) "
-    "  ORDER BY j.created_at DESC LIMIT 1) ij ON true), "
+    # Exact parentage first (the parked job, or a job stamped with the run);
+    # otherwise the run owner's newest inference started after the run, never
+    # an onboarding job, which belongs to no run.
+    "  AND (COALESCE(j.id::text = wj.job_id, false) "
+    "       OR COALESCE(j.payload->>'run_id' = r.id::text, false) "
+    "       OR (wj.job_id IS NULL AND j.user_id::text = r.run_user "
+    "           AND j.created_at >= r.created_at "
+    "           AND j.payload->>'run_id' IS NULL "
+    "           AND left(COALESCE(j.payload->>'kind', ''), 11) <> 'onboarding_')) "
+    "  ORDER BY (COALESCE(j.id::text = wj.job_id, false) "
+    "            OR COALESCE(j.payload->>'run_id' = r.id::text, false)) DESC, "
+    "           j.created_at DESC LIMIT 1) ij ON true), "
     "job_items AS MATERIALIZED ("
     " SELECT x.id, x.kind, x.state, x.stage, x.capability, x.created_at, "
-    " x.updated_at, x.ikind, x.model, x.worker_name, "
+    " x.updated_at, x.ikind, x.model, x.worker_name, x.channel_id, "
+    " (SELECT c2.display_name FROM creator_channels c2 "
+    "  WHERE c2.id::text = x.channel_id) AS channel_name, "
     " (x.job_user = %(uid)s::text) AS mine, "
     " EXISTS (SELECT 1 FROM dev WHERE dev.user_id::text = x.job_user AND dev.online) "
     "  AS device_online, "
     " EXISTS (SELECT 1 FROM dev WHERE dev.user_id::text = x.job_user) AS device_paired "
     " FROM (SELECT j.id, j.kind, j.state, j.stage, j.capability, j.created_at, "
     "  j.updated_at, j.payload->>'kind' AS ikind, j.payload->>'model' AS model, "
-    "  wd.name AS worker_name, "
+    "  wd.name AS worker_name, j.payload->>'channel_id' AS channel_id, "
     "  COALESCE(j.user_id::text, j.payload->>'user_id', pr.user_id::text, "
     "           sr.user_id::text, asg.user_id::text) AS job_user "
     "  FROM jobs j LEFT JOIN worker_devices wd ON wd.id = j.worker_device_id "
@@ -640,8 +840,15 @@ _ACTIVE_CTES = (
     "  LEFT JOIN studio_recordings sr ON sr.id::text = j.payload->>'recording_id' "
     "  LEFT JOIN assignments asg ON asg.id::text = j.payload->>'assignment_id' "
     "  WHERE j.state IN ('queued', 'running') "
+    # Hygiene: a job is live when it is recent, when it is demonstrably being
+    # worked on, or when it belongs to an active run. An orphan that has sat
+    # in the queue for hours is not "live execution".
+    "  AND (j.created_at > now() - make_interval(mins => %(job_window)s) "
+    "       OR (j.state = 'running' AND (j.capability IS NULL OR j.updated_at > "
+    "           now() - make_interval(mins => %(job_window)s))) "
+    "       OR COALESCE(j.payload->>'run_id', '') IN (SELECT id::text FROM runs)) "
     "  AND j.id NOT IN (SELECT inf_id FROM run_items WHERE inf_id IS NOT NULL) "
-    "  AND NOT (j.kind = 'research_topic' AND COALESCE(j.payload->>'run_id', '') "
+    "  AND NOT (j.kind IN ('research_topic.v2', 'research_topic') AND COALESCE(j.payload->>'run_id', '') "
     "           IN (SELECT id::text FROM runs))) x "
     " WHERE (%(admin)s OR x.job_user = %(uid)s::text) "
     " ORDER BY x.updated_at DESC, x.id DESC LIMIT %(active)s), "
@@ -672,18 +879,39 @@ _RECENT = (
     "  LEFT JOIN topics t ON t.id = r.topic_id "
     "  WHERE r.status IN ('done', 'partially_completed', 'failed', 'cancelled') "
     f"  AND r.topic_id IS NOT NULL AND {_RUN_VISIBLE} "
-    "  ORDER BY r.created_at DESC LIMIT %(recent)s) "
+    "  ORDER BY COALESCE(r.finished_at, r.created_at) DESC LIMIT %(recent)s) "
     " UNION ALL "
     " (SELECT i.id, 'idea', left(i.title, 160), i.channel_id, i.status, i.created_at, "
     "  NULL::uuid "
     f"  FROM video_ideas i WHERE {_IDEA_VISIBLE} "
     "  ORDER BY i.created_at DESC LIMIT %(recent)s) "
     " UNION ALL "
-    " (SELECT v.id, 'script', left(i.title, 160), i.channel_id, 'v' || v.version, "
-    "  v.created_at, i.id "
-    "  FROM video_idea_versions v JOIN video_ideas i ON i.id = v.idea_id "
-    f"  WHERE v.version > 1 AND {_IDEA_VISIBLE} "
-    "  ORDER BY v.created_at DESC LIMIT %(recent)s) "
+    # A generated script: the newest stored version of an idea whose script is
+    # ready (first drafts included). When the pipeline fills the script in
+    # place on a concept it saved earlier, the untouched candidate's last
+    # change is that write.
+    " (SELECT i.id, 'script', left(i.title, 160), i.channel_id, "
+    "  'v' || GREATEST(COALESCE(i.current_version, 1), 1), "
+    "  GREATEST(COALESCE((SELECT max(v.created_at) FROM video_idea_versions v "
+    "    WHERE v.idea_id = i.id), i.created_at), "
+    "   CASE WHEN i.status = 'candidate' AND i.approved_version IS NULL "
+    "    AND i.assigned_at IS NULL THEN i.updated_at END) AS at, NULL::uuid "
+    f"  FROM video_ideas i WHERE {_HAS_SCRIPT} AND i.status <> 'archived' "
+    f"  AND {_IDEA_VISIBLE} "
+    "  ORDER BY i.updated_at DESC NULLS LAST LIMIT %(recent)s) "
+    " UNION ALL "
+    # A production dossier / PDF leaves no row of its own: it is read from the
+    # audit trail (one line per idea, the latest generation).
+    " (SELECT i.id, 'dossier', left(i.title, 160), i.channel_id, "
+    "  COALESCE('v' || NULLIF(a.meta->>'version', ''), 'pdf'), a.at, NULL::uuid "
+    "  FROM (SELECT al.target_id, max(al.created_at) AS at, "
+    "   (array_agg(al.meta ORDER BY al.created_at DESC))[1] AS meta "
+    "   FROM audit_log al WHERE al.action = ANY(%(dossier_actions)s) "
+    "   AND al.actor_id = %(uid)s::uuid "
+    "   AND al.created_at > now() - interval '30 days' "
+    "   GROUP BY al.target_id ORDER BY max(al.created_at) DESC LIMIT %(recent)s) a "
+    "  JOIN video_ideas i ON i.id::text = a.target_id "
+    f"  WHERE {_IDEA_VISIBLE}) "
     " UNION ALL "
     " (SELECT i.id, 'assignment', left(i.title, 160), i.channel_id, "
     "  i.production_status, i.assigned_at, NULL::uuid FROM video_ideas i "
@@ -795,22 +1023,34 @@ _ACTIVITY_SQL = (
     f"SELECT now() AS now, {_ACTIVE_COLUMNS}, "
     + _agg(_IDEA_COLS,
            f"{_IDEA_SELECT} WHERE {_IDEA_VISIBLE} AND i.status <> 'archived' "
-           "AND i.created_at > %(cursor)s::timestamptz "
-           "ORDER BY i.created_at DESC, i.id DESC LIMIT %(ideas)s")
-    + " AS new_ideas, "
+           # Created OR changed since the cursor: a script that finished, a
+           # claim that was resolved, an approval.
+           "AND GREATEST(i.created_at, COALESCE(i.updated_at, i.created_at)) > "
+           "%(cursor)s::timestamptz - make_interval(secs => %(overlap)s) "
+           "ORDER BY i.created_at DESC, i.id DESC LIMIT %(activity_ideas)s")
+    + " AS changed_ideas, "
     "(SELECT COALESCE(json_agg(row_to_json(x)), '[]'::json) FROM ("
     " (SELECT r.id, CASE WHEN r.mode = 'deep' THEN 'deep_research' ELSE 'research' END "
     "  AS kind, COALESCE(t.name, 'Research') AS title, r.status, r.channel_id, "
-    "  NULL::uuid AS idea_id, r.finished_at AS at "
+    "  NULL::uuid AS idea_id, r.finished_at AS at, "
+    "  (SELECT count(*) FROM video_ideas vi WHERE vi.run_id = r.id) AS ideas, "
+    # Two scalars out of the stored result; the result body is never selected.
+    "  (r.result->>'no_new_opportunities') AS no_new, "
+    "  (r.result->>'no_new_reason') AS no_new_reason, "
+    "  (SELECT c2.display_name FROM creator_channels c2 WHERE c2.id = r.channel_id) "
+    "   AS channel_name "
     "  FROM research_runs r LEFT JOIN jobs rj ON rj.id = r.job_id "
     "  LEFT JOIN topics t ON t.id = r.topic_id "
-    "  WHERE r.finished_at > %(cursor)s::timestamptz AND r.topic_id IS NOT NULL "
+    "  WHERE r.finished_at > %(cursor)s::timestamptz "
+    "   - make_interval(secs => %(overlap)s) AND r.topic_id IS NOT NULL "
     "  AND r.status NOT IN ('running', 'waiting') "
     f"  AND {_RUN_VISIBLE} ORDER BY r.finished_at DESC LIMIT 10) "
     " UNION ALL "
-    " (SELECT d.id, 'deep_research', i.title, d.status, i.channel_id, i.id, d.finished_at "
+    " (SELECT d.id, 'deep_research', i.title, d.status, i.channel_id, i.id, "
+    "  d.finished_at, NULL::bigint, NULL::text, NULL::text, NULL::text "
     "  FROM deep_research_runs d JOIN video_ideas i ON i.id = d.idea_id "
-    f"  WHERE d.finished_at > %(cursor)s::timestamptz AND {_IDEA_VISIBLE} "
+    "  WHERE d.finished_at > %(cursor)s::timestamptz "
+    f"   - make_interval(secs => %(overlap)s) AND {_IDEA_VISIBLE} "
     "  ORDER BY d.finished_at DESC LIMIT 10)) x) AS finished"
 )
 
@@ -821,7 +1061,11 @@ def _params(user: dict, **extra) -> dict:
         "gate": list(GATE_RESOLVING_ACTIONS), "online": ONLINE_SECONDS,
         "new_days": NEW_DAYS, "counter_keys": list(COUNTER_KEYS),
         "active": ACTIVE_LIMIT, "ideas": IDEAS_LIMIT,
-        "recent": RECENT_LIMIT, "scan": ACTION_SCAN_LIMIT, **extra,
+        "recent": RECENT_LIMIT, "scan": ACTION_SCAN_LIMIT,
+        "job_window": JOB_WINDOW_MINUTES, "overlap": CURSOR_OVERLAP_SECONDS,
+        "activity_ideas": ACTIVITY_IDEAS_LIMIT,
+        "dossier_actions": list(DOSSIER_ACTIONS),
+        "script_not_ready": list(SCRIPT_PENDING + SCRIPT_FAILED), **extra,
     }
 
 
@@ -911,16 +1155,38 @@ def build_dashboard(user: dict) -> dict:
     }
 
 
+def split_changed(summaries: list[dict],
+                  cursor: datetime.datetime | None) -> tuple[list[dict], list[dict]]:
+    """(created since the cursor, changed since the cursor but older)."""
+    if cursor is None:
+        return [], []
+    edge = cursor - datetime.timedelta(seconds=CURSOR_OVERLAP_SECONDS)
+    new, updated = [], []
+    for item in summaries:
+        created = parse_cursor(str(item.get("created_at") or ""))
+        (new if created is not None and created > edge else updated).append(item)
+    return new, updated
+
+
 def build_activity(user: dict, cursor: datetime.datetime | None) -> dict:
     # Without a cursor the poll reports only what is active now: it must never
     # degrade into a second full-state endpoint.
-    (now, runs, jobs, deepens, worker_row, new_ideas, finished) = _read(
+    (now, runs, jobs, deepens, worker_row, changed_ideas, finished) = _read(
         _ACTIVITY_SQL, _params(user, cursor=cursor or "infinity")
     )[0]
     done = [
         {
             "id": f["id"], "kind": f["kind"], "title": f.get("title"),
             "status": f.get("status"), "channel_id": f.get("channel_id"),
+            "channel_name": f.get("channel_name"),
+            # How many ideas the run saved, and whether the run itself recorded
+            # that it found nothing new. `None` = not recorded, never assumed.
+            "ideas": int(f["ideas"]) if f.get("ideas") is not None else None,
+            "no_new_opportunities": (
+                str(f["no_new"]).lower() == "true" if f.get("no_new") is not None
+                else None
+            ),
+            "no_new_reason": f.get("no_new_reason"),
             "href": (
                 f"/research/ideas/{f['idea_id']}" if f.get("idea_id")
                 else f"/channels/{f['channel_id']}" if f.get("channel_id")
@@ -929,12 +1195,18 @@ def build_activity(user: dict, cursor: datetime.datetime | None) -> dict:
         }
         for f in sorted(finished, key=lambda f: f.get("at") or "", reverse=True)
     ]
-    summaries = [_summary(r, now) for r in _rows(_IDEA_COLS, new_ideas)]
+    new_ideas, updated_ideas = split_changed(
+        [_summary(r, now) for r in _rows(_IDEA_COLS, changed_ideas)], cursor
+    )
     return {
         "cursor": _iso(now),
-        "changed": bool(summaries or done),
+        "changed": bool(new_ideas or updated_ideas or done),
         "active": _active({"runs": runs, "jobs": jobs, "deepens": deepens})[0],
-        "new_ideas": summaries,
+        # Created since the cursor, newest first.
+        "new_ideas": new_ideas,
+        # Already known to the client but changed since (script finished or
+        # failed, claims resolved, approved): merge by id, keep position.
+        "updated_ideas": updated_ideas,
         "finished": done,
         "worker": _worker(worker_row),
     }
@@ -952,8 +1224,14 @@ _CACHE_MAX = 512
 def invalidate(user_id: str | None = None) -> None:
     """Drop cached dashboards: one user's, or everyone's when `user_id` is None.
 
-    Call after a write that should show immediately (idea saved, run finished,
-    channel changed). The TTL already bounds staleness to a few seconds.
+    Call after a write that should show immediately. The TTL already bounds
+    staleness to a few seconds, so a missing call is a short delay, not a bug.
+    Hooks other modules should call (all take the acting user's id):
+      ideas.py              approve / reject (PATCH status), assign, regenerate,
+                            PDF generated
+      channel_research.py   research start, run cancel
+      intelligence.py       each idea saved, each script ready/failed, run finish
+      creators.py           channel create / update / refresh
     """
     with _CACHE_LOCK:
         if user_id is None:
@@ -997,6 +1275,48 @@ def dashboard_activity(request: Request, cursor: str | None = None):
     if data["changed"]:
         invalidate(user["id"])
     return data
+
+
+@router.post("/dashboard/jobs/{job_id}/cancel")
+def cancel_job(job_id: str, request: Request):
+    """Cancel the caller's OWN queued inference job.
+
+    Owner-scoped: another user's job does not exist here, admin or not. Only a
+    job no device has claimed can be cancelled; a claimed one is already
+    running on the device and finishes or fails there. A run that was waiting
+    on the job sees it as a failed inference, exactly as if the model had
+    failed; nothing is fabricated in its place.
+    """
+    user = current_user(request)
+    try:
+        job_id = str(uuid.UUID(job_id))
+    except ValueError:
+        raise HTTPException(404, "job not found")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE jobs SET state = 'failed', error = 'cancelled by the user', "
+                "updated_at = now() WHERE id = %s AND user_id = %s "
+                "AND kind = ANY(%s) AND state = 'queued' RETURNING id",
+                (job_id, user["id"], list(INFERENCE_JOB_KINDS)),
+            )
+            done = cur.fetchone() is not None
+            state = None
+            if not done:
+                cur.execute(
+                    "SELECT state FROM jobs WHERE id = %s AND user_id = %s "
+                    "AND kind = ANY(%s)",
+                    (job_id, user["id"], list(INFERENCE_JOB_KINDS)),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise HTTPException(404, "job not found")
+                state = row[0]
+    if not done:
+        return {"ok": False, "status": state}
+    audit(user["id"], "job.cancel", "job", job_id, {})
+    invalidate(user["id"])
+    return {"ok": True, "status": "cancelled"}
 
 
 def _mark_seen(user: dict, ids: list[str]) -> None:

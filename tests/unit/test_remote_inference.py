@@ -32,3 +32,43 @@ def test_parse_output_accepts_fenced_json():
 def test_parse_output_rejects_prose():
     with pytest.raises(remote_inference.RemoteUnavailable):
         remote_inference._parse_output("I cannot answer that.")
+
+
+# --- the model stamped on a job for a local device ---------------------------
+
+@pytest.fixture
+def _cloud(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "llm_base_url", "https://provider.example/v1")
+    monkeypatch.setattr(settings, "llm_model", "cloud-model-id")
+    monkeypatch.setattr(settings, "worker_text_model", "")
+    monkeypatch.setattr(settings, "worker_creative_model", "")
+    return settings
+
+
+def test_cloud_model_id_is_never_sent_to_a_device(_cloud):
+    # No request, and a caller that fell back to settings.llm_model: both empty.
+    assert remote_inference.worker_model("topic_candidates", None) == ""
+    assert remote_inference.worker_model("original_angles", "cloud-model-id") == ""
+    assert remote_inference.worker_model("video_script", None) == ""
+
+
+def test_worker_models_route_by_capability(_cloud, monkeypatch):
+    monkeypatch.setattr(_cloud, "worker_text_model", "small:8b")
+    assert remote_inference.worker_model("topic_candidates") == "small:8b"
+    assert remote_inference.worker_model("video_script") == "small:8b"
+    monkeypatch.setattr(_cloud, "worker_creative_model", "big:27b")
+    assert remote_inference.worker_model("video_script") == "big:27b"
+    assert remote_inference.worker_model("topic_candidates") == "small:8b"
+    # An explicit local name from the caller (CREATIVE_MODEL etc.) still wins.
+    assert remote_inference.worker_model("video_script", "pinned:14b") == "pinned:14b"
+    # ...but the cloud id falls through to the worker setting.
+    assert remote_inference.worker_model("ideate", "cloud-model-id") == "big:27b"
+
+
+def test_local_endpoint_model_is_a_local_name_and_may_be_sent(_cloud, monkeypatch):
+    monkeypatch.setattr(_cloud, "llm_base_url", "http://host.docker.internal:11434/v1")
+    monkeypatch.setattr(_cloud, "llm_model", "qwen-local:14b")
+    assert remote_inference.worker_model("topic_candidates") == "qwen-local:14b"
+    assert remote_inference.worker_model("help", "qwen-local:14b") == "qwen-local:14b"
