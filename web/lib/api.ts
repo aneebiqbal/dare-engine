@@ -378,6 +378,24 @@ export const api = {
     post("/metrics", { clip_id, views, avg_view_percentage, ...extra }),
   history: (params = "") => get<List<HistoryEntry>>(`/history${params}`),
   settings: () => get<Settings>("/settings"),
+  systemStatus: () =>
+    get<{
+      api_version?: string;
+      app_env?: string;
+      execution_mode?: string;
+      execution_mode_source?: string;
+      deployment_id?: string;
+      job_contract_version?: string | number;
+      database?: string;
+      database_name?: string | null;
+      connected_device?: {
+        id: string;
+        name: string;
+        status: string;
+        last_seen_at?: string | null;
+      } | null;
+      inference?: { ready?: boolean; reason?: string; action?: string | null };
+    }>("/system/status"),
   updateSettings: (fields: Record<string, unknown>) =>
     patch<{ ok: boolean } & Record<string, unknown>>("/settings", fields),
   deleteAccount: () => del("/account"),

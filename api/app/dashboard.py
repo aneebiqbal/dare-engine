@@ -20,13 +20,10 @@ from fastapi import APIRouter, HTTPException, Request
 
 from . import db
 from .users import audit, current_user
+from .worker_protocol import ONLINE_WINDOW_SECONDS as ONLINE_SECONDS
 
 router = APIRouter()
 
-# The idle worker claims every 5 s and renews a lease every 60 s while a long
-# generation runs (local/worker_client.py); every authenticated worker call
-# touches `last_seen_at`. 90 s therefore tolerates one missed renewal beat.
-ONLINE_SECONDS = 90
 NEW_DAYS = 14
 IDEAS_LIMIT = 12
 RECENT_LIMIT = 15
@@ -648,7 +645,14 @@ _MYCH = (
     "WHERE p.user_id = %(uid)s::uuid)"
 )
 
-_IDEA_VISIBLE = "(%(admin)s OR i.owner_id = %(uid)s::uuid OR i.owner_id IS NULL)"
+# Operating dashboard is channel-scoped. Admin role must not leak other users'
+# channel ideas onto this surface (admin tools remain elsewhere).
+_IDEA_VISIBLE = (
+    "(i.owner_id = %(uid)s::uuid OR i.channel_id IN ("
+    " SELECT c.id FROM creator_channels c "
+    " JOIN creator_profiles p ON p.id = c.profile_id "
+    " WHERE p.user_id = %(uid)s::uuid))"
+)
 
 _OPEN_CLAIMS = (
     "(SELECT count(*) FROM jsonb_array_elements(CASE WHEN jsonb_typeof(i.claims) = "
@@ -752,7 +756,7 @@ _IDEA_SELECT = (
 )
 
 _RUN_VISIBLE = (
-    "(%(admin)s OR r.channel_id IN (SELECT id FROM mych) "
+    "(r.channel_id IN (SELECT id FROM mych) "
     "OR COALESCE(rj.user_id::text, rj.payload->>'user_id') = %(uid)s::text)"
 )
 

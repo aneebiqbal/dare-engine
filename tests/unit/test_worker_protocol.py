@@ -126,6 +126,13 @@ class _Cursor:
             self.rows = [(d[p[0]]["name"],)]
         elif sql.startswith("UPDATE jobs SET state = 'queued', locked_by = NULL"):
             pass                                             # lease reaper
+        elif sql.startswith("SELECT count(*) FROM jobs"):
+            device_id, caps = p[0], p[1]
+            self.rows = [(sum(
+                1 for j in self.s.jobs
+                if j["state"] == "running" and j.get("device") == device_id
+                and j["capability"] in caps
+            ),)]
         elif sql.startswith("SELECT id, kind, capability, payload, attempts FROM jobs"):
             owner, shared, caps, _, limit = p
             mine = [j for j in self.s.jobs if j["state"] == "queued"
@@ -302,11 +309,16 @@ def test_sharing_is_an_explicit_owner_toggle_and_audited(store):
     # The owner's own work goes first; the other account's job keeps its owner.
     assert [j["id"] for j in worker_protocol.claim_jobs(alice, {"limit": 1})["items"]] == [
         "alice-job"]
+    # Device heavy lease: a second claim is deferred while alice-job runs.
+    deferred = worker_protocol.claim_jobs(alice, {"limit": 1})
+    assert deferred["items"] == [] and deferred.get("reason") == "device_heavy_busy"
+    next(j for j in store.jobs if j["id"] == "alice-job")["state"] = "done"
     assert [j["id"] for j in worker_protocol.claim_jobs(alice, {"limit": 1})["items"]] == [
         "bob-job"]
     assert store.jobs[0]["user_id"] == BOB
     # Switching it off restores strict privacy on the very next claim.
     worker_protocol.share_my_device(alice["id"], _Request(ALICE), {"shared": False})
+    next(j for j in store.jobs if j["id"] == "bob-job")["state"] = "done"
     store.jobs.append({"id": "bob-2", "user_id": BOB, "capability": "TEXT_INFERENCE",
                        "state": "queued"})
     assert worker_protocol.claim_jobs(alice, {"limit": 5}) == {"items": []}

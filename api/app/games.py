@@ -6,6 +6,7 @@ admin approves and assigns them through the existing pool flow.
 from __future__ import annotations
 
 import json
+import os
 import urllib.parse
 import urllib.request
 
@@ -296,7 +297,13 @@ def update_game(request: Request, game_id: str, payload: dict):
 
 @router.post("/admin/games/{game_id}/research", dependencies=[Depends(require_admin)])
 def run_game_research(request: Request, game_id: str):
-    """Start a run and return its id; the admin polls the run's real stage."""
+    """Legacy game research. Opt-in only — channel research is the canonical path."""
+    if os.environ.get("LEGACY_GAME_RESEARCH", "").lower() not in ("1", "true"):
+        raise HTTPException(
+            404,
+            "legacy game research is disabled; use channel research "
+            "(set LEGACY_GAME_RESEARCH=true only for the old games path)",
+        )
     user = current_user(request)
     try:
         return research.start_research(game_id, actor_id=user["id"])

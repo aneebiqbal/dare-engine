@@ -60,7 +60,8 @@ TEXT_MODEL_PREFERENCE = (
 _NOT_TEXT = ("embed", "bge", "minilm", "vl:", "vl-", "vision", "llava", "whisper", "clip")
 # Steady liveness interval, idle or busy. The cloud treats a device as offline
 # after roughly three missed beats.
-HEARTBEAT_SECONDS = 20
+# Keep aligned with api/app/worker_protocol.HEARTBEAT_SECONDS.
+HEARTBEAT_SECONDS = 10
 
 # Capabilities this client can advertise, with the runtime each one needs.
 CAPABILITY_TESTS = (

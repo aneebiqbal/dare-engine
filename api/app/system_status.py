@@ -16,9 +16,12 @@ from .users import current_user
 
 router = APIRouter()
 
+# Keep in sync with FastAPI(version=…) in main.py — diagnostics only.
+API_VERSION = "0.6.0"
 
-def _devices(user_id: str) -> tuple[int, int]:
-    """(paired devices, of which seen inside the online window)."""
+
+def _devices(user_id: str) -> tuple[int, int, dict | None]:
+    """(paired devices, online count, primary device summary or None)."""
     from .worker_protocol import ONLINE_WINDOW_SECONDS
 
     with db.session() as conn:
@@ -30,7 +33,26 @@ def _devices(user_id: str) -> tuple[int, int]:
                 (ONLINE_WINDOW_SECONDS, user_id),
             )
             row = cur.fetchone()
-    return int(row[0] or 0), int(row[1] or 0)
+            cur.execute(
+                "SELECT id::text, name, "
+                "(last_seen_at > now() - make_interval(secs => %s)) AS online, "
+                "last_seen_at "
+                "FROM worker_devices "
+                "WHERE user_id = %s AND status = 'paired' "
+                "ORDER BY (last_seen_at > now() - make_interval(secs => %s)) DESC, "
+                "last_seen_at DESC NULLS LAST LIMIT 1",
+                (ONLINE_WINDOW_SECONDS, user_id, ONLINE_WINDOW_SECONDS),
+            )
+            primary = cur.fetchone()
+    device = None
+    if primary:
+        device = {
+            "id": primary[0],
+            "name": primary[1],
+            "status": "online" if primary[2] else "offline",
+            "last_seen_at": primary[3].isoformat() if primary[3] else None,
+        }
+    return int(row[0] or 0), int(row[1] or 0), device
 
 
 def inference_status(mode: str, paired: int | None, online: int | None) -> dict:
@@ -70,16 +92,27 @@ def system_status(request: Request) -> dict:
     user = current_user(request)
     mode = execution.mode()
     paired = online = None
+    device = None
     if mode == execution.REMOTE_WORKER:
         try:
-            paired, online = _devices(user["id"])
+            paired, online, device = _devices(user["id"])
         except Exception:  # noqa: BLE001 - status must never fail the page
             paired = online = None
+            device = None
+    else:
+        try:
+            paired, online, device = _devices(user["id"])
+        except Exception:  # noqa: BLE001
+            device = None
     return {
+        "api_version": API_VERSION,
+        "app_env": settings.app_env,
         "execution_mode": mode,
         "execution_mode_source": execution.source(),
         "deployment_id": settings.resolved_deployment_id,
         "job_contract_version": JOB_CONTRACT_VERSION,
         "database": settings.database_kind,
+        "database_name": settings.database_name or None,
+        "connected_device": device,
         "inference": inference_status(mode, paired, online),
     }

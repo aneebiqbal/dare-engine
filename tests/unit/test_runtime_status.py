@@ -104,8 +104,11 @@ def test_client_report_survives_sanitising():
 
 
 def test_heartbeat_interval_and_online_window():
-    assert worker_client.HEARTBEAT_SECONDS == worker_protocol.HEARTBEAT_SECONDS == 20
-    assert worker_protocol.ONLINE_WINDOW_SECONDS >= 3 * worker_protocol.HEARTBEAT_SECONDS
+    assert worker_client.HEARTBEAT_SECONDS == worker_protocol.HEARTBEAT_SECONDS == 10
+    assert worker_protocol.ONLINE_WINDOW_SECONDS == (
+        worker_protocol.HEARTBEAT_SECONDS * 3 + 15
+    )
+    assert 30 <= worker_protocol.ONLINE_WINDOW_SECONDS <= 60
 
 
 # --- state derivation --------------------------------------------------------

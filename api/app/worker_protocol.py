@@ -54,8 +54,13 @@ PAIR_MAX_ATTEMPTS = 5
 PAIR_LOCK_MINUTES = 15
 # The device heartbeats on this interval even when idle; a device that has not
 # been seen for ONLINE_WINDOW_SECONDS (~3 intervals plus grace) is offline.
-HEARTBEAT_SECONDS = 20
-ONLINE_WINDOW_SECONDS = HEARTBEAT_SECONDS * 3 + 15
+HEARTBEAT_SECONDS = 10
+ONLINE_WINDOW_SECONDS = HEARTBEAT_SECONDS * 3 + 15  # 45s
+# Every capability this protocol claims is a heavy Mac workload. One at a time
+# per device; hierarchical parent research jobs run on the API and do not hold
+# this lease, so child inference can still claim.
+HEAVY_CAPABILITIES = CAPABILITIES
+DEVICE_HEAVY_LIMIT = 1
 RUNTIME_MAX_BYTES = 64 * 1024
 RUNTIME_MAX_MODELS = 200
 FAIL_MAX_BACKOFF_SECONDS = 300
@@ -713,12 +718,14 @@ def _reap_expired_leases(cur) -> None:
 @router.post("/worker/jobs/claim")
 def claim_jobs(device: dict = Depends(current_device), payload: dict | None = None):
     try:
-        limit = max(1, min(5, int((payload or {}).get("limit", 1))))
+        # Clients may ask for more; the device heavy lease still caps at one.
+        limit = max(1, min(DEVICE_HEAVY_LIMIT, int((payload or {}).get("limit", 1))))
     except (TypeError, ValueError):
-        limit = 1
+        limit = DEVICE_HEAVY_LIMIT
     if _was_offline(device):
         _wake_waiting_runs(device)
     caps = device["capabilities"] or list(CAPABILITIES)
+    heavy_caps = [c for c in caps if c in HEAVY_CAPABILITIES] or list(HEAVY_CAPABILITIES)
     # Private by default: a device claims only its owner's jobs. A device its
     # owner explicitly shared may also claim other accounts' jobs in this
     # deployment (the single-tenant "workspace", see migration 0059); the
@@ -727,13 +734,30 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
     with db.session() as conn:
         with conn.cursor() as cur:
             _reap_expired_leases(cur)
+            # Device-level heavy lease: refuse new claims while this device
+            # already holds a running heavy job (lease still valid).
+            cur.execute(
+                "SELECT count(*) FROM jobs "
+                "WHERE state = 'running' AND worker_device_id = %s "
+                "AND capability = ANY(%s) "
+                "AND (lease_expires_at IS NULL OR lease_expires_at > now())",
+                (device["id"], heavy_caps),
+            )
+            busy = int((cur.fetchone() or (0,))[0] or 0)
+            if busy >= DEVICE_HEAVY_LIMIT:
+                return {
+                    "items": [],
+                    "deferred": True,
+                    "reason": "device_heavy_busy",
+                }
+            limit = min(limit, DEVICE_HEAVY_LIMIT - busy)
             cur.execute(
                 "SELECT id, kind, capability, payload, attempts FROM jobs "
                 "WHERE state = 'queued' AND available_at <= now() "
                 "AND (user_id = %s OR %s) AND capability = ANY(%s) "
                 "ORDER BY (user_id = %s) DESC, available_at, id "
                 "LIMIT %s FOR UPDATE SKIP LOCKED",
-                (device["user_id"], shared, caps, device["user_id"], limit),
+                (device["user_id"], shared, heavy_caps, device["user_id"], limit),
             )
             rows = cur.fetchall()
             lease = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
