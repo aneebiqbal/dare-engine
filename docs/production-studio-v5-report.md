@@ -1,6 +1,6 @@
 # Production Studio V5 — actual session report
 
-Date: 2026-12-03 · Starting HEAD `e8183eb` (`main`) · Final HEAD `59be14e`
+Date: 2026-12-03 · Starting HEAD `e8183eb` (`main`) · Final HEAD `f13a660`
 (nothing pushed or deployed).
 
 This is a bounded pass against a 100-hour mandate. It is **not** a complete
@@ -70,7 +70,7 @@ project table was created. `IMPLEMENTED` (frontend); not browser-verified.
 
 | Gate | Result |
 | --- | --- |
-| `pytest tests/unit` (combined tree) | **578 passed, 2 skipped** |
+| `pytest tests/unit` (combined tree) | **580 passed, 2 skipped** |
 | Commit `794a3b5` in a throwaway worktree | **574 passed, 2 skipped** |
 | `tsc --noEmit` | 0 errors |
 | `npm run build` | exit 0 |

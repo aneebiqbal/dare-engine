@@ -1,7 +1,7 @@
 # Creator OS V4 — audit remediation report
 
 Date: 2026-12-03 · Starting HEAD `6acd93a` → `e8183eb` → `d7271a6` → `59be14e`
-on `main`. Nothing pushed or deployed.
+→ `f13a660` on `main`. Nothing pushed or deployed.
 
 This is a bounded pass against the 60-hour audit remediation mandate. It is
 **not** complete. Items are classified per §23; nothing is inflated.
@@ -57,10 +57,11 @@ ledger counts charged-but-failed calls.
 ## 3. Not done (mandate §23 checklist is not met)
 
 - **True deadline propagation (§5/§6).** The parent budget is enforced at stage
-  boundaries and persisted, but a single long provider/model call can still
-  overrun it; the remaining budget is not yet passed into every network, Ollama,
-  remote-inference, polling and persistence call. Deadline regression tests
-  beyond the stage-boundary primitives are not written.
+  boundaries and persisted, and retrieval is now bounded by the remaining run
+  budget (`collect_evidence(deadline=...)`). Still outstanding: the remaining
+  budget is not yet passed into every model/Ollama call, remote-inference wait,
+  polling and persistence path, and the deadline regression suite only covers
+  the stage-boundary and retrieval primitives.
 - **Provider HTTP status (§10/§11).** 401/403/429 are still swallowed as
   "no response"; unauthorized vs rate-limited vs network is not distinguished.
   The negative credential cache still conflates a lookup timeout with a missing
@@ -83,7 +84,7 @@ ledger counts charged-but-failed calls.
 
 | Gate | Result |
 | --- | --- |
-| `pytest tests/unit` (combined tree) | 578 passed, 2 skipped |
+| `pytest tests/unit` (combined tree) | 580 passed, 2 skipped |
 | `e8183eb` isolated worktree | 570 passed, 2 skipped |
 | `794a3b5` isolated worktree | 574 passed, 2 skipped |
 | `tsc --noEmit` | 0 errors |
