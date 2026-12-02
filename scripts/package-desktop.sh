@@ -14,6 +14,8 @@ DIST="$ROOT/desktop/runtime-dist"
 # Both supported Mac architectures. Homebrew no longer ships Intel macOS
 # bottles, so the x86_64 runtime comes from universal/Intel builds instead.
 ARCH="${CLIPDESK_PACKAGE_ARCH:-arm64}"
+RUST_TARGET="aarch64-apple-darwin"
+[ "$ARCH" = "x86_64" ] && RUST_TARGET="x86_64-apple-darwin"
 TAG="${CLIPDESK_PACKAGE_TAG:-arm64_tahoe}"
 WORK="${CLIPDESK_PACKAGE_WORK:-/private/var/folders/m_/fv6fjwk9751_3_tknv5ff7ww0000gn/T/opencode/c9package}"
 NODE_VERSION="24.15.0"
@@ -262,7 +264,7 @@ PY
 find "$DIST" -xtype l -delete 2>/dev/null || true
 
 log "building the desktop bundle ($ARCH)"
-(cd "$ROOT/desktop" && npm run tauri build -- --target "${ARCH}-apple-darwin")
+(cd "$ROOT/desktop" && npm run tauri build -- --target "$RUST_TARGET")
 
 log "verifying artifacts"
 DMG=$(ls -t "$ROOT/desktop/src-tauri/target/release/bundle/dmg/"*.dmg | head -1)

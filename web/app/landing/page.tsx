@@ -316,12 +316,20 @@ export default function Landing() {
                 Web portal
               </a>
             ) : (
-              <Link
-                href="/signin"
-                className="rounded-md px-3 py-1.5 text-xs text-muted transition duration-300 ease-out hover:bg-surface-2 hover:text-text"
-              >
-                Sign in
-              </Link>
+              <>
+                <Link
+                  href="/signup"
+                  className="rounded-md px-3 py-1.5 text-xs text-muted transition duration-300 ease-out hover:bg-surface-2 hover:text-text"
+                >
+                  Sign up
+                </Link>
+                <Link
+                  href="/signin"
+                  className="rounded-md px-3 py-1.5 text-xs text-muted transition duration-300 ease-out hover:bg-surface-2 hover:text-text"
+                >
+                  Sign in
+                </Link>
+              </>
             )}
           </nav>
         </header>
@@ -353,7 +361,7 @@ export default function Landing() {
               <GhostLink href="#today">See how it works</GhostLink>
             </div>
             <p className="font-mono text-xs text-muted">
-              local engine: built · cloud service: not yet available · billing: not configured
+              local engine: built · cloud service: live · billing: not configured
             </p>
           </div>
 
@@ -906,7 +914,7 @@ export default function Landing() {
             </nav>
           </div>
           <p className="font-mono text-xs leading-relaxed text-muted">
-            local engine: built · cloud service: not yet available · billing: not configured ·
+            local engine: built · cloud service: live · billing: not configured ·
             macos: unsigned · windows: not built
           </p>
         </footer>
