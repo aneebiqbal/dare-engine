@@ -962,6 +962,21 @@ def test_a_retry_does_not_reset_an_expired_deadline(monkeypatch):
     assert result["counters"]["budget_exhausted"] is True
 
 
+def test_an_interrupted_run_is_never_re_executed_by_an_orphaned_job(monkeypatch):
+    monkeypatch.setattr(intelligence, "get_topic", lambda tid: {"id": tid, "name": "T"})
+    monkeypatch.setattr(intelligence, "_run_row", lambda rid: {
+        "id": rid, "status": "interrupted", "stage": "ideate", "counters": {},
+        "result": {}, "checkpoints": ["retrieve"], "mode": "daily",
+        "channel_id": "c", "created_at": None, "finished_at": None,
+        "cancel_requested": False, "job_id": None, "pause_requested": False,
+        "topic_id": "t", "source_counts": {}, "ideas_count": 0,
+        "fallback": False, "source_fallback": False, "ai_fallback": False,
+        "error": None, "detail": None,
+    })
+    with pytest.raises(ValueError, match="interrupted"):
+        intelligence.execute_topic_run("run", "topic", {"id": "u"})
+
+
 def test_a_finished_run_reports_queued_active_and_wall_time(monkeypatch):
     events, _ = _wire_run(monkeypatch, "daily", [_ok(), _ok(), _ok()])
     monkeypatch.setattr(intelligence, "_run_row", lambda rid: {

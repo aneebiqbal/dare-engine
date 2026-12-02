@@ -2671,6 +2671,14 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
     run = _run_row(run_id)
     if run is None:
         raise ValueError("run not found")
+    # An interrupted/cancelled run must never be silently re-executed by an
+    # orphaned queued job. A deliberate resume flips the status back to running
+    # first, so it is unaffected.
+    if run.get("status") in ("interrupted", "cancelled"):
+        raise ValueError(
+            f"this run is {run['status']} and will not run again; "
+            "resume it deliberately or start a new one"
+        )
     # Record the execution mode actually used for this run; it explains whether
     # a fallback was a model failure or a worker being offline.
     from .execution import is_remote
@@ -4069,6 +4077,19 @@ def recover_interrupted() -> int:
                 "AND (j.heartbeat_at IS NULL "
                 "     OR j.heartbeat_at < now() - interval '15 minutes')",
                 (_current_research_kinds(),),
+            )
+            # An interrupted run's own queued research job must not be claimed
+            # and silently re-executed; fail it so the live queue drains and the
+            # owner sees the truth instead of a pile of "Queued" research.
+            cur.execute(
+                "UPDATE jobs j SET state = 'failed', "
+                "error = 'the parent research run was interrupted', "
+                "updated_at = now() "
+                "WHERE j.state = 'queued' "
+                "AND j.kind IN ('research_topic.v2', 'research_deepen.v2') "
+                "AND j.payload->>'run_id' IN ("
+                "  SELECT id::text FROM research_runs WHERE status = 'interrupted'"
+                ")"
             )
             return interrupted
 
