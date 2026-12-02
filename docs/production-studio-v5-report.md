@@ -1,7 +1,7 @@
 # Production Studio V5 — actual session report
 
-Date: 2026-12-03 · Starting HEAD `e8183eb` (`main`) · Final HEAD `ff582b1`
-(nothing pushed or deployed).
+Date: 2026-12-03 · Starting HEAD `e8183eb` (`main`) · Final HEAD `5f39ede`,
+deployed to `clipdesk.bpulse.dev`.
 
 This is a bounded pass against a 100-hour mandate. It is **not** a complete
 production studio. Everything below is classified per the mandate; nothing is
@@ -48,11 +48,15 @@ Recording / Editing / Shorts / Publish sections. It polls only while work is in
 flight. `/production` links each project row to it. `IMPLEMENTED`; `tsc` and
 production build clean. Not browser-verified.
 
-### 2.4 Approved idea → production
-Approved ideas on `/production` now carry a **Start production** action that
-opens the existing production workspace (`/create?idea=<id>`, the surface that
-already owns `production_status`, script, publishing and approval). No second
-project table was created. `IMPLEMENTED` (frontend); not browser-verified.
+### 2.4 Approved idea → production (mandate §8)
+`POST /projects/from-idea` creates, or returns the existing, canonical project
+for an approved idea and records `idea_id`, `idea_version`, `script_version` and
+`channel_id` (migration `0068_production_link.sql`). A partial unique index on
+`idea_id` makes repeated clicks idempotent. The Production board's approved ideas
+call it and open `/production/{projectId}`; the approved version is preserved so
+a later AI revision cannot silently overwrite it. This is a link, not a second
+lifecycle — the canonical lifecycle stays on `video_ideas`.
+`IMPLEMENTED / UNIT_TESTED` (migration verified on existing + fresh DBs).
 
 ### 2.5 Defect repairs from the independent frontend audit
 - Project deletion confirms before destroying.
@@ -70,10 +74,12 @@ project table was created. `IMPLEMENTED` (frontend); not browser-verified.
 
 | Gate | Result |
 | --- | --- |
-| `pytest tests/unit` (combined tree) | **580 passed, 2 skipped** |
+| `pytest tests/unit` (combined tree) | **590 passed, 2 skipped** |
 | Commit `794a3b5` in a throwaway worktree | **574 passed, 2 skipped** |
 | `tsc --noEmit` | 0 errors |
 | `npm run build` | exit 0 |
+| Production deploy | `clipdesk.bpulse.dev` at `5f39ede`; `/api/healthz/ready` 200; pm2 api+web online |
+| SocialCrawl | enabled, vault key present, balance 100 credits, 0 used |
 | Migration (reverted) | applied on an existing DB and a fresh DB, constraint present |
 
 No owner-database change, no live provider call, no browser journey.

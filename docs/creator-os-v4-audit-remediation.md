@@ -1,7 +1,8 @@
 # Creator OS V4 — audit remediation report
 
 Date: 2026-12-03 · Starting HEAD `6acd93a` → `e8183eb` → `d7271a6` → `59be14e`
-→ `f13a660` → `ff582b1` on `main`. Nothing pushed or deployed.
+→ `f13a660` → `ff582b1` → `9125a88` → `5f39ede` on `main`. Deployed to the
+production VPS (`clipdesk.bpulse.dev`) at `5f39ede`; nothing else pushed.
 
 This is a bounded pass against the 60-hour audit remediation mandate. It is
 **not** complete. Items are classified per §23; nothing is inflated.
@@ -66,11 +67,27 @@ ledger counts charged-but-failed calls.
 - `save_profile` serializes jsonb; `projects.delete` no longer lies; N+1 in
   `/admin/projects`; non-UUID ids are 422, not 500.
 
-Still open from the same audit: unvalidated `video_ideas.recording_id`
-(no FK/ownership), duplicate projects for one recording, clip render idempotency
-key omits `template_id`, render failures never set `failed`, `run_project`
-claims the globally oldest queued project, queue_position is cross-tenant, and
-the canonical-lifecycle / idea→project version binding.
+Still open from the same audit: duplicate projects for one recording, `run_project`
+claims the globally oldest queued project, queue_position is cross-tenant, the
+canonical-lifecycle / idea→project version binding, and the remaining P1 items
+(clip export/relay edge cases, duplicate-channel race, detect race, role type).
+(The idea→project link landed in `9125a88`; the `recording_id` gate is now
+ownership-validated but still has no database foreign key.)
+
+### 2.5 Remaining audit items closed (`ff582b1` and after)
+`IMPLEMENTED / UNIT_TESTED`.
+- Provider HTTP status is no longer swallowed: 401/403 → `unauthorized`,
+  429 → `rate_limited`, other 4xx/5xx → `provider_error`, vs `network`.
+  SocialCrawl budget errors map to `budget_exhausted` / `unauthorized`.
+- Creator instructions added after ideation now shape the script stage, and are
+  consumed exactly once (tracked in the run checkpoint).
+- Clip re-render idempotency key includes `template_id`/trims, so a template
+  change is not silently dropped; a failed render/preview now sets the clip /
+  voice-over to `failed` instead of leaving it stuck.
+- Clip state machine: approve requires `ready`, post requires `approved`, export
+  requires a rendered file.
+- `ready_to_publish` requires a recording the user actually owns (validated,
+  not just non-null).
 
 ## 3. Not done (mandate §23 checklist is not met)
 
@@ -102,7 +119,7 @@ the canonical-lifecycle / idea→project version binding.
 
 | Gate | Result |
 | --- | --- |
-| `pytest tests/unit` (combined tree) | 583 passed, 2 skipped |
+| `pytest tests/unit` (combined tree) | 590 passed, 2 skipped |
 | `e8183eb` isolated worktree | 570 passed, 2 skipped |
 | `794a3b5` isolated worktree | 574 passed, 2 skipped |
 | `tsc --noEmit` | 0 errors |
