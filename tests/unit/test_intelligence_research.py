@@ -133,6 +133,25 @@ def test_slow_news_index_cannot_starve_the_feeds(monkeypatch):
     assert not [k for k in counters["failures"] if k.startswith("rss:")]
 
 
+def test_the_parent_budget_bounds_retrieval(monkeypatch):
+    """A run may pass its remaining time; retrieval must not outlive it even
+    when its own default deadline is longer."""
+
+    def slow_gdelt(query, **kwargs):
+        time.sleep(2.0)
+        return []
+
+    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: False)
+    monkeypatch.setattr(connectors, "gdelt_articles", slow_gdelt)
+    monkeypatch.setattr(connectors, "feed_items", lambda *a, **k: [])
+    monkeypatch.setattr(intelligence.settings, "retrieval_deadline", 10.0)
+    topic = _topic()
+    started = time.monotonic()
+    _, counters = intelligence.collect_evidence(topic, deadline=0.2)
+    assert time.monotonic() - started < 1.5
+    assert counters["failures"]["gdelt"]["reason"] == "deadline_exceeded"
+
+
 def test_gdelt_is_asked_at_most_twice_and_stops_on_a_rate_limit(monkeypatch):
     calls = []
 
@@ -782,7 +801,7 @@ def _wire_run(monkeypatch, mode, script_results):
     monkeypatch.setattr(intel, "_channel_persona", lambda *a: {})
     monkeypatch.setattr(intel, "_channel_references", lambda *a: [])
     monkeypatch.setattr(intel, "source_plan", lambda *a, **k: {"sources": [], "skipped": []})
-    monkeypatch.setattr(intel, "collect_evidence", lambda topic, plan: (
+    monkeypatch.setattr(intel, "collect_evidence", lambda topic, plan, **k: (
         list(records), {"evidence": 1, "providers": {"rss": 1},
                         "duplicates_removed": 0, "requests_by_provider": {}}))
     monkeypatch.setattr(intel, "_store_run_plan", lambda *a: None)

@@ -691,7 +691,8 @@ _ONE_STRIKE = ("gdelt",)
 GDELT_TIMEOUT = 8
 
 
-def collect_evidence(topic: dict, plan: dict | None = None) -> tuple[list[dict], dict]:
+def collect_evidence(topic: dict, plan: dict | None = None,
+                     *, deadline: float | None = None) -> tuple[list[dict], dict]:
     """Fetch, validate and deduplicate under a hard deadline.
 
     Every provider has its own lane and the lanes never wait on each other: a
@@ -723,7 +724,10 @@ def collect_evidence(topic: dict, plan: dict | None = None) -> tuple[list[dict],
         - datetime.timedelta(days=RESEARCH_WINDOW_DAYS)
     ).isoformat()
     timeout = int(getattr(settings, "retrieval_request_timeout", 10) or 10)
-    deadline = float(getattr(settings, "retrieval_deadline", 25) or 25)
+    base_deadline = float(getattr(settings, "retrieval_deadline", 25) or 25)
+    # The parent run budget bounds retrieval too: a sweep may never outlive the
+    # time the run has left, even if its own default deadline is longer.
+    deadline = base_deadline if deadline is None else min(base_deadline, max(0.0, float(deadline)))
     workers = max(1, int(getattr(settings, "retrieval_workers", 6) or 6))
 
     # (key, provider, callable). Order only matters inside one provider.
@@ -2682,7 +2686,9 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 topic, _channel_persona(user, run.get("channel_id")),
                 _channel_references(run.get("channel_id")),
             )
-            records, counters = collect_evidence(topic, plan)
+            records, counters = collect_evidence(
+                topic, plan, deadline=max(0.0, deadline_epoch - time.time())
+            )
             # Surface SocialCrawl credit spend in run counters for the live timeline.
             try:
                 from . import socialcrawl as sc
