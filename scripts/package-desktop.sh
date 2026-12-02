@@ -148,6 +148,9 @@ if [ ! -x "$DIST/runtime/postgres/bin/initdb" ]; then
              libicudata.78.dylib libpq.5.dylib; do
       cp "$V/lib/$l" "$DIST/runtime/postgres/lib/"
     done
+    # initdb needs share/postgresql/postgres.bki and friends; without it the
+    # bundled local database cannot be created.
+    cp -R "$V/share" "$DIST/runtime/postgres/share"
     hdiutil detach "$MOUNT" >/dev/null 2>&1 || true
   fi
 fi
