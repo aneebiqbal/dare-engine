@@ -118,7 +118,7 @@ CANDIDATE_SCHEMA = {
                     },
                 },
                 "required": [
-                    "title", "angle", "audience", "why_now", "hook", "promise",
+                    "title", "angle", "audience", "why_now", "promise",
                     "audience_problem", "premise", "demonstration",
                     "visible_result", "viewer_transformation",
                     "unique_contribution", "source_ids",
