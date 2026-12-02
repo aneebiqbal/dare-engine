@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, type DirectorToday, type VideoIdea } from "@/lib/api";
-import { Badge, Button, Card, EmptyState, PageState, useToast } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Notice, PageState, useToast } from "@/components/ui";
 import { Section, WorkHeader } from "./work";
 
 function Queue({
@@ -182,7 +182,8 @@ export function DirectorToday({ embedded = false }: { embedded?: boolean } = {})
           }
         />
       )}
-      <PageState loading={loading} error={error} empty={false}>
+      <PageState loading={loading} error={data ? null : error} empty={false}>
+        {data && error ? <Notice tone="warn">{error}</Notice> : null}
         {leading ? (
           <Card className="flex flex-col gap-3 border-accent/30 bg-surface-2 p-5 ring-surface">
             <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">

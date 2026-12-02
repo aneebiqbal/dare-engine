@@ -297,10 +297,17 @@ export function Studio() {
     setGenerating(true);
     try {
       const res = await api.studioGenerate(recording.recording.id, missionId, windows);
+      let done = false;
       for (let i = 0; i < 120; i++) {
         await new Promise((r) => setTimeout(r, 3000));
         const items = await refreshClips(res.clips);
-        if (res.clips.every((id) => items.find((c) => c.id === id)?.state === "ready")) break;
+        if (res.clips.every((id) => items.find((c) => c.id === id)?.state === "ready")) {
+          done = true;
+          break;
+        }
+      }
+      if (!done) {
+        setError("Timed out waiting for the clips to render. They may still be processing — refresh to check.");
       }
       const detail = await api.studioRecording(recording.recording.id);
       setRecording(detail);
@@ -319,14 +326,19 @@ export function Studio() {
         template_id: edit.template,
         caption_style: edit.captions,
       });
+      let done = false;
       for (let i = 0; i < 60; i++) {
         await new Promise((r) => setTimeout(r, 3000));
         const items = await refreshClips([clip.id]);
         const fresh = items.find((c) => c.id === clip.id);
         if (fresh && fresh.state === "ready") {
           setClips((prev) => prev.map((c) => (c.id === clip.id ? fresh : c)));
+          done = true;
           break;
         }
+      }
+      if (!done) {
+        setError("Timed out waiting for the re-render. Refresh to check its state.");
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Re-render failed");
