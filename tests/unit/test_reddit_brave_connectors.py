@@ -69,6 +69,43 @@ def test_reddit_access_token_cached_across_calls(monkeypatch):
     assert len(calls) == 1, "a cached, unexpired token must not re-request"
 
 
+def test_reddit_token_is_bound_to_the_credential_and_can_be_invalidated(monkeypatch):
+    calls = []
+
+    class FakeResp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b'{"access_token": "tok", "expires_in": 3600}'
+
+    def fake_urlopen(req, timeout=None):
+        calls.append(req.headers.get("Authorization"))
+        return FakeResp()
+
+    creds = {"reddit_client": "client-a", "reddit_secret": "secret"}
+    monkeypatch.setattr(connectors, "resolve", lambda name: creds.get(name, ""))
+    monkeypatch.setattr(connectors.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(connectors, "json", __import__("json"))
+    connectors._reddit_token.clear()
+
+    assert connectors._reddit_access_token() == "tok"
+    assert connectors._reddit_access_token() == "tok"
+    assert len(calls) == 1, "same credential reuses the token"
+
+    creds["reddit_client"] = "client-b"  # rotation must not reuse the old token
+    assert connectors._reddit_access_token() == "tok"
+    assert len(calls) == 2, "a rotated credential must fetch a new token"
+
+    creds["reddit_client"] = "client-a"
+    connectors.invalidate_reddit_token()
+    assert connectors._reddit_access_token() == "tok"
+    assert len(calls) == 3, "invalidation forces a fresh token"
+
+
 def test_brave_search_returns_nothing_without_key(monkeypatch):
     monkeypatch.setattr(connectors, "resolve", lambda name: "")
     assert connectors.brave_search("Django deployment") == []

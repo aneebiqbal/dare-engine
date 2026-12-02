@@ -642,14 +642,25 @@ _reddit_token_lock = threading.Lock()
 _reddit_token: dict = {}
 
 
+def _reddit_credential_key(client_id: str, secret: str) -> str:
+    return hashlib.sha256(f"{client_id}:{secret}".encode()).hexdigest()
+
+
+def invalidate_reddit_token() -> None:
+    """Drop the cached OAuth token after the app credential changes/removal."""
+    with _reddit_token_lock:
+        _reddit_token.clear()
+
+
 def _reddit_access_token() -> str | None:
     client_id, secret = resolve("reddit_client"), resolve("reddit_secret")
     if not (client_id and secret):
         return None
+    key = _reddit_credential_key(client_id, secret)
     with _reddit_token_lock:
-        cached = _reddit_token.get("access_token")
-        if cached and time.monotonic() < _reddit_token.get("expires_at", 0.0):
-            return cached
+        cached = _reddit_token.get(key)
+        if cached and time.monotonic() < cached.get("expires_at", 0.0):
+            return cached.get("access_token")
         basic = base64.b64encode(f"{client_id}:{secret}".encode()).decode()
         req = urllib.request.Request(
             "https://www.reddit.com/api/v1/access_token",
@@ -666,10 +677,12 @@ def _reddit_access_token() -> str | None:
         if not token:
             _status("reddit", False, "Reddit returned no access token")
             return None
-        _reddit_token["access_token"] = token
-        _reddit_token["expires_at"] = (
-            time.monotonic() + float(data.get("expires_in") or 3600) - 60
-        )
+        _reddit_token[key] = {
+            "access_token": token,
+            "expires_at": (
+                time.monotonic() + float(data.get("expires_in") or 3600) - 60
+            ),
+        }
         return token
 
 

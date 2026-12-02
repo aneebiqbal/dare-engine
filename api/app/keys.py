@@ -413,9 +413,11 @@ def _invalidate_source_cache(name: str) -> None:
     if name not in ("reddit_client", "reddit_secret", "brave", "socialcrawl"):
         return
     try:
-        from . import intelligence
+        from . import connectors, intelligence
 
         intelligence._reddit_brave_cache.pop("value", None)
+        intelligence._socialcrawl_cache.pop("value", None)
+        connectors.invalidate_reddit_token()
     except Exception:
         pass
 
