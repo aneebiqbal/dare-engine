@@ -196,3 +196,93 @@ def test_provider_failure_reason_distinguishes_http_status(monkeypatch):
     assert reason_for("http 429") == "rate_limited"
     assert reason_for("http 500") == "provider_error"
     assert reason_for("no response") == "network"
+
+
+# --- script budget guard / deadline propagation ------------------------------
+
+def test_a_script_is_not_started_when_the_budget_cannot_finish_it():
+    now = time.time()
+    with pytest.raises(intelligence.BudgetExhausted) as exc:
+        intelligence._check_script_budget(now + 100, 300)
+    assert "not enough to write a complete script" in str(exc.value)
+    intelligence._check_script_budget(now + 200, 300)
+
+
+def test_one_inference_call_is_bounded_by_the_run_deadline(monkeypatch):
+    from app import ai, execution, remote_inference
+
+    captured = {}
+
+    def fake_complete(*a, **k):
+        captured.update(k)
+        return {"ok": True}, None
+
+    class _Cur:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def execute(self, *a, **k):
+            pass
+
+    class _Conn:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def cursor(self):
+            return _Cur()
+
+    monkeypatch.setattr(execution, "is_remote", lambda: True)
+    monkeypatch.setattr(remote_inference, "complete_json", fake_complete)
+    monkeypatch.setattr(ai.db, "session", lambda: _Conn())
+    ai.set_research_deadline(time.time() + 50)
+    try:
+        ai.run_ai({"id": "u"}, "research", "video_script", "s", "p",
+                  {"type": "object"}, durable=True)
+    finally:
+        ai.set_research_deadline(None)
+    assert 0 < captured["wait_seconds"] <= 50, \
+        "the inference wait must be clamped to the run's remaining budget"
+
+
+def test_no_inference_is_dispatched_when_the_budget_is_already_spent(monkeypatch):
+    from app import ai, execution, remote_inference
+
+    def boom(*a, **k):
+        raise AssertionError("must not enqueue inference with no budget left")
+
+    class _Cur:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def execute(self, *a, **k):
+            pass
+
+    class _Conn:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def cursor(self):
+            return _Cur()
+
+    monkeypatch.setattr(execution, "is_remote", lambda: True)
+    monkeypatch.setattr(remote_inference, "complete_json", boom)
+    monkeypatch.setattr(ai.db, "session", lambda: _Conn())
+    ai.set_research_deadline(time.time() - 1)
+    try:
+        with pytest.raises(remote_inference.RemotePending):
+            ai.run_ai({"id": "u"}, "research", "video_script", "s", "p",
+                      {"type": "object"}, durable=True)
+    finally:
+        ai.set_research_deadline(None)

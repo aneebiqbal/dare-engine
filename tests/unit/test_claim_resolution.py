@@ -104,6 +104,20 @@ def test_script_fingerprint_is_stable_and_changes_with_content():
 
 def test_claim_presence_uses_actual_script_content():
     assert ideas._claim_text_present("Uncited product claim", SCRIPT) is True
+
+
+def test_claim_free_approval_requires_a_complete_script():
+    assert ideas._script_complete({"script": None}) is False
+    assert ideas._script_complete({"script": SCRIPT}) is False, "one short beat"
+    complete = {
+        **SCRIPT,
+        "narrative": [
+            {"beat": f"beat {i}", "narration": "spoken words " * 140,
+             "visual": "screen", "duration_seconds": 10}
+            for i in range(4)
+        ],
+    }
+    assert ideas._script_complete({"script": complete}) is True
     assert ideas._claim_text_present("absent sentence", SCRIPT) is False
 
 

@@ -232,6 +232,17 @@ def _is_uuid(value: str) -> bool:
     return True
 
 
+def _script_complete(idea: dict) -> bool:
+    """A stored script that passes the completeness bar (narration + words)."""
+    from . import scripts
+
+    script = idea.get("script")
+    if not script:
+        return False
+    ok, _reason = scripts.completeness(script)
+    return ok
+
+
 def _recording_owned(user_id: str, recording_id) -> bool:
     """True only when the recording exists and belongs to this user.
 
@@ -1011,6 +1022,11 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
                     "run and confirmed yet; record the actual outcome, or "
                     "explicitly acknowledge that the result is still pending, "
                     "before approval",
+                )
+            if claim_free and not _script_complete(idea):
+                raise HTTPException(
+                    409,
+                    "a complete script is required before approving as claim-free",
                 )
             if not effective_claims and not any(
                 r.get("action") == "claim_free_format" for r in effective_res

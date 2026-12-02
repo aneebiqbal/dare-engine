@@ -1668,6 +1668,10 @@ class BudgetExhausted(Exception):
     Everything already persisted stays visible; the run is resumable and the
     unfinished stages are reported, never silently dropped."""
 
+    def __init__(self, message: str | None = None):
+        super().__init__(message or "the run's execution budget was exhausted")
+        self.message = message
+
 
 def _run_row(run_id: str) -> dict | None:
     with db.session() as conn:
@@ -1848,6 +1852,18 @@ def _check_budget(deadline_epoch: float) -> None:
     """Raise BudgetExhausted once the run's active-execution ceiling is spent."""
     if time.time() >= deadline_epoch:
         raise BudgetExhausted()
+
+
+def _check_script_budget(deadline_epoch: float, budget_seconds: int) -> None:
+    """Do not start a full script unless enough of the budget remains to finish
+    it. A script that cannot finish is never started and abandoned."""
+    remaining = deadline_epoch - time.time()
+    minimum = float(getattr(settings, "min_script_budget_seconds", 150))
+    if remaining < minimum:
+        raise BudgetExhausted(
+            f"only {int(remaining)}s of the {budget_seconds}s budget remained; "
+            f"not enough to write a complete script"
+        )
 
 
 def _check_control(run_id: str, deadline_epoch: float | None = None) -> None:
@@ -2689,10 +2705,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         _progress(run_id, stage=stage, detail=detail, job_id=job_id, **kw)
 
     # A remote inference wait can outlast the research lease; heartbeat it.
-    from .ai import set_research_run_id, set_wait_callback
+    from .ai import set_research_deadline, set_research_run_id, set_wait_callback
 
     set_wait_callback(lambda elapsed: _heartbeat(job_id, "inference"))
     set_research_run_id(str(run_id))
+    # Every inference call in this run is bounded by the remaining wall clock.
+    set_research_deadline(deadline_epoch)
 
     try:
         # A run cancelled or paused while it was parked must stop before doing
@@ -3019,9 +3037,14 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         candidates = list(cache.get("candidates") or [])
 
         # Competing angles, only for concepts that qualified. Quick discovery
-        # skips them: it is a concept-level pass.
+        # skips them: it is a concept-level pass. They are also skipped when the
+        # remaining budget is needed for the first complete script.
         if "angle" not in checkpoints:
-            if candidates and mode != "quick":
+            enough_for_script = (
+                deadline_epoch - time.time()
+                > float(getattr(settings, "min_script_budget_seconds", 150)) + 90
+            )
+            if candidates and mode != "quick" and enough_for_script:
                 progress("angle", "Generating competing original angles…",
                          counters=counters)
                 stage_started = time.monotonic()
@@ -3040,6 +3063,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     time.monotonic() - stage_started, 2
                 )
             counters["angles"] = sum(len(c.get("angles") or []) for c in candidates)
+            if candidates and mode != "quick" and not enough_for_script:
+                counters["angles_skipped_budget"] = True
             cache["candidates"] = candidates
             progress("angle", f"{counters['angles']} competing angle(s)",
                      counters=counters, checkpoint="angle", result=cache)
@@ -3057,6 +3082,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             if key in checkpoints:
                 continue
             _check_control(run_id, deadline_epoch)
+            _check_script_budget(deadline_epoch, budget_seconds)
             row = idea_rows.get(str(index)) or {}
             fingerprint = scripts.idea_fingerprint(
                 topic_id, candidate.get("title", ""), candidate.get("angle", "")
@@ -3233,13 +3259,14 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         audit(user["id"], "research.topic", "topic", topic_id,
               {"ideas": ideas_count, "providers": counters.get("providers")})
         return result
-    except BudgetExhausted:
+    except BudgetExhausted as exc:
         # The ceiling was reached at a safe checkpoint. Everything already
         # persisted stays visible; the unfinished scripts are failed with the
         # real reason and the run is resumable from its last checkpoint.
         at = checkpoints[-1] if checkpoints else "plan"
-        reason = (f"the run's {budget_seconds}s execution budget was exhausted "
-                  f"at the '{at}' checkpoint")
+        default = (f"the run's {budget_seconds}s execution budget was exhausted "
+                   f"at the '{at}' checkpoint")
+        reason = (getattr(exc, "message", None) or default)[:300]
         ideas.fail_pending_scripts(run_id, reason)
         counters["budget_exhausted"] = True
         counters["active_seconds"] = round(time.monotonic() - started, 2)
@@ -3373,6 +3400,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         raise
     finally:
         set_research_run_id(None)
+        set_research_deadline(None)
 
 
 RESEARCH_MODES = ("quick", "daily", "deep")

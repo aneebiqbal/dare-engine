@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextvars
 import json
 import pathlib
+import time
 
 from fastapi import APIRouter, HTTPException, Request
 
@@ -21,6 +22,11 @@ _on_wait: contextvars.ContextVar = contextvars.ContextVar("clipdesk_on_wait", de
 _research_run_id: contextvars.ContextVar = contextvars.ContextVar(
     "clipdesk_research_run_id", default=None,
 )
+# Wall-clock deadline of the active research run. A single remote inference call
+# must never outlive the run's remaining execution budget.
+_research_deadline: contextvars.ContextVar = contextvars.ContextVar(
+    "clipdesk_research_deadline", default=None,
+)
 
 
 def set_wait_callback(fn) -> None:
@@ -32,8 +38,17 @@ def set_research_run_id(run_id: str | None) -> None:
     _research_run_id.set(run_id)
 
 
+def set_research_deadline(deadline_epoch: float | None) -> None:
+    """Bound every inference call in this run by its remaining wall-clock time."""
+    _research_deadline.set(deadline_epoch)
+
+
 def current_research_run_id() -> str | None:
     return _research_run_id.get()
+
+
+def current_research_deadline() -> float | None:
+    return _research_deadline.get()
 
 # Docker copies contracts next to the app package; the repo keeps them at the
 # root. Resolve whichever exists so the app also runs from a local checkout.
@@ -135,13 +150,45 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
     if is_remote():
         from .remote_inference import RemotePending, complete_json
 
+        # Bound the wait by the run's remaining budget, never only by the
+        # (much larger) default worker timeout: one slow inference call must not
+        # consume the whole run and leave every later stage unfunded.
+        wait = settings.remote_worker_wait_seconds
+        run_deadline = _research_deadline.get()
+        if run_deadline:
+            remaining = int(run_deadline - time.time())
+            if remaining <= 0:
+                if durable:
+                    raise RemotePending(None)
+                result, fallback = None, True
+                usage = {"provider": "remote_worker",
+                         "error": "the research run's execution budget was exhausted"}
+                with db.session() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "INSERT INTO ai_usage (user_id, page, kind, provider, model, "
+                            "prompt_tokens, completion_tokens, latency_ms, fallback, error) "
+                            "VALUES (%s, %s, %s, %s, %s, 0, 0, 0, true, %s)",
+                            (user["id"], page, kind, "remote_worker", "", usage["error"]),
+                        )
+                return result, fallback
+            wait = max(1, min(int(wait), remaining))
         try:
-            result = complete_json(
+            result, device_usage = complete_json(
                 user["id"], kind, system, prompt, schema, model=model,
+                wait_seconds=wait,
                 on_wait=_on_wait.get(),
                 run_id=_research_run_id.get(),
             )
-            usage = {"provider": "remote_worker", "model": model or settings.worker_text_model or "device default"}
+            reported = device_usage or {}
+            usage = {
+                "provider": "remote_worker",
+                "model": (reported.get("model") or model
+                          or settings.worker_text_model or "device default"),
+                "prompt_tokens": reported.get("prompt_tokens", 0),
+                "completion_tokens": reported.get("completion_tokens", 0),
+                "latency_ms": reported.get("latency_ms", 0),
+            }
             fallback = False
         except RemotePending:
             if durable:
@@ -155,9 +202,11 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
                 cur.execute(
                     "INSERT INTO ai_usage (user_id, page, kind, provider, model, "
                     "prompt_tokens, completion_tokens, latency_ms, fallback, error) "
-                    "VALUES (%s, %s, %s, %s, %s, 0, 0, 0, %s, %s)",
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                     (user["id"], page, kind, usage.get("provider", "remote_worker"),
-                     usage.get("model", ""), fallback, usage.get("error")),
+                     usage.get("model", ""), usage.get("prompt_tokens", 0),
+                     usage.get("completion_tokens", 0), usage.get("latency_ms", 0),
+                     fallback, usage.get("error")),
                 )
         return result, fallback
 

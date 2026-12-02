@@ -159,6 +159,9 @@ class Settings(BaseSettings):
     run_budget_seconds: int = 300
     quick_run_budget_seconds: int = 90
     deep_run_budget_seconds: int = 900
+    # Do not start a full script unless this much of the run budget remains: a
+    # script that cannot finish is marked incomplete, not started and abandoned.
+    min_script_budget_seconds: int = 150
     # After this many consecutive failures a provider is skipped for the rest of
     # the sweep instead of repeating an identical request into a rate limiter.
     retrieval_circuit_threshold: int = 2
