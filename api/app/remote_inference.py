@@ -93,9 +93,14 @@ def _fetch(cur, job_id: str) -> dict | None:
     row = cur.fetchone()
     if row is None:
         return None
+    result = row[1] if isinstance(row[1], dict) else {}
+    usage = result.get("usage") if isinstance(result.get("usage"), dict) else {}
+    if result.get("model"):
+        usage = {"model": result["model"], **usage}
     return {
-        "state": row[0], "result": row[1], "error": row[2],
+        "state": row[0], "result": result, "error": row[2],
         "attempt_id": row[3], "worker_device_id": row[4],
+        "usage": usage or None,
     }
 
 
@@ -123,10 +128,12 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
                   schema: dict | None = None, model: str | None = None,
                   wait_seconds: int | None = None,
                   on_wait=None, run_id: str | None = None) -> dict:
-    """Run one inference job remotely and return its validated JSON result.
+    """Run one inference job remotely and return ``(result, usage)``.
 
-    ``on_wait`` is called with the elapsed seconds on each poll so the caller can
-    heartbeat its own durable job; no HTTP request is held open.
+    ``usage`` carries the device-reported model, token counts and latency, or
+    ``None`` when the device did not report them. ``on_wait`` is called with the
+    elapsed seconds on each poll so the caller can heartbeat its own durable
+    job; no HTTP request is held open.
     """
     capability = _capability(kind)
     key = _key(user_id, kind, model, system, prompt)
@@ -216,7 +223,7 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
                 import jsonschema
 
                 jsonschema.validate(parsed, schema)
-            return parsed
+            return parsed, job.get("usage")
         if job["state"] == "failed":
             raise RemoteUnavailable(job["error"] or "the inference job failed")
         if time.monotonic() >= deadline:

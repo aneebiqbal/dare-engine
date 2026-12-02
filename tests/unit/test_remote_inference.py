@@ -34,6 +34,33 @@ def test_parse_output_rejects_prose():
         remote_inference._parse_output("I cannot answer that.")
 
 
+def test_fetch_surfaces_device_usage_and_model():
+    class _Cur:
+        def execute(self, *a):
+            pass
+
+        def fetchone(self):
+            return ("done", {
+                "output": "{}", "model": "qwen2.5-coder:14b",
+                "usage": {"prompt_tokens": 10, "completion_tokens": 5, "latency_ms": 42},
+            }, None, "a1", "d1")
+
+    job = remote_inference._fetch(_Cur(), "j1")
+    assert job["usage"] == {"model": "qwen2.5-coder:14b", "prompt_tokens": 10,
+                            "completion_tokens": 5, "latency_ms": 42}
+
+
+def test_fetch_tolerates_a_result_without_usage():
+    class _Cur:
+        def execute(self, *a):
+            pass
+
+        def fetchone(self):
+            return ("queued", {}, None, None, None)
+
+    assert remote_inference._fetch(_Cur(), "j1")["usage"] is None
+
+
 # --- the model stamped on a job for a local device ---------------------------
 
 @pytest.fixture
