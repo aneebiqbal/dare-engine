@@ -101,7 +101,7 @@ def suggest_topics(channel_id: str, limit: int = MAX_SUGGESTIONS) -> list[dict]:
     for subject, question, classification in rows:
         add(subject, question, "observed_audience_question", classification)
     ev = db.read(
-        "SELECT DISTINCT e.title FROM evidence_items e "
+        "SELECT e.title FROM evidence_items e "
         "JOIN topics t ON t.id = e.topic_id "
         "WHERE t.channel_id = %s AND coalesce(e.title,'') <> '' "
         "ORDER BY e.retrieved_at DESC LIMIT 200",

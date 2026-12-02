@@ -343,3 +343,29 @@ def test_router_exposes_the_contract_routes():
         ("GET", "/research/sources"),
     ):
         assert expected in routes
+
+
+def test_suggested_topics_are_unique_mined_and_never_existing(monkeypatch):
+    demands = [
+        ("How do I add shakes in CapCut?", "How do I add shakes?", "OBSERVED_DEMAND"),
+        ("How do I add shakes in CapCut?", "duplicate", "OBSERVED_DEMAND"),
+        ("NitroSense software guide", "", "OBSERVED_DEMAND"),
+    ]
+    evidence = [("How do I add shakes in CapCut?",), ("DaVinci Resolve multi-cam workflow",)]
+
+    def fake_read(sql, params):
+        if "demand_signals" in sql:
+            return demands
+        if "evidence_items" in sql:
+            return evidence
+        if "UNION" in sql:
+            return [("DaVinci Resolve",)]  # already researched
+        return []
+
+    monkeypatch.setattr(channel_research.db, "read", fake_read)
+    out = channel_research.suggest_topics("chan")
+    labels = [o["label"] for o in out]
+    assert labels, "mines real topics from the channel's own research"
+    assert len(labels) == len(set(labels)), "duplicates removed"
+    assert all(l.lower().strip() != "davinci resolve" for l in labels), "not an existing topic"
+    assert all(o["source"] for o in out), "every suggestion names its source"
