@@ -148,10 +148,17 @@ def update_settings(payload: dict) -> dict:
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE socialcrawl_settings SET enabled=%s, daily_budget=%s, "
-                "per_run_budget=%s, live_test_budget=%s, auto_recharge_allowed=%s, "
-                "disabled_platforms=%s::jsonb, updated_at=now() WHERE id=1",
-                (enabled_v, daily, per_run, live_test, False, json.dumps(disabled)),
+                "INSERT INTO socialcrawl_settings "
+                "(id, enabled, daily_budget, per_run_budget, connection_test_budget, "
+                " live_test_budget, auto_recharge_allowed, disabled_platforms) "
+                "VALUES (1, %s, %s, %s, 3, %s, false, %s::jsonb) "
+                "ON CONFLICT (id) DO UPDATE SET "
+                "enabled=EXCLUDED.enabled, daily_budget=EXCLUDED.daily_budget, "
+                "per_run_budget=EXCLUDED.per_run_budget, "
+                "live_test_budget=EXCLUDED.live_test_budget, "
+                "auto_recharge_allowed=EXCLUDED.auto_recharge_allowed, "
+                "disabled_platforms=EXCLUDED.disabled_platforms, updated_at=now()",
+                (enabled_v, daily, per_run, live_test, json.dumps(disabled)),
             )
     return get_settings()
 
