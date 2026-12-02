@@ -20,6 +20,11 @@ function split(value: string): string[] {
   return value.split(",").map((item) => item.trim()).filter(Boolean);
 }
 
+/** The API may return a provenance-wrapped or plain value; only arrays join. */
+function asArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.map(String) : [];
+}
+
 export function CreatorProfile() {
   const toast = useToast();
   const [profile, setProfile] = useState<CreatorProfile | null>(null);
@@ -52,15 +57,15 @@ export function CreatorProfile() {
     try {
       const saved = await api.saveProfile({
         display_name: profile.display_name,
-        expertise: split(profile.expertise.join(", ")),
-        interests: split(profile.interests.join(", ")),
+        expertise: split(asArray(profile.expertise).join(", ")),
+        interests: split(asArray(profile.interests).join(", ")),
         audience: profile.audience,
         language: profile.language,
         region: profile.region,
-        goals: split(profile.goals.join(", ")),
+        goals: split(asArray(profile.goals).join(", ")),
         preferred_formats: profile.preferred_formats,
         weekly_recording_minutes: profile.weekly_recording_minutes,
-        avoid_topics: split(profile.avoid_topics.join(", ")),
+        avoid_topics: split(asArray(profile.avoid_topics).join(", ")),
         research_timezone: profile.research_timezone,
         research_hour: profile.research_hour,
         daily_research_enabled: profile.daily_research_enabled,
@@ -139,7 +144,7 @@ export function CreatorProfile() {
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Expertise (comma separated)">
                 <Input
-                  value={profile?.expertise.join(", ") ?? ""}
+                  value={asArray(profile?.expertise).join(", ") ?? ""}
                   onChange={(e) =>
                     setProfile({ ...profile!, expertise: split(e.target.value) })
                   }
@@ -147,7 +152,7 @@ export function CreatorProfile() {
               </Field>
               <Field label="Interests (comma separated)">
                 <Input
-                  value={profile?.interests.join(", ") ?? ""}
+                  value={asArray(profile?.interests).join(", ") ?? ""}
                   onChange={(e) =>
                     setProfile({ ...profile!, interests: split(e.target.value) })
                   }
@@ -177,7 +182,7 @@ export function CreatorProfile() {
             </div>
             <Field label="Topics to avoid">
               <Input
-                value={profile?.avoid_topics.join(", ") ?? ""}
+                value={asArray(profile?.avoid_topics).join(", ") ?? ""}
                 onChange={(e) =>
                   setProfile({ ...profile!, avoid_topics: split(e.target.value) })
                 }
