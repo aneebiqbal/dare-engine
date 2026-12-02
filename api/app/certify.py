@@ -15,10 +15,9 @@ import time
 from . import connectors
 from .keys import resolve
 
+# Hacker News is not probed: it is a disabled provider (owner decision) and no
+# research path may call it, so certifying it would only invite its reuse.
 QUERIES = {
-    "hackernews": lambda: connectors.hackernews_search(
-        "artificial intelligence", max_results=5, since_days=30
-    ),
     "gdelt": lambda: connectors.gdelt_articles("artificial intelligence", max_records=5),
     "rss": lambda: connectors.feed_items(
         "https://feeds.bbci.co.uk/news/technology/rss.xml", keywords=["AI"], max_items=3

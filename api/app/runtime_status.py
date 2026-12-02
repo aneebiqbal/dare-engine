@@ -28,6 +28,7 @@ _EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
 DEFAULT_WORKER_MODEL = "qwen2.5-coder:14b"   # local/worker_client.py --model default
 MEDIA_CAPABILITIES = ("VIDEO_RENDER", "MEDIA_ANALYSIS")
 ERROR_LIMIT = 240
+PAIR_HREF = "/settings/devices"       # any signed-in user can connect a computer
 TEST_PROMPT = "Reply with exactly one word: ready"
 TEST_MAX_QUEUED = 3
 _MODEL_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/\-]{0,119}$")
@@ -70,10 +71,21 @@ SELECT user_id::text, model, NULL, max(created_at), NULL, NULL, NULL, NULL, NULL
 """
 
 
+def _text_model() -> str:
+    """The local text model the product expects on a device.
+
+    Never the cloud provider's model id: a device cannot run that.
+    """
+    from .remote_inference import worker_model
+
+    return (settings.worker_text_model or worker_model("text")
+            or DEFAULT_WORKER_MODEL)
+
+
 def required_models() -> list[dict]:
     """The models the product is configured to use, with their purpose."""
     wanted = [
-        (settings.llm_model or DEFAULT_WORKER_MODEL, "text reasoning"),
+        (_text_model(), "text reasoning"),
         (settings.creative_model, "creative writing"),
         (settings.script_model, "creative writing"),
         (settings.angle_model, "text reasoning"),
@@ -154,6 +166,17 @@ def _failure(slot: dict | None) -> str | None:
     return None
 
 
+def _task(job: dict) -> str:
+    """What a model is doing: the job kind, what it is for, and its stage."""
+    parts = [job["kind"]]
+    task = job.get("task")
+    if task and task.lower() != str(job["kind"]).lower():
+        parts.append(task)
+    if job.get("stage"):
+        parts.append(job["stage"])
+    return " · ".join(p for p in parts if p)
+
+
 def build_runtime(device_rows, job_rows, now: datetime.datetime, mode: str,
                   required: list[dict] | None = None, api_url: str | None = None) -> dict:
     """Pure derivation of the contract payload from the two query results."""
@@ -195,9 +218,16 @@ def build_runtime(device_rows, job_rows, now: datetime.datetime, mode: str,
         owner_stats = stats.get(owner, {"models": {}, "capabilities": {}, "running": []})
         running = [j for j in owner_stats["running"] if j["device_id"] == device_id]
         reported_job = live.get("job") or {}
-        for job in running:         # the device knows which model it resolved
-            if not job["model"] and reported_job.get("id") == job["id"]:
-                job["model"] = reported_job.get("model")
+        for job in running:
+            job.setdefault("task", None)
+            if reported_job.get("id") != job["id"]:
+                continue
+            # The device knows which model it actually resolved (the payload
+            # model may be absent or not installed there), what the job is for
+            # and the research stage, when the payload carried one.
+            job["model"] = reported_job.get("model") or job["model"]
+            job["task"] = reported_job.get("task")
+            job["stage"] = reported_job.get("stage") or job["stage"]
         ollama = live.get("ollama") or {}
         mlx = live.get("mlx") or {}
         ffmpeg = live.get("ffmpeg") or {}
@@ -215,6 +245,7 @@ def build_runtime(device_rows, job_rows, now: datetime.datetime, mode: str,
             "running_job": {
                 "id": running[0]["id"], "kind": running[0]["kind"],
                 "model": running[0]["model"],
+                "stage": running[0]["stage"] or None,
             } if running and online else None,
             "tools": {
                 "ollama": ollama.get("reachable") if fresh else None,
@@ -272,12 +303,13 @@ def build_runtime(device_rows, job_rows, now: datetime.datetime, mode: str,
             if job is not None:
                 state = "RUNNING" if is_loaded else "LOADING"
                 row_for(model_name, purpose, "ollama", state, loaded=is_loaded,
-                        task=f"{job['kind']} · {job['stage']}".rstrip(" ·"), **base)
+                        task=_task(job), **base)
             elif failure:
                 row_for(model_name, purpose, "ollama", "FAILED", loaded=is_loaded,
                         **base, error=failure)
             elif is_loaded:
-                row_for(model_name, purpose, "ollama", "IDLE", loaded=True, **base)
+                # Resident in memory but not inferencing — not the same as RUNNING.
+                row_for(model_name, purpose, "ollama", "LOADED_IDLE", loaded=True, **base)
             else:
                 # In inventory, not in memory: AVAILABLE when the product routes
                 # work to it, INSTALLED when it is merely present on the device.
@@ -343,7 +375,7 @@ def build_runtime(device_rows, job_rows, now: datetime.datetime, mode: str,
         "setup": {
             "connected": any(d["status"] == "online" for d in devices),
             "steps": setup_steps(api_url),
-            "pair_href": "/admin/local-workers",
+            "pair_href": PAIR_HREF,
         },
     }
 
@@ -354,16 +386,16 @@ def worker_api_url() -> str:
 
 
 def setup_steps(api_url: str | None = None) -> list[str]:
-    """The real commands, in order. `<device-id>` and `<pairing-code>` come from
-    "Connect this computer" (POST /admin/worker-devices); the UI fills them in."""
-    api = api_url or worker_api_url()
-    model = settings.llm_model or DEFAULT_WORKER_MODEL
+    """What the user does, in order. The connect command itself carries a
+    one-time code, so it is issued on the Devices page, not printed here."""
+    model = _text_model()
+    if not _MODEL_NAME.match(model) or model.endswith(":cloud"):
+        model = DEFAULT_WORKER_MODEL
     return [
         "ollama serve   # skip if Ollama is already running",
-        f"ollama pull {model}",
-        f"python3 local/worker_client.py pair --api {api} --device <device-id> "
-        "--code <pairing-code> --fingerprint \"$(hostname -s)-<device-id>\"",
-        f"python3 local/worker_client.py run --api {api} --model {model} --loop",
+        f"ollama pull {model}   # skip if a local text model is already installed",
+        "Open Settings → Devices, choose \"Connect this computer\" and run the one "
+        "command it shows in the Clipdesk folder",
     ]
 
 

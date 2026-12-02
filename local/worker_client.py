@@ -9,10 +9,16 @@ Linux `secret-tool`), otherwise in a 0600 file under ``~/.clipdesk``. They are
 never written to shell history and never required as a process argument.
 
 Usage:
+    python local/worker_client.py connect --api http://localhost:8000 --code <code>
+        (one command: pairs with the one-time code from Settings -> Devices,
+         stores the token and keeps running as the worker)
+    python local/worker_client.py run --api http://localhost:8000 --loop
     python local/worker_client.py pair --api http://localhost:8000 \
-        --device <id> --code <code> --fingerprint <fp>
-    python local/worker_client.py run --api http://localhost:8000 \
-        --model qwen2.5-coder:14b --loop
+        --device <id> --code <code> --fingerprint <fp>      (administrator flow)
+
+Tokens are stored per API origin, so a second environment never overwrites the
+first one's token. `--token-file PATH` keeps the token in that 0600 file and
+leaves the keychain untouched.
 
 While `run --loop` is active the client heartbeats every HEARTBEAT_SECONDS,
 idle or busy, and attaches a runtime report built only from real local probes
@@ -22,11 +28,14 @@ idle or busy, and attaches a runtime report built only from real local probes
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import pathlib
 import platform
 import re
+import secrets
+import socket
 import subprocess
 import sys
 import threading
@@ -41,10 +50,24 @@ TOKEN_FILE = pathlib.Path(os.environ.get("CLIPDESK_WORKER_TOKEN_FILE",
                                          pathlib.Path.home() / ".clipdesk" / "worker-token"))
 KEYCHAIN_SERVICE = "clipdesk-worker-token"
 WHISPER_MODEL = os.environ.get("MLX_WHISPER_MODEL", "mlx-community/whisper-large-v3-mlx")
-CLIENT_VERSION = "2"
+CLIENT_VERSION = "3"
+# Tried in order when neither the job's model nor --model is installed here.
+# Prefix match against the installed inventory; a `:cloud` alias never matches.
+TEXT_MODEL_PREFERENCE = (
+    "qwen2.5-coder:14b", "qwen2.5-coder", "qwen3", "qwen2.5", "qwen",
+    "llama3", "llama", "mistral", "gemma", "phi", "deepseek",
+)
+_NOT_TEXT = ("embed", "bge", "minilm", "vl:", "vl-", "vision", "llava", "whisper", "clip")
 # Steady liveness interval, idle or busy. The cloud treats a device as offline
 # after roughly three missed beats.
-HEARTBEAT_SECONDS = 20
+# Keep aligned with api/app/worker_protocol.HEARTBEAT_SECONDS.
+HEARTBEAT_SECONDS = 10
+# Cross-process lock so two worker_client processes on this Mac cannot both
+# run heavy inference even if they registered as separate devices.
+HEAVY_LOCK_PATH = pathlib.Path(
+    os.environ.get("CLIPDESK_HEAVY_LOCK",
+                   pathlib.Path.home() / ".clipdesk" / "heavy.lock")
+)
 
 # Capabilities this client can advertise, with the runtime each one needs.
 CAPABILITY_TESTS = (
@@ -130,6 +153,54 @@ def detect_capabilities() -> list[str]:
         "ffmpeg": _which("ffmpeg"),
     }
     return [cap for cap, need in CAPABILITY_TESTS if tests.get(need)]
+
+
+# --- model choice -----------------------------------------------------------
+
+class NoLocalModel(RuntimeError):
+    """Nothing on this computer can run the job; the message says what to do."""
+
+
+def _canon(name: str) -> str:
+    name = (name or "").strip().lower()
+    return name if ":" in name.rsplit("/", 1)[-1] else f"{name}:latest"
+
+
+def _is_cloud(name: str) -> bool:
+    tag = name.lower().rsplit(":", 1)[-1]
+    return tag == "cloud" or tag.endswith("-cloud")
+
+
+def choose_model(requested: str | None, default: str | None,
+                 installed: list[str]) -> str | None:
+    """The job's model if installed here; else `--model` if installed; else the
+    best installed local text model. Never a `:cloud` alias. None = no model."""
+    local = {_canon(n): n for n in installed if n and not _is_cloud(n)}
+    for wanted in (requested, default):
+        if wanted and _canon(wanted) in local:
+            return local[_canon(wanted)]
+    text = [n for key, n in local.items() if not any(mark in key for mark in _NOT_TEXT)]
+    for prefix in TEXT_MODEL_PREFERENCE:
+        for name in text:
+            if name.lower().startswith(prefix):
+                return name
+    return text[0] if text else None
+
+
+def resolve_model(requested: str | None, default: str | None) -> str:
+    try:
+        tags = _get_json(f"{OLLAMA_API}/api/tags")
+    except Exception as exc:  # noqa: BLE001
+        raise NoLocalModel(
+            "Ollama is not reachable on this computer; start it with `ollama serve`"
+        ) from exc
+    installed = [m.get("name", "") for m in tags.get("models", [])]
+    chosen = choose_model(requested, default, installed)
+    if chosen is None:
+        raise NoLocalModel(
+            "no local text model installed; run `ollama pull qwen2.5-coder:14b`"
+        )
+    return chosen
 
 
 # --- runtime report (real probes only; unknown stays None) -------------------
@@ -281,27 +352,44 @@ def collect_runtime(default_model: str | None = None) -> dict:
 
 
 # --- credential storage -----------------------------------------------------
+#
+# One token per API origin ("profile"). The pre-profile single keychain item /
+# file is only ever read, as a fallback, and never overwritten or deleted.
 
-def _keychain_save(token: str) -> bool:
-    if sys.platform == "darwin":
-        try:
-            subprocess.run(
-                ["security", "add-generic-password", "-a", KEYCHAIN_SERVICE,
-                 "-s", KEYCHAIN_SERVICE, "-w", token, "-U"],
-                capture_output=True, check=True,
-            )
-            return True
-        except Exception:
-            return False
-    return False
+def api_profile(api: str) -> str:
+    """A short stable id for an API origin (scheme://host:port)."""
+    origin = (api or "").strip().rstrip("/").lower()
+    return hashlib.sha256(origin.encode()).hexdigest()[:12]
 
 
-def _keychain_load() -> str | None:
+def _profile_account(api: str) -> str:
+    return f"{KEYCHAIN_SERVICE}:{api_profile(api)}"
+
+
+def _profile_file(api: str) -> pathlib.Path:
+    return TOKEN_FILE.with_name(f"{TOKEN_FILE.name}-{api_profile(api)}")
+
+
+def _keychain_save(token: str, account: str) -> bool:
+    if sys.platform != "darwin" or account == KEYCHAIN_SERVICE:
+        return False        # the legacy item is never written
+    try:
+        subprocess.run(
+            ["security", "add-generic-password", "-a", account,
+             "-s", KEYCHAIN_SERVICE, "-w", token, "-U"],
+            capture_output=True, check=True,
+        )
+        return True
+    except Exception:
+        return False
+
+
+def _keychain_load(account: str = KEYCHAIN_SERVICE) -> str | None:
     if sys.platform != "darwin":
         return None
     try:
         out = subprocess.run(
-            ["security", "find-generic-password", "-a", KEYCHAIN_SERVICE,
+            ["security", "find-generic-password", "-a", account,
              "-s", KEYCHAIN_SERVICE, "-w"],
             capture_output=True, text=True, check=True,
         )
@@ -310,25 +398,50 @@ def _keychain_load() -> str | None:
         return None
 
 
-def load_token(explicit: str | None = None) -> str | None:
+def _read_file(path: pathlib.Path) -> str | None:
+    try:
+        return path.read_text().strip() or None
+    except OSError:
+        return None
+
+
+def _write_private(path: pathlib.Path, token: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as handle:
+        handle.write(token)
+    os.chmod(path, 0o600)
+
+
+def load_token(explicit: str | None = None, api: str | None = None,
+               token_file: str | None = None) -> str | None:
     if explicit:
         return explicit
+    if token_file:          # an explicit file is the only source: no keychain
+        return _read_file(pathlib.Path(token_file).expanduser())
     env = os.environ.get("CLIPDESK_WORKER_TOKEN")
     if env:
         return env
-    keychain = _keychain_load()
-    if keychain:
-        return keychain
-    if TOKEN_FILE.exists():
-        return TOKEN_FILE.read_text().strip() or None
-    return None
+    if api:
+        token = _keychain_load(_profile_account(api)) or _read_file(_profile_file(api))
+        if token:
+            return token
+    # Pre-profile storage: still valid for the API it was paired with.
+    return _keychain_load() or _read_file(TOKEN_FILE)
 
 
-def save_token(token: str) -> None:
-    if not _keychain_save(token):
-        TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
-        TOKEN_FILE.write_text(token)
-        os.chmod(TOKEN_FILE, 0o600)
+def save_token(token: str, api: str | None = None,
+               token_file: str | None = None) -> str:
+    """Store the token and return where it went (a label, never the token)."""
+    if token_file:
+        path = pathlib.Path(token_file).expanduser()
+        _write_private(path, token)
+        return f"file {path}"
+    if api and _keychain_save(token, _profile_account(api)):
+        return "system keychain"
+    path = _profile_file(api) if api else TOKEN_FILE.with_name(TOKEN_FILE.name + "-default")
+    _write_private(path, token)
+    return f"file {path}"
 
 
 # --- protocol ---------------------------------------------------------------
@@ -339,6 +452,21 @@ def pair(api: str, device: str, code: str, fingerprint: str,
         "device_id": device, "pairing_code": code, "fingerprint": fingerprint,
         "capabilities": capabilities if capabilities is not None else detect_capabilities(),
     })
+
+
+def connect(api: str, code: str, fingerprint: str | None = None,
+            capabilities: list[str] | None = None) -> dict:
+    """Redeem a one-time connect code; the device identity is derived here."""
+    return _request("POST", f"{api}/worker/connect", {
+        "code": code,
+        "fingerprint": fingerprint or device_fingerprint(),
+        "capabilities": capabilities if capabilities is not None else detect_capabilities(),
+    }, timeout=30)
+
+
+def device_fingerprint() -> str:
+    host = re.sub(r"[^A-Za-z0-9.-]+", "-", socket.gethostname().split(".")[0])[:40] or "device"
+    return f"{host}-{secrets.token_hex(6)}"
 
 
 def heartbeat(api: str, token: str, runtime: dict | None = None) -> dict:
@@ -357,9 +485,10 @@ def rotate(api: str, token: str) -> dict:
     return _request("POST", f"{api}/worker/rotate", {}, token=token)
 
 
-def claim(api: str, token: str, limit: int = 1) -> list[dict]:
+def claim(api: str, token: str, limit: int = 1) -> dict:
+    """Return the claim payload (`items`, optional `deferred` / `reason`)."""
     return _request("POST", f"{api}/worker/jobs/claim", {"limit": limit},
-                    token=token).get("items", [])
+                    token=token)
 
 
 def renew(api: str, token: str, job_id: str, attempt_id: str) -> dict:
@@ -460,12 +589,23 @@ class _Heartbeat(threading.Thread):
         self._stop.set()
 
 
-def _run_job(api: str, token: str, job: dict, model: str) -> dict:
+def _report_now(api: str, token: str, model: str | None) -> None:
+    """Send a runtime report right away (job started / finished) without
+    delaying the job; the steady 20 s beat continues independently."""
+    def send() -> None:
+        try:
+            heartbeat(api, token, collect_runtime(model))
+        except Exception:  # noqa: BLE001 - the next regular beat will carry it
+            pass
+
+    threading.Thread(target=send, daemon=True).start()
+
+
+def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
     job_id = job["id"]
     attempt_id = job.get("attempt_id") or ""
     payload = job.get("payload") or {}
     capability = job.get("capability")
-    use_model = payload.get("model") or model
 
     def report_failure(message: str) -> None:
         try:
@@ -479,11 +619,22 @@ def _run_job(api: str, token: str, job: dict, model: str) -> dict:
     if capability not in ("TEXT_INFERENCE", "CREATIVE_INFERENCE"):
         report_failure(f"this client cannot execute {capability}")
         raise RuntimeError(f"this client cannot execute {capability}")
-    _set_current_job({"id": job_id, "kind": capability, "model": use_model})
+    try:
+        use_model = resolve_model(payload.get("model"), model)
+    except NoLocalModel as exc:
+        report_failure(str(exc))
+        raise RuntimeError(str(exc)) from exc
+    stage = payload.get("stage") or payload.get("research_stage")
+    _set_current_job({
+        "id": job_id, "kind": capability, "model": use_model,
+        "task": payload.get("kind") if isinstance(payload.get("kind"), str) else None,
+        "stage": stage if isinstance(stage, str) else None,
+    })
+    _report_now(api, token, model)
     renewer = _Renewer(api, token, job_id, attempt_id)
     renewer.start()
     try:
-        progress(api, token, job_id, attempt_id, "loading local model")
+        progress(api, token, job_id, attempt_id, f"running on {use_model}"[:80])
         output = local_inference(
             use_model,
             payload.get("system", ""),
@@ -496,17 +647,48 @@ def _run_job(api: str, token: str, job: dict, model: str) -> dict:
     finally:
         renewer.stop()
         _set_current_job(None)
+        _report_now(api, token, model)
     out = complete(api, token, job_id, attempt_id, f"{job_id}:{attempt_id}", {
         "kind": capability.lower(),
         "model": use_model,
-        "output": output[:8000],
+        "requested_model": payload.get("model"),
+        "output": output[:24000],
     })
     print(json.dumps({"id": out.get("id"), "status": out.get("status"),
                       "model": use_model, "chars": len(output)}), flush=True)
     return out
 
 
-def run(api: str, token: str, model: str, loop: bool = False,
+def _try_heavy_lock():
+    """Non-blocking exclusive flock for this physical Mac. None if busy."""
+    import fcntl
+
+    HEAVY_LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
+    handle = open(HEAVY_LOCK_PATH, "a+", encoding="utf-8")
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        handle.close()
+        return None
+    handle.seek(0)
+    handle.truncate()
+    handle.write(f"pid={os.getpid()}\n")
+    handle.flush()
+    return handle
+
+
+def _release_heavy_lock(handle) -> None:
+    if handle is None:
+        return
+    import fcntl
+
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    finally:
+        handle.close()
+
+
+def run(api: str, token: str, model: str | None, loop: bool = False,
         interval: float = 5.0) -> None:
     beat = _Heartbeat(api, token, model) if loop else None
     if beat is not None:
@@ -518,57 +700,89 @@ def run(api: str, token: str, model: str, loop: bool = False,
             raise SystemExit(
                 "the worker token was rejected (expired or revoked); pair again"
             )
+        lock = _try_heavy_lock()
+        if lock is None:
+            if not loop:
+                print("another local worker holds the heavy execution lock")
+                return
+            time.sleep(interval)
+            continue
         try:
-            jobs = claim(api, token)
-        except WorkerHTTPError as exc:
-            if exc.code == 401:
-                raise SystemExit(
-                    "the worker token was rejected (expired or revoked); pair again"
-                )
-            print(exc, flush=True)
-            if not loop:
-                return
-            time.sleep(interval)
-            continue
-        except Exception as exc:  # noqa: BLE001 - a restart must not kill the loop
-            print(f"{type(exc).__name__}: {exc}", flush=True)
-            if not loop:
-                return
-            time.sleep(interval)
-            continue
-        if not jobs:
-            if not loop:
-                print("no jobs")
-                return
-            time.sleep(interval)
-            continue
-        for job in jobs:
             try:
-                _run_job(api, token, job, model)
-            except Exception as exc:  # noqa: BLE001 - report and keep polling
-                print(f"job {job.get('id')} failed: {exc}", flush=True)
-        if not loop:
-            return
+                claimed = claim(api, token)
+            except WorkerHTTPError as exc:
+                if exc.code == 401:
+                    raise SystemExit(
+                        "the worker token was rejected (expired or revoked); pair again"
+                    )
+                print(exc, flush=True)
+                if not loop:
+                    return
+                time.sleep(interval)
+                continue
+            except Exception as exc:  # noqa: BLE001 - a restart must not kill the loop
+                print(f"{type(exc).__name__}: {exc}", flush=True)
+                if not loop:
+                    return
+                time.sleep(interval)
+                continue
+            # claim() historically returned a list; the API now returns a dict.
+            if isinstance(claimed, dict):
+                if claimed.get("deferred"):
+                    if not loop:
+                        print(claimed.get("reason") or "device busy")
+                        return
+                    time.sleep(interval)
+                    continue
+                jobs = claimed.get("items") or []
+            else:
+                jobs = claimed or []
+            if not jobs:
+                if not loop:
+                    print("no jobs")
+                    return
+                time.sleep(interval)
+                continue
+            for job in jobs:
+                try:
+                    _run_job(api, token, job, model)
+                except Exception as exc:  # noqa: BLE001 - report and keep polling
+                    print(f"job {job.get('id')} failed: {exc}", flush=True)
+            if not loop:
+                return
+        finally:
+            _release_heavy_lock(lock)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["pair", "heartbeat", "run", "rotate",
+    parser.add_argument("action", choices=["connect", "pair", "heartbeat", "run", "rotate",
                                            "capabilities", "runtime"])
     parser.add_argument("--api", default="http://localhost:8000")
     parser.add_argument("--device")
     parser.add_argument("--code")
-    parser.add_argument("--fingerprint", default="local-mac-1")
+    parser.add_argument("--fingerprint")
     parser.add_argument("--token")
     parser.add_argument("--token-file")
-    parser.add_argument("--model", default="qwen2.5-coder:14b")
+    parser.add_argument("--model", default=None,
+                        help="preferred local model; default: the job's model, "
+                             "else the best installed one")
     parser.add_argument("--loop", action="store_true")
+    parser.add_argument("--no-run", action="store_true",
+                        help="connect only; do not start the worker loop")
     parser.add_argument("--interval", type=float, default=5.0)
     args = parser.parse_args()
+    args.api = args.api.rstrip("/")
     try:
         _dispatch(args)
     except WorkerHTTPError as exc:
         raise SystemExit(str(exc))
+    except KeyboardInterrupt:
+        raise SystemExit("worker stopped")
+
+
+def _public(out: dict) -> dict:
+    return {k: v for k, v in out.items() if k != "token"}
 
 
 def _dispatch(args) -> None:
@@ -578,24 +792,38 @@ def _dispatch(args) -> None:
     if args.action == "capabilities":
         print(json.dumps(detect_capabilities(), indent=2))
         return
-    if args.action == "pair":
-        out = pair(args.api, args.device, args.code, args.fingerprint)
-        save_token(out["token"])
-        # The token goes to the keychain only; it is never echoed.
-        print(json.dumps({k: v for k, v in out.items() if k != "token"}, indent=2))
+    if args.action == "connect":
+        code = args.code or os.environ.get("CLIPDESK_CONNECT_CODE")
+        if not code:
+            raise SystemExit("--code is required (copy the command from Settings -> Devices)")
+        out = connect(args.api, code, args.fingerprint)
+        where = save_token(out["token"], args.api, args.token_file)
+        # The token is stored, never echoed.
+        print(f"connected as \"{out.get('name') or 'this computer'}\"; "
+              f"token stored in {where}", flush=True)
+        if args.no_run:
+            return
+        run(args.api, out["token"], args.model, loop=True, interval=args.interval)
         return
-    token = load_token(args.token)
-    if args.token_file:
-        token = pathlib.Path(args.token_file).read_text().strip()
+    if args.action == "pair":
+        if not args.device or not args.code:
+            raise SystemExit("pair needs --device and --code; or use `connect --code`")
+        out = pair(args.api, args.device, args.code,
+                   args.fingerprint or device_fingerprint())
+        save_token(out["token"], args.api, args.token_file)
+        print(json.dumps(_public(out), indent=2))
+        return
+    token = load_token(args.token, args.api, args.token_file)
     if not token:
-        raise SystemExit("no worker token; pair first or set CLIPDESK_WORKER_TOKEN")
+        raise SystemExit("no worker token for this API; connect first "
+                         "(Settings -> Devices) or set CLIPDESK_WORKER_TOKEN")
     if args.action == "heartbeat":
         print(json.dumps(
             heartbeat(args.api, token, collect_runtime(args.model)), indent=2))
     elif args.action == "rotate":
         out = rotate(args.api, token)
-        save_token(out["token"])
-        print(json.dumps({k: v for k, v in out.items() if k != "token"}, indent=2))
+        save_token(out["token"], args.api, args.token_file)
+        print(json.dumps(_public(out), indent=2))
     else:
         run(args.api, token, args.model, loop=args.loop, interval=args.interval)
 

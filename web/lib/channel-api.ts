@@ -100,11 +100,19 @@ export type Niche = {
   why?: string | null;
   opportunity_type?: OpportunityType | null;
   horizon?: Horizon | null;
+  source?: "ai" | "curated" | null;
 };
-export type NichesResult = {
+/**
+ * Why there is (or is not) a personalisation job behind a curated answer.
+ * `queued` = a job is running on the creator's device; the rest mean no job
+ * was queued and the curated set is all there is for now.
+ */
+export type AiStatus = "queued" | "no_device" | "device_offline" | "not_configured" | "unavailable" | "unknown";
+type AiJob = { job_id: string | null; job_model?: string | null; ai_status?: AiStatus | null };
+
+export type NichesResult = AiJob & {
   source: "ai" | "curated";
   model: string | null;
-  job_id: string | null;
   niches: Niche[];
 };
 
@@ -116,7 +124,11 @@ export type Question = {
   options: QuestionOption[];
   allow_custom?: boolean;
   allow_skip?: boolean;
+  /** AI follow-ups are optional and come after the deterministic questions. */
+  optional?: boolean;
+  source?: "ai" | "curated";
 };
+export type QuestionsResult = AiJob & { questions: Question[]; done?: boolean; source?: "ai"; model?: string | null };
 export type Answers = Record<string, string[]>;
 
 export type Scenario = {
@@ -135,10 +147,9 @@ export type Scenario = {
   advantages?: string[];
   limitations?: string[];
 };
-export type ScenariosResult = {
+export type ScenariosResult = AiJob & {
   source: "ai" | "curated";
   model: string | null;
-  job_id: string | null;
   scenarios: Scenario[];
 };
 
@@ -146,23 +157,31 @@ export type Provenance =
   | "USER_SELECTED"
   | "USER_SUPPLIED"
   | "AI_SUGGESTED"
-  | "PUBLIC_CHANNEL_OBSERVED";
+  | "PUBLIC_CHANNEL_OBSERVED"
+  | "RESEARCH_SUPPORTED"
+  | "UNVERIFIED_HYPOTHESIS";
 export type PersonaField = { value: unknown; provenance: Provenance | null };
-export type SuggestedInterest = { label: string; question?: string | null };
-export type PersonaResult = {
+export type SuggestedInterest = { label: string; question?: string | null; source?: string | null };
+export type PersonaResult = Partial<AiJob> & {
   persona: Record<string, unknown>;
   strategy: Record<string, unknown>;
   suggested_interests?: SuggestedInterest[];
   source?: "ai" | "curated";
   model?: string | null;
-  job_id?: string | null;
+  /** Fields the model filled (always tagged AI_SUGGESTED). */
+  ai_fields?: string[];
 };
 
 export type OnboardingJob<T = unknown> = {
   status: "queued" | "running" | "waiting_for_worker" | "done" | "failed";
   result: T | null;
   error: string | null;
+  /** The model the worker reported (requested model until it has run). */
+  model?: string | null;
+  stage?: string | null;
 };
+
+export type OnboardingDraft = { state: Record<string, unknown> | null; updated_at: string | null; persisted?: boolean };
 
 /* ------------------------------------------------------ interests / research */
 
@@ -202,7 +221,7 @@ export type ResearchStart = {
   waiting_for_worker?: boolean;
 };
 
-export type SourceFailure = { source?: string; reason?: string; error?: string } | string;
+export type SourceFailure = { source?: string; reason?: string; error?: string; detail?: string; count?: number } | string;
 export type ChannelRun = {
   id: string;
   status: string;
@@ -210,14 +229,25 @@ export type ChannelRun = {
   detail?: string | null;
   mode?: string;
   error?: string | null;
-  counters?: Record<string, number>;
+  // Mostly numbers, plus the source bookkeeping (`requests_by_provider`,
+  // `failures`, and the newer `coverage` / `queried`), read defensively.
+  counters?: Record<string, unknown>;
   source_counts?: Record<string, number>;
   ideas_count?: number;
   created_at: string | null;
   finished_at?: string | null;
+  interest_id?: string | null;
   interest_label?: string | null;
   source_plan?: { source: string; reason?: string | null }[];
-  failures?: SourceFailure[] | Record<string, string> | null;
+  sources_skipped?: { source: string; reason?: string | null }[];
+  failures?: SourceFailure[] | Record<string, unknown> | null;
+  coverage?: Record<string, unknown> | null;
+  waiting_for_worker?: boolean;
+  result?: {
+    no_new_opportunities?: boolean | null;
+    no_new_reason?: string | null;
+    idea_ids?: string[] | null;
+  } | null;
 };
 
 export type IdeaFilter =
@@ -245,9 +275,22 @@ export type IdeaSummary = {
   is_new?: boolean;
   run_id?: string | null;
   recommended?: boolean;
+  updated_at?: string | null;
+  retry?: { method: string; path: string } | null;
 };
 
-type Selection = { category: string; niches: string[]; answers: Answers };
+/**
+ * What the creator has told the wizard so far. `followups` are the AI
+ * follow-up questions they were shown (so the server can read their answers),
+ * `channel_public` the public facts of a channel being attached.
+ */
+type Selection = {
+  category: string;
+  niches: string[];
+  answers: Answers;
+  followups?: Question[];
+  channel_public?: ResolvedChannel | null;
+};
 
 export const channelApi = {
   list: () => get<{ items: ChannelFull[]; oauth_configured?: boolean }>("/me/channels"),
@@ -267,10 +310,21 @@ export const channelApi = {
   refresh: (id: string) => post<ChannelFull>(`/me/channels/${id}/refresh`),
 
   categories: () => get<{ categories: Category[] }>("/onboarding/categories"),
-  niches: (body: { category: string; selected?: string[]; horizon?: Horizon; context?: string }) =>
-    post<NichesResult>("/onboarding/niches", body),
-  questions: (body: Selection) =>
-    post<{ questions: Question[]; done?: boolean }>("/onboarding/questions", body),
+  niches: (body: {
+    category: string;
+    categories?: string[];
+    selected?: string[];
+    horizon?: Horizon;
+    context?: string;
+    answers?: Answers;
+    followups?: Question[];
+    channel_public?: ResolvedChannel | null;
+  }) => post<NichesResult>("/onboarding/niches", body),
+  /** `ai: true` also asks for the optional AI follow-ups (once per selection). */
+  questions: (body: Selection & { ai?: boolean }) => post<QuestionsResult>("/onboarding/questions", body),
+  draft: () => get<OnboardingDraft>("/onboarding/draft"),
+  saveDraft: (state: unknown) => request<{ ok: boolean }>("PUT", "/onboarding/draft", { state }),
+  clearDraft: () => del<{ ok: boolean }>("/onboarding/draft"),
   scenarios: (body: Selection & { exclude?: string[]; count?: number }) =>
     post<ScenariosResult>("/onboarding/scenarios", body),
   persona: (body: Selection & { scenarios: Scenario[]; channel_public?: ResolvedChannel | null }) =>
@@ -297,7 +351,9 @@ export const channelApi = {
   research: (
     id: string,
     body: { interest_id?: string; mode?: "quick" | "daily" | "deep"; more?: boolean; feedback?: Feedback[]; note?: string } = {},
-  ) => post<ResearchStart>(`/me/channels/${id}/research`, body),
+    // `daily` is the mode that saves ideas with scripts; `quick` saves none.
+  ) => post<ResearchStart>(`/me/channels/${id}/research`, { mode: "daily", ...body }),
+  retryScript: (ideaId: string) => post<unknown>(`/ideas/${ideaId}/regenerate`),
   runs: (id: string) => get<{ runs: ChannelRun[] }>(`/me/channels/${id}/research`),
   cancelRun: (runId: string) => post<{ ok: boolean; status: string }>(`/me/research-runs/${runId}/cancel`),
 
@@ -314,21 +370,24 @@ export const channelApi = {
 export async function pollJob<T>(
   jobId: string,
   opts: { signal?: { cancelled: boolean }; onStatus?: (s: OnboardingJob<T>["status"]) => void; maxMs?: number } = {},
-): Promise<{ result: T | null; error: string | null }> {
-  const deadline = Date.now() + (opts.maxMs ?? 180_000);
+): Promise<{ result: T | null; error: string | null; model: string | null }> {
+  const deadline = Date.now() + (opts.maxMs ?? 300_000);
+  let model: string | null = null;
   while (Date.now() < deadline) {
-    if (opts.signal?.cancelled) return { result: null, error: null };
+    if (opts.signal?.cancelled) return { result: null, error: null, model };
     try {
       const job = await channelApi.job<T>(jobId);
+      model = job.model ?? model;
       opts.onStatus?.(job.status);
-      if (job.status === "done") return { result: job.result, error: null };
-      if (job.status === "failed") return { result: null, error: job.error || "The AI job failed." };
+      // `model` is what the worker reported it actually ran.
+      if (job.status === "done") return { result: job.result, error: null, model };
+      if (job.status === "failed") return { result: null, error: job.error || "The AI job failed.", model };
     } catch (e) {
-      return { result: null, error: errorText(e, "Could not check the AI job") };
+      return { result: null, error: errorText(e, "Could not check the AI job"), model };
     }
     await new Promise((r) => setTimeout(r, 2500));
   }
-  return { result: null, error: "The AI job is still running; keeping the starting points." };
+  return { result: null, error: "The AI job is still running; keeping the curated starting points.", model };
 }
 
 /* ------------------------------------------------------------------ helpers */

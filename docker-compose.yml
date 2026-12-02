@@ -54,6 +54,18 @@ services:
       # Inference execution mode: LOCAL_DIRECT | REMOTE_WORKER |
       # AUTHORIZED_CLOUD_PROVIDER | UNAVAILABLE. Empty derives from LLM_PROVIDER.
       EXECUTION_MODE: ${EXECUTION_MODE:-}
+      # Used only when EXECUTION_MODE is empty, no cloud provider is fully
+      # configured and APP_ENV is not production: a plain `make up` then routes
+      # AI work to a paired local computer instead of switching it off.
+      EXECUTION_MODE_DEFAULT: ${EXECUTION_MODE_DEFAULT:-REMOTE_WORKER}
+      # Local model names for jobs sent to a paired computer. Empty = the
+      # device chooses from its installed models. LLM_MODEL is the cloud
+      # provider's model id and is never sent to a device.
+      WORKER_TEXT_MODEL: ${WORKER_TEXT_MODEL:-}
+      WORKER_CREATIVE_MODEL: ${WORKER_CREATIVE_MODEL:-}
+      # Queue namespace. Empty = derived from APP_ENV and the database host and
+      # name. Set it explicitly when two deployments share one database.
+      DEPLOYMENT_ID: ${DEPLOYMENT_ID:-}
       WORKER_TOKEN_DAYS: ${WORKER_TOKEN_DAYS:-30}
       REMOTE_WORKER_WAIT_SECONDS: ${REMOTE_WORKER_WAIT_SECONDS:-600}
       REMOTE_WORKER_POLL_SECONDS: ${REMOTE_WORKER_POLL_SECONDS:-3}

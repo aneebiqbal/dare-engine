@@ -56,6 +56,7 @@ def test_every_display_status_is_in_the_contract():
     contract = {
         "researching", "generating_script", "ready_to_review", "needs_fact_check",
         "approved", "assigned", "recorded", "ready_to_publish", "rejected",
+        "script_failed",
     }
     seen = set()
     for status in ("candidate", "approved", "rejected", "archived"):
@@ -163,8 +164,9 @@ def test_summary_shape_matches_the_contract():
     assert list(out) == [
         "id", "title", "channel_id", "channel_name", "created_at", "status",
         "display_status", "evidence_count", "has_script", "script_state", "score",
-        "verdict", "is_new", "run_id", "recommended",
+        "verdict", "is_new", "run_id", "recommended", "updated_at", "retry",
     ]
+    assert out["retry"] is None and out["updated_at"] == out["created_at"]
     assert out["display_status"] == "needs_fact_check"
     assert out["is_new"] is True and out["recommended"] is True
 
@@ -220,7 +222,182 @@ def test_cache_is_per_user_and_role_and_invalidates():
 def test_statements_never_select_bodies():
     for sql in (dashboard._DASHBOARD_SQL, dashboard._ACTIVITY_SQL):
         lowered = sql.lower()
-        for column in ("i.script,", "transcript", "r.result", "i.claims,",
+        for column in ("i.script,", "transcript", "r.result,", "r.result ", "to_jsonb(r),",
+                       "row_to_json(r)", "i.claims,",
                        "i.sources,", "access_token", "v.script"):
             assert column not in lowered
         assert "limit" in lowered
+
+
+def test_script_marker_drives_progressive_status():
+    # The pipeline saves the concept first, then the script: the same idea
+    # moves generating -> ready (or failed) without changing id.
+    assert dashboard.script_state(False, "running", "generating") == "generating"
+    assert dashboard.script_state(True, "running", "GENERATING") == "generating"
+    assert dashboard.script_state(True, "done", "ready") == "ready"
+    assert dashboard.script_state(False, "done", "failed") == "failed"
+    row = dict(zip(dashboard._IDEA_COLS, [
+        "i1", "A title", "c1", "Channel", NOW.isoformat(), "candidate", "idea", "r1",
+        False, False, False, 3, 0, 0, False, None, None, False, "running", False, True,
+        "generating", NOW.isoformat(),
+    ]))
+    out = dashboard._summary(row, NOW)
+    assert out["display_status"] == "generating_script" and out["script_state"] == "generating"
+    assert out["has_script"] is False and out["retry"] is None and out["is_new"] is True
+    row.update(has_script=True, script_marker="ready", claims_total=2, run_status="done")
+    assert dashboard._summary(row, NOW)["display_status"] == "ready_to_review"
+    row.update(claims_total=0)
+    assert dashboard._summary(row, NOW)["display_status"] == "needs_fact_check"
+    row.update(has_script=False, script_marker="failed")
+    failed = dashboard._summary(row, NOW)
+    assert failed["display_status"] == "script_failed" and failed["script_state"] == "failed"
+    assert failed["retry"] == {"method": "POST", "path": "/ideas/i1/regenerate"}
+    # An approved idea is never demoted by a stale marker.
+    row.update(status="approved", has_script=True, script_marker="ready")
+    assert dashboard._summary(row, NOW)["display_status"] == "approved"
+
+
+def test_activity_splits_created_from_changed():
+    cursor = NOW
+    old = {"id": "old", "created_at": (NOW - datetime.timedelta(minutes=9)).isoformat()}
+    fresh = {"id": "new", "created_at": (NOW + datetime.timedelta(seconds=3)).isoformat()}
+    overlap = {"id": "edge", "created_at": (NOW - datetime.timedelta(seconds=2)).isoformat()}
+    new, updated = dashboard.split_changed([fresh, overlap, old], cursor)
+    assert [i["id"] for i in new] == ["new", "edge"] and [i["id"] for i in updated] == ["old"]
+    assert dashboard.split_changed([fresh], None) == ([], [])
+    sql = dashboard._ACTIVITY_SQL.lower()
+    assert "greatest(i.created_at, coalesce(i.updated_at, i.created_at))" in sql
+    assert "no_new_opportunities" in sql
+
+
+def test_run_sources_reports_only_what_the_run_recorded():
+    assert dashboard.run_sources({}) is None and dashboard.run_sources(None) is None
+    counters = {
+        "source_plan": [{"source": "youtube", "reason": "video demand"},
+                        {"source": "gdelt", "reason": "news"}, {"source": "rss"}],
+        "sources_skipped": [{"source": "reddit", "reason": "API key not configured"},
+                            {"source": "hackernews", "reason": "disabled (owner decision)"}],
+        "failures": {"gdelt": {"reason": "rate_limited", "count": 2, "detail": "429"},
+                     "rss": {"reason": "deadline_exceeded", "count": 1}},
+        "requests": 7, "requests_by_provider": {"youtube": 4, "gdelt": 2, "rss": 1, "x": 0},
+        "evidence": 10,
+    }
+    out = dashboard.run_sources(counters)
+    assert out["selected"] == ["youtube", "gdelt", "rss"]
+    assert out["queried"] == ["youtube", "gdelt", "rss"]
+    assert out["requests"] == 7 and out["successful_requests"] == 4 and out["evidence"] == 10
+    assert [f["source"] for f in out["failed"]] == ["gdelt", "rss"]
+    assert out["failed"][0]["reason"] == "rate_limited" and out["failed"][0]["count"] == 2
+    assert out["missing_credentials"] == ["reddit"]
+    assert [s["source"] for s in out["skipped"]] == ["reddit", "hackernews"]
+    # The newer coverage object wins when the pipeline writes one.
+    counters["coverage"] = {"queried": ["youtube"], "successful_requests": 3,
+                            "evidence": 8, "missing_credentials": ["reddit", "x"],
+                            "level": "partial"}
+    out = dashboard.run_sources(counters)
+    assert out["queried"] == ["youtube"] and out["successful_requests"] == 3
+    assert out["evidence"] == 8 and out["missing_credentials"] == ["reddit", "x"]
+    assert out["coverage"] == {"successful_requests": 3, "evidence": 8, "level": "partial"}
+    # Nothing recorded about requests: unknown stays unknown.
+    bare = dashboard.run_sources({"source_plan": [{"source": "youtube"}]})
+    assert bare["queried"] is None and bare["requests"] is None
+    assert bare["successful_requests"] is None and bare["evidence"] is None
+
+
+def test_live_execution_groups_child_inference_and_scopes_cancel():
+    run = {"id": "r1", "status": "running", "stage": "script", "mine": True,
+           "device_online": True, "device_paired": True, "channel_id": "c1",
+           "channel_name": "Money Desk", "inf_id": "j9", "inf_state": "running",
+           "inf_kind": "video_script", "inf_stage": "loading local model",
+           "model": "qwen2.5-coder:14b", "worker_name": "Studio Mac",
+           "src": {"source_plan": [{"source": "youtube"}], "evidence": 6}}
+    own = {"id": "j1", "kind": "TEXT_INFERENCE", "state": "queued", "mine": True,
+           "capability": "TEXT_INFERENCE", "ikind": "onboarding_niches",
+           "device_online": True}
+    claimed = dict(own, id="j2", state="running")
+    foreign = dict(own, id="j3", mine=False, channel_id="c2", channel_name="Other")
+    render = {"id": "j4", "kind": "render_clip", "state": "queued", "mine": True}
+    items, _ = dashboard._active(
+        {"runs": [run], "jobs": [own, claimed, foreign, render], "deepens": []})
+    by = {i["id"]: i for i in items}
+    assert by["r1"]["child"] == {
+        "id": "j9", "kind": "video_script", "label": "Writing a script",
+        "status": "running", "stage": "loading local model",
+        "model": "qwen2.5-coder:14b", "worker_name": "Studio Mac"}
+    assert by["r1"]["sources"]["selected"] == ["youtube"] and by["r1"]["channel_name"] == "Money Desk"
+    assert by["j1"]["cancel"] == {"method": "POST", "path": "/dashboard/jobs/j1/cancel"}
+    assert by["j1"]["label"] == "Personalising niche suggestions"
+    assert by["j1"]["href"] == "/channels/new"
+    assert by["j2"]["cancel"] is None  # already claimed by the device
+    assert by["j3"]["cancel"] is None and by["j3"]["channel_name"] == "Other"
+    assert by["j4"]["cancel"] is None
+    sql = dashboard._ACTIVITY_SQL
+    assert "make_interval(mins => %(job_window)s)" in sql
+    assert dashboard._params({"id": "u"})["job_window"] == 30
+    assert "'onboarding_'" in sql and "payload->>'run_id'" in sql
+
+
+def test_cancel_job_is_owner_scoped_and_only_for_queued_inference(monkeypatch):
+    import contextlib
+    import uuid
+
+    from fastapi import HTTPException
+
+    calls, rows = [], []
+
+    class Cur:
+        def execute(self, sql, params=()):
+            calls.append((sql, params))
+
+        def fetchone(self):
+            return rows.pop(0)
+
+    class DB:
+        @contextlib.contextmanager
+        def session(self):
+            yield self
+
+        @contextlib.contextmanager
+        def cursor(self):
+            yield Cur()
+
+    audited = []
+    monkeypatch.setattr(dashboard, "db", DB())
+    monkeypatch.setattr(dashboard, "current_user", lambda request: {"id": "u1", "role": "admin"})
+    monkeypatch.setattr(dashboard, "audit", lambda *a: audited.append(a))
+    job = str(uuid.uuid4())
+    rows[:] = [(job,)]
+    assert dashboard.cancel_job(job, None) == {"ok": True, "status": "cancelled"}
+    sql, params = calls[0]
+    assert "user_id = %s" in sql and "state = 'queued'" in sql and "kind = ANY(%s)" in sql
+    assert params[:2] == (job, "u1") and params[2] == list(dashboard.INFERENCE_JOB_KINDS)
+    assert audited and audited[0][1] == "job.cancel"
+    # Already claimed: reported, not cancelled.
+    rows[:] = [None, ("running",)]
+    assert dashboard.cancel_job(job, None) == {"ok": False, "status": "running"}
+    # Someone else's job (even for an admin) or a non-inference job: not found.
+    for bad in (job, "not-a-uuid"):
+        rows[:] = [None, None]
+        try:
+            dashboard.cancel_job(bad, None)
+        except HTTPException as exc:
+            assert exc.status_code == 404
+        else:
+            raise AssertionError("expected 404")
+
+
+def test_recent_work_covers_scripts_and_dossiers():
+    sql = dashboard._DASHBOARD_SQL
+    for kind in ("'research_run'", "'idea'", "'script'", "'approval'", "'assignment'",
+                 "'dossier'"):
+        assert kind in sql
+    assert "al.action = ANY(%(dossier_actions)s)" in sql and "al.actor_id = %(uid)s::uuid" in sql
+    assert "idea.pdf" in dashboard._params({"id": "u"})["dossier_actions"]
+    rows = dashboard._recent([
+        {"id": "i1", "kind": "dossier", "title": "T", "channel_id": "c1",
+         "channel_name": "Ch", "status": "v2", "at": "x", "ref": None},
+        {"id": "r1", "kind": "research_run", "title": "Topic", "channel_id": "c1",
+         "channel_name": "Ch", "status": "done", "at": "y", "ref": None},
+    ])
+    assert rows[0]["id"] == "dossier:i1" and rows[0]["href"] == "/research/ideas/i1"
+    assert rows[1]["href"] == "/channels/c1"

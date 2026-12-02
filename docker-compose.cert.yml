@@ -1,0 +1,41 @@
+# Certification environment. Use through the Makefile:
+#
+#   make up-cert      # creates database `clipdesk_cert` if missing, then starts
+#   make down-cert    # stops the stack (the database and its data are kept)
+#
+# Same Compose project and ports as `make up`, so the two are never up at the
+# same time; what changes is where the data lives and how inference is routed:
+#
+# - the API and the media worker use the local `db` service, database
+#   `clipdesk_cert`. Whatever DATABASE_URL the developer `.env` holds (today a
+#   managed Neon database shared with another deployment) is NOT used.
+# - EXECUTION_MODE=REMOTE_WORKER and DEPLOYMENT_ID=cert, so jobs here belong to
+#   a queue namespace no other deployment claims.
+# - development sign-in is on and research is enabled.
+#
+# Provider and source keys are not listed here: the base file passes them
+# through from `.env` by reference (`${YOUTUBE_API_KEY:-}` and so on). Nothing
+# in this file is a secret; the database password is the compose dev default
+# for a database that is not published on any host port.
+services:
+  api:
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-clipdesk}:${POSTGRES_PASSWORD:-clipdesk}@db:5432/clipdesk_cert
+      DATABASE_URL_DIRECT: postgresql://${POSTGRES_USER:-clipdesk}:${POSTGRES_PASSWORD:-clipdesk}@db:5432/clipdesk_cert
+      APP_ENV: development
+      EXECUTION_MODE: REMOTE_WORKER
+      DEPLOYMENT_ID: cert
+      DEV_AUTH_ENABLED: "true"
+      RESEARCH_ENABLED: "true"
+
+  worker:
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-clipdesk}:${POSTGRES_PASSWORD:-clipdesk}@db:5432/clipdesk_cert
+      DATABASE_URL_DIRECT: postgresql://${POSTGRES_USER:-clipdesk}:${POSTGRES_PASSWORD:-clipdesk}@db:5432/clipdesk_cert
+
+  web:
+    build:
+      args:
+        NEXT_PUBLIC_DEV_AUTH: "1"
+    environment:
+      NEXT_PUBLIC_DEV_AUTH: "1"

@@ -995,33 +995,38 @@ export type CreatorProfile = {
   daily_research_enabled: boolean;
 };
 
+/** Flat value or provenance-wrapped field from onboarding / Studio V2. */
+export type Provenanced<T> = T | { value: T; provenance?: string | null };
+
 export type ChannelPersona = {
-  niche?: string;
-  audience?: string;
-  audience_level?: string;
-  expertise?: string[];
-  interests?: string[];
-  point_of_view?: string;
-  equipment?: string;
-  format?: string;
-  time_availability?: string;
-  language?: string;
-  region?: string;
-  goals?: string[];
-  preferred_formats?: string[];
-  content_pillars?: string[];
-  exclusions?: string[];
-  avoid_topics?: string[];
-  production_resources?: Record<string, unknown>;
+  niche?: Provenanced<string>;
+  audience?: Provenanced<string>;
+  audience_level?: Provenanced<string>;
+  expertise?: Provenanced<string[]>;
+  interests?: Provenanced<string[]>;
+  point_of_view?: Provenanced<string>;
+  equipment?: Provenanced<string>;
+  format?: Provenanced<string>;
+  time_availability?: Provenanced<string>;
+  language?: Provenanced<string>;
+  region?: Provenanced<string>;
+  goals?: Provenanced<string[]>;
+  preferred_formats?: Provenanced<string[]>;
+  content_pillars?: Provenanced<string[]>;
+  exclusions?: Provenanced<string[]>;
+  avoid_topics?: Provenanced<string[]>;
+  production_resources?: Provenanced<Record<string, unknown>>;
+  [key: string]: unknown;
 };
 
 export type ChannelStrategy = {
-  positioning?: string;
-  content_pillars?: string[];
-  cadence?: string;
-  differentiators?: string[];
-  goals?: string[];
-  notes?: string;
+  positioning?: Provenanced<string>;
+  content_pillars?: Provenanced<string[]>;
+  cadence?: Provenanced<string>;
+  differentiators?: Provenanced<string[]>;
+  goals?: Provenanced<string[]>;
+  notes?: Provenanced<string>;
+  [key: string]: unknown;
 };
 
 export type Channel = {

@@ -9,6 +9,7 @@ import {
   compact,
   errorText,
   pollJob,
+  type AiStatus,
   type Answers,
   type Category,
   type Horizon,
@@ -19,6 +20,7 @@ import {
   type PersonaResult,
   type Provenance,
   type Question,
+  type QuestionsResult,
   type ResolveResult,
   type Scenario,
   type ScenariosResult,
@@ -42,6 +44,8 @@ const PROVENANCE: Record<Provenance, string> = {
   USER_SUPPLIED: "You wrote",
   AI_SUGGESTED: "AI suggested",
   PUBLIC_CHANNEL_OBSERVED: "From public channel",
+  RESEARCH_SUPPORTED: "Supported by research",
+  UNVERIFIED_HYPOTHESIS: "Unverified hypothesis",
 };
 const HORIZONS: { id: Horizon; label: string }[] = [
   { id: "now", label: "Now" },
@@ -63,11 +67,18 @@ type WizardState = {
   confirmed: boolean;
   draft: boolean;
   name: string;
+  /** Primary category (first selected) — kept for API compatibility. */
   category: string | null;
   categoryLabel: string | null;
+  /** Multi-select broad categories (includes primary). */
+  categories: { id: string; label: string }[];
   horizon: Horizon;
   niches: Niche[];
   questions: Question[];
+  /** The model that wrote the AI follow-up questions, as the worker reported it. */
+  questionsModel: string | null;
+  /** Selection the AI follow-ups were requested for (asked once per selection). */
+  questionsAiSig: string | null;
   qIndex: number;
   answers: Answers;
   skipped: string[];
@@ -85,8 +96,8 @@ type WizardState = {
 
 const INITIAL: WizardState = {
   step: 0, maxStep: 0, mode: null, ref: "", resolved: null, confirmed: false, draft: false,
-  name: "", category: null, categoryLabel: null, horizon: "now", niches: [], questions: [],
-  qIndex: 0, answers: {}, skipped: [], scenarios: [], chosen: [], scenarioSig: null,
+  name: "", category: null, categoryLabel: null, categories: [], horizon: "now", niches: [], questions: [],
+  questionsModel: null, questionsAiSig: null, qIndex: 0, answers: {}, skipped: [], scenarios: [], chosen: [], scenarioSig: null,
   persona: null, strategy: null, personaSig: null, personaSource: null, suggested: [],
   channelId: null, interests: [],
 };
@@ -104,11 +115,12 @@ function wrapFields(obj: Record<string, unknown> | undefined | null): Fields {
   return out;
 }
 
-function plain(fields: Fields | null): Record<string, unknown> {
+/** Persist value + provenance so later edits never silently lose authorship. */
+function persistFields(fields: Fields | null): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, f] of Object.entries(fields || {})) {
     if (f.value === null || f.value === undefined || f.value === "") continue;
-    out[k] = f.value;
+    out[k] = { value: f.value, provenance: f.provenance ?? null };
   }
   return out;
 }
@@ -134,6 +146,25 @@ function selectionSig(s: WizardState) {
   return JSON.stringify([s.category, labelsOf(s.niches), s.answers]);
 }
 
+/** AI follow-up questions shown so far; the server reads their answers by id. */
+const followupsOf = (s: WizardState) => s.questions.filter((q) => q.source === "ai");
+/** Public facts of a channel being attached (never for a planned channel). */
+const publicOf = (s: WizardState) => (s.mode === "existing" && s.confirmed ? s.resolved?.channel ?? null : null);
+
+const DRAFT_SAVE_MS = 1500;
+const DRAFT_WAIT_MS = 2500;
+
+function normalizeWizard(state: WizardState): WizardState {
+  if (state.categories?.length) return state;
+  if (state.category) {
+    return {
+      ...state,
+      categories: [{ id: state.category, label: state.categoryLabel || state.category }],
+    };
+  }
+  return { ...state, categories: state.categories || [] };
+}
+
 export function ChannelWizard() {
   const router = useRouter();
   const params = useSearchParams();
@@ -144,19 +175,47 @@ export function ChannelWizard() {
     setS((prev) => ({ ...prev, ...(typeof patch === "function" ? patch(prev) : patch) }));
   }, []);
 
-  // Restore answers after a reload; ?mode= only preselects an untouched wizard.
+  // Restore progress. sessionStorage is the fast path (same tab, instant); the
+  // server draft is what survives a different browser or session, so it is
+  // only consulted when this tab has nothing. `?mode=` preselects an untouched
+  // wizard and never overrides progress that was restored.
   useEffect(() => {
-    let restored: WizardState = INITIAL;
+    let cancelled = false;
+    const finish = (restored: WizardState) => {
+      if (cancelled) return;
+      const mode = params.get("mode");
+      const next = normalizeWizard(restored);
+      setS((mode === "existing" || mode === "new") && next.maxStep === 0 ? { ...next, mode } : next);
+      setReady(true);
+    };
+    let local: WizardState | null = null;
     try {
       const raw = window.sessionStorage.getItem(STORE_KEY);
-      if (raw) restored = { ...INITIAL, ...(JSON.parse(raw) as Partial<WizardState>) };
+      if (raw) local = { ...INITIAL, ...(JSON.parse(raw) as Partial<WizardState>) };
     } catch {
-      /* storage unavailable: start fresh */
+      /* storage unavailable: fall through to the server draft */
     }
-    const mode = params.get("mode");
-    if ((mode === "existing" || mode === "new") && restored.maxStep === 0) restored = { ...restored, mode };
-    setS(restored);
-    setReady(true);
+    if (local && local.maxStep > 0) {
+      finish(local);
+      return;
+    }
+    // Never block on the server: after a short wait the wizard starts fresh.
+    const timer = setTimeout(() => finish(local ?? INITIAL), DRAFT_WAIT_MS);
+    channelApi
+      .draft()
+      .then((res) => {
+        clearTimeout(timer);
+        const state = res?.state as Partial<WizardState> | null;
+        finish(state && typeof state === "object" && (state.maxStep ?? 0) > 0 ? { ...INITIAL, ...state } : (local ?? INITIAL));
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        finish(local ?? INITIAL);
+      });
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -167,6 +226,12 @@ export function ChannelWizard() {
     } catch {
       /* ignore */
     }
+    // Debounced server copy, only once there is progress worth keeping.
+    if (s.maxStep === 0) return;
+    const timer = setTimeout(() => {
+      void channelApi.saveDraft(s).catch(() => undefined);
+    }, DRAFT_SAVE_MS);
+    return () => clearTimeout(timer);
   }, [s, ready]);
 
   const go = useCallback(
@@ -180,6 +245,8 @@ export function ChannelWizard() {
     } catch {
       /* ignore */
     }
+    // Start over, or the channel is finished: the server draft goes too.
+    void channelApi.clearDraft().catch(() => undefined);
     setS(INITIAL);
   }
 
@@ -294,30 +361,53 @@ function StepFrame({
   );
 }
 
+/**
+ * Where the options on screen came from. Curated options are shown at once and
+ * labelled as such; when the creator's own device answers they are merged in
+ * and the label names the model the worker reported. With no device online
+ * the wizard says how to connect one and carries on with the curated set.
+ */
 function SourceLine({
   source,
   model,
   jobStatus,
   jobError,
+  aiStatus,
+  what = "suggestions",
 }: {
   source: "ai" | "curated" | null;
   model?: string | null;
   jobStatus?: string | null;
   jobError?: string | null;
+  aiStatus?: AiStatus | null;
+  what?: string;
 }) {
   if (!source) return null;
+  const pending = jobStatus === "queued" || jobStatus === "running";
+  const noDevice =
+    source !== "ai" &&
+    (jobStatus === "waiting_for_worker" || aiStatus === "no_device" || aiStatus === "device_offline");
   return (
-    <p className="flex flex-wrap items-center gap-2 text-xs text-muted" role="status">
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted" role="status">
       <Badge tone={source === "ai" ? "accent" : "muted"}>{source === "ai" ? "AI" : "Curated"}</Badge>
-      {source === "ai"
-        ? `AI suggestions${model ? ` · ${model}` : ""}`
-        : "Curated starting points — not research."}
-      {jobStatus === "waiting_for_worker"
-        ? " AI suggestions are waiting for your worker to come online."
-        : jobStatus === "queued" || jobStatus === "running"
-          ? " AI suggestions are being generated…"
-          : null}
-      {jobError ? <span className="text-danger">{jobError}</span> : null}
+      {source === "ai" ? (
+        <span>
+          Personalised by local AI{model ? <> · <span className="font-mono">{model}</span></> : null}
+        </span>
+      ) : (
+        <span>Curated starting points</span>
+      )}
+      {pending ? <span>· Personalising {what} on your computer…</span> : null}
+      {noDevice ? (
+        <span>
+          ·{" "}
+          <Link href="/settings/devices" className="text-accent hover:underline">
+            Connect this computer to get personalised suggestions
+          </Link>
+          . You can continue with these.
+        </span>
+      ) : null}
+      {jobError ? <span>· Personalisation did not finish ({jobError}). The curated set is unchanged.</span> : null}
     </p>
   );
 }
@@ -489,13 +579,28 @@ function StepCategory({ s, update, next }: StepProps) {
   }, []);
   useEffect(load, [load]);
 
+  function toggle(c: Category) {
+    const selected = s.categories.some((x) => x.id === c.id);
+    const nextCats = selected
+      ? s.categories.filter((x) => x.id !== c.id)
+      : [...s.categories, { id: c.id, label: c.label }];
+    const primary = nextCats[0] || null;
+    update({
+      categories: nextCats,
+      category: primary?.id ?? null,
+      categoryLabel: primary ? nextCats.map((x) => x.label).join(" · ") : null,
+      niches: [],
+      questionsAiSig: null,
+    });
+  }
+
   return (
     <StepFrame
       title="What is the channel broadly about?"
-      hint="Pick one. You get specific next."
+      hint="Select every broad area that fits. Niches come next."
       footer={
-        <Button onClick={next} disabled={!s.category}>
-          Continue
+        <Button onClick={next} disabled={!s.categories.length}>
+          Continue{s.categories.length ? ` (${s.categories.length})` : ""}
         </Button>
       }
     >
@@ -515,11 +620,8 @@ function StepCategory({ s, update, next }: StepProps) {
           {cats.map((c) => (
             <ChoiceCard
               key={c.id}
-              selected={s.category === c.id}
-              onClick={() => {
-                update({ category: c.id, categoryLabel: c.label });
-                if (s.category !== c.id) next();
-              }}
+              selected={s.categories.some((x) => x.id === c.id)}
+              onClick={() => toggle(c)}
               className="!p-3"
             >
               <span className="text-sm font-medium">{c.label}</span>
@@ -543,6 +645,8 @@ function StepNiches({ s, update, next, back }: StepProps) {
   const [reload, setReload] = useState(0);
   const selectedRef = useRef(s.niches);
   selectedRef.current = s.niches;
+  const stateRef = useRef(s);
+  stateRef.current = s;
 
   useEffect(() => {
     if (!s.category) return;
@@ -552,7 +656,17 @@ function StepNiches({ s, update, next, back }: StepProps) {
     setJobStatus(null);
     setJobError(null);
     channelApi
-      .niches({ category: s.category, selected: labelsOf(selectedRef.current), horizon: s.horizon })
+      .niches({
+        category: s.category,
+        categories: (s.categories.length ? s.categories : [{ id: s.category, label: s.categoryLabel || s.category }]).map((c) => c.id),
+        selected: labelsOf(selectedRef.current),
+        horizon: s.horizon,
+        // Everything the creator has said so far (answers exist when they
+        // came back to this step) and the public facts of an attached channel.
+        answers: stateRef.current.answers,
+        followups: followupsOf(stateRef.current),
+        channel_public: publicOf(stateRef.current),
+      })
       .then(async (res) => {
         if (signal.cancelled) return;
         setData(res);
@@ -565,12 +679,18 @@ function StepNiches({ s, update, next, back }: StepProps) {
         if (done.error) setJobError(done.error);
         const ai = Array.isArray(done.result) ? done.result : done.result?.niches;
         if (ai?.length) {
-          const model = Array.isArray(done.result) ? null : done.result?.model ?? null;
+          // The model named is the one the worker reported it ran.
+          const model = (Array.isArray(done.result) ? null : done.result?.model) ?? done.model ?? null;
           setData((prev) => ({
             source: "ai",
             model: model ?? prev?.model ?? null,
             job_id: null,
-            niches: mergeById(ai, prev?.niches || []),
+            ai_status: null,
+            // Personalised niches first; the curated ones stay available below.
+            niches: mergeById(
+              ai.map((n) => ({ ...n, source: "ai" as const })),
+              prev?.niches || [],
+            ),
           }));
         }
       })
@@ -636,7 +756,14 @@ function StepNiches({ s, update, next, back }: StepProps) {
         ) : null}
       </div>
 
-      <SourceLine source={data?.source ?? null} model={data?.model} jobStatus={jobStatus} jobError={jobError} />
+      <SourceLine
+        source={data?.source ?? null}
+        model={data?.model}
+        jobStatus={jobStatus}
+        jobError={jobError}
+        aiStatus={data?.ai_status}
+        what="niches"
+      />
 
       {error ? (
         <div className="flex flex-col items-start gap-2">
@@ -657,7 +784,9 @@ function StepNiches({ s, update, next, back }: StepProps) {
                 <span className="text-sm font-medium">{n.label}</span>
                 {n.opportunity_type && OPPORTUNITY[n.opportunity_type] ? (
                   <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                    {n.source === "ai" ? "Personalised · " : ""}
                     {OPPORTUNITY[n.opportunity_type]}
+                    {n.horizon && n.horizon !== "now" ? ` · ${n.horizon}` : ""}
                   </span>
                 ) : null}
               </span>
@@ -699,24 +828,81 @@ function StepQuestions({ s, update, next, back }: StepProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [custom, setCustom] = useState("");
+  const [advancing, setAdvancing] = useState(false);
+  const [jobStatus, setJobStatus] = useState<string | null>(null);
+  const [jobError, setJobError] = useState<string | null>(null);
+  const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
   const inflight = useRef(false);
+  const advanceLock = useRef(false);
+  const live = useRef({ cancelled: false });
   const questionsRef = useRef(s.questions);
   questionsRef.current = s.questions;
+  const aiSig = JSON.stringify([s.category, labelsOf(s.niches)]);
+
+  useEffect(() => {
+    const current = { cancelled: false };
+    live.current = current;
+    return () => {
+      current.cancelled = true;
+    };
+  }, []);
+
+  /**
+   * The optional AI follow-ups. They never hold the step up: the deterministic
+   * questions are already on screen, and these are appended after them when
+   * the creator's device answers.
+   */
+  const followAi = useCallback(
+    async (res: QuestionsResult) => {
+      setAiStatus(res.ai_status ?? null);
+      if (!res.job_id) return;
+      const signal = live.current;
+      setJobStatus("queued");
+      setJobError(null);
+      const done = await pollJob<QuestionsResult>(res.job_id, {
+        signal,
+        onStatus: (st) => !signal.cancelled && setJobStatus(st),
+      });
+      if (signal.cancelled) return;
+      setJobStatus(null);
+      if (done.error) setJobError(done.error);
+      // Settled for this selection: coming back to the step does not ask again.
+      // (Leaving while it was still running does, and reuses the same job.)
+      update({ questionsAiSig: aiSig });
+      const ai = (done.result?.questions || []).map((q) => ({ ...q, source: "ai" as const, optional: true }));
+      if (!ai.length) return;
+      const known = new Set(questionsRef.current.map((q) => q.id));
+      const merged = [...questionsRef.current, ...ai.filter((q) => !known.has(q.id))];
+      questionsRef.current = merged;
+      update({ questions: merged, questionsModel: done.result?.model ?? done.model ?? null });
+    },
+    [update, aiSig],
+  );
 
   /** Fetch questions for the current answers; returns how many new ones arrived. */
   const fetchQuestions = useCallback(
-    async (answers: Answers): Promise<number | null> => {
+    async (answers: Answers, withAi = false): Promise<number | null> => {
       if (!s.category || inflight.current) return null;
       inflight.current = true;
       setLoading(true);
       setError(null);
       try {
-        const res = await channelApi.questions({ category: s.category, niches: labelsOf(s.niches), answers });
+        const res = await channelApi.questions({
+          category: s.category,
+          niches: labelsOf(s.niches),
+          answers,
+          ai: withAi || undefined,
+          channel_public: publicOf(s),
+        });
+        if (withAi) void followAi(res);
         const incoming = res.questions || [];
-        const prev = questionsRef.current;
+        // AI follow-ups asked for an earlier selection no longer apply.
+        const prev = withAi ? questionsRef.current.filter((q) => q.source !== "ai") : questionsRef.current;
         const known = new Set(prev.map((q) => q.id));
         const fresh = incoming.filter((q) => !known.has(q.id));
-        const merged = [...prev.map((q) => incoming.find((n) => n.id === q.id) ?? q), ...fresh];
+        // Deterministic questions first, AI follow-ups always after them.
+        const kept = prev.map((q) => incoming.find((n) => n.id === q.id) ?? q);
+        const merged = [...kept.filter((q) => q.source !== "ai"), ...fresh, ...kept.filter((q) => q.source === "ai")];
         questionsRef.current = merged;
         update({ questions: merged });
         return fresh.length;
@@ -729,11 +915,12 @@ function StepQuestions({ s, update, next, back }: StepProps) {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [s.category, s.niches, update],
+    [s.category, s.niches, update, aiSig, followAi],
   );
 
   useEffect(() => {
-    void fetchQuestions(s.answers);
+    // Ask for the AI follow-ups once per category + niche selection.
+    void fetchQuestions(s.answers, s.questionsAiSig !== aiSig);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -743,16 +930,35 @@ function StepQuestions({ s, update, next, back }: StepProps) {
   const optionIds = new Set((q?.options || []).map((o) => o.id));
   const customValues = current.filter((v) => !optionIds.has(v) && v !== NOT_SURE);
 
+  // One advance per question: a double click on "Next" (or on an answer) must
+  // not skip the following question. The lock is released when the question
+  // on screen actually changes, or when the fetch that follows the last
+  // question returns.
+  useEffect(() => {
+    advanceLock.current = false;
+    setAdvancing(false);
+  }, [q?.id]);
+
   async function advance(answers: Answers) {
+    if (advanceLock.current) return;
+    advanceLock.current = true;
+    setAdvancing(true);
     setCustom("");
     if (index < s.questions.length - 1) {
       update({ qIndex: index + 1 });
       return;
     }
-    const before = s.questions.length;
+    const before = questionsRef.current.length;
     const added = await fetchQuestions(answers);
-    if (added && added > 0) update({ qIndex: before });
-    else if (added !== null) next();
+    if (added && added > 0) {
+      // New deterministic questions were inserted before any AI follow-up.
+      const firstNew = questionsRef.current.findIndex((x, i) => i >= index + 1 && x.source !== "ai");
+      update({ qIndex: firstNew >= 0 ? firstNew : before });
+    } else if (added !== null) next();
+    else {
+      advanceLock.current = false;
+      setAdvancing(false);
+    }
   }
 
   function setAnswer(values: string[], thenAdvance: boolean) {
@@ -801,8 +1007,8 @@ function StepQuestions({ s, update, next, back }: StepProps) {
       footer={
         <>
           {q?.multi ? (
-            <Button onClick={() => void advance(s.answers)} disabled={loading}>
-              Next
+            <Button onClick={() => void advance(s.answers)} disabled={loading || advancing} aria-busy={advancing}>
+              {advancing ? "Saving…" : "Next"}
             </Button>
           ) : null}
           <Button variant="ghost" onClick={() => (index > 0 ? update({ qIndex: index - 1 }) : back?.())}>
@@ -823,6 +1029,17 @@ function StepQuestions({ s, update, next, back }: StepProps) {
         </div>
       ) : null}
 
+      {q ? (
+        <SourceLine
+          source={q.source === "ai" ? "ai" : "curated"}
+          model={s.questionsModel}
+          jobStatus={q.source === "ai" ? null : jobStatus}
+          jobError={q.source === "ai" ? null : jobError}
+          aiStatus={q.source === "ai" ? null : aiStatus}
+          what="follow-up questions"
+        />
+      ) : null}
+
       {!q ? (
         loading ? (
           <Skeleton className="h-40" />
@@ -837,10 +1054,16 @@ function StepQuestions({ s, update, next, back }: StepProps) {
               {index + 1} of {s.questions.length}
             </span>
           </div>
-          {q.multi ? <p className="-mt-2 text-xs text-muted">Choose any that apply.</p> : null}
-          <div className="flex flex-wrap gap-2" role="group" aria-label={q.prompt}>
+          {q.multi || q.optional ? (
+            <p className="-mt-2 text-xs text-muted">
+              {[q.optional ? "Optional follow-up." : null, q.multi ? "Choose any that apply." : null]
+                .filter(Boolean)
+                .join(" ")}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap gap-2" role="group" aria-label={q.prompt} aria-busy={advancing}>
             {q.options.map((o) => (
-              <Chip key={o.id} selected={current.includes(o.id)} onClick={() => pick(o.id)}>
+              <Chip key={o.id} selected={current.includes(o.id)} disabled={advancing} onClick={() => pick(o.id)}>
                 {o.label}
                 {o.recommended ? (
                   <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
@@ -903,6 +1126,7 @@ function StepScenarios({ s, update, next, back }: StepProps) {
   const [jobStatus, setJobStatus] = useState<string | null>(null);
   const [jobError, setJobError] = useState<string | null>(null);
   const [source, setSource] = useState<{ source: "ai" | "curated"; model: string | null } | null>(null);
+  const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
   const inflight = useRef(false);
   const signal = useRef({ cancelled: false });
   const sig = selectionSig(s);
@@ -928,10 +1152,13 @@ function StepScenarios({ s, update, next, back }: StepProps) {
           category: s.category,
           niches: labelsOf(s.niches),
           answers: s.answers,
+          followups: followupsOf(s),
+          channel_public: publicOf(s),
           exclude: more ? s.scenarios.map((x) => x.id) : undefined,
           count: 4,
         });
         if (live.cancelled) return;
+        setAiStatus(res.ai_status ?? null);
         const tag = (list: Scenario[], src: "ai" | "curated", model: string | null): Sourced<Scenario>[] =>
           (list || []).map((x) => ({ ...x, _source: src, _model: model }));
         setSource({ source: res.source, model: res.model });
@@ -953,8 +1180,10 @@ function StepScenarios({ s, update, next, back }: StepProps) {
           if (done.error) setJobError(done.error);
           const ai = Array.isArray(done.result) ? done.result : done.result?.scenarios;
           if (ai?.length) {
-            const model = Array.isArray(done.result) ? res.model : done.result?.model ?? res.model;
+            // The model named is the one the worker reported it ran.
+            const model = (Array.isArray(done.result) ? null : done.result?.model) ?? done.model ?? null;
             setSource({ source: "ai", model });
+            setAiStatus(null);
             update((p) => ({ scenarios: mergeById(tag(ai, "ai", model), p.scenarios) }));
           }
         }
@@ -965,7 +1194,8 @@ function StepScenarios({ s, update, next, back }: StepProps) {
         if (!live.cancelled) setLoading(false);
       }
     },
-    [s.category, s.niches, s.answers, s.scenarios, sig, update],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [s.category, s.niches, s.answers, s.scenarios, s.questions, s.mode, s.confirmed, s.resolved, sig, update],
   );
 
   useEffect(() => {
@@ -995,7 +1225,14 @@ function StepScenarios({ s, update, next, back }: StepProps) {
         </>
       }
     >
-      <SourceLine source={source?.source ?? null} model={source?.model} jobStatus={jobStatus} jobError={jobError} />
+      <SourceLine
+        source={source?.source ?? (s.scenarios.length ? (s.scenarios.some((x) => x._source === "ai") ? "ai" : "curated") : null)}
+        model={source?.model ?? s.scenarios.find((x) => x._source === "ai")?._model}
+        jobStatus={jobStatus}
+        jobError={jobError}
+        aiStatus={aiStatus}
+        what="directions"
+      />
       {stale ? (
         <Notice>Your niches or answers changed since these were drafted. “Generate more” uses the new selection.</Notice>
       ) : null}
@@ -1013,7 +1250,9 @@ function StepScenarios({ s, update, next, back }: StepProps) {
               <span className="flex items-start justify-between gap-2">
                 <span className="text-base font-semibold leading-snug">{sc.concept}</span>
                 {sc._source ? (
-                  <Badge tone={sc._source === "ai" ? "accent" : "muted"}>{sc._source === "ai" ? "AI" : "Curated"}</Badge>
+                  <Badge tone={sc._source === "ai" ? "accent" : "muted"}>
+                    {sc._source === "ai" ? "Personalised" : "Curated"}
+                  </Badge>
                 ) : null}
               </span>
               {sc.positioning ? <span className="text-sm">{sc.positioning}</span> : null}
@@ -1134,10 +1373,12 @@ function StepPersona({ s, update, next, back }: StepProps) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [jobStatus, setJobStatus] = useState<string | null>(null);
+  const [jobError, setJobError] = useState<string | null>(null);
+  const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
   const inflight = useRef(false);
   const signal = useRef({ cancelled: false });
   const sig = JSON.stringify([selectionSig(s), [...s.chosen].sort()]);
-  const publicChannel = s.mode === "existing" && s.confirmed ? s.resolved?.channel ?? null : null;
+  const publicChannel = publicOf(s);
 
   useEffect(() => {
     const current = { cancelled: false };
@@ -1154,6 +1395,7 @@ function StepPersona({ s, update, next, back }: StepProps) {
         strategy: mergeFields(p.strategy, wrapFields(res.strategy)),
         suggested: res.suggested_interests?.length ? res.suggested_interests : p.suggested,
         personaSig: sig,
+        // "ai · <model>" once the device answered; the model is the one it reported.
         personaSource: res.source ? `${res.source}${res.model ? ` · ${res.model}` : ""}` : p.personaSource,
       }));
     },
@@ -1178,18 +1420,27 @@ function StepPersona({ s, update, next, back }: StepProps) {
         category: s.category,
         niches: labelsOf(s.niches),
         answers: s.answers,
+        followups: followupsOf(s),
         scenarios: chosen,
         channel_public: publicChannel,
       });
       if (live.cancelled) return;
-      apply(res);
+      apply({ ...res, source: res.source ?? "curated" });
+      setAiStatus(res.ai_status ?? null);
+      setJobError(null);
       setLoading(false);
       if (res.job_id) {
         setJobStatus("queued");
         const done = await pollJob<PersonaResult>(res.job_id, { signal: live, onStatus: (st) => !live.cancelled && setJobStatus(st) });
         if (live.cancelled) return;
         setJobStatus(null);
-        if (done.result?.persona) apply({ ...done.result, source: done.result.source ?? "ai" });
+        if (done.error) setJobError(done.error);
+        // The server merged the model's proposals into EMPTY fields only and
+        // tagged them AI_SUGGESTED; `mergeFields` keeps anything typed here.
+        if (done.result?.persona) {
+          apply({ ...done.result, source: "ai", model: done.result.model ?? done.model ?? null });
+          setAiStatus(null);
+        }
       }
     } catch (e) {
       if (!live.cancelled) setError(errorText(e, "Could not draft the persona"));
@@ -1197,7 +1448,8 @@ function StepPersona({ s, update, next, back }: StepProps) {
       inflight.current = false;
       if (!live.cancelled) setLoading(false);
     }
-  }, [s.category, s.niches, s.answers, s.scenarios, s.chosen, publicChannel, apply]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.category, s.niches, s.answers, s.scenarios, s.chosen, s.questions, publicChannel, apply]);
 
   useEffect(() => {
     if (!s.persona) void load();
@@ -1220,8 +1472,8 @@ function StepPersona({ s, update, next, back }: StepProps) {
     }
     setSaving(true);
     setSaveError(null);
-    const persona = plain(s.persona);
-    const strategy = plain(s.strategy);
+    const persona = persistFields(s.persona);
+    const strategy = persistFields(s.strategy);
     try {
       if (s.channelId) {
         await api.updateChannel(s.channelId, { persona, strategy });
@@ -1237,6 +1489,11 @@ function StepPersona({ s, update, next, back }: StepProps) {
         });
         if (!channel?.id) throw new Error("The channel was not saved.");
         update({ channelId: channel.id });
+        try {
+          await channelApi.clearDraft();
+        } catch {
+          /* draft clear is best-effort after a successful save */
+        }
       }
       toast(s.channelId ? "Persona updated" : "Channel saved", "success");
       next();
@@ -1290,14 +1547,20 @@ function StepPersona({ s, update, next, back }: StepProps) {
         )}
       </Card>
 
-      {s.personaSource || jobStatus ? (
-        <p className="text-xs text-muted" role="status">
-          {s.personaSource ? `Draft source: ${s.personaSource}.` : null}
-          {jobStatus === "waiting_for_worker"
-            ? " AI refinement is waiting for your worker."
-            : jobStatus
-              ? " AI refinement is running…"
-              : null}
+      {s.persona ? (
+        <SourceLine
+          source={s.personaSource?.startsWith("ai") ? "ai" : "curated"}
+          model={s.personaSource?.startsWith("ai") ? s.personaSource.split(" · ")[1] ?? null : null}
+          jobStatus={jobStatus}
+          jobError={jobError}
+          aiStatus={aiStatus}
+          what="the empty persona fields"
+        />
+      ) : null}
+      {s.persona && s.personaSource?.startsWith("ai") ? (
+        <p className="text-xs text-muted">
+          Only fields marked “AI suggested” came from the model. Anything you selected or wrote is unchanged, and
+          anything unknown stays “Not set”.
         </p>
       ) : null}
       {stale ? (

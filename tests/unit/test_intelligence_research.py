@@ -1,0 +1,915 @@
+"""Research recovery: retrieval lanes, source authority, the Hacker News ban on
+every path, concept de-duplication, complete scripts and progressive writes.
+Hermetic: no network, no database, no model."""
+import json
+import pathlib
+import re
+import sys
+import threading
+import time
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "api"))
+sys.path.insert(0, str(ROOT / "shared"))
+
+from app import (certify, channel_research, claims, connectors, demand,  # noqa: E402
+                 gaps, ideas, intelligence, scripts)
+
+MONEY = "Who controls the worldwide money?"
+
+
+def _topic(name=MONEY, categories=("finance", "economics"), keywords=()):
+    return {"name": name, "categories": list(categories),
+            "keywords": list(keywords), "region": None, "language": None}
+
+
+def _record(provider, url, title, summary="", published="2026-11-28T00:00:00+00:00"):
+    return connectors._record(provider, "test", url, title, summary=summary,
+                              published_at=published)
+
+
+# --- Hacker News is gone from every current path -----------------------------
+
+def _ban_hackernews(monkeypatch):
+    def banned(*a, **k):
+        raise AssertionError("hackernews must never be queried by research")
+    monkeypatch.setattr(connectors, "hackernews_search", banned)
+
+
+def test_no_module_but_the_connector_references_hackernews_search():
+    offenders = []
+    # Runtime code only. `scripts/benchmark_retrieval.py` is a standalone
+    # connector benchmark, not a research path, and is not imported by any.
+    for folder in ("api/app", "local", "worker"):
+        base = ROOT / folder
+        if not base.exists():
+            continue
+        for path in base.rglob("*.py"):
+            if path == ROOT / "api" / "app" / "connectors.py":
+                continue
+            if "hackernews_search" in path.read_text(errors="replace"):
+                offenders.append(str(path.relative_to(ROOT)))
+    assert offenders == [], f"Hacker News is called outside the connector: {offenders}"
+    offline = (ROOT / "scripts" / "certify_research_offline.py").read_text()
+    assert "hackernews" not in offline.lower()
+
+
+def test_hackernews_is_not_planned_queried_or_probed(monkeypatch):
+    _ban_hackernews(monkeypatch)
+    video = _record("youtube", "https://www.youtube.com/watch?v=a",
+                    "How do I understand who controls money?")
+    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: True)
+    monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: [video])
+    monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: [])
+    monkeypatch.setattr(connectors, "feed_items", lambda *a, **k: [])
+    monkeypatch.setattr(gaps, "followup_sources", lambda: ["youtube"])
+    monkeypatch.setattr(gaps, "_record_gap", lambda *a, **k: None)
+    topic = _topic()
+
+    # planner + retrieval
+    plan = intelligence.source_plan(topic)
+    assert "hackernews" not in {s["source"] for s in plan["sources"]}
+    records, counters = intelligence.collect_evidence(topic, plan)
+    assert "hackernews" not in counters["requests_by_provider"]
+    assert all(q["source"] != "hackernews" for q in counters["sources_queried"])
+    # audience demand, both helpers
+    assert demand.retrieve(topic) is not None
+    assert intelligence._demand_signals(topic) is not None
+    assert not any("hn" in shape.lower().split() for shape in demand.QUESTION_QUERIES)
+    # gap follow-ups (also what deep research and "research more" reach)
+    clusters = intelligence.cluster_records(records)
+    gaps.run_rounds(topic, list(records), clusters, "run", {"id": "u"})
+    gaps._search("central bank problem", 5)
+    gaps._search("central bank problem", 5, ["hackernews"])  # unknown: ignored
+    # the live certification probe
+    assert "hackernews" not in certify.QUERIES
+    # the registry still says why
+    assert "hackernews" in connectors.DISABLED_PROVIDERS
+    assert "hackernews" not in connectors.ACTIVE_PROVIDERS
+
+
+def test_deep_research_and_scheduler_source_never_names_hackernews():
+    source = (ROOT / "api" / "app" / "intelligence.py").read_text()
+    for name in ("deepen_idea", "deepen_idea_job", "daily_topic_research",
+                 "execute_topic_run", "collect_evidence"):
+        start = source.index(f"def {name}(")
+        end = source.find("\ndef ", start + 1)
+        body = source[start:end if end != -1 else None]
+        assert "hackernews" not in body.lower(), name
+        assert "hn.algolia" not in body.lower(), name
+
+
+# --- retrieval: lanes do not starve each other --------------------------------
+
+def test_slow_news_index_cannot_starve_the_feeds(monkeypatch):
+    fetched: list[str] = []
+    lock = threading.Lock()
+
+    def slow_gdelt(query, **kwargs):
+        time.sleep(2.0)
+        return []
+
+    def feed(url, **kwargs):
+        with lock:
+            fetched.append(url)
+        return [_record("rss", f"{url}#1", "Central bank holds its policy rate",
+                        "Monetary policy and the money supply")]
+
+    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: False)
+    monkeypatch.setattr(connectors, "gdelt_articles", slow_gdelt)
+    monkeypatch.setattr(connectors, "feed_items", feed)
+    monkeypatch.setattr(intelligence.settings, "retrieval_deadline", 1.0)
+    topic = _topic()
+    started = time.monotonic()
+    records, counters = intelligence.collect_evidence(topic)
+    feeds = [u for _, u in intelligence.source_plan(topic)["feeds"]]
+    assert time.monotonic() - started < 1.9
+    assert sorted(fetched) == sorted(feeds), "every feed once, none left unstarted"
+    assert len(records) == len(feeds)
+    assert counters["failures"]["gdelt"]["reason"] == "deadline_exceeded"
+    assert not [k for k in counters["failures"] if k.startswith("rss:")]
+
+
+def test_gdelt_is_asked_at_most_twice_and_stops_on_a_rate_limit(monkeypatch):
+    calls = []
+
+    def limited(query, **kwargs):
+        calls.append(query)
+        raise connectors.RateLimited("GDELT rate limit: Please limit requests")
+
+    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: False)
+    monkeypatch.setattr(connectors, "gdelt_articles", limited)
+    monkeypatch.setattr(connectors, "feed_items", lambda *a, **k: [])
+    topic = _topic(keywords=["controls worldwide money", "money explained",
+                             "money analysis"])
+    assert len(intelligence.gdelt_queries(topic)) <= 2
+    _, counters = intelligence.collect_evidence(topic)
+    assert len(calls) == 1, "a rate-limited index is not asked again"
+    calls.clear()
+    monkeypatch.setattr(connectors, "gdelt_articles",
+                        lambda q, **k: calls.append(q) or (_ for _ in ()).throw(
+                            TimeoutError("timed out")))
+    intelligence.collect_evidence(topic)
+    assert len(calls) == 1, "a failing index is not retried within the run"
+    assert counters["requests_by_provider"]["gdelt"] == 1
+    assert counters["failures"]["gdelt"]["reason"] in ("rate_limited", "circuit_open")
+    assert counters["skipped"].get("gdelt", 0) >= 1
+
+
+def test_gdelt_non_json_reply_is_a_rate_limit_with_a_cooldown(monkeypatch):
+    notice = b"Please limit requests to one every 5 seconds or contact us."
+    fetches = []
+
+    def fetch(url, headers=None, timeout=None):
+        fetches.append(url)
+        return notice
+
+    monkeypatch.setattr(connectors, "_fetch", fetch)
+    monkeypatch.setattr(connectors, "GDELT_MIN_INTERVAL", 0)
+    monkeypatch.setattr(connectors, "_gdelt_blocked_until", 0.0)
+    with pytest.raises(connectors.RateLimited):
+        connectors.gdelt_articles('"central bank"')
+    with pytest.raises(connectors.RateLimited):
+        connectors.gdelt_articles('"central bank"')
+    assert len(fetches) == 1, "the second call must not reach the network"
+    assert connectors.LAST_STATUS["gdelt"]["ok"] is False
+    monkeypatch.setattr(connectors, "_gdelt_blocked_until", 0.0)
+
+
+def test_gdelt_query_is_well_formed():
+    query = connectors.gdelt_query(["central bank", "monetary policy", "to", "IMF"])
+    assert query == '("central bank" OR "monetary policy" OR IMF) sourcelang:english'
+    assert connectors.gdelt_query(["a", "?"]) == ""
+
+
+# --- routing and authority -----------------------------------------------------
+
+def test_finance_topic_reads_central_banks_and_no_tech_feed():
+    brief = {"category": "Finance", "niches": ["economics"], "persona": {}}
+    categories = channel_research.derive_categories(MONEY, None, brief)
+    plan = intelligence.source_plan(_topic(categories=categories))
+    urls = [u for _, u in plan["feeds"]]
+    hosts = {connectors._host(u) for u in urls}
+    assert {"www.federalreserve.gov", "www.ecb.europa.eu",
+            "www.bankofengland.co.uk", "www.bis.org"} <= hosts
+    tech = set(connectors.CURATED_FEEDS["technology"]) | set(
+        connectors.CURATED_FEEDS["programming"]) | set(connectors.CURATED_FEEDS["gaming"])
+    assert not tech & set(urls)
+    assert len(urls) == len(set(urls)) <= connectors.MAX_FEEDS_PER_RUN
+    rss = next(s for s in plan["sources"] if s["source"] == "rss")
+    assert rss["feed_classes"]["official"] >= 6
+    skipped = {s["source"]: s["reason"] for s in plan["skipped"]}
+    assert skipped["reddit"] == "no credentials"
+    for source in ("x", "instagram", "tiktok", "google_trends"):
+        assert skipped[source] == "not integrated"
+    assert skipped["hackernews"] == "disabled (owner decision)"
+
+
+def test_authority_classes_and_coverage():
+    cls = connectors.authority_class
+    assert cls("rss", "https://www.federalreserve.gov/newsevents/x.htm") == "official"
+    assert cls("rss", "https://www.bis.org/review/r1.htm") == "official"
+    assert cls("rss", "https://libertystreeteconomics.newyorkfed.org/2026/x") == "authoritative"
+    assert cls("rss", "https://www.theguardian.com/business/x") == "news"
+    assert cls("gdelt", "https://example-news.test/a") == "news"
+    assert cls("youtube", "https://www.youtube.com/watch?v=1") == "video"
+    assert cls("references", "https://www.youtube.com/watch?v=2") == "video"
+    assert cls("hackernews", "https://news.ycombinator.com/item?id=1") == "social"
+    assert cls("rss", "https://notfederalreserve.gov.example.com/x") == "news"
+    records = [
+        _record("rss", "https://www.ecb.europa.eu/a", "ECB decision"),
+        _record("rss", "https://cepr.org/a", "Research column"),
+        _record("rss", "https://www.bbc.co.uk/a", "News"),
+        _record("youtube", "https://www.youtube.com/watch?v=3", "Video"),
+    ]
+    assert connectors.coverage(records) == {
+        "official": 1, "authoritative": 2, "news": 1, "video": 1,
+        "social_discussion": 0, "total": 4,
+    }
+
+
+def test_primary_source_matches_the_subject_not_the_wording():
+    topic = _topic()
+    phrases, tokens = intelligence._topic_terms(topic)
+    concepts = connectors.concept_terms(topic["name"])
+    assert "monetary policy" in concepts and "central bank" in concepts
+    fed = {"title": "Federal Reserve issues FOMC statement",
+           "summary": "The Committee decided to lower the target range."}
+    gossip = {"title": "Celebrity opens a restaurant", "summary": "Money was spent."}
+    assert intelligence._feed_relevant(fed, phrases, tokens, concepts, primary=True)
+    assert not intelligence._feed_relevant(gossip, phrases, tokens, concepts, primary=True)
+    # without subject terms the plain topic words decide alone, as before
+    assert not intelligence._feed_relevant(fed, phrases, tokens)
+    assert connectors.concept_terms("Sourdough starter") == []
+
+
+def test_counters_report_selected_queried_failed_and_coverage(monkeypatch):
+    def feed(url, **kwargs):
+        if "ecb.europa.eu" in url:
+            raise OSError("connection reset")
+        return [_record("rss", f"{url}#1", "Central bank money and monetary policy")]
+
+    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: False)
+    monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: [])
+    monkeypatch.setattr(connectors, "feed_items", feed)
+    records, counters = intelligence.collect_evidence(_topic())
+    assert {"source_plan", "sources_queried", "sources_skipped", "failures",
+            "coverage", "evidence_by_source", "missing_credentials",
+            "successful_requests"} <= set(counters)
+    rss = next(q for q in counters["sources_queried"] if q["source"] == "rss")
+    assert rss["requests"] == rss["successful"] + rss["failed"]
+    assert rss["failed"] == 2 and rss["evidence"] == len(records)
+    failed = [k for k in counters["failures"] if "ecb.europa.eu" in k]
+    assert len(failed) == 2 and counters["failures"][failed[0]]["reason"] == "network"
+    assert counters["coverage"]["total"] == len(records)
+    assert counters["coverage"]["authoritative"] >= counters["coverage"]["official"] > 0
+    assert {"source": "youtube", "reason": "no YouTube Data API key configured"} \
+        in counters["missing_credentials"]
+    assert {"source": "reddit", "reason": "no credentials"} in counters["missing_credentials"]
+    assert all(r.get("authority") for r in records)
+
+
+def test_ranked_evidence_leads_with_primary_sources_and_keeps_some_video():
+    records = [
+        _record("youtube", f"https://www.youtube.com/watch?v={i}",
+                f"Who controls the worldwide money part {i}") for i in range(12)
+    ] + [
+        _record("rss", f"https://www.federalreserve.gov/p{i}",
+                f"Federal Reserve monetary policy statement {i}") for i in range(5)
+    ] + [
+        _record("rss", f"https://www.theguardian.com/n{i}",
+                f"Central bank interest rate decision {i}") for i in range(5)
+    ]
+    ranked = intelligence.rank_evidence(_topic(), records)
+    head = ranked[:intelligence.CREATIVE_EVIDENCE_LIMIT]
+    kinds = [r["authority"] for r in head]
+    assert head[0]["authority"] == "official"
+    assert kinds.count("official") == 3, "one publisher may not fill the context"
+    assert kinds.count("video") >= 2 and kinds.count("news") >= 3
+    assert {r["fingerprint"] for r in ranked} == {r["fingerprint"] for r in records}
+    again = intelligence.rank_evidence(_topic(), list(reversed(records)))
+    assert [r["fingerprint"] for r in again[:14]] == [r["fingerprint"] for r in head]
+
+
+def test_restore_pack_rebuilds_the_exact_order():
+    records = [_record("rss", f"https://www.bis.org/{i}", f"Central bank speech {i}")
+               for i in range(6)]
+    ranked = intelligence.rank_evidence(_topic(), records)
+    fps = [r["fingerprint"] for r in ranked]
+    shuffled = list(reversed([dict(r) for r in ranked]))
+    assert [r["fingerprint"] for r in
+            intelligence.restore_pack(_topic(), shuffled, fps)] == fps
+
+
+def test_feed_summaries_are_plain_text():
+    assert connectors.plain_text("<p>Rates &amp; <b>money</b></p>") == "Rates & money"
+
+
+# --- concepts: differentiated, never padded ------------------------------------
+
+def _candidate(title, angle, **extra):
+    base = {
+        "title": title, "angle": angle,
+        "audience": "curious adults", "why_now": "It decides what a loan costs.",
+        "hook": "Seven people set the price of every loan you will take.",
+        "promise": "A one-page map of who sets the price of money.",
+        "sources": ["https://www.federalreserve.gov/p1"],
+        "evidence_refs": [{"id": "e1", "authority": "official"}],
+        "concept": {
+            "audience_problem": "Viewers hear 'the Fed' and cannot say what it does.",
+            "premise": "Twelve votes move the price of money for everyone.",
+            "demonstration": "Read the FOMC statement on screen line by line.",
+            "visible_result": "A marked-up statement and a rate chart.",
+            "viewer_transformation": "Can read a rate decision unaided.",
+            "unique_contribution": "Built from the statement itself, not commentary.",
+            "experiment_status": "PROPOSED_EXPERIMENT",
+        },
+    }
+    base.update(extra)
+    return base
+
+
+def test_rewordings_are_dropped_and_nothing_is_added():
+    a = _candidate("The 12 Votes That Set the Price of Your Mortgage",
+                   "Follow one Federal Reserve rate decision from the vote to a mortgage offer")
+    b = _candidate("The 12 Votes That Set The Price of your mortgage!",
+                   "Follow a Federal Reserve rate decision from the vote to the mortgage offer")
+    c = _candidate("Why the Dollar Is in 58% of the World's Reserves",
+                   "Trace reserve holdings on the IMF table and test the 'dollar is dying' claim")
+    kept, rejected = intelligence.dedupe_concepts([a, b, c])
+    assert [k["title"] for k in kept] == [a["title"], c["title"]]
+    assert rejected[0]["gates"] == ["near_duplicate"]
+    assert rejected[0]["similar_to"] == a["title"]
+    prior = [{"title": "Why the dollar is in 58% of the world's reserves", "angle": ""}]
+    kept, rejected = intelligence.dedupe_concepts([a, c], prior)
+    assert [k["title"] for k in kept] == [a["title"]]
+    assert rejected[0]["gates"] == ["already_covered"]
+    assert intelligence.concept_similarity(a, c)["duplicate"] is False
+
+
+def test_ideation_retries_once_with_the_reasons_and_never_pads(monkeypatch):
+    prompts = []
+    good = [
+        _candidate("The 12 Votes That Set the Price of Your Mortgage",
+                   "Follow one Federal Reserve rate decision from the vote to a mortgage offer"),
+        _candidate("Why the Dollar Is in 58% of the World's Reserves",
+                   "Trace reserve holdings on the IMF table and test the 'dollar is dying' claim"),
+    ]
+    weak = _candidate("The Ultimate Guide to Central Banks",
+                      "A guide to what central banks around the world are doing")
+    replies = [[good[0], weak], [good[1], dict(good[0])], []]
+
+    def fake_generate(user, topic, records, creator=None, evidence_limit=None,
+                      steer=None):
+        prompts.append(intelligence.steer_prompt(steer))
+        return [dict(c) for c in replies[len(prompts) - 1]], False
+
+    monkeypatch.setattr(intelligence, "generate_with_user", fake_generate)
+    records = [_record("rss", "https://www.federalreserve.gov/p1",
+                       "Federal Reserve issues FOMC statement")]
+    out = intelligence.ideate({"id": "u"}, _topic(), records, creator=None,
+                              signals=[], prior=[], steer=None, record_rules=False)
+    assert len(prompts) == intelligence.MAX_IDEATION_ROUNDS == 3
+    assert "The Ultimate Guide to Central Banks" in prompts[1]
+    assert "generic packaging" in prompts[1]
+    assert "already accepted" in prompts[1] and good[0]["title"] in prompts[1]
+    assert "Before you answer, check every candidate" in prompts[0]
+    assert [c["title"] for c in out["candidates"]] and len(out["candidates"]) == 2
+    assert out["stats"]["generated"] == 4 and out["stats"]["rejected_generic"] == 1
+    assert out["stats"]["rejected_duplicate"] == 1, "a resubmitted concept is dropped"
+    assert out["rejected"][0]["gates"] == ["generic_packaging"]
+    assert out["rejected"][1]["gates"] == ["near_duplicate"]
+    assert len(out["candidates"]) < intelligence.MIN_QUALIFIED, "never padded"
+
+
+def test_one_ideation_pass_is_enough_when_three_qualify(monkeypatch):
+    titles = ["The 12 Votes That Set the Price of Your Mortgage",
+              "Why the Dollar Is in 58% of the World's Reserves",
+              "I Traced One Euro From the ECB to a Bakery in Lisbon"]
+    angles = ["Follow one Federal Reserve rate decision from the vote to a mortgage offer",
+              "Trace reserve holdings on the IMF table and test the 'dollar is dying' claim",
+              "Map how newly created reserves reach a high-street business account"]
+    calls = []
+
+    def fake_generate(*a, **k):
+        calls.append(1)
+        return [_candidate(t, g) for t, g in zip(titles, angles)], False
+
+    monkeypatch.setattr(intelligence, "generate_with_user", fake_generate)
+    out = intelligence.ideate({"id": "u"}, _topic(), [
+        _record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")],
+        record_rules=False)
+    assert len(calls) == 1 and len(out["candidates"]) == 3
+    for candidate in out["candidates"]:
+        assert candidate["qualification"]["gates"] == []
+        assert candidate["qualification"]["evidence_authority"]["official"] == 1
+        assert "existing_coverage" in candidate["concept"]
+
+
+def test_a_concept_resting_only_on_a_video_does_not_lead_when_sources_exist():
+    video = _record("youtube", "https://www.youtube.com/watch?v=9",
+                    "The Petrodollar: how America controls global money")
+    official = _record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")
+    candidate = _candidate(
+        "The Petrodollar: 50 Years of Oil Priced in Dollars",
+        "Trace how oil invoicing in dollars props up demand for the currency",
+        sources=[video["source_url"]],
+        evidence_refs=[{"id": "e1", "authority": "video"}])
+    gated = intelligence.assess_candidates([candidate], [video, official], [], None,
+                                           [], record_rules=False)[0]
+    assert "video_only_evidence" in gated["qualification"]["gates"]
+    assert intelligence.split_qualified([gated])[0] == []
+    # No factual source was retrieved at all: kept, but it says so.
+    kept = intelligence.assess_candidates([candidate], [video], [], None, [],
+                                          record_rules=False)[0]
+    assert "video_only_evidence" not in kept["qualification"]["gates"]
+    assert kept["qualification"]["deferred_reasons"] == ["no_factual_source_retrieved"]
+
+
+def test_everyday_words_are_not_urgency_but_a_recency_claim_still_is():
+    from app import qualification
+    old = [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement",
+                   published="2020-01-01T00:00:00+00:00")]
+    calm = _candidate("The 12 Votes That Set the Price of Your Mortgage", "x" * 30,
+                      why_now="It is now the single biggest cost in a new household budget.")
+    assert "unsupported_urgency" not in qualification.hard_gates(calm, None, old)
+    hot = dict(calm, why_now="The Fed cut rates this week.")
+    assert "unsupported_urgency" in qualification.hard_gates(hot, None, old)
+
+
+# --- claims prefer authoritative sources ---------------------------------------
+
+def test_video_only_support_is_downgraded_when_a_real_source_was_available():
+    records = [
+        {"id": "e1", "provider": "youtube", "title": "The Fed controls interest rates",
+         "summary": "The Fed controls interest rates worldwide.",
+         "url": "https://www.youtube.com/watch?v=1"},
+        {"id": "e2", "provider": "rss", "title": "Federal Reserve issues FOMC statement",
+         "summary": "The Committee sets the target range for the federal funds rate.",
+         "url": "https://www.federalreserve.gov/p1"},
+    ]
+    video_only, official = scripts.validate_claims([
+        {"text": "The Fed controls interest rates worldwide", "source_ids": ["e1"]},
+        {"text": "The Committee sets the target range for the federal funds rate",
+         "source_ids": ["e2"]},
+    ], records)
+    assert video_only["status"] == "PARTIALLY_SUPPORTED"
+    assert video_only["needs_authoritative_source"] is True
+    assert video_only["source_authority"] == "video"
+    assert official["status"] == "SUPPORTED" and official["source_authority"] == "official"
+
+
+def test_evidence_plan_never_takes_a_fact_from_a_video(monkeypatch):
+    records = [
+        _record("youtube", "https://www.youtube.com/watch?v=1",
+                "BlackRock controls the world with 15 trillion dollars"),
+        _record("rss", "https://www.federalreserve.gov/p1",
+                "Federal Reserve issues FOMC statement",
+                "The Committee decided to maintain the target range."),
+    ]
+
+    def fake_run_ai(user, page, kind, system, prompt, schema, model=None,
+                    durable=False):
+        assert '"authority": "video"' in prompt and '"authority": "official"' in prompt
+        return {"facts": [
+            {"text": "BlackRock controls the world with 15 trillion dollars",
+             "source_ids": ["e1"], "certainty": "CONFIRMED"},
+            {"text": "The Committee decided to maintain the target range",
+             "source_ids": ["e2"], "certainty": "CONFIRMED"},
+        ]}, False
+
+    monkeypatch.setattr(claims, "run_ai", fake_run_ai)
+    plan, fallback = claims.plan_evidence({"id": "u"}, _topic(), {"title": "t"}, records)
+    assert not fallback and plan["dropped_non_authoritative"] == 1
+    assert [f["source_ids"] for f in plan["facts"]] == [["e2"]]
+    assert plan["facts"][0]["status"] == "SUPPORTED"
+
+
+# --- a script is complete or it is failed ---------------------------------------
+
+def _outline(beats=6):
+    return {
+        "why_now": "It decides the price of every loan the viewer takes.",
+        "audience": "curious adults",
+        "angle": "Follow one rate decision from the vote to a mortgage offer",
+        "hook": "Twelve people set the price of your mortgage.",
+        "beats": [{"beat": f"Beat {i}", "point": "The committee votes on the rate.",
+                   "visual": "The FOMC statement on screen", "duration_seconds": 40,
+                   "fact_ids": ["f1"]} for i in range(beats)],
+        "payoff": "You can now read a rate decision and know what it changes.",
+        "estimated_minutes": 6, "used_fact_ids": ["f1"],
+    }
+
+
+def _part(prompt, words_per_sentence, extra=None):
+    """Narration for the beats the prompt asks for, as the model would return."""
+    asked = re.search(r"WRITE NOW beats ([0-9, ]+)\.", prompt).group(1)
+    count = int(re.search(r"exactly (\d+) sentences", prompt).group(1))
+    sentence = " ".join(["money"] * words_per_sentence) + "."
+    beats = [{"beat": f"Beat {int(n) - 1}", "sentences": [sentence] * count}
+             for n in asked.split(",")]
+    if extra:
+        beats[0]["sentences"].append(extra)
+    return {"beats": beats}
+
+
+_PACKAGE = {
+    "alternative_titles": ["The vote behind your mortgage rate",
+                           "Who actually sets the price of money"],
+    "alternative_hooks": ["Your mortgage was priced in a room you never saw."],
+    "thumbnail_concept": "A ballot paper over a mortgage offer letter",
+    "shot_list": ["Statement on screen", "Rate chart build", "Talking head close"],
+    "broll_requirements": ["Federal Reserve building exterior"],
+    "demo_requirements": ["Mark up the statement live"],
+    "recording_prep": ["Download the latest FOMC statement", "Build the rate chart"],
+    "shorts": [{"title": "Twelve votes, one rate", "hook": "Twelve people decide.",
+                "from_beat": "Beat 1", "script": "money " * 50}],
+    "production_effort": "medium",
+}
+
+
+def _script_ai(words_per_sentence, extra=None, package=True):
+    calls = []
+
+    def fake_run_ai(user, page, kind, system, prompt, schema, model=None,
+                    durable=False):
+        calls.append(kind)
+        if kind == "video_script":
+            assert "PLAN THE SCRIPT FIRST" in prompt
+            return _outline(), False
+        if kind == "video_script_part":
+            first = "WRITE NOW beats 1" in prompt
+            return _part(prompt, words_per_sentence, extra if first else None), False
+        if kind == "production_package":
+            return (dict(_PACKAGE), False) if package else (None, True)
+        raise AssertionError(kind)
+    return fake_run_ai, calls
+
+
+def test_short_script_is_topped_up_once_then_failed_not_called_complete(monkeypatch):
+    fake, calls = _script_ai(words_per_sentence=4)
+    monkeypatch.setattr(scripts, "run_ai", fake)
+    records = [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")]
+    script, error = scripts.generate_full_script(
+        {"id": "u"}, _topic(), _candidate("The 12 Votes That Set the Price", "a" * 30),
+        records, None, {"facts": []})
+    assert script is None
+    assert "spoken words" in error and str(scripts.SCRIPT_MIN_WORDS) in error
+    assert calls == ["video_script", "video_script_part", "video_script_part",
+                     "video_script_part"], "one top-up, no package for a failed body"
+
+
+def test_script_is_written_in_bounded_parts_and_no_reply_is_large(monkeypatch):
+    fake, calls = _script_ai(words_per_sentence=11)
+    sizes = []
+
+    def measuring(user, page, kind, system, prompt, schema, model=None, durable=False):
+        result, fallback = fake(user, page, kind, system, prompt, schema)
+        sizes.append((kind, len(json.dumps(result))))
+        return result, fallback
+
+    monkeypatch.setattr(scripts, "run_ai", measuring)
+    records = [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")]
+    script, error = scripts.generate_full_script(
+        {"id": "u"}, _topic(),
+        _candidate("The 12 Votes That Set the Price of Your Mortgage", "a" * 30),
+        records, None, {"facts": []})
+    assert error is None
+    assert calls == ["video_script", "video_script_part", "video_script_part",
+                     "production_package"]
+    assert scripts.word_count(script) == 6 * 10 * 11 >= scripts.SCRIPT_TARGET_WORDS
+    assert len(script["narrative"]) == len(script["structure"]) == 6
+    assert max(size for _, size in sizes) < 8000, "fits the local worker's reply cap"
+
+
+def test_complete_script_carries_the_whole_production_package(monkeypatch):
+    fake, calls = _script_ai(words_per_sentence=11)
+    monkeypatch.setattr(scripts, "run_ai", fake)
+    monkeypatch.setattr(claims, "run_ai", lambda *a, **k: ({"facts": [
+        {"text": "The Committee sets the target range for the federal funds rate",
+         "source_ids": ["e1"], "certainty": "CONFIRMED"}]}, False))
+    records = [_record("rss", "https://www.federalreserve.gov/p1",
+                       "Federal Reserve issues FOMC statement",
+                       "The Committee sets the target range for the federal funds rate.")]
+    candidate = _candidate("The 12 Votes That Set the Price of Your Mortgage", "a" * 30)
+    written = intelligence.write_script({"id": "u"}, _topic(), candidate, records)
+    assert written["error"] is None and calls[-1] == "production_package"
+    script = written["script"]
+    assert written["words"] == scripts.word_count(script) >= scripts.SCRIPT_TARGET_WORDS
+    for field in ("hook", "narrative", "structure", "payoff", "shot_list",
+                  "broll_requirements", "recording_prep", "thumbnail_concept",
+                  "alternative_titles", "shorts", "production_effort", "next_action"):
+        assert script[field], field
+    assert script["package_source"] == "model" and script["plan_bound"] is True
+    assert written["claims"][0]["status"] == "SUPPORTED"
+    assert written["claims"][0]["source_authority"] == "official"
+    assert script["next_action"].startswith("Review the script")
+
+
+def test_unsupported_claims_flag_the_idea_but_do_not_stop_it_being_written(monkeypatch):
+    fake, _ = _script_ai(words_per_sentence=11,
+                         extra="Reserves reached 7391 billion dollars in 1987.")
+    monkeypatch.setattr(scripts, "run_ai", fake)
+    monkeypatch.setattr(claims, "run_ai", lambda *a, **k: ({"facts": []}, False))
+    records = [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")]
+    written = intelligence.write_script(
+        {"id": "u"}, _topic(),
+        _candidate("The 12 Votes That Set the Price of Your Mortgage", "a" * 30), records)
+    assert written["error"] is None and written["script"] is not None
+    assert written["flagged"] >= 1
+    assert written["script"]["next_action"].startswith("Fact-check")
+    assert ideas.blocking_claims({"claims": written["claims"]}), "approval stays blocked"
+
+
+def test_package_failure_derives_only_what_the_script_contains(monkeypatch):
+    fake, _ = _script_ai(words_per_sentence=11, package=False)
+    monkeypatch.setattr(scripts, "run_ai", fake)
+    records = [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")]
+    script, error = scripts.generate_full_script(
+        {"id": "u"}, _topic(),
+        _candidate("The 12 Votes That Set the Price of Your Mortgage", "a" * 30),
+        records, None, {"facts": []})
+    assert error is None and script["package_source"] == "derived_from_script"
+    assert script["shorts"] == [] and script["recording_prep"] == []
+    assert "shorts" in script["package_missing"] and script["package_error"]
+
+
+# --- modes and budgets -----------------------------------------------------------
+
+def test_daily_writes_scripts_quick_stays_concept_level_and_budgets_are_bounded():
+    assert intelligence.mode_script_limit("daily", 5) > 0
+    assert intelligence.mode_script_limit("quick", 5) == 0
+    assert intelligence.MAX_SCRIPTS_PER_RUN == intelligence.TARGET_CANDIDATES == 4
+    assert intelligence.CREATIVE_EVIDENCE_LIMIT >= 12
+    assert intelligence.CANDIDATE_GENERATE_SCHEMA[
+        "properties"]["candidates"]["maxItems"] == 4
+    assert gaps.MAX_ROUNDS * gaps.MAX_QUERIES_PER_ROUND <= 3
+
+
+# --- progressive writes ----------------------------------------------------------
+
+class _Cursor:
+    """Records statements; answers the few reads the write path makes."""
+
+    def __init__(self, missing_column=False):
+        self.statements: list[tuple[str, tuple]] = []
+        self.missing_column = missing_column
+        self._row = None
+
+    def execute(self, sql, params=()):
+        self.statements.append((" ".join(sql.split()), params))
+        if self.missing_column and "script_state =" in sql and "UPDATE" in sql:
+            raise RuntimeError('column "script_state" does not exist')
+        if sql.lstrip().startswith(("INSERT INTO video_ideas", "UPDATE video_ideas SET script =")):
+            self._row = ("11111111-1111-1111-1111-111111111111",)
+        else:
+            self._row = None
+
+    def fetchone(self):
+        return self._row
+
+    def sql(self):
+        return [s for s, _ in self.statements]
+
+
+def test_concept_is_saved_before_its_script_then_the_same_row_is_updated():
+    cur = _Cursor()
+    candidate = _candidate("The 12 Votes That Set the Price of Your Mortgage", "a" * 30,
+                           qualification={"classification": "EVERGREEN_OPPORTUNITY",
+                                          "gates": []})
+    idea_id, created = ideas.save_concept(
+        cur, topic_id="t", run_id="r", candidate=candidate, editorial={},
+        rules_applied=[], owner_id="u", channel_id="c")
+    assert created and idea_id
+    insert = cur.sql()[0]
+    assert "NULL,'candidate',0" in insert.replace(" ", "").replace("\n", "") \
+        or "NULL," in insert
+    assert not any("video_idea_versions" in s for s in cur.sql()), "no version yet"
+    state = [(s, p) for s, p in cur.statements if "SET script_state" in s][0]
+    assert state[1][0] == "generating"
+
+    cur = _Cursor()
+    script = {"hook": "h", "narrative": [], "estimated_minutes": 6,
+              "production_effort": "medium", "thumbnail_concept": "t",
+              "alternative_titles": ["a", "b"]}
+    assert ideas.attach_script(cur, idea_id, script, [{"text": "c"}]) is True
+    update = cur.sql()[0]
+    assert update.startswith("UPDATE video_ideas SET script =")
+    assert "current_version = 0" in update, "never overwrites an existing script"
+    assert any("INSERT INTO video_idea_versions" in s for s in cur.sql())
+    assert [p[0] for s, p in cur.statements if "SET script_state" in s] == ["ready"]
+
+    cur = _Cursor()
+    ideas.fail_script(cur, idea_id, "the script has 210 spoken words")
+    state = [(s, p) for s, p in cur.statements if "SET script_state" in s][0]
+    assert state[1][0] == "failed" and "210 spoken words" in state[1][1]
+
+
+def test_writes_survive_a_database_without_migration_0060():
+    cur = _Cursor(missing_column=True)
+    idea_id, created = ideas.save_concept(
+        cur, topic_id="t", run_id="r",
+        candidate=_candidate("The 12 Votes That Set the Price of Your Mortgage", "a" * 30),
+        editorial={}, rules_applied=[])
+    assert created and idea_id
+    assert "ROLLBACK TO SAVEPOINT script_state" in cur.sql()
+
+
+def test_migration_0060_is_additive():
+    sql = (ROOT / "api" / "app" / "migrations" / "0060_idea_script_state.sql").read_text()
+    statements = [s.strip() for s in re.sub(r"--.*", "", sql).split(";") if s.strip()]
+    assert statements and all(
+        s.upper().startswith(("ALTER TABLE VIDEO_IDEAS ADD COLUMN IF NOT EXISTS",
+                              "CREATE INDEX IF NOT EXISTS")) for s in statements)
+
+
+# --- the run itself: progressive delivery, in order -------------------------------
+
+class _NullCursor:
+    def execute(self, *a, **k):
+        return None
+
+    def fetchone(self):
+        return None
+
+    def fetchall(self):
+        return []
+
+    rowcount = 0
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class _NullSession:
+    def cursor(self):
+        return _NullCursor()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def _wire_run(monkeypatch, mode, script_results):
+    """Run ``execute_topic_run`` with every store replaced by a recorder."""
+    events: list[tuple] = []
+    progress: list[dict] = []
+    records = [_record("rss", "https://www.federalreserve.gov/p1",
+                       "Federal Reserve issues FOMC statement")]
+    qualified = [
+        dict(_candidate(f"Concept number {i}: the {i + 12} votes behind your rate",
+                        f"Follow decision {i} from the vote to a household bill"),
+             editorial={"score": 70 - i}, qualification={"gates": [], "signals": []},
+             rules_applied=[], creative_defects=[])
+        for i in range(3)
+    ]
+    intel = intelligence
+    monkeypatch.setattr(intel.db, "session", lambda: _NullSession())
+    monkeypatch.setattr(intel, "audit", lambda *a, **k: None)
+    monkeypatch.setattr(intel, "get_topic", lambda tid: dict(_topic(), id=tid))
+    monkeypatch.setattr(intel, "_run_row", lambda rid: {
+        "id": rid, "channel_id": "chan", "mode": mode, "counters": {},
+        "result": {}, "checkpoints": []})
+    monkeypatch.setattr(intel, "_cancelled", lambda rid: False)
+    monkeypatch.setattr(intel, "_channel_persona", lambda *a: {})
+    monkeypatch.setattr(intel, "_channel_references", lambda *a: [])
+    monkeypatch.setattr(intel, "source_plan", lambda *a, **k: {"sources": [], "skipped": []})
+    monkeypatch.setattr(intel, "collect_evidence", lambda topic, plan: (
+        list(records), {"evidence": 1, "providers": {"rss": 1},
+                        "duplicates_removed": 0, "requests_by_provider": {}}))
+    monkeypatch.setattr(intel, "_store_run_plan", lambda *a: None)
+    monkeypatch.setattr(intel, "record_usage", lambda c: None)
+    monkeypatch.setattr(intel, "store_evidence", lambda cur, tid, recs: len(recs))
+    monkeypatch.setattr(intel, "_demand_signals", lambda topic: [])
+    monkeypatch.setattr(intel.demand, "store", lambda *a: [])
+    monkeypatch.setattr(intel.demand, "counts", lambda tid: {})
+    monkeypatch.setattr(intel.gaps, "run_rounds", lambda t, recs, *a, **k: (recs, []))
+    monkeypatch.setattr(intel, "qualify", lambda tid: {"lifecycle": "steady"})
+    monkeypatch.setattr(intel, "_existing_concepts", lambda *a: [])
+    monkeypatch.setattr(intel, "_rejected_ideas", lambda *a: [])
+    monkeypatch.setattr(intel, "_run_extras", lambda rid: {})
+    monkeypatch.setattr(intel, "_creator_context", lambda *a: None)
+    monkeypatch.setattr(intel, "_signals_for", lambda *a: [])
+    monkeypatch.setattr(intel, "_creator_preferences", lambda uid: {})
+    monkeypatch.setattr(intel, "set_wait_callback", lambda cb: None, raising=False)
+    # The real writer serialises at once; snapshot the same way.
+    monkeypatch.setattr(intel, "_progress", lambda rid, **kw: progress.append(
+        json.loads(json.dumps(kw, default=str))))
+    monkeypatch.setattr(intel, "ideate", lambda *a, **k: {
+        "candidates": [dict(c) for c in qualified],
+        "rejected": [{"title": "A Guide to Money", "gates": ["generic_packaging"]}],
+        "stats": {"generated": 4, "rounds": 1, "rejected_generic": 1,
+                  "rejected_duplicate": 0, "rejected_already_covered": 0,
+                  "rejected_gates": 0},
+        "fallback": False})
+
+    def angles(user, topic, candidate, recs, creator):
+        events.append(("angles", candidate["title"]))
+        return [{"angle": "a" * 30, "approach": "x"}]
+
+    monkeypatch.setattr(intel, "generate_angles", angles)
+    monkeypatch.setattr(intel.claim_plan, "plan_evidence",
+                        lambda *a, **k: ({"facts": []}, False))
+    queue = list(script_results)
+
+    def write(user, topic, candidate, recs, creator, plan):
+        events.append(("write_script", candidate["title"]))
+        return queue.pop(0)
+
+    monkeypatch.setattr(intel, "write_script", write)
+
+    def save_concept(cur, **kw):
+        idea_id = f"idea-{len([e for e in events if e[0] == 'save_concept'])}"
+        events.append(("save_concept", kw["candidate"]["title"], kw["script_state"]))
+        return idea_id, True
+
+    monkeypatch.setattr(intel.ideas, "save_concept", save_concept)
+    monkeypatch.setattr(intel.ideas, "set_idea_angles",
+                        lambda cur, iid, a: events.append(("set_angles", iid)))
+    monkeypatch.setattr(intel.ideas, "attach_script", lambda cur, iid, script, cl, cr=None:
+                        events.append(("attach_script", iid)) or True)
+    monkeypatch.setattr(intel.ideas, "fail_script", lambda cur, iid, err:
+                        events.append(("fail_script", iid, err)))
+    monkeypatch.setattr(intel.ideas, "fail_pending_scripts", lambda rid, err:
+                        events.append(("fail_pending", err)) or 0)
+    monkeypatch.setattr(intel.ideas, "count_for_run", lambda rid: len(
+        [e for e in events if e[0] == "save_concept"]))
+    return events, progress
+
+
+def _ok(words=640):
+    return {"script": {"hook": "h"}, "claims": [], "plan": {}, "plan_fallback": False,
+            "error": None, "words": words, "flagged": 0}
+
+
+def _bad(reason):
+    return {"script": None, "claims": [], "plan": {}, "plan_fallback": False,
+            "error": reason, "words": 0, "flagged": 0}
+
+
+def test_run_saves_each_concept_first_then_updates_it_as_its_script_lands(monkeypatch):
+    reason = "the script has 210 spoken words; a long-form script needs at least 520"
+    events, progress = _wire_run(monkeypatch, "daily", [_ok(), _bad(reason), _ok(701)])
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    kinds = [e[0] for e in events]
+    # every concept is saved (script generating) before any script is written
+    assert kinds[:3] == ["save_concept"] * 3
+    assert all(e[2] == "generating" for e in events[:3])
+    assert kinds.index("write_script") > kinds.index("set_angles") > 2
+    assert kinds.count("write_script") == 3
+    assert [e for e in events if e[0] == "attach_script"] == [
+        ("attach_script", "idea-0"), ("attach_script", "idea-2")]
+    assert [e for e in events if e[0] == "fail_script"] == [
+        ("fail_script", "idea-1", reason)]
+    counters = result["counters"]
+    assert [(r["idea_id"], r["script_state"]) for r in counters["idea_progress"]] == [
+        ("idea-0", "ready"), ("idea-1", "failed"), ("idea-2", "ready")]
+    assert counters["idea_progress"][1]["error"] == reason
+    assert counters["idea_progress"][2]["words"] == 701
+    assert (counters["ideas"], counters["scripts"], counters["scripts_failed"],
+            counters["scripts_generating"]) == (3, 2, 1, 0)
+    assert result["idea_ids"] == ["idea-0", "idea-1", "idea-2"]
+    assert result["rejected"][0]["gates"] == ["generic_packaging"]
+    assert result["no_new_opportunities"] is False
+    # the activity poll saw the ideas arrive one state at a time
+    seen = [
+        [r["script_state"] for r in p["counters"]["idea_progress"]]
+        for p in progress if p.get("counters") and p["counters"].get("idea_progress")
+    ]
+    assert ["generating"] * 3 in seen
+    assert ["ready", "generating", "generating"] in seen
+    assert ["ready", "failed", "generating"] in seen
+    assert seen[-1] == ["ready", "failed", "ready"]
+    checkpoints = [p["checkpoint"] for p in progress if p.get("checkpoint")]
+    assert checkpoints.index("gate") < checkpoints.index("angle") < checkpoints.index("script:0")
+    assert {"script:0", "script:1", "script:2", "validate", "save"} <= set(checkpoints)
+
+
+def test_quick_run_saves_concepts_and_writes_no_script(monkeypatch):
+    events, _ = _wire_run(monkeypatch, "quick", [])
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    kinds = [e[0] for e in events]
+    assert kinds == ["save_concept"] * 3, "concept-level ideas, no angles, no scripts"
+    assert all(e[2] == "none" for e in events)
+    assert result["counters"]["ideas"] == 3 and result["counters"]["scripts"] == 0
+    assert len(result["idea_ids"]) == 3
+
+
+def test_a_crashing_run_leaves_no_idea_claiming_a_script_is_coming(monkeypatch):
+    events, _ = _wire_run(monkeypatch, "daily", [_ok()])
+
+    def boom(*a, **k):
+        raise RuntimeError("worker vanished")
+
+    monkeypatch.setattr(intelligence, "generate_angles", boom)
+    with pytest.raises(RuntimeError):
+        intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    assert [e[0] for e in events][:3] == ["save_concept"] * 3
+    assert events[-1][0] == "fail_pending" and "worker vanished" in events[-1][1]

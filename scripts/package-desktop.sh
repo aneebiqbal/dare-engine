@@ -14,6 +14,8 @@ DIST="$ROOT/desktop/runtime-dist"
 # Both supported Mac architectures. Homebrew no longer ships Intel macOS
 # bottles, so the x86_64 runtime comes from universal/Intel builds instead.
 ARCH="${CLIPDESK_PACKAGE_ARCH:-arm64}"
+RUST_TARGET="aarch64-apple-darwin"
+[ "$ARCH" = "x86_64" ] && RUST_TARGET="x86_64-apple-darwin"
 TAG="${CLIPDESK_PACKAGE_TAG:-arm64_tahoe}"
 WORK="${CLIPDESK_PACKAGE_WORK:-/private/var/folders/m_/fv6fjwk9751_3_tknv5ff7ww0000gn/T/opencode/c9package}"
 NODE_VERSION="24.15.0"
@@ -146,6 +148,11 @@ if [ ! -x "$DIST/runtime/postgres/bin/initdb" ]; then
              libicudata.78.dylib libpq.5.dylib; do
       cp "$V/lib/$l" "$DIST/runtime/postgres/lib/"
     done
+    # initdb needs share/postgresql/postgres.bki and friends; without it the
+    # bundled local database cannot be created. Extension modules
+    # (lib/postgresql/dict_snowball.dylib, plpgsql, ...) are required too.
+    cp -R "$V/share" "$DIST/runtime/postgres/share"
+    cp -R "$V/lib/postgresql" "$DIST/runtime/postgres/lib/postgresql"
     hdiutil detach "$MOUNT" >/dev/null 2>&1 || true
   fi
 fi
@@ -182,6 +189,14 @@ if [ ! -x "$DIST/runtime/ffmpeg/bin/ffmpeg" ]; then
     rm -rf "$WORK/ffintel" && mkdir -p "$WORK/ffintel"
     unzip -o -q "$WORK/ffmpeg80intel.zip" -d "$WORK/ffintel"
     cp "$WORK/ffintel/ffmpeg" "$DIST/runtime/ffmpeg/bin/ffmpeg"
+    # osxexperts ships no ffprobe; evermeet's Intel build provides it.
+    if [ ! -f "$WORK/ffprobe-intel.zip" ]; then
+      curl -fsSL --retry 5 --retry-all-errors -m 300 -o "$WORK/ffprobe-intel.zip" \
+        "https://evermeet.cx/ffmpeg/ffprobe-7.1.1.zip"
+    fi
+    rm -rf "$WORK/ffprobeintel" && mkdir -p "$WORK/ffprobeintel"
+    unzip -o -q "$WORK/ffprobe-intel.zip" -d "$WORK/ffprobeintel"
+    cp "$WORK/ffprobeintel/ffprobe" "$DIST/runtime/ffmpeg/bin/ffprobe"
   fi
 fi
 # Fetch any dependency bottles referenced by the ffmpeg binaries.
@@ -262,7 +277,7 @@ PY
 find "$DIST" -xtype l -delete 2>/dev/null || true
 
 log "building the desktop bundle ($ARCH)"
-(cd "$ROOT/desktop" && npm run tauri build -- --target "${ARCH}-apple-darwin")
+(cd "$ROOT/desktop" && npm run tauri build -- --target "$RUST_TARGET")
 
 log "verifying artifacts"
 DMG=$(ls -t "$ROOT/desktop/src-tauri/target/release/bundle/dmg/"*.dmg | head -1)

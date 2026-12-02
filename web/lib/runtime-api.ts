@@ -4,7 +4,7 @@ import { ApiError } from "./api";
 
 export type RuntimeModelState =
   | "NOT_INSTALLED" | "INSTALLED" | "AVAILABLE" | "LOADING" | "RUNNING"
-  | "IDLE" | "OFFLINE" | "FAILED" | "UNKNOWN";
+  | "LOADED_IDLE" | "IDLE" | "OFFLINE" | "FAILED" | "UNKNOWN";
 
 export type RuntimeDeviceRow = {
   id: string;
@@ -42,11 +42,27 @@ export type RuntimePayload = {
   setup: { connected: boolean; steps: string[]; pair_href: string };
 };
 
-export type PairingTicket = {
+/** A one-time connect ticket: the code is shown once and expires quickly. */
+export type ConnectTicket = {
   device_id: string;
   pairing_code: string;
   expires_at: string;
+  command: string;
+};
+
+/** One of the signed-in user's own computers. */
+export type MyDevice = {
+  id: string;
+  name: string;
+  status: "online" | "offline" | "pending";
+  online: boolean;
+  paired_at: string | null;
+  last_seen_at: string | null;
   capabilities: string[];
+  models: string[];
+  models_available: number;
+  busy: boolean;
+  shared: boolean;
 };
 
 export type ModelTest = {
@@ -91,21 +107,16 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 
 export const runtimeApi = {
   status: () => call<RuntimePayload>("GET", "/dashboard/runtime"),
-  createDevice: (name: string) =>
-    call<PairingTicket>("POST", "/admin/worker-devices", { name }),
+  myDevices: () => call<{ items: MyDevice[] }>("GET", "/me/worker-devices"),
+  connectDevice: (name?: string) =>
+    call<ConnectTicket>("POST", "/me/worker-devices", name ? { name } : {}),
+  revokeDevice: (id: string) =>
+    call<{ revoked: boolean }>("POST", `/me/worker-devices/${encodeURIComponent(id)}/revoke`, {}),
+  shareDevice: (id: string, shared: boolean) =>
+    call<{ id: string; shared: boolean }>(
+      "POST", `/me/worker-devices/${encodeURIComponent(id)}/share`, { shared }),
   testModel: (model: string) =>
     call<{ job_id: string }>("POST", "/dashboard/runtime/test", { model }),
   testResult: (jobId: string) =>
     call<ModelTest>("GET", `/dashboard/runtime/test/${encodeURIComponent(jobId)}`),
 };
-
-/** Fill the pairing placeholders of `setup.steps` with a real ticket. */
-export function fillSteps(steps: string[], ticket: PairingTicket | null): string[] {
-  if (!ticket) return steps;
-  return steps.map((step) =>
-    step
-      .replace('"$(hostname -s)-<device-id>"', `"$(hostname -s)-${ticket.device_id.slice(0, 8)}"`)
-      .replaceAll("<device-id>", ticket.device_id)
-      .replaceAll("<pairing-code>", ticket.pairing_code),
-  );
-}

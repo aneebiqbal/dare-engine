@@ -41,6 +41,29 @@ def _capability(kind: str) -> str:
     return "CREATIVE_INFERENCE" if kind in CREATIVE_KINDS else "TEXT_INFERENCE"
 
 
+def worker_model(kind: str, requested: str | None = None) -> str:
+    """The model name to stamp on a job for a local device ("" = device picks).
+
+    ``LLM_MODEL`` is the cloud provider's model id. A device cannot run it, and
+    a device that receives it either fails the job or silently substitutes, so
+    it is never sent unless ``LLM_BASE_URL`` is itself a local endpoint (the
+    owner pointed the provider at Ollama, so the id is a local model name).
+    """
+    cloud_only = (settings.llm_model or "").strip()
+    if settings.llm_is_local:
+        cloud_only = ""
+    name = (requested or "").strip()
+    if name and name == cloud_only:
+        name = ""
+    if not name and _capability(kind) == "CREATIVE_INFERENCE":
+        name = (settings.worker_creative_model or "").strip()
+    if not name:
+        name = (settings.worker_text_model or "").strip()
+    if not name and settings.llm_is_local:
+        name = (settings.llm_model or "").strip()
+    return name
+
+
 def _key(user_id: str, kind: str, model: str, system: str, prompt: str) -> str:
     raw = json.dumps([user_id, kind, model or "", system, prompt], ensure_ascii=False)
     return "infer:" + hashlib.sha256(raw.encode()).hexdigest()[:24]
@@ -63,12 +86,17 @@ def _enqueue(cur, user_id: str, capability: str, key: str, body: dict) -> str:
 
 def _fetch(cur, job_id: str) -> dict | None:
     cur.execute(
-        "SELECT state, result, error, attempt_id FROM jobs WHERE id = %s", (job_id,)
+        "SELECT state, result, error, attempt_id, worker_device_id::text "
+        "FROM jobs WHERE id = %s",
+        (job_id,),
     )
     row = cur.fetchone()
     if row is None:
         return None
-    return {"state": row[0], "result": row[1], "error": row[2], "attempt_id": row[3]}
+    return {
+        "state": row[0], "result": row[1], "error": row[2],
+        "attempt_id": row[3], "worker_device_id": row[4],
+    }
 
 
 def _parse_output(raw: str) -> dict:
@@ -94,7 +122,7 @@ def _parse_output(raw: str) -> dict:
 def complete_json(user_id: str, kind: str, system: str, prompt: str,
                   schema: dict | None = None, model: str | None = None,
                   wait_seconds: int | None = None,
-                  on_wait=None) -> dict:
+                  on_wait=None, run_id: str | None = None) -> dict:
     """Run one inference job remotely and return its validated JSON result.
 
     ``on_wait`` is called with the elapsed seconds on each poll so the caller can
@@ -104,8 +132,23 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     key = _key(user_id, kind, model, system, prompt)
     body = {
         "system": system, "prompt": prompt, "schema": schema,
-        "kind": kind, "model": model or settings.llm_model,
+        "kind": kind, "model": worker_model(kind, model) or None,
+        "deployment_id": settings.resolved_deployment_id,
     }
+    if run_id:
+        body["run_id"] = str(run_id)
+    if run_id:
+        try:
+            from . import research_events
+
+            research_events.emit(
+                str(run_id), "model_loading",
+                f"Queued {capability} for local worker",
+                stage="inference",
+                model=body.get("model"),
+            )
+        except Exception:
+            pass
     with db.session() as conn:
         with conn.cursor() as cur:
             job_id = _enqueue(cur, user_id, capability, key, body)
@@ -114,17 +157,50 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     )
     started = time.monotonic()
     poll = max(1, settings.remote_worker_poll_seconds)
+    saw_running = False
     while True:
         with db.session() as conn:
             with conn.cursor() as cur:
                 job = _fetch(cur, job_id)
         if job is None:
             raise RemoteUnavailable("the inference job disappeared")
+        if job["state"] == "running" and run_id and not saw_running:
+            saw_running = True
+            try:
+                from . import research_events
+
+                research_events.emit(
+                    str(run_id), "model_running",
+                    "Local model is executing",
+                    stage="inference",
+                    model=body.get("model"),
+                    worker_id=None,
+                )
+                research_events.emit(
+                    str(run_id), "device_lease_acquired",
+                    "Device heavy lease acquired for inference",
+                    stage="inference",
+                )
+            except Exception:
+                pass
         if job["state"] == "done":
             result = job["result"] or {}
             output = result.get("output")
             if output is None:
                 raise RemoteUnavailable("the worker returned no output")
+            if run_id:
+                try:
+                    from . import research_events
+
+                    research_events.emit(
+                        str(run_id), "model_idle",
+                        "Inference finished; model returning to idle",
+                        stage="inference",
+                        model=body.get("model"),
+                        duration_ms=int((time.monotonic() - started) * 1000),
+                    )
+                except Exception:
+                    pass
             parsed = _parse_output(output)
             # A chat model occasionally returns a bare array for a schema that
             # wraps the array in one required property. Normalise that one shape

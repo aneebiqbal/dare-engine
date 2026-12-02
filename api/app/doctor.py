@@ -116,7 +116,71 @@ def run_checks() -> list[dict]:
         checks.append(_check("voice model present", False, "worker unreachable"))
 
     checks.append(_check("WEB_ORIGIN set", bool(settings.web_origin)))
+    checks.extend(runtime_checks())
     return checks
+
+
+def runtime_checks() -> list[dict]:
+    """Resolved runtime contract. Informational names and ids only, no values
+    from a credential; a line fails only when nothing could ever run."""
+    from . import execution
+    from .research_worker import JOB_CONTRACT_VERSION, KINDS
+
+    mode = execution.mode()
+    checks = [_check(
+        f"execution mode: {mode}",
+        mode != execution.UNAVAILABLE or execution.source() == "explicit",
+        {
+            "explicit": "set by EXECUTION_MODE",
+            "provider": "derived from the configured provider",
+            "default": "development default (EXECUTION_MODE_DEFAULT)",
+            "none": "nothing can run AI work — set EXECUTION_MODE=REMOTE_WORKER "
+                    "and pair a computer",
+        }[execution.source()],
+    )]
+    if mode == execution.REMOTE_WORKER:
+        text = settings.worker_text_model or "the device chooses"
+        creative = settings.worker_creative_model or "the device chooses"
+        checks.append(_check(
+            "worker models", True, f"text: {text}; creative: {creative}"))
+        try:
+            from . import db
+
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT count(*), count(*) FILTER (WHERE last_seen_at > "
+                        "now() - interval '2 minutes') FROM worker_devices "
+                        "WHERE status = 'paired'"
+                    )
+                    paired, online = cur.fetchone()
+            checks.append(_check(
+                "local worker (optional)", True,
+                f"{online} online of {paired} paired"
+                + ("" if online else " — AI work waits until a paired "
+                                     "computer starts the Clipdesk worker"),
+            ))
+        except Exception as exc:
+            checks.append(_check("local worker (optional)", True,
+                                 f"unknown ({type(exc).__name__})"))
+    checks.append(_check(
+        f"deployment id: {settings.resolved_deployment_id}", True,
+        f"job contract v{JOB_CONTRACT_VERSION}; research kinds {', '.join(KINDS)}",
+    ))
+    checks.append(_check(
+        f"database: {settings.database_kind}", True,
+        "local compose Postgres" if settings.database_kind == "local"
+        else "managed database — make sure no other deployment shares it "
+             "(docs/product-reset/competing-runtime.md)",
+    ))
+    return checks
+
+
+def status_main() -> None:
+    """`python -m app.doctor status`: only the runtime lines, never fails."""
+    for check in runtime_checks():
+        suffix = f" — {check['detail']}" if check["detail"] else ""
+        print(f"{'OK  ' if check['ok'] else 'WARN'}  {check['name']}{suffix}")
 
 
 def main() -> None:
@@ -131,4 +195,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if sys.argv[1:] == ["status"]:
+        status_main()
+    else:
+        main()

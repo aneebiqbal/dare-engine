@@ -3,6 +3,7 @@
 
     CLIPDESK_SESSION=<cookie value> python scripts/bench_dashboard.py \
         [--base http://localhost:8000] [-n 20] [--cookie-name clipdesk_session]
+        [--idea <idea id>]
 
 The session cookie is read from the environment and is never printed. Reports
 cold (first request) and warm P50/P95 over N requests, plus the response size,
@@ -58,6 +59,8 @@ def main() -> int:
                         help="requests spaced past the server cache TTL (0 to skip)")
     parser.add_argument("--cookie-name",
                         default=os.environ.get("CLIPDESK_SESSION_COOKIE", "clipdesk_session"))
+    parser.add_argument("--idea", default="",
+                        help="an idea id: time the idea-detail endpoints instead")
     args = parser.parse_args()
     value = os.environ.get("CLIPDESK_SESSION")
     if not value:
@@ -70,12 +73,26 @@ def main() -> int:
               f"{'p50':>8}{'p95':>8}{'uncached p50':>14}")
     print(f"base={base} n={args.n}")
     print(header)
-    for path, generation in ENDPOINTS:
+    endpoints = ENDPOINTS
+    if args.idea:
+        # What the idea page can request: the detail (on open) and the panels
+        # that load only when their section is opened.
+        endpoints = (
+            (f"/ideas/{args.idea}", "open"),
+            ("/me", "open"),
+            (f"/ideas/{args.idea}/versions", "lazy"),
+            (f"/ideas/{args.idea}/dossier", "lazy"),
+            (f"/ideas/{args.idea}/publishing", "lazy"),
+            (f"/ideas/{args.idea}/deepen", "lazy"),
+            ("/director/team", "lazy"),
+        )
+    for path, generation in endpoints:
+        path_label = path.replace(args.idea, "{id}") if args.idea else path
         if path in UNCACHED_GAP:
             time.sleep(UNCACHED_GAP[path])  # make the cold request a real miss
         cold, status, size = fetch(base, path, cookie)
         if status != 200:
-            print(f"{path:<24}{generation:<5}{status:>6}{size:>8}{cold:>7.0f}ms"
+            print(f"{path_label:<24}{generation:<5}{status:>6}{size:>8}{cold:>7.0f}ms"
                   f"{'-':>8}{'-':>8}{'-':>14}")
             continue
         warm = [fetch(base, path, cookie)[0] for _ in range(args.n)]
@@ -88,7 +105,7 @@ def main() -> int:
             uncached = f"{statistics.median(samples):.0f}ms"
         elif path not in UNCACHED_GAP:
             uncached = "(no cache)"
-        print(f"{path:<24}{generation:<5}{status:>6}{size:>8}{cold:>7.0f}ms"
+        print(f"{path_label:<24}{generation:<5}{status:>6}{size:>8}{cold:>7.0f}ms"
               f"{pct(warm, 0.5):>7.0f}ms{pct(warm, 0.95):>7.0f}ms{uncached:>14}")
     return 0
 

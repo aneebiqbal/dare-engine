@@ -12,6 +12,13 @@ Four logical modes, resolved once from configuration:
 A recorded or stub provider is never a valid production mode: it is a test
 stand-in, so it resolves to ``UNAVAILABLE`` and the production guard refuses to
 boot. Nothing here fabricates a result.
+
+Outside production, ``EXECUTION_MODE_DEFAULT`` (set to ``REMOTE_WORKER`` by
+``docker-compose.yml``) is used when no mode is stated and no authorized cloud
+provider is fully configured, so a plain ``make up`` routes inference to a
+paired local device instead of booting with every AI surface switched off.
+The recorded/stub provider still produces nothing in that mode: remote routing
+never reaches it. Production ignores the default and must be explicit.
 """
 from __future__ import annotations
 
@@ -32,11 +39,23 @@ def mode() -> str:
     if raw in MODES:
         return raw
     provider = (settings.llm_provider or "").lower()
-    if provider in NON_PRODUCTION_PROVIDERS:
-        return UNAVAILABLE
     if provider == "openai" and settings.ai_configured:
         return AUTHORIZED_CLOUD_PROVIDER
+    # Recorded/stub, or a provider with missing pieces: nothing can infer here.
+    fallback = (settings.execution_mode_default or "").strip().upper()
+    if settings.app_env != "production" and fallback in MODES:
+        return fallback
     return UNAVAILABLE
+
+
+def source() -> str:
+    """Where the resolved mode came from: explicit | provider | default | none."""
+    if (settings.execution_mode or "").strip().upper() in MODES:
+        return "explicit"
+    resolved = mode()
+    if resolved == AUTHORIZED_CLOUD_PROVIDER:
+        return "provider"
+    return "none" if resolved == UNAVAILABLE else "default"
 
 
 def is_remote() -> bool:

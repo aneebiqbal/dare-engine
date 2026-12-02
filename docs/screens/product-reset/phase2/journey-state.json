@@ -1,0 +1,624 @@
+{
+  "channel_id": "fe1ed96e-06f4-4d05-8a51-deb56e25e82d",
+  "runs": {
+    "run1": {
+      "run_id": "8701ff46-3d0e-4bcf-81b6-d815b5902d5d",
+      "job_id": "7f03e033-a2f0-4dfc-baf0-cd910d74a87d",
+      "interest_id": "c18ca1d5-a967-4635-a9ea-f77e9d84fc58",
+      "started_at": "2026-12-02T15:40:56+05:00"
+    },
+    "run2": {
+      "run_id": "d947116c-9031-4d46-bc04-f4e97e920018",
+      "job_id": "3509989d-6c54-494a-a2b2-73aff4c4545c",
+      "started_at": "2026-12-02T15:58:16+05:00"
+    }
+  },
+  "ideas": {
+    "run1": [
+      "55d85fb5-a3a1-4207-9a8d-24202c9311b6",
+      "7aa62929-3eab-490e-8656-b32a2ae2418d",
+      "cc11301f-c421-4e01-88e6-6752201e7c82"
+    ],
+    "run2": [
+      "4c168fec-de78-4674-b201-bcadff5de8b2",
+      "998f4bd6-add1-4756-ac86-870ad036bfd7",
+      "5df28858-bf96-4002-ba83-30493a5cbd38"
+    ]
+  },
+  "timeline": [
+    {
+      "at": "2026-12-02T15:40:55+05:00",
+      "step": "2",
+      "event": "channel_saved",
+      "channel_id": "fe1ed96e-06f4-4d05-8a51-deb56e25e82d"
+    },
+    {
+      "at": "2026-12-02T15:40:56+05:00",
+      "step": "3",
+      "event": "start_research_clicked"
+    },
+    {
+      "at": "2026-12-02T15:40:57+05:00",
+      "step": "3",
+      "event": "run_started",
+      "label": "run1",
+      "run_id": "8701ff46-3d0e-4bcf-81b6-d815b5902d5d"
+    },
+    {
+      "at": "2026-12-02T15:41:02+05:00",
+      "step": "4",
+      "event": "run1:stage_change",
+      "t_s": 0,
+      "stage": "retrieve",
+      "live_row": "Live execution | (1) | Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 0:06",
+      "screenshot": "04-014-run1-stage-retrieve.png"
+    },
+    {
+      "at": "2026-12-02T15:41:02+05:00",
+      "step": "4",
+      "event": "run1:toast",
+      "t_s": 0,
+      "text": "Channel saved",
+      "toast_at": "2026-12-02T10:40:57.757Z"
+    },
+    {
+      "at": "2026-12-02T15:41:02+05:00",
+      "step": "4",
+      "event": "run1:toast",
+      "t_s": 0,
+      "text": "Research started",
+      "toast_at": "2026-12-02T10:40:57.762Z"
+    },
+    {
+      "at": "2026-12-02T15:41:11+05:00",
+      "step": "4",
+      "event": "run1:stage_change",
+      "t_s": 8,
+      "stage": "gap",
+      "live_row": "Live execution | (1) | Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 0:14",
+      "screenshot": "04-015-run1-stage-gap.png"
+    },
+    {
+      "at": "2026-12-02T15:41:15+05:00",
+      "step": "4",
+      "event": "run1:stage_change",
+      "t_s": 12,
+      "stage": "ideate",
+      "live_row": "Live execution | (1) | Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 0:18",
+      "screenshot": "04-016-run1-stage-ideate.png"
+    },
+    {
+      "at": "2026-12-02T15:41:19+05:00",
+      "step": "4",
+      "event": "run1:first_running_model",
+      "t_s": 16,
+      "models": {
+        "qwen2.5-coder:14b": "RUNNING",
+        "qwen2.5vl:7b": "AVAILABLE",
+        "qwen3.8:27b-mlx": "INSTALLED",
+        "kimi-k2.6:cloud": "INSTALLED",
+        "qwen2.5-coder-16k:latest": "INSTALLED",
+        "mlx-community/whisper-large-v3-mlx": "AVAILABLE",
+        "ffmpeg": "AVAILABLE"
+      },
+      "screenshot": "04-017-run1-model-running.png"
+    },
+    {
+      "at": "2026-12-02T15:41:47+05:00",
+      "step": "4",
+      "event": "run1:first_running_model",
+      "t_s": 0,
+      "models": {
+        "qwen2.5-coder:14b": "RUNNING",
+        "qwen2.5vl:7b": "AVAILABLE",
+        "qwen3.8:27b-mlx": "INSTALLED",
+        "kimi-k2.6:cloud": "INSTALLED",
+        "qwen2.5-coder-16k:latest": "INSTALLED",
+        "mlx-community/whisper-large-v3-mlx": "AVAILABLE",
+        "ffmpeg": "AVAILABLE"
+      },
+      "screenshot": "04-001-run1-model-running.png"
+    },
+    {
+      "at": "2026-12-02T15:41:47+05:00",
+      "step": "4",
+      "event": "run1:stage_change",
+      "t_s": 0,
+      "stage": "Cancel",
+      "live_row": "Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 0:50 | Cancel | Ideate \u00b7 Asking the model for original angles\u2026 \u00b7 6/12 \u00b7 queries 4 \u00b7 retrieved 79 \u00b7 evidence 85 \u00b7 clusters 28 \u00b7 stored 74 \u00b7 0 ideas so far | 3 sources selected \u00b7 3 queried (rss, gdelt, youtube) \u00b7 22/24 requests succeeded \u00b7 85 evidence | Failed: gdelt \u2014 circuit open \u00d72 | Missing credentials: reddit | Not used: hackernews \u2014 disabled (owner decision); x \u2014 not integrated; instagram \u2014 not integrated; tiktok \u2014 not integrated; google_trends \u2014 not integrated | \u21b3 | Generating ideas \u00b7 Running \u00b7 Running on qwen2.5 coder:14b \u00b7 on This Mac (certification)",
+      "screenshot": "04-002-run1-stage-cancel.png"
+    },
+    {
+      "at": "2026-12-02T15:41:48+05:00",
+      "step": "4",
+      "event": "run1:first_evidence_counters",
+      "t_s": 0,
+      "live_row": "Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 0:50 | Cancel | Ideate \u00b7 Asking the model for original angles\u2026 \u00b7 6/12 \u00b7 queries 4 \u00b7 retrieved 79 \u00b7 evidence 85 \u00b7 clusters 28 \u00b7 stored 74 \u00b7 0 ideas so far | 3 sources selected \u00b7 3 queried (rss, gdelt, youtube) \u00b7 22/24 requests succeeded \u00b7 85 evidence | Failed: gdelt \u2014 circuit open \u00d72 | Missing credentials: reddit | Not used: hackernews \u2014 disabled (owner decision); x \u2014 not integrated; instagram \u2014 not integrated; tiktok \u2014 not integrated; google_trends \u2014 not integrated | \u21b3 | Generating ideas \u00b7 Running \u00b7 Running on qwen2.5 coder:14b \u00b7 on This Mac (certification)",
+      "screenshot": "04-003-run1-counters.png"
+    },
+    {
+      "at": "2026-12-02T15:41:52+05:00",
+      "step": "4",
+      "event": "run1:stage_change",
+      "t_s": 4,
+      "stage": "ideate",
+      "live_row": "Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 0:55 | Cancel | Ideate \u00b7 Asking the model for original angles\u2026 \u00b7 6/12 \u00b7 queries 4 \u00b7 retrieved 79 \u00b7 evidence 85 \u00b7 clusters 28 \u00b7 stored 74 \u00b7 0 ideas so far | 3 sources selected \u00b7 3 queried (rss, gdelt, youtube) \u00b7 22/24 requests succeeded \u00b7 85 evidence | Failed: gdelt \u2014 circuit open \u00d72 | Missing credentials: reddit | Not used: hackernews \u2014 disabled (owner decision); x \u2014 not integrated; instagram \u2014 not integrated; tiktok \u2014 not integrated; google_trends \u2014 not integrated | \u21b3 | Generating ideas \u00b7 Running \u00b7 Running on qwen2.5 coder:14b \u00b7 on This Mac (certification)",
+      "screenshot": "04-004-run1-stage-ideate.png"
+    },
+    {
+      "at": "2026-12-02T15:43:12+05:00",
+      "step": "4",
+      "event": "run1:stage_change",
+      "t_s": 85,
+      "stage": "angle",
+      "live_row": "Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 2:15 | Cancel | Angle \u00b7 Generating competing original angles\u2026 \u00b7 7/12 \u00b7 queries 4 \u00b7 retrieved 79 \u00b7 evidence 85 \u00b7 clusters 28 \u00b7 candidates 3 \u00b7 3 ideas so far | 3 sources selected \u00b7 3 queried (rss, gdelt, youtube) \u00b7 22/24 requests succeeded \u00b7 85 evidence | Failed: gdelt \u2014 circuit open \u00d72 | Missing credentials: reddit | Not used: hackernews \u2014 disabled (owner decision); x \u2014 not integrated; instagram \u2014 not integrated; tiktok \u2014 not integrated; google_trends \u2014 not integrated | \u21b3 | Finding original angles \u00b7 Queued",
+      "screenshot": "04-005-run1-stage-angle.png"
+    },
+    {
+      "at": "2026-12-02T15:43:12+05:00",
+      "step": "4",
+      "event": "run1:first_idea_visible",
+      "t_s": 85,
+      "idea": {
+        "id": "55d85fb5-a3a1-4207-9a8d-24202c9311b6",
+        "text": "NEW | The FedNow Service: How Instant Payments Are Changing the U.S. Financial System | Money Explained | \u00b7 | just now | \u00b7 | 2 sources | \u00b7 | Script generating | \u00b7 | VIABLE | \u00b7 | Score 67.5 | GENERATING SCRIPT",
+        "is_new": true
+      },
+      "position": 0,
+      "screenshot": "04-006-run1-first-idea.png"
+    },
+    {
+      "at": "2026-12-02T15:43:12+05:00",
+      "step": "4",
+      "event": "run1:idea_new",
+      "t_s": 85,
+      "id": "55d85fb5-a3a1-4207-9a8d-24202c9311b6",
+      "status": "?",
+      "position": 0,
+      "is_new": true,
+      "row": "NEW | The FedNow Service: How Instant Payments Are Changing the U.S. Financial System | Money Explained | \u00b7 | just now | \u00b7 | 2 sources | \u00b7 | Script generating | \u00b7 | VIABLE | \u00b7 | Score 67.5 | GENERATING SCRIPT",
+      "screenshot": "04-007-run1-idea-55d85fb5--.png"
+    },
+    {
+      "at": "2026-12-02T15:43:12+05:00",
+      "step": "4",
+      "event": "run1:idea_new",
+      "t_s": 85,
+      "id": "7aa62929-3eab-490e-8656-b32a2ae2418d",
+      "status": "?",
+      "position": 1,
+      "is_new": true,
+      "row": "NEW | How the FedNow Service Aims to Transform Instant Payments | Money Explained | \u00b7 | just now | \u00b7 | 1 source | \u00b7 | Script generating | \u00b7 | VIABLE | \u00b7 | Score 71.3 | GENERATING SCRIPT",
+      "screenshot": "04-008-run1-idea-7aa62929--.png"
+    },
+    {
+      "at": "2026-12-02T15:43:12+05:00",
+      "step": "4",
+      "event": "run1:idea_new",
+      "t_s": 85,
+      "id": "cc11301f-c421-4e01-88e6-6752201e7c82",
+      "status": "?",
+      "position": 2,
+      "is_new": true,
+      "row": "NEW | How Does the ECB Control European Money? A New President's Insight | Money Explained | \u00b7 | just now | \u00b7 | 3 sources | \u00b7 | Script generating | \u00b7 | VIABLE | \u00b7 | Score 71.3 | GENERATING SCRIPT",
+      "screenshot": "04-009-run1-idea-cc11301f--.png"
+    },
+    {
+      "at": "2026-12-02T15:43:13+05:00",
+      "step": "4",
+      "event": "run1:toast",
+      "t_s": 85,
+      "text": "New idea: How Does the ECB Control European Money? A New President's Insight",
+      "toast_at": "2026-12-02T10:43:10.444Z",
+      "screenshot": "04-010-run1-toast-9.png"
+    },
+    {
+      "at": "2026-12-02T15:43:13+05:00",
+      "step": "4",
+      "event": "run1:toast",
+      "t_s": 85,
+      "text": "New idea: How the FedNow Service Aims to Transform Instant Payments",
+      "toast_at": "2026-12-02T10:43:10.463Z",
+      "screenshot": "04-011-run1-toast-10.png"
+    },
+    {
+      "at": "2026-12-02T15:43:13+05:00",
+      "step": "4",
+      "event": "run1:toast",
+      "t_s": 85,
+      "text": "New idea: The FedNow Service: How Instant Payments Are Changing the U.S. Financial System",
+      "toast_at": "2026-12-02T10:43:10.463Z",
+      "screenshot": "04-012-run1-toast-11.png"
+    },
+    {
+      "at": "2026-12-02T15:43:34+05:00",
+      "step": "4",
+      "event": "run1:first_running_model",
+      "t_s": 0,
+      "models": {
+        "qwen2.5-coder:14b": "RUNNING",
+        "qwen2.5vl:7b": "AVAILABLE",
+        "qwen3.8:27b-mlx": "INSTALLED",
+        "kimi-k2.6:cloud": "INSTALLED",
+        "qwen2.5-coder-16k:latest": "INSTALLED",
+        "mlx-community/whisper-large-v3-mlx": "AVAILABLE",
+        "ffmpeg": "AVAILABLE"
+      },
+      "screenshot": "04-041-run1-model-running.png"
+    },
+    {
+      "at": "2026-12-02T15:43:34+05:00",
+      "step": "4",
+      "event": "run1:stage_change",
+      "t_s": 0,
+      "stage": "Cancel",
+      "live_row": "Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 2:36 | Cancel | Angle \u00b7 Generating competing original angles\u2026 \u00b7 7/12 \u00b7 queries 4 \u00b7 retrieved 79 \u00b7 evidence 85 \u00b7 clusters 28 \u00b7 candidates 3 \u00b7 3 ideas so far | 3 sources selected \u00b7 3 queried (rss, gdelt, youtube) \u00b7 22/24 requests succeeded \u00b7 85 evidence | Failed: gdelt \u2014 circuit open \u00d72 | Missing credentials: reddit | Not used: hackernews \u2014 disabled (owner decision); x \u2014 not integrated; instagram \u2014 not integrated; tiktok \u2014 not integrated; google_trends \u2014 not integrated | \u21b3 | Finding original angles \u00b7 Running \u00b7 Running on qwen2.5 coder:14b \u00b7 on This Mac (certification)",
+      "screenshot": "04-042-run1-stage-cancel.png"
+    },
+    {
+      "at": "2026-12-02T15:43:34+05:00",
+      "step": "4",
+      "event": "run1:first_evidence_counters",
+      "t_s": 0,
+      "live_row": "Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 2:36 | Cancel | Angle \u00b7 Generating competing original angles\u2026 \u00b7 7/12 \u00b7 queries 4 \u00b7 retrieved 79 \u00b7 evidence 85 \u00b7 clusters 28 \u00b7 candidates 3 \u00b7 3 ideas so far | 3 sources selected \u00b7 3 queried (rss, gdelt, youtube) \u00b7 22/24 requests succeeded \u00b7 85 evidence | Failed: gdelt \u2014 circuit open \u00d72 | Missing credentials: reddit | Not used: hackernews \u2014 disabled (owner decision); x \u2014 not integrated; instagram \u2014 not integrated; tiktok \u2014 not integrated; google_trends \u2014 not integrated | \u21b3 | Finding original angles \u00b7 Running \u00b7 Running on qwen2.5 coder:14b \u00b7 on This Mac (certification)",
+      "screenshot": "04-043-run1-counters.png"
+    },
+    {
+      "at": "2026-12-02T15:43:34+05:00",
+      "step": "4",
+      "event": "run1:first_idea_visible",
+      "t_s": 0,
+      "idea": {
+        "id": "55d85fb5-a3a1-4207-9a8d-24202c9311b6",
+        "text": "NEW | The FedNow Service: How Instant Payments Are Changing the U.S. Financial System | Money Explained | \u00b7 | just now | \u00b7 | 2 sources | \u00b7 | Script generating | \u00b7 | VIABLE | \u00b7 | Score 67.5 | GENERATING SCRIPT",
+        "is_new": true
+      },
+      "position": 0,
+      "screenshot": "04-044-run1-first-idea.png"
+    },
+    {
+      "at": "2026-12-02T15:43:34+05:00",
+      "step": "4",
+      "event": "run1:idea_new",
+      "t_s": 0,
+      "id": "55d85fb5-a3a1-4207-9a8d-24202c9311b6",
+      "status": "Generating script",
+      "position": 0,
+      "is_new": true,
+      "row": "NEW | The FedNow Service: How Instant Payments Are Changing the U.S. Financial System | Money Explained | \u00b7 | just now | \u00b7 | 2 sources | \u00b7 | Script generating | \u00b7 | VIABLE | \u00b7 | Score 67.5 | GENERATING SCRIPT",
+      "screenshot": "04-045-run1-idea-55d85fb5-generating-script.png"
+    },
+    {
+      "at": "2026-12-02T15:43:34+05:00",
+      "step": "4",
+      "event": "run1:idea_new",
+      "t_s": 0,
+      "id": "7aa62929-3eab-490e-8656-b32a2ae2418d",
+      "status": "Generating script",
+      "position": 1,
+      "is_new": true,
+      "row": "NEW | How the FedNow Service Aims to Transform Instant Payments | Money Explained | \u00b7 | just now | \u00b7 | 1 source | \u00b7 | Script generating | \u00b7 | VIABLE | \u00b7 | Score 71.3 | GENERATING SCRIPT",
+      "screenshot": "04-046-run1-idea-7aa62929-generating-script.png"
+    },
+    {
+      "at": "2026-12-02T15:43:34+05:00",
+      "step": "4",
+      "event": "run1:idea_new",
+      "t_s": 1,
+      "id": "cc11301f-c421-4e01-88e6-6752201e7c82",
+      "status": "Generating script",
+      "position": 2,
+      "is_new": true,
+      "row": "NEW | How Does the ECB Control European Money? A New President's Insight | Money Explained | \u00b7 | just now | \u00b7 | 3 sources | \u00b7 | Script generating | \u00b7 | VIABLE | \u00b7 | Score 71.3 | GENERATING SCRIPT",
+      "screenshot": "04-047-run1-idea-cc11301f-generating-script.png"
+    },
+    {
+      "at": "2026-12-02T15:43:38+05:00",
+      "step": "4",
+      "event": "run1:stage_change",
+      "t_s": 5,
+      "stage": "angle",
+      "live_row": "Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 2:41 | Cancel | Angle \u00b7 Generating competing original angles\u2026 \u00b7 7/12 \u00b7 queries 4 \u00b7 retrieved 79 \u00b7 evidence 85 \u00b7 clusters 28 \u00b7 candidates 3 \u00b7 3 ideas so far | 3 sources selected \u00b7 3 queried (rss, gdelt, youtube) \u00b7 22/24 requests succeeded \u00b7 85 evidence | Failed: gdelt \u2014 circuit open \u00d72 | Missing credentials: reddit | Not used: hackernews \u2014 disabled (owner decision); x \u2014 not integrated; instagram \u2014 not integrated; tiktok \u2014 not integrated; google_trends \u2014 not integrated | \u21b3 | Finding original angles \u00b7 Running \u00b7 Running on qwen2.5 coder:14b \u00b7 on This Mac (certification)",
+      "screenshot": "04-048-run1-stage-angle.png"
+    },
+    {
+      "at": "2026-12-02T15:44:02+05:00",
+      "step": "4",
+      "event": "run1:stage_change",
+      "t_s": 29,
+      "stage": "script",
+      "live_row": "Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 3:05 | Cancel | Script \u00b7 Writing script 1/3: How Does the ECB Control European Money? A New President's Insight \u00b7 9/12 \u00b7 queries 4 \u00b7 retrieved 79 \u00b7 evidence 85 \u00b7 clusters 28 \u00b7 candidates 3 \u00b7 3 ideas so far | 3 sources selected \u00b7 3 queried (rss, gdelt, youtube) \u00b7 22/24 requests succeeded \u00b7 85 evidence | Failed: gdelt \u2014 circuit open \u00d72 | Missing credentials: reddit | Not used: hackernews \u2014 disabled (owner decision); x \u2014 not integrated; instagram \u2014 not integrated; tiktok \u2014 not integrated; google_trends \u2014 not integrated | \u21b3 | Planning evidence \u00b7 Running \u00b7 Running on qwen2.5 coder:14b \u00b7 on This Mac (certification)",
+      "screenshot": "04-049-run1-stage-script.png"
+    },
+    {
+      "at": "2026-12-02T15:47:37+05:00",
+      "step": "4",
+      "event": "run1:idea_status",
+      "t_s": 243,
+      "id": "cc11301f-c421-4e01-88e6-6752201e7c82",
+      "status": "Needs fact-check",
+      "position": 2,
+      "is_new": true,
+      "row": "NEW | How Does the ECB Control European Money? A New President's Insight | Money Explained | \u00b7 | 4 min ago | \u00b7 | 3 sources | \u00b7 | Script ready | \u00b7 | VIABLE | \u00b7 | Score 71.3 | NEEDS FACT-CHECK",
+      "screenshot": "04-050-run1-idea-cc11301f-needs-fact-check.png"
+    },
+    {
+      "at": "2026-12-02T15:51:44+05:00",
+      "step": "4",
+      "event": "run1:idea_status",
+      "t_s": 490,
+      "id": "7aa62929-3eab-490e-8656-b32a2ae2418d",
+      "status": "Needs fact-check",
+      "position": 1,
+      "is_new": true,
+      "row": "NEW | How the FedNow Service Aims to Transform Instant Payments | Money Explained | \u00b7 | 8 min ago | \u00b7 | 1 source | \u00b7 | Script ready | \u00b7 | VIABLE | \u00b7 | Score 71.3 | NEEDS FACT-CHECK",
+      "screenshot": "04-051-run1-idea-7aa62929-needs-fact-check.png"
+    },
+    {
+      "at": "2026-12-02T15:56:14+05:00",
+      "step": "4",
+      "event": "run1:idea_status",
+      "t_s": 760,
+      "id": "55d85fb5-a3a1-4207-9a8d-24202c9311b6",
+      "status": "Needs fact-check",
+      "position": 0,
+      "is_new": true,
+      "row": "NEW | The FedNow Service: How Instant Payments Are Changing the U.S. Financial System | Money Explained | \u00b7 | 12 min ago | \u00b7 | 2 sources | \u00b7 | Script ready | \u00b7 | VIABLE | \u00b7 | Score 67.5 | NEEDS FACT-CHECK",
+      "screenshot": "04-052-run1-idea-55d85fb5-needs-fact-check.png"
+    },
+    {
+      "at": "2026-12-02T15:56:15+05:00",
+      "step": "4",
+      "event": "run1:toast",
+      "t_s": 761,
+      "text": "Research finished \u2014 3 new ideas",
+      "toast_at": "2026-12-02T10:56:12.139Z",
+      "screenshot": "04-053-run1-toast-12.png"
+    },
+    {
+      "at": "2026-12-02T15:56:15+05:00",
+      "step": "4",
+      "event": "run1:live_row_gone",
+      "t_s": 761,
+      "screenshot": "04-054-run1-live-gone.png"
+    },
+    {
+      "at": "2026-12-02T15:56:47+05:00",
+      "step": "4",
+      "event": "run1:watch_end",
+      "t_s": 793,
+      "outcome": "finished",
+      "api_status": "done",
+      "api_stage": "save",
+      "screenshot": "04-055-run1-final.png"
+    },
+    {
+      "at": "2026-12-02T15:58:17+05:00",
+      "step": "7",
+      "event": "run_started",
+      "label": "run2",
+      "run_id": "d947116c-9031-4d46-bc04-f4e97e920018"
+    },
+    {
+      "at": "2026-12-02T15:58:22+05:00",
+      "step": "7",
+      "event": "run2:stage_change",
+      "t_s": 0,
+      "stage": "retrieve",
+      "live_row": "Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 0:05 | Cancel | Retrieve \u00b7 Fetching permitted sources\u2026 \u00b7 1/12 \u00b7 0 ideas so far",
+      "screenshot": "07-062-run2-stage-retrieve.png"
+    },
+    {
+      "at": "2026-12-02T15:58:30+05:00",
+      "step": "7",
+      "event": "run2:stage_change",
+      "t_s": 8,
+      "stage": "demand",
+      "live_row": "Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 0:13 | Cancel | Demand \u00b7 Looking for audience questions and problems\u2026 \u00b7 2/12 \u00b7 queries 4 \u00b7 retrieved 79 \u00b7 evidence 74 \u00b7 stored 0 \u00b7 0 ideas so far | 3 sources selected \u00b7 3 queried (rss, gdelt, youtube) \u00b7 22/24 requests succeeded \u00b7 74 evidence | Failed: gdelt \u2014 circuit open \u00d72 | Missing credentials: reddit | Not used: hackernews \u2014 disabled (owner decision); x \u2014 not integrated; instagram \u2014 not integrated; tiktok \u2014 not integrated; google_trends \u2014 not integrated",
+      "screenshot": "07-063-run2-stage-demand.png"
+    },
+    {
+      "at": "2026-12-02T15:58:30+05:00",
+      "step": "7",
+      "event": "run2:first_evidence_counters",
+      "t_s": 8,
+      "live_row": "Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 0:13 | Cancel | Demand \u00b7 Looking for audience questions and problems\u2026 \u00b7 2/12 \u00b7 queries 4 \u00b7 retrieved 79 \u00b7 evidence 74 \u00b7 stored 0 \u00b7 0 ideas so far | 3 sources selected \u00b7 3 queried (rss, gdelt, youtube) \u00b7 22/24 requests succeeded \u00b7 74 evidence | Failed: gdelt \u2014 circuit open \u00d72 | Missing credentials: reddit | Not used: hackernews \u2014 disabled (owner decision); x \u2014 not integrated; instagram \u2014 not integrated; tiktok \u2014 not integrated; google_trends \u2014 not integrated",
+      "screenshot": "07-064-run2-counters.png"
+    },
+    {
+      "at": "2026-12-02T15:58:35+05:00",
+      "step": "7",
+      "event": "run2:stage_change",
+      "t_s": 12,
+      "stage": "ideate",
+      "live_row": "Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 0:17 | Cancel | Ideate \u00b7 Asking the model for original angles\u2026 \u00b7 6/12 \u00b7 queries 4 \u00b7 retrieved 79 \u00b7 evidence 85 \u00b7 clusters 28 \u00b7 stored 0 \u00b7 0 ideas so far | 3 sources selected \u00b7 3 queried (rss, gdelt, youtube) \u00b7 22/24 requests succeeded \u00b7 85 evidence | Failed: gdelt \u2014 circuit open \u00d72 | Missing credentials: reddit | Not used: hackernews \u2014 disabled (owner decision); x \u2014 not integrated; instagram \u2014 not integrated; tiktok \u2014 not integrated; google_trends \u2014 not integrated | \u21b3 | Generating ideas \u00b7 Running \u00b7 Running on qwen2.5 coder:14b \u00b7 on This Mac (certification)",
+      "screenshot": "07-065-run2-stage-ideate.png"
+    },
+    {
+      "at": "2026-12-02T15:58:39+05:00",
+      "step": "7",
+      "event": "run2:first_running_model",
+      "t_s": 17,
+      "models": {
+        "qwen2.5-coder:14b": "RUNNING",
+        "qwen2.5vl:7b": "AVAILABLE",
+        "qwen3.8:27b-mlx": "INSTALLED",
+        "kimi-k2.6:cloud": "INSTALLED",
+        "qwen2.5-coder-16k:latest": "INSTALLED",
+        "mlx-community/whisper-large-v3-mlx": "AVAILABLE",
+        "ffmpeg": "AVAILABLE"
+      },
+      "screenshot": "07-066-run2-model-running.png"
+    },
+    {
+      "at": "2026-12-02T16:00:31+05:00",
+      "step": "7",
+      "event": "run2:stage_change",
+      "t_s": 129,
+      "stage": "angle",
+      "live_row": "Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 2:14 | Cancel | Angle \u00b7 Generating competing original angles\u2026 \u00b7 7/12 \u00b7 queries 4 \u00b7 retrieved 79 \u00b7 evidence 85 \u00b7 clusters 28 \u00b7 candidates 3 \u00b7 3 ideas so far | 3 sources selected \u00b7 3 queried (rss, gdelt, youtube) \u00b7 22/24 requests succeeded \u00b7 85 evidence | Failed: gdelt \u2014 circuit open \u00d72 | Missing credentials: reddit | Not used: hackernews \u2014 disabled (owner decision); x \u2014 not integrated; instagram \u2014 not integrated; tiktok \u2014 not integrated; google_trends \u2014 not integrated | \u21b3 | Finding original angles \u00b7 Queued",
+      "screenshot": "07-067-run2-stage-angle.png"
+    },
+    {
+      "at": "2026-12-02T16:00:31+05:00",
+      "step": "7",
+      "event": "run2:first_idea_visible",
+      "t_s": 129,
+      "idea": {
+        "id": "4c168fec-de78-4674-b201-bcadff5de8b2",
+        "text": "NEW | How Currency Risk Affects Remittance Fees: A Real-World Example | Money Explained | \u00b7 | just now | \u00b7 | 1 source | \u00b7 | Script generating | \u00b7 | VIABLE | \u00b7 | Score 67.5 | GENERATING SCRIPT",
+        "is_new": true
+      },
+      "position": 0,
+      "screenshot": "07-068-run2-first-idea.png"
+    },
+    {
+      "at": "2026-12-02T16:00:32+05:00",
+      "step": "7",
+      "event": "run2:idea_new",
+      "t_s": 129,
+      "id": "4c168fec-de78-4674-b201-bcadff5de8b2",
+      "status": "Generating script",
+      "position": 0,
+      "is_new": true,
+      "row": "NEW | How Currency Risk Affects Remittance Fees: A Real-World Example | Money Explained | \u00b7 | just now | \u00b7 | 1 source | \u00b7 | Script generating | \u00b7 | VIABLE | \u00b7 | Score 67.5 | GENERATING SCRIPT",
+      "screenshot": "07-069-run2-idea-4c168fec-generating-script.png"
+    },
+    {
+      "at": "2026-12-02T16:00:32+05:00",
+      "step": "7",
+      "event": "run2:idea_new",
+      "t_s": 130,
+      "id": "998f4bd6-add1-4756-ac86-870ad036bfd7",
+      "status": "Generating script",
+      "position": 1,
+      "is_new": true,
+      "row": "NEW | Monetary Policy in Europe: Insights from the New ECB President | Money Explained | \u00b7 | just now | \u00b7 | 1 source | \u00b7 | Script generating | \u00b7 | VIABLE | \u00b7 | Score 67.5 | GENERATING SCRIPT",
+      "screenshot": "07-070-run2-idea-998f4bd6-generating-script.png"
+    },
+    {
+      "at": "2026-12-02T16:00:32+05:00",
+      "step": "7",
+      "event": "run2:idea_new",
+      "t_s": 130,
+      "id": "5df28858-bf96-4002-ba83-30493a5cbd38",
+      "status": "Generating script",
+      "position": 2,
+      "is_new": true,
+      "row": "NEW | The Federal Reserve\u2019s Decision-Making Process: How Interest Rates are Set | Money Explained | \u00b7 | just now | \u00b7 | 2 sources | \u00b7 | Script generating | \u00b7 | VIABLE | \u00b7 | Score 77.5 | GENERATING SCRIPT",
+      "screenshot": "07-071-run2-idea-5df28858-generating-script.png"
+    },
+    {
+      "at": "2026-12-02T16:00:32+05:00",
+      "step": "7",
+      "event": "run2:toast",
+      "t_s": 130,
+      "text": "New idea: The Federal Reserve\u2019s Decision-Making Process: How Interest Rates are Set",
+      "toast_at": "2026-12-02T11:00:30.295Z",
+      "screenshot": "07-072-run2-toast-10.png"
+    },
+    {
+      "at": "2026-12-02T16:00:32+05:00",
+      "step": "7",
+      "event": "run2:toast",
+      "t_s": 130,
+      "text": "New idea: Monetary Policy in Europe: Insights from the New ECB President",
+      "toast_at": "2026-12-02T11:00:30.298Z",
+      "screenshot": "07-073-run2-toast-11.png"
+    },
+    {
+      "at": "2026-12-02T16:00:32+05:00",
+      "step": "7",
+      "event": "run2:toast",
+      "t_s": 130,
+      "text": "New idea: How Currency Risk Affects Remittance Fees: A Real-World Example",
+      "toast_at": "2026-12-02T11:00:30.298Z",
+      "screenshot": "07-074-run2-toast-12.png"
+    },
+    {
+      "at": "2026-12-02T16:01:21+05:00",
+      "step": "7",
+      "event": "run2:stage_change",
+      "t_s": 178,
+      "stage": "script",
+      "live_row": "Research: Who controls the worldwide money? \u2014 Money Explained | RUNNING | 3:03 | Cancel | Script \u00b7 Writing script 1/3: The Federal Reserve\u2019s Decision-Making Process: How Interest Rates are Set \u00b7 9/12 \u00b7 queries 4 \u00b7 retrieved 79 \u00b7 evidence 85 \u00b7 clusters 28 \u00b7 candidates 3 \u00b7 3 ideas so far | 3 sources selected \u00b7 3 queried (rss, gdelt, youtube) \u00b7 22/24 requests succeeded \u00b7 85 evidence | Failed: gdelt \u2014 circuit open \u00d72 | Missing credentials: reddit | Not used: hackernews \u2014 disabled (owner decision); x \u2014 not integrated; instagram \u2014 not integrated; tiktok \u2014 not integrated; google_trends \u2014 not integrated | \u21b3 | Planning evidence \u00b7 Running \u00b7 Running on qwen2.5 coder:14b \u00b7 on This Mac (certification)",
+      "screenshot": "07-075-run2-stage-script.png"
+    },
+    {
+      "at": "2026-12-02T16:03:57+05:00",
+      "step": "7",
+      "event": "run2:idea_status",
+      "t_s": 335,
+      "id": "5df28858-bf96-4002-ba83-30493a5cbd38",
+      "status": "Needs fact-check",
+      "position": 2,
+      "is_new": true,
+      "row": "NEW | The Federal Reserve\u2019s Decision-Making Process: How Interest Rates are Set | Money Explained | \u00b7 | 3 min ago | \u00b7 | 2 sources | \u00b7 | Script ready | \u00b7 | VIABLE | \u00b7 | Score 77.5 | NEEDS FACT-CHECK",
+      "screenshot": "07-076-run2-idea-5df28858-needs-fact-check.png"
+    },
+    {
+      "at": "2026-12-02T16:07:23+05:00",
+      "step": "7",
+      "event": "run2:idea_status",
+      "t_s": 541,
+      "id": "998f4bd6-add1-4756-ac86-870ad036bfd7",
+      "status": "Needs fact-check",
+      "position": 1,
+      "is_new": true,
+      "row": "NEW | Monetary Policy in Europe: Insights from the New ECB President | Money Explained | \u00b7 | 7 min ago | \u00b7 | 1 source | \u00b7 | Script ready | \u00b7 | VIABLE | \u00b7 | Score 67.5 | NEEDS FACT-CHECK",
+      "screenshot": "07-077-run2-idea-998f4bd6-needs-fact-check.png"
+    },
+    {
+      "at": "2026-12-02T16:10:49+05:00",
+      "step": "7",
+      "event": "run2:idea_status",
+      "t_s": 747,
+      "id": "4c168fec-de78-4674-b201-bcadff5de8b2",
+      "status": "Needs fact-check",
+      "position": 0,
+      "is_new": true,
+      "row": "NEW | How Currency Risk Affects Remittance Fees: A Real-World Example | Money Explained | \u00b7 | 10 min ago | \u00b7 | 1 source | \u00b7 | Script ready | \u00b7 | VIABLE | \u00b7 | Score 67.5 | NEEDS FACT-CHECK",
+      "screenshot": "07-078-run2-idea-4c168fec-needs-fact-check.png"
+    },
+    {
+      "at": "2026-12-02T16:10:49+05:00",
+      "step": "7",
+      "event": "run2:toast",
+      "t_s": 747,
+      "text": "Research finished \u2014 3 new ideas",
+      "toast_at": "2026-12-02T11:10:49.161Z",
+      "screenshot": "07-079-run2-toast-17.png"
+    },
+    {
+      "at": "2026-12-02T16:10:50+05:00",
+      "step": "7",
+      "event": "run2:live_row_gone",
+      "t_s": 747,
+      "screenshot": "07-080-run2-live-gone.png"
+    },
+    {
+      "at": "2026-12-02T16:11:10+05:00",
+      "step": "7",
+      "event": "run2:watch_end",
+      "t_s": 768,
+      "outcome": "finished",
+      "api_status": "done",
+      "api_stage": "save",
+      "screenshot": "07-081-run2-final.png"
+    },
+    {
+      "at": "2026-12-02T16:12:01+05:00",
+      "step": "8",
+      "event": "idea_approved",
+      "id": "4c168fec-de78-4674-b201-bcadff5de8b2",
+      "version": 1
+    }
+  ],
+  "shot_seq": 96,
+  "approved_idea": "4c168fec-de78-4674-b201-bcadff5de8b2",
+  "pdf": {
+    "idea": "4c168fec-de78-4674-b201-bcadff5de8b2",
+    "path": "docs/product-reset/phase2-ideas/4c168fec-de78-4674-b201-bcadff5de8b2-dossier.pdf",
+    "bytes": 36563
+  }
+}

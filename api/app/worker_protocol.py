@@ -13,14 +13,25 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import os
 import secrets
+import threading
+import time
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from . import db
 from .config import settings
-from .users import audit, current_user, require_admin
+from .ratelimit import SlidingWindow, client_ip
+from .users import audit, current_user
+
+def _research_kinds() -> tuple:
+    # Imported lazily: the research runner imports modules that import this one.
+    from .research_worker import KINDS
+
+    return KINDS
+
 
 router = APIRouter()
 
@@ -28,6 +39,14 @@ CAPABILITIES = (
     "TEXT_INFERENCE", "CREATIVE_INFERENCE", "VISION_INFERENCE",
     "TRANSCRIPTION", "MEDIA_ANALYSIS", "VIDEO_RENDER",
 )
+# What a device paired by an ordinary signed-in user may ever claim. Media
+# rendering and analysis stay with administrator-issued devices.
+SELF_SERVICE_CAPABILITIES = (
+    "TEXT_INFERENCE", "CREATIVE_INFERENCE", "TRANSCRIPTION", "VISION_INFERENCE",
+)
+CONNECT_CODE_BYTES = 24            # 192 bits: the code is a lookup key
+CONNECT_RATE_PER_MINUTE = 10       # redemption attempts per IP
+MAX_PENDING_PER_USER = 5
 LEASE_SECONDS = 300
 TOKEN_DAYS = max(1, min(90, settings.worker_token_days))
 PAIRING_MINUTES = 10
@@ -35,8 +54,13 @@ PAIR_MAX_ATTEMPTS = 5
 PAIR_LOCK_MINUTES = 15
 # The device heartbeats on this interval even when idle; a device that has not
 # been seen for ONLINE_WINDOW_SECONDS (~3 intervals plus grace) is offline.
-HEARTBEAT_SECONDS = 20
-ONLINE_WINDOW_SECONDS = HEARTBEAT_SECONDS * 3 + 15
+HEARTBEAT_SECONDS = 10
+ONLINE_WINDOW_SECONDS = HEARTBEAT_SECONDS * 3 + 15  # 45s
+# Every capability this protocol claims is a heavy Mac workload. One at a time
+# per device; hierarchical parent research jobs run on the API and do not hold
+# this lease, so child inference can still claim.
+HEAVY_CAPABILITIES = CAPABILITIES
+DEVICE_HEAVY_LIMIT = 1
 RUNTIME_MAX_BYTES = 64 * 1024
 RUNTIME_MAX_MODELS = 200
 FAIL_MAX_BACKOFF_SECONDS = 300
@@ -136,6 +160,8 @@ def sanitize_runtime(raw) -> dict | None:
                 "id": job_id,
                 "kind": _text(job.get("kind"), 60),
                 "model": _text(job.get("model"), 160),
+                "task": _text(job.get("task"), 60),
+                "stage": _text(job.get("stage"), 80),
             }
     client = raw.get("client")
     if isinstance(client, dict):
@@ -188,13 +214,30 @@ def _wake_waiting_runs(device: dict) -> int:
                     "FROM research_runs r WHERE r.job_id = j.id "
                     "AND r.status = 'waiting' AND j.state = 'queued' "
                     "AND j.available_at > now() "
-                    "AND j.kind IN ('research_topic', 'research_deepen') "
-                    "AND j.payload->>'user_id' = %s",
-                    (device["user_id"],),
+                    "AND j.kind = ANY(%s) "
+                    "AND (j.payload->>'user_id' = %s OR %s)",
+                    (list(_research_kinds()), device["user_id"],
+                     _device_shared(device["id"])),
                 )
                 return cur.rowcount
     except Exception:  # noqa: BLE001 - a nudge is best effort
         return 0
+
+
+def _device_shared(device_id: str) -> bool:
+    """Whether the owner opted this device into running other accounts' jobs.
+
+    Read per call so a toggle takes effect on the next claim. False when the
+    column does not exist yet (migration 0059 not applied): private by default.
+    """
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT shared FROM worker_devices WHERE id = %s", (device_id,))
+                row = cur.fetchone()
+        return bool(row and row[0])
+    except Exception:  # noqa: BLE001 - unknown means private
+        return False
 
 
 # --- tokens ----------------------------------------------------------------
@@ -320,7 +363,7 @@ def revoke_device(device_id: str, request: Request):
             cur.execute(
                 "UPDATE worker_devices SET status = 'revoked', revoked_at = now() "
                 "WHERE id = %s AND user_id = %s RETURNING id",
-                (device_id, admin["id"]),
+                (_uuid_or_404(device_id), admin["id"]),
             )
             if cur.fetchone() is None:
                 raise HTTPException(404, "device not found")
@@ -331,6 +374,227 @@ def revoke_device(device_id: str, request: Request):
             )
     audit(admin["id"], "worker.device.revoke", "worker_device", device_id, {})
     return {"revoked": True}
+
+
+# --- self-service pairing (any signed-in user, strictly owner-scoped) --------
+
+_connect_rate = SlidingWindow(CONNECT_RATE_PER_MINUTE, 60)
+_connect_failures: dict[str, list[float]] = {}
+_connect_lock = threading.Lock()
+
+
+def _connect_locked(ip: str, now: float | None = None) -> bool:
+    now = time.time() if now is None else now
+    window = PAIR_LOCK_MINUTES * 60
+    with _connect_lock:
+        hits = [t for t in _connect_failures.get(ip, []) if now - t < window]
+        _connect_failures[ip] = hits
+        return len(hits) >= PAIR_MAX_ATTEMPTS
+
+
+def _connect_failed(ip: str, now: float | None = None) -> None:
+    with _connect_lock:
+        _connect_failures.setdefault(ip, []).append(time.time() if now is None else now)
+
+
+def worker_api_origin() -> str:
+    """Where a worker on the user's computer reaches this API."""
+    return (os.environ.get("WORKER_API_URL") or "http://localhost:8000").rstrip("/")
+
+
+def connect_command(code: str, api: str | None = None) -> str:
+    return (f"python3 local/worker_client.py connect --api {api or worker_api_origin()} "
+            f"--code {code}")
+
+
+def _models_of(runtime, fresh: bool) -> list[str]:
+    if not fresh or not isinstance(runtime, dict):
+        return []
+    ollama = runtime.get("ollama") or {}
+    return [m["name"] for m in ollama.get("models") or []
+            if isinstance(m, dict) and m.get("name") and not str(m["name"]).endswith(":cloud")]
+
+
+def device_view(row, now: datetime.datetime) -> dict:
+    """One of the caller's own devices, in user terms (no secrets, no hashes)."""
+    device_id, name, status, paired_at, last_seen, capabilities, runtime, runtime_at, shared = row
+    if isinstance(runtime, str):
+        try:
+            runtime = json.loads(runtime)
+        except ValueError:
+            runtime = None
+    online = (status == "paired" and last_seen is not None
+              and (now - last_seen).total_seconds() <= ONLINE_WINDOW_SECONDS)
+    fresh = bool(online and runtime_at is not None
+                 and (now - runtime_at).total_seconds() <= ONLINE_WINDOW_SECONDS)
+    models = _models_of(runtime, fresh)
+    job = (runtime or {}).get("job") if fresh and isinstance(runtime, dict) else None
+    return {
+        "id": str(device_id), "name": name,
+        "status": "online" if online else ("pending" if status == "pending" else "offline"),
+        "online": online,
+        "paired_at": paired_at.isoformat() if paired_at else None,
+        "last_seen_at": last_seen.isoformat() if last_seen else None,
+        "capabilities": list(capabilities or []),
+        "models": models, "models_available": len(models),
+        "busy": bool(job),
+        "shared": bool(shared),
+    }
+
+
+@router.post("/me/worker-devices")
+def create_my_device(request: Request, payload: dict | None = None):
+    """Start connecting the signed-in user's own computer.
+
+    Returns a one-time connect code and the single command that redeems it.
+    The code is shown once; only its hash is stored.
+    """
+    user = current_user(request)
+    name = _text((payload or {}).get("name"), 60) or "My computer"
+    code = secrets.token_urlsafe(CONNECT_CODE_BYTES)
+    expires = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
+        minutes=PAIRING_MINUTES
+    )
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            # Unredeemed codes are not kept around: expired ones are dropped and
+            # one user cannot pile up live ones.
+            cur.execute(
+                "DELETE FROM worker_devices WHERE user_id = %s AND status = 'pending' "
+                "AND connect_code_hash IS NOT NULL AND pairing_expires_at < now()",
+                (user["id"],),
+            )
+            cur.execute(
+                "SELECT count(*) FROM worker_devices WHERE user_id = %s "
+                "AND status = 'pending' AND connect_code_hash IS NOT NULL",
+                (user["id"],),
+            )
+            if cur.fetchone()[0] >= MAX_PENDING_PER_USER:
+                raise HTTPException(429, "too many unused connect codes; wait a few minutes")
+            cur.execute(
+                "INSERT INTO worker_devices (user_id, name, capabilities, status, "
+                "connect_code_hash, pairing_expires_at) "
+                "VALUES (%s, %s, %s, 'pending', %s, %s) RETURNING id",
+                (user["id"], name, json.dumps(list(SELF_SERVICE_CAPABILITIES)),
+                 _hash(code), expires),
+            )
+            device_id = str(cur.fetchone()[0])
+    audit(user["id"], "worker.device.pair", "worker_device", device_id,
+          {"name": name, "self_service": True})
+    return {
+        "device_id": device_id, "pairing_code": code,
+        "expires_at": expires.isoformat(), "command": connect_command(code),
+    }
+
+
+@router.get("/me/worker-devices")
+def list_my_devices(request: Request):
+    user = current_user(request)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, name, status, paired_at, last_seen_at, capabilities, "
+                "runtime, runtime_at, shared FROM worker_devices "
+                "WHERE user_id = %s AND status <> 'revoked' "
+                "AND (status = 'paired' OR pairing_expires_at > now()) "
+                "ORDER BY (status = 'paired') DESC, last_seen_at DESC NULLS LAST, "
+                "created_at DESC LIMIT 50",
+                (user["id"],),
+            )
+            rows = cur.fetchall()
+    now = datetime.datetime.now(datetime.timezone.utc)
+    return {"items": [device_view(r, now) for r in rows]}
+
+
+@router.post("/me/worker-devices/{device_id}/revoke")
+def revoke_my_device(device_id: str, request: Request):
+    return revoke_device(device_id, request)
+
+
+@router.post("/me/worker-devices/{device_id}/share")
+def share_my_device(device_id: str, request: Request, payload: dict):
+    """Owner-only switch: let this device run other accounts' jobs, or stop."""
+    user = current_user(request)
+    shared = payload.get("shared")
+    if not isinstance(shared, bool):
+        raise HTTPException(422, "shared must be true or false")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE worker_devices SET shared = %s WHERE id = %s AND user_id = %s "
+                "AND status = 'paired' RETURNING id",
+                (shared, _uuid_or_404(device_id), user["id"]),
+            )
+            if cur.fetchone() is None:
+                raise HTTPException(404, "device not found")
+    audit(user["id"], "worker.device.share", "worker_device", device_id, {"shared": shared})
+    return {"id": device_id, "shared": shared}
+
+
+def _uuid_or_404(value: str) -> str:
+    try:
+        return str(uuid.UUID(value))
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(404, "device not found")
+
+
+@router.post("/worker/connect")
+def connect(request: Request, payload: dict):
+    """Redeem a one-time connect code. The code alone identifies the pending
+    device, so every failure looks the same and attempts are limited per IP."""
+    ip = client_ip(request)
+    if _connect_locked(ip) or not _connect_rate.allow(ip):
+        raise HTTPException(429, "too many pairing attempts; try later")
+    code = payload.get("code")
+    fingerprint = _text(payload.get("fingerprint"), 120)
+    if not isinstance(code, str) or not code.strip() or not fingerprint:
+        raise HTTPException(422, "code and fingerprint are required")
+    offered = payload.get("capabilities")
+    if not isinstance(offered, list) or any(c not in CAPABILITIES for c in offered):
+        raise HTTPException(422, "capabilities must be a list of known capabilities")
+    now = datetime.datetime.now(datetime.timezone.utc)
+    refused = HTTPException(403, "invalid, expired or already-used connect code")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, status, pairing_expires_at, capabilities, user_id "
+                "FROM worker_devices WHERE connect_code_hash = %s FOR UPDATE",
+                (_hash(code.strip()),),
+            )
+            row = cur.fetchone()
+            if (row is None or row[1] != "pending" or row[2] is None or row[2] < now):
+                _connect_failed(ip)
+                raise refused
+            device_id, user_id = str(row[0]), str(row[4])
+            allowed = set(row[3] or []) & set(SELF_SERVICE_CAPABILITIES)
+            capabilities = [c for c in CAPABILITIES if c in offered and c in allowed]
+            if not capabilities:
+                # Nothing is consumed: the user can start Ollama and retry.
+                raise HTTPException(
+                    422, "no local AI runtime was found on this computer; start Ollama "
+                         "and pull a model, then run the command again")
+            cur.execute(
+                "SELECT 1 FROM worker_devices WHERE fingerprint = %s AND id <> %s",
+                (fingerprint, device_id),
+            )
+            if cur.fetchone() is not None:
+                raise HTTPException(409, "this device identity is already registered")
+            cur.execute(
+                "UPDATE worker_devices SET status = 'paired', fingerprint = %s, "
+                "paired_at = now(), connect_code_hash = NULL, pairing_code = NULL, "
+                "pairing_expires_at = NULL, capabilities = %s, pair_attempts = 0, "
+                "pair_locked_until = NULL, last_seen_at = NULL WHERE id = %s",
+                (fingerprint, json.dumps(capabilities), device_id),
+            )
+            token, expires = _issue_token(cur, device_id)
+            cur.execute("SELECT name FROM worker_devices WHERE id = %s", (device_id,))
+            name = cur.fetchone()[0]
+    audit(user_id, "worker.device.paired", "worker_device", device_id, {"self_service": True})
+    return {
+        "token": token, "expires_at": expires.isoformat(), "device_id": device_id,
+        "name": name, "capabilities": capabilities,
+        "heartbeat_seconds": HEARTBEAT_SECONDS,
+    }
 
 
 @router.post("/worker/pair")
@@ -454,41 +718,105 @@ def _reap_expired_leases(cur) -> None:
 @router.post("/worker/jobs/claim")
 def claim_jobs(device: dict = Depends(current_device), payload: dict | None = None):
     try:
-        limit = max(1, min(5, int((payload or {}).get("limit", 1))))
+        # Clients may ask for more; the device heavy lease still caps at one.
+        limit = max(1, min(DEVICE_HEAVY_LIMIT, int((payload or {}).get("limit", 1))))
     except (TypeError, ValueError):
-        limit = 1
+        limit = DEVICE_HEAVY_LIMIT
     if _was_offline(device):
         _wake_waiting_runs(device)
     caps = device["capabilities"] or list(CAPABILITIES)
+    heavy_caps = [c for c in caps if c in HEAVY_CAPABILITIES] or list(HEAVY_CAPABILITIES)
+    # Private by default: a device claims only its owner's jobs. A device its
+    # owner explicitly shared may also claim other accounts' jobs in this
+    # deployment (the single-tenant "workspace", see migration 0059); the
+    # owner's own jobs always go first. The job's user_id is never changed.
+    shared = _device_shared(device["id"])
+    fingerprint = device.get("fingerprint")
     with db.session() as conn:
         with conn.cursor() as cur:
             _reap_expired_leases(cur)
-            cur.execute(
-                "SELECT id, kind, capability, payload, attempts FROM jobs "
-                "WHERE state = 'queued' AND available_at <= now() AND user_id = %s "
-                "AND capability = ANY(%s) "
-                "ORDER BY available_at, id LIMIT %s FOR UPDATE SKIP LOCKED",
-                (device["user_id"], caps, limit),
-            )
-            rows = cur.fetchall()
+            # Atomic machine-wide heavy lease: one UPDATE that refuses to pick
+            # a row when this device OR any other device with the same
+            # fingerprint already holds a running heavy job. Two concurrent
+            # claims cannot both pass a separate busy SELECT.
             lease = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
                 seconds=LEASE_SECONDS
             )
-            jobs = []
-            for row in rows:
-                attempt_id = str(uuid.uuid4())
-                cur.execute(
-                    "UPDATE jobs SET state = 'running', locked_by = %s, "
-                    "worker_device_id = %s, lease_expires_at = %s, heartbeat_at = now(), "
-                    "attempts = attempts + 1, attempt = attempt + 1, attempt_id = %s, "
-                    "updated_at = now() WHERE id = %s",
-                    (device["id"], device["id"], lease, attempt_id, row[0]),
+            attempt_id = str(uuid.uuid4())
+            cur.execute(
+                """
+                WITH busy AS (
+                  SELECT 1
+                    FROM jobs j
+                    JOIN worker_devices d ON d.id = j.worker_device_id
+                   WHERE j.state = 'running'
+                     AND j.capability = ANY(%s)
+                     AND (j.lease_expires_at IS NULL OR j.lease_expires_at > now())
+                     AND (
+                       j.worker_device_id = %s::uuid
+                       OR (%s::text IS NOT NULL AND d.fingerprint IS NOT NULL
+                           AND d.fingerprint = %s::text)
+                     )
+                   LIMIT 1
+                ),
+                pick AS (
+                  SELECT j.id
+                    FROM jobs j
+                   WHERE j.state = 'queued' AND j.available_at <= now()
+                     AND (j.user_id = %s::uuid OR %s) AND j.capability = ANY(%s)
+                     AND NOT EXISTS (SELECT 1 FROM busy)
+                   ORDER BY (j.user_id = %s::uuid) DESC, j.available_at, j.id
+                   LIMIT %s
+                   FOR UPDATE SKIP LOCKED
                 )
-                jobs.append({
-                    "id": str(row[0]), "kind": row[1], "capability": row[2],
-                    "payload": row[3], "attempts": row[4] + 1,
-                    "attempt_id": attempt_id, "lease_seconds": LEASE_SECONDS,
-                })
+                UPDATE jobs j SET
+                    state = 'running',
+                    locked_by = %s::uuid,
+                    worker_device_id = %s::uuid,
+                    lease_expires_at = %s,
+                    heartbeat_at = now(),
+                    attempts = attempts + 1,
+                    attempt = attempt + 1,
+                    attempt_id = %s::uuid,
+                    updated_at = now()
+                FROM pick
+                WHERE j.id = pick.id
+                RETURNING j.id, j.kind, j.capability, j.payload, j.attempts, j.attempt_id
+                """,
+                (
+                    heavy_caps, device["id"], fingerprint, fingerprint,
+                    device["user_id"], shared, heavy_caps, device["user_id"], limit,
+                    device["id"], device["id"], lease, attempt_id,
+                ),
+            )
+            rows = cur.fetchall()
+            if not rows:
+                # Distinguish empty queue from busy machine for the client.
+                cur.execute(
+                    """
+                    SELECT 1 FROM jobs j
+                    JOIN worker_devices d ON d.id = j.worker_device_id
+                    WHERE j.state = 'running' AND j.capability = ANY(%s)
+                      AND (j.lease_expires_at IS NULL OR j.lease_expires_at > now())
+                      AND (j.worker_device_id = %s::uuid
+                           OR (%s::text IS NOT NULL AND d.fingerprint IS NOT NULL
+                               AND d.fingerprint = %s::text))
+                    LIMIT 1
+                    """,
+                    (heavy_caps, device["id"], fingerprint, fingerprint),
+                )
+                if cur.fetchone():
+                    return {
+                        "items": [],
+                        "deferred": True,
+                        "reason": "device_heavy_busy",
+                    }
+                return {"items": []}
+            jobs = [{
+                "id": str(row[0]), "kind": row[1], "capability": row[2],
+                "payload": row[3], "attempts": row[4],
+                "attempt_id": str(row[5]), "lease_seconds": LEASE_SECONDS,
+            } for row in rows]
     return {"items": jobs}
 
 
@@ -545,8 +873,8 @@ def job_complete(job_id: str, payload: dict, device: dict = Depends(current_devi
         with conn.cursor() as cur:
             cur.execute(
                 "SELECT state, result, idempotency_key, attempt_id, completed_attempt "
-                "FROM jobs WHERE id = %s AND user_id = %s",
-                (job_id, device["user_id"]),
+                "FROM jobs WHERE id = %s AND (user_id = %s OR worker_device_id = %s)",
+                (job_id, device["user_id"], device["id"]),
             )
             row = cur.fetchone()
             if row is None:
@@ -591,10 +919,9 @@ def job_fail(job_id: str, payload: dict, device: dict = Depends(current_device))
                 "worker_device_id = NULL, lease_expires_at = NULL, "
                 "available_at = now() + make_interval(secs => "
                 "LEAST(%s, 15 * power(2, LEAST(attempts, 8)))), updated_at = now() "
-                "WHERE id = %s AND user_id = %s AND worker_device_id = %s "
+                "WHERE id = %s AND worker_device_id = %s "
                 "AND attempt_id = %s AND state = 'running'",
-                (error, FAIL_MAX_BACKOFF_SECONDS, job_id, device["user_id"],
-                 device["id"], attempt_id),
+                (error, FAIL_MAX_BACKOFF_SECONDS, job_id, device["id"], attempt_id),
             )
             if cur.rowcount == 0:
                 raise HTTPException(409, "this attempt no longer owns the job")

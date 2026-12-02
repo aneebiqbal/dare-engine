@@ -1,0 +1,759 @@
+{
+  "id": "7aa62929-3eab-490e-8656-b32a2ae2418d",
+  "topic_id": "28a196e6-b011-49da-93c4-4c241ac62176",
+  "run_id": "8701ff46-3d0e-4bcf-81b6-d815b5902d5d",
+  "fingerprint": "3ee92932af01b6611c43661e3fbc54f9b5af596f136a9e5c7ef77adb1c1f5fbf",
+  "title": "How the FedNow Service Aims to Transform Instant Payments",
+  "angle": "An overview of the FedNow Service and its potential to revolutionize instant payments in the US.",
+  "audience": "People new to personal finance and economics",
+  "why_now": "The FedNow Service is a new and innovative way to handle instant payments, but many are unaware of its potential impact.",
+  "hook": "The FedNow Service could change the way we make instant payments, but how does it work?",
+  "promise": "An explanation of the FedNow Service and its potential to transform instant payments.",
+  "platform": "youtube_long",
+  "duration_seconds": 5,
+  "language": "en",
+  "production_effort": "medium",
+  "thumbnail_concept": "Illustration of FedNow Service infrastructure with fast-moving money symbols",
+  "alternative_titles": [
+    "FedNow Service: Instant Payments Revolution",
+    "How FedNow Makes Payments Faster and Easier",
+    "FedNow's Impact on Instant Payments"
+  ],
+  "sources": [
+    "https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm"
+  ],
+  "editorial": {
+    "score": 71.25,
+    "verdict": "VIABLE",
+    "coverage": 0.5,
+    "rejected": false,
+    "breakdown": {
+      "timeliness": {
+        "rating": 4.0,
+        "weight": 5,
+        "anchor_4": "it matters this week, not last year",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "evidence_quality": {
+        "rating": 2.0,
+        "weight": 5,
+        "anchor_4": "claims trace to legitimate sources",
+        "weighted": 2.5,
+        "evidenced": true
+      },
+      "audience_relevance": {
+        "rating": 2.0,
+        "weight": 20,
+        "anchor_4": "the intended audience clearly wants this",
+        "weighted": 10.0,
+        "evidenced": false
+      },
+      "viewer_value_payoff": {
+        "rating": 2.0,
+        "weight": 15,
+        "anchor_4": "the promised value is delivered inside",
+        "weighted": 7.5,
+        "evidenced": false
+      },
+      "creator_production_fit": {
+        "rating": 2.0,
+        "weight": 10,
+        "anchor_4": "the creator can actually make it",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "verified_current_demand": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "permitted current evidence shows demand",
+        "weighted": 15.0,
+        "evidenced": true
+      },
+      "hook_packaging_potential": {
+        "rating": 3.0,
+        "weight": 15,
+        "anchor_4": "a strong opening and an honest title",
+        "weighted": 11.25,
+        "evidenced": false
+      },
+      "originality_differentiation": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "a distinguishable take, not a copy",
+        "weighted": 15.0,
+        "evidenced": true
+      }
+    },
+    "score_max": 100,
+    "uncertainty": 0.5,
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 0,
+        "observed": 13,
+        "demand_match": false
+      },
+      "signals": [
+        "a32da109-3190-44f9-900b-c2c81cfcc24f",
+        "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+        "17135730-dc8b-4799-96c7-f0622c39ef01",
+        "b9597542-7c82-4e19-a7bd-456795ebbad7",
+        "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+        "dae1b25b-055e-4109-99db-cac8a7c30802",
+        "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+        "5504a013-2337-4514-a42b-c762a5f83999",
+        "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+        "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+        "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+        "2ba23e69-b1f7-4a55-8235-38175cad9bd1"
+      ],
+      "creative": {
+        "defects": [],
+        "concept_score": 3,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "specificity": {
+        "hook": 2,
+        "title": 2,
+        "payoff": 2
+      },
+      "evidence_refs": [
+        {
+          "id": "e9",
+          "url": "https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm",
+          "title": "Federal Reserve Board finalizes rule that will allow U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow\u00ae Service, the Federal Reserve\u2019s instant payments infrastructure",
+          "provider": "rss",
+          "authority": "official",
+          "published_at": "2026-12-01T21:00:00+00:00"
+        }
+      ],
+      "classification": "CONTENT_GAP_HYPOTHESIS",
+      "outcome_pending": false,
+      "deferred_reasons": [],
+      "algorithm_version": "ccie-qualification-1",
+      "evidence_authority": {
+        "news": 0,
+        "total": 1,
+        "video": 0,
+        "official": 1,
+        "authoritative": 1,
+        "social_discussion": 0
+      }
+    },
+    "rules_applied": [
+      "audience_relevance",
+      "creator_production_fit",
+      "evidence_quality",
+      "hook_packaging_potential",
+      "originality_differentiation",
+      "timeliness",
+      "verified_current_demand",
+      "viewer_value_payoff"
+    ],
+    "rejection_gates": [],
+    "algorithm_version": "ccie-editorial-1"
+  },
+  "rules_applied": [
+    {
+      "slug": "platform_access_policy",
+      "version": 1
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "version": 1
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "version": 1
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "version": 1
+    },
+    {
+      "slug": "yt_live_discovery",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_originality",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "version": 1
+    }
+  ],
+  "claims": [
+    {
+      "text": "The FedNow Service aims to transform instant payments in the US by allowing U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow infrastructure.",
+      "reason": "asserts a personal experience; the model may not invent one",
+      "status": "CREATOR_VERIFICATION_REQUIRED",
+      "certainty": "CONFIRMED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [
+        "e9"
+      ],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    },
+    {
+      "text": "The FedNow Service could change the way we make instant payments, but how does it work?",
+      "reason": "asserts a personal experience; the model may not invent one",
+      "status": "CREATOR_VERIFICATION_REQUIRED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    },
+    {
+      "text": "The FedNow Service is a new and innovative way to handle instant payments, but many are unaware of its potential impact.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    },
+    {
+      "text": "The FedNow Service aims to transform instant payments in the US by allowing U.S.",
+      "reason": "asserts a personal experience; the model may not invent one",
+      "status": "CREATOR_VERIFICATION_REQUIRED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    },
+    {
+      "text": "The FedNow Service is designed to make this vision a reality.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    },
+    {
+      "text": "With FedNow, financial institutions can reduce the time it takes to settle transactions, from hours to minutes.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    },
+    {
+      "text": "The FedNow Service has the potential to significantly reduce the time it takes for payments to be processed, making transactions faster and more efficient.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    },
+    {
+      "text": "With FedNow, the time it takes for your money to move from one account to another could be dramatically reduced.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    },
+    {
+      "text": "The FedNow Service is setting the stage for a future where instant payments are the norm.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    }
+  ],
+  "script": {
+    "hook": "The FedNow Service could change the way we make instant payments, but how does it work?",
+    "angle": "An overview of the FedNow Service and its potential to revolutionize instant payments in the US.",
+    "title": "How the FedNow Service Aims to Transform Instant Payments",
+    "payoff": "Now you understand the FedNow Service and its potential to transform instant payments, making them faster, more efficient, and more accessible for you.",
+    "shorts": [
+      {
+        "hook": "FedNow Service makes your paycheck instantly available.",
+        "title": "FedNow: Instant Access to Your Funds",
+        "script": "FedNow Service aims to transform instant payments by allowing U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow infrastructure. Imagine a world where your paycheck is instantly available the moment it's deposited.",
+        "from_beat": "Introduction"
+      },
+      {
+        "hook": "FedNow Service significantly reduces payment processing time.",
+        "title": "Reducing Payment Processing Time",
+        "script": "The FedNow Service has the potential to significantly reduce the time it takes for payments to be processed, making transactions faster and more efficient. Imagine being able to receive your paycheck in seconds instead of hours or days.",
+        "from_beat": "Impact of FedNow"
+      },
+      {
+        "hook": "FedNow uses the Federal Reserve's infrastructure for secure, same-day transfers.",
+        "title": "FedNow's Secure Fund Transfers",
+        "script": "The service uses the Federal Reserve's infrastructure to facilitate secure, same-day fund transfers between financial institutions. It's like a supercharged version of the ACH system, but with the added speed of instant payments.",
+        "from_beat": "How It Works"
+      }
+    ],
+    "why_now": "The FedNow Service is a new and innovative way to handle instant payments, but many are unaware of its potential impact.",
+    "audience": "People new to personal finance and economics",
+    "narrative": [
+      {
+        "beat": "Introduction",
+        "visual": "A diagram showing the structure of FedNow Service.",
+        "narration": "The FedNow Service aims to transform instant payments in the US by allowing U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow infrastructure. This service leverages the Federal Reserve's existing network, enabling secure and efficient fund transfers. By connecting directly with the Federal Reserve, banks and credit unions can process payments more quickly. Imagine a world where your money moves as fast as you can think. The FedNow Service is designed to make this vision a reality. It's not just about speed; it's about reliability and trust in financial transactions. With FedNow, financial institutions can reduce the time it takes to settle transactions, from hours to minutes. This innovation could revolutionize how we think about instant payments. Every day, millions of transactions happen, and FedNow aims to streamline this process. From small businesses to large corporations, everyone stands to benefit from faster payments. The service is poised to become a cornerstone of the US financial system, much like the checks we use today. By providing a more efficient payment network, FedNow could lead to lower fees for consumers and businesses alike. This is not just a change in technology; it's a change in how we conduct business and manage our finances. As we dive deeper, let's explore how this service works and what it means for you. FedNow is more than just a new payment system; it's a step towards a more connected and efficient financial world.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "Impact of FedNow",
+        "visual": "A chart showing the reduction in payment processing time.",
+        "narration": "The FedNow Service has the potential to significantly reduce the time it takes for payments to be processed, making transactions faster and more efficient. Imagine being able to receive your paycheck in seconds instead of hours or days. This means quicker access to funds, which can be a game-changer for everyday transactions. From paying bills to receiving payments, the impact on your financial life could be profound. Businesses, too, will benefit from faster transactions, potentially reducing their costs and improving cash flow. The reduction in processing time could lead to a decrease in transaction fees, benefiting both consumers and businesses. FedNow aims to remove the bottleneck of traditional payment systems, making instant payments a reality. This efficiency could lead to a more seamless financial experience for everyone involved. With FedNow, the time it takes for your money to move from one account to another could be dramatically reduced. This speed and efficiency could have far-reaching implications for the US economy as a whole. Imagine a world where your financial transactions are as fast and reliable as your internet connection. The FedNow Service is setting the stage for a future where instant payments are the norm. By making payments faster and more efficient, FedNow could transform the way we conduct business and manage our finances. This is not just a technological advancement; it's a step towards a more connected and efficient financial system. As we move forward, let's explore how FedNow works and what it means for the future of payments.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "How It Works",
+        "visual": "A flowchart explaining the process of fund transfers through FedNow.",
+        "narration": "The service uses the Federal Reserve's infrastructure to facilitate secure, same-day fund transfers between financial institutions. It's like a supercharged version of the ACH system, but with the added speed of instant payments. Financial institutions can connect directly with the Federal Reserve, enabling them to send and receive funds instantly. Imagine a network of banks and credit unions, all linked by the Federal Reserve's powerful infrastructure. This connection allows for secure, real-time transactions, with the potential for 24/7 availability. The process is streamlined, with the Federal Reserve acting as the intermediary to ensure the security and reliability of each transaction. This means that when you make a payment, it's processed through the FedNow network, and your recipient receives the funds almost immediately. The technology behind FedNow is designed to handle the high volume of transactions, ensuring that the system remains secure and efficient. This system is built on a foundation of trust, with the Federal Reserve standing behind the security of each transaction. By leveraging the Federal Reserve's existing infrastructure, FedNow is able to provide a more efficient and secure payment system. The service is designed to be scalable, with the potential to handle the growing demand for instant payments. Imagine a world where your payments are as fast and reliable as the internet, and that's what FedNow aims to achieve. The technology behind FedNow is a testament to the power of innovation in the financial sector. As we continue to explore the impact of FedNow, it's clear that this service has the potential to transform the way we conduct business and manage our finances. This is just the beginning of what FedNow could achieve, and it's an exciting time for the future of payments.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "Benefits to Consumers",
+        "visual": "A list of benefits for consumers using FedNow Service.",
+        "narration": "Imagine a world where your paycheck is instantly available the moment it's deposited. FedNow makes this a reality, offering consumers the convenience of instant access to their funds. No more waiting for days or even hours for your transactions to clear. This means you can pay bills, make purchases, and cover emergencies with ease. The service also aims to reduce the fees associated with cross-border and domestic transactions. By eliminating the need for intermediaries in some transfers, FedNow can lower transaction costs. For small businesses, this means more operational flexibility and potentially higher profits. Consumers can manage their finances more effectively, knowing their money is always available. The reduced processing time also means less concern about late fees or missed payments. Overall, FedNow offers a more streamlined and efficient payment system for everyone involved. With faster transactions, businesses can improve cash flow and operational efficiency. Consumers benefit from greater control over their finances and the ability to respond quickly to financial needs. The potential for reduced fees and increased accessibility makes FedNow an exciting advancement. As we continue to explore the full impact of FedNow, it's clear that this service is revolutionizing the way we handle payments. Now you understand the FedNow Service and its potential to transform instant payments, making them faster, more efficient, and more accessible for you.",
+        "duration_seconds": 15
+      }
+    ],
+    "shot_list": [
+      "Diagram of FedNow Service structure",
+      "Chart showing reduction in payment processing time",
+      "Flowchart explaining fund transfer process",
+      "List of benefits for consumers using FedNow"
+    ],
+    "structure": [
+      {
+        "beat": "Introduction",
+        "point": "The FedNow Service aims to transform instant payments in the US by allowing U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow infrastructure."
+      },
+      {
+        "beat": "Impact of FedNow",
+        "point": "The FedNow Service has the potential to significantly reduce the time it takes for payments to be processed, making transactions faster and more efficient."
+      },
+      {
+        "beat": "How It Works",
+        "point": "The service uses the Federal Reserve's infrastructure to facilitate secure, same-day fund transfers between financial institutions."
+      },
+      {
+        "beat": "Benefits to Consumers",
+        "point": "For consumers, this means quicker access to funds, reduced fees, and potentially more flexibility in managing their finances."
+      }
+    ],
+    "topped_up": false,
+    "plan_bound": true,
+    "word_count": 997,
+    "next_action": "Fact-check 6 flagged claim(s): correct, re-source or remove each one before approval.",
+    "used_fact_ids": [
+      "f2"
+    ],
+    "package_source": "model",
+    "recording_prep": [
+      "Research on FedNow Service details",
+      "Setup for clear diagram visuals",
+      "Gather statistics on payment processing times",
+      "Prepare a simple flowchart for the process"
+    ],
+    "alternative_hooks": [
+      "FedNow Service: The Future of Instant Payments",
+      "Revolutionizing Instant Payments with FedNow",
+      "Instant Payments Get a Boost with FedNow"
+    ],
+    "demo_requirements": [],
+    "estimated_minutes": 5,
+    "production_effort": "medium",
+    "thumbnail_concept": "Illustration of FedNow Service infrastructure with fast-moving money symbols",
+    "alternative_titles": [
+      "FedNow Service: Instant Payments Revolution",
+      "How FedNow Makes Payments Faster and Easier",
+      "FedNow's Impact on Instant Payments"
+    ],
+    "broll_requirements": [
+      "Close-ups of financial institution screens",
+      "People using mobile banking apps",
+      "Money transferring between accounts",
+      "Bank executives discussing FedNow"
+    ]
+  },
+  "status": "candidate",
+  "current_version": 1,
+  "edited_fields": [],
+  "created_at": "2026-12-02T10:43:08.169425+00:00",
+  "updated_at": "2026-12-02T10:51:39.194629+00:00",
+  "production_status": "idea",
+  "production_notes": null,
+  "checklist": {},
+  "platform_drafts": {},
+  "recording_id": null,
+  "owner_id": "55987ee1-0274-459e-a83b-2923c982de32",
+  "editorial_review": null,
+  "claim_resolutions": [],
+  "rejection_reason": null,
+  "channel_id": "fe1ed96e-06f4-4d05-8a51-deb56e25e82d",
+  "approved_version": null,
+  "approval_fingerprint": null,
+  "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+  "demand_signal_ids": [
+    "a32da109-3190-44f9-900b-c2c81cfcc24f",
+    "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+    "17135730-dc8b-4799-96c7-f0622c39ef01",
+    "b9597542-7c82-4e19-a7bd-456795ebbad7",
+    "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+    "dae1b25b-055e-4109-99db-cac8a7c30802",
+    "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+    "5504a013-2337-4514-a42b-c762a5f83999",
+    "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+    "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+    "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+    "2ba23e69-b1f7-4a55-8235-38175cad9bd1",
+    "14c999e0-a005-4417-b02e-adcfd285ece7"
+  ],
+  "angles": [
+    {
+      "angle": "FedNow vs. Traditional Banking: A Comparative Analysis of Instant Payments",
+      "source": "model",
+      "approach": "Comparison video",
+      "why_original": "Highlights the differences between FedNow and existing banking systems, emphasizing benefits and potential impacts."
+    },
+    {
+      "angle": "Real-World Implications of FedNow: Case Studies and Expert Insights",
+      "source": "model",
+      "approach": "Interview-based documentary",
+      "why_original": "Features real-world examples and expert opinions on how FedNow could reshape the financial landscape."
+    }
+  ],
+  "gaps": [
+    {
+      "at": "2026-12-02T10:41:07.872667+00:00",
+      "gaps": [
+        {
+          "added": 3,
+          "query": "Federal Reserve issues FOMC statement problem",
+          "purpose": "audience_need",
+          "subject": "Federal Reserve issues FOMC statement"
+        },
+        {
+          "added": 6,
+          "query": "Federal Reserve issues FOMC statement tutorial",
+          "purpose": "existing_coverage",
+          "subject": "Federal Reserve issues FOMC statement"
+        },
+        {
+          "added": 2,
+          "query": "Federal Reserve issues FOMC statement alternative",
+          "purpose": "originality",
+          "subject": "Federal Reserve issues FOMC statement"
+        }
+      ],
+      "added": 11,
+      "round": 1,
+      "sources": [
+        "youtube"
+      ]
+    }
+  ],
+  "qualification": {
+    "gates": [],
+    "demand": {
+      "indirect": 0,
+      "observed": 13,
+      "demand_match": false
+    },
+    "signals": [
+      "a32da109-3190-44f9-900b-c2c81cfcc24f",
+      "2ee2a87f-0ff5-471e-ac07-b60ca2d8abae",
+      "17135730-dc8b-4799-96c7-f0622c39ef01",
+      "b9597542-7c82-4e19-a7bd-456795ebbad7",
+      "85eb84d2-c190-4cd3-bd8d-22b13d86e82a",
+      "dae1b25b-055e-4109-99db-cac8a7c30802",
+      "17f6ed61-78a5-4a46-969a-2c4b8bf6f869",
+      "5504a013-2337-4514-a42b-c762a5f83999",
+      "122e7890-98b5-4c3e-af46-c3eb85a11e34",
+      "c9d80e4a-c2d8-4bb6-a685-4dd935124bfb",
+      "b6877e6a-345f-4f31-a9e0-53a9e54ba9ee",
+      "2ba23e69-b1f7-4a55-8235-38175cad9bd1"
+    ],
+    "creative": {
+      "defects": [],
+      "concept_score": 3,
+      "critique_source": "deterministic",
+      "critique_fallback": true
+    },
+    "specificity": {
+      "hook": 2,
+      "title": 2,
+      "payoff": 2
+    },
+    "evidence_refs": [
+      {
+        "id": "e9",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/other20261201a.htm",
+        "title": "Federal Reserve Board finalizes rule that will allow U.S. banks and credit unions to use intermediaries to transfer funds through the FedNow\u00ae Service, the Federal Reserve\u2019s instant payments infrastructure",
+        "provider": "rss",
+        "authority": "official",
+        "published_at": "2026-12-01T21:00:00+00:00"
+      }
+    ],
+    "classification": "CONTENT_GAP_HYPOTHESIS",
+    "outcome_pending": false,
+    "deferred_reasons": [],
+    "algorithm_version": "ccie-qualification-1",
+    "evidence_authority": {
+      "news": 0,
+      "total": 1,
+      "video": 0,
+      "official": 1,
+      "authoritative": 1,
+      "social_discussion": 0
+    }
+  },
+  "concept": {
+    "premise": "The FedNow Service, an instant payment system developed by the Federal Reserve, aims to revolutionize how payments are made in the US.",
+    "demonstration": "Explain the FedNow Service's structure, its potential impact, and how it works in practice.",
+    "visible_result": "A detailed explanation of the FedNow Service and its potential impact on instant payments.",
+    "audience_problem": "Viewers are unsure about the FedNow Service and its potential impact on instant payments.",
+    "existing_coverage": [],
+    "experiment_status": "PROPOSED_EXPERIMENT",
+    "unique_contribution": "A beginner-friendly, easy-to-follow explanation of the FedNow Service and its potential impact.",
+    "viewer_transformation": "Viewers will understand the FedNow Service and its potential to transform instant payments."
+  },
+  "assignee_id": null,
+  "assigned_by": null,
+  "assigned_at": null,
+  "due_date": null,
+  "priority": "medium",
+  "channel_name": "Money Explained",
+  "versions": [
+    {
+      "id": "2946cdd0-addb-46bc-93d8-099e3ce5c32a",
+      "version": 1,
+      "edit_note": "generated",
+      "created_at": "2026-12-02T10:51:39.194629+00:00"
+    }
+  ],
+  "blocking_claims": [
+    {
+      "text": "The FedNow Service is a new and innovative way to handle instant payments, but many are unaware of its potential impact.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    },
+    {
+      "text": "The FedNow Service is designed to make this vision a reality.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    },
+    {
+      "text": "With FedNow, financial institutions can reduce the time it takes to settle transactions, from hours to minutes.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    },
+    {
+      "text": "The FedNow Service has the potential to significantly reduce the time it takes for payments to be processed, making transactions faster and more efficient.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    },
+    {
+      "text": "With FedNow, the time it takes for your money to move from one account to another could be dramatically reduced.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    },
+    {
+      "text": "The FedNow Service is setting the stage for a future where instant payments are the norm.",
+      "reason": "no stored evidence cited",
+      "status": "UNSUPPORTED",
+      "validator": "clipdesk-claim-validator-3",
+      "source_ids": [],
+      "validated_at": "2026-12-02T10:51:39.181580+00:00",
+      "script_version": 1,
+      "script_fingerprint": "ad017e8cad6f2c1e9595dcf9e0f99597b7b1ef6e31478551de14a033d0309fd3"
+    }
+  ],
+  "readiness": "NEEDS_FACT_CHECK",
+  "viewer": {
+    "role": "admin"
+  },
+  "rules": [
+    {
+      "slug": "platform_access_policy",
+      "format": "all",
+      "version": 1,
+      "platform": "all",
+      "statement": "Use official APIs within their terms and quotas; do not circumvent restrictions or scrape in place of a restricted API.",
+      "limitations": "Applies to every platform adapter, including future ones.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/developer-policies"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "format": "reels",
+      "version": 1,
+      "platform": "instagram",
+      "statement": "Publish Reels as vertical, natively presented video; watermarked re-uploads from other apps are treated as lower quality.",
+      "limitations": "General platform guidance; specifics change, re-verify at review date.",
+      "source_urls": [
+        "https://developers.facebook.com/docs/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "format": "short_video",
+      "version": 1,
+      "platform": "tiktok",
+      "statement": "TikTok documents interest-based delivery; the opening must signal who the video is for.",
+      "limitations": "Creator-support documentation is general; no algorithmic detail.",
+      "source_urls": [
+        "https://support.tiktok.com/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Creating additional derived metrics or retaining data beyond ordinary conditions requires the applicable approval; standard mode shows authorised native statistics only.",
+      "limitations": "Mandatory gate; cannot be disabled by an editorial preference.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/derived-metrics-policy"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Synthetic or AI-generated content that could be mistaken for real may require a disclosure label.",
+      "limitations": "Mandatory gate; disclosure requirements evolve, re-verify at review date.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/14328491"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_live_discovery",
+      "format": "live",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Live streams appear in dedicated live surfaces as well as in recommendations; state clearly what a live session will cover before it starts.",
+      "limitations": "Same source as long-form discovery; live-specific detail is limited.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Match the video to the viewers it is meant for: YouTube documents that recommendations and search results are personalised from watch and search history.",
+      "limitations": "Platform description, not a published weight or formula.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_originality",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Do not rebroadcast or lightly repackage existing content; monetisation policies distinguish original work with added value from repeats.",
+      "limitations": "Policy text is high level; case-by-case decisions belong to the platform.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/1311392"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Shorts are discovered in a separate feed; make the subject understandable in the first moments without external context.",
+      "limitations": "Documentation describes discovery surfaces, not ranking weights.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/11914225"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Clipdesk editorial hypothesis: a Short that resolves its promise inside itself is more useful than one that points at another video.",
+      "limitations": "Hypothesis awaiting human-labelled validation; no official confirmation.",
+      "source_urls": [],
+      "evidence_level": "E",
+      "enforcement_type": "EXPERIMENTAL_HYPOTHESIS"
+    }
+  ]
+}

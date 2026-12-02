@@ -126,3 +126,65 @@ def test_revoked_device_cannot_claim_or_submit():
                         {"idempotency_key": "k", "attempt_id": item["attempt_id"],
                          "result": {"ok": 1}}, token)
     assert status == 401
+
+
+# --- self-service pairing (real SQL for the owner-scoped endpoints) ----------
+
+def _self_paired(client: Client, fingerprint: str, name: str = "My Mac"):
+    ticket = client.post("/me/worker-devices", {"name": name})
+    status, paired = _worker(admin_api(), "POST", "/worker/connect", {
+        "code": ticket["pairing_code"], "fingerprint": fingerprint,
+        "capabilities": ["TEXT_INFERENCE", "VIDEO_RENDER"],
+    })
+    assert status == 200, paired
+    return ticket, paired
+
+
+def test_creator_connects_with_one_code_and_devices_stay_private():
+    from helpers import create_user_with_invite
+
+    admin = make_admin()
+    alice = create_user_with_invite(admin, "alice@example.com", name="Alice")
+    bob = create_user_with_invite(admin, "bob@example.com", name="Bob")
+    ticket, paired = _self_paired(alice, "alice-fp")
+    assert "connect --api" in ticket["command"] and ticket["pairing_code"] in ticket["command"]
+    assert paired["capabilities"] == ["TEXT_INFERENCE"]
+    # Single use.
+    status, _ = _worker(admin_api(), "POST", "/worker/connect", {
+        "code": ticket["pairing_code"], "fingerprint": "other-fp",
+        "capabilities": ["TEXT_INFERENCE"]})
+    assert status == 403
+    # Only a hash of the code was ever stored.
+    assert ticket["pairing_code"] not in sql("SELECT coalesce(pairing_code,'') || "
+                                             "coalesce(connect_code_hash,'') FROM worker_devices")
+    status, _ = _worker(admin_api(), "POST", "/worker/heartbeat", {}, paired["token"])
+    assert status == 200
+    mine = alice.get("/me/worker-devices")["items"]
+    assert [d["name"] for d in mine] == ["My Mac"] and mine[0]["online"] is True
+    assert bob.get("/me/worker-devices")["items"] == []
+    with pytest.raises(Exception):
+        bob.post(f"/me/worker-devices/{paired['device_id']}/revoke", {})
+    with pytest.raises(Exception):
+        bob.post(f"/me/worker-devices/{paired['device_id']}/share", {"shared": True})
+
+    # Bob's job is invisible to Alice's private device ...
+    bob_id = sql("SELECT id FROM users WHERE email = 'bob@example.com'").strip()
+    admin.post("/admin/local-jobs", {
+        "capability": "TEXT_INFERENCE", "user_id": bob_id,
+        "payload": {"system": "s", "prompt": "p"}})
+    status, claimed = _worker(admin_api(), "POST", "/worker/jobs/claim", {}, paired["token"])
+    assert status == 200 and claimed["items"] == []
+    # ... until Alice explicitly shares it; the job still belongs to Bob.
+    alice.post(f"/me/worker-devices/{paired['device_id']}/share", {"shared": True})
+    status, claimed = _worker(admin_api(), "POST", "/worker/jobs/claim", {}, paired["token"])
+    assert status == 200 and len(claimed["items"]) == 1
+    job = claimed["items"][0]
+    status, done = _worker(admin_api(), "POST", f"/worker/jobs/{job['id']}/complete", {
+        "idempotency_key": "k", "attempt_id": job["attempt_id"],
+        "result": {"output": "{}", "model": "m"}}, paired["token"])
+    assert status == 200 and done["status"] == "done"
+    assert sql(f"SELECT user_id FROM jobs WHERE id = '{job['id']}'").strip() == bob_id
+
+    alice.post(f"/me/worker-devices/{paired['device_id']}/revoke", {})
+    status, _ = _worker(admin_api(), "POST", "/worker/heartbeat", {}, paired["token"])
+    assert status == 401

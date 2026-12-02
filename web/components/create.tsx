@@ -204,11 +204,20 @@ export function IdeaDialog({
   const [priority, setPriority] = useState("medium");
   const [role, setRole] = useState<string>("");
   const canAssign = role === "admin" || role === "director" || role === "editor";
+  // Secondary data, each loaded only when it is needed and never blocking the
+  // idea itself: old script versions (when one is picked), repair suggestions
+  // (only if a claim is unresolved) and the team (only when assignable).
+  type FullVersions = NonNullable<VideoIdea["versions"]>;
+  const [fullVersions, setFullVersions] = useState<FullVersions | null>(null);
+  const [hints, setHints] = useState<NonNullable<VideoIdea["repair_hints"]> | null>(null);
+  const repairHints = hints ?? detail.repair_hints;
+  const hasBlocking = Boolean(detail.blocking_claims?.length);
 
   const shown: VideoScript | null =
     viewVersion === null
       ? detail.script
-      : (detail.versions?.find((v) => v.version === viewVersion)?.script ?? detail.script);
+      : ((fullVersions ?? detail.versions)?.find((v) => v.version === viewVersion)?.script ??
+        detail.script);
   const shownClaims = viewVersion === null ? detail.claims : [];
   const current = detail.current_version;
   const appliedRules = (detail as unknown as { rules?: AppliedRule[] }).rules;
@@ -224,12 +233,69 @@ export function IdeaDialog({
   ).readiness;
 
   useEffect(() => {
-    api.idea(idea.id).then(setDetail).catch(() => {});
-    api.me().then((r) => setRole(r.user.role)).catch(() => {});
-    if (canAssign) {
-      api.team().then((r) => setTeam(r.items)).catch(() => {});
+    // The detail response says who is viewing, so one request opens the page.
+    // A caller that already fetched the detail (the idea page) is not asked to
+    // wait for a second copy of it.
+    type Detailed = VideoIdea & { readiness?: string; viewer?: { role?: string } };
+    const applyRole = (d: Detailed) => {
+      if (d.viewer?.role) setRole(d.viewer.role);
+      else api.me().then((r) => setRole(r.user.role)).catch(() => {});
+    };
+    const given = idea as Detailed;
+    if (given.readiness && given.viewer?.role) {
+      applyRole(given);
+      return;
     }
+    api
+      .idea(idea.id)
+      .then((d) => {
+        setDetail(d);
+        applyRole(d as Detailed);
+      })
+      .catch(() => applyRole(given));
   }, [idea.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Assignment is only possible for an approved idea, so the team list is not
+  // requested before then.
+  const wantsTeam = canAssign && detail.status === "approved";
+  useEffect(() => {
+    if (!wantsTeam || team.length) return;
+    api.team().then((r) => setTeam(r.items)).catch(() => {});
+  }, [wantsTeam]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Repair suggestions re-run the validator server-side, so they are fetched in
+  // the background and only when a claim is actually unresolved.
+  useEffect(() => {
+    setHints(null);
+    if (!hasBlocking) return;
+    let live = true;
+    api
+      .ideaRepairHints(detail.id)
+      .then((r) => {
+        if (live) setHints(r.items);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [detail.id, detail.current_version, hasBlocking]);
+
+  async function pickVersion(value: string) {
+    if (value === "current") {
+      setViewVersion(null);
+      return;
+    }
+    const wanted = Number(value);
+    if (!fullVersions) {
+      try {
+        setFullVersions((await api.ideaVersions(detail.id)).items);
+      } catch (e) {
+        setNotice(e instanceof Error ? e.message : "Could not load that version");
+        return;
+      }
+    }
+    setViewVersion(wanted);
+  }
 
   async function loadDossier() {
     setShowDossier(true);
@@ -360,9 +426,7 @@ export function IdeaDialog({
           {detail.versions && detail.versions.length > 1 ? (
             <Select
               value={String(viewVersion ?? current)}
-              onChange={(e) =>
-                setViewVersion(e.target.value === "current" ? null : Number(e.target.value))
-              }
+              onChange={(e) => void pickVersion(e.target.value)}
               className="ml-auto"
             >
               <option value="current">current</option>
@@ -537,7 +601,7 @@ export function IdeaDialog({
                       {claim.text.length > 60 ? "…" : ""}
                     </span>
                     {(() => {
-                      const hint = detail.repair_hints?.find((h) => h.text === claim.text);
+                      const hint = repairHints?.find((h) => h.text === claim.text);
                       if (!hint) return null;
                       return (
                         <span className="w-full text-[11px] text-muted">
@@ -558,7 +622,7 @@ export function IdeaDialog({
                       </Button>
                     ))}
                     {(() => {
-                      const hint = detail.repair_hints?.find((h) => h.text === claim.text);
+                      const hint = repairHints?.find((h) => h.text === claim.text);
                       if (hint?.action !== "attach_evidence" || !hint.evidence_ids?.length) return null;
                       return (
                         <Button

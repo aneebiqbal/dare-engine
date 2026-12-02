@@ -8,16 +8,41 @@ PYTHON := $(VENV)/bin/python
 # The acceptance suite makes more requests per minute than the production rate
 # limit allows, so the test run raises the ceiling. Production keeps the
 # defaults from .env.example.
+# EXECUTION_MODE_DEFAULT=UNAVAILABLE keeps the recorded provider in charge for
+# tests; the normal run defaults a keyless development stack to REMOTE_WORKER.
 TEST_ENV := DEV_AUTH_ENABLED=true NEXT_PUBLIC_DEV_AUTH=1 LLM_PROVIDER=recorded \
+	EXECUTION_MODE_DEFAULT=UNAVAILABLE \
 	RATE_LIMIT_REQUESTS=100000 RATE_LIMIT_AUTH=100000
 
-.PHONY: up down logs accept test check web-accept screens budgets doctor create-admin voice cleanup contract types research setup-engine research-local ssd-bridge mlx-bridge flow backup desktop vision-model vision-run pipeline-demo certify-sources certify-model certify native-up native-down native-accept
+.PHONY: up down status up-cert down-cert logs accept test check web-accept screens budgets doctor create-admin voice cleanup contract types research setup-engine research-local ssd-bridge mlx-bridge flow backup desktop vision-model vision-run pipeline-demo certify-sources certify-model certify native-up native-down native-accept
 
+# Starts whatever `.env` describes, then prints the resolved execution mode,
+# deployment id and database kind (names only, never a value from a secret).
 up:
 	docker compose up -d --wait --build
+	@$(MAKE) --no-print-directory status
 
 down:
 	docker compose down
+
+# Resolved runtime contract of the running stack.
+status:
+	@docker compose exec -T api python -m app.doctor status
+
+# Certification environment: same project, local database `clipdesk_cert`,
+# EXECUTION_MODE=REMOTE_WORKER, DEPLOYMENT_ID=cert (docker-compose.cert.yml).
+# The developer `.env` database is not used. `make up` returns to `.env`.
+COMPOSE_CERT := docker compose -f docker-compose.yml -f docker-compose.cert.yml
+
+up-cert:
+	docker compose up -d --wait db
+	@docker compose exec -T db sh -c 'psql -U "$$POSTGRES_USER" -d clipdesk_cert -c "SELECT 1" >/dev/null 2>&1 || createdb -U "$$POSTGRES_USER" clipdesk_cert'
+	$(COMPOSE_CERT) up -d --wait --build
+	@$(COMPOSE_CERT) exec -T api python -m app.doctor status
+
+# Stops the stack; the `clipdesk_cert` database stays in the pgdata volume.
+down-cert:
+	$(COMPOSE_CERT) down
 
 logs:
 	docker compose logs --tail=100 -f

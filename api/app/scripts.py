@@ -14,6 +14,7 @@ import datetime
 
 import jsonschema
 
+from . import connectors
 from .ai import run_ai
 from .config import settings
 
@@ -241,6 +242,11 @@ def _age_days(moment: datetime.datetime | None) -> int | None:
     return (datetime.datetime.now(datetime.timezone.utc) - moment).days
 
 
+def _authority(record: dict) -> str:
+    return record.get("authority") or connectors.authority_class(
+        record.get("provider"), record.get("url") or record.get("source_url"))
+
+
 def validate_claims(claims: list[dict], records: list[dict]) -> list[dict]:
     """Attach a status to every claim. Deterministic; a heuristic, labelled.
 
@@ -255,6 +261,9 @@ def validate_claims(claims: list[dict], records: list[dict]) -> list[dict]:
                            external source can verify it and none was invented
     """
     by_id = {r["id"]: r for r in records if r.get("id")}
+    better_available = any(
+        _authority(r) in ("official", "authoritative", "news") for r in records
+    )
     out: list[dict] = []
     validated_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
     for raw in claims or []:
@@ -362,6 +371,25 @@ def validate_claims(claims: list[dict], records: list[dict]) -> list[dict]:
             entry["status"] = "UNSUPPORTED"
             entry["reason"] = "cited evidence does not support this claim"
         entry["evidence_overlap"] = round(ratio, 3)
+        # Where the support comes from matters as much as whether the words
+        # match. A video or a discussion thread shows what an audience asks; it
+        # is not a source for a fact. The best class cited is always recorded,
+        # and when the evidence pack held a primary or news source the claim
+        # could have cited instead, video-only support is downgraded.
+        classes = [_authority(by_id[cid]) for cid in cited_ids]
+        entry["source_authority"] = next(
+            (k for k in connectors.AUTHORITY_CLASSES if k in classes), None)
+        if classes and all(k in ("video", "social") for k in classes):
+            entry["needs_authoritative_source"] = True
+            # No social provider is collected any more; rows that remain are
+            # history and keep the status they were validated with.
+            if (entry["status"] == "SUPPORTED" and better_available
+                    and all(k == "video" for k in classes)):
+                entry["status"] = "PARTIALLY_SUPPORTED"
+                entry["reason"] = (
+                    "supported only by a video or social source; confirm it "
+                    "against an official, research or news source"
+                )
         out.append(entry)
     return out
 
@@ -372,13 +400,20 @@ def _labelled(records: list[dict]) -> list[dict]:
     # Keep the same e-ids the ideation prompt used (records[:40]) so a citation
     # the model already made is not silently dropped as unknown.
     for i, record in enumerate(records[:40]):
+        authority = record.get("authority") or connectors.authority_class(
+            record.get("provider"), record.get("source_url"))
         out.append({
             "id": f"e{i + 1}",
             "provider": record.get("provider"),
             "title": record.get("title"),
             "url": record.get("source_url"),
             "published_at": record.get("published_at"),
-            "summary": (record.get("summary") or "")[:160],
+            # A claim is checked against this text, so a source keeps enough of
+            # what it says to be checked against; a video description does not
+            # need more than its opening line.
+            "summary": (record.get("summary") or "")[
+                :160 if authority in ("video", "social") else 500],
+            "authority": authority,
         })
     return out
 
@@ -463,6 +498,396 @@ def generate_script(user: dict, topic: dict, candidate: dict, records: list[dict
     result["plan_bound"] = bool(plan and plan.get("facts"))
     result.pop("claims", None)
     return result, False
+
+
+# --- complete long-form script -------------------------------------------
+#
+# Measured on the local 14B model: whatever length is asked for, one reply
+# stops near 950 tokens, so a script written in one call is 150–450 spoken
+# words — an outline, not something to record. A complete script is therefore
+# assembled from bounded calls that each fit comfortably in one reply:
+#
+#   1. outline   hook, beats (name, point, visual), payoff, facts used
+#   2. narration the spoken sentences, three beats per call
+#   3. package   how to shoot it (prep, shots, b-roll, thumbnail, Shorts)
+#
+# Every reply stays far below the local worker's bounded payload. A body that
+# is still not a complete script is a failure with the reason, never a
+# "complete" idea.
+
+SCRIPT_TARGET_WORDS = 600     # what a long-form script is asked for
+SCRIPT_MIN_WORDS = 520        # below this the script is incomplete: failed
+SCRIPT_MIN_BEATS = 4
+OUTLINE_BEATS = 6             # beats the outline is asked for (and capped at)
+BEATS_PER_CALL = 3            # beats narrated in one call
+TARGET_SENTENCES = 60         # spoken sentences across the script (~11 words each)
+
+OUTLINE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "why_now": {"type": "string", "minLength": 20},
+        "audience": {"type": "string", "minLength": 5},
+        "angle": {"type": "string", "minLength": 20},
+        "hook": {"type": "string", "minLength": 8},
+        "beats": {
+            # Lenient on the count: the shape is asked for in the prompt and a
+            # reply with five beats is still a usable outline.
+            "type": "array", "minItems": SCRIPT_MIN_BEATS, "maxItems": 9,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "beat": {"type": "string", "minLength": 3},
+                    "point": {"type": "string", "minLength": 15},
+                    "visual": {"type": "string", "minLength": 3},
+                    "duration_seconds": {"type": "number", "minimum": 1, "maximum": 300},
+                    "fact_ids": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["beat", "point", "visual", "duration_seconds"],
+            },
+        },
+        "payoff": {"type": "string", "minLength": 20},
+        "estimated_minutes": {"type": "integer", "minimum": 1, "maximum": 180},
+        "used_fact_ids": {"type": "array", "maxItems": 16,
+                          "items": {"type": "string", "minLength": 1}},
+    },
+    "required": ["why_now", "audience", "angle", "hook", "beats", "payoff",
+                 "estimated_minutes", "used_fact_ids"],
+}
+
+OUTLINE_INSTRUCTION = (
+    "\n\nPLAN THE SCRIPT FIRST. Do not write the narration yet.\n"
+    f"- Plan exactly {OUTLINE_BEATS} beats: a cold-open hook, the question and "
+    "why it matters to this viewer, three body beats that each establish one "
+    "point, and a payoff that answers the title.\n"
+    "- For each beat give `beat` (a short name), `point` (one sentence: the "
+    "single thing this beat establishes, using a validated fact where one "
+    "applies), `fact_ids` (the validated facts it uses), `visual` (one concrete "
+    "instruction of at most 20 words: a chart, a document, a map or a worked "
+    "example on screen, never 'b-roll of money') and `duration_seconds`.\n"
+    "- `hook` is the first sentence the creator says. `payoff` is what the "
+    "viewer can now do or understand.\n"
+    "- `why_now` says why this is worth making for this audience. Claim recency "
+    "only when a dated fact supports it.\n"
+    "- Use only the validated facts; list every id you relied on in "
+    "used_fact_ids.\n"
+)
+
+NARRATION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "beats": {
+            "type": "array", "minItems": 1, "maxItems": BEATS_PER_CALL + 1,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "beat": {"type": "string", "minLength": 3},
+                    # One spoken sentence per item. Asked for a word count the
+                    # model writes forty words and stops; asked for ten
+                    # sentences it writes ten.
+                    "sentences": {
+                        "type": "array", "minItems": 2, "maxItems": 20,
+                        "items": {"type": "string", "minLength": 15},
+                    },
+                },
+                "required": ["beat", "sentences"],
+            },
+        },
+    },
+    "required": ["beats"],
+}
+
+NARRATION_SYSTEM = (
+    "You are a senior video producer writing the words a creator will say on "
+    "camera. You are given the plan of a video and told which beats to write "
+    "now. For each of those beats write the full spoken narration as "
+    "`sentences`, one sentence per array item: complete, natural sentences of "
+    "15 to 22 words that a person can say out loud. Explain the mechanism in "
+    "plain language, give a plain example, and lead into the next beat. Not "
+    "notes, not bullets, not a summary of what to say. Factual statements may "
+    "ONLY come from the validated facts: never add a number, date, quote, named "
+    "person or source that is not in them, and never invent a personal "
+    "experience. Do not greet the viewer again or repeat an earlier beat. "
+    "Return JSON only."
+)
+
+
+PACKAGE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "alternative_titles": {
+            "type": "array", "minItems": 2, "maxItems": 4,
+            "items": {"type": "string", "minLength": 10},
+        },
+        "alternative_hooks": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {"type": "string", "minLength": 8},
+        },
+        "thumbnail_concept": {"type": "string", "minLength": 10},
+        "shot_list": {
+            "type": "array", "minItems": 3, "maxItems": 12,
+            "items": {"type": "string", "minLength": 5},
+        },
+        "broll_requirements": {
+            "type": "array", "minItems": 1, "maxItems": 8,
+            "items": {"type": "string", "minLength": 3},
+        },
+        "demo_requirements": {
+            "type": "array", "maxItems": 6,
+            "items": {"type": "string", "minLength": 3},
+        },
+        "recording_prep": {
+            "type": "array", "minItems": 2, "maxItems": 8,
+            "items": {"type": "string", "minLength": 5},
+        },
+        "shorts": {
+            "type": "array", "minItems": 1, "maxItems": 3,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string", "minLength": 8},
+                    "hook": {"type": "string", "minLength": 8},
+                    "from_beat": {"type": "string"},
+                    "script": {"type": "string", "minLength": 40},
+                },
+                "required": ["title", "hook", "script"],
+            },
+        },
+        "production_effort": {"type": "string", "enum": ["low", "medium", "high"]},
+    },
+    "required": ["alternative_titles", "alternative_hooks", "thumbnail_concept",
+                 "shot_list", "broll_requirements", "recording_prep", "shorts",
+                 "production_effort"],
+}
+
+PACKAGE_SYSTEM = (
+    "You are a producer preparing a shoot from a finished script. Write the "
+    "production package for it: what to prepare before recording, the shots, "
+    "the b-roll, anything that must be demonstrated on screen, the thumbnail, "
+    "alternative titles and hooks, and up to three Shorts cut from this script. "
+    "Be concrete and brief: one line per item. A Short reuses statements the "
+    "script already makes, in 45 to 70 spoken words; never add a new fact, "
+    "number or name. Titles must stay true to what the script delivers. "
+    "Prepare only what this script actually shows: do not add interviews, "
+    "guests, locations or props the script does not contain. Return JSON only."
+)
+
+
+def word_count(script: dict | None) -> int:
+    """Spoken words in the script body (the narration only)."""
+    return sum(
+        len(str((beat or {}).get("narration") or "").split())
+        for beat in ((script or {}).get("narrative") or [])
+    )
+
+
+def completeness(script: dict | None) -> tuple[bool, str | None]:
+    """(complete, reason). A script the creator cannot record is not complete."""
+    beats = (script or {}).get("narrative") or []
+    if len(beats) < SCRIPT_MIN_BEATS:
+        return False, f"only {len(beats)} beat(s); a script needs {SCRIPT_MIN_BEATS}"
+    words = word_count(script)
+    if words < SCRIPT_MIN_WORDS:
+        return False, (f"the script has {words} spoken words; a long-form script "
+                       f"needs at least {SCRIPT_MIN_WORDS}")
+    if not str((script or {}).get("hook") or "").strip():
+        return False, "the script has no hook"
+    return True, None
+
+
+def _beats_outline(script: dict, limit: int = 260) -> str:
+    return json.dumps(
+        [
+            {"beat": b.get("beat"), "narration": (b.get("narration") or "")[:limit],
+             "visual": b.get("visual")}
+            for b in script.get("narrative") or []
+        ],
+        ensure_ascii=False,
+    )
+
+
+def derived_package(script: dict, candidate: dict) -> dict:
+    """The production fields the script itself already determines.
+
+    Used only when the package call fails: nothing is written that the script
+    does not contain, and what could not be derived stays empty and is named in
+    ``package_missing`` instead of being filled with stock text."""
+    title = candidate.get("title") or script.get("title") or ""
+    hook = script.get("hook") or candidate.get("hook") or ""
+    visuals = [b.get("visual", "") for b in script.get("narrative") or []
+               if len(b.get("visual") or "") >= 5]
+    titles = [t for t in dict.fromkeys([title, candidate.get("promise") or "", hook])
+              if len(t or "") >= 10]
+    return {
+        "alternative_titles": titles[:3],
+        "alternative_hooks": [h for h in dict.fromkeys(
+            [hook, candidate.get("hook") or hook]) if len(h or "") >= 8],
+        "thumbnail_concept": visuals[0] if visuals else title,
+        "shot_list": visuals,
+        "broll_requirements": [],
+        "demo_requirements": [],
+        "recording_prep": [],
+        "shorts": [],
+        "production_effort": "medium",
+        "package_source": "derived_from_script",
+        "package_missing": ["broll_requirements", "demo_requirements",
+                            "recording_prep", "shorts"],
+    }
+
+
+def generate_package(user: dict, topic: dict, candidate: dict,
+                     script: dict) -> tuple[dict, str | None]:
+    """Return (package, error). On failure the package is the derived one."""
+    concept = candidate.get("concept") or {}
+    prompt = (
+        f"Topic: {topic.get('name')}\nTitle: {candidate.get('title')}\n"
+        f"Audience: {script.get('audience') or candidate.get('audience')}\n"
+        f"Hook: {script.get('hook')}\n"
+        f"Demonstration planned: {concept.get('demonstration') or 'unspecified'}\n"
+        f"Payoff: {script.get('payoff')}\n\n"
+        "Script beats:\n" + _beats_outline(script)
+    )
+    result, fallback = run_ai(
+        user, "research", "production_package", PACKAGE_SYSTEM, prompt,
+        PACKAGE_SCHEMA, model=settings.script_model or None, durable=True,
+    )
+    if fallback or not result:
+        return derived_package(script, candidate), "the production package call failed"
+    package = {k: result.get(k) for k in PACKAGE_SCHEMA["properties"]}
+    package["demo_requirements"] = package.get("demo_requirements") or []
+    package["package_source"] = "model"
+    return package, None
+
+
+def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
+             beats: list[dict], chunk: list[int], per_beat: int,
+             facts: list[dict], creator: dict | None) -> bool:
+    """Write the spoken sentences for ``chunk`` (beat indexes). In place."""
+    plan_lines = [
+        {"n": i + 1, "beat": b.get("beat"), "point": b.get("point"),
+         "fact_ids": b.get("fact_ids") or []}
+        for i, b in enumerate(beats)
+    ]
+    previous = ""
+    if chunk[0] > 0:
+        previous = (beats[chunk[0] - 1].get("narration") or "")[-400:]
+    language = (creator or {}).get("language") or topic.get("language") or "en"
+    prompt = (
+        f"Title: {candidate.get('title')}\n"
+        f"Audience: {outline.get('audience') or candidate.get('audience')}\n"
+        f"Angle: {outline.get('angle') or candidate.get('angle')}\n"
+        f"Language: {language}\n"
+        f"Opening line (already written): {outline.get('hook')}\n"
+        f"Payoff the video ends on: {outline.get('payoff')}\n\n"
+        f"Validated facts: {json.dumps(facts, ensure_ascii=False)}\n\n"
+        f"Plan of the whole video: {json.dumps(plan_lines, ensure_ascii=False)}\n\n"
+        + (f"The previous beat ended: “…{previous}”\n\n" if previous else "")
+        + "WRITE NOW beats "
+        + ", ".join(str(i + 1) for i in chunk)
+        + f". Give each of them exactly {per_beat} sentences, in this order, "
+        "with the same `beat` names."
+    )
+    result, fallback = run_ai(
+        user, "research", "video_script_part", NARRATION_SYSTEM, prompt,
+        NARRATION_SCHEMA, model=settings.script_model or None, durable=True,
+    )
+    if fallback or not result:
+        return False
+    written = result.get("beats") or []
+    for position, index in enumerate(chunk):
+        if position >= len(written):
+            break
+        sentences = [str(x).strip() for x in written[position].get("sentences") or []
+                     if str(x).strip()]
+        narration = " ".join(sentences)
+        # A retry only ever replaces a beat with a longer one.
+        if len(narration.split()) > len((beats[index].get("narration") or "").split()):
+            beats[index]["narration"] = narration
+    return True
+
+
+def generate_full_script(user: dict, topic: dict, candidate: dict,
+                         records: list[dict], creator: dict | None = None,
+                         plan: dict | None = None) -> tuple[dict | None, str | None]:
+    """Return (script, error). A complete long-form script, or a real reason.
+
+    Bounded calls: one outline, the narration three beats at a time (two calls
+    for six beats), at most one top-up of the shortest part, and the production
+    package. The result validates against ``SCRIPT_SCHEMA`` and is refused when
+    it is not a complete spoken script.
+    """
+    if not records:
+        return None, "no evidence to write from"
+    slim = {k: candidate.get(k) for k in (
+        "title", "angle", "audience", "why_now", "hook", "promise", "platform")}
+    slim["concept"] = candidate.get("concept") or {}
+    outline, fallback = run_ai(
+        user, "research", "video_script", SYSTEM,
+        build_prompt(topic, slim, records, creator, plan) + OUTLINE_INSTRUCTION,
+        OUTLINE_SCHEMA, model=settings.script_model or None, durable=True,
+    )
+    if fallback or not outline:
+        return None, "the model returned no valid script outline"
+    beats = [dict(b) for b in (outline.get("beats") or [])[:OUTLINE_BEATS]]
+    if len(beats) < SCRIPT_MIN_BEATS:
+        return None, f"the outline has only {len(beats)} beat(s)"
+    facts = [
+        {"id": f"f{i + 1}", "text": fact.get("text")}
+        for i, fact in enumerate((plan or {}).get("facts") or [])
+    ]
+    per_beat = max(8, -(-TARGET_SENTENCES // len(beats)))
+    chunks = [list(range(i, min(i + BEATS_PER_CALL, len(beats))))
+              for i in range(0, len(beats), BEATS_PER_CALL)]
+    for chunk in chunks:
+        if not _narrate(user, topic, candidate, outline, beats, chunk, per_beat,
+                        facts, creator):
+            return None, (
+                "the model returned no valid narration for beats "
+                f"{chunk[0] + 1}-{chunk[-1] + 1}"
+            )
+    body = {**outline, "narrative": beats}
+    topped_up = False
+    if word_count(body) < SCRIPT_TARGET_WORDS:
+        # One bounded top-up: the part with the fewest words is written again,
+        # longer. A beat is only ever replaced by a longer version of itself.
+        shortest = min(chunks, key=lambda c: sum(
+            len((beats[i].get("narration") or "").split()) for i in c))
+        topped_up = _narrate(user, topic, candidate, outline, beats, shortest,
+                             per_beat + 4, facts, creator)
+    missing = [b.get("beat") for b in beats if not (b.get("narration") or "").strip()]
+    if missing:
+        return None, f"no narration was written for: {', '.join(map(str, missing))}"
+    ok, reason = completeness(body)
+    if not ok:
+        return None, reason
+    package, package_error = generate_package(user, topic, candidate, body)
+    script = {
+        "title": candidate.get("title") or "",
+        "why_now": outline.get("why_now"),
+        "audience": outline.get("audience"),
+        "angle": outline.get("angle"),
+        "hook": outline.get("hook"),
+        "narrative": [
+            {"beat": b.get("beat"), "narration": b.get("narration"),
+             "visual": b.get("visual"), "duration_seconds": b.get("duration_seconds")}
+            for b in beats
+        ],
+        # The narrative structure at a glance: what each beat establishes.
+        "structure": [{"beat": b.get("beat"), "point": b.get("point")} for b in beats],
+        "payoff": outline.get("payoff"),
+        "estimated_minutes": outline.get("estimated_minutes"),
+        "used_fact_ids": outline.get("used_fact_ids") or [],
+        **package,
+        "word_count": word_count(body),
+        "topped_up": bool(topped_up),
+    }
+    if package_error:
+        script["package_error"] = package_error
+    script["plan_bound"] = bool(plan and plan.get("facts"))
+    try:
+        jsonschema.validate(script, SCRIPT_SCHEMA)
+    except jsonschema.ValidationError as exc:
+        return None, f"the script does not match the contract: {exc.message[:200]}"
+    return script, None
 
 
 def unsupported_claims(claims: list[dict] | None) -> list[dict]:

@@ -2,16 +2,21 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import type { Me, Settings as SettingsData } from "@/lib/api";
+import { api, type Me, type Settings as SettingsData } from "@/lib/api";
 import { errorMessage, researchApi, type ResearchSource } from "@/lib/research-api";
 import { Settings } from "./settings";
 import { Badge, Card, Skeleton } from "./ui";
 import { Section, WorkHeader } from "./work";
 
+const WEB_VERSION = "0.1.0";
+
+type SystemStatus = Awaited<ReturnType<typeof api.systemStatus>>;
+
 type LinkItem = { href: string; label: string; body: string };
 
 const LOCAL: LinkItem[] = [
-  { href: "/admin/local-workers", label: "This computer", body: "Pair a device and see whether it is online." },
+  { href: "/settings/devices", label: "This computer", body: "Pair a device and see whether it is online." },
+  { href: "/settings/pipelines", label: "Pipeline Center", body: "Real research, inference and media pipelines in use." },
   { href: "/admin/models", label: "Local AI models", body: "Install, load and free the models on your device." },
 ];
 
@@ -52,6 +57,86 @@ function sourceTone(status: string): "success" | "danger" | "muted" {
   if (status === "available") return "success";
   if (status === "unavailable") return "danger";
   return "muted";
+}
+
+function Diagnostics() {
+  const [status, setStatus] = useState<SystemStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .systemStatus()
+      .then(setStatus)
+      .catch((e) => {
+        setStatus(null);
+        setError(errorMessage(e, "Could not load diagnostics"));
+      });
+  }, []);
+
+  if (status === null && !error) {
+    return (
+      <Section title="Diagnostics">
+        <Skeleton className="h-28" />
+      </Section>
+    );
+  }
+
+  const device = status?.connected_device;
+  const rows: { label: string; value: string }[] = [
+    { label: "Application version", value: WEB_VERSION },
+    { label: "API version", value: status?.api_version || "Unknown" },
+    { label: "Environment", value: status?.app_env || "Unknown" },
+    {
+      label: "Database identity",
+      value: [status?.database, status?.database_name].filter(Boolean).join(" · ") || "Unknown",
+    },
+    {
+      label: "Execution mode",
+      value: status?.execution_mode
+        ? `${status.execution_mode}${status.execution_mode_source ? ` (${status.execution_mode_source})` : ""}`
+        : "Unknown",
+    },
+    {
+      label: "Worker protocol",
+      value:
+        status?.job_contract_version != null
+          ? String(status.job_contract_version)
+          : "Unknown",
+    },
+    {
+      label: "Deployment",
+      value: status?.deployment_id || "Unknown",
+    },
+    {
+      label: "Connected device",
+      value: device
+        ? `${device.name} · ${device.status}`
+        : "None paired for this account",
+    },
+  ];
+
+  return (
+    <Section title="Diagnostics">
+      <Card>
+        {error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
+        <dl className="grid gap-2 sm:grid-cols-2">
+          {rows.map((row) => (
+            <div key={row.label} className="min-w-0">
+              <dt className="text-xs text-muted">{row.label}</dt>
+              <dd className="truncate text-sm font-medium">{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {status?.inference?.reason ? (
+          <p className="mt-3 text-xs text-muted">
+            {status.inference.ready ? "Inference ready. " : ""}
+            {status.inference.reason}
+            {status.inference.action ? ` ${status.inference.action}` : ""}
+          </p>
+        ) : null}
+      </Card>
+    </Section>
+  );
 }
 
 function ResearchSources() {
@@ -126,15 +211,21 @@ export function SettingsHub({
         {admin ? (
           <LinkGrid items={LOCAL} />
         ) : (
-          <Card>
-            <p className="text-sm text-muted">
-              Device pairing and local AI models are managed by a workspace admin.
-            </p>
-          </Card>
+          <LinkGrid
+            items={[
+              {
+                href: "/settings/pipelines",
+                label: "Pipeline Center",
+                body: "See which research and inference pipelines are actually running.",
+              },
+            ]}
+          />
         )}
       </Section>
 
       <ResearchSources />
+
+      <Diagnostics />
 
       <Section title="Account">
         <Settings user={user} initial={initial} loadError={loadError} />

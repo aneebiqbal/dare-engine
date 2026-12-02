@@ -20,7 +20,8 @@ const MODEL_STATE: Record<ModelState, { label: string; tone: "muted" | "accent" 
   AVAILABLE: { label: "Available", tone: "success" },
   LOADING: { label: "Loading", tone: "accent" },
   RUNNING: { label: "Running", tone: "accent" },
-  IDLE: { label: "Idle", tone: "muted" },
+  LOADED_IDLE: { label: "Loaded · idle", tone: "success" },
+  IDLE: { label: "Loaded · idle", tone: "success" },
   OFFLINE: { label: "Offline", tone: "muted" },
   FAILED: { label: "Failed", tone: "danger" },
   UNKNOWN: { label: "Unknown", tone: "muted" },
@@ -169,7 +170,7 @@ export function RuntimePanel({ jobActive }: { jobActive: boolean }) {
     setRetrying(false);
   };
 
-  const pairHref = status?.setup.pair_href ?? "/admin/local-workers";
+  const pairHref = status?.setup.pair_href ?? "/settings/devices";
   const connected = status ? status.setup.connected === true || status.devices.some((d) => d.status === "online") : null;
 
   return (

@@ -4,6 +4,10 @@
     # 1. see what WOULD be deleted (read-only transaction, nothing changes)
     .venv/bin/python scripts/cleanup_test_data.py --dry-run [--show-ids] [--list-storage]
 
+    # 1b. the same, plus the product-reset sprint's own journey channel
+    #     ("Money Explained (sprint check)"); a separate, explicit scope
+    .venv/bin/python scripts/cleanup_test_data.py --dry-run --include-sprint-check
+
     # 2. take a private backup outside the repo (chmod 600, pg_restore-verified)
     .venv/bin/python scripts/cleanup_test_data.py --backup-only
 
@@ -143,6 +147,103 @@ SEEDS: list[tuple[str, str, str, str]] = [
      " OR user_id::text = ANY(%(t_users)s)"),
 ]
 
+# --------------------------------------------------------------------------
+# Optional scope: --include-sprint-check
+# --------------------------------------------------------------------------
+# The channel scripts/journey_product_reset.py created on the shared dev admin
+# during the product-reset sprint (docs/screens/product-reset/after/
+# journey-report.json records this exact id). It is matched by id AND name AND
+# owner together, and only while nothing real hangs off it: one idea, one
+# production project, an OAuth state or verified ownership demotes it to kept.
+SPRINT_CHECK = {
+    "sc_id": "71cd5fb5-f5b1-49e6-9453-e50a03aebeeb",
+    "sc_name": "Money Explained (sprint check)",
+    "sc_owner": "dev:admin",
+    # Channel-created topics carry the channel's id prefix in their slug.
+    "sc_slug": "%-ch71cd5fb5",
+}
+_SC_PROVENANCE = "scripts/journey_product_reset.py; journey-report.json channel_id"
+_SC_TOPICS = (
+    "SELECT t.id FROM topics t WHERE t.enabled = false AND t.slug LIKE %(sc_slug)s"
+    " AND t.id IN (SELECT i.topic_id FROM channel_interests i WHERE i.channel_id::text = ANY(%(t_creator_channels)s))"
+    # created by this channel, per the audit trail
+    " AND EXISTS (SELECT 1 FROM audit_log a WHERE a.action = 'topic.create' AND a.target_id = t.id::text"
+    "             AND a.meta->>'source' = 'channel_interest' AND a.meta->>'channel_id' = %(sc_id)s)"
+    # and used by nothing else
+    " AND NOT EXISTS (SELECT 1 FROM video_ideas v WHERE v.topic_id = t.id)"
+    " AND NOT EXISTS (SELECT 1 FROM research_runs r WHERE r.topic_id = t.id"
+    "                 AND r.channel_id::text IS DISTINCT FROM %(sc_id)s)"
+    " AND NOT EXISTS (SELECT 1 FROM channel_interests i2 WHERE i2.topic_id = t.id"
+    "                 AND i2.channel_id::text <> %(sc_id)s)"
+)
+SPRINT_CHECK_SEEDS: list[tuple[str, str, str, str]] = [
+    ("creator_channels", "sprint-check journey channel (id + name + dev-admin owner), owning nothing real",
+     _SC_PROVENANCE,
+     "SELECT c.id::text FROM creator_channels c JOIN creator_profiles p ON p.id = c.profile_id"
+     " JOIN users u ON u.id = p.user_id"
+     " WHERE c.id::text = %(sc_id)s AND c.display_name = %(sc_name)s AND u.google_subject = %(sc_owner)s"
+     " AND c.verified_ownership = false AND c.connection_method = 'manual'"
+     " AND NOT EXISTS (SELECT 1 FROM video_ideas v WHERE v.channel_id = c.id)"
+     " AND NOT EXISTS (SELECT 1 FROM production_projects pp WHERE pp.channel_id = c.id)"
+     " AND NOT EXISTS (SELECT 1 FROM oauth_states o WHERE o.channel_id = c.id)"),
+    ("channel_interests", "interests of the sprint-check channel",
+     "child of the sprint-check channel",
+     "SELECT id::text FROM channel_interests WHERE channel_id::text = ANY(%(t_creator_channels)s)"),
+    ("topics", "topics the sprint-check channel created (disabled, slug suffix, audit-attributed, unused elsewhere)",
+     "audit_log topic.create meta.source=channel_interest for this channel",
+     _SC_TOPICS.replace("SELECT t.id FROM", "SELECT t.id::text FROM", 1)),
+    ("research_runs", "runs started for the sprint-check channel",
+     "research_runs.channel_id (FK-less column, so selected explicitly)",
+     "SELECT id::text FROM research_runs WHERE channel_id::text = ANY(%(t_creator_channels)s)"),
+    ("demand_signals", "demand signals recorded for the sprint-check channel",
+     "demand_signals.channel_id (no FK, so selected explicitly)",
+     "SELECT id::text FROM demand_signals WHERE channel_id::text = ANY(%(t_creator_channels)s)"),
+    ("jobs", "queue rows of the sprint-check channel's runs",
+     "research_runs.job_id of the runs above",
+     "SELECT j.id::text FROM jobs j WHERE j.id IN (SELECT r.job_id FROM research_runs r"
+     " WHERE r.channel_id::text = ANY(%(t_creator_channels)s) AND r.job_id IS NOT NULL)"),
+]
+# Normally protected tables this scope is allowed to touch. They stay guarded by
+# the scoped row checks below: every row outside the scope must survive.
+SPRINT_CHECK_TABLES = {
+    "creator_channels", "creator_channel_versions", "channel_members",
+    "evidence_items", "demand_signals",
+}
+SPRINT_CHECK_ROW_CHECKS = [
+    ("channels other than the sprint-check channel",
+     "SELECT count(*) FROM creator_channels WHERE id::text <> %(sc_id)s"),
+    ("channel versions of other channels",
+     "SELECT count(*) FROM creator_channel_versions WHERE channel_id::text <> %(sc_id)s"),
+    ("channel members of other channels",
+     "SELECT count(*) FROM channel_members WHERE channel_id::text <> %(sc_id)s"),
+    ("evidence outside the sprint-check topics",
+     "SELECT count(*) FROM evidence_items e WHERE NOT EXISTS"
+     " (SELECT 1 FROM topics t WHERE t.id = e.topic_id AND t.slug LIKE %(sc_slug)s)"),
+    ("demand signals outside the sprint-check channel",
+     "SELECT count(*) FROM demand_signals WHERE channel_id::text IS DISTINCT FROM %(sc_id)s"),
+    ("topics other than the probe and the sprint-check topics",
+     "SELECT count(*) FROM topics WHERE slug <> 'qzx-wyvern-ledger-2026' AND slug NOT LIKE %(sc_slug)s"),
+    ("research runs of other channels",
+     "SELECT count(*) FROM research_runs r WHERE r.channel_id::text IS DISTINCT FROM %(sc_id)s"
+     " AND NOT EXISTS (SELECT 1 FROM topics t WHERE t.id = r.topic_id AND t.slug = 'qzx-wyvern-ledger-2026')"
+     " AND NOT EXISTS (SELECT 1 FROM games g WHERE g.id = r.game_id AND (g.slug ~ '^research-test-[0-9]{9,}$'"
+     "   OR g.slug ~ '^research-filter-[0-9]{9,}$' OR g.slug ~ '^flow-[0-9]{9,}$'))"),
+    ("video ideas (all)", "SELECT count(*) FROM video_ideas"),
+    ("creator profiles (all)", "SELECT count(*) FROM creator_profiles"),
+]
+
+
+def scope(include_sprint_check: bool):
+    """(seeds, params, protected tables, protected row checks) for this run."""
+    if not include_sprint_check:
+        return list(SEEDS), dict(USER_PARAMS), list(PROTECTED_TABLES), list(PROTECTED_ROW_CHECKS)
+    # The generic jobs seed stays last so it also sees the sprint-check runs.
+    seeds = SEEDS[:-1] + SPRINT_CHECK_SEEDS + SEEDS[-1:]
+    protected = [t for t in PROTECTED_TABLES if t not in SPRINT_CHECK_TABLES]
+    checks = [c for c in PROTECTED_ROW_CHECKS if not c[0].startswith("topics other than")]
+    return seeds, {**USER_PARAMS, **SPRINT_CHECK}, protected, checks + SPRINT_CHECK_ROW_CHECKS
+
+
 # Never deleted, whatever the plan says. Counts must be unchanged after execute.
 PROTECTED_TABLES = [
     "schema_migrations", "integration_keys", "global_settings", "platform_rules",
@@ -155,7 +256,7 @@ PROTECTED_TABLES = [
 PROTECTED_ROW_CHECKS = [
     ("original recordings (non-fixture)", f"SELECT count(*) FROM studio_recordings r WHERE NOT {FIXTURE_RECORDING}"),
     ("admin accounts", "SELECT count(*) FROM users WHERE role = 'admin'"),
-    ("accounts outside the fixture predicates", f"SELECT count(*) FROM users u WHERE NOT {USER_MATCH}"),
+    ("accounts outside the fixture predicates", f"SELECT count(*) FROM users u WHERE ({USER_MATCH}) IS NOT TRUE"),
     ("devices other than the two fixtures", "SELECT count(*) FROM worker_devices WHERE name NOT IN ('isolation-test','revoke-test')"),
     ("topics other than the synthetic probe", "SELECT count(*) FROM topics WHERE slug <> 'qzx-wyvern-ledger-2026'"),
 ]
@@ -176,17 +277,40 @@ def _from_container(var: str) -> str:
     return out.stdout.strip() if out.returncode == 0 else ""
 
 
+def _from_env_file(var: str) -> str:
+    """Read one value from the repository `.env` with python-dotenv.
+
+    The file is parsed, never shell-sourced: a value containing `&`, `?` or
+    spaces is valid there and breaks `. ./.env`. The value is returned to the
+    caller only; it is never printed.
+    """
+    path = os.environ.get("CLIPDESK_ENV_FILE") or os.path.join(ROOT, ".env")
+    if not os.path.exists(path):
+        return ""
+    try:
+        from dotenv import dotenv_values
+    except ImportError:
+        return ""
+    return (dotenv_values(path).get(var) or "").strip()
+
+
 def database_url() -> str:
-    url = os.environ.get("DATABASE_URL_DIRECT") or os.environ.get("DATABASE_URL")
-    if not url:
-        url = _from_container("DATABASE_URL_DIRECT") or _from_container("DATABASE_URL")
-    if not url:
-        sys.exit("No DATABASE_URL_DIRECT in the environment and the api container is not running.")
-    return url
+    """Process environment, then the repository `.env`, then the api container.
+
+    The container comes last on purpose: the running stack may be pointed at a
+    different database (certification uses a local one) than the developer
+    `.env`, and this tool must target the database the `.env` names.
+    """
+    for source in (os.environ.get, _from_env_file, _from_container):
+        url = source("DATABASE_URL_DIRECT") or source("DATABASE_URL")
+        if url:
+            return url
+    sys.exit("No DATABASE_URL_DIRECT in the environment, the .env file or the api container.")
 
 
 def refuse_production() -> None:
-    envs = {os.environ.get("APP_ENV", ""), _from_container("APP_ENV")}
+    envs = {os.environ.get("APP_ENV", ""), _from_env_file("APP_ENV"),
+            _from_container("APP_ENV")}
     if any(e.strip().lower() in ("production", "prod") for e in envs):
         sys.exit("REFUSED: APP_ENV=production. This tool never runs against production.")
 
@@ -303,17 +427,18 @@ def has_id(cur, table: str) -> bool:
     return cur.fetchone() is not None
 
 
-def build_plan(cur):
+def build_plan(cur, seeds=None, seed_params=None):
     """Returns (plan, seeds_report, nulled, blockers).
 
     plan: table -> set of row keys ('id' values, or ctid text for tables
     without an id column; valid because everything runs in one snapshot).
     """
+    seeds = SEEDS if seeds is None else seeds
     plan: dict[str, set[str]] = {}
     seeds_report = []
-    params = dict(USER_PARAMS)
-    for table, label, provenance, sql in SEEDS:
-        for known in [s[0] for s in SEEDS]:
+    params = dict(USER_PARAMS if seed_params is None else seed_params)
+    for table, label, provenance, sql in seeds:
+        for known in [s[0] for s in seeds]:
             params.setdefault(f"t_{known}", [])
         cur.execute(sql, params)
         ids = {r[0] for r in cur.fetchall()}
@@ -467,6 +592,10 @@ def main() -> int:
     ap.add_argument("--max-backup-age-hours", type=float, default=24.0)
     ap.add_argument("--show-ids", action="store_true", help="print the planned row ids (8-char prefixes)")
     ap.add_argument("--list-storage", action="store_true", help="list test media object keys (never deleted here)")
+    ap.add_argument("--include-sprint-check", action="store_true",
+                    help="also plan the product-reset journey channel "
+                         f"{SPRINT_CHECK['sc_name']!r} ({SPRINT_CHECK['sc_id'][:8]}…, owner {SPRINT_CHECK['sc_owner']}) "
+                         "with its interests, channel-created topics, runs, jobs, evidence, gaps and demand signals")
     args = ap.parse_args()
 
     refuse_production()
@@ -495,21 +624,34 @@ def main() -> int:
             cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         else:
             cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        seeds, seed_params, protected_tables, row_checks = scope(args.include_sprint_check)
+        if args.include_sprint_check:
+            print(f"scope: default + sprint-check channel {SPRINT_CHECK['sc_id'][:8]}… "
+                  f"{SPRINT_CHECK['sc_name']!r} (owner {SPRINT_CHECK['sc_owner']})")
+        else:
+            print("scope: default (fixture data only)")
         before = table_counts(cur)
-        plan, seeds_report, cascaded, nulled, blockers, fks, id_tables = build_plan(cur)
+        plan, seeds_report, cascaded, nulled, blockers, fks, id_tables = build_plan(cur, seeds, seed_params)
         order = deletion_order(plan, fks)
         mode_name = "EXECUTE" if args.execute else "DRY RUN (nothing is changed)"
         print(f"mode: {mode_name}")
         print_plan(cur, plan, seeds_report, cascaded, nulled, blockers, order, before, args.show_ids)
 
-        for table in PROTECTED_TABLES:
+        for table in protected_tables:
             if plan.get(table):
                 conn.rollback()
                 sys.exit(f"REFUSED: plan touches protected table {table} ({len(plan[table])} rows).")
+        if args.include_sprint_check and not plan.get("creator_channels"):
+            print("\nNOTE: the sprint-check channel did not match (already gone, renamed, re-owned, "
+                  "or it now owns an idea/project); nothing extra is planned.")
         protected_rows = {}
-        for label, sql in PROTECTED_ROW_CHECKS:
-            cur.execute(sql, USER_PARAMS)
+        for label, sql in row_checks:
+            cur.execute(sql, seed_params)
             protected_rows[label] = cur.fetchone()[0]
+        if args.include_sprint_check:
+            print("\nRows outside the scope that must be unchanged after execute")
+            for label, n in protected_rows.items():
+                print(f"  {n:>6}  {label}")
 
         if args.list_storage:
             print("\nTest media object keys (listed only; originals are never included)")
@@ -538,11 +680,11 @@ def main() -> int:
             expected = len(plan.get(table, ()))
             if n_before - after[table] != expected:
                 problems.append(f"{table}: expected -{expected}, got -{n_before - after[table]}")
-        for table in PROTECTED_TABLES:
+        for table in protected_tables:
             if before.get(table) != after.get(table):
                 problems.append(f"protected table {table} changed")
-        for label, sql in PROTECTED_ROW_CHECKS:
-            cur.execute(sql, USER_PARAMS)
+        for label, sql in row_checks:
+            cur.execute(sql, seed_params)
             if cur.fetchone()[0] != protected_rows[label]:
                 problems.append(f"protected rows changed: {label}")
         if orphan_count(cur, fks):

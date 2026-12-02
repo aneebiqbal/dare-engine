@@ -17,6 +17,7 @@ from fastapi import APIRouter, HTTPException, Request
 from . import db, execution, remote_inference
 from .config import settings
 from .users import current_user
+from .worker_protocol import ONLINE_WINDOW_SECONDS as ONLINE_SECONDS
 
 router = APIRouter()
 
@@ -24,8 +25,14 @@ CURATED_NOTE = (
     "Curated starting points, not research: nothing here is measured demand "
     "or a growth prediction."
 )
-PROVENANCES = ("USER_SELECTED", "USER_SUPPLIED", "AI_SUGGESTED", "PUBLIC_CHANNEL_OBSERVED")
-ONLINE_SECONDS = 120
+PROVENANCES = (
+    "USER_SELECTED",
+    "USER_SUPPLIED",
+    "AI_SUGGESTED",
+    "PUBLIC_CHANNEL_OBSERVED",
+    "RESEARCH_SUPPORTED",
+    "UNVERIFIED_HYPOTHESIS",
+)
 
 
 def _slug(text: str) -> str:
@@ -235,38 +242,46 @@ HORIZONS = ("now", "2027", "2030")
 
 
 def curated_niches(category: str, horizon: str = "now", selected=None) -> list[dict]:
-    cat = category_for(category)
-    if not cat:
-        return []
+    return curated_niches_multi([category], horizon, selected)
+
+
+def curated_niches_multi(categories, horizon: str = "now", selected=None) -> list[dict]:
+    """Merge curated niches across one or more broad categories (deduped by id)."""
     horizon = horizon if horizon in HORIZONS else "now"
     chosen = {_slug(x) for x in _labels(selected)}
     out = []
-    for niche in cat["niches"]:
-        if niche["id"] in chosen:
+    seen = set()
+    for category in categories or []:
+        cat = category_for(str(category or "").strip())
+        if not cat:
             continue
-        if niche["forward"] and horizon != "now":
-            if horizon == "2027":
+        for niche in cat["niches"]:
+            if niche["id"] in chosen or niche["id"] in seen:
+                continue
+            seen.add(niche["id"])
+            if niche["forward"] and horizon != "now":
+                if horizon == "2027":
+                    kind = "EMERGING_OPPORTUNITY"
+                    why = (f"An editorial assumption that this may matter more by 2027; "
+                           f"it is not observed demand. Consider that {niche['asks']}.")
+                else:
+                    kind = "LONG_TERM_HYPOTHESIS"
+                    why = (f"A long-range hypothesis for 2030, unproven and worth "
+                           f"researching before you commit. Consider that {niche['asks']}.")
+            elif niche["forward"]:
                 kind = "EMERGING_OPPORTUNITY"
-                why = (f"An editorial assumption that this may matter more by 2027; "
-                       f"it is not observed demand. Consider that {niche['asks']}.")
+                why = (f"A newer area offered as an assumption, not observed demand. "
+                       f"Consider that {niche['asks']}.")
             else:
-                kind = "LONG_TERM_HYPOTHESIS"
-                why = (f"A long-range hypothesis for 2030, unproven and worth "
-                       f"researching before you commit. Consider that {niche['asks']}.")
-        elif niche["forward"]:
-            # "now" has no stored evidence behind it, so a forward-looking
-            # entry is offered as an assumption, never as a current trend.
-            kind = "EMERGING_OPPORTUNITY"
-            why = (f"A newer area offered as an assumption, not observed demand. "
-                   f"Consider that {niche['asks']}.")
-        else:
-            kind = "EVERGREEN_OPPORTUNITY"
-            why = (f"A long-standing subject in {cat['label']}, offered as a starting "
-                   f"point rather than measured demand. Consider that {niche['asks']}.")
-        out.append({"id": niche["id"], "label": niche["label"], "why": why,
-                    "opportunity_type": kind, "horizon": horizon, "source": "curated"})
+                kind = "EVERGREEN_OPPORTUNITY"
+                why = (f"A long-standing subject in {cat['label']}, offered as a starting "
+                       f"point rather than measured demand. Consider that {niche['asks']}.")
+            out.append({
+                "id": niche["id"], "label": niche["label"], "why": why,
+                "opportunity_type": kind, "horizon": horizon, "source": "curated",
+                "category_id": cat["id"], "category_label": cat["label"],
+            })
     if horizon != "now":
-        # Forward-looking entries first when the creator asked about the future.
         out.sort(key=lambda n: n["opportunity_type"] == "EVERGREEN_OPPORTUNITY")
     return out
 
@@ -808,47 +823,423 @@ def build_persona(category: str, niches, answers: dict | None, scenarios=None,
 
 
 # --- AI jobs ---------------------------------------------------------------
+#
+# The chain, end to end:
+#   1. A route builds the curated answer and, when the creator's own device is
+#      online, queues ONE typed job on `jobs` (kind = capability =
+#      TEXT_INFERENCE | CREATIVE_INFERENCE, user_id = the creator, payload =
+#      {system, prompt, schema, kind: onboarding_*, model, ...}).
+#   2. `local/worker_client.py` claims by (user_id, capability), sends
+#      system + prompt + "Return JSON only. Schema: ..." to the local model and
+#      completes with result = {kind, model, output} where `output` is the raw
+#      model text (capped at 8000 characters by the client).
+#   3. `GET /onboarding/jobs/{id}` parses that text tolerantly (code fences,
+#      prose around the object, a bare array, a truncated tail), validates each
+#      item against the schema, drops anything that asserts demand or invents
+#      the creator's experience or audience demographics, and returns the
+#      contract shape with the model the worker reported.
 
 SYSTEM = (
     "You help a creator plan a YouTube channel. Use only the selections given. "
     "You have no data about search demand, trends or audiences: never claim "
     "observed demand, never promise growth, never use the word 'guaranteed', "
-    "and never invent the creator's experience or audience demographics. "
-    "Phrase reasons as considerations. Return one JSON object only."
+    "and never invent the creator's experience, credentials, age, gender, "
+    "income or any audience demographics. Phrase reasons as considerations. "
+    "Reply with exactly one JSON object and nothing else: no markdown, no code "
+    "fence, no commentary before or after it."
 )
 _STR = {"type": "string", "minLength": 1, "maxLength": 400}
 _STR_LIST = {"type": "array", "items": _STR, "maxItems": 8}
+# A model has no evidence, so it may never assert current demand.
+AI_OPPORTUNITY_TYPES = ("EMERGING_OPPORTUNITY", "EVERGREEN_OPPORTUNITY", "LONG_TERM_HYPOTHESIS")
+_NICHE_ITEM = {
+    "type": "object", "required": ["label", "why", "opportunity_type"],
+    "properties": {
+        "label": {"type": "string", "minLength": 2, "maxLength": 120},
+        "why": _STR,
+        "opportunity_type": {"enum": list(AI_OPPORTUNITY_TYPES)},
+        "horizon": {"enum": list(("now", "2027", "2030"))},
+    },
+}
 NICHES_SCHEMA = {
     "type": "object", "required": ["niches"],
-    "properties": {"niches": {"type": "array", "minItems": 1, "maxItems": 12, "items": {
-        "type": "object", "required": ["label", "why", "opportunity_type"],
-        "properties": {
-            "label": {"type": "string", "minLength": 2, "maxLength": 120},
-            "why": _STR,
-            # A model has no evidence, so it may never assert current demand.
-            "opportunity_type": {"enum": ["EMERGING_OPPORTUNITY", "EVERGREEN_OPPORTUNITY",
-                                          "LONG_TERM_HYPOTHESIS"]},
-        },
-    }}},
+    "properties": {"niches": {"type": "array", "minItems": 1, "maxItems": 12,
+                              "items": _NICHE_ITEM}},
+}
+_SCENARIO_ITEM = {
+    "type": "object",
+    "required": ["concept", "audience", "positioning", "primary_niche", "pillars",
+                 "formats", "differentiation", "example_videos", "effort",
+                 "production_requirements", "advantages", "limitations"],
+    "properties": {
+        "concept": _STR, "audience": _STR, "positioning": _STR, "primary_niche": _STR,
+        "supporting_niches": _STR_LIST, "pillars": _STR_LIST, "formats": _STR_LIST,
+        "differentiation": _STR, "example_videos": _STR_LIST, "effort": _STR,
+        "production_requirements": _STR_LIST, "advantages": _STR_LIST,
+        "limitations": _STR_LIST,
+    },
 }
 SCENARIOS_SCHEMA = {
     "type": "object", "required": ["scenarios"],
-    "properties": {"scenarios": {"type": "array", "minItems": 1, "maxItems": 4, "items": {
-        "type": "object",
-        "required": ["concept", "audience", "positioning", "primary_niche", "pillars",
-                     "formats", "differentiation", "example_videos", "effort",
-                     "production_requirements", "advantages", "limitations"],
-        "properties": {
-            "concept": _STR, "audience": _STR, "positioning": _STR, "primary_niche": _STR,
-            "supporting_niches": _STR_LIST, "pillars": _STR_LIST, "formats": _STR_LIST,
-            "differentiation": _STR, "example_videos": _STR_LIST, "effort": _STR,
-            "production_requirements": _STR_LIST, "advantages": _STR_LIST,
-            "limitations": _STR_LIST,
-        },
-    }}},
+    "properties": {"scenarios": {"type": "array", "minItems": 1, "maxItems": 4,
+                                 "items": _SCENARIO_ITEM}},
 }
-JOB_KINDS = {"onboarding_niches": NICHES_SCHEMA, "onboarding_scenarios": SCENARIOS_SCHEMA}
-_BANNED = re.compile(r"guarantee|proven demand|high demand|trending now|will go viral", re.I)
+_QUESTION_ITEM = {
+    "type": "object", "required": ["prompt", "options"],
+    "properties": {
+        "prompt": {"type": "string", "minLength": 8, "maxLength": 240},
+        "multi": {"type": "boolean"},
+        "options": {"type": "array", "minItems": 2, "maxItems": 6,
+                    "items": {"type": "string", "minLength": 1, "maxLength": 120}},
+    },
+}
+QUESTIONS_SCHEMA = {
+    "type": "object", "required": ["questions"],
+    "properties": {"questions": {"type": "array", "minItems": 1, "maxItems": 2,
+                                 "items": _QUESTION_ITEM}},
+}
+KNOWLEDGE_LEVELS = ("beginner", "intermediate", "advanced", "mixed")
+# The only persona fields a model may propose. Everything else (experience,
+# language, region, equipment, formats, goals, constraints) is the creator's.
+AI_PERSONA_FIELDS = ("audience", "audience_knowledge_level", "tone",
+                     "preferred_duration", "differentiation")
+PERSONA_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "audience": _STR, "audience_knowledge_level": {"enum": list(KNOWLEDGE_LEVELS)},
+        "tone": _STR, "preferred_duration": _STR, "differentiation": _STR,
+        "interests": {"type": "array", "maxItems": 6, "items": {
+            "type": "object", "required": ["label"],
+            "properties": {"label": {"type": "string", "minLength": 2, "maxLength": 120},
+                           "question": _STR},
+        }},
+    },
+}
+JOB_KINDS = {
+    "onboarding_niches": NICHES_SCHEMA, "onboarding_questions": QUESTIONS_SCHEMA,
+    "onboarding_scenarios": SCENARIOS_SCHEMA, "onboarding_persona": PERSONA_SCHEMA,
+}
+_LIST_KEY = {"onboarding_niches": "niches", "onboarding_questions": "questions",
+             "onboarding_scenarios": "scenarios"}
+_ITEM_SCHEMA = {"onboarding_niches": _NICHE_ITEM, "onboarding_questions": _QUESTION_ITEM,
+                "onboarding_scenarios": _SCENARIO_ITEM}
+_BANNED = re.compile(
+    r"guarantee|proven demand|high demand|in demand|trending now|will go viral|"
+    r"fast[- ]growing|rapidly growing|booming|exploding", re.I)
+# Audience demographics the model cannot know.
+_DEMOGRAPHIC = re.compile(
+    r"\baged?\s*\d|\b\d{2}\s*(?:-|–|to)\s*\d{2}\b|\b\d+\s*%|year[- ]olds?\b|"
+    r"\bmillennials?\b|\bgen[- ]?[xyz]\b|\bboomers?\b|\bmales?\b|\bfemales?\b|"
+    r"\bhigh[- ]income\b|\blow[- ]income\b|\bearning (?:over|under|more|less)\b", re.I)
+# Experience or credentials attributed to the creator that they never supplied.
+_EXPERIENCE = re.compile(
+    r"\b\d+\+?\s*years?(?:'|’)?(?: of)?\s+(?:experience|expertise|in the (?:industry|field))|"
+    r"\b(?:decade|decades) of (?:experience|expertise)|"
+    r"\bas an? (?:expert|veteran|seasoned|certified|qualified|licensed|award[- ]winning)\b|"
+    r"\byour (?:degree|phd|certification|credentials|qualifications)\b", re.I)
+# A follow-up question may not ask for personal data.
+_PERSONAL_QUESTION = re.compile(
+    r"\bhow old\b|\byour age\b|\bgender\b|\bincome\b|\bsalary\b|\bethnic|\breligio|"
+    r"\bmarital\b|\bhome address\b|\bphone number\b", re.I)
+_SHORT_TYPES = {"EMERGING": "EMERGING_OPPORTUNITY", "EVERGREEN": "EVERGREEN_OPPORTUNITY",
+                "LONG_TERM": "LONG_TERM_HYPOTHESIS", "LONG-TERM": "LONG_TERM_HYPOTHESIS"}
+
+_JSON_RULES = (
+    "\n\nOutput rules: reply with exactly one JSON object, no markdown and no code "
+    "fence. Use exactly the keys shown, in English unless the creator's language "
+    "answer says otherwise. Keep every string under 160 characters and every list "
+    "to at most 3 items. Use only what the creator told you above; where something "
+    "is unknown, do not guess it. Never state the creator's years of experience, "
+    "credentials, age or the audience's age, gender or income.\nJSON shape: "
+)
+_SHAPES = {
+    "onboarding_niches": (
+        '{"niches":[{"label":"...","why":"one sentence, a consideration","opportunity_type":'
+        '"EVERGREEN_OPPORTUNITY|EMERGING_OPPORTUNITY|LONG_TERM_HYPOTHESIS"}]}'),
+    "onboarding_questions": (
+        '{"questions":[{"prompt":"...?","multi":false,"options":["...","...","..."]}]}'),
+    "onboarding_scenarios": (
+        '{"scenarios":[{"concept":"...","audience":"...","positioning":"...",'
+        '"primary_niche":"...","supporting_niches":["..."],"pillars":["..."],'
+        '"formats":["..."],"differentiation":"...","example_videos":["..."],'
+        '"effort":"...","production_requirements":["..."],"advantages":["..."],'
+        '"limitations":["..."]}]}'),
+    "onboarding_persona": (
+        '{"audience":"...","audience_knowledge_level":"beginner|intermediate|advanced|mixed",'
+        '"tone":"...","preferred_duration":"...","differentiation":"...",'
+        '"interests":[{"label":"...","question":"...?"}]}'),
+}
+
+
+def build_prompt(kind: str, context: str, task: str) -> str:
+    """Creator context + task + the strict JSON contract for this job kind."""
+    return f"{context}\n\n{task}{_JSON_RULES}{_SHAPES[kind]}"
+
+
+def parse_model_output(raw, list_key: str | None = None) -> dict:
+    """The model's text -> one JSON object.
+
+    Tolerates what local chat models actually return: a ```json fence, prose
+    before or after the object, a `<think>` preamble, a bare array for a schema
+    that wraps one array, and an answer cut off mid-array (only the items that
+    are complete are kept; nothing is repaired or invented).
+    """
+    text = re.sub(r"<think>.*?</think>", "", str(raw or ""), flags=re.S | re.I).strip()
+    fence = re.search(r"```[a-zA-Z0-9_-]*\s*(.*?)```", text, re.S)
+    if fence:
+        text = fence.group(1).strip()
+    elif text.startswith("```"):
+        text = re.sub(r"^```[a-zA-Z0-9_-]*", "", text).strip()
+    decoder = json.JSONDecoder()
+    values, index = [], 0
+    while index < len(text) and len(values) < 40:
+        if text[index] in "{[":
+            try:
+                value, end = decoder.raw_decode(text[index:])
+            except json.JSONDecodeError:
+                index += 1
+                continue
+            values.append(value)
+            index += end
+            continue
+        index += 1
+    if not values:
+        raise ValueError("the model returned no JSON")
+    first = values[0]
+    if isinstance(first, dict) and (list_key is None or list_key in first):
+        return first
+    if list_key:
+        if isinstance(first, list):
+            return {list_key: first}
+        # A truncated wrapper: the complete inner objects are still real output.
+        items = [v for v in values if isinstance(v, dict)]
+        if items:
+            return {list_key: items}
+    if isinstance(first, dict):
+        return first
+    raise ValueError("the model returned a non-object JSON value")
+
+
+def _clip(value, limit: int = 400):
+    return value.strip()[:limit] if isinstance(value, str) else value
+
+
+def _as_list(value) -> list:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value] if value.strip() else []
+    return [v for v in value if isinstance(v, str) and v.strip()] if isinstance(value, list) else []
+
+
+def _text_of(value) -> str:
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+
+
+def _invents_experience(text: str, context: str) -> bool:
+    """True when the text attributes experience the creator did not supply."""
+    known = (context or "").lower()
+    return any(m.group(0).lower() not in known for m in _EXPERIENCE.finditer(text or ""))
+
+
+def _valid(item: dict, schema: dict) -> bool:
+    import jsonschema
+
+    try:
+        jsonschema.validate(item, schema)
+    except jsonschema.ValidationError:
+        return False
+    return True
+
+
+def _shape_niches(items: list, horizon: str, context: str) -> list[dict]:
+    out, seen = [], set()
+    for item in items[:12]:
+        if not isinstance(item, dict):
+            continue
+        kind = str(item.get("opportunity_type") or "").strip().upper().replace(" ", "_")
+        item = {"label": _clip(item.get("label"), 120), "why": _clip(item.get("why")),
+                "opportunity_type": _SHORT_TYPES.get(kind, kind)}
+        # CURRENT_OBSERVED_OPPORTUNITY (or anything else) fails the enum: a
+        # model has no evidence and the item is dropped, never relabelled.
+        if not _valid(item, _NICHE_ITEM):
+            continue
+        blob = f"{item['label']} {item['why']}"
+        if _BANNED.search(blob) or _invents_experience(blob, context):
+            continue
+        ident = "ai-" + _slug(item["label"])
+        if ident in seen:
+            continue
+        seen.add(ident)
+        out.append({"id": ident, "label": item["label"], "why": item["why"],
+                    "opportunity_type": item["opportunity_type"],
+                    "horizon": horizon, "source": "ai"})
+    return out
+
+
+def _shape_scenarios(items: list, context: str) -> list[dict]:
+    out, seen = [], set()
+    strings = ("concept", "audience", "positioning", "primary_niche",
+               "differentiation", "effort")
+    for raw in items[:12]:
+        if not isinstance(raw, dict) or len(out) >= 4:
+            continue
+        item = {}
+        for field in SCENARIO_FIELDS:
+            value = raw.get(field)
+            if field in strings:
+                if isinstance(value, list):
+                    value = "; ".join(str(v) for v in value if v)
+                item[field] = _clip(value)
+            else:
+                item[field] = [_clip(v) for v in _as_list(value)][:8]
+        if not _valid(item, _SCENARIO_ITEM):
+            continue
+        blob = " ".join(_text_of(item[f]) for f in SCENARIO_FIELDS)
+        if (_BANNED.search(blob) or _invents_experience(blob, context)
+                or _DEMOGRAPHIC.search(item["audience"])):
+            continue
+        ident = "ai-" + _slug(item["concept"])
+        if ident in seen:
+            continue
+        seen.add(ident)
+        out.append({**item, "id": ident, "source": "ai"})
+    return out
+
+
+def _shape_questions(items: list) -> list[dict]:
+    out, seen = [], set()
+    for raw in items:
+        if not isinstance(raw, dict) or len(out) >= 2:
+            continue
+        options = []
+        for option in raw.get("options") or []:
+            label = option.get("label") if isinstance(option, dict) else option
+            label = _clip(label, 120)
+            if isinstance(label, str) and label and label not in options:
+                options.append(label)
+        item = {"prompt": _clip(raw.get("prompt"), 240), "options": options[:6],
+                "multi": bool(raw.get("multi"))}
+        if not _valid(item, _QUESTION_ITEM):
+            continue
+        blob = item["prompt"] + " " + " ".join(item["options"])
+        if _PERSONAL_QUESTION.search(blob) or _BANNED.search(blob):
+            continue
+        ident = "ai-" + _slug(item["prompt"])
+        if ident in seen or ident[3:] in QUESTION_IDS:
+            continue
+        seen.add(ident)
+        out.append({"id": ident, "prompt": item["prompt"], "multi": item["multi"],
+                    "options": [{"id": _slug(o), "label": o} for o in item["options"]],
+                    "allow_custom": True, "allow_skip": True, "optional": True,
+                    "source": "ai"})
+    return out
+
+
+def merge_persona_ai(base: dict, proposal: dict, context: str = "") -> tuple[dict, list[str]]:
+    """Fill ONLY empty AI-proposable fields, tagged AI_SUGGESTED.
+
+    A field the creator selected or wrote is never touched, a field outside
+    `AI_PERSONA_FIELDS` is never written, and anything the model did not
+    supply (or supplied with invented experience or demographics) stays null.
+    """
+    out = json.loads(json.dumps(base or {}))
+    persona = out.setdefault("persona", {})
+    filled: list[str] = []
+    for field in AI_PERSONA_FIELDS:
+        current = persona.get(field) or {}
+        if current.get("value") not in (None, "", [], {}):
+            continue  # the creator's selection (or a chosen scenario) wins
+        value = _clip(proposal.get(field))
+        if not isinstance(value, str) or not value:
+            continue
+        if field == "audience_knowledge_level":
+            value = value.lower()
+            if value not in KNOWLEDGE_LEVELS:
+                continue
+        if _BANNED.search(value) or _invents_experience(value, context):
+            continue
+        if field == "audience" and _DEMOGRAPHIC.search(value):
+            continue
+        persona[field] = {"value": value, "provenance": "AI_SUGGESTED"}
+        filled.append(field)
+    interests = list(out.get("suggested_interests") or [])
+    known = {str(i.get("label") or "").lower() for i in interests if isinstance(i, dict)}
+    added = 0
+    for item in proposal.get("interests") or []:
+        if not isinstance(item, dict):
+            continue
+        label = _clip(item.get("label"), 120)
+        if not isinstance(label, str) or len(label) < 2 or label.lower() in known:
+            continue
+        question = _clip(item.get("question"))
+        blob = f"{label} {question or ''}"
+        if _BANNED.search(blob) or _invents_experience(blob, context):
+            continue
+        known.add(label.lower())
+        interests.append({"label": label, "source": "ai",
+                          "question": question if isinstance(question, str) and question
+                          else f"What is changing in {label}, and what do viewers "
+                               f"still find confusing about it?"})
+        added += 1
+        if added >= 6:
+            break
+    out["suggested_interests"] = interests[:14]
+    if added:
+        filled.append("suggested_interests")
+    return out, filled
+
+
+def shape_result(kind: str, payload: dict, model: str | None = None,
+                 horizon: str | None = None, context: str = "",
+                 base: dict | None = None) -> dict:
+    """Parsed model output -> the contract shape. Raises on unusable output.
+
+    Items are validated one by one: a single bad item (wrong enum, missing
+    field, a demand claim, invented experience) is dropped, and the result is
+    a failure only when nothing usable is left.
+    """
+    if kind not in JOB_KINDS or not isinstance(payload, dict):
+        raise ValueError("not an onboarding result")
+    if kind == "onboarding_persona":
+        merged, filled = merge_persona_ai(base or {}, payload, context)
+        if not filled:
+            raise ValueError("no usable persona suggestion in the model output")
+        return {**merged, "source": "ai", "model": model, "ai_fields": filled}
+    key = _LIST_KEY[kind]
+    items = payload.get(key)
+    if not isinstance(items, list):
+        raise ValueError(f"the model output has no `{key}` list")
+    if kind == "onboarding_niches":
+        shaped = _shape_niches(items, horizon if horizon in HORIZONS else "now", context)
+    elif kind == "onboarding_questions":
+        shaped = _shape_questions(items)
+    else:
+        shaped = _shape_scenarios(items, context)
+    if not shaped:
+        raise ValueError(f"no usable item in the model's `{key}`")
+    return {"source": "ai", "model": model, key: shaped}
+
+
+def device_state(user_id: str) -> str:
+    """ready | no_device | device_offline | not_configured | unknown."""
+    if not execution.is_remote():
+        return "not_configured"
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT count(*), count(*) FILTER (WHERE last_seen_at > now() - "
+                    f"interval '{ONLINE_SECONDS} seconds') FROM worker_devices "
+                    "WHERE user_id = %s AND status = 'paired'",
+                    (user_id,),
+                )
+                paired, online = cur.fetchone()
+    except Exception:  # noqa: BLE001 - the curated answer is still valid
+        return "unknown"
+    if not paired:
+        return "no_device"
+    return "ready" if online else "device_offline"
 
 
 def enqueue_ai(user_id: str, kind: str, prompt: str,
@@ -857,13 +1248,14 @@ def enqueue_ai(user_id: str, kind: str, prompt: str,
 
     Only the remote-worker path is used. In any other execution mode there is
     no job: the curated answer stands, and no paid or recorded provider is
-    called in its place.
+    called in its place. `model` is the model REQUESTED; the model actually
+    used is reported by the worker in the job result.
     """
     if not execution.is_remote():
         return None, None
-    model = (settings.creative_model if kind == "onboarding_scenarios" else "") \
-        or settings.llm_model or None
-    capability = "CREATIVE_INFERENCE" if kind == "onboarding_scenarios" else "TEXT_INFERENCE"
+    creative = kind in ("onboarding_scenarios", "onboarding_persona")
+    model = (settings.creative_model if creative else "") or settings.worker_text_model or None
+    capability = "CREATIVE_INFERENCE" if creative else "TEXT_INFERENCE"
     body = {"system": SYSTEM, "prompt": prompt, "schema": JOB_KINDS[kind],
             "kind": kind, "model": model, **(extra or {})}
     key = remote_inference._key(user_id, kind, model or "", SYSTEM, prompt)
@@ -871,21 +1263,80 @@ def enqueue_ai(user_id: str, kind: str, prompt: str,
         with db.session() as conn:
             with conn.cursor() as cur:
                 job_id = remote_inference._enqueue(cur, user_id, capability, key, body)
+                # The idempotency key returns an earlier identical job. One that
+                # already failed would pin this request to a dead job forever.
+                cur.execute("SELECT state FROM jobs WHERE id = %s", (job_id,))
+                row = cur.fetchone()
+                if row and row[0] not in ("queued", "running", "done"):
+                    import uuid
+
+                    job_id = remote_inference._enqueue(
+                        cur, user_id, capability, f"{key}:r{uuid.uuid4().hex[:8]}", body)
     except Exception:  # noqa: BLE001 - the curated answer is still valid
         return None, None
     return job_id, model
 
 
-def _context_text(category: str, niches, answers: dict | None, context=None) -> str:
+def _ai(user_id: str, kind: str, prompt: str, extra: dict | None = None) -> dict:
+    """The AI half of an onboarding response. Never raises, never blocks."""
+    state = device_state(user_id)
+    if state != "ready":
+        # No job is queued for a device that is not there: it would only sit in
+        # the queue. The client shows how to connect and keeps the curated set.
+        return {"job_id": None, "job_model": None, "ai_status": state}
+    job_id, model = enqueue_ai(user_id, kind, prompt, {"context": prompt, **(extra or {})})
+    return {"job_id": job_id, "job_model": model,
+            "ai_status": "queued" if job_id else "unavailable"}
+
+
+def _followup_lines(answers: dict, followups) -> list[str]:
+    """AI follow-up questions the creator answered, as `prompt: answers`."""
+    lines = []
+    for question in followups if isinstance(followups, list) else []:
+        if not isinstance(question, dict):
+            continue
+        values = _answer(answers, str(question.get("id") or ""))
+        if not values:
+            continue
+        options = {str(o.get("id")): str(o.get("label") or "")
+                   for o in question.get("options") or [] if isinstance(o, dict)}
+        labels = [options.get(v) or v for v in values if v != "not_sure"]
+        prompt = str(question.get("prompt") or "").strip()[:240]
+        if prompt and labels:
+            lines.append(f"{prompt} -> " + "; ".join(x[:200] for x in labels[:6]))
+    return lines[:4]
+
+
+def _public_lines(public) -> list[str]:
+    """Public facts of an attached channel, labelled as observed, never inferred."""
+    if not isinstance(public, dict):
+        return []
+    facts = []
+    for key, label in (("display_name", "name"), ("handle", "handle"),
+                       ("description", "description"),
+                       ("subscriber_count", "subscribers"), ("video_count", "videos"),
+                       ("country", "country"), ("default_language", "language")):
+        value = public.get(key)
+        if value not in (None, "", [], {}):
+            facts.append(f"{label}: {str(value)[:300]}")
+    return ["Existing public channel (observed facts): " + " | ".join(facts)] if facts else []
+
+
+def _context_text(category: str, niches, answers: dict | None, context=None,
+                  followups=None, channel_public=None) -> str:
+    """Everything the creator has actually told us so far, and nothing else."""
     answers = answers or {}
-    lines = [f"Category: {_category_label(category)}"]
+    lines = ["What the creator selected so far:", f"Category: {_category_label(category)}"]
     labels = _niche_labels(category, niches)
     if labels:
         lines.append("Selected niches: " + "; ".join(labels))
     for qid in QUESTION_IDS:
         values, _ = _resolve_answer(category, niches, answers, qid)
+        values = [v for v in values if v != "not_sure"]
         if values:
             lines.append(f"{qid.replace('_', ' ')}: " + "; ".join(values))
+    lines += _followup_lines(answers, followups)
+    lines += _public_lines(channel_public)
     if context:
         text = context if isinstance(context, str) else json.dumps(context, ensure_ascii=False)
         lines.append("Creator's own note: " + text[:600])
@@ -901,39 +1352,9 @@ def _worker_online(cur, user_id: str) -> bool:
     return cur.fetchone() is not None
 
 
-def shape_result(kind: str, payload: dict, model: str | None = None,
-                 horizon: str | None = None) -> dict:
-    """Validated model output -> the contract shape. Raises on invalid output."""
-    import jsonschema
-
-    jsonschema.validate(payload, JOB_KINDS[kind])
-    if kind == "onboarding_niches":
-        horizon = horizon if horizon in HORIZONS else "now"
-        niches = []
-        for item in payload["niches"]:
-            # A reason that asserts demand or a guarantee is dropped, not shown.
-            if _BANNED.search(item["why"]) or _BANNED.search(item["label"]):
-                continue
-            niches.append({
-                "id": "ai-" + _slug(item["label"]), "label": item["label"].strip(),
-                "why": item["why"].strip(), "opportunity_type": item["opportunity_type"],
-                "horizon": horizon, "source": "ai",
-            })
-        if not niches:
-            raise ValueError("no usable niche in the model output")
-        return {"source": "ai", "model": model, "niches": niches}
-    scenarios = []
-    for item in payload["scenarios"]:
-        if any(_BANNED.search(json.dumps(item.get(f, ""))) for f in SCENARIO_FIELDS):
-            continue
-        scenario = {field: item.get(field) for field in SCENARIO_FIELDS}
-        scenario["supporting_niches"] = scenario["supporting_niches"] or []
-        scenario["id"] = "ai-" + _slug(item["concept"])
-        scenario["source"] = "ai"
-        scenarios.append(scenario)
-    if not scenarios:
-        raise ValueError("no usable scenario in the model output")
-    return {"source": "ai", "model": model, "scenarios": scenarios}
+def _status(status: str, *, result=None, error=None, model=None, stage=None) -> dict:
+    return {"status": status, "result": result, "error": error,
+            "model": model, "stage": stage}
 
 
 def job_status(user_id: str, job_id: str) -> dict:
@@ -942,7 +1363,7 @@ def job_status(user_id: str, job_id: str) -> dict:
         with db.session() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "SELECT state, result, error, payload FROM jobs "
+                    "SELECT state, result, error, payload, stage FROM jobs "
                     "WHERE id = %s AND user_id = %s",
                     (job_id, user_id),
                 )
@@ -959,32 +1380,125 @@ def job_status(user_id: str, job_id: str) -> dict:
     if row is None or kind not in JOB_KINDS:
         raise HTTPException(404, "job not found")
     state, result, error = row[0], row[1], row[2]
+    stage = row[4] if len(row) > 4 else None
+    requested = payload.get("model")
     if state == "queued":
-        return {"status": "queued" if online else "waiting_for_worker",
-                "result": None, "error": None}
+        return _status("queued" if online else "waiting_for_worker",
+                       model=requested, stage=stage)
     if state == "running":
-        return {"status": "running", "result": None, "error": None}
+        return _status("running", model=requested, stage=stage)
     if state != "done":
-        return {"status": "failed", "result": None,
-                "error": (error or "the inference job failed")[:300]}
+        return _status("failed", error=(error or "the inference job failed")[:300],
+                       model=requested)
     if isinstance(result, str):
-        result = json.loads(result)
+        try:
+            result = json.loads(result)
+        except ValueError:
+            result = {"output": result}
+    result = result if isinstance(result, dict) else {}
+    # The model that actually ran is whatever the worker reported; the
+    # requested one is only a fallback for an older client.
+    model = result.get("model_used") or result.get("model") or requested
     try:
-        parsed = remote_inference._parse_output((result or {}).get("output") or "")
-        shaped = shape_result(kind, parsed, payload.get("model"), payload.get("horizon"))
+        output = result.get("output")
+        parsed = (output if isinstance(output, dict)
+                  else parse_model_output(output or "", _LIST_KEY.get(kind)))
+        shaped = shape_result(kind, parsed, model, payload.get("horizon"),
+                              payload.get("context") or payload.get("prompt") or "",
+                              payload.get("base"))
     except Exception as exc:  # noqa: BLE001 - invalid output is a failure, not a result
-        return {"status": "failed", "result": None,
-                "error": f"the model returned an unusable result ({type(exc).__name__})"}
-    return {"status": "done", "result": shaped, "error": None}
+        return _status(
+            "failed", model=model,
+            error=f"the model returned an unusable result ({type(exc).__name__}: "
+                  f"{str(exc)[:120]})")
+    return _status("done", result=shaped, model=model)
+
+
+# --- server-side draft -----------------------------------------------------
+
+DRAFT_MAX_BYTES = 200_000
+
+
+def get_draft(user_id: str) -> dict:
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT state, updated_at FROM onboarding_drafts WHERE user_id = %s",
+                    (user_id,),
+                )
+                row = cur.fetchone()
+    except Exception:  # noqa: BLE001 - before 0061 is applied there is no draft
+        return {"state": None, "updated_at": None, "persisted": False}
+    if not row:
+        return {"state": None, "updated_at": None, "persisted": True}
+    state = json.loads(row[0]) if isinstance(row[0], str) else row[0]
+    return {"state": state, "persisted": True,
+            "updated_at": row[1].isoformat() if hasattr(row[1], "isoformat") else row[1]}
+
+
+def save_draft(user_id: str, state: dict) -> dict:
+    body = json.dumps(state, ensure_ascii=False)
+    if len(body.encode()) > DRAFT_MAX_BYTES:
+        raise HTTPException(413, "the onboarding draft is too large")
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO onboarding_drafts (user_id, state, updated_at) "
+                    "VALUES (%s, %s, now()) ON CONFLICT (user_id) DO UPDATE "
+                    "SET state = EXCLUDED.state, updated_at = now() RETURNING updated_at",
+                    (user_id, body),
+                )
+                row = cur.fetchone()
+    except Exception:  # noqa: BLE001 - sessionStorage remains the fast path
+        return {"ok": False, "persisted": False, "updated_at": None}
+    stamp = row[0] if row else None
+    return {"ok": True, "persisted": True,
+            "updated_at": stamp.isoformat() if hasattr(stamp, "isoformat") else stamp}
+
+
+def clear_draft(user_id: str) -> bool:
+    """Drop the creator's onboarding draft. Call when the channel is finished."""
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM onboarding_drafts WHERE user_id = %s", (user_id,))
+    except Exception:  # noqa: BLE001
+        return False
+    return True
 
 
 # --- routes ----------------------------------------------------------------
 
 def _require_category(payload: dict) -> str:
-    category = str(payload.get("category") or "").strip()
-    if not category:
+    categories = _categories(payload)
+    if not categories:
         raise HTTPException(422, "category is required")
-    return category
+    return categories[0]
+
+
+def _categories(payload: dict) -> list[str]:
+    """Primary category plus optional multi-select list (order preserved, unique)."""
+    raw = payload.get("categories")
+    items: list[str] = []
+    if isinstance(raw, list):
+        items.extend(str(x).strip() for x in raw if str(x or "").strip())
+    primary = str(payload.get("category") or "").strip()
+    if primary:
+        items.insert(0, primary)
+    out: list[str] = []
+    seen = set()
+    for item in items:
+        if item in seen:
+            continue
+        seen.add(item)
+        out.append(item)
+    return out
+
+
+def _answers(payload: dict) -> dict:
+    return payload.get("answers") if isinstance(payload.get("answers"), dict) else {}
 
 
 @router.get("/onboarding/categories")
@@ -1003,37 +1517,71 @@ def categories(request: Request):
 @router.post("/onboarding/niches")
 def niches(request: Request, payload: dict):
     user = current_user(request)
-    category = _require_category(payload)
+    categories = _categories(payload)
+    if not categories:
+        raise HTTPException(422, "category is required")
+    category = categories[0]
     horizon = payload.get("horizon") if payload.get("horizon") in HORIZONS else "now"
     selected = payload.get("selected")
-    curated = curated_niches(category, horizon, selected)
-    prompt = (
-        _context_text(category, selected, None, payload.get("context"))
-        + f"\nHorizon: {horizon}\n"
-        + "Already offered (do not repeat): " + "; ".join(n["label"] for n in curated)
-        + "\nSuggest 6 to 10 more specific niches inside this category that fit the "
-          "selections. For each give `label`, a one-sentence `why` phrased as a "
-          "consideration, and `opportunity_type` (EVERGREEN_OPPORTUNITY, "
-          "EMERGING_OPPORTUNITY or LONG_TERM_HYPOTHESIS)."
+    curated = curated_niches_multi(categories, horizon, selected)
+    labels = ", ".join(_category_label(c) or c for c in categories)
+    horizon_note = {
+        "now": "Horizon: now. You have no evidence of current demand, so use "
+               "EVERGREEN_OPPORTUNITY or EMERGING_OPPORTUNITY only.",
+        "2027": "Horizon: 2027. These are projections: prefer EMERGING_OPPORTUNITY.",
+        "2030": "Horizon: 2030. These are hypotheses: prefer LONG_TERM_HYPOTHESIS.",
+    }[horizon]
+    task = (
+        f"{horizon_note}\n"
+        f"Selected broad categories: {labels}.\n"
+        "Already offered (do not repeat): " + "; ".join(n["label"] for n in curated)
+        + "\nSuggest 6 to 8 more specific niches inside these categories that fit what "
+          "the creator selected and answered. For each give `label`, a one-sentence "
+          "`why` phrased as a consideration for this creator (never as demand), and "
+          "`opportunity_type`."
     )
-    job_id, model = enqueue_ai(user["id"], "onboarding_niches", prompt, {"horizon": horizon})
-    return {"source": "curated", "model": None, "job_id": job_id, "job_model": model,
-            "note": CURATED_NOTE, "niches": curated}
+    context = _context_text(category, selected, _answers(payload), payload.get("context"),
+                            payload.get("followups"), payload.get("channel_public"))
+    if len(categories) > 1:
+        context = f"Additional categories: {labels}.\n{context}"
+    ai = _ai(user["id"], "onboarding_niches",
+             build_prompt("onboarding_niches", context, task), {"horizon": horizon})
+    return {"source": "curated", "model": None, **ai,
+            "note": CURATED_NOTE, "niches": curated, "categories": categories}
 
 
 @router.post("/onboarding/questions")
 def questions(request: Request, payload: dict):
-    current_user(request)
+    user = current_user(request)
     category = _require_category(payload)
-    answers = payload.get("answers") if isinstance(payload.get("answers"), dict) else {}
-    return next_questions(category, payload.get("niches"), answers)
+    answers = _answers(payload)
+    out = next_questions(category, payload.get("niches"), answers)
+    # The deterministic questions answer instantly. The client asks for the
+    # optional AI follow-ups once (`ai: true`); they are merged after these.
+    if payload.get("ai"):
+        context = _context_text(category, payload.get("niches"), answers,
+                                payload.get("context"), None,
+                                payload.get("channel_public"))
+        task = (
+            "The creator is already being asked about: the kind of videos, their "
+            "real experience, weekly time, language and region, and the channel's "
+            "goal. Do not repeat those.\nWrite 1 or 2 additional follow-up questions "
+            "that are specific to the selected niches and would change which channel "
+            "direction suits this creator (for example sub-topic focus, depth, "
+            "access to material, or what they refuse to cover). Each question needs "
+            "3 to 5 short selectable `options` and `multi` (true when several can "
+            "apply). Never ask for personal data."
+        )
+        out.update(_ai(user["id"], "onboarding_questions",
+                       build_prompt("onboarding_questions", context, task)))
+    return out
 
 
 @router.post("/onboarding/scenarios")
 def scenarios(request: Request, payload: dict):
     user = current_user(request)
     category = _require_category(payload)
-    answers = payload.get("answers") if isinstance(payload.get("answers"), dict) else {}
+    answers = _answers(payload)
     chosen = payload.get("niches")
     if not _niche_labels(category, chosen):
         raise HTTPException(422, "at least one niche is required")
@@ -1044,31 +1592,78 @@ def scenarios(request: Request, payload: dict):
     except (TypeError, ValueError):
         count = 4
     curated = curated_scenarios(category, chosen, answers, exclude, count)
-    prompt = (
-        _context_text(category, chosen, answers, payload.get("context"))
-        + (("\nDo not repeat these concepts: " + "; ".join(exclude)) if exclude else "")
-        + f"\nPropose {count} meaningfully different channel scenarios built only on "
-          "these selections. Each needs concept, audience (described by need, not "
-          "demographics), positioning, primary_niche, supporting_niches, pillars, "
-          "formats, differentiation, example_videos (working titles), effort, "
-          "production_requirements, advantages and limitations. Be honest about "
-          "limitations."
+    task = (
+        (("Do not repeat these concepts: " + "; ".join(exclude) + "\n") if exclude else "")
+        + f"Propose {count} meaningfully different channel scenarios built only on "
+          "these selections and answers. Each needs every key: concept, audience "
+          "(described by what they need, never by age, gender or income), "
+          "positioning, primary_niche (one of the selected niches), "
+          "supporting_niches, pillars, formats (respect the formats the creator "
+          "chose), differentiation, example_videos (working titles), effort "
+          "(respect the weekly time the creator chose; if none was given say "
+          "'not stated'), production_requirements, advantages and limitations. "
+          "Be honest about limitations."
     )
-    job_id, model = enqueue_ai(user["id"], "onboarding_scenarios", prompt)
-    return {"source": "curated", "model": None, "job_id": job_id, "job_model": model,
+    context = _context_text(category, chosen, answers, payload.get("context"),
+                            payload.get("followups"), payload.get("channel_public"))
+    ai = _ai(user["id"], "onboarding_scenarios",
+             build_prompt("onboarding_scenarios", context, task))
+    return {"source": "curated", "model": None, **ai,
             "note": CURATED_NOTE, "scenarios": curated}
 
 
 @router.post("/onboarding/persona")
 def persona(request: Request, payload: dict):
-    current_user(request)
+    user = current_user(request)
     category = _require_category(payload)
-    answers = payload.get("answers") if isinstance(payload.get("answers"), dict) else {}
-    return build_persona(category, payload.get("niches"), answers,
+    answers = _answers(payload)
+    base = build_persona(category, payload.get("niches"), answers,
                          payload.get("scenarios"), payload.get("channel_public"))
+    empty = [f for f in AI_PERSONA_FIELDS if base["persona"][f]["value"] is None]
+    scenario = next((s for s in (payload.get("scenarios") or []) if isinstance(s, dict)), {})
+    context = _context_text(category, payload.get("niches"), answers,
+                            payload.get("context"), payload.get("followups"),
+                            payload.get("channel_public"))
+    if scenario.get("concept"):
+        context += f"\nChosen direction: {str(scenario['concept'])[:200]}"
+        if scenario.get("positioning"):
+            context += f" - {str(scenario['positioning'])[:240]}"
+    task = (
+        "Suggest values ONLY for these still-empty persona fields: "
+        + (", ".join(empty) or "none") + ". Omit a key rather than guess. "
+        "`audience` is described by what viewers need, never by age, gender or "
+        "income. Do not describe the creator's experience, equipment, language or "
+        "region: those are theirs to state. Also suggest up to 5 research "
+        "`interests` (a topic `label` and one open `question`) that fit the chosen "
+        "direction."
+    )
+    ai = _ai(user["id"], "onboarding_persona",
+             build_prompt("onboarding_persona", context, task), {"base": base})
+    return {**base, "source": "curated", "model": None, **ai}
 
 
 @router.get("/onboarding/jobs/{job_id}")
 def job(job_id: str, request: Request):
     user = current_user(request)
     return job_status(user["id"], job_id)
+
+
+@router.get("/onboarding/draft")
+def draft_get(request: Request):
+    user = current_user(request)
+    return get_draft(user["id"])
+
+
+@router.put("/onboarding/draft")
+def draft_put(request: Request, payload: dict):
+    user = current_user(request)
+    state = payload.get("state") if isinstance(payload, dict) else None
+    if not isinstance(state, dict):
+        raise HTTPException(422, "state must be an object")
+    return save_draft(user["id"], state)
+
+
+@router.delete("/onboarding/draft")
+def draft_delete(request: Request):
+    user = current_user(request)
+    return {"ok": clear_draft(user["id"])}

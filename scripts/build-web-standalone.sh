@@ -18,6 +18,7 @@ rm -rf .next/standalone
 NEXT_PUBLIC_DEV_AUTH="${NEXT_PUBLIC_DEV_AUTH:-0}" npm run build
 
 cp -R .next/static .next/standalone/.next/static
+rm -rf .next/standalone/public
 cp -R public .next/standalone/public
 
 echo "standalone build ready: web/.next/standalone"

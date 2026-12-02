@@ -30,7 +30,16 @@ _SPECIFIC = re.compile(
     r"crt|dup(e|licate)|hashing|api|budget|rent|exam|interview)\b",
     re.I,
 )
-_URGENCY = re.compile(r"\b(today|this week|just|now|new|recent|latest|breaking)\b", re.I)
+# A claim of recency, not the bare words "now" or "new": "it is now the largest
+# asset manager" and "a new way to see it" are not urgency, and treating them
+# as such rejected every evergreen concept whose rationale used ordinary prose.
+_URGENCY = re.compile(
+    r"\b(today|tonight|yesterday|this (week|month|morning)|last week|breaking|"
+    r"latest|recently|right now|just (launched|released|announced|published|"
+    r"happened|dropped|cut|raised|passed)|(newly|just) (released|announced)|"
+    r"new (release|report|data|figures|rule|law|study|announcement|decision))\b",
+    re.I,
+)
 _PROBLEM = re.compile(
     r"\b(how to|fix|solve|avoid|prevent|replace|alternative|migrate|"
     r"remove|clean|speed up|cheap|free)\b",

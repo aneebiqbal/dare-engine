@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type Channel } from "@/lib/api";
 import {
   IDEA_FILTERS,
@@ -12,6 +12,9 @@ import {
   type IdeaFilter,
   type IdeaSummary,
 } from "@/lib/research-api";
+import { mergeIdeas } from "@/lib/dashboard-api";
+import { LIVE_POLL_MS, ideaChip, isActiveRun, runOutcome, runSourcesOf } from "@/lib/research-live";
+import { SourcesSummary } from "./dashboard-sections";
 import { Badge, Button, Card, Notice, Select, Skeleton, Tabs, useToast } from "./ui";
 import { Section, WorkHeader } from "./work";
 
@@ -27,21 +30,26 @@ function statusLabel(s: string): string {
   return s.replace(/_/g, " ");
 }
 
-function statusTone(s: string): "muted" | "accent" | "success" | "danger" | "needs" {
-  if (s === "approved" || s === "ready_to_publish" || s === "recorded") return "success";
-  if (s === "rejected") return "danger";
-  if (s === "needs_fact_check") return "needs";
-  if (s === "ready_to_review") return "accent";
-  return "muted";
-}
-
-export function IdeaRow({ idea, showChannel = true }: { idea: IdeaSummary; showChannel?: boolean }) {
+export function IdeaRow({
+  idea,
+  showChannel = true,
+  onRetry,
+  retrying = false,
+}: {
+  idea: IdeaSummary;
+  showChannel?: boolean;
+  /** Re-run a failed script through the existing regenerate route. */
+  onRetry?: (idea: IdeaSummary) => void;
+  retrying?: boolean;
+}) {
   const meta = [
     showChannel ? idea.channel_name : null,
     ago(idea.created_at),
     idea.evidence_count != null ? `${idea.evidence_count} sources` : null,
-    idea.script_state === "ready" ? "script ready" : idea.script_state === "generating" ? "writing script" : null,
+    idea.script_state === "ready" ? "script ready" : null,
   ].filter(Boolean);
+  const chip = ideaChip(idea);
+  const failed = idea.script_state === "failed" && idea.status !== "rejected";
   return (
     <li className="flex items-start justify-between gap-3 border-b border-border py-2.5 last:border-0">
       <div className="min-w-0">
@@ -55,7 +63,19 @@ export function IdeaRow({ idea, showChannel = true }: { idea: IdeaSummary; showC
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         {idea.is_new ? <Badge tone="accent">New</Badge> : null}
-        <Badge tone={statusTone(idea.display_status)}>{statusLabel(idea.display_status || idea.status)}</Badge>
+        {chip ? (
+          <Badge tone={chip.tone}>{chip.label}</Badge>
+        ) : null}
+        {failed && onRetry ? (
+          <button
+            type="button"
+            disabled={retrying}
+            onClick={() => onRetry(idea)}
+            className="rounded px-2 py-0.5 text-xs text-accent hover:bg-surface-2 disabled:opacity-40"
+          >
+            {retrying ? "Retrying…" : "Retry script"}
+          </button>
+        ) : null}
       </div>
     </li>
   );
@@ -81,6 +101,10 @@ export function ResearchFeed({ initialChannel = "" }: { initialChannel?: string 
   const [groups, setGroups] = useState<RunGroup[]>([]);
   const [runsLoading, setRunsLoading] = useState(false);
   const [starting, setStarting] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState<string | null>(null);
+  // Live-merge bookkeeping: ideas already listed, runs seen in flight.
+  const knownIdeas = useRef<Set<string> | null>(null);
+  const liveRuns = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     api
@@ -99,9 +123,11 @@ export function ResearchFeed({ initialChannel = "" }: { initialChannel?: string 
       const r = await researchApi.feed({ channelId: channelId || undefined, filter, limit: PAGE });
       setItems(r.items ?? []);
       setNextBefore(r.next_before ?? null);
+      knownIdeas.current = new Set((r.items ?? []).map((i) => i.id));
     } catch (e) {
       setItems([]);
       setNextBefore(null);
+      knownIdeas.current = null;
       setFeedError(errorMessage(e, "Could not load ideas"));
     } finally {
       setFeedLoading(false);
@@ -134,12 +160,12 @@ export function ResearchFeed({ initialChannel = "" }: { initialChannel?: string 
     return channels.slice(0, RUN_CHANNELS);
   }, [channels, channelId]);
 
-  const loadRuns = useCallback(async () => {
+  const loadRuns = useCallback(async (quiet = false) => {
     if (runChannels.length === 0) {
       setGroups([]);
       return;
     }
-    setRunsLoading(true);
+    if (!quiet) setRunsLoading(true);
     const result = await Promise.all(
       runChannels.map(async (channel): Promise<RunGroup> => {
         try {
@@ -150,13 +176,76 @@ export function ResearchFeed({ initialChannel = "" }: { initialChannel?: string 
         }
       }),
     );
+    // A run seen in flight that is now terminal just finished: say what it
+    // produced, in the run's own words (ideas saved, or nothing new).
+    for (const { channel, runs } of result) {
+      for (const run of runs) {
+        const id = run.id ?? run.run_id;
+        if (!id) continue;
+        if (isActiveRun(run.status)) liveRuns.current.add(id);
+        else if (liveRuns.current.delete(id)) {
+          const outcome = runOutcome(run);
+          toast(`${channelLabel(channel)}: ${outcome.text}`, outcome.tone === "info" ? undefined : outcome.tone);
+        }
+      }
+    }
     setGroups(result);
     setRunsLoading(false);
-  }, [runChannels]);
+  }, [runChannels, toast]);
 
   useEffect(() => {
     void loadRuns();
   }, [loadRuns]);
+
+  /** Re-read the first page and merge by id: rows update in place, new ones appear. */
+  const mergeFeed = useCallback(async () => {
+    if (knownIdeas.current === null) return;
+    try {
+      const r = await researchApi.feed({ channelId: channelId || undefined, filter, limit: PAGE });
+      const known = knownIdeas.current;
+      if (known === null) return;
+      const incoming = r.items ?? [];
+      const fresh = incoming.filter((i) => !known.has(i.id));
+      for (const i of incoming) known.add(i.id);
+      setItems((prev) => mergeIdeas(prev, incoming));
+      if (filter === "latest" || filter === "all" || filter === "unread") {
+        if (fresh.length > 3) toast(`${fresh.length} new ideas`, "success");
+        else for (const i of [...fresh].reverse()) toast(`New idea: ${i.title}`, "success");
+      }
+    } catch {
+      /* the next tick retries; the list stays as it is */
+    }
+  }, [channelId, filter, toast]);
+
+  // Poll every ~5 s, but only while a listed channel has a run in flight.
+  const anyActive = groups.some((g) => g.runs.some((r) => isActiveRun(r.status)));
+  useEffect(() => {
+    if (!anyActive) return;
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      void loadRuns(true);
+      void mergeFeed();
+    }, LIVE_POLL_MS);
+    return () => {
+      clearInterval(timer);
+      // The run that just finished may have saved its last idea after the
+      // previous tick: one final merge.
+      void mergeFeed();
+    };
+  }, [anyActive, loadRuns, mergeFeed]);
+
+  async function retryScript(idea: IdeaSummary) {
+    setRetrying(idea.id);
+    try {
+      await researchApi.retryScript(idea.id);
+      toast("Script regenerated", "success");
+      await mergeFeed();
+    } catch (e) {
+      toast(errorMessage(e, "Script retry failed"), "danger");
+    } finally {
+      setRetrying(null);
+    }
+  }
 
   async function loadMore() {
     if (!nextBefore) return;
@@ -168,6 +257,7 @@ export function ResearchFeed({ initialChannel = "" }: { initialChannel?: string 
         limit: PAGE,
         before: nextBefore,
       });
+      for (const i of r.items ?? []) knownIdeas.current?.add(i.id);
       setItems((prev) => {
         const seen = new Set(prev.map((i) => i.id));
         return [...prev, ...(r.items ?? []).filter((i) => !seen.has(i.id))];
@@ -279,7 +369,13 @@ export function ResearchFeed({ initialChannel = "" }: { initialChannel?: string 
             <Card>
               <ul className="flex flex-col">
                 {items.map((idea) => (
-                  <IdeaRow key={idea.id} idea={idea} showChannel={!channelId} />
+                  <IdeaRow
+                    key={idea.id}
+                    idea={idea}
+                    showChannel={!channelId}
+                    onRetry={retryScript}
+                    retrying={retrying === idea.id}
+                  />
                 ))}
               </ul>
               {nextBefore ? (
@@ -335,30 +431,38 @@ export function ResearchFeed({ initialChannel = "" }: { initialChannel?: string 
                         {runs.map((run, i) => (
                           <li
                             key={run.id ?? run.run_id ?? i}
-                            className="flex items-center justify-between gap-2 border-b border-border py-1.5 text-xs last:border-0"
+                            className="flex flex-col gap-1 border-b border-border py-1.5 text-xs last:border-0"
                           >
-                            <span className="min-w-0 truncate text-muted">
-                              {[
-                                run.interest_label,
-                                run.status === "running" || run.status === "queued" ? run.stage : null,
-                                run.ideas_count != null ? `${run.ideas_count} ideas` : null,
-                                ago(run.created_at),
-                              ]
-                                .filter(Boolean)
-                                .join(" · ") || "Research run"}
-                              {run.status === "failed" && run.error ? ` · ${run.error}` : ""}
-                            </span>
-                            <Badge
-                              tone={
-                                run.status === "failed"
-                                  ? "danger"
-                                  : run.status === "running"
-                                    ? "accent"
-                                    : "muted"
-                              }
-                            >
-                              {statusLabel(run.status)}
-                            </Badge>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="min-w-0 truncate text-muted">
+                                {[
+                                  run.interest_label,
+                                  isActiveRun(run.status) ? run.stage : null,
+                                  run.ideas_count != null ? `${run.ideas_count} ideas` : null,
+                                  !isActiveRun(run.status) && run.result?.no_new_opportunities === true
+                                    ? "no new qualified ideas"
+                                    : null,
+                                  ago(run.created_at),
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ") || "Research run"}
+                                {run.status === "failed" && run.error ? ` · ${run.error}` : ""}
+                              </span>
+                              <Badge
+                                tone={
+                                  run.status === "failed"
+                                    ? "danger"
+                                    : run.status === "running"
+                                      ? "accent"
+                                      : run.status === "waiting"
+                                        ? "needs"
+                                        : "muted"
+                                }
+                              >
+                                {run.status === "waiting" ? "waiting for your computer" : statusLabel(run.status)}
+                              </Badge>
+                            </div>
+                            <SourcesSummary sources={runSourcesOf(run as unknown as Record<string, unknown>)} />
                           </li>
                         ))}
                       </ul>

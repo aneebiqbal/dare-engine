@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import {
   dashboardApi,
+  mergeIdeas,
+  researchOutcome,
   type ActivityItem,
   type DashboardChannel,
   type DashboardData,
@@ -59,6 +61,10 @@ export function Dashboard() {
   const dataRef = useRef<DashboardData | null>(null);
   const cursorRef = useRef<string | null>(null);
   const refetching = useRef(false);
+  // Ids already announced by a toast. The poll overlaps its cursor by a few
+  // seconds, so the same idea or finished run can be reported twice.
+  const announced = useRef<Set<string>>(new Set());
+  const [retrying, setRetrying] = useState<Set<string>>(new Set());
   const kick = useRef<() => void>(() => {});
   dataRef.current = data;
 
@@ -97,7 +103,14 @@ export function Dashboard() {
 
     const before = dataRef.current;
     const known = new Set(before.ideas.map((i) => i.id));
-    const fresh = res.new_ideas.filter((i) => !known.has(i.id));
+    const fresh = res.new_ideas.filter((i) => !known.has(i.id) && !announced.current.has(`idea:${i.id}`));
+    // Everything that changed since the cursor: brand-new ideas, and ideas
+    // already on screen whose script finished or failed. Merged by id, so a row
+    // updates in place and the list stays newest-first.
+    const changedIdeas = [
+      ...res.new_ideas,
+      ...res.updated_ideas.filter((i) => known.has(i.id)),
+    ];
     // `changed: false` with no list means "nothing moved" — keep the current rows.
     const nextActive =
       res.active && !(res.changed === false && res.active.length === 0 && before.active.length > 0)
@@ -107,7 +120,13 @@ export function Dashboard() {
       ...before,
       cursor: res.cursor ?? before.cursor,
       active: nextActive,
-      ideas: fresh.length ? [...fresh, ...before.ideas].slice(0, IDEAS_SHOWN) : before.ideas,
+      ideas: mergeIdeas(before.ideas, changedIdeas, IDEAS_SHOWN),
+      channels: fresh.length
+        ? before.channels.map((c) => {
+            const n = fresh.filter((i) => i.channel_id === c.id && i.is_new).length;
+            return n ? { ...c, new_ideas: c.new_ideas + n, ideas_total: c.ideas_total + n } : c;
+          })
+        : before.channels,
       worker: res.worker ?? before.worker,
     };
     dataRef.current = next;
@@ -119,8 +138,14 @@ export function Dashboard() {
       return kept.size === prev.size ? prev : kept;
     });
 
-    if (res.finished.length > 0) {
-      for (const f of res.finished) {
+    for (const i of fresh) announced.current.add(`idea:${i.id}`);
+    if (fresh.length > 3) toast(`${fresh.length} new ideas`, "success");
+    else for (const i of [...fresh].reverse()) toast(`New idea: ${i.title}`, "success");
+
+    const finished = res.finished.filter((f) => !announced.current.has(`done:${f.id}`));
+    if (finished.length > 0) {
+      for (const f of finished) {
+        announced.current.add(`done:${f.id}`);
         const failed = f.status === "failed" || f.status === "error";
         const cancelled = f.status === "cancelled" || f.status === "canceled";
         const isResearch = !f.kind || f.kind.includes("research");
@@ -128,9 +153,11 @@ export function Dashboard() {
         if (failed) toast(`${name} failed`, "danger");
         else if (cancelled) toast(`${name} cancelled`);
         else if (isResearch) {
-          // Count only ideas the server actually attributed to this run.
-          const n = next.ideas.filter((i) => i.run_id && i.run_id === f.id).length;
-          toast(n > 0 ? `Research finished — ${n} new ${n === 1 ? "idea" : "ideas"}` : "Research finished", "success");
+          // The server's own count for this run and its own "nothing new"
+          // record; the local count is only a fallback for an older server.
+          const local = next.ideas.filter((i) => i.run_id && i.run_id === f.id).length;
+          const text = researchOutcome(f, f.ideas == null && local > 0 ? local : undefined);
+          toast(text, text.startsWith("No new") ? undefined : "success");
         } else toast(`${name} finished`, "success");
       }
       // Channels, recent work and actions changed too: one quiet full refresh.
@@ -210,6 +237,25 @@ export function Dashboard() {
     }
   };
 
+  const retryScript = async (idea: IdeaSummary) => {
+    if (!idea.retry || retrying.has(idea.id)) return;
+    setRetrying((prev) => new Set(prev).add(idea.id));
+    try {
+      await dashboardApi.retryScript(idea.retry);
+      toast("Script regenerated", "success");
+      kick.current();
+      void loadFull(true);
+    } catch (e) {
+      toast(e instanceof Error ? `Script retry failed: ${e.message}` : "Script retry failed", "danger");
+    } finally {
+      setRetrying((prev) => {
+        const next = new Set(prev);
+        next.delete(idea.id);
+        return next;
+      });
+    }
+  };
+
   const openIdea = (idea: IdeaSummary) => {
     if (!idea.is_new) return;
     void dashboardApi.ideaSeen(idea.id).catch(() => {});
@@ -270,7 +316,7 @@ export function Dashboard() {
         {data && !firstRun && (
           <div className="flex min-w-0 flex-col gap-8">
             <ChannelsSection channels={channels} />
-            <IdeasSection ideas={data.ideas} onOpen={openIdea} />
+            <IdeasSection ideas={data.ideas} onOpen={openIdea} onRetry={retryScript} retrying={retrying} />
           </div>
         )}
         <div className="flex min-w-0 flex-col gap-8">
@@ -281,7 +327,10 @@ export function Dashboard() {
 
       <Dialog open={pickerOpen} onClose={() => setPickerOpen(false)} title="Run research on">
         <div className="flex flex-col gap-3">
-          <p className="text-xs text-muted">Runs every active interest of the channel you pick.</p>
+          <p className="text-xs text-muted">
+            Runs a daily research pass on every active interest of the channel you pick. Ideas appear here as each one
+            is ready.
+          </p>
           <ul className="flex max-h-80 flex-col divide-y divide-border overflow-y-auto rounded-md ring-surface">
             {channels.map((c) => (
               <li key={c.id}>

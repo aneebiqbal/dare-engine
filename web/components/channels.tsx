@@ -74,74 +74,102 @@ const EMPTY: FormState = {
   differentiators: "",
 };
 
+/** Persona/strategy may be flat or `{ value, provenance }` from the wizard. */
+function fieldValue(raw: unknown): unknown {
+  if (raw && typeof raw === "object" && !Array.isArray(raw) && "value" in (raw as object)) {
+    return (raw as { value: unknown }).value;
+  }
+  return raw;
+}
+
+function asText(raw: unknown): string {
+  const v = fieldValue(raw);
+  return v == null ? "" : String(v);
+}
+
+function asList(raw: unknown): string {
+  const v = fieldValue(raw);
+  return Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v);
+}
+
+function tagged(value: unknown, provenance = "USER_SUPPLIED") {
+  return { value, provenance };
+}
+
 function personaFrom(form: FormState): ChannelPersona {
   return {
-    niche: form.niche.trim(),
-    audience: form.audience.trim(),
-    audience_level: form.audience_level,
-    language: form.language.trim() || "en",
-    region: form.region.trim(),
-    expertise: split(form.expertise),
-    interests: split(form.interests),
-    point_of_view: form.point_of_view.trim(),
-    equipment: form.equipment.trim(),
-    format: form.format,
-    time_availability: form.time_availability.trim(),
-    content_pillars: split(form.content_pillars),
-    exclusions: split(form.exclusions),
-    goals: split(form.goals),
+    niche: tagged(form.niche.trim()),
+    audience: tagged(form.audience.trim()),
+    audience_level: tagged(form.audience_level),
+    language: tagged(form.language.trim() || "en"),
+    region: tagged(form.region.trim()),
+    expertise: tagged(split(form.expertise)),
+    interests: tagged(split(form.interests)),
+    point_of_view: tagged(form.point_of_view.trim()),
+    equipment: tagged(form.equipment.trim()),
+    format: tagged(form.format),
+    time_availability: tagged(form.time_availability.trim()),
+    content_pillars: tagged(split(form.content_pillars)),
+    exclusions: tagged(split(form.exclusions)),
+    goals: tagged(split(form.goals)),
   };
 }
 
 function strategyFrom(form: FormState): ChannelStrategy {
   return {
-    positioning: form.positioning.trim(),
-    content_pillars: split(form.content_pillars),
-    cadence: form.cadence.trim(),
-    differentiators: split(form.differentiators),
-    goals: split(form.goals),
+    positioning: tagged(form.positioning.trim()),
+    content_pillars: tagged(split(form.content_pillars)),
+    cadence: tagged(form.cadence.trim()),
+    differentiators: tagged(split(form.differentiators)),
+    goals: tagged(split(form.goals)),
   };
 }
 
 function formFrom(channel: Channel): FormState {
   const p = channel.persona || {};
   const s = channel.strategy || {};
-  const list = (v: unknown) => (Array.isArray(v) ? v.join(", ") : "");
   return {
     ...EMPTY,
     display_name: channel.display_name || channel.channel_ref || "",
     platform: channel.platform || "youtube",
     channel_ref: channel.connection_method === "public_reference" ? channel.channel_ref : "",
-    niche: p.niche || "",
-    audience: p.audience || "",
-    audience_level: p.audience_level || "mixed",
-    language: p.language || "en",
-    region: p.region || "",
-    expertise: list(p.expertise),
-    interests: list(p.interests),
-    point_of_view: p.point_of_view || "",
-    equipment: p.equipment || "",
-    format: p.format || "youtube_long",
-    time_availability: p.time_availability || "",
-    content_pillars: list(p.content_pillars || s.content_pillars),
-    exclusions: list(p.exclusions),
-    goals: list(p.goals || s.goals),
-    positioning: s.positioning || "",
-    cadence: s.cadence || "",
-    differentiators: list(s.differentiators),
+    niche: asText(p.niche),
+    audience: asText(p.audience),
+    audience_level: asText(p.audience_level) || "mixed",
+    language: asText(p.language) || "en",
+    region: asText(p.region),
+    expertise: asList(p.expertise),
+    interests: asList(p.interests),
+    point_of_view: asText(p.point_of_view),
+    equipment: asText(p.equipment),
+    format: asText(p.format) || "youtube_long",
+    time_availability: asText(p.time_availability),
+    content_pillars: asList(p.content_pillars) || asList(s.content_pillars),
+    exclusions: asList(p.exclusions),
+    goals: asList(p.goals) || asList(s.goals),
+    positioning: asText(s.positioning),
+    cadence: asText(s.cadence),
+    differentiators: asList(s.differentiators),
   };
 }
 
 function PersonaSummary({ channel }: { channel: Channel }) {
   const p = channel.persona || {};
   const bits: string[] = [];
-  if (p.niche) bits.push(p.niche);
-  if (p.audience) bits.push(`${p.audience}${p.audience_level ? ` · ${p.audience_level}` : ""}`);
-  if (p.expertise?.length) bits.push(p.expertise.join(", "));
-  if (p.content_pillars?.length) bits.push(`pillars: ${p.content_pillars.join(", ")}`);
-  if (p.point_of_view) bits.push(`POV: ${p.point_of_view}`);
+  const niche = asText(p.niche);
+  const audience = asText(p.audience);
+  const level = asText(p.audience_level);
+  const expertise = fieldValue(p.expertise);
+  const pillars = fieldValue(p.content_pillars);
+  const pov = asText(p.point_of_view);
+  if (niche) bits.push(niche);
+  if (audience) bits.push(`${audience}${level ? ` · ${level}` : ""}`);
+  if (Array.isArray(expertise) && expertise.length) bits.push(expertise.join(", "));
+  if (Array.isArray(pillars) && pillars.length) bits.push(`pillars: ${pillars.join(", ")}`);
+  if (pov) bits.push(`POV: ${pov}`);
   const strategy = channel.strategy || {};
-  if (strategy.positioning) bits.push(`strategy: ${strategy.positioning}`);
+  const positioning = asText(strategy.positioning);
+  if (positioning) bits.push(`strategy: ${positioning}`);
   if (!bits.length) return <span className="text-xs text-muted">No persona or strategy saved yet.</span>;
   return (
     <span className="text-xs text-muted">

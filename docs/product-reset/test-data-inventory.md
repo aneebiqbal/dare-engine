@@ -1,5 +1,9 @@
 # Product reset — test-data inventory (read-only)
 
+> Revalidated in Phase 2 on 2026-12-02: see **section 8** for the current
+> numbers, provenance verdicts and the recommended scope. Sections 1–3 are the
+> Phase 1 snapshot.
+
 Captured 2026-12-01 22:25–22:50 UTC against the dev stack (`APP_ENV=development`,
 managed Neon database, host `ep-lingering-union-bejkdv8o.c-9.us-east-2.aws.neon.tech`,
 PostgreSQL 16.16). **Nothing was deleted or updated.** Every query ran in a
@@ -204,14 +208,221 @@ AFTER: `.venv/bin/python scripts/capture_product_reset.py --out docs/screens/pro
 (defaults to `/ /channels /channels/new /research /production /settings /create
 /admin /admin/games /admin/topics`; add `--settle-ms 25000` for `/admin`).
 
-## 8. Command to execute (owner approval required)
+## 8. Phase 2 revalidation (2026-12-02 09:30–10:00 UTC, read-only)
+
+Same database (`ep-lingering-union-bejkdv8o.c-9.us-east-2.aws.neon.tech`,
+PostgreSQL 16.16, `APP_ENV=development`, migrations through `0057`, 72 tables,
+90 foreign keys). **Nothing was deleted or updated; `--execute` was not run.**
+Sections 1–3 above are the Phase 1 snapshot and are kept for comparison.
+
+### 8.1 Default scope: 197 → 199 rows, still 24 tables
+
+| Table | Phase 1 delete | Now delete | Total now | Why it moved |
+|---|---:|---:|---:|---|
+| research_runs | 10 | 11 | 103 | the scheduler re-ran the synthetic `qzx-wyvern-ledger-2026` topic on 12-02 09:02 |
+| jobs | 14 | 15 | 121 | the queue row of that run |
+| every other planned table | unchanged | unchanged | — | users 16, invites 4, games 3, missions 6, mission_sources 10, studio_recordings 10, studio_candidates 2, projects 14, pipeline_runs 3, pipeline_candidates 9, clips 6, long_forms 1, streams 2, marks 2, assignments 8, attempts 1, worker_devices 2, worker_tokens 2, sessions 42, tour_progress 10, ai_usage 19, topics 1 |
+
+Kept-row totals grew meanwhile (scheduler + the Phase 1 journey): research_runs
+89 → 103, jobs 102 → 121, topics 8 → 10, evidence_items 572 → 648,
+demand_signals 134 → 176, research_gaps 481 → 581, creator_channels 5 → 6,
+creator_profiles 3 → 4, ai_usage 214 → 226, sessions 227 → 232. Users are
+unchanged: 26 total, 16 confirmed test, 5 ambiguous, 5 protected. No blockers and
+no SET NULL side effects on kept rows.
+
+### 8.2 New explicit scope: `--include-sprint-check` (+89 rows, 288 rows in 30 tables)
+
+Positively matches the channel `scripts/journey_product_reset.py` created
+(`docs/screens/product-reset/after/journey-report.json` records the id): id
+`71cd5fb5-f5b1-49e6-9453-e50a03aebeeb` **and** name `Money Explained (sprint check)`
+**and** owner `dev:admin`, manual, unverified, with no idea, production project or
+OAuth state. Its topics must be disabled, carry the `-ch71cd5fb5` slug suffix, be
+linked from its interests, be attributed to it by `audit_log topic.create`
+(`meta.source = channel_interest`, `meta.channel_id` = this id) and be used by no
+other channel, run or idea.
+
+| Table | Delete | Keep | How |
+|---|---:|---:|---|
+| creator_channels | 1 | 5 | seed (id + name + owner) |
+| channel_interests | 2 | 0 | seed / cascade |
+| creator_channel_versions | 2 | 8 | cascade |
+| topics | 2 (+1 QZX) | 7 | seed (`personal-budgeting-ch71cd5fb5`, `who-controls-the-worldwide-money-ch71cd5fb5`) |
+| research_runs | 4 (+11) | 88 | seed by `channel_id` |
+| jobs | 4 (+15) | 102 | `research_runs.job_id` |
+| research_gaps | 22 | 559 | cascade from runs |
+| evidence_items | 21 | 627 | cascade from topics |
+| demand_signals | 31 | 145 | seed by `channel_id` |
+
+With this flag the five tables it needs (`creator_channels`,
+`creator_channel_versions`, `channel_members`, `evidence_items`,
+`demand_signals`) leave the hard-protected list and are guarded by scoped row
+checks instead: the 5 other channels, their 8 versions, 627 other evidence rows,
+145 other demand signals, 7 other topics, 88 other runs, all 17 ideas and all 4
+creator profiles must be unchanged after execute or the transaction rolls back.
+Not removed: the (now empty) creator profile `1d77c247` of the dev admin and the
+audit-log rows that mention the channel (the audit log is never edited).
+
+FK order with the new tables (computed from the live catalog): `… channel_interests
+→ creator_channel_versions → demand_signals → evidence_items → … research_gaps →
+… research_runs → … topics → … creator_channels → games → users`.
+`channel_interests.topic_id` and `topics.channel_id` are SET NULL;
+`idea_seen.idea_id` is CASCADE (no idea is planned, so it is untouched);
+`onboarding_drafts` does not exist in this database (migration `0061` is not
+applied here).
+
+A null-unsafe protected-row check was also fixed: "accounts outside the fixture
+predicates" used `NOT (…)`, which is NULL for accounts without an email and
+therefore counted 0; it now uses `IS NOT TRUE` and counts 9.
+
+### 8.3 Provenance of the channels and the 17 ideas
+
+Account ownership was not used as evidence either way. Timestamps are UTC.
+
+| Item | Verdict | Evidence |
+|---|---|---|
+| `Pindi Coding Club` `3a8cfd3c` (7 ideas, 10 runs) | **CONFIRMED_TEST** | `docs/m1-status-report.md` §5 "Real channel creation evidence" lists this exact id as created "via API (backend check)". `channel.attach` 11-30 20:52:30, 26 min after its account was created (20:26:27) and 23 s after that session opened; a research run was recorded 16 s later (20:52:46). |
+| `Retro Arcade Gaming` `ccba4260` (8 ideas, 3 runs) | **CONFIRMED_TEST** | Same report, same table: this exact id, created "via browser `/channels/new`" as the sprint's Channel B. `channel.attach` 11-30 20:54:51, 2 min 21 s after the first, in the same session. |
+| `Pindi Kitchen (Urdu/English)` `c7fa3a5b` (2 ideas, 1 run) | **CONFIRMED_TEST** | `docs/m2-status-report.md` §4 and §11: "Dataset edition `acb6a2e5…` — Pindi Kitchen (planned, Urdu/English, no OAuth, no subscribers)". `channel.attach` 11-30 23:23:53; the same actor created the synthetic `QZX wyvern ledger 2026` probe topic 3 min 35 s later (23:27:28). The name is the placeholder example in `web/components/channels.tsx`. |
+| `AI Tools Daily` `9b13ded8` (0 ideas, 1 run) | **CONFIRMED_TEST** | Owner is a dev-auth-only identity (`dev:recon-admin`, no password, no email) with exactly one session ever. Its first write (`topic.create`) is 7 s after the account was created (11-30 19:16:22 → 19:16:29), the channel followed at 19:36:43, and the account never signed in again. The name appears in no script, test or fixture, so this rests on the dev-auth path and the timing, not on a named fixture. |
+| `breakthroughPulse` `9d926e14` (0 ideas, 1 run) | **REAL** (keep) | No test provenance found: the name is nowhere in the repo; the owner is a password account on a real, non-fixture domain created 12-01 15:08 that saved and tested integration keys (19:25), attached the channel by hand (20:33), saved its profile (21:41) and turned on daily research. |
+| `Money Explained (sprint check)` `71cd5fb5` | **CONFIRMED_TEST** | §8.2. |
+| Ideas `d172311b`, `a3345128` (run `fa14aa1f`) | **CONFIRMED_TEST** | Listed by id in `docs/m1-status-report.md` §6 "Channel A"; `d172311b` is the one approved there ("approved (v1, claim acknowledged)", `idea.update` 11-30 21:34:00). |
+| Ideas `aa569088`, `b17d1845`, `dc471a17` (run `5c5cc85e`) | **CONFIRMED_TEST** | Listed by id in the same report, §6 "Channel B". |
+| Ideas `3b7ade52`, `3876bfc6` (run `719f7f67`) | **CONFIRMED_TEST** | "Journey A" in `docs/m2-status-report.md` §11 and `docs/super-sprint-03-report.md`; `3876bfc6` is the "Journey E" deepen target (v2, `research.deepen` 12-01 00:24:03). |
+| Ideas `de75e87e`, `0da39eac`, `d15925e7`, `5e34cf91`, `5b290800` (run `e19867ea`) | **CONFIRMED_TEST** | "Journey B — Retro: 5 ideas" in the same reports and `benchmarks/opportunity_eval/journey_b.json`. |
+| Ideas `a305438b`, `13624fe1` (run `acb6a2e5`) | **CONFIRMED_TEST** | "Dataset edition `acb6a2e5…` — Pindi Kitchen … 2 VIABLE Pakistani-cooking ideas". |
+| Ideas `9c9eddf3`, `ac209084`, `35467923` (run `b3369d62`, 11-30 22:40) | **AMBIGUOUS**, leaning test | The run is not named in any report. It sits on `Pindi Coding Club`, on the same topic, between the documented cancel checks (22:11) and Journey A (22:57), and two of its three titles are regenerated verbatim by Journey A. They cannot outlive their channel in any useful way. |
+
+All 17 ideas came from six runs on 11-30/12-01; five of the six are named as
+sprint verification or certification runs in the status reports. None was
+created after 12-01 00:39, none has a production record, recording or
+publication, and only two have any audit entry (the approval and the deepen that
+the reports describe). Sessions store no user agent, so that signal is not
+available.
+
+Caveat for the owner: "confirmed test" here means *created by sprint
+verification journeys, with ids written into the sprint reports*. The reports
+call the same rows "real" in the sense of "not mocked". If any of the three
+`Pindi…`/`Retro…` channels is a channel you intend to run, keep it; the tool
+cannot know intent.
+
+### 8.4 Recommended deletion scope and what remains
+
+1. **Recommended now (implemented):** default scope + `--include-sprint-check` —
+   288 rows in 30 tables.
+2. **Recommended next, on the owner's word (not implemented, deliberately):** the
+   four CONFIRMED_TEST journey channels (`Pindi Coding Club`, `Retro Arcade
+   Gaming`, `Pindi Kitchen (Urdu/English)`, `AI Tools Daily`) with their 17 ideas
+   (18 versions, 1 deepen run), runs, demand signals, and the six topics created
+   for them (`python-programming-for-beginners`, `retro-arcade-and-classic-games`,
+   `pakistani-home-cooking`, `artificial-intelligence`, `ai-coding-tools`,
+   `channel-9b13ded8`) with their evidence. This removes every idea the product
+   currently shows and three channels from the owner's working account, so it
+   needs an explicit yes and its own flagged scope with the same id + name +
+   owner matching; it is not folded into the existing flags.
+3. **Keep:** `breakthroughPulse` and its account; topic `divinci-resolve`; the
+   owner account `aad5b1e5`, its device `Mac Studio (local)` and `remote-test`;
+   all admins; the two `last gta stream` originals and their 55 clips; games
+   `gta-6` / `grand-theft-auto-iv` and the mission pool (Studio still needs a
+   mission); the five ambiguous accounts of section 1.
+
+After step 1 the database still holds 10 users, 5 channels, 17 ideas, 7 topics,
+88 research runs, 627 evidence rows, 145 demand signals and 102 jobs. After
+step 2 it would hold 1 channel, 0 ideas and 1 topic.
+
+### 8.5 The old deployment that still writes to this database
+
+An unidentified older deployment is attached to this database (jobs were claimed
+by worker id `research-0`, which exists only in old commits). What that means for
+deleting rows now:
+
+- **The delete itself is safe, the result is not durable.** Execute is one
+  repeatable-read transaction that re-plans inside the transaction and rolls
+  back on any mismatch, so a concurrent write causes a rollback or a clean
+  commit, never a half-delete. But the old deployment can put rows back
+  afterwards.
+- **What it can recreate:** scheduler runs for every topic that is still enabled
+  (so delete the QZX topic rather than only its runs — once the topic row is
+  gone neither scheduler can re-run it; until then it gains one run a day, which
+  is why the plan grew from 10 to 11 runs); `research_runs`/`jobs`/evidence for
+  any kept topic; fixture accounts if anyone runs a dev sign-in or a test suite
+  against it. It cannot recreate the sprint-check channel or its topics (those
+  topics are disabled and nothing schedules them).
+- **In-flight hazard:** a run of the old worker that is mid-flight on a topic
+  being deleted will fail its next insert on the foreign key (harmless, but it
+  leaves a failed run), or, if it commits first, makes the tool's row-delta
+  check fail and roll back. Avoid 09:00–09:20 UTC (the daily window).
+- **Recommendation:** do not execute until the old deployment is identified and
+  stopped, or cut off by rotating the database credential. If the cleanup must
+  happen before that, first apply the two data changes in 8.6, run a fresh
+  `--dry-run`, execute in a quiet window, and expect to dry-run again the next
+  day to see what came back.
+
+### 8.6 Recurring scheduler runs: exact cause
+
+`intelligence.daily_topic_research()` starts one run per enabled topic for every
+profile with `daily_research_enabled = true`, once the profile's local hour has
+passed. Rows responsible:
+
+- **One profile:** `a3ae1de1-4dbb-4d81-ba74-28dae799e3a9` (user `60eae842`, hour 9,
+  UTC), switched on by `profile.save` on 12-01 21:41:23. The other three
+  profiles have it off.
+- **Eight enabled topics:** `channel-9b13ded8`, `ai-coding-tools`,
+  `artificial-intelligence`, `pakistani-home-cooking`,
+  `python-programming-for-beginners`, `qzx-wyvern-ledger-2026`,
+  `retro-arcade-and-classic-games`, `divinci-resolve`.
+
+Result: a first batch at 21:42–21:56 on 12-01 (right after it was enabled) and 9
+runs over all 8 topics at 09:01–09:17 on 12-02, then every day, all channel-less. One enabled game
+(`grand-theft-auto-iv`) adds one game run a day through `research.daily_research()`.
+
+One-line stop (data, reversible; needs the owner's approval because it changes a
+real user's setting):
+
+```sql
+UPDATE creator_profiles SET daily_research_enabled = false
+ WHERE id = 'a3ae1de1-4dbb-4d81-ba74-28dae799e3a9';
+```
+
+`RESEARCH_ENABLED=false` is not equivalent: it also stops the job runner and the
+reaper in this stack, and it does nothing about the old deployment's own
+scheduler. Only the data change stops both.
+
+### 8.7 Backups
+
+- Phase 1 backup still present: `~/.clipdesk/backups/clipdesk-ep-lingering-union-bejkdv8o-20261201T223718Z.dump`
+  (895,544 bytes, mode 600). It was 11 h old at revalidation — inside the 24 h
+  limit until 12-02 22:37 UTC, but it predates the sprint-check channel
+  (created 22:52) and everything written since, so do not use it.
+- **New backup** (`--backup-only`, 12-02 09:34:54 UTC, pg_dump 17.9, custom
+  format): `~/.clipdesk/backups/clipdesk-ep-lingering-union-bejkdv8o-20261202T093454Z.dump`
+  — 978,299 bytes, mode 600, outside the repo; `pg_restore --list` exit 0, 393
+  TOC entries, 72 `TABLE DATA` entries including `users`, `creator_channels`,
+  `video_ideas`, `channel_interests` and `idea_seen`; sha256 prefix
+  `86b942590a50fe70`. Valid for `--execute` until 12-03 09:34 UTC.
+
+## 9. Command to execute (owner approval required)
+
+The running stack has since been pointed at the local `db` service, so the tool
+would read that URL from the api container. Export the Neon direct URL by
+reference first (never paste it); `--confirm-database` then refuses any other
+host.
 
 ```
-.venv/bin/python scripts/cleanup_test_data.py --execute \
+set -a; . ./.env; set +a      # must provide DATABASE_URL_DIRECT for the Neon host
+
+# always: look again immediately before
+.venv/bin/python scripts/cleanup_test_data.py --dry-run --include-sprint-check
+
+# recommended scope (default + sprint check): 288 rows in 30 tables at revalidation
+.venv/bin/python scripts/cleanup_test_data.py --execute --include-sprint-check \
   --confirm-database ep-lingering-union-bejkdv8o.c-9.us-east-2.aws.neon.tech \
-  --backup ~/.clipdesk/backups/clipdesk-ep-lingering-union-bejkdv8o-20261201T223718Z.dump
+  --backup ~/.clipdesk/backups/clipdesk-ep-lingering-union-bejkdv8o-20261202T093454Z.dump
+
+# fixture data only (199 rows in 24 tables): the same command without --include-sprint-check
 ```
 
-The backup must be under 24 h old at that point; otherwise run `--backup-only`
-first and pass the new path. Re-run `--dry-run` immediately before, because the
-scheduler and other agents keep adding rows.
+If the backup is more than 24 h old by then, run `--backup-only` first and pass
+the new path. Row counts will differ from the tables above whenever the
+scheduler or the old deployment has written in between; the dry run is the
+source of truth.

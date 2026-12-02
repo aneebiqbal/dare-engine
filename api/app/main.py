@@ -33,6 +33,7 @@ from .obs import router as obs_router
 from .onboarding import router as onboarding_router
 from .overview import router as overview_router
 from .pipeline import router as pipeline_router
+from .pipeline_catalog import router as pipeline_catalog_router
 from .projects import router as projects_router
 from .provider import router as provider_router
 from .rules import router as rules_router
@@ -40,6 +41,7 @@ from .runtime_status import router as runtime_status_router
 from .ratelimit import RateLimitMiddleware
 from .ssd import router as ssd_router
 from .studio import router as studio_router
+from .system_status import router as system_status_router
 from .topics import router as topics_router
 from .tours import router as tours_router
 from .users import csrf_protect
@@ -146,9 +148,11 @@ for router in (
     keys_router,
     overview_router,
     pipeline_router,
+    pipeline_catalog_router,
     provider_router,
     references_router,
     rules_router,
+    system_status_router,
     ssd_router,
     studio_router,
     topics_router,

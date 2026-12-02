@@ -20,6 +20,18 @@ def hash_token(token: str) -> str:
     ).hexdigest()
 
 
+def session_token_hash(request: Request) -> str:
+    """The stored form of this request's session token, or 401 without one.
+
+    For endpoints that resolve the session and their own data in one statement
+    (see `ideas.load_for_viewer`) instead of paying a separate round trip.
+    """
+    token = request.cookies.get(settings.session_cookie)
+    if not token:
+        raise HTTPException(status_code=401, detail="not signed in")
+    return hash_token(token)
+
+
 def current_user(request: Request) -> dict:
     token = request.cookies.get(settings.session_cookie)
     if not token:
@@ -97,10 +109,10 @@ def csrf_protect(request: Request) -> None:
 
 
 def audit(actor_id: str | None, action: str, target_type: str = "", target_id: str = "", meta: dict | None = None) -> None:
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "INSERT INTO audit_log (actor_id, action, target_type, target_id, meta) "
-                "VALUES (%s, %s, %s, %s, %s)",
-                (actor_id, action, target_type, target_id, __import__("json").dumps(meta or {})),
-            )
+    # One self-contained INSERT: atomic without a transaction, so one round
+    # trip instead of BEGIN + INSERT + COMMIT on every audited action.
+    db.write_one(
+        "INSERT INTO audit_log (actor_id, action, target_type, target_id, meta) "
+        "VALUES (%s, %s, %s, %s, %s)",
+        (actor_id, action, target_type, target_id, __import__("json").dumps(meta or {})),
+    )
