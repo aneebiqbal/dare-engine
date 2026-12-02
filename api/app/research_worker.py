@@ -54,6 +54,10 @@ ALL_KINDS = KINDS + LEGACY_KINDS
 # take `capability IS NULL` work.
 CAPABILITY = "API_RESEARCH"
 STALE_SECONDS = int(os.environ.get("RESEARCH_STALE_SECONDS", "600"))
+# Heartbeats refresh every stage; a recreate leaves the prior lease "running".
+# Claim refuses only while a peer heartbeat is fresher than this window, so the
+# queue is not blocked for the full STALE_SECONDS after an API restart.
+LIVE_SECONDS = max(30, int(os.environ.get("RESEARCH_LIVE_SECONDS", "90")))
 MAX_RETRIES = 4
 CONCURRENCY = max(1, int(os.environ.get("RESEARCH_CONCURRENCY", "1")))
 POLL_SECONDS = max(0.05, float(os.environ.get("RESEARCH_POLL_SECONDS", "1")))
@@ -109,18 +113,30 @@ def enqueue(cur, kind: str, payload: dict, idempotency_key: str) -> str:
     return str(cur.fetchone()[0])
 
 
+# Claim at most one live research job per deployment. A second claim is refused
+# while any in-scope row is still heartbeating, so an API recreate cannot stack
+# another api-research-* lease on top of an orphan that has not been reaped yet.
 CLAIM_SQL = """
     UPDATE jobs
        SET state = 'running', locked_by = %s, attempts = attempts + 1,
            heartbeat_at = now(), updated_at = now()
      WHERE id = (
-         SELECT id FROM jobs
-          WHERE kind = ANY(%s) AND state = 'queued'
-             AND available_at <= now()
-             AND payload->>'deployment_id' = %s
-             AND payload->>'contract' = %s
-          ORDER BY available_at, id
-          FOR UPDATE SKIP LOCKED LIMIT 1
+         SELECT j.id FROM jobs j
+          WHERE j.kind = ANY(%s) AND j.state = 'queued'
+             AND j.available_at <= now()
+             AND j.payload->>'deployment_id' = %s
+             AND j.payload->>'contract' = %s
+             AND NOT EXISTS (
+                 SELECT 1 FROM jobs live
+                  WHERE live.kind = ANY(%s)
+                    AND live.state = 'running'
+                    AND live.payload->>'deployment_id' = %s
+                    AND live.payload->>'contract' = %s
+                    AND coalesce(live.heartbeat_at, live.updated_at)
+                        > now() - make_interval(secs => %s)
+             )
+          ORDER BY j.available_at, j.id
+          FOR UPDATE OF j SKIP LOCKED LIMIT 1
      )
     RETURNING id, kind, payload
 """
@@ -144,9 +160,14 @@ def _scope() -> tuple:
 
 
 def claim(worker_id: str):
+    kinds, deployment, contract = _scope()
     with closing(_connect()) as conn:
         with conn.cursor() as cur:
-            cur.execute(CLAIM_SQL, (worker_id, *_scope()))
+            cur.execute(
+                CLAIM_SQL,
+                (worker_id, kinds, deployment, contract,
+                 kinds, deployment, contract, LIVE_SECONDS),
+            )
             row = cur.fetchone()
             conn.commit()
             return row

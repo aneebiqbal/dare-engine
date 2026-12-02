@@ -1,0 +1,107 @@
+database_host=ep-lingering-union-bejkdv8o.c-9.us-east-2.aws.neon.tech
+mode=dry-run
+
+classified_runs=56
+  waiting_stale: 0
+  waiting_recent: 0
+  running: 0
+  interrupted: 2
+    1d443fe0… interrupted/queued age=3.75h channel=None No authorized local worker claimed this run in time
+    9750febf… interrupted/queued age=15.08h channel=None No authorized local worker claimed this run in time
+  partial_zero_ideas: 54
+    14892e9d… partially_completed/save age=2.44h channel=9d926e14-9501-469b-a739-ef11b87dab72 Saved 0 complete idea(s)
+    32767c4d… partially_completed/save age=3.5h channel=None Saved 0 complete idea(s)
+    e84407f5… partially_completed/save age=3.75h channel=None Saved 0 complete idea(s)
+    0690d0ea… partially_completed/save age=3.75h channel=None Saved 0 complete idea(s)
+    f796ab6a… partially_completed/save age=3.75h channel=None Saved 0 complete idea(s)
+    12ebfd35… partially_completed/save age=3.75h channel=None Saved 0 complete idea(s)
+    599809d9… partially_completed/save age=3.75h channel=None Saved 0 complete idea(s)
+    9e1733a9… partially_completed/save age=3.75h channel=None Saved 0 complete idea(s)
+
+open_jobs=9
+  7e3db676… TEXT_INFERENCE queued age=1045.6m user=149629ed-7786-49ab-98d2-e0f6b9373f9a run=None
+  6641d7c1… TEXT_INFERENCE queued age=996.9m user=00000000-0000-0000-0000-000000000000 run=None
+  98472a7c… TEXT_INFERENCE queued age=902.4m user=60eae842-268a-4b3a-8310-11467c6abb3f run=None
+  ad525def… TEXT_INFERENCE queued age=835.1m user=f8497ad5-33ea-4420-b106-5a7cc89de42e run=None
+  bd53229b… CREATIVE_INFERENCE queued age=835.0m user=f8497ad5-33ea-4420-b106-5a7cc89de42e run=None
+  57cf49b4… TEXT_INFERENCE queued age=832.3m user=f8497ad5-33ea-4420-b106-5a7cc89de42e run=None
+  4208f610… TEXT_INFERENCE queued age=825.2m user=f8497ad5-33ea-4420-b106-5a7cc89de42e run=None
+  46fb8c99… TEXT_INFERENCE queued age=804.5m user=f8497ad5-33ea-4420-b106-5a7cc89de42e run=None
+  2a342a36… TEXT_INFERENCE queued age=223.0m user=60eae842-268a-4b3a-8310-11467c6abb3f run=None
+
+enabled_channel_less_topics=0
+
+plan={
+  "interrupt_waiting_stale": [],
+  "disable_channel_less_topics": [],
+  "fail_orphan_inference": [
+    "7e3db676-c9cc-4616-9386-45430546e96f",
+    "6641d7c1-b33a-430f-98e1-4df411909705",
+    "98472a7c-3e25-4712-8371-6972e0d1a331",
+    "ad525def-ff74-4696-bbe4-c144b4e31d28",
+    "bd53229b-ee2c-4085-9dbe-401da4d7a713",
+    "57cf49b4-cd88-4ce1-a87d-e89258f2b97f",
+    "4208f610-712a-45ac-9a8e-7526011f7299",
+    "46fb8c99-7f2e-4d8e-b6e4-2fc4dae5ce39",
+    "2a342a36-4a99-487b-a7f2-8ebc9fddde8c"
+  ],
+  "preserve_partial_zero_ideas": [
+    "14892e9d-7943-4687-935c-d34457172564",
+    "32767c4d-6dc1-449a-8a98-b1240d28b66c",
+    "e84407f5-7b40-4bc2-a540-e5c539124a23",
+    "0690d0ea-5538-4e73-8dbd-0d63449eab17",
+    "f796ab6a-723b-41c5-9010-cf630ecf5251",
+    "12ebfd35-1967-405b-b0a0-b91f0adca376",
+    "599809d9-510e-4d2e-a5ac-853a0d48c5f1",
+    "9e1733a9-4d3a-4688-8e56-87ad83874452",
+    "d1f2c638-aba1-4bc2-a275-7d9787a67742",
+    "7e53399e-3d10-4674-8a3a-4709a86f7090",
+    "4bd955db-e45f-4bdf-9125-cc52bbdbe640",
+    "5026859a-4dc0-41d1-a520-3e37c28dfc67",
+    "49158ed2-e74a-4677-828d-3231f338546e",
+    "837df5f1-6c2a-4543-a179-aebb4d1c3baf",
+    "1bbe4e97-c0ed-4052-8e10-48a50c039361",
+    "a0b4d3d6-0458-4e48-811b-73de06807219",
+    "47a3192d-7b08-4743-931e-362787305b00",
+    "e7757a8e-1342-4c55-b544-4f8dc9109896",
+    "341b52d5-7f61-41e3-bdb8-47a4e00c44e0",
+    "fa676820-fe95-43ab-b72e-07b0867b5167",
+    "7171b5e4-5b2a-45de-babb-c8b5cf8fde5a",
+    "b49e1a62-e0db-4a9c-b979-c6898a184fb5",
+    "a6a7ce30-b075-4d9a-a2a5-5d15c1065c35",
+    "2b89059e-d570-455a-9698-fa6a8abf2a49",
+    "dc8a4ff2-931f-46b0-9a81-191b4a4b18d3",
+    "99b99686-f881-49c1-96ac-b5a02ef71088",
+    "87685050-a3ac-4670-a3a8-eeed94666f36",
+    "73cd049a-af1b-48eb-b46e-2301d001dbd6",
+    "f204a781-a515-49d2-908a-23ce81ead3be",
+    "f01b27c1-f5c3-45e8-a062-647953c2680c",
+    "216f0f02-be2a-4649-812e-d4c03adc639c",
+    "1e0b874d-592e-4fcc-9644-063918583ef9",
+    "44d38e7b-c38e-4a10-bbc4-caab9e37d0a4",
+    "ff1690ce-3e2e-4837-920f-66da210799da",
+    "1e75d0b7-302f-4556-902a-59e7446b2061",
+    "d9e1b279-0fe1-4878-a70d-f07cfffb499d",
+    "bbae8cdc-0a4c-440e-840a-72215f2fd6c2",
+    "d2e61aae-3361-4e4b-a624-59b44a70aca7",
+    "31fb4a2b-80f5-46a1-a873-3525bf0ecd95",
+    "0c8f7551-d19d-439a-a250-ed875d1c0ab1",
+    "a36ec031-b1d9-4055-a8ed-b25df230e6e4",
+    "3926af40-166a-4e54-90b6-2d2836219280",
+    "bf18c367-ca05-4e07-a8fc-3675db74f5d9",
+    "baa74b6d-6387-4023-b935-e8a3cc502342",
+    "c48161b4-c946-4c80-b11b-05636309522e",
+    "b8c9e5b8-5999-43ef-82c7-b9f1295b5dbd",
+    "29142e82-9fbe-4b93-acfd-599c07a4e3e4",
+    "a05ea8ca-4d6b-43b8-832f-b2128188f6e1",
+    "857f9bf9-f860-4290-9b74-3ce8b0dc97a6",
+    "6ea660bc-b874-44cb-a497-4f86cd5347fc",
+    "9cb27bf8-08c0-4e5f-8177-702bbc4ad260",
+    "115b00b3-68be-4019-b7b4-c4223d1df5cd",
+    "914e1f9f-d4bf-451f-a919-6c6e6734f601",
+    "0180af02-2adf-48c8-b64b-4f8edd14a324"
+  ],
+  "note": "partial_zero_ideas are historical; not auto-deleted. waiting_stale interrupted with actionable error. channel-less topics disabled so scheduler cannot claim them."
+}
+
+dry-run only — no writes

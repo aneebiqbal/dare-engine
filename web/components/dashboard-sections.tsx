@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   elapsed,
   humanize,
@@ -15,6 +15,7 @@ import {
   type RunSources,
   type WorkerSummary,
 } from "@/lib/dashboard-api";
+import { researchApi, type ResearchExecutionEvent } from "@/lib/research-api";
 import { Badge, Button, Progress } from "./ui";
 import { Icon } from "./icons";
 import { LiveDot, Section } from "./work";
@@ -255,6 +256,58 @@ export function SourcesSummary({ sources, className = "" }: { sources: RunSource
   );
 }
 
+function RunEventTimeline({ runId }: { runId: string }) {
+  const [events, setEvents] = useState<ResearchExecutionEvent[]>([]);
+  const afterRef = useRef<string | null>(null);
+  const runIdRef = useRef(runId);
+  runIdRef.current = runId;
+
+  useEffect(() => {
+    let cancelled = false;
+    afterRef.current = null;
+    setEvents([]);
+
+    const tick = async () => {
+      try {
+        const res = await researchApi.runEvents(runIdRef.current, afterRef.current);
+        if (cancelled) return;
+        const items = res.items ?? [];
+        if (items.length === 0) return;
+        afterRef.current = items[items.length - 1]?.id ?? afterRef.current;
+        setEvents((prev) => {
+          const seen = new Set(prev.map((e) => e.id));
+          const next = items.filter((e) => !seen.has(e.id));
+          if (next.length === 0) return prev;
+          return [...prev, ...next].slice(-80);
+        });
+      } catch {
+        /* keep prior timeline; activity poll still drives status */
+      }
+    };
+
+    void tick();
+    const id = window.setInterval(() => void tick(), 2_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [runId]);
+
+  if (events.length === 0) return null;
+  const recent = events.slice(-12);
+  return (
+    <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto border-l border-border pl-3 text-xs text-muted">
+      {recent.map((e) => (
+        <li key={e.id} className={e.severity === "error" ? "text-danger" : e.severity === "warn" ? "text-needs" : undefined}>
+          <span className="font-mono text-[10px] text-muted/80">{e.event_type}</span>
+          {" · "}
+          {e.message}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function LiveExecution({
   active,
   cancelling,
@@ -280,6 +333,7 @@ export function LiveExecution({
             const pct = a.progress && a.progress.total > 0 ? (a.progress.done / a.progress.total) * 100 : null;
             const time = elapsed(a.started_at, now);
             const partialIdeas = a.partial?.ideas;
+            const isResearch = a.source === "research_run" || a.source === "deepen";
             const title = (
               <span className="block truncate text-sm font-medium">
                 {a.label}
@@ -341,6 +395,7 @@ export function LiveExecution({
                   )}
                   {pct != null && <Progress value={pct} className="mt-2" label={`${a.label} progress`} />}
                   <SourcesSummary sources={a.sources} className="mt-1.5" />
+                  {isResearch && <RunEventTimeline runId={a.id} />}
                   {a.child && (
                     <div className="mt-2 flex items-center gap-2 border-l border-border pl-3 text-xs text-muted">
                       <span aria-hidden className="text-border">

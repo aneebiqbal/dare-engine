@@ -44,6 +44,8 @@ const PROVENANCE: Record<Provenance, string> = {
   USER_SUPPLIED: "You wrote",
   AI_SUGGESTED: "AI suggested",
   PUBLIC_CHANNEL_OBSERVED: "From public channel",
+  RESEARCH_SUPPORTED: "Supported by research",
+  UNVERIFIED_HYPOTHESIS: "Unverified hypothesis",
 };
 const HORIZONS: { id: Horizon; label: string }[] = [
   { id: "now", label: "Now" },
@@ -65,8 +67,11 @@ type WizardState = {
   confirmed: boolean;
   draft: boolean;
   name: string;
+  /** Primary category (first selected) — kept for API compatibility. */
   category: string | null;
   categoryLabel: string | null;
+  /** Multi-select broad categories (includes primary). */
+  categories: { id: string; label: string }[];
   horizon: Horizon;
   niches: Niche[];
   questions: Question[];
@@ -91,7 +96,7 @@ type WizardState = {
 
 const INITIAL: WizardState = {
   step: 0, maxStep: 0, mode: null, ref: "", resolved: null, confirmed: false, draft: false,
-  name: "", category: null, categoryLabel: null, horizon: "now", niches: [], questions: [],
+  name: "", category: null, categoryLabel: null, categories: [], horizon: "now", niches: [], questions: [],
   questionsModel: null, questionsAiSig: null, qIndex: 0, answers: {}, skipped: [], scenarios: [], chosen: [], scenarioSig: null,
   persona: null, strategy: null, personaSig: null, personaSource: null, suggested: [],
   channelId: null, interests: [],
@@ -110,11 +115,12 @@ function wrapFields(obj: Record<string, unknown> | undefined | null): Fields {
   return out;
 }
 
-function plain(fields: Fields | null): Record<string, unknown> {
+/** Persist value + provenance so later edits never silently lose authorship. */
+function persistFields(fields: Fields | null): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, f] of Object.entries(fields || {})) {
     if (f.value === null || f.value === undefined || f.value === "") continue;
-    out[k] = f.value;
+    out[k] = { value: f.value, provenance: f.provenance ?? null };
   }
   return out;
 }
@@ -148,6 +154,17 @@ const publicOf = (s: WizardState) => (s.mode === "existing" && s.confirmed ? s.r
 const DRAFT_SAVE_MS = 1500;
 const DRAFT_WAIT_MS = 2500;
 
+function normalizeWizard(state: WizardState): WizardState {
+  if (state.categories?.length) return state;
+  if (state.category) {
+    return {
+      ...state,
+      categories: [{ id: state.category, label: state.categoryLabel || state.category }],
+    };
+  }
+  return { ...state, categories: state.categories || [] };
+}
+
 export function ChannelWizard() {
   const router = useRouter();
   const params = useSearchParams();
@@ -167,7 +184,8 @@ export function ChannelWizard() {
     const finish = (restored: WizardState) => {
       if (cancelled) return;
       const mode = params.get("mode");
-      setS((mode === "existing" || mode === "new") && restored.maxStep === 0 ? { ...restored, mode } : restored);
+      const next = normalizeWizard(restored);
+      setS((mode === "existing" || mode === "new") && next.maxStep === 0 ? { ...next, mode } : next);
       setReady(true);
     };
     let local: WizardState | null = null;
@@ -561,13 +579,28 @@ function StepCategory({ s, update, next }: StepProps) {
   }, []);
   useEffect(load, [load]);
 
+  function toggle(c: Category) {
+    const selected = s.categories.some((x) => x.id === c.id);
+    const nextCats = selected
+      ? s.categories.filter((x) => x.id !== c.id)
+      : [...s.categories, { id: c.id, label: c.label }];
+    const primary = nextCats[0] || null;
+    update({
+      categories: nextCats,
+      category: primary?.id ?? null,
+      categoryLabel: primary ? nextCats.map((x) => x.label).join(" · ") : null,
+      niches: [],
+      questionsAiSig: null,
+    });
+  }
+
   return (
     <StepFrame
       title="What is the channel broadly about?"
-      hint="Pick one. You get specific next."
+      hint="Select every broad area that fits. Niches come next."
       footer={
-        <Button onClick={next} disabled={!s.category}>
-          Continue
+        <Button onClick={next} disabled={!s.categories.length}>
+          Continue{s.categories.length ? ` (${s.categories.length})` : ""}
         </Button>
       }
     >
@@ -587,11 +620,8 @@ function StepCategory({ s, update, next }: StepProps) {
           {cats.map((c) => (
             <ChoiceCard
               key={c.id}
-              selected={s.category === c.id}
-              onClick={() => {
-                update({ category: c.id, categoryLabel: c.label });
-                if (s.category !== c.id) next();
-              }}
+              selected={s.categories.some((x) => x.id === c.id)}
+              onClick={() => toggle(c)}
               className="!p-3"
             >
               <span className="text-sm font-medium">{c.label}</span>
@@ -628,6 +658,7 @@ function StepNiches({ s, update, next, back }: StepProps) {
     channelApi
       .niches({
         category: s.category,
+        categories: (s.categories.length ? s.categories : [{ id: s.category, label: s.categoryLabel || s.category }]).map((c) => c.id),
         selected: labelsOf(selectedRef.current),
         horizon: s.horizon,
         // Everything the creator has said so far (answers exist when they
@@ -1441,8 +1472,8 @@ function StepPersona({ s, update, next, back }: StepProps) {
     }
     setSaving(true);
     setSaveError(null);
-    const persona = plain(s.persona);
-    const strategy = plain(s.strategy);
+    const persona = persistFields(s.persona);
+    const strategy = persistFields(s.strategy);
     try {
       if (s.channelId) {
         await api.updateChannel(s.channelId, { persona, strategy });
@@ -1458,6 +1489,11 @@ function StepPersona({ s, update, next, back }: StepProps) {
         });
         if (!channel?.id) throw new Error("The channel was not saved.");
         update({ channelId: channel.id });
+        try {
+          await channelApi.clearDraft();
+        } catch {
+          /* draft clear is best-effort after a successful save */
+        }
       }
       toast(s.channelId ? "Persona updated" : "Channel saved", "success");
       next();

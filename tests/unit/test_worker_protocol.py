@@ -126,6 +126,37 @@ class _Cursor:
             self.rows = [(d[p[0]]["name"],)]
         elif sql.startswith("UPDATE jobs SET state = 'queued', locked_by = NULL"):
             pass                                             # lease reaper
+        elif "WITH busy AS" in sql and "UPDATE jobs j SET" in sql:
+            # Atomic machine-wide claim used by claim_jobs.
+            heavy_caps = p[0]
+            device_id = p[1]
+            owner, shared = p[4], p[5]
+            limit = p[8]
+            busy = any(
+                j["state"] == "running" and j.get("device") == device_id
+                and j["capability"] in heavy_caps
+                for j in self.s.jobs
+            )
+            if busy:
+                self.rows = []
+                return
+            mine = [j for j in self.s.jobs if j["state"] == "queued"
+                    and (j["user_id"] == owner or shared)
+                    and j["capability"] in heavy_caps]
+            mine.sort(key=lambda j: j["user_id"] != owner)
+            claimed = []
+            for j in mine[:limit]:
+                j.update(state="running", device=device_id)
+                claimed.append((j["id"], j["capability"], j["capability"], {}, 1, p[12]))
+            self.rows = claimed
+        elif sql.startswith("SELECT 1 FROM jobs j"):
+            device_id, caps = p[1], p[0]
+            busy = any(
+                j["state"] == "running" and j.get("device") == device_id
+                and j["capability"] in caps
+                for j in self.s.jobs
+            )
+            self.rows = [(1,)] if busy else []
         elif sql.startswith("SELECT count(*) FROM jobs"):
             device_id, caps = p[0], p[1]
             self.rows = [(sum(

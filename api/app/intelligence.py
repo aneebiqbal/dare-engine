@@ -1571,6 +1571,18 @@ def _progress(run_id, *, stage=None, detail=None, counters=None,
     if checkpoint:
         audit(None, "research.stage", "research_run", run_id, {"stage": checkpoint})
     _heartbeat(job_id, stage or "")
+    try:
+        from . import research_events
+
+        research_events.emit(
+            str(run_id),
+            research_events.stage_event_type(stage or checkpoint),
+            (detail or stage or checkpoint or "progress")[:500],
+            stage=stage or checkpoint,
+            counters=counters if isinstance(counters, dict) else None,
+        )
+    except Exception:
+        pass
 
 
 def _cancelled(run_id: str) -> bool:
@@ -2207,9 +2219,10 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         _progress(run_id, stage=stage, detail=detail, job_id=job_id, **kw)
 
     # A remote inference wait can outlast the research lease; heartbeat it.
-    from .ai import set_wait_callback
+    from .ai import set_research_run_id, set_wait_callback
 
     set_wait_callback(lambda elapsed: _heartbeat(job_id, "inference"))
+    set_research_run_id(str(run_id))
 
     try:
         # A run cancelled while it was parked must stop before doing more work.
@@ -2678,6 +2691,24 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             + (f", {len(failures)} script(s) failed" if failures else ""),
             counters=counters, checkpoint="save",
         )
+        try:
+            from . import research_events
+
+            research_events.emit(
+                str(run_id),
+                "pipeline_completed" if status == "done" else "pipeline_failed",
+                f"Pipeline {status}: {ideas_count} idea(s), {ready} script(s)",
+                stage="save",
+                severity="info" if status == "done" else "warn",
+                counters=counters if isinstance(counters, dict) else None,
+            )
+            research_events.emit(
+                str(run_id), "lease_released",
+                "Execution lease released after pipeline finish",
+                stage="save",
+            )
+        except Exception:
+            pass
         audit(user["id"], "research.topic", "topic", topic_id,
               {"ideas": ideas_count, "providers": counters.get("providers")})
         return result
@@ -2693,6 +2724,16 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     "error = NULL, counters = %s, result = %s WHERE id = %s",
                     (json.dumps(counters), json.dumps(cache), run_id),
                 )
+        try:
+            from . import research_events
+
+            research_events.emit(
+                str(run_id), "pipeline_waiting",
+                "Waiting for an authorized local worker",
+                stage="queued",
+            )
+        except Exception:
+            pass
         audit(user["id"], "research.waiting", "research_run", run_id,
               {"job_id": exc.job_id})
         return {
@@ -2725,6 +2766,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         ideas.fail_pending_scripts(
             run_id, f"the research run failed: {str(exc)[-300:]}")
         raise
+    finally:
+        set_research_run_id(None)
 
 
 RESEARCH_MODES = ("quick", "daily", "deep")
@@ -2977,11 +3020,12 @@ def deepen_idea_job(run_id: str, idea_id: str, user: dict,
     known = {r["source_url"] for r in records}
     _deepen_progress(run_id, status="running", stage="plan",
                      detail="Planning targeted follow-ups…")
-    from .ai import set_wait_callback
+    from .ai import set_research_run_id, set_wait_callback
 
     set_wait_callback(lambda elapsed: _deepen_progress(
         run_id, stage="inference", detail="Waiting for an authorized local worker…"
     ))
+    set_research_run_id(str(run_id))
 
     subject = idea.get("title") or topic["name"]
     planned = gaps.plan_followups([{"key": "deep", "title": subject}], [], limit=2)
@@ -3181,6 +3225,16 @@ def start_topic_run(topic_id: str, user: dict,
     # Annotate before the job exists so the worker always sees the feedback.
     annotated = _annotate_run(run_id, interest_id, feedback)
     job_id = _enqueue(run_id, topic_id, user["id"], mode=mode)
+    try:
+        from . import research_events
+
+        research_events.emit(
+            run_id, "pipeline_created",
+            f"Research pipeline queued ({mode})",
+            stage="queued",
+        )
+    except Exception:
+        pass
     return {
         "run_id": run_id, "job_id": job_id,
         "status": "running", "stage": "queued",

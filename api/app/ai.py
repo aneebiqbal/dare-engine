@@ -18,10 +18,22 @@ router = APIRouter()
 # A durable background run registers a callback so a long remote-inference wait
 # can heartbeat its own job lease. Interactive callers leave it unset.
 _on_wait: contextvars.ContextVar = contextvars.ContextVar("clipdesk_on_wait", default=None)
+_research_run_id: contextvars.ContextVar = contextvars.ContextVar(
+    "clipdesk_research_run_id", default=None,
+)
 
 
 def set_wait_callback(fn) -> None:
     _on_wait.set(fn)
+
+
+def set_research_run_id(run_id: str | None) -> None:
+    """Bind inference jobs to the active research pipeline for live events."""
+    _research_run_id.set(run_id)
+
+
+def current_research_run_id() -> str | None:
+    return _research_run_id.get()
 
 # Docker copies contracts next to the app package; the repo keeps them at the
 # root. Resolve whichever exists so the app also runs from a local checkout.
@@ -127,6 +139,7 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
             result = complete_json(
                 user["id"], kind, system, prompt, schema, model=model,
                 on_wait=_on_wait.get(),
+                run_id=_research_run_id.get(),
             )
             usage = {"provider": "remote_worker", "model": model or settings.worker_text_model or "device default"}
             fallback = False

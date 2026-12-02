@@ -789,6 +789,25 @@ function Runs({
 
 /* ------------------------------------------------------------------ detail */
 
+const TABS = [
+  { id: "overview", label: "Overview" },
+  { id: "strategy", label: "Strategy" },
+  { id: "topics", label: "Topics" },
+  { id: "research", label: "Research" },
+  { id: "ideas", label: "Ideas" },
+  { id: "scripts", label: "Scripts" },
+  { id: "production", label: "Production" },
+  { id: "learning", label: "Learning" },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
+
+function tabFromHash(): TabId {
+  if (typeof window === "undefined") return "overview";
+  const raw = window.location.hash.replace(/^#/, "");
+  return (TABS.find((t) => t.id === raw)?.id ?? "overview") as TabId;
+}
+
 export function ChannelDetail({ channelId }: { channelId: string }) {
   const [channel, setChannel] = useState<ChannelFull | null>(null);
   const [loading, setLoading] = useState(true);
@@ -797,6 +816,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
   const [ideaBump] = useState(0);
   const [liveTick, setLiveTick] = useState(0);
   const [runs, setRuns] = useState<ChannelRun[] | null>(null);
+  const [tab, setTab] = useState<TabId>("overview");
 
   const load = useCallback(async () => {
     try {
@@ -814,10 +834,27 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    setTab(tabFromHash());
+    const onHash = () => setTab(tabFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [channelId]);
+
+  const selectTab = useCallback((id: TabId) => {
+    setTab(id);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", `#${id}`);
+    }
+  }, []);
+
   const onResearch = useCallback(() => setRunBump((n) => n + 1), []);
   // A finished run is merged like any other tick: the list never blanks.
   const onSettled = useCallback(() => setLiveTick((n) => n + 1), []);
   const onTick = useCallback(() => setLiveTick((n) => n + 1), []);
+
+  const activeRuns = (runs || []).filter((r) => ACTIVE.has(r.status)).length;
+  const latestRun = runs?.[0];
 
   return (
     <PageState
@@ -835,28 +872,138 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
       {channel ? (
         <div className="flex flex-col gap-6">
           <Header channel={channel} onChannel={setChannel} />
-          <Interests channelId={channelId} onResearch={onResearch} runs={runs} />
-          <IdeasFeed channelId={channelId} bump={ideaBump} live={liveTick} onResearch={onResearch} />
-          <Runs channelId={channelId} bump={runBump} onSettled={onSettled} onRuns={setRuns} onTick={onTick} />
 
-          <details className="group rounded-md bg-surface ring-surface">
-            <summary className="flex cursor-pointer items-center justify-between gap-2 px-5 py-4 text-base font-semibold">
-              Persona and strategy
-              <span className="font-mono text-[11px] font-normal text-muted">
-                persona v{channel.persona_version || 0} · strategy v{channel.strategy_version || 0}
-              </span>
-            </summary>
-            <div className="border-t border-border p-5">
-              <ChannelPersonaEditor channelId={channelId} embedded onSaved={() => void load()} />
-            </div>
-          </details>
+          <nav className="flex flex-wrap gap-1 rounded-md bg-surface p-1 ring-surface" aria-label="Channel workspace">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => selectTab(t.id)}
+                className={
+                  tab === t.id
+                    ? "rounded-md bg-surface-2 px-3 py-1.5 text-xs font-medium text-text"
+                    : "rounded-md px-3 py-1.5 text-xs text-muted transition hover:bg-surface-2 hover:text-text"
+                }
+              >
+                {t.label}
+                {t.id === "research" && activeRuns ? (
+                  <span className="ml-1 font-mono text-[10px] text-accent">{activeRuns}</span>
+                ) : null}
+              </button>
+            ))}
+          </nav>
 
-          <details className="group rounded-md bg-surface ring-surface">
-            <summary className="cursor-pointer px-5 py-4 text-base font-semibold">Reference channels</summary>
-            <div className="border-t border-border p-5">
-              <ReferenceChannels channelId={channelId} />
+          {/* Runs stay mounted so Topics/Overview keep live research status. */}
+          <div className={tab === "overview" || tab === "research" ? "contents" : "hidden"} aria-hidden={tab !== "overview" && tab !== "research"}>
+            {tab === "overview" ? (
+              <Card className="mb-6 flex flex-col gap-2 p-5">
+                <h2 className="text-base font-semibold">Channel health</h2>
+                <p className="text-sm text-muted">
+                  Persona v{channel.persona_version || 0} · Strategy v{channel.strategy_version || 0}
+                  {channel.category ? ` · ${channel.category}` : ""}
+                  {channel.niches?.length ? ` · ${channel.niches.join(", ")}` : ""}
+                </p>
+                <p className="text-sm text-muted">
+                  {activeRuns
+                    ? `${activeRuns} research run${activeRuns === 1 ? "" : "s"} active`
+                    : latestRun
+                      ? `Last research: ${latestRun.status}${latestRun.stage ? ` · ${latestRun.stage}` : ""}`
+                      : "No research runs yet"}
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button size="sm" onClick={() => selectTab("topics")}>
+                    Add topics
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => selectTab("research")}>
+                    Research
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => selectTab("ideas")}>
+                    Review ideas
+                  </Button>
+                </div>
+              </Card>
+            ) : null}
+            {tab === "overview" ? (
+              <IdeasFeed channelId={channelId} bump={ideaBump} live={liveTick} onResearch={onResearch} />
+            ) : null}
+            <Runs channelId={channelId} bump={runBump} onSettled={onSettled} onRuns={setRuns} onTick={onTick} />
+          </div>
+
+          {tab === "strategy" ? (
+            <div className="flex flex-col gap-6">
+              <Card className="p-5">
+                <div className="mb-4 flex items-center justify-between gap-2">
+                  <h2 className="text-base font-semibold">Persona and strategy</h2>
+                  <span className="font-mono text-[11px] text-muted">
+                    persona v{channel.persona_version || 0} · strategy v{channel.strategy_version || 0}
+                  </span>
+                </div>
+                <ChannelPersonaEditor channelId={channelId} embedded onSaved={() => void load()} />
+              </Card>
+              <Card className="p-5">
+                <h2 className="mb-3 text-base font-semibold">Reference channels</h2>
+                <ReferenceChannels channelId={channelId} />
+              </Card>
             </div>
-          </details>
+          ) : null}
+
+          {tab === "topics" ? (
+            <Interests channelId={channelId} onResearch={onResearch} runs={runs} />
+          ) : null}
+
+          {tab === "ideas" || tab === "scripts" ? (
+            <div className="flex flex-col gap-4">
+              {tab === "scripts" ? (
+                <Card className="flex flex-col gap-2 p-5">
+                  <h2 className="text-base font-semibold">Scripts</h2>
+                  <p className="text-sm text-muted">
+                    Complete spoken scripts live on each researched idea. Open an idea to rewrite sections,
+                    change duration or revalidate claims.
+                  </p>
+                  <Link href={`/research?channel=${channelId}`} className="text-sm text-accent hover:underline">
+                    Open research ideas for this channel
+                  </Link>
+                </Card>
+              ) : null}
+              <IdeasFeed channelId={channelId} bump={ideaBump} live={liveTick} onResearch={onResearch} />
+            </div>
+          ) : null}
+
+          {tab === "production" ? (
+            <Card className="flex flex-col gap-2 p-5">
+              <h2 className="text-base font-semibold">Production</h2>
+              <p className="text-sm text-muted">
+                Approved work, assignments, recordings and exports stay on the existing Director and Create
+                surfaces. This tab consolidates the next production actions for this channel.
+              </p>
+              <div className="flex flex-wrap gap-3 text-sm">
+                <Link href="/director" className="text-accent hover:underline">
+                  Director Today
+                </Link>
+                <Link href="/create" className="text-accent hover:underline">
+                  Assigned to me
+                </Link>
+              </div>
+            </Card>
+          ) : null}
+
+          {tab === "learning" ? (
+            <Card className="flex flex-col gap-2 p-5">
+              <h2 className="text-base font-semibold">Learning</h2>
+              <p className="text-sm text-muted">
+                Rejecting an idea with a reason updates bounded channel preferences used at the next
+                ideate pass. Strategy evolution proposals from that history are not automatic — accepted
+                changes will create a new strategy version.
+              </p>
+              <p className="text-xs text-muted">
+                Use Ideas → reject with a reason, or Research more with feedback codes. Preference reset
+                and proposed strategy diffs land in a later Studio V2 slice.
+              </p>
+              <Button size="sm" variant="outline" onClick={() => selectTab("ideas")}>
+                Review ideas
+              </Button>
+            </Card>
+          ) : null}
         </div>
       ) : null}
     </PageState>

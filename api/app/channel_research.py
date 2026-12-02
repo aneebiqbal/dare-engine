@@ -208,12 +208,13 @@ def _scoped_slug(label: str, channel_id: str) -> str:
 def ensure_topic(interest: dict, channel_id: str, actor_id: str) -> str:
     """The ``topics`` row an interest researches through.
 
-    An enabled (curated, shared) topic with the same name is reused untouched.
-    Otherwise a channel-scoped topic is created on demand — or refreshed, so an
-    edited question changes the queries. Channel-scoped topics are created
-    disabled: the daily all-topics schedule must not research one creator's
-    private interest for every other creator.
+    Topics are channel-owned. A channel-less or other-channel topic with a
+    similar name is never reused (that produced orphan scheduler spam). New
+    topics are created disabled so the daily schedule cannot pick them up for
+    every creator — channel research starts them explicitly.
     """
+    if interest.get("topic_id"):
+        return str(interest["topic_id"])
     brief = _channel_brief(channel_id)
     persona = brief.get("persona") or {}
     keywords = derive_keywords(
@@ -226,20 +227,24 @@ def ensure_topic(interest: dict, channel_id: str, actor_id: str) -> str:
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id FROM topics WHERE enabled = true AND lower(name) = lower(%s) "
-                "ORDER BY created_at LIMIT 1", (interest["label"],),
+                "SELECT id FROM topics WHERE channel_id = %s "
+                "AND lower(name) = lower(%s) ORDER BY created_at LIMIT 1",
+                (channel_id, interest["label"]),
             )
             row = cur.fetchone()
             if row is None:
                 cur.execute(
                     "INSERT INTO topics (slug, name, categories, keywords, region, "
-                    "language, enabled) VALUES (%s, %s, %s, %s, %s, %s, false) "
+                    "language, enabled, channel_id) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, false, %s) "
                     "ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, "
-                    "categories = EXCLUDED.categories, keywords = EXCLUDED.keywords "
+                    "categories = EXCLUDED.categories, keywords = EXCLUDED.keywords, "
+                    "channel_id = COALESCE(topics.channel_id, EXCLUDED.channel_id) "
                     "RETURNING id, (xmax = 0)",
                     (slug, interest["label"], categories, keywords,
                      persona.get("region") if isinstance(persona.get("region"), str) else None,
-                     persona.get("language") if isinstance(persona.get("language"), str) else None),
+                     persona.get("language") if isinstance(persona.get("language"), str) else None,
+                     channel_id),
                 )
                 row = cur.fetchone()
                 created = bool(row[1])
@@ -611,14 +616,76 @@ def channel_runs(channel_id: str, request: Request, limit: int = 20,
     return {"runs": runs}
 
 
-@router.post("/me/research-runs/{run_id}/cancel")
-def cancel_run(run_id: str, request: Request):
-    user = current_user(request)
+def _owned_run(run_id: str, user: dict) -> dict:
     run = intelligence.get_run(_uuid(run_id, "run"))
-    # Only a run on a channel the caller owns; anything else does not exist.
     if (run is None or not run.get("channel_id")
             or not intelligence._channel_owned(run["channel_id"], user["id"])):
         raise HTTPException(404, "run not found")
+    return run
+
+
+@router.get("/me/research-runs/{run_id}/events")
+def research_run_events(run_id: str, request: Request):
+    """Incremental execution timeline for one research pipeline."""
+    from . import research_events
+
+    user = current_user(request)
+    run = _owned_run(run_id, user)
+    after = request.query_params.get("after")
+    try:
+        limit = int(request.query_params.get("limit", 100))
+    except ValueError:
+        limit = 100
+    items = research_events.list_events(run["id"], after_id=after, limit=limit)
+    return {"run_id": run["id"], "items": items}
+
+
+@router.get("/me/research-runs/{run_id}/events/stream")
+async def research_run_events_stream(run_id: str, request: Request):
+    """SSE of new execution events; reconnect with Last-Event-ID or ?after=."""
+    import asyncio
+
+    from fastapi.responses import StreamingResponse
+
+    from . import research_events
+
+    user = current_user(request)
+    run = _owned_run(run_id, user)
+    after = request.query_params.get("after") or request.headers.get("last-event-id")
+
+    async def gen():
+        nonlocal after
+        # Initial backlog, then poll the same table every second.
+        while True:
+            if await request.is_disconnected():
+                break
+            try:
+                items = research_events.list_events(
+                    run["id"], after_id=after, limit=50,
+                )
+            except Exception:
+                items = []
+            for item in items:
+                after = item["id"]
+                payload = json.dumps(item, default=str)
+                yield f"id: {item['id']}\nevent: execution\ndata: {payload}\n\n"
+            await asyncio.sleep(1.0)
+
+    return StreamingResponse(
+        gen(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@router.post("/me/research-runs/{run_id}/cancel")
+def cancel_run(run_id: str, request: Request):
+    user = current_user(request)
+    run = _owned_run(run_id, user)
     if run["status"] not in ("running", "waiting"):
         return {"ok": False, "status": run["status"]}
     intelligence.cancel_topic_run(run["id"], user)

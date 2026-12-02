@@ -4,7 +4,7 @@ import { ApiError } from "./api";
 
 export type RuntimeModelState =
   | "NOT_INSTALLED" | "INSTALLED" | "AVAILABLE" | "LOADING" | "RUNNING"
-  | "IDLE" | "OFFLINE" | "FAILED" | "UNKNOWN";
+  | "LOADED_IDLE" | "IDLE" | "OFFLINE" | "FAILED" | "UNKNOWN";
 
 export type RuntimeDeviceRow = {
   id: string;

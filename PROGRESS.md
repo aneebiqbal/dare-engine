@@ -1,5 +1,20 @@
 # Progress
 
+## 2026-12-02 — Channel Intelligence Studio V2 foundation
+
+- Architecture mapped onto existing onboarding, `creator_channels` versions,
+  `channel_research`, `research_topic.v2`, personalization and runtime surfaces
+  (see `docs/channel-intelligence-studio-v2-plan.md`).
+- Channel workspace tabs (Overview → Learning) on `channel-detail.tsx`.
+- Persona/strategy now persist `{value, provenance}`; editor unwraps both shapes;
+  wizard clears onboarding draft after create.
+- Migration `0064_topics_channel_id.sql`; provenance constants include
+  `RESEARCH_SUPPORTED` / `UNVERIFIED_HYPOTHESIS`.
+- Pipeline Center projection: `GET /pipelines` + `/settings/pipelines`
+  (honest AVAILABLE/RUNNING/WAITING over real job kinds — no fake executors).
+- P0: failed orphan `api-research-0` lease after API recreate; owner research-more
+  remains queued behind earlier aneeb `research_topic.v2` jobs (concurrency 1).
+
 ## 2026-12-01 (M4/M5 completion sprint) — integrity, Director Today, publishing
 
 - **Creative factual integrity**: a concept now declares `experiment_status`

@@ -33,6 +33,7 @@ from .obs import router as obs_router
 from .onboarding import router as onboarding_router
 from .overview import router as overview_router
 from .pipeline import router as pipeline_router
+from .pipeline_catalog import router as pipeline_catalog_router
 from .projects import router as projects_router
 from .provider import router as provider_router
 from .rules import router as rules_router
@@ -147,6 +148,7 @@ for router in (
     keys_router,
     overview_router,
     pipeline_router,
+    pipeline_catalog_router,
     provider_router,
     references_router,
     rules_router,

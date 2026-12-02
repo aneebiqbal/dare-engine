@@ -157,7 +157,9 @@ export type Provenance =
   | "USER_SELECTED"
   | "USER_SUPPLIED"
   | "AI_SUGGESTED"
-  | "PUBLIC_CHANNEL_OBSERVED";
+  | "PUBLIC_CHANNEL_OBSERVED"
+  | "RESEARCH_SUPPORTED"
+  | "UNVERIFIED_HYPOTHESIS";
 export type PersonaField = { value: unknown; provenance: Provenance | null };
 export type SuggestedInterest = { label: string; question?: string | null; source?: string | null };
 export type PersonaResult = Partial<AiJob> & {
@@ -310,6 +312,7 @@ export const channelApi = {
   categories: () => get<{ categories: Category[] }>("/onboarding/categories"),
   niches: (body: {
     category: string;
+    categories?: string[];
     selected?: string[];
     horizon?: Horizon;
     context?: string;

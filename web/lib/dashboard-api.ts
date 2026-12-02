@@ -182,6 +182,7 @@ export type ModelState =
   | "AVAILABLE"
   | "LOADING"
   | "RUNNING"
+  | "LOADED_IDLE"
   | "IDLE"
   | "OFFLINE"
   | "FAILED"
@@ -485,6 +486,7 @@ const MODEL_STATES: ModelState[] = [
   "AVAILABLE",
   "LOADING",
   "RUNNING",
+  "LOADED_IDLE",
   "IDLE",
   "OFFLINE",
   "FAILED",

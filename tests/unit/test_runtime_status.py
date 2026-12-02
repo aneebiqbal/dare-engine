@@ -150,7 +150,7 @@ def test_inventory_states():
 def test_loaded_without_job_is_idle_not_running():
     out = _build([_device(runtime=_runtime(["qwen2.5-coder:14b"]))])
     model = _state(out, "qwen2.5-coder:14b")
-    assert model["state"] == "IDLE" and model["loaded"] is True
+    assert model["state"] == "LOADED_IDLE" and model["loaded"] is True
     assert out["devices"][0]["running_job"] is None
 
 
@@ -231,7 +231,7 @@ def test_state_available_when_routed_and_not_loaded():
 
 def test_state_idle_when_loaded_without_a_job():
     model = _state(_build([_device(runtime=_runtime([MODEL]))]), MODEL)
-    assert (model["state"], model["loaded"], model["running_task"]) == ("IDLE", True, None)
+    assert (model["state"], model["loaded"], model["running_task"]) == ("LOADED_IDLE", True, None)
 
 
 def test_state_running_uses_the_model_and_stage_the_device_reported():
@@ -250,7 +250,7 @@ def test_state_running_uses_the_model_and_stage_the_device_reported():
     # Finished: the lease is gone, the model stays loaded -> IDLE again.
     done = [_job(MODEL, state="done", success_ago=1)]
     after = _state(_build([_device(runtime=_runtime([MODEL]))], done), MODEL)
-    assert after["state"] == "IDLE" and after["running_task"] is None
+    assert after["state"] == "LOADED_IDLE" and after["running_task"] is None
 
 
 def test_state_offline_when_the_device_stopped_beating():

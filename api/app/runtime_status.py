@@ -308,7 +308,8 @@ def build_runtime(device_rows, job_rows, now: datetime.datetime, mode: str,
                 row_for(model_name, purpose, "ollama", "FAILED", loaded=is_loaded,
                         **base, error=failure)
             elif is_loaded:
-                row_for(model_name, purpose, "ollama", "IDLE", loaded=True, **base)
+                # Resident in memory but not inferencing — not the same as RUNNING.
+                row_for(model_name, purpose, "ollama", "LOADED_IDLE", loaded=True, **base)
             else:
                 # In inventory, not in memory: AVAILABLE when the product routes
                 # work to it, INSTALLED when it is merely present on the device.

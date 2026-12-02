@@ -32,6 +32,7 @@ const STATE_LABEL: Record<string, string> = {
 };
 
 const MODEL_TONE: Record<RuntimeModelState, "muted" | "accent" | "success" | "danger" | "needs"> = {
+  LOADED_IDLE: "success",
   RUNNING: "accent",
   LOADING: "accent",
   IDLE: "success",
@@ -43,7 +44,7 @@ const MODEL_TONE: Record<RuntimeModelState, "muted" | "accent" | "success" | "da
   UNKNOWN: "muted",
 };
 
-const TESTABLE: RuntimeModelState[] = ["AVAILABLE", "IDLE", "INSTALLED", "FAILED"];
+const TESTABLE: RuntimeModelState[] = ["AVAILABLE", "LOADED_IDLE", "IDLE", "INSTALLED", "FAILED"];
 
 function when(iso: string | null | undefined): string {
   return iso ? iso.slice(0, 16).replace("T", " ") : "never";

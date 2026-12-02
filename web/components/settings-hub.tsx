@@ -16,6 +16,7 @@ type LinkItem = { href: string; label: string; body: string };
 
 const LOCAL: LinkItem[] = [
   { href: "/settings/devices", label: "This computer", body: "Pair a device and see whether it is online." },
+  { href: "/settings/pipelines", label: "Pipeline Center", body: "Real research, inference and media pipelines in use." },
   { href: "/admin/models", label: "Local AI models", body: "Install, load and free the models on your device." },
 ];
 
@@ -210,11 +211,15 @@ export function SettingsHub({
         {admin ? (
           <LinkGrid items={LOCAL} />
         ) : (
-          <Card>
-            <p className="text-sm text-muted">
-              Device pairing and local AI models are managed by a workspace admin.
-            </p>
-          </Card>
+          <LinkGrid
+            items={[
+              {
+                href: "/settings/pipelines",
+                label: "Pipeline Center",
+                body: "See which research and inference pipelines are actually running.",
+              },
+            ]}
+          />
         )}
       </Section>
 

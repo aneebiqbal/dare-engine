@@ -731,53 +731,92 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
     # deployment (the single-tenant "workspace", see migration 0059); the
     # owner's own jobs always go first. The job's user_id is never changed.
     shared = _device_shared(device["id"])
+    fingerprint = device.get("fingerprint")
     with db.session() as conn:
         with conn.cursor() as cur:
             _reap_expired_leases(cur)
-            # Device-level heavy lease: refuse new claims while this device
-            # already holds a running heavy job (lease still valid).
-            cur.execute(
-                "SELECT count(*) FROM jobs "
-                "WHERE state = 'running' AND worker_device_id = %s "
-                "AND capability = ANY(%s) "
-                "AND (lease_expires_at IS NULL OR lease_expires_at > now())",
-                (device["id"], heavy_caps),
-            )
-            busy = int((cur.fetchone() or (0,))[0] or 0)
-            if busy >= DEVICE_HEAVY_LIMIT:
-                return {
-                    "items": [],
-                    "deferred": True,
-                    "reason": "device_heavy_busy",
-                }
-            limit = min(limit, DEVICE_HEAVY_LIMIT - busy)
-            cur.execute(
-                "SELECT id, kind, capability, payload, attempts FROM jobs "
-                "WHERE state = 'queued' AND available_at <= now() "
-                "AND (user_id = %s OR %s) AND capability = ANY(%s) "
-                "ORDER BY (user_id = %s) DESC, available_at, id "
-                "LIMIT %s FOR UPDATE SKIP LOCKED",
-                (device["user_id"], shared, heavy_caps, device["user_id"], limit),
-            )
-            rows = cur.fetchall()
+            # Atomic machine-wide heavy lease: one UPDATE that refuses to pick
+            # a row when this device OR any other device with the same
+            # fingerprint already holds a running heavy job. Two concurrent
+            # claims cannot both pass a separate busy SELECT.
             lease = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
                 seconds=LEASE_SECONDS
             )
-            jobs = []
-            for row in rows:
-                attempt_id = str(uuid.uuid4())
-                cur.execute(
-                    "UPDATE jobs SET state = 'running', locked_by = %s, "
-                    "worker_device_id = %s, lease_expires_at = %s, heartbeat_at = now(), "
-                    "attempts = attempts + 1, attempt = attempt + 1, attempt_id = %s, "
-                    "updated_at = now() WHERE id = %s",
-                    (device["id"], device["id"], lease, attempt_id, row[0]),
+            attempt_id = str(uuid.uuid4())
+            cur.execute(
+                """
+                WITH busy AS (
+                  SELECT 1
+                    FROM jobs j
+                    JOIN worker_devices d ON d.id = j.worker_device_id
+                   WHERE j.state = 'running'
+                     AND j.capability = ANY(%s)
+                     AND (j.lease_expires_at IS NULL OR j.lease_expires_at > now())
+                     AND (
+                       j.worker_device_id = %s::uuid
+                       OR (%s::text IS NOT NULL AND d.fingerprint IS NOT NULL
+                           AND d.fingerprint = %s::text)
+                     )
+                   LIMIT 1
+                ),
+                pick AS (
+                  SELECT j.id
+                    FROM jobs j
+                   WHERE j.state = 'queued' AND j.available_at <= now()
+                     AND (j.user_id = %s::uuid OR %s) AND j.capability = ANY(%s)
+                     AND NOT EXISTS (SELECT 1 FROM busy)
+                   ORDER BY (j.user_id = %s::uuid) DESC, j.available_at, j.id
+                   LIMIT %s
+                   FOR UPDATE SKIP LOCKED
                 )
-                jobs.append({
-                    "id": str(row[0]), "kind": row[1], "capability": row[2],
-                    "payload": row[3], "attempts": row[4] + 1,
-                    "attempt_id": attempt_id, "lease_seconds": LEASE_SECONDS,
-                })
+                UPDATE jobs j SET
+                    state = 'running',
+                    locked_by = %s::uuid,
+                    worker_device_id = %s::uuid,
+                    lease_expires_at = %s,
+                    heartbeat_at = now(),
+                    attempts = attempts + 1,
+                    attempt = attempt + 1,
+                    attempt_id = %s::uuid,
+                    updated_at = now()
+                FROM pick
+                WHERE j.id = pick.id
+                RETURNING j.id, j.kind, j.capability, j.payload, j.attempts, j.attempt_id
+                """,
+                (
+                    heavy_caps, device["id"], fingerprint, fingerprint,
+                    device["user_id"], shared, heavy_caps, device["user_id"], limit,
+                    device["id"], device["id"], lease, attempt_id,
+                ),
+            )
+            rows = cur.fetchall()
+            if not rows:
+                # Distinguish empty queue from busy machine for the client.
+                cur.execute(
+                    """
+                    SELECT 1 FROM jobs j
+                    JOIN worker_devices d ON d.id = j.worker_device_id
+                    WHERE j.state = 'running' AND j.capability = ANY(%s)
+                      AND (j.lease_expires_at IS NULL OR j.lease_expires_at > now())
+                      AND (j.worker_device_id = %s::uuid
+                           OR (%s::text IS NOT NULL AND d.fingerprint IS NOT NULL
+                               AND d.fingerprint = %s::text))
+                    LIMIT 1
+                    """,
+                    (heavy_caps, device["id"], fingerprint, fingerprint),
+                )
+                if cur.fetchone():
+                    return {
+                        "items": [],
+                        "deferred": True,
+                        "reason": "device_heavy_busy",
+                    }
+                return {"items": []}
+            jobs = [{
+                "id": str(row[0]), "kind": row[1], "capability": row[2],
+                "payload": row[3], "attempts": row[4],
+                "attempt_id": str(row[5]), "lease_seconds": LEASE_SECONDS,
+            } for row in rows]
     return {"items": jobs}
 
 

@@ -25,7 +25,14 @@ CURATED_NOTE = (
     "Curated starting points, not research: nothing here is measured demand "
     "or a growth prediction."
 )
-PROVENANCES = ("USER_SELECTED", "USER_SUPPLIED", "AI_SUGGESTED", "PUBLIC_CHANNEL_OBSERVED")
+PROVENANCES = (
+    "USER_SELECTED",
+    "USER_SUPPLIED",
+    "AI_SUGGESTED",
+    "PUBLIC_CHANNEL_OBSERVED",
+    "RESEARCH_SUPPORTED",
+    "UNVERIFIED_HYPOTHESIS",
+)
 
 
 def _slug(text: str) -> str:
@@ -235,38 +242,46 @@ HORIZONS = ("now", "2027", "2030")
 
 
 def curated_niches(category: str, horizon: str = "now", selected=None) -> list[dict]:
-    cat = category_for(category)
-    if not cat:
-        return []
+    return curated_niches_multi([category], horizon, selected)
+
+
+def curated_niches_multi(categories, horizon: str = "now", selected=None) -> list[dict]:
+    """Merge curated niches across one or more broad categories (deduped by id)."""
     horizon = horizon if horizon in HORIZONS else "now"
     chosen = {_slug(x) for x in _labels(selected)}
     out = []
-    for niche in cat["niches"]:
-        if niche["id"] in chosen:
+    seen = set()
+    for category in categories or []:
+        cat = category_for(str(category or "").strip())
+        if not cat:
             continue
-        if niche["forward"] and horizon != "now":
-            if horizon == "2027":
+        for niche in cat["niches"]:
+            if niche["id"] in chosen or niche["id"] in seen:
+                continue
+            seen.add(niche["id"])
+            if niche["forward"] and horizon != "now":
+                if horizon == "2027":
+                    kind = "EMERGING_OPPORTUNITY"
+                    why = (f"An editorial assumption that this may matter more by 2027; "
+                           f"it is not observed demand. Consider that {niche['asks']}.")
+                else:
+                    kind = "LONG_TERM_HYPOTHESIS"
+                    why = (f"A long-range hypothesis for 2030, unproven and worth "
+                           f"researching before you commit. Consider that {niche['asks']}.")
+            elif niche["forward"]:
                 kind = "EMERGING_OPPORTUNITY"
-                why = (f"An editorial assumption that this may matter more by 2027; "
-                       f"it is not observed demand. Consider that {niche['asks']}.")
+                why = (f"A newer area offered as an assumption, not observed demand. "
+                       f"Consider that {niche['asks']}.")
             else:
-                kind = "LONG_TERM_HYPOTHESIS"
-                why = (f"A long-range hypothesis for 2030, unproven and worth "
-                       f"researching before you commit. Consider that {niche['asks']}.")
-        elif niche["forward"]:
-            # "now" has no stored evidence behind it, so a forward-looking
-            # entry is offered as an assumption, never as a current trend.
-            kind = "EMERGING_OPPORTUNITY"
-            why = (f"A newer area offered as an assumption, not observed demand. "
-                   f"Consider that {niche['asks']}.")
-        else:
-            kind = "EVERGREEN_OPPORTUNITY"
-            why = (f"A long-standing subject in {cat['label']}, offered as a starting "
-                   f"point rather than measured demand. Consider that {niche['asks']}.")
-        out.append({"id": niche["id"], "label": niche["label"], "why": why,
-                    "opportunity_type": kind, "horizon": horizon, "source": "curated"})
+                kind = "EVERGREEN_OPPORTUNITY"
+                why = (f"A long-standing subject in {cat['label']}, offered as a starting "
+                       f"point rather than measured demand. Consider that {niche['asks']}.")
+            out.append({
+                "id": niche["id"], "label": niche["label"], "why": why,
+                "opportunity_type": kind, "horizon": horizon, "source": "curated",
+                "category_id": cat["id"], "category_label": cat["label"],
+            })
     if horizon != "now":
-        # Forward-looking entries first when the creator asked about the future.
         out.sort(key=lambda n: n["opportunity_type"] == "EVERGREEN_OPPORTUNITY")
     return out
 
@@ -1457,10 +1472,29 @@ def clear_draft(user_id: str) -> bool:
 # --- routes ----------------------------------------------------------------
 
 def _require_category(payload: dict) -> str:
-    category = str(payload.get("category") or "").strip()
-    if not category:
+    categories = _categories(payload)
+    if not categories:
         raise HTTPException(422, "category is required")
-    return category
+    return categories[0]
+
+
+def _categories(payload: dict) -> list[str]:
+    """Primary category plus optional multi-select list (order preserved, unique)."""
+    raw = payload.get("categories")
+    items: list[str] = []
+    if isinstance(raw, list):
+        items.extend(str(x).strip() for x in raw if str(x or "").strip())
+    primary = str(payload.get("category") or "").strip()
+    if primary:
+        items.insert(0, primary)
+    out: list[str] = []
+    seen = set()
+    for item in items:
+        if item in seen:
+            continue
+        seen.add(item)
+        out.append(item)
+    return out
 
 
 def _answers(payload: dict) -> dict:
@@ -1483,10 +1517,14 @@ def categories(request: Request):
 @router.post("/onboarding/niches")
 def niches(request: Request, payload: dict):
     user = current_user(request)
-    category = _require_category(payload)
+    categories = _categories(payload)
+    if not categories:
+        raise HTTPException(422, "category is required")
+    category = categories[0]
     horizon = payload.get("horizon") if payload.get("horizon") in HORIZONS else "now"
     selected = payload.get("selected")
-    curated = curated_niches(category, horizon, selected)
+    curated = curated_niches_multi(categories, horizon, selected)
+    labels = ", ".join(_category_label(c) or c for c in categories)
     horizon_note = {
         "now": "Horizon: now. You have no evidence of current demand, so use "
                "EVERGREEN_OPPORTUNITY or EMERGING_OPPORTUNITY only.",
@@ -1495,18 +1533,21 @@ def niches(request: Request, payload: dict):
     }[horizon]
     task = (
         f"{horizon_note}\n"
+        f"Selected broad categories: {labels}.\n"
         "Already offered (do not repeat): " + "; ".join(n["label"] for n in curated)
-        + "\nSuggest 6 to 8 more specific niches inside this category that fit what "
+        + "\nSuggest 6 to 8 more specific niches inside these categories that fit what "
           "the creator selected and answered. For each give `label`, a one-sentence "
           "`why` phrased as a consideration for this creator (never as demand), and "
           "`opportunity_type`."
     )
     context = _context_text(category, selected, _answers(payload), payload.get("context"),
                             payload.get("followups"), payload.get("channel_public"))
+    if len(categories) > 1:
+        context = f"Additional categories: {labels}.\n{context}"
     ai = _ai(user["id"], "onboarding_niches",
              build_prompt("onboarding_niches", context, task), {"horizon": horizon})
     return {"source": "curated", "model": None, **ai,
-            "note": CURATED_NOTE, "niches": curated}
+            "note": CURATED_NOTE, "niches": curated, "categories": categories}
 
 
 @router.post("/onboarding/questions")

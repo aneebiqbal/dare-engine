@@ -121,6 +121,19 @@ export type ResearchSource = {
   reason: string | null;
 };
 
+export type ResearchExecutionEvent = {
+  id: string;
+  stage: string | null;
+  event_type: string;
+  severity: "info" | "warn" | "error" | string;
+  message: string;
+  counters: Record<string, unknown> | null;
+  model: string | null;
+  worker_id: string | null;
+  duration_ms: number | null;
+  created_at: string | null;
+};
+
 function csrfToken(): string {
   if (typeof document === "undefined") return "";
   const match = document.cookie.match(/(?:^|;\s*)clipdesk_csrf=([^;]+)/);
@@ -171,6 +184,16 @@ export const researchApi = {
   ) => request<StartResearchResult>("POST", `/me/channels/${channelId}/research`, { mode: "daily", ...body }),
   retryScript: (ideaId: string) => request<unknown>("POST", `/ideas/${ideaId}/regenerate`, {}),
   sources: () => request<{ sources: ResearchSource[] }>("GET", "/research/sources"),
+  runEvents: (runId: string, after?: string | null) => {
+    const q = new URLSearchParams();
+    if (after) q.set("after", after);
+    q.set("limit", "100");
+    const qs = q.toString();
+    return request<{ run_id: string; items: ResearchExecutionEvent[] }>(
+      "GET",
+      `/me/research-runs/${encodeURIComponent(runId)}/events${qs ? `?${qs}` : ""}`,
+    );
+  },
 };
 
 export function errorMessage(e: unknown, fallback: string): string {

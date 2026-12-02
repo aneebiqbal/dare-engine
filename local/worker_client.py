@@ -62,6 +62,12 @@ _NOT_TEXT = ("embed", "bge", "minilm", "vl:", "vl-", "vision", "llava", "whisper
 # after roughly three missed beats.
 # Keep aligned with api/app/worker_protocol.HEARTBEAT_SECONDS.
 HEARTBEAT_SECONDS = 10
+# Cross-process lock so two worker_client processes on this Mac cannot both
+# run heavy inference even if they registered as separate devices.
+HEAVY_LOCK_PATH = pathlib.Path(
+    os.environ.get("CLIPDESK_HEAVY_LOCK",
+                   pathlib.Path.home() / ".clipdesk" / "heavy.lock")
+)
 
 # Capabilities this client can advertise, with the runtime each one needs.
 CAPABILITY_TESTS = (
@@ -479,9 +485,10 @@ def rotate(api: str, token: str) -> dict:
     return _request("POST", f"{api}/worker/rotate", {}, token=token)
 
 
-def claim(api: str, token: str, limit: int = 1) -> list[dict]:
+def claim(api: str, token: str, limit: int = 1) -> dict:
+    """Return the claim payload (`items`, optional `deferred` / `reason`)."""
     return _request("POST", f"{api}/worker/jobs/claim", {"limit": limit},
-                    token=token).get("items", [])
+                    token=token)
 
 
 def renew(api: str, token: str, job_id: str, attempt_id: str) -> dict:
@@ -652,6 +659,35 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
     return out
 
 
+def _try_heavy_lock():
+    """Non-blocking exclusive flock for this physical Mac. None if busy."""
+    import fcntl
+
+    HEAVY_LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
+    handle = open(HEAVY_LOCK_PATH, "a+", encoding="utf-8")
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        handle.close()
+        return None
+    handle.seek(0)
+    handle.truncate()
+    handle.write(f"pid={os.getpid()}\n")
+    handle.flush()
+    return handle
+
+
+def _release_heavy_lock(handle) -> None:
+    if handle is None:
+        return
+    import fcntl
+
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    finally:
+        handle.close()
+
+
 def run(api: str, token: str, model: str | None, loop: bool = False,
         interval: float = 5.0) -> None:
     beat = _Heartbeat(api, token, model) if loop else None
@@ -664,37 +700,58 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
             raise SystemExit(
                 "the worker token was rejected (expired or revoked); pair again"
             )
+        lock = _try_heavy_lock()
+        if lock is None:
+            if not loop:
+                print("another local worker holds the heavy execution lock")
+                return
+            time.sleep(interval)
+            continue
         try:
-            jobs = claim(api, token)
-        except WorkerHTTPError as exc:
-            if exc.code == 401:
-                raise SystemExit(
-                    "the worker token was rejected (expired or revoked); pair again"
-                )
-            print(exc, flush=True)
-            if not loop:
-                return
-            time.sleep(interval)
-            continue
-        except Exception as exc:  # noqa: BLE001 - a restart must not kill the loop
-            print(f"{type(exc).__name__}: {exc}", flush=True)
-            if not loop:
-                return
-            time.sleep(interval)
-            continue
-        if not jobs:
-            if not loop:
-                print("no jobs")
-                return
-            time.sleep(interval)
-            continue
-        for job in jobs:
             try:
-                _run_job(api, token, job, model)
-            except Exception as exc:  # noqa: BLE001 - report and keep polling
-                print(f"job {job.get('id')} failed: {exc}", flush=True)
-        if not loop:
-            return
+                claimed = claim(api, token)
+            except WorkerHTTPError as exc:
+                if exc.code == 401:
+                    raise SystemExit(
+                        "the worker token was rejected (expired or revoked); pair again"
+                    )
+                print(exc, flush=True)
+                if not loop:
+                    return
+                time.sleep(interval)
+                continue
+            except Exception as exc:  # noqa: BLE001 - a restart must not kill the loop
+                print(f"{type(exc).__name__}: {exc}", flush=True)
+                if not loop:
+                    return
+                time.sleep(interval)
+                continue
+            # claim() historically returned a list; the API now returns a dict.
+            if isinstance(claimed, dict):
+                if claimed.get("deferred"):
+                    if not loop:
+                        print(claimed.get("reason") or "device busy")
+                        return
+                    time.sleep(interval)
+                    continue
+                jobs = claimed.get("items") or []
+            else:
+                jobs = claimed or []
+            if not jobs:
+                if not loop:
+                    print("no jobs")
+                    return
+                time.sleep(interval)
+                continue
+            for job in jobs:
+                try:
+                    _run_job(api, token, job, model)
+                except Exception as exc:  # noqa: BLE001 - report and keep polling
+                    print(f"job {job.get('id')} failed: {exc}", flush=True)
+            if not loop:
+                return
+        finally:
+            _release_heavy_lock(lock)
 
 
 def main() -> None:

@@ -79,6 +79,18 @@ def test_curated_niches_never_claim_observed_demand():
     assert "LONG_TERM_HYPOTHESIS" in kinds and "EMERGING_OPPORTUNITY" not in kinds
 
 
+def test_curated_niches_multi_merges_categories():
+    tech = onboarding.curated_niches("technology", "now")
+    finance = onboarding.curated_niches("finance", "now")
+    merged = onboarding.curated_niches_multi(["technology", "finance"], "now")
+    assert len(merged) == len(tech) + len(finance)
+    assert len({n["id"] for n in merged}) == len(merged)
+    assert {n["category_id"] for n in merged} == {"technology", "finance"}
+    assert onboarding._categories(
+        {"category": "technology", "categories": ["finance", "technology"]}
+    ) == ["technology", "finance"]
+
+
 def test_scenarios_use_only_selections_and_support_exclude():
     niches = ["Investing basics", "Tax explainers"]
     first = onboarding.curated_scenarios("finance", niches, {})
