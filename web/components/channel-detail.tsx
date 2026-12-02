@@ -10,7 +10,6 @@ import {
   compact,
   connectionOf,
   errorText,
-  pollJob,
   type ChannelFull,
   type ChannelRun,
   type Feedback,
@@ -60,6 +59,7 @@ const RUN_LABEL: Record<string, string> = {
   waiting: "waiting for your computer",
   waiting_for_worker: "waiting for your computer",
   partially_completed: "partially completed",
+  budget_exhausted: "budget exhausted",
 };
 
 /**
@@ -215,13 +215,15 @@ function Interests({
     void load();
   }, [load]);
 
-  async function run(key: string, fn: () => Promise<unknown>, fallback: string, reload = true) {
+  async function run(key: string, fn: () => Promise<unknown>, fallback: string,
+                     reload = true, rollback?: () => void) {
     setBusy(key);
     setNotice(null);
     try {
       await fn();
       if (reload) await load();
     } catch (e) {
+      rollback?.();
       setNotice(errorText(e, fallback));
     } finally {
       setBusy(null);
@@ -251,19 +253,6 @@ function Interests({
       const res = await channelApi.suggestInterests(channelId);
       setSuggested(res.items || []);
       setSuggestState(res.items?.length ? (res.source === "curated" ? "Starting points from your persona — not research." : null) : "No suggestions came back.");
-      if (res.job_id) {
-        setSuggestState("AI suggestions are being generated…");
-        const done = await pollJob<{ items?: SuggestedInterest[] } | SuggestedInterest[]>(res.job_id, { signal: alive.current });
-        if (alive.current.cancelled) return;
-        const ai = Array.isArray(done.result) ? done.result : done.result?.items;
-        if (ai?.length) {
-          setSuggested((prev) => {
-            const seen = new Set(ai.map((x) => x.label.toLowerCase()));
-            return [...ai, ...prev.filter((x) => !seen.has(x.label.toLowerCase()))];
-          });
-        }
-        setSuggestState(done.error);
-      }
     } catch (e) {
       setSuggestState(errorText(e, "Could not load suggestions"));
     }
@@ -291,11 +280,14 @@ function Interests({
     const distinct = new Set(values).size === values.length;
     const next = order.map((it, i) => ({ ...it, priority: distinct ? values[i] : i + 1 }));
     const changed = next.filter((it) => items.find((o) => o.id === it.id)?.priority !== it.priority);
+    const snapshot = items;
     setItems(next);
     void run(
       "move",
       () => Promise.all(changed.map((it) => channelApi.patchInterest(channelId, it.id, { priority: it.priority }))),
       "Could not reorder interests",
+      true,
+      () => setItems(snapshot),
     );
   }
 
@@ -532,7 +524,7 @@ function IdeasFeed({
       for (const i of res.items || []) known.current?.add(i.id);
       setNext(res.next_before ?? null);
     } catch (e) {
-      setError(errorText(e, "Could not load more ideas"));
+      setMoreError(errorText(e, "Could not load more ideas"));
     } finally {
       setLoadingMore(false);
     }
@@ -649,8 +641,9 @@ function IdeasFeed({
             })}
           </ul>
         )}
-        {next && !error ? (
-          <div className="pt-3">
+        {next ? (
+          <div className="flex flex-col gap-2 pt-3">
+            {moreError ? <Notice tone="warn">{moreError}</Notice> : null}
             <Button size="sm" variant="ghost" onClick={() => void more()} disabled={loadingMore}>
               {loadingMore ? "Loading…" : "Show older"}
             </Button>

@@ -6,7 +6,7 @@ import type { RunSources, SourceNote } from "./dashboard-api";
 
 /** Run states that are still in flight. `waiting` = parked for the local worker. */
 export const ACTIVE_RUN = new Set(["queued", "running", "waiting", "waiting_for_worker", "pending"]);
-export const DONE_RUN = new Set(["done", "partially_completed", "completed"]);
+export const DONE_RUN = new Set(["done", "partially_completed", "budget_exhausted", "completed"]);
 export const LIVE_POLL_MS = 5_000;
 
 export const isActiveRun = (status: string | null | undefined): boolean => !!status && ACTIVE_RUN.has(status);
@@ -51,6 +51,7 @@ type RunLike = {
 export function runOutcome(run: RunLike): { text: string; tone: "success" | "danger" | "info" } {
   if (run.status === "failed") return { text: run.error ? `Research failed: ${run.error}` : "Research failed", tone: "danger" };
   if (run.status === "cancelled" || run.status === "canceled") return { text: "Research cancelled", tone: "info" };
+  if (run.status === "budget_exhausted") return { text: "Research stopped at the time budget — partial results saved", tone: "info" };
   const ids = run.result?.idea_ids;
   const n = Array.isArray(ids) ? ids.length : (run.ideas_count ?? null);
   if (run.result?.no_new_opportunities === true || n === 0) return { text: "No new qualified ideas this time", tone: "info" };

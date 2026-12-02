@@ -201,14 +201,32 @@ const ACTIVITY_STATUS: Record<string, { label: string; tone: "accent" | "needs" 
   waiting_for_worker: { label: "Waiting for your computer", tone: "needs" },
   failed: { label: "Failed", tone: "danger" },
   paused: { label: "Paused", tone: "muted" },
+  budget_exhausted: { label: "Budget exhausted", tone: "needs" },
 };
+
+const BUDGET_COUNTERS = new Set([
+  "budget_seconds", "budget_remaining_seconds", "active_seconds",
+  "queued_seconds", "wall_seconds",
+]);
 
 function counterParts(counters: Record<string, unknown> | null): string[] {
   if (!counters) return [];
   return Object.entries(counters)
+    .filter(([k, v]) => !BUDGET_COUNTERS.has(k))
     .filter(([, v]) => typeof v === "number" || (typeof v === "string" && v !== ""))
     .slice(0, 5)
     .map(([k, v]) => `${humanize(k).toLowerCase()} ${v}`);
+}
+
+/** The execution ceiling and what is left of it, or null when not recorded. */
+function budgetPart(counters: Record<string, unknown> | null): string | null {
+  const total = typeof counters?.budget_seconds === "number" ? counters.budget_seconds : null;
+  if (total == null) return null;
+  const left = typeof counters?.budget_remaining_seconds === "number"
+    ? counters.budget_remaining_seconds
+    : null;
+  if (left == null) return `budget ${total}s`;
+  return left > 0 ? `${Math.round(left)}s of ${total}s left` : `budget ${total}s used`;
 }
 
 /**
@@ -407,7 +425,7 @@ export function LiveExecution({
             const pct = a.progress && a.progress.total > 0 ? (a.progress.done / a.progress.total) * 100 : null;
             const time = elapsed(a.started_at, now);
             const partialIdeas = a.partial?.ideas;
-            const isResearch = a.source === "research_run" || a.source === "deepen";
+            const isResearch = a.source === "research_run";
             const title = (
               <span className="block truncate text-sm font-medium">
                 {a.label}
@@ -478,6 +496,7 @@ export function LiveExecution({
                       a.stage ? humanize(a.stage) : null,
                       a.detail,
                       a.progress ? `${a.progress.done}/${a.progress.total}` : null,
+                      budgetPart(a.counters),
                       ...counterParts(a.counters),
                       typeof partialIdeas === "number" ? `${partialIdeas} ideas so far` : null,
                       !a.child && a.worker_name ? `on ${a.worker_name}` : null,

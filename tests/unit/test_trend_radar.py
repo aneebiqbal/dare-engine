@@ -152,6 +152,7 @@ def _stub_pipeline(monkeypatch, new_count: int, started: list):
     monkeypatch.setattr(intelligence, "collect_evidence", lambda *a, **k: (
         [{"fingerprint": f"fp{i}"} for i in range(new_count)], {},
     ))
+    monkeypatch.setattr(intelligence, "record_usage", lambda counters: None)
     monkeypatch.setattr(intelligence, "_stored_records", lambda tid: [])
     monkeypatch.setattr(intelligence, "_channel_persona", lambda user, cid: {})
     monkeypatch.setattr(intelligence, "_channel_references", lambda cid: [])
@@ -190,6 +191,7 @@ def test_scan_channel_respects_the_per_scan_opportunity_cap(monkeypatch):
     monkeypatch.setattr(intelligence, "collect_evidence", lambda *a, **k: (
         [{"fingerprint": f"fp{i}"} for i in range(trend_radar.NEW_EVIDENCE_THRESHOLD)], {},
     ))
+    monkeypatch.setattr(intelligence, "record_usage", lambda c: None)
     monkeypatch.setattr(intelligence, "_stored_records", lambda tid: [])
     monkeypatch.setattr(intelligence, "_channel_persona", lambda user, cid: {})
     monkeypatch.setattr(intelligence, "_channel_references", lambda cid: [])
@@ -198,6 +200,31 @@ def test_scan_channel_respects_the_per_scan_opportunity_cap(monkeypatch):
                         lambda *a, **k: started.append(a) or {"run_id": "r1"})
     out = trend_radar.scan_channel("c1", max_new_opportunities=1)
     assert out["started"] == 1, "the cap must stop a second qualifying topic from also starting"
+
+
+def test_scan_channel_caps_paid_stage_a_fetches_and_attributes_them(monkeypatch):
+    _fake_db(monkeypatch, {"owner_row": ("u1",)})
+    monkeypatch.setattr(channel_research, "_list",
+                        lambda channel_id, only_active=False: [
+                            {"id": f"i{n}", "topic_id": f"t{n}"} for n in range(1, 6)])
+    monkeypatch.setattr(intelligence, "get_topic", lambda tid: {"id": tid, "name": "Topic"})
+    monkeypatch.setattr(intelligence, "source_plan", lambda *a, **k: {"sources": [], "skipped": []})
+    fetched = []
+
+    def collect(topic, plan):
+        fetched.append(topic.get("channel_id"))
+        return ([{"fingerprint": "fp"}] * trend_radar.NEW_EVIDENCE_THRESHOLD, {})
+
+    monkeypatch.setattr(intelligence, "collect_evidence", collect)
+    monkeypatch.setattr(intelligence, "record_usage", lambda c: None)
+    monkeypatch.setattr(intelligence, "_stored_records", lambda tid: [])
+    monkeypatch.setattr(intelligence, "_channel_persona", lambda user, cid: {})
+    monkeypatch.setattr(intelligence, "_channel_references", lambda cid: [])
+    monkeypatch.setattr(intelligence, "start_topic_run",
+                        lambda *a, **k: {"run_id": "r1"})
+    out = trend_radar.scan_channel("c1", max_new_opportunities=3)
+    assert len(fetched) == trend_radar.MAX_STAGE_A_FETCHES
+    assert all(c == "c1" for c in fetched), "paid scans must be attributed to the channel"
 
 
 def test_scan_due_channels_one_failure_does_not_stop_the_others(monkeypatch):

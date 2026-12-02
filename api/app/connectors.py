@@ -139,9 +139,18 @@ def _pin_connect(parsed, timeout: float):
     )
 
 
+# Headers that must never leave the provider's own host: a redirect to another
+# domain (or a compromised endpoint) must not carry a live credential with it.
+_SENSITIVE_HEADERS = frozenset({
+    "authorization", "proxy-authorization", "cookie", "set-cookie",
+    "x-subscription-token", "x-api-key", "api-key", "x-auth-token",
+})
+
+
 def _raw_fetch(url: str, headers: dict, timeout: float) -> bytes:
     """Fetch with destination pinning and bounded redirects."""
     current = url
+    original_host = urllib.parse.urlparse(url).hostname
     for _ in range(6):
         validate_destination(current)
         parsed = urllib.parse.urlparse(current)
@@ -152,7 +161,15 @@ def _raw_fetch(url: str, headers: dict, timeout: float) -> bytes:
         sock = _pin_connect(parsed, timeout)
         connection = http.client.HTTPConnection(parsed.hostname, port, timeout=timeout)
         connection.sock = sock
-        connection.request("GET", path, headers=headers)
+        # Same-host redirects keep the credential; a cross-host hop gets only
+        # the generic headers, so a provider can never leak its key onward.
+        hop_headers = headers
+        if parsed.hostname != original_host:
+            hop_headers = {
+                k: v for k, v in headers.items()
+                if k.lower() not in _SENSITIVE_HEADERS
+            }
+        connection.request("GET", path, headers=hop_headers)
         response = connection.getresponse()
         body = response.read(MAX_BYTES + 1)
         location = response.getheader("Location")

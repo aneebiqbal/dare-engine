@@ -29,6 +29,7 @@ const STATE_LABEL: Record<string, string> = {
   done: "completed",
   failed: "failed",
   partially_completed: "partially completed",
+  budget_exhausted: "budget exhausted",
 };
 
 const MODEL_TONE: Record<RuntimeModelState, "muted" | "accent" | "success" | "danger" | "needs"> = {

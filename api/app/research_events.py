@@ -31,6 +31,7 @@ EVENT_TYPES = (
     "pipeline_completed",
     "pipeline_failed",
     "pipeline_waiting",
+    "pipeline_budget_exhausted",
     "model_loading",
     "model_loaded",
     "model_running",

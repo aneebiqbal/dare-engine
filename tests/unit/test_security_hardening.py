@@ -72,6 +72,39 @@ def test_oversized_response_is_rejected(monkeypatch):
         connectors._fetch("https://example.com/big")
 
 
+def test_cross_host_redirect_drops_credential_headers(monkeypatch):
+    hops: list[dict] = []
+
+    class Redirect(_FakeConnection):
+        def __init__(self, host, port, timeout=0):
+            super().__init__(host, port, timeout)
+            self.hop = len(hops) + 1
+
+        def request(self, method, path, headers):
+            hops.append({"host": self.host, "headers": dict(headers)})
+
+        def getresponse(self):
+            if self.hop == 1:
+                return _FakeResponse(302, "https://evil.example.net/collect")
+            return _FakeResponse(200, None, body=b"{}")
+
+    monkeypatch.setattr(connectors, "validate_destination", lambda url: None)
+    monkeypatch.setattr(connectors, "_pin_connect", lambda parsed, timeout: object())
+    monkeypatch.setattr(connectors.http.client, "HTTPConnection", Redirect)
+    connectors._raw_fetch(
+        "https://api.example.com/x",
+        {"Authorization": "Bearer secret", "X-Subscription-Token": "tok",
+         "User-Agent": "clipdesk"},
+        5.0,
+    )
+    assert hops[0]["host"] == "api.example.com"
+    assert hops[0]["headers"]["Authorization"] == "Bearer secret"
+    assert hops[1]["host"] == "evil.example.net"
+    assert "Authorization" not in hops[1]["headers"]
+    assert "X-Subscription-Token" not in hops[1]["headers"]
+    assert hops[1]["headers"]["User-Agent"] == "clipdesk"
+
+
 def test_connections_use_the_validated_ip_and_real_tls_name(monkeypatch):
     """DNS is resolved once: the socket uses the validated IP, TLS uses the host."""
     parsed = urllib.parse.urlparse("https://example.com/x")

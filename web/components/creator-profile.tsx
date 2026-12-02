@@ -118,6 +118,9 @@ export function CreatorProfile() {
   }
 
   async function remove(channel: Channel) {
+    if (!window.confirm(
+      `Delete "${channel.display_name ?? channel.handle ?? "this channel"}"? This also revokes its connected account and cannot be undone.`,
+    )) return;
     setBusy(true);
     try {
       await api.deleteChannel(channel.id);

@@ -40,9 +40,16 @@ MIN_QUALIFIED = 3            # below this, another bounded ideation pass runs
 MAX_IDEATION_ROUNDS = 3      # at most three model calls, twelve candidates
 MAX_SCRIPTS_PER_RUN = 4      # script generations in one run, whatever the mode
 # Active execution time one run may spend (parked time waiting for a worker is
-# not counted). A script that would start after this is marked failed with the
-# reason, and can be written later through regenerate.
-RUN_BUDGET_SECONDS = 45 * 60
+# not counted). A stage that would start after the ceiling is not started: the
+# run stops at its last checkpoint, keeps everything already persisted, and is
+# marked with the real reason. The ceiling is per mode and configurable; it is
+# never extended by a retry.
+def run_budget_for_mode(mode: str) -> int:
+    if mode == "quick":
+        return int(getattr(settings, "quick_run_budget_seconds", 90) or 90)
+    if mode == "deep":
+        return int(getattr(settings, "deep_run_budget_seconds", 900) or 900)
+    return int(getattr(settings, "run_budget_seconds", 300) or 300)
 # Mirrored by dashboard.py (a test pins the two together), so the tuple is
 # unchanged. The run itself now gates before it writes angles, so only
 # qualified concepts pay for an angle call: ideate -> gate -> angle -> script.
@@ -1087,7 +1094,7 @@ def _observations(topic_id: str) -> list[tuple[datetime.datetime, float]]:
         with conn.cursor() as cur:
             cur.execute(
                 "SELECT created_at::date, counters->>'evidence' FROM research_runs "
-                "WHERE topic_id = %s AND status IN ('done', 'partially_completed') "
+                "WHERE topic_id = %s AND status IN ('done', 'partially_completed', 'budget_exhausted') "
                 "ORDER BY created_at",
                 (topic_id,),
             )
@@ -1633,6 +1640,12 @@ class ResearchPaused(Exception):
     ``failed``/``interrupted`` run."""
 
 
+class BudgetExhausted(Exception):
+    """The run's active-execution ceiling was reached at a safe checkpoint.
+    Everything already persisted stays visible; the run is resumable and the
+    unfinished stages are reported, never silently dropped."""
+
+
 def _run_row(run_id: str) -> dict | None:
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -1808,11 +1821,19 @@ def _cancelled(run_id: str) -> bool:
     return bool(row and row[0])
 
 
-def _check_control(run_id: str) -> None:
-    """Raise if the owner asked to stop or pause. Call after every completed
-    checkpoint — never mid-stage, since neither exception rolls anything
-    back; everything up to the last ``checkpoints.append`` is already
-    durably written, so stopping here loses no completed work."""
+def _check_budget(deadline_epoch: float) -> None:
+    """Raise BudgetExhausted once the run's active-execution ceiling is spent."""
+    if time.time() >= deadline_epoch:
+        raise BudgetExhausted()
+
+
+def _check_control(run_id: str, deadline_epoch: float | None = None) -> None:
+    """Raise if the owner asked to stop or pause, or the budget is spent. Call
+    after every completed checkpoint — never mid-stage, since neither exception
+    rolls anything back; everything up to the last ``checkpoints.append`` is
+    already durably written, so stopping here loses no completed work."""
+    if deadline_epoch is not None:
+        _check_budget(deadline_epoch)
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -2600,10 +2621,22 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
     audit(user["id"], "research.execution_mode", "research_run", run_id,
           {"mode": execution_mode(), "remote": is_remote()})
     started = time.monotonic()
+    admitted_at = time.time()  # wall clock: comparable to created_at across processes
     counters = dict(run.get("counters") or {})
     cache = dict(run.get("result") or {})
     checkpoints = list(run.get("checkpoints") or [])
     mode = mode or run.get("mode") or "daily"
+    # The parent deadline is fixed at admission and never reset by an automatic
+    # retry: it is persisted on the run, so a requeued job resumes with the time
+    # it had left, not a fresh ceiling. A deliberate user resume clears it (see
+    # resume_topic_run). Queued time before `started` is reported separately and
+    # never counted against the active budget.
+    budget_seconds = run_budget_for_mode(mode)
+    deadline_epoch = counters.get("deadline_epoch") or (admitted_at + budget_seconds)
+    counters["budget_seconds"] = budget_seconds
+    counters["deadline_epoch"] = deadline_epoch
+    queued_seconds = max(0.0, admitted_at - run["created_at"].timestamp()) \
+        if run.get("created_at") else None
     ai_fallback = bool(cache.get("ai_fallback"))
     failures: list = list(cache.get("script_failures") or [])
     saved_ids: list = list(cache.get("idea_ids") or [])
@@ -2623,12 +2656,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         # A run cancelled or paused while it was parked must stop before doing
         # more work — checked once per stage boundary from here on, not just
         # here and inside the script loop as before.
-        _check_control(run_id)
+        _check_control(run_id, deadline_epoch)
         if "plan" not in checkpoints:
             progress("plan", f"Planning research for {topic['name']}…",
                      counters=counters, checkpoint="plan")
             checkpoints.append("plan")
-            _check_control(run_id)
+            _check_control(run_id, deadline_epoch)
 
         if "retrieve" in checkpoints:
             records = restore_pack(topic, _stored_records(topic_id),
@@ -2683,7 +2716,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 counters=counters, checkpoint="retrieve",
             )
             checkpoints.append("retrieve")
-            _check_control(run_id)
+            _check_control(run_id, deadline_epoch)
 
         if "demand" not in checkpoints:
             progress("demand", "Looking for audience questions and problems…",
@@ -2717,7 +2750,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 counters=counters, checkpoint="demand", result=cache,
             )
             checkpoints.append("demand")
-            _check_control(run_id)
+            _check_control(run_id, deadline_epoch)
         else:
             signal_ids = cache.get("signal_ids") or []
 
@@ -2733,7 +2766,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("cluster", f"{len(clusters)} related subject cluster(s)",
                      counters=counters, checkpoint="cluster", result=cache)
             checkpoints.append("cluster")
-            _check_control(run_id)
+            _check_control(run_id, deadline_epoch)
         else:
             clusters = cache.get("clusters") or []
 
@@ -2771,7 +2804,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 counters=counters, checkpoint="gap", result=cache,
             )
             checkpoints.append("gap")
-            _check_control(run_id)
+            _check_control(run_id, deadline_epoch)
         else:
             gap_trace = cache.get("gap_trace") or []
 
@@ -2782,7 +2815,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("qualify", f"Lifecycle: {lifecycle.get('lifecycle')}",
                      counters=counters, checkpoint="qualify", result=cache)
             checkpoints.append("qualify")
-            _check_control(run_id)
+            _check_control(run_id, deadline_epoch)
         else:
             lifecycle = cache.get("lifecycle") or {}
 
@@ -2854,7 +2887,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 counters=counters, checkpoint="ideate", result=cache,
             )
             checkpoints.append("ideate")
-            _check_control(run_id)
+            _check_control(run_id, deadline_epoch)
 
         # Optional model critique: one bounded pass over the shortlist. A model
         # criticism never overrides the deterministic gate; it only adds a
@@ -2892,7 +2925,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("critique", "Concepts checked", counters=counters,
                      checkpoint="critique", result=cache)
             checkpoints.append("critique")
-            _check_control(run_id)
+            _check_control(run_id, deadline_epoch)
 
         # Hard gates, then progressive delivery: each qualified concept is saved
         # now, before its script exists, so the creator sees it immediately.
@@ -2940,7 +2973,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 counters=counters, checkpoint="gate", result=cache,
             )
             checkpoints.append("gate")
-            _check_control(run_id)
+            _check_control(run_id, deadline_epoch)
         candidates = list(cache.get("candidates") or [])
 
         # Competing angles, only for concepts that qualified. Quick discovery
@@ -2969,7 +3002,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("angle", f"{counters['angles']} competing angle(s)",
                      counters=counters, checkpoint="angle", result=cache)
             checkpoints.append("angle")
-            _check_control(run_id)
+            _check_control(run_id, deadline_epoch)
 
         total = min(len(candidates), script_budget)
         if settings.warm_model:
@@ -2979,26 +3012,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             key = f"script:{index}"
             if key in checkpoints:
                 continue
-            _check_control(run_id)
+            _check_control(run_id, deadline_epoch)
             row = idea_rows.get(str(index)) or {}
-            if time.monotonic() - started > RUN_BUDGET_SECONDS:
-                reason = ("the run's time budget was used up before this script "
-                          "was written")
-                failures.append({"index": index, "title": candidate.get("title"),
-                                 "idea_id": row.get("idea_id"), "reason": reason})
-                cache["script_failures"] = failures
-                if row.get("idea_id"):
-                    with db.session() as conn:
-                        with conn.cursor() as cur:
-                            ideas.fail_script(cur, row["idea_id"], reason)
-                row.update(script_state="failed", error=reason)
-                idea_rows[str(index)] = row
-                cache["idea_rows"] = idea_rows
-                _publish_ideas(run_id, counters, idea_rows)
-                progress("script", f"Script {index + 1}/{total} not written: {reason}",
-                         counters=counters, checkpoint=key, result=cache)
-                checkpoints.append(key)
-                continue
             fingerprint = scripts.idea_fingerprint(
                 topic_id, candidate.get("title", ""), candidate.get("angle", "")
             )
@@ -3071,11 +3086,26 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("validate", f"{flagged} unsupported or disputed claim(s) flagged",
                      counters=counters, checkpoint="validate")
             checkpoints.append("validate")
-            _check_control(run_id)
+            _check_control(run_id, deadline_epoch)
 
         ideas_count = ideas.count_for_run(run_id)
         status = "done" if candidates and not failures else "partially_completed"
         counters["ideas"] = ideas_count
+        # Report the three times separately: queued (waiting for a worker),
+        # active (really executing) and wall (user-visible end to end).
+        active_seconds = round(time.monotonic() - started, 2)
+        counters["active_seconds"] = active_seconds
+        counters["budget_seconds"] = budget_seconds
+        counters["budget_remaining_seconds"] = round(
+            max(0.0, deadline_epoch - time.time()), 2
+        )
+        if run.get("created_at"):
+            counters["queued_seconds"] = round(
+                max(0.0, admitted_at - run["created_at"].timestamp()), 2
+            )
+            counters["wall_seconds"] = round(
+                time.time() - run["created_at"].timestamp(), 2
+            )
         result = {
             "topic_id": topic_id,
             "topic_name": topic["name"],
@@ -3092,6 +3122,11 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             "ai_fallback": ai_fallback,
             "algorithm_version": ALGORITHM_VERSION,
             "latency_ms": int((time.monotonic() - started) * 1000),
+            "budget_seconds": budget_seconds,
+            "budget_exhausted": False,
+            "active_seconds": active_seconds,
+            "queued_seconds": counters.get("queued_seconds"),
+            "wall_seconds": counters.get("wall_seconds"),
             "source_plan": counters.get("source_plan") or [],
             "sources_skipped": counters.get("sources_skipped") or [],
             "steer": cache.get("steer") or {},
@@ -3153,6 +3188,65 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         audit(user["id"], "research.topic", "topic", topic_id,
               {"ideas": ideas_count, "providers": counters.get("providers")})
         return result
+    except BudgetExhausted:
+        # The ceiling was reached at a safe checkpoint. Everything already
+        # persisted stays visible; the unfinished scripts are failed with the
+        # real reason and the run is resumable from its last checkpoint.
+        at = checkpoints[-1] if checkpoints else "plan"
+        reason = (f"the run's {budget_seconds}s execution budget was exhausted "
+                  f"at the '{at}' checkpoint")
+        ideas.fail_pending_scripts(run_id, reason)
+        counters["budget_exhausted"] = True
+        counters["active_seconds"] = round(time.monotonic() - started, 2)
+        cache["budget_exhausted"] = True
+        result = {
+            "topic_id": topic_id, "topic_name": topic["name"],
+            "counters": counters, "lifecycle": lifecycle, "clusters": clusters,
+            "candidates": list(cache.get("candidates") or []),
+            "demand_signals": cache.get("signal_ids") or [],
+            "gap_trace": cache.get("gap_trace") or [],
+            "rejected": cache.get("rejected") or [],
+            "idea_ids": saved_ids,
+            "budget_exhausted": True, "budget_seconds": budget_seconds,
+            "active_seconds": counters["active_seconds"],
+            "queued_seconds": queued_seconds,
+            "latency_ms": int((time.monotonic() - started) * 1000),
+            "algorithm_version": ALGORITHM_VERSION,
+            "source_plan": counters.get("source_plan") or [],
+            "sources_skipped": counters.get("sources_skipped") or [],
+            "steer": cache.get("steer") or {},
+        }
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE research_runs SET status = 'budget_exhausted', "
+                    "stage = %s, detail = %s, error = NULL, finished_at = now(), "
+                    "counters = %s, result = %s WHERE id = %s",
+                    (at, reason, json.dumps(counters), json.dumps(result), run_id),
+                )
+        try:
+            from . import research_events
+
+            research_events.emit(
+                str(run_id), "pipeline_budget_exhausted", reason,
+                stage=at, severity="warn", counters=counters,
+            )
+            research_events.emit(
+                str(run_id), "lease_released",
+                "Execution lease released after the budget was exhausted",
+                stage="save",
+            )
+        except Exception:
+            pass
+        audit(user["id"], "research.budget", "research_run", run_id,
+              {"budget_seconds": budget_seconds, "checkpoint": at})
+        return {
+            "topic_id": topic_id, "status": "budget_exhausted", "detail": reason,
+            "counters": counters, "idea_ids": saved_ids,
+            "budget_seconds": budget_seconds,
+            "active_seconds": counters["active_seconds"],
+            "queued_seconds": queued_seconds,
+        }
     except RemotePending as exc:
         # A local worker is offline or slow. Park the run at its last valid
         # checkpoint with the pending job id; nothing is fabricated, and the
@@ -3251,7 +3345,9 @@ def _mode_evidence_limit(mode: str, base: int) -> int:
 
 def should_dedupe(status: str) -> bool:
     """A brief is one-per-day while running or delivered; failures may retry."""
-    return status in ("running", "waiting", "done", "partially_completed")
+    return status in (
+        "running", "waiting", "done", "partially_completed", "budget_exhausted",
+    )
 
 
 def deepen_idea(idea_id: str, user: dict) -> dict:
@@ -3723,7 +3819,8 @@ def resume_topic_run(run_id: str, user: dict) -> dict:
             cur.execute(
                 "UPDATE research_runs SET cancel_requested = false, "
                 "pause_requested = false, error = NULL, "
-                "status = 'running', stage = 'queued' WHERE id = %s", (run_id,),
+                "status = 'running', stage = 'queued', "
+                "counters = counters - 'deadline_epoch' WHERE id = %s", (run_id,),
             )
             # Never run two jobs for one run at once: the second would repeat
             # work the first already checkpointed.

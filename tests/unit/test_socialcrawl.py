@@ -43,6 +43,15 @@ def test_fingerprint_stable_for_duplicates():
     assert a != c  # platform order is part of the logical request
 
 
+def test_fingerprint_bucket_bounds_reuse_without_killing_idempotency():
+    now = sc.fingerprint("Django", ["youtube"], "research", bucket=1)
+    assert now == sc.fingerprint("Django", ["youtube"], "research", bucket=1)
+    assert now != sc.fingerprint("Django", ["youtube"], "research", bucket=2)
+    # The bare key is unchanged: exact duplicates and tests stay deterministic.
+    assert sc.fingerprint("Django", ["youtube"], "research") == \
+        sc.fingerprint("django", ["youtube"], "research")
+
+
 def test_items_to_records_preserve_platform_provenance():
     result = {
         "request_id": "req-1",

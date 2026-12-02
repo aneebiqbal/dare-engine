@@ -68,6 +68,10 @@ STAGE_LABELS = {
 COUNTER_KEYS = (
     "queries", "retrieved", "evidence", "clusters", "candidates", "qualified",
     "angles", "scripts", "flagged_claims", "stored",
+    # Execution-budget transparency: the owner sees the ceiling, what is left
+    # and how long the run actually executed (queued time is reported apart).
+    "budget_seconds", "budget_remaining_seconds", "active_seconds",
+    "queued_seconds", "wall_seconds",
 )
 FEED_FILTERS = (
     "latest", "unread", "recommended", "approved", "rejected", "in_production",
@@ -898,7 +902,7 @@ _RECENT = (
     "  NULL::uuid AS ref "
     "  FROM research_runs r LEFT JOIN jobs rj ON rj.id = r.job_id "
     "  LEFT JOIN topics t ON t.id = r.topic_id "
-    "  WHERE r.status IN ('done', 'partially_completed', 'failed', 'cancelled') "
+    "  WHERE r.status IN ('done', 'partially_completed', 'budget_exhausted', 'failed', 'cancelled') "
     f"  AND r.topic_id IS NOT NULL AND {_RUN_VISIBLE} "
     "  ORDER BY COALESCE(r.finished_at, r.created_at) DESC LIMIT %(recent)s) "
     " UNION ALL "
@@ -980,7 +984,7 @@ _DASHBOARD_SQL = (
     " ch.verified_ownership, ch.resolved, ch.category, ch.metadata_refreshed_at, "
     " (SELECT max(COALESCE(r.finished_at, r.created_at)) FROM research_runs r "
     "  WHERE r.channel_id = ch.id "
-    "  AND r.status IN ('done', 'partially_completed')) AS last_research_at, "
+    "  AND r.status IN ('done', 'partially_completed', 'budget_exhausted')) AS last_research_at, "
     " (SELECT count(*) FROM research_runs r WHERE r.channel_id = ch.id "
     "  AND r.status IN ('running', 'waiting')) AS active_runs, "
     " (SELECT count(*) FROM video_ideas i WHERE i.channel_id = ch.id "
@@ -1012,7 +1016,7 @@ _DASHBOARD_SQL = (
     # Superseded: a later run on the same channel (or topic, for runs with no
     # channel) succeeded or is in flight.
     " AND NOT EXISTS (SELECT 1 FROM research_runs n WHERE n.created_at > r.created_at "
-    "  AND n.status IN ('done', 'partially_completed', 'running', 'waiting') "
+    "  AND n.status IN ('done', 'partially_completed', 'budget_exhausted', 'running', 'waiting') "
     "  AND (n.channel_id = r.channel_id "
     "       OR (r.channel_id IS NULL AND n.topic_id = r.topic_id))) "
     " ORDER BY r.created_at DESC, r.id DESC LIMIT 3) x) AS failed, "

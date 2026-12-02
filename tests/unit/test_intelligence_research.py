@@ -7,6 +7,7 @@ import re
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 
 import pytest
 
@@ -913,3 +914,45 @@ def test_a_crashing_run_leaves_no_idea_claiming_a_script_is_coming(monkeypatch):
         intelligence.execute_topic_run("run", "topic", {"id": "u"})
     assert [e[0] for e in events][:3] == ["save_concept"] * 3
     assert events[-1][0] == "fail_pending" and "worker vanished" in events[-1][1]
+
+
+def test_an_expired_budget_stops_the_run_and_reports_the_real_reason(monkeypatch):
+    events, _ = _wire_run(monkeypatch, "daily", [_ok(), _ok(), _ok()])
+    monkeypatch.setattr(intelligence, "run_budget_for_mode", lambda mode: -1)
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    assert result["status"] == "budget_exhausted"
+    assert result["counters"]["budget_exhausted"] is True
+    assert result["budget_seconds"] == -1
+    assert "budget" in result["detail"].lower()
+    # Nothing was fabricated: no concept was saved, and the pending idea (none)
+    # is failed with the real reason.
+    assert result["idea_ids"] == []
+    assert events[-1][0] == "fail_pending" and "budget" in events[-1][1].lower()
+
+
+def test_a_retry_does_not_reset_an_expired_deadline(monkeypatch):
+    """The deadline is persisted on the run: a requeued job resumes with the
+    time it had left, not a fresh ceiling."""
+    _wire_run(monkeypatch, "daily", [_ok()])
+    monkeypatch.setattr(intelligence, "_run_row", lambda rid: {
+        "id": rid, "channel_id": "chan", "mode": "daily",
+        "counters": {"deadline_epoch": time.time() - 1},
+        "result": {}, "checkpoints": []})
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    assert result["status"] == "budget_exhausted"
+    assert result["counters"]["budget_exhausted"] is True
+
+
+def test_a_finished_run_reports_queued_active_and_wall_time(monkeypatch):
+    events, _ = _wire_run(monkeypatch, "daily", [_ok(), _ok(), _ok()])
+    monkeypatch.setattr(intelligence, "_run_row", lambda rid: {
+        "id": rid, "channel_id": "chan", "mode": "daily", "counters": {},
+        "result": {}, "checkpoints": [],
+        "created_at": datetime.now(timezone.utc)})
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    counters = result["counters"]
+    assert counters["budget_seconds"] == 300
+    assert counters["active_seconds"] >= 0
+    assert counters["wall_seconds"] >= 0
+    assert counters["budget_remaining_seconds"] >= 0
+    assert result["budget_exhausted"] is False

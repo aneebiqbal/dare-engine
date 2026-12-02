@@ -1313,7 +1313,7 @@ export function Create({ initialChannel = "", initialIdea = "" }: {
           </Section>
         ) : null}
 
-        {run && ["running", "failed", "interrupted", "cancelled", "partially_completed"].includes(run.status) ? (
+        {run && ["running", "failed", "interrupted", "cancelled", "partially_completed", "budget_exhausted"].includes(run.status) ? (
           <Card className="flex flex-col gap-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex flex-col gap-1">

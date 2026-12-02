@@ -29,6 +29,11 @@ from . import db, intelligence
 MIN_INTERVAL_MINUTES = 30
 MAX_INTERVAL_MINUTES = 24 * 60
 MAX_OPPORTUNITIES_PER_SCAN = 3
+# Stage A is a paid sweep (SocialCrawl credits, YouTube units, feeds). Cap how
+# many interests one scan may fetch, independently of how many runs it may
+# start: a channel with many active interests must not spend its whole daily
+# provider budget on one scheduled tick.
+MAX_STAGE_A_FETCHES = 3
 # Stage B's qualification bar: at least this many genuinely new evidence
 # records (not already stored for this topic) before a scan counts as a
 # real signal worth spending a research run on.
@@ -135,8 +140,9 @@ def scan_channel(channel_id: str, max_new_opportunities: int) -> dict:
                 "reason": "no active interest to monitor"}
     started = 0
     signals = 0
+    fetches = 0
     for interest in interests:
-        if started >= max_new_opportunities:
+        if started >= max_new_opportunities or fetches >= MAX_STAGE_A_FETCHES:
             break
         topic_id = interest.get("topic_id")
         if not topic_id:
@@ -146,11 +152,16 @@ def scan_channel(channel_id: str, max_new_opportunities: int) -> dict:
             continue
         # Stage A: the same bounded, circuit-broken fetch a manual run uses
         # (its own deadline, not a new fetch path) — not a full pipeline.
+        # channel_id is attached so SocialCrawl spend is attributed to this
+        # channel instead of a NULL run, and the usage ledger is written.
         plan = intelligence.source_plan(
             topic, intelligence._channel_persona(owner, channel_id),
             intelligence._channel_references(channel_id),
         )
-        records, _counters = intelligence.collect_evidence(topic, plan)
+        run_topic = {**topic, "channel_id": channel_id, "_run_id": None}
+        records, counters = intelligence.collect_evidence(run_topic, plan)
+        intelligence.record_usage(counters)
+        fetches += 1
         stored_fps = {r["fingerprint"] for r in intelligence._stored_records(topic_id)}
         new_records = [r for r in records if r["fingerprint"] not in stored_fps]
         # Stage B: qualify. A lone new item is noise; several genuinely new,

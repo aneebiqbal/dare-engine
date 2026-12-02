@@ -22,7 +22,7 @@ type WorkStatus = "running" | "needs" | "done" | "failed" | "idle";
 function runStatus(status: string): WorkStatus {
   if (status === "running") return "running";
   if (status === "failed") return "failed";
-  if (status === "done" || status === "partially_completed") return "done";
+  if (status === "done" || status === "partially_completed" || status === "budget_exhausted") return "done";
   return "idle";
 }
 

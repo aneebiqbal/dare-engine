@@ -66,8 +66,8 @@ def main() -> int:
             print(time.strftime("%H:%M:%S"), run["status"], run["stage"],
                   "|", (run.get("detail") or "")[:100], flush=True)
             last = key
-        if run["status"] in ("done", "partially_completed", "failed",
-                             "cancelled", "interrupted"):
+        if run["status"] in ("done", "partially_completed", "budget_exhausted",
+                             "failed", "cancelled", "interrupted"):
             break
         time.sleep(4)
     run = client.get(f"/admin/research-runs/{run_id}")

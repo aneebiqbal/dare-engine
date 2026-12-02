@@ -7,6 +7,9 @@ exercised through the existing monkeypatched-``db`` convention in
 """
 import pathlib
 import sys
+import time
+
+import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
@@ -117,3 +120,36 @@ def test_steer_prompt_omits_sections_with_nothing_to_say():
     prompt = intelligence.steer_prompt(steer)
     assert "freshness" not in prompt.lower()
     assert "instructions added" not in prompt.lower()
+
+
+# --- execution budget -------------------------------------------------------
+
+def test_run_budget_is_per_mode_and_reads_settings(monkeypatch):
+    assert intelligence.run_budget_for_mode("quick") == 90
+    assert intelligence.run_budget_for_mode("daily") == 300
+    assert intelligence.run_budget_for_mode("deep") == 900
+    monkeypatch.setattr(intelligence.settings, "quick_run_budget_seconds", 30)
+    monkeypatch.setattr(intelligence.settings, "run_budget_seconds", 120)
+    monkeypatch.setattr(intelligence.settings, "deep_run_budget_seconds", 600)
+    assert intelligence.run_budget_for_mode("quick") == 30
+    assert intelligence.run_budget_for_mode("daily") == 120
+    assert intelligence.run_budget_for_mode("deep") == 600
+
+
+def test_check_budget_raises_only_once_the_deadline_has_passed():
+    intelligence._check_budget(time.time() + 60)
+    with pytest.raises(intelligence.BudgetExhausted):
+        intelligence._check_budget(time.time() - 1)
+
+
+def test_check_control_enforces_the_budget_before_touching_the_database(monkeypatch):
+    def boom():
+        raise AssertionError("database must not be read once the budget is spent")
+
+    monkeypatch.setattr(intelligence.db, "session", boom)
+    with pytest.raises(intelligence.BudgetExhausted):
+        intelligence._check_control("run", time.time() - 1)
+
+
+def test_budget_exhausted_is_a_delivered_outcome_not_a_retry():
+    assert intelligence.should_dedupe("budget_exhausted") is True

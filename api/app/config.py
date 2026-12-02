@@ -5,6 +5,17 @@ LOCAL_DB_HOSTS = ("db", "localhost", "127.0.0.1", "::1", "host.docker.internal")
 LOCAL_LLM_HOSTS = ("localhost", "127.0.0.1", "::1", "host.docker.internal", "ollama")
 
 
+def is_local_base_url(url: str) -> bool:
+    """True when a base URL points at this machine (Ollama and similar)."""
+    from urllib.parse import urlparse
+
+    try:
+        host = (urlparse(url or "").hostname or "").lower()
+    except ValueError:
+        return False
+    return host in LOCAL_LLM_HOSTS
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -139,6 +150,14 @@ class Settings(BaseSettings):
     retrieval_request_timeout: int = 10
     retrieval_deadline: int = 25
     retrieval_workers: int = 6
+    # Hard per-mode active-execution ceilings. They cover model loading,
+    # retrieval, generation, validation and persistence, and are never extended
+    # by a retry. Parked time waiting for a worker is counted separately.
+    # shortcut: deep is a single ceiling, not per-request 5/10/15 selection;
+    # upgrade when the run API accepts an explicit budget.
+    run_budget_seconds: int = 300
+    quick_run_budget_seconds: int = 90
+    deep_run_budget_seconds: int = 900
     # After this many consecutive failures a provider is skipped for the rest of
     # the sweep instead of repeating an identical request into a rate limiter.
     retrieval_circuit_threshold: int = 2
@@ -223,13 +242,7 @@ class Settings(BaseSettings):
     @property
     def llm_is_local(self) -> bool:
         """True when LLM_BASE_URL points at this machine (Ollama and similar)."""
-        from urllib.parse import urlparse
-
-        try:
-            host = (urlparse(self.llm_base_url).hostname or "").lower()
-        except ValueError:
-            return False
-        return host in LOCAL_LLM_HOSTS
+        return is_local_base_url(self.llm_base_url)
 
     @property
     def cookies_secure(self) -> bool:

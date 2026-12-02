@@ -494,13 +494,15 @@ export function ReferenceChannels({ channelId }: { channelId: string }) {
     setBusy(true);
     setNotice(null);
     try {
-      const res = await api.addReference(channelId, {
+      await api.addReference(channelId, {
         ref: ref.trim() || undefined,
         display_name: name.trim() || undefined,
         kind,
         why_relevant: why.trim() || undefined,
       });
-      setItems(res.items);
+      // Reload with include_archived: the add response is the non-archived
+      // list, and replacing state with it would hide archived cards.
+      await load();
       setRef("");
       setName("");
       setWhy("");
@@ -550,6 +552,9 @@ export function ReferenceChannels({ channelId }: { channelId: string }) {
   }
 
   async function remove(item: ReferenceChannel) {
+    if (!window.confirm(
+      "Remove this reference? Its notes and observations will be lost.",
+    )) return;
     setBusy(true);
     setNotice(null);
     try {

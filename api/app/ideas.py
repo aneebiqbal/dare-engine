@@ -1751,7 +1751,7 @@ def _creator_overview(user: dict) -> dict:
     # One read for every finished run's result; a per-run query here made the
     # creator workspace as slow as the old admin overview.
     finished = [
-        r["id"] for r in runs if r["status"] in ("done", "partially_completed")
+        r["id"] for r in runs if r["status"] in ("done", "partially_completed", "budget_exhausted")
     ]
     results: dict[str, dict] = {}
     if finished:
@@ -1764,7 +1764,7 @@ def _creator_overview(user: dict) -> dict:
                 results = {str(r[0]): (r[1] or {}) for r in cur.fetchall()}
     emerging = []
     for run in runs:
-        if run["status"] not in ("done", "partially_completed"):
+        if run["status"] not in ("done", "partially_completed", "budget_exhausted"):
             continue
         result = results.get(run["id"]) or {}
         for cluster in result.get("clusters") or []:

@@ -14,7 +14,9 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import os
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -251,12 +253,27 @@ def platforms_for_topic(topic_name: str, categories: list[str] | None = None,
     return normalize_platforms(ordered, disabled=disabled)
 
 
-def fingerprint(query: str, platforms: list[str], purpose: str) -> str:
+def fingerprint(query: str, platforms: list[str], purpose: str,
+                bucket: int | None = None) -> str:
+    """Idempotency key for one logical request.
+
+    ``bucket`` bounds reuse in time: a request is only deduplicated against an
+    identical one in the same window, so daily research and trend monitoring get
+    fresh evidence instead of one result reused forever. ``bucket=None`` keeps
+    the bare key stable for tests and exact duplicates.
+    """
     raw = json.dumps(
-        {"q": (query or "").strip().lower(), "p": platforms, "purpose": purpose},
+        {"q": (query or "").strip().lower(), "p": platforms, "purpose": purpose,
+         "bucket": bucket},
         sort_keys=True,
     )
     return hashlib.sha256(raw.encode()).hexdigest()
+
+
+# How long an identical request may be reused before it is asked again. Long
+# enough that a retry or a parked run is free; short enough that a daily brief
+# is not answering from a stale result.
+REUSE_TTL_SECONDS = max(60, int(os.environ.get("SOCIALCRAWL_REUSE_TTL", "3600")))
 
 
 def _today_used() -> int:
@@ -324,7 +341,9 @@ def _finish(request_id: str, *, status: str, credits_used: int,
                  remote_run_id, http_status, (error or "")[:2000] or None,
                  json.dumps(summary), request_id),
             )
-    if status == "ok" and credits_used:
+    if credits_used:
+        # Count every charged request, including one the provider reported as
+        # failed: an uncertain outcome must not silently bypass the daily budget.
         _add_daily(credits_used)
 
 
@@ -384,7 +403,7 @@ def search_multi(
 
     reserved = estimate_multi_credits(plats)
     assert_budget(reserved, purpose=purpose)
-    idem = fingerprint(query, plats, purpose)
+    idem = fingerprint(query, plats, purpose, bucket=int(time.time() // REUSE_TTL_SECONDS))
     local_id = _reserve(
         purpose, "/search/multi", query, plats, reserved,
         channel_id=channel_id, run_id=run_id, idempotency_key=idem,
@@ -427,7 +446,11 @@ def search_multi(
         raise
 
     data = body.get("data") if isinstance(body.get("data"), dict) else {}
-    credits_used = int(body.get("credits_used") or data.get("credits_charged") or 0)
+    # When the provider omits usage, assume the reserved amount was charged:
+    # an uncertain outcome must not silently bypass the daily budget.
+    credits_used = int(
+        body.get("credits_used") or data.get("credits_charged") or reserved or 0
+    )
     summary = {
         "query": data.get("query") or query,
         "platforms": data.get("platforms") or plats,
