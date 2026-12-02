@@ -1,7 +1,7 @@
 # Idea Intelligence & Script Studio V6 — actual session report
 
-Date: 2026-12-03 · Starting HEAD `f8f7487` (`main`) · Final HEAD see §8.
-Nothing pushed or deployed without authorization.
+Date: 2026-12-03 · Starting HEAD `f8f7487` (`main`) · Final HEAD `d350ffb`.
+Not pushed or deployed in this pass (see §7).
 
 This is a bounded pass against an 80-hour mandate. The P0 (the broken idea and
 its root cause) was investigated against the **real owner database** and fixed.
@@ -98,3 +98,18 @@ all browser journeys (§38–§42) are **UNFINISHED**. The existing `IdeaDialog`
 
 A faster creative model (or acceptance of a longer first-script budget),
 real owner media, and human creative judgement are required to finish §4.
+
+## 7. Verification performed
+
+| Gate | Result |
+| --- | --- |
+| `pytest tests/unit` | **594 passed, 2 skipped** |
+| Owner-DB investigation | read-only; run `b0bf1a97` counters, 3 ideas, 10 inference jobs |
+| New regression tests | script-budget guard, inference deadline clamp, no-dispatch-when-spent, claim-free script requirement |
+
+## 8. Deploy status
+
+Not deployed in this pass. The production VPS is at `5f39ede`; deploying
+`d350ffb` requires the same authorized pull/build/reload used earlier, and the
+working tree still carries another session's uncommitted edits. Nothing was
+pushed.
