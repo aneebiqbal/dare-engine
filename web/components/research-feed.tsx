@@ -37,6 +37,8 @@ export function IdeaRow({
   retrying = false,
   actionHref,
   actionLabel = "Start production",
+  onAction,
+  actionBusy,
 }: {
   idea: IdeaSummary;
   showChannel?: boolean;
@@ -46,6 +48,9 @@ export function IdeaRow({
   /** Optional contextual action (e.g. open the production workspace). */
   actionHref?: string;
   actionLabel?: string;
+  /** Optional button action (e.g. create the production project, then navigate). */
+  onAction?: (idea: IdeaSummary) => void;
+  actionBusy?: boolean;
 }) {
   const meta = [
     showChannel ? idea.channel_name : null,
@@ -81,7 +86,16 @@ export function IdeaRow({
             {retrying ? "Retrying…" : "Retry script"}
           </button>
         ) : null}
-        {actionHref ? (
+        {onAction ? (
+          <button
+            type="button"
+            disabled={actionBusy}
+            onClick={() => onAction(idea)}
+            className="rounded px-2 py-0.5 text-xs text-accent hover:bg-surface-2 disabled:opacity-40"
+          >
+            {actionBusy ? "Starting…" : actionLabel}
+          </button>
+        ) : actionHref ? (
           <Link
             href={actionHref}
             className="rounded px-2 py-0.5 text-xs text-accent hover:bg-surface-2"

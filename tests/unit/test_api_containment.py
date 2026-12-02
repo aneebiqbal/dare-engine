@@ -32,3 +32,52 @@ def test_ownerless_ideas_are_admin_only_and_assignees_can_open_their_work():
     assigned = {"owner_id": "u2", "assignee_id": "u1"}
     assert ideas._can_view({"id": "u1", "role": "creator"}, assigned) is True
     assert ideas._can_view({"id": "u3", "role": "creator"}, assigned) is False
+
+
+class _ProjectCur:
+    def __init__(self, existing=None, idea=None, inserted=None):
+        self.existing = existing
+        self.idea = idea
+        self.inserted = inserted
+        self.sql = ""
+
+    def execute(self, sql, params=()):
+        self.sql = sql
+
+    def fetchone(self):
+        if "FROM projects WHERE idea_id" in self.sql:
+            return self.existing
+        if "FROM video_ideas" in self.sql:
+            return self.idea
+        if "INSERT INTO projects" in self.sql:
+            return self.inserted
+        return None
+
+
+def test_create_from_idea_is_idempotent_and_records_the_approved_version():
+    from app import projects
+
+    idea = ("My title", "chan", "youtube_long", 3, 4, "u1", "approved")
+    cur = _ProjectCur(idea=idea, inserted=("proj-1",))
+    pid, duplicate = projects.create_from_idea(
+        cur, {"id": "u1", "role": "creator"}, "idea-1"
+    )
+    assert (pid, duplicate) == ("proj-1", False)
+    assert "INSERT INTO projects" in cur.sql
+
+    again = _ProjectCur(existing=("proj-0",))
+    pid2, duplicate2 = projects.create_from_idea(
+        again, {"id": "u1", "role": "creator"}, "idea-1"
+    )
+    assert (pid2, duplicate2) == ("proj-0", True), "a repeated click opens the same project"
+
+
+def test_create_from_idea_refuses_unapproved_or_other_peoples_ideas():
+    from app import projects
+
+    other_owner = _ProjectCur(idea=("T", "c", "youtube_long", 1, 1, "u2", "approved"))
+    with pytest.raises(ValueError):
+        projects.create_from_idea(other_owner, {"id": "u1", "role": "creator"}, "i")
+    unapproved = _ProjectCur(idea=("T", "c", "youtube_long", 1, 1, "u1", "candidate"))
+    with pytest.raises(ValueError):
+        projects.create_from_idea(unapproved, {"id": "u1", "role": "creator"}, "i")

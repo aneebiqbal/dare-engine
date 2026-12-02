@@ -79,7 +79,8 @@ def derive_stage(
 
 _PROJECT_COLUMNS = (
     "id, user_id, name, game_id, recording_id, stream_id, vision, "
-    "stage_note, queued_at, created_at, updated_at, platform"
+    "stage_note, queued_at, created_at, updated_at, platform, "
+    "channel_id, idea_id, idea_version, script_version"
 )
 
 
@@ -180,7 +181,8 @@ def project_states(cur, *, where: str = "", params=(), limit: int = 50) -> list[
     out: list[dict] = []
     for row in rows:
         (pid, user_id, name, game_id, recording_id, stream_id, vision,
-         stage_note, queued_at, created_at, updated_at, platform) = row
+         stage_note, queued_at, created_at, updated_at, platform,
+         channel_id, idea_id, idea_version, script_version) = row
         pid = str(pid)
         recording_id = str(recording_id) if recording_id else None
         stream_id = str(stream_id) if stream_id else None
@@ -212,6 +214,10 @@ def project_states(cur, *, where: str = "", params=(), limit: int = 50) -> list[
             "stream_id": stream_id,
             "vision": bool(vision),
             "platform": platform or "youtube_shorts",
+            "channel_id": str(channel_id) if channel_id else None,
+            "idea_id": str(idea_id) if idea_id else None,
+            "idea_version": idea_version,
+            "script_version": script_version,
             "stage": stage,
             "stage_index": STAGES.index(stage),
             "progress": STAGE_PROGRESS[stage],
@@ -243,6 +249,44 @@ def create_for_recording(cur, user_id: str, recording_id: str, name: str, platfo
          platform if platform_valid(platform) else "youtube_shorts"),
     )
     return str(cur.fetchone()[0])
+
+
+def create_from_idea(cur, user: dict, idea_id: str) -> tuple[str, bool]:
+    """Create, or return the existing, canonical project for an approved idea.
+
+    Idempotent: one project per idea (also enforced by a unique index), so
+    repeated "Start production" clicks cannot create duplicates. The project
+    records the approved idea/script version, so a later AI revision never
+    silently overwrites what was approved.
+    """
+    cur.execute(
+        "SELECT id FROM projects WHERE idea_id = %s ORDER BY created_at LIMIT 1",
+        (idea_id,),
+    )
+    existing = cur.fetchone()
+    if existing:
+        return str(existing[0]), True
+    cur.execute(
+        "SELECT title, channel_id, platform, approved_version, current_version, "
+        "owner_id, status FROM video_ideas WHERE id = %s",
+        (idea_id,),
+    )
+    row = cur.fetchone()
+    if row is None:
+        raise ValueError("idea not found")
+    title, channel_id, platform, approved_version, current_version, owner_id, status = row
+    if str(owner_id) != str(user["id"]) and user.get("role") != "admin":
+        raise ValueError("idea not found")
+    if status != "approved":
+        raise ValueError("idea is not approved")
+    version = approved_version if approved_version is not None else current_version
+    cur.execute(
+        "INSERT INTO projects (user_id, name, channel_id, idea_id, idea_version, "
+        "script_version, platform) VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id",
+        (user["id"], (title or "Untitled production")[:120], channel_id, idea_id,
+         version, version, platform if platform_valid(platform) else "youtube_long"),
+    )
+    return str(cur.fetchone()[0]), False
 
 
 def attach_stream(cur, storage_key: str, stream_id: str) -> None:
@@ -286,6 +330,23 @@ def create_project(request: Request, payload: dict):
             pid = str(cur.fetchone()[0])
             state = project_state(cur, pid)
     return state
+
+
+@router.post("/projects/from-idea")
+def create_project_from_idea(request: Request, payload: dict):
+    """Start production from an approved idea, idempotently."""
+    user = current_user(request)
+    idea_id = payload.get("idea_id")
+    if not idea_id:
+        raise HTTPException(422, "idea_id required")
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                pid, duplicate = create_from_idea(cur, user, str(idea_id))
+                state = project_state(cur, pid)
+    except ValueError as exc:
+        raise HTTPException(404 if "not found" in str(exc) else 409, str(exc))
+    return {**state, "duplicate": duplicate}
 
 
 @router.get("/projects/{project_id}")

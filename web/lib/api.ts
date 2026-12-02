@@ -766,6 +766,8 @@ export const api = {
   project: (id: string) => get<Project>(`/projects/${id}`),
   createProject: (name: string, game_id?: string, platform?: string) =>
     post<Project>("/projects", { name, game_id, platform }),
+  createProjectFromIdea: (idea_id: string) =>
+    post<Project & { duplicate?: boolean }>("/projects/from-idea", { idea_id }),
   attachProject: (id: string, recording_id: string) =>
     post<Project>(`/projects/${id}/attach`, { recording_id }),
   queueProject: (id: string, vision?: boolean, platform?: string) =>

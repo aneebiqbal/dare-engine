@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type Clip, type Me, type Project, type VideoIdea } from "@/lib/api";
 import { errorMessage, researchApi, type IdeaSummary } from "@/lib/research-api";
+import { Badge, Card, Skeleton, useToast } from "./ui";
 import { DirectorToday } from "./director";
 import { IdeaRow } from "./research-feed";
-import { Badge, Card, Skeleton } from "./ui";
 import { Section, WorkHeader } from "./work";
 
 type Loaded<T> = { data: T[] | null; error: string | null };
@@ -97,6 +98,9 @@ const STAGE_LABEL: Record<string, string> = {
 
 export function ProductionBoard({ user }: { user: Me }) {
   const admin = user.role === "admin";
+  const router = useRouter();
+  const toast = useToast();
+  const [starting, setStarting] = useState<string | null>(null);
   const approved = useList<IdeaSummary>(
     () => researchApi.feed({ filter: "approved", limit: 8 }).then((r) => r.items ?? []),
     "Could not load approved ideas",
@@ -121,6 +125,24 @@ export function ProductionBoard({ user }: { user: Me }) {
     data: clips.data ? clips.data.filter((c) => EXPORTABLE.includes(c.state)).slice(0, 8) : null,
   };
 
+  async function startProduction(idea: IdeaSummary) {
+    setStarting(idea.id);
+    try {
+      const project = await api.createProjectFromIdea(idea.id);
+      toast(
+        project.duplicate
+          ? "Opening the existing production project"
+          : "Production project created",
+        "success",
+      );
+      router.push(`/production/${project.id}`);
+    } catch (e) {
+      toast(errorMessage(e, "Could not start production"), "danger");
+    } finally {
+      setStarting(null);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <WorkHeader eyebrow="Production" title="From approved idea to export" />
@@ -136,7 +158,8 @@ export function ProductionBoard({ user }: { user: Me }) {
             <IdeaRow
               key={idea.id}
               idea={idea}
-              actionHref={`/create?idea=${idea.id}`}
+              onAction={startProduction}
+              actionBusy={starting === idea.id}
               actionLabel="Start production"
             />
           ))}
