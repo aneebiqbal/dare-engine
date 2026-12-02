@@ -203,9 +203,9 @@ def test_provider_failure_reason_distinguishes_http_status(monkeypatch):
 def test_a_script_is_not_started_when_the_budget_cannot_finish_it():
     now = time.time()
     with pytest.raises(intelligence.BudgetExhausted) as exc:
-        intelligence._check_script_budget(now + 100, 300)
+        intelligence._check_script_budget(now + 80, 600)
     assert "not enough to write a complete script" in str(exc.value)
-    intelligence._check_script_budget(now + 200, 300)
+    intelligence._check_script_budget(now + 200, 600)
 
 
 def test_one_inference_call_is_bounded_by_the_run_deadline(monkeypatch):
