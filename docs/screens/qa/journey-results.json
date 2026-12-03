@@ -6,8 +6,8 @@
     "key": "signup",
     "label": "Sign up with email and password (UI)",
     "status": "PASS",
-    "ms": 1686,
-    "note": "/me 200, user a9e61ed6-61f8-4c6e-8060-af9fd67df9b9",
+    "ms": 1793,
+    "note": "/me 200, user 3a847850-439c-42bd-bd75-1f849aa337e7",
     "screenshot": "docs/screens/qa/journey-01-signup.png"
    },
    {
@@ -15,7 +15,7 @@
     "key": "signin",
     "label": "Sign out, then sign in with email and password (UI)",
     "status": "PASS",
-    "ms": 1493,
+    "ms": 1571,
     "note": "/me 200",
     "screenshot": "docs/screens/qa/journey-02-signin.png"
    },
@@ -24,7 +24,7 @@
     "key": "dev-signin",
     "label": "Development sign-in button (Continue as Alice)",
     "status": "PASS",
-    "ms": 738,
+    "ms": 772,
     "note": "landed on /",
     "screenshot": null
    },
@@ -33,7 +33,7 @@
     "key": "wizard-niches",
     "label": "Wizard: start, category, niches (no device: honest note)",
     "status": "PASS",
-    "ms": 2546,
+    "ms": 2523,
     "note": "niches shown; no-device note: present",
     "screenshot": "docs/screens/qa/journey-04-wizard-niches.png"
    },
@@ -42,7 +42,7 @@
     "key": "wizard-questions",
     "label": "Wizard: adaptive questions answered",
     "status": "PASS",
-    "ms": 8778,
+    "ms": 8694,
     "note": "answered 4 question(s): ['What kind of food videos about Budget meals, Meal prep do you want to make?', 'What is your real experience with Budget meals, Meal prep?', 'How much time can you realistically give this each week?', 'What do you want this food channel to do?']",
     "screenshot": "docs/screens/qa/journey-05-wizard-questions.png"
    },
@@ -52,7 +52,7 @@
     "label": "Wizard: direction, persona review, save channel",
     "status": "PASS",
     "ms": 1140,
-    "note": "channel 92f63fad-afce-4957-a0c6-d841251c4f0b; persona shows raw JSON: False",
+    "note": "channel 01ef6889-b818-4962-9ad3-b4579ceba88e; persona shows raw JSON: False",
     "screenshot": "docs/screens/qa/journey-06-wizard-save.png"
    },
    {
@@ -60,8 +60,8 @@
     "key": "wizard-interests",
     "label": "Wizard: pick interests, finish (Later) to the channel page",
     "status": "PASS",
-    "ms": 158,
-    "note": "interests: ['Budget meals', 'Meal prep']",
+    "ms": 167,
+    "note": "interests: ['Meal prep', 'Budget meals']",
     "screenshot": "docs/screens/qa/journey-07-wizard-interests.png"
    },
    {
@@ -69,8 +69,8 @@
     "key": "audit-no-device",
     "label": "Channel audit without a device (honest model status)",
     "status": "PASS",
-    "ms": 3763,
-    "note": "audit returned in 43 ms; 'no paired computer' shown: True",
+    "ms": 3755,
+    "note": "audit returned in 35 ms; 'no paired computer' shown: True",
     "screenshot": "docs/screens/qa/journey-08-audit-no-device.png"
    },
    {
@@ -78,17 +78,17 @@
     "key": "topics-trending",
     "label": "Topics: find trending topics",
     "status": "PASS",
-    "ms": 26374,
-    "note": "UI result in 24733 ms: '\\n\\nSource: YouTube uploads and views \u00b7 last 14 days. No AI guesswork.\\n\\nCheck again\\n\\nNo recent videos or news found for Budget meals, Meal prep.\\n\\nSuggest interests\\nActivity\\nUpdated just now\\n\u00bb\\n\\nNothing running. No computer connected.\\n\\nYOUR COMPUTER\\nNo computer connected\\n\\nResearch and scripts run on your own computer. Nothing can start until one is paired.\\n\\nConnect your computer\\nRUNNING NOW\\n\\nNothing i'",
+    "ms": 2159,
+    "note": "UI result in 515 ms: '\\n\\nSource: Recent web coverage (Tavily/Exa; no view counts) \u00b7 last 14 days (YouTube views were not available). No AI guesswork.\\n\\nCheck again\\n\\nMeal Basket\\n\\n2 web pages \u00b7 2 sites \u00b7 source: Recent web coverage (Tavily/Exa; no view counts)\\n\\nResearch this\\nAdd\\n\\n2 web pages from 2 sites in the last 14 days (web coverage; no view counts). Latest: \u201cWalmart expands holiday meal basket to 26 items for $35\u201d (1'",
     "screenshot": "docs/screens/qa/journey-09-topics-trending.png"
    },
    {
     "n": 10,
     "key": "topics-suggest",
     "label": "Topics: suggest interests",
-    "status": "FAIL",
-    "ms": 2570,
-    "note": "UI 2570 ms; API 200 source=curated labels=['value', 'provenance', \"{'value': 'Budget meals', 'provenance': 'USER_SELECTED'}\"]; malformed: ['value', 'provenance', \"{'value': 'Budget meals', 'provenance': 'USER_SELECTED'}\"]",
+    "status": "PASS",
+    "ms": 2551,
+    "note": "UI 2551 ms; API 200 source=curated labels=[]; malformed: []",
     "screenshot": "docs/screens/qa/journey-10-topics-suggest.png"
    },
    {
@@ -96,17 +96,17 @@
     "key": "research-one-waiting",
     "label": "Research one topic, no device: honest 'waiting for your computer'",
     "status": "PASS",
-    "ms": 6270,
-    "note": "click\u2192visible 3161 ms; run a99e9843-929b-41d4-b73d-a71251469366 ('running', 'retrieve', 'Fetching permitted sources\u2026'); queued jobs (state|cap|kind|seconds to deadline): ['running|API_RESEARCH||', 'queued|TEXT_INFERENCE|warmup|118']",
+    "ms": 6164,
+    "note": "click\u2192visible 3112 ms; run b5dce771-edc9-44ab-a83a-8d0025ce6f76 ('running', 'retrieve', 'Fetching permitted sources\u2026'); queued jobs (state|cap|kind|seconds to deadline): ['running|API_RESEARCH||', 'queued|TEXT_INFERENCE|warmup|117']",
     "screenshot": "docs/screens/qa/journey-11-research-one-waiting.png"
    },
    {
     "n": 12,
     "key": "live-controls",
     "label": "Live controls: pause, resume, guide, cancel, retry",
-    "status": "FAIL",
-    "ms": 15618,
-    "note": "Pause \u2192 status running, pause_requested=t, Cancel enabled=False; DEFECT: Cancel stays disabled while the pause is pending on a run that has no device (the pause cannot land); Resume: not offered (run never reached a checkpoint without a device); Guide \u2192 events=0, stored on run=n/a; Cancel \u2192 failed in 337 ms; parent job done; Retry \u2192 run a99e9843 now running",
+    "status": "PASS",
+    "ms": 16277,
+    "note": "Pause \u2192 status running, pause_requested=t, Cancel enabled=True; Resume: not offered (run never reached a checkpoint without a device); Guide \u2192 events=1, stored on run=n/a; Cancel \u2192 cancelled in 1236 ms; parent job done; Retry \u2192 run b5dce771 now running",
     "screenshot": "docs/screens/qa/journey-12-live-controls.png"
    },
    {
@@ -114,17 +114,17 @@
     "key": "pair-simulated",
     "label": "Pair a SIMULATED device (canned output, isolated stack only)",
     "status": "PASS",
-    "ms": 1497,
-    "note": "sign-in 200; device 64fa1703-454a-4a7d-b196-3df6896fb632 (SIMULATED, canned output)",
+    "ms": 1474,
+    "note": "sign-in 200; device 6cb4b8ee-6195-4679-8f4e-b82045aca85c (SIMULATED, canned output)",
     "screenshot": "docs/screens/qa/journey-13-pair-simulated.png"
    },
    {
     "n": 14,
     "key": "research-selected",
     "label": "Research selected (2 topics) with the simulated device",
-    "status": "FAIL",
-    "ms": 231481,
-    "note": "runs {'018cd6e0-5080-49d8-96a2-e07ffb090115': 'done', 'a99e9843-929b-41d4-b73d-a71251469366': 'running'} in 228381 ms (click to terminal, SIMULATED device)",
+    "status": "PASS",
+    "ms": 28438,
+    "note": "runs {'79dc3931-5238-46ed-86c6-ebfa98e924e8': 'done', '7c780cd4-227b-4f72-89a5-acfa1042e189': 'done', 'b5dce771-edc9-44ab-a83a-8d0025ce6f76': 'done'} in 25277 ms (click to terminal, SIMULATED device)",
     "screenshot": "docs/screens/qa/journey-14-research-selected.png"
    },
    {
@@ -132,8 +132,8 @@
     "key": "research-all",
     "label": "Research all",
     "status": "PASS",
-    "ms": 207755,
-    "note": "1 new run(s) {'a99e9843-929b-41d4-b73d-a71251469366': 'running'} in 204613 ms; notice: ['already researching this topic\\n\\nNo evidence came back, so no idea could be written', 'already researching this topic\\n\\nNo evidence came back, so no idea could be written']",
+    "ms": 22043,
+    "note": "1 new run(s) {'2cf83988-b420-4ea0-bf2c-ed66b0bd0362': 'partially_completed'} in 19013 ms; notice: []",
     "screenshot": "docs/screens/qa/journey-15-research-all.png"
    },
    {
@@ -141,8 +141,8 @@
     "key": "script-appears",
     "label": "A script appears (SIMULATED device) and the idea page opens",
     "status": "PASS",
-    "ms": 2959,
-    "note": "1 scripted idea(s) of 1; idea page 2051 ms",
+    "ms": 1447,
+    "note": "3 scripted idea(s) of 3; idea page 1394 ms",
     "screenshot": "docs/screens/qa/journey-16-script-appears.png"
    },
    {
@@ -150,17 +150,17 @@
     "key": "research-again",
     "label": "Research again from the idea page",
     "status": "PASS",
-    "ms": 19355,
-    "note": "run 2e77e526-ba24-47b2-bb81-10356d4505bc \u2192 partially_completed in 19281 ms",
+    "ms": 17039,
+    "note": "run c35e5410-07df-4567-9728-cb34088abd45 \u2192 partially_completed in 16998 ms",
     "screenshot": "docs/screens/qa/journey-17-research-again.png"
    },
    {
     "n": 18,
     "key": "script-studio",
     "label": "Script Studio: improve hook, rewrite beat, verify claims, apply hook",
-    "status": "FAIL",
-    "ms": 14094,
-    "note": "improve hook: POST 200 \u2192 done  in 3069 ms; rewrite beat: POST 200 \u2192 failed the rewrite kept fewer than two sentences after removing what the evidence does not support, so the  in 3073 ms; verify claims: POST 200 \u2192 done  in 3084 ms; applied an alternative hook from the UI; versions: 3",
+    "status": "PASS",
+    "ms": 14087,
+    "note": "improve hook: POST 200 \u2192 done  in 3065 ms; rewrite beat: POST 200 \u2192 done  in 3068 ms; verify claims: POST 200 \u2192 done  in 3069 ms; applied an alternative hook from the UI; versions: 4",
     "screenshot": "docs/screens/qa/journey-18-script-studio.png"
    },
    {
@@ -168,17 +168,17 @@
     "key": "pdf",
     "label": "Download the production PDF",
     "status": "PASS",
-    "ms": 1115,
-    "note": "200 application/pdf 33651 bytes in 1115 ms \u2192 docs/screens/qa/journey-dossier.pdf",
+    "ms": 692,
+    "note": "200 application/pdf 36014 bytes in 692 ms \u2192 docs/screens/qa/journey-dossier.pdf",
     "screenshot": "docs/screens/qa/journey-19-pdf.png"
    },
    {
     "n": 20,
     "key": "production-board",
     "label": "Approve the idea; it appears on the production board",
-    "status": "PASS",
-    "ms": 1433,
-    "note": "approve PATCH 200 ; board 200 load 1421 ms; card lane=ready",
+    "status": "FAIL",
+    "ms": 1421,
+    "note": "approve PATCH 409 {\"detail\": \"1 unsupported or disputed claim(s) must be corrected, removed, re-sourced, or marked personally verified / creator-supplied / opinion before approval\", \"error\": {\"status\": 409, \"message\": ; board 200 load 1412 ms; card lane=None",
     "screenshot": "docs/screens/qa/journey-20-production-board.png"
    },
    {
@@ -186,51 +186,52 @@
     "key": "teleprompter",
     "label": "Teleprompter opens; mirror and mark recorded",
     "status": "PASS",
-    "ms": 2893,
-    "note": "teleprompter 2893 ms; mirror + recorded keys sent",
+    "ms": 2888,
+    "note": "teleprompter 2888 ms; mirror + recorded keys sent",
     "screenshot": "docs/screens/qa/journey-21-teleprompter.png"
    },
    {
     "n": 22,
     "key": "outcome-learning",
     "label": "Record publication and outcome; Learning tab shows memory",
-    "status": "PASS",
-    "ms": 2291,
-    "note": "ready_to_record:409 {\"detail\": \"cannot move production from idea to ready_to_record\", \"error\": {\"status\": 409, \"message\": \"cannot move production from idea to ready_to_record\"}}; publish-record:200; outcome:200; memory:200 items=0 (status steps via the same API the board uses; {\"outcome\": {\"publication_id\": \"9ac4bab1-a305-4877-a47f-9ecbbcefc1f0\", \"platform\": \"youtube_long\", \"url\": \"https://www.youtube.com/watch?v=qaJourney01\", \"views\")",
+    "status": "FAIL",
+    "ms": 16427,
+    "note": "TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"button\", name=re.compile(r\"^Learning\\s*\\d*$\")).first to be visible\n",
     "screenshot": "docs/screens/qa/journey-22-outcome-learning.png"
    }
   ],
   "ctx": {
-   "email": "qa-journey-210951-ae8f25@example.test",
-   "user_id": "a9e61ed6-61f8-4c6e-8060-af9fd67df9b9",
+   "email": "qa-journey-033036-f68b94@example.test",
+   "user_id": "3a847850-439c-42bd-bd75-1f849aa337e7",
    "questions": [
     "What kind of food videos about Budget meals, Meal prep do you want to make?",
     "What is your real experience with Budget meals, Meal prep?",
     "How much time can you realistically give this each week?",
     "What do you want this food channel to do?"
    ],
-   "channel_id": "92f63fad-afce-4957-a0c6-d841251c4f0b",
+   "channel_id": "01ef6889-b818-4962-9ad3-b4579ceba88e",
    "interests": [
     [
-     "b678485f-6b22-4e3b-9dd2-f74598a92cbe",
-     "Budget meals"
+     "011c87ef-90d4-4f7c-910c-edd2e10f448e",
+     "Meal prep"
     ],
     [
-     "bc82ce85-e37d-4d5d-a2ee-9295b8ee42d8",
-     "Meal prep"
+     "c8ead622-7791-4223-8ecc-010cd384a575",
+     "Budget meals"
     ]
    ],
-   "trending_ui": "\n\nSource: YouTube uploads and views \u00b7 last 14 days. No AI guesswork.\n\nCheck again\n\nNo recent videos or news found for Budget meals, Meal prep.\n\nSuggest interests\nActivity\nUpdated just now\n\u00bb\n\nNothing running. No computer connected.\n\nYOUR COMPUTER\nNo computer connected\n\nResearch and scripts run on your own computer. Nothing can start until one is paired.\n\nConnect your computer\nRUNNING NOW\n\nNothing is running. Your computer is not doing any Clipdesk work.\n\nNEXT STEP\nConnect your computer\nLocal AI runs research and scripts on it.\nConnect\nRECENTLY STOPPED\n\nNo stopped runs.",
-   "run_wait": "a99e9843-929b-41d4-b73d-a71251469366",
-   "wait_jobs": "running|API_RESEARCH||\nqueued|TEXT_INFERENCE|warmup|118",
+   "trending_ui": "\n\nSource: Recent web coverage (Tavily/Exa; no view counts) \u00b7 last 14 days (YouTube views were not available). No AI guesswork.\n\nCheck again\n\nMeal Basket\n\n2 web pages \u00b7 2 sites \u00b7 source: Recent web coverage (Tavily/Exa; no view counts)\n\nResearch this\nAdd\n\n2 web pages from 2 sites in the last 14 days (web coverage; no view counts). Latest: \u201cWalmart expands holiday meal basket to 26 items for $35\u201d (1d ago).\n\nWalmart expands holiday meal basket to 26 items for $35 \u00b7 www.supermarketnews.com\nMore Reasons to Gather: Walmart Announces Holiday Ham Meal Basket, Feeds 10 for $35 \u2014 $3.50 Per Person \u00b7 corporate.walmart.com\n\nMeal Kits\n\n2 web pages \u00b7 2 sites \u00b7 source: Recent web coverage (Tavily/Exa; no vi",
+   "run_wait": "b5dce771-edc9-44ab-a83a-8d0025ce6f76",
+   "wait_jobs": "running|API_RESEARCH||\nqueued|TEXT_INFERENCE|warmup|117",
    "selected_runs": [
-    "018cd6e0-5080-49d8-96a2-e07ffb090115",
-    "a99e9843-929b-41d4-b73d-a71251469366"
+    "79dc3931-5238-46ed-86c6-ebfa98e924e8",
+    "7c780cd4-227b-4f72-89a5-acfa1042e189",
+    "b5dce771-edc9-44ab-a83a-8d0025ce6f76"
    ],
-   "t_first_script_ms": 228381,
-   "idea_id": "50df5d4f-d978-4a79-b04c-3fd1f5418055",
-   "approve": "200 ",
-   "lane": "ready",
+   "t_first_script_ms": 25277,
+   "idea_id": "015d0697-80fb-4ddd-b895-f5c40ec7bc4c",
+   "approve": "409 {\"detail\": \"1 unsupported or disputed claim(s) must be corrected, removed, re-sourced, or marked personally verified / creator-supplied / opinion before approval\", \"error\": {\"status\": 409, \"message\": ",
+   "lane": null,
    "a11y": [
     {
      "who": "journey",
@@ -253,17 +254,7 @@
     {
      "who": "journey",
      "size": "desktop",
-     "violations": [
-      {
-       "id": "landmark-unique",
-       "impact": "moderate",
-       "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
-       "nodes": [
-        "section[aria-label=\"Running now\"]"
-       ],
-       "count": 1
-      }
-     ],
+     "violations": [],
      "path": "/production"
     },
     {
@@ -291,10 +282,10 @@
      "path": "/production"
     }
    ],
-   "simulated_jobs": 15,
+   "simulated_jobs": 33,
    "simulated_kinds": [
     "claim_verify",
-    "evidence_plan",
+    "premise_tournament",
     "production_package_fill",
     "studio_beat",
     "studio_hooks",
@@ -303,34 +294,32 @@
     "video_script_part",
     "warmup"
    ],
-   "console_errors": [
-    "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
-   ],
+   "console_errors": [],
    "api_5xx": [],
    "pages": [
     "/signup",
     "/signin",
     "/channels/new",
-    "/channels/92f63fad-afce-4957-a0c6-d841251c4f0b",
-    "/channels/92f63fad-afce-4957-a0c6-d841251c4f0b",
-    "/channels/92f63fad-afce-4957-a0c6-d841251c4f0b",
-    "/channels/92f63fad-afce-4957-a0c6-d841251c4f0b",
-    "/channels/92f63fad-afce-4957-a0c6-d841251c4f0b",
+    "/channels/01ef6889-b818-4962-9ad3-b4579ceba88e",
+    "/channels/01ef6889-b818-4962-9ad3-b4579ceba88e",
+    "/channels/01ef6889-b818-4962-9ad3-b4579ceba88e",
+    "/channels/01ef6889-b818-4962-9ad3-b4579ceba88e",
+    "/channels/01ef6889-b818-4962-9ad3-b4579ceba88e",
     "/settings/devices",
-    "/channels/92f63fad-afce-4957-a0c6-d841251c4f0b",
-    "/channels/92f63fad-afce-4957-a0c6-d841251c4f0b",
-    "/research/ideas/50df5d4f-d978-4a79-b04c-3fd1f5418055",
-    "/research/ideas/50df5d4f-d978-4a79-b04c-3fd1f5418055",
-    "/research/ideas/50df5d4f-d978-4a79-b04c-3fd1f5418055",
+    "/channels/01ef6889-b818-4962-9ad3-b4579ceba88e",
+    "/channels/01ef6889-b818-4962-9ad3-b4579ceba88e",
+    "/research/ideas/015d0697-80fb-4ddd-b895-f5c40ec7bc4c",
+    "/research/ideas/015d0697-80fb-4ddd-b895-f5c40ec7bc4c",
+    "/research/ideas/015d0697-80fb-4ddd-b895-f5c40ec7bc4c",
     "/production",
-    "/production/teleprompter/50df5d4f-d978-4a79-b04c-3fd1f5418055",
-    "/channels/92f63fad-afce-4957-a0c6-d841251c4f0b"
+    "/production/teleprompter/015d0697-80fb-4ddd-b895-f5c40ec7bc4c",
+    "/channels/01ef6889-b818-4962-9ad3-b4579ceba88e"
    ]
   }
  },
- "api": "http://127.0.0.1:18050",
- "web": "http://127.0.0.1:3220",
- "updated_at": "2026-12-03T20:26:25Z",
+ "api": "http://127.0.0.1:18060",
+ "web": "http://127.0.0.1:28060",
+ "updated_at": "2026-12-03T22:33:29Z",
  "a11y": {
   "pages": [
    {
