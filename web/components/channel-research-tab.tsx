@@ -72,11 +72,26 @@ function TopicRow({ t, channelId, onChanged }: { t: InvestigationTopic; channelI
       }
     : undefined;
   const toggle = (what: "evidence" | "events") => setOpen((v) => (v === what ? null : what));
+  // A stored "done" with nothing useful is attention, not a green success badge
+  // (Agent H: investigation card already remaps; the topic row must match).
+  const emptyFinished =
+    !live
+    && !t.ideas
+    && (t.no_new
+      || t.outcome === "NO_QUALIFIED_OPPORTUNITY"
+      || t.outcome === "PROVIDER_UNAVAILABLE"
+      || t.outcome === "BUDGET_EXHAUSTED"
+      || t.status === "partially_completed"
+      || t.status === "budget_exhausted");
+  const badgeTone = emptyFinished ? "needs" : runTone(t.status);
+  const badgeLabel = emptyFinished
+    ? outcomeLabel(t.outcome) || (t.status === "budget_exhausted" ? runLabel(t.status) : "No new ideas")
+    : runLabel(t.status);
   return (
     <li className="flex flex-col gap-1.5 py-2.5 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{t.label}</span>
-        <Badge tone={runTone(t.status)}>{runLabel(t.status)}</Badge>
+        <Badge tone={badgeTone}>{badgeLabel}</Badge>
       </div>
       <Facts
         parts={[

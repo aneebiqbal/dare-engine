@@ -163,9 +163,16 @@ export function runLabel(status: string): string {
 
 export function runTone(status: string): "accent" | "needs" | "danger" | "success" | "muted" {
   if (status === "running" || status === "queued") return "accent";
-  if (status === "waiting" || status === "budget_exhausted" || status === "paused") return "needs";
+  if (
+    status === "waiting"
+    || status === "budget_exhausted"
+    || status === "paused"
+    || status === "partially_completed"
+  ) {
+    return "needs";
+  }
   if (status === "failed") return "danger";
-  if (["done", "completed", "partially_completed"].includes(status)) return "success";
+  if (status === "done" || status === "completed") return "success";
   return "muted";
 }
 

@@ -389,6 +389,9 @@ def test_ideation_retries_only_when_the_first_round_qualifies_nothing(monkeypatc
         return [dict(c) for c in replies[len(prompts) - 1]], False
 
     monkeypatch.setattr(intelligence, "generate_with_user", fake_generate)
+    # Isolate the develop/retry loop from the premise tournament's model call.
+    monkeypatch.setattr(
+        intelligence, "run_premise_tournament", lambda *a, **k: ([], True, 0))
     records = [_record("rss", "https://www.federalreserve.gov/p1",
                        "Federal Reserve issues FOMC statement")]
     out = intelligence.ideate({"id": "u"}, _topic(), records, creator=None,
@@ -419,6 +422,8 @@ def test_one_ideation_pass_is_enough_when_three_qualify(monkeypatch):
         return [_candidate(t, g) for t, g in zip(titles, angles)], False
 
     monkeypatch.setattr(intelligence, "generate_with_user", fake_generate)
+    monkeypatch.setattr(
+        intelligence, "run_premise_tournament", lambda *a, **k: ([], True, 0))
     out = intelligence.ideate({"id": "u"}, _topic(), [
         _record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")],
         record_rules=False)

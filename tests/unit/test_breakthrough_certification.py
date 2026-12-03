@@ -156,6 +156,12 @@ def test_completed_topic_with_zero_ideas_is_attention_not_success():
     tab = (ROOT / "web/components/channel-research-tab.tsx").read_text()
     assert 'partial: { label: "Needs attention"' in tab
     assert 'done: { label: "Done", tone: "success" }' in tab
+    # Topic rows must not keep a green Done badge when the run saved nothing.
+    assert "emptyFinished" in tab
+    assert 'emptyFinished ? "needs"' in tab
+    overview = (ROOT / "web/components/channel-overview.tsx").read_text()
+    assert 'status === "partially_completed"' in overview
+    assert 'return "needs"' in overview
 
 
 def test_a_topic_that_saved_ideas_can_still_be_done():

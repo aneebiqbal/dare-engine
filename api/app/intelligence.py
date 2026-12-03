@@ -1709,15 +1709,16 @@ def _has_concept_body(item: dict | None) -> bool:
                for k in ("premise", "demonstration", "visible_result", "audience_problem"))
 
 
-def _same_video(candidate: dict, other: dict) -> bool:
-    """Title overlap, or the same premise and demonstration under a new title.
+def _same_video(candidate: dict, other: dict, *, concepts: bool) -> bool:
+    """Title overlap, and, against the channel's history, the same premise.
 
-    Archived and rejected ideas are compared the same way as live ones: a
-    reworded headline does not make an old concept new.
+    ``concepts`` is for ideas the channel already has (including archived and
+    rejected). Two proposals in the same answer stay on the title check: the
+    concept scorer also merges different videos that share a topic's words.
     """
     if concept_similarity(candidate, other)["duplicate"]:
         return True
-    if not (_has_concept_body(candidate) and _has_concept_body(other)):
+    if not concepts or not (_has_concept_body(candidate) and _has_concept_body(other)):
         return False
     try:
         return bool(creative.concept_similarity(candidate, other).get("same_direction"))
@@ -1741,12 +1742,12 @@ def dedupe_concepts(candidates: list[dict], prior: list[dict] | None = None,
     for candidate in candidates:
         clash = None
         for other in prior or []:
-            if _same_video(candidate, other):
+            if _same_video(candidate, other, concepts=True):
                 clash = ("already_covered", other.get("title"))
                 break
         if clash is None:
             for other in accepted + kept:
-                if _same_video(candidate, other):
+                if _same_video(candidate, other, concepts=False):
                     clash = ("near_duplicate", other.get("title"))
                     break
         if clash:
