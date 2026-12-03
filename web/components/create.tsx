@@ -189,7 +189,6 @@ export function IdeaDialog({
   const [viewVersion, setViewVersion] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [acknowledge, setAcknowledge] = useState(false);
   const [claimFreeReason, setClaimFreeReason] = useState("");
   const [rejectReason, setRejectReason] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
@@ -385,11 +384,7 @@ export function IdeaDialog({
   }
 
   async function setStatus(status: string) {
-    await patch(
-      status === "approved" && detail.blocking_claims?.length
-        ? { status, acknowledge_claims: acknowledge }
-        : { status },
-    );
+    await patch({ status });
   }
 
   async function resolveClaim(text: string, action: string, evidenceIds: string[] = []) {
@@ -457,8 +452,8 @@ export function IdeaDialog({
         {notice ? <Notice tone="warn">{notice}</Notice> : null}
         {detail.blocking_claims?.length ? (
           <Notice tone="warn">
-            {detail.blocking_claims.length} claim(s) still need correction or explicit
-            acknowledgement.
+            {detail.blocking_claims.length} claim(s) still need correction before this can be
+            approved.
           </Notice>
         ) : null}
 
@@ -923,16 +918,6 @@ export function IdeaDialog({
               </Button>
             </div>
           ) : null}
-          {detail.blocking_claims?.length && detail.status !== "approved" ? (
-            <label className="flex items-center gap-2 text-xs text-muted">
-              <input
-                type="checkbox"
-                checked={acknowledge}
-                onChange={(e) => setAcknowledge(e.target.checked)}
-              />
-              I have checked these claims myself
-            </label>
-          ) : null}
           {detail.status !== "rejected" ? (
             <div className="flex flex-wrap items-center gap-2">
               <Select aria-label="Rejection reason"
@@ -963,7 +948,12 @@ export function IdeaDialog({
           ) : null}
           <div className="ml-auto flex flex-wrap gap-2">
             {detail.status !== "approved" ? (
-              <Button size="sm" disabled={busy} onClick={() => setStatus("approved")}>
+              <Button
+                size="sm"
+                disabled={busy || !!detail.blocking_claims?.length}
+                title={detail.blocking_claims?.length ? "Correct the blocking claims first" : undefined}
+                onClick={() => setStatus("approved")}
+              >
                 Approve for production
               </Button>
             ) : null}
@@ -976,7 +966,11 @@ export function IdeaDialog({
               <Button size="sm" variant="outline" disabled={busy} onClick={() => setStatus("archived")}>
                 Archive
               </Button>
-            ) : null}
+            ) : (
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => setStatus("candidate")}>
+                Restore
+              </Button>
+            )}
             <Button
               size="sm"
               variant="outline"

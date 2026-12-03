@@ -461,6 +461,7 @@ export function Teleprompter({ ideaId }: { ideaId: string }) {
 
   return (
     <main className="fixed inset-0 flex flex-col bg-black text-white" aria-label="Teleprompter">
+      <h1 className="sr-only">Teleprompter</h1>
       {/* control bar */}
       <div
         className={`flex flex-wrap items-center gap-2 border-b border-white/10 bg-black/90 px-3 py-2 text-sm ${

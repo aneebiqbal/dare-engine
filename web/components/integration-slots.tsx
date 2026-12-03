@@ -131,7 +131,7 @@ export function ChannelStrategySlot({
     <div className="flex flex-col gap-4">
       <ChannelStrategyPanel channelId={channelId} onChanged={onSaved} />
       {fallback ? (
-        <details className="rounded-md ring-1 ring-border">
+        <details className="rounded-md ring-1 ring-border" open>
           <summary className="cursor-pointer px-4 py-3 text-sm text-muted">
             Advanced: channel context, persona fields and reference channels
           </summary>
