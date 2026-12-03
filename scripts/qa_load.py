@@ -107,6 +107,25 @@ class User:
         return bool(self.channel_id)
 
 
+def make_jobs(users: list[User]) -> int:
+    """A 'running' inference job per user with live text, as a device writing
+    would leave it (fixture rows; no device, no lease, never claimed)."""
+    made = 0
+    for u in users:
+        if u.job_id:
+            continue
+        live = json.dumps({"live": {"text": "SIMULATED live output " * 40, "chars": 920, "tokens": 200,
+                                    "phase": "generating", "model": "simulated:qa", "at": time.time()}})
+        out = psql("INSERT INTO jobs (kind, capability, payload, user_id, state, result, stage) VALUES "
+                   "('TEXT_INFERENCE', 'TEXT_INFERENCE', '{\"kind\": \"qa_load_fixture\"}', "
+                   f"'{u.user_id}', 'running', '{live}', 'writing') RETURNING id")
+        m = re.search(r"[0-9a-f-]{36}", out)
+        if m:
+            u.job_id = m.group(0)
+            made += 1
+    return made
+
+
 def clone_ideas(users: list[User]) -> int:
     """Give every load user an idea of their own (fixture rows, QA DB only)."""
     cols = psql("SELECT string_agg(column_name, ',' ORDER BY ordinal_position) FROM information_schema.columns "
@@ -122,8 +141,11 @@ def clone_ideas(users: list[User]) -> int:
         new_id = str(uuid.uuid4())
         extra_cols = ",channel_id" + (",owner_id" if have_owner else "")
         extra_vals = f",'{u.channel_id}'" + (f",'{u.user_id}'" if have_owner else "")
-        out = psql(f"INSERT INTO video_ideas (id,{cols}{extra_cols}) SELECT '{new_id}',{cols}{extra_vals} "
+        sel = ",".join(f"md5(fingerprint || '{new_id}')" if c == "fingerprint" else c for c in cols.split(","))
+        out = psql(f"INSERT INTO video_ideas (id,{cols}{extra_cols}) SELECT '{new_id}',{sel}{extra_vals} "
                    f"FROM video_ideas WHERE id = '{template}' RETURNING id")
+        if new_id not in out and made == 0:
+            print(f"clone failed: {out[-300:]}", file=sys.stderr)
         if new_id in out:
             u.idea_id = new_id
             made += 1
@@ -248,6 +270,7 @@ def main() -> None:
         if not u.ip:
             time.sleep(0.7)  # dev sign-in shares the auth budget on one address
     cloned = clone_ideas(pool)
+    make_jobs(pool)
     print(f"setup: {ok}/{need} users, {sum(1 for u in pool if u.job_id)} jobs, {cloned} ideas in "
           f"{time.monotonic() - t:.0f}s", flush=True)
     results = [run(n, args.seconds, args.per_user_ip, pool) for n in args.users]

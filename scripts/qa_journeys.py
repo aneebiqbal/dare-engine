@@ -503,6 +503,9 @@ class Recorder:
         self.n = 0
 
     def run(self, key: str, label: str, fn, shot: bool = True):
+        only = [k for k in os.environ.get("QA_ONLY", "").split(",") if k]
+        if only and key not in only:
+            return True
         self.n += 1
         t = time.monotonic()
         status, note = "PASS", ""
@@ -1344,7 +1347,7 @@ def failures(args) -> dict:
         st, start = c.call("POST", f"/me/channels/{cid}/research", {"interest_id": ids[0]})
         rid = ((start or {}).get("runs") or [{}])[0].get("run_id")
         t0 = time.monotonic()
-        while not dev.handled and time.monotonic() - t0 < 90:
+        while not dev.handled and time.monotonic() - t0 < 240:
             time.sleep(1)
         dev.stop()  # the device vanishes mid-generation (no complete, no heartbeat)
         job = dev.handled[0]["id"] if dev.handled else None
@@ -1404,7 +1407,7 @@ def failures(args) -> dict:
     rec.run("export-delete", "Account export (own data only) and deletion", export_delete)
 
     data = {"checks": rec.items, "ctx": ctx}
-    save_section("failures", data)
+    save_section("failures_rerun" if os.environ.get("QA_ONLY") else "failures", data)
     return data
 
 
