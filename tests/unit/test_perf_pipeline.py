@@ -362,8 +362,9 @@ def test_ideation_instructions_are_compact_and_keep_every_rule():
     # closing request 1,255) before 2026-12-03
     # 2026-12-03 (Creative Playbook): the twelve archetypes replace the
     # side-by-side worked example; ~3,800 characters, ~60 tokens more than
-    # before. The bound keeps it from growing unnoticed.
-    assert len(text) < 3900, len(text)
+    # before. 2026-12-04: steer adds audience/evidence ranking cues (~4,035
+    # total). Bound stays a soft ceiling so the packet cannot grow unnoticed.
+    assert len(text) < 4100, len(text)
     for rule in ("PROPOSED_EXPERIMENT", "EXPECT", "Never present a proposed result",
                  "version number", "I tried", "Do not copy an evidence title",
                  "explained", "step-by-step", "the truth about", "Understanding",
