@@ -35,6 +35,14 @@ class Settings(BaseSettings):
     # --- Rate limiting ------------------------------------------------------
     # Per-IP sliding window. `/auth/` and `/admin/` get the smaller budget.
     rate_limit_requests: int = 60
+    # Proxies whose X-Forwarded-For is believed (comma-separated CIDRs).
+    # Loopback by default; list the web container's network explicitly.
+    trusted_proxies: str = "127.0.0.1/32,::1/128"
+    # Per-user daily allowances (admins exempt; 0 = unlimited).
+    user_daily_research_requests: int = 40
+    user_daily_script_writes: int = 30
+    user_daily_studio_actions: int = 60
+    user_daily_channel_audits: int = 12
     rate_limit_window: int = 60
     rate_limit_auth: int = 10
     # Separate, larger budget for frequent read-only dashboard/inspector polls.

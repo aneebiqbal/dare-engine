@@ -484,3 +484,43 @@ def test_only_admins_can_share_a_device_or_enqueue_local_jobs():
     share = inspect.getsource(worker_protocol.share_my_device)
     assert 'role") != "admin"' in share and "403" in share
     assert "require_admin(request)" in inspect.getsource(worker_protocol.enqueue_local_job)
+
+
+def test_marked_optional_fields_are_not_forced_on_the_device():
+    from app import claims
+
+    dec = remote_inference.decode_schema(claims.PLAN_SCHEMA)
+    item = dec["properties"]["facts"]["items"]
+    assert "verification_note" not in item["required"]
+    assert "x-optional" not in item["properties"]["verification_note"]
+    assert set(item["required"]) == {"text", "source_ids", "certainty"}
+    assert dec["properties"]["facts"]["maxItems"] == 10
+
+
+# --- per-user daily limits ------------------------------------------------------
+
+def test_per_user_daily_limits_refuse_creators_but_not_admins(monkeypatch):
+    from fastapi import HTTPException
+
+    from app import user_limits
+
+    monkeypatch.setattr(user_limits.settings, "user_daily_studio_actions", 3)
+    monkeypatch.setattr(user_limits, "used_today", lambda uid, kind: 3)
+    with pytest.raises(HTTPException) as err:
+        user_limits.enforce({"id": "u", "role": "creator"}, "studio")
+    assert err.value.status_code == 429 and "resets at midnight" in err.value.detail
+    user_limits.enforce({"id": "a", "role": "admin"}, "studio")  # exempt
+    monkeypatch.setattr(user_limits, "used_today", lambda uid, kind: 2)
+    user_limits.enforce({"id": "u", "role": "creator"}, "studio")  # under the cap
+
+
+def test_every_expensive_route_checks_its_limit():
+    import inspect
+
+    from app import channel_research, creators, ideas, script_studio
+
+    assert 'enforce(user, "research")' in inspect.getsource(channel_research.start_research)
+    assert 'enforce(user, "research")' in inspect.getsource(channel_research.research_batch)
+    assert 'enforce(user, "script")' in inspect.getsource(ideas.regenerate_idea)
+    assert 'enforce(user, "audit")' in inspect.getsource(creators.channel_context_refresh)
+    assert '"studio")' in inspect.getsource(script_studio._start)

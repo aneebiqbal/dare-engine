@@ -479,7 +479,7 @@ export function Teleprompter({ ideaId }: { ideaId: string }) {
             Scroll
           </Ctl>
           <Ctl
-            label="Scene by scene mode"
+            label="Scenes: scene by scene mode"
             pressed={settings.mode === "scenes"}
             onClick={() => {
               setPlaying(false);
@@ -682,7 +682,7 @@ export function Teleprompter({ ideaId }: { ideaId: string }) {
         </div>
       ) : null}
 
-      <footer className="flex flex-wrap gap-x-4 gap-y-1 border-t border-white/10 px-3 py-1.5 font-mono text-[11px] text-white/45">
+      <footer className="flex flex-wrap gap-x-4 gap-y-1 border-t border-white/10 px-3 py-1.5 font-mono text-[11px] text-white/75">
         <span>Space play/pause</span>
         <span>↑↓ speed</span>
         <span>←→ beat</span>

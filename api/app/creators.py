@@ -1147,6 +1147,9 @@ def channel_context_refresh(channel_id: str, request: Request):
     from . import channel_context
 
     user = current_user(request)
+    from .user_limits import enforce
+
+    enforce(user, "audit")
     channel_id = _owned_channel_id(user, channel_id)
     audit(user["id"], "channel.context.refresh", "creator_channel", channel_id, {})
     return {"audit": channel_context.start_audit(user, channel_id, "manual")}
@@ -1187,6 +1190,8 @@ def _owned_channel_id(user: dict, channel_id: str) -> str:
 @router.get("/me/channels/{channel_id}/versions/{kind}")
 def channel_version_history(channel_id: str, kind: str, request: Request):
     user = current_user(request)
+    # Another account's channel is "not found", not an empty history.
+    channel_id = _owned_channel_id(user, channel_id)
     return {"items": channel_versions(user["id"], channel_id, kind)}
 
 

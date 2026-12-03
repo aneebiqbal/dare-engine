@@ -1626,6 +1626,9 @@ def record_publication(idea_id: str, request: Request, payload: dict):
 def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None):
     """Append a new AI version; creator-edited fields survive the rewrite."""
     user = current_user(request)
+    from .user_limits import enforce
+
+    enforce(user, "script")
     idea = get_idea(idea_id)
     if idea is None:
         raise HTTPException(404, "idea not found")

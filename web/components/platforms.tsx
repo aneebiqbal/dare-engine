@@ -46,7 +46,7 @@ export function PlatformSelect({
 }) {
   return (
     <select
-      aria-label={label}
+      aria-label={label || "Target platform"}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className="rounded-md bg-surface-2 px-3 py-2 text-xs ring-surface focus-visible:outline-none"

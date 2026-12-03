@@ -425,6 +425,7 @@ export function IdeaDialog({
           <Badge tone="muted">v{detail.current_version}</Badge>
           {detail.versions && detail.versions.length > 1 ? (
             <Select
+              aria-label="Script version"
               value={String(viewVersion ?? current)}
               onChange={(e) => void pickVersion(e.target.value)}
               className="ml-auto"
@@ -767,7 +768,7 @@ export function IdeaDialog({
                 <p className="text-danger">Outcome pending — record the real result before publishing.</p>
               ) : null}
               <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
-                <Select value={pubPlatform} onChange={(e) => setPubPlatform(e.target.value)}>
+                <Select aria-label="Publishing platform" value={pubPlatform} onChange={(e) => setPubPlatform(e.target.value)}>
                   {["youtube_long", "youtube_shorts", "youtube_live", "tiktok", "instagram_reels"].map((p) => (
                     <option key={p} value={p}>{p}</option>
                   ))}
@@ -795,7 +796,7 @@ export function IdeaDialog({
               Assign production
             </span>
             <div className="flex flex-wrap items-center gap-2">
-              <Select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+              <Select aria-label="Assignee" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
                 <option value="">Choose a creator or editor…</option>
                 {team.map((member) => (
                   <option key={member.id} value={member.id}>
@@ -809,7 +810,7 @@ export function IdeaDialog({
                 onChange={(e) => setDueDate(e.target.value)}
                 className="max-w-[10rem]"
               />
-              <Select value={priority} onChange={(e) => setPriority(e.target.value)}>
+              <Select aria-label="Priority" value={priority} onChange={(e) => setPriority(e.target.value)}>
                 <option value="low">low</option>
                 <option value="medium">medium</option>
                 <option value="high">high</option>
@@ -881,6 +882,7 @@ export function IdeaDialog({
           {detail.claims.length === 0 && detail.status !== "approved" ? (
             <div className="flex flex-wrap items-center gap-2">
               <Select
+                aria-label="Claim-free format"
                 value={claimFreeReason}
                 onChange={(e) => setClaimFreeReason(e.target.value)}
               >
@@ -914,7 +916,7 @@ export function IdeaDialog({
           ) : null}
           {detail.status !== "rejected" ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Select
+              <Select aria-label="Rejection reason"
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
               >

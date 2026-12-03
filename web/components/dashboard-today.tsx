@@ -443,9 +443,9 @@ export function SuggestedTopics({ channels, onStarted }: { channels: DashboardCh
                         className="shrink-0 !px-2 !py-1 !text-xs"
                         disabled={busy !== null}
                         onClick={() => void add(s, false)}
-                        aria-label={`Add ${s.label} as an interest`}
                       >
                         {busy === `${s.label}:a` ? "Adding…" : "Add"}
+                        <span className="sr-only"> {s.label} as an interest</span>
                       </Button>
                       <Button
                         variant="outline"
@@ -453,9 +453,9 @@ export function SuggestedTopics({ channels, onStarted }: { channels: DashboardCh
                         className="shrink-0 !px-2 !py-1 !text-xs"
                         disabled={busy !== null}
                         onClick={() => void add(s, true)}
-                        aria-label={`Add ${s.label} and research it now`}
                       >
                         {busy === `${s.label}:r` ? "Starting…" : "Research"}
+                        <span className="sr-only"> {s.label} now</span>
                       </Button>
                     </>
                   )}

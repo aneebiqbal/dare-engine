@@ -19,7 +19,9 @@ PLAN_SCHEMA = {
     "properties": {
         "facts": {
             "type": "array",
-            "maxItems": 16,
+            # A 4-8 beat script uses at most ~8 facts; 16 cost a minute of
+            # generation on the local 14B model for facts nobody cited.
+            "maxItems": 10,
             "items": {
                 "type": "object",
                 "additionalProperties": False,
@@ -30,7 +32,7 @@ PLAN_SCHEMA = {
                         "items": {"type": "string", "minLength": 1},
                     },
                     "certainty": {"type": "string", "enum": ["CONFIRMED", "UNCERTAIN", "DISPUTED"]},
-                    "verification_note": {"type": "string"},
+                    "verification_note": {"type": "string", "x-optional": True},
                 },
                 "required": ["text", "source_ids", "certainty"],
             },

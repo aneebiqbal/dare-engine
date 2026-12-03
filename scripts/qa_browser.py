@@ -123,7 +123,7 @@ def main() -> None:
                     summary["pages"].append({
                         "who": who, "page": name, "size": size, "status": status,
                         "load_ms": load_ms, "h1": heading, "console_errors": list(console)[:5],
-                        "api_5xx": list(failed)[:5], "screenshot": str(shot.relative_to(ROOT)),
+                        "api_5xx": list(failed)[:5], "screenshot": str(shot),
                     })
                 page.close()
             context.close()

@@ -146,6 +146,10 @@ def main() -> None:
     ap.add_argument("--niche", default="AI tools for content creators")
     ap.add_argument("--run-limit", type=float, default=900)
     ap.add_argument("--skip-cancel", action="store_true")
+    ap.add_argument("--daily", action="store_true",
+                    help="also run the daily intelligence pipeline and time it")
+    ap.add_argument("--daily-only", action="store_true",
+                    help="skip single-topic runs; only time the daily pipeline")
     ap.add_argument("--start-worker", action="store_true",
                     help="execute the research queue in this process (no API needed)")
     ap.add_argument("--interests", default="",
@@ -199,7 +203,7 @@ def main() -> None:
     log(f"interests: {', '.join(picks)}")
 
     # 3. Research, then research again: alternate the two topics.
-    for n in range(args.runs):
+    for n in range(0 if args.daily_only else args.runs):
         label = picks[n % len(picks)]
         interest = interests[label]
         more = n >= len(picks)
@@ -229,6 +233,37 @@ def main() -> None:
         for i in rep["ideas"]:
             log(f"    idea: {i['title']} · script={i['has_script']} {i['script_state']} "
                 f"· {i['spoken_words']} words · {i['sources']} sources")
+
+    # 3b. Daily intelligence: the whole channel, bounded (target 900 s).
+    if args.daily or args.daily_only:
+        t = time.monotonic()
+        started = channel_research.daily_run_now(channel_id, None)
+        rep = started["report"]
+        log(f"daily pipeline: report {rep['id'][:8]} ({rep['state']})")
+        last = None
+        while True:
+            try:
+                cur = channel_research.daily_report(channel_id, rep["id"], None)["report"]
+            except Exception as exc:  # noqa: BLE001
+                log(f"  (report read failed: {type(exc).__name__}; retrying)")
+                time.sleep(5)
+                continue
+            line = f"{cur['state']} · {cur.get('stage')} · {(cur.get('detail') or '')[:90]}"
+            if line != last:
+                log(f"  daily · {line}")
+                last = line
+            if cur["state"] in ("done", "partial", "failed", "cancelled"):
+                break
+            if time.monotonic() - t > 1500:
+                log("  daily pipeline still running after 1500 s")
+                break
+            time.sleep(5)
+        out["daily"] = {"seconds": round(time.monotonic() - t, 1), "state": cur["state"],
+                        "report": cur.get("report"), "runs": cur.get("progress", {}).get("runs")}
+        sel = (cur.get("report") or {}).get("selected") or (cur.get("report") or {}).get("ideas") or []
+        log(f"daily → {cur['state']} in {out['daily']['seconds']}s; selected {len(sel)} idea(s)")
+        for item in sel[:5]:
+            log(f"    selected: {str(item.get('title') if isinstance(item, dict) else item)[:120]}")
 
     # 4. Cancel must stop a run within seconds.
     if not args.skip_cancel:

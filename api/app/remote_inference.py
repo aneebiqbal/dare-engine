@@ -107,11 +107,15 @@ def decode_schema(schema: dict | None) -> dict | None:
     """
     if not isinstance(schema, dict):
         return schema
-    out = dict(schema)
+    out = {k: v for k, v in schema.items() if k != "x-optional"}
     props = out.get("properties")
     if isinstance(props, dict) and props:
+        # A property marked "x-optional" stays optional: nothing downstream
+        # reads it, and forcing it only adds tokens (verification_note doubled
+        # the evidence plan, 444 -> 1008 tokens, run 98b3c8f5).
         out["properties"] = {k: decode_schema(v) for k, v in props.items()}
-        out["required"] = list(props.keys())
+        out["required"] = [k for k, v in props.items()
+                           if not (isinstance(v, dict) and v.get("x-optional"))]
     items = out.get("items")
     if isinstance(items, dict):
         out["items"] = decode_schema(items)

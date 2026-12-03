@@ -552,6 +552,9 @@ def _active_runs(channel_id: str) -> int:
 @router.post("/me/channels/{channel_id}/research")
 def start_research(channel_id: str, request: Request, payload: dict | None = None):
     user = current_user(request)
+    from .user_limits import enforce
+
+    enforce(user, "research")
     channel_id = _own(channel_id, user)
     payload = payload or {}
     mode = payload.get("mode") or "daily"
@@ -932,6 +935,9 @@ def research_batch(channel_id: str, request: Request, payload: dict | None = Non
     ``again``: a new pass even for a topic researched today.
     """
     user = current_user(request)
+    from .user_limits import enforce
+
+    enforce(user, "research")
     channel_id = _own(channel_id, user)
     payload = payload or {}
     mode = payload.get("mode") or "daily"

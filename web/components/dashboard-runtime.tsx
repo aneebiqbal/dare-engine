@@ -192,9 +192,9 @@ export function RuntimePanel({ jobActive }: { jobActive: boolean }) {
             className="!px-2 !py-1"
             onClick={() => void refresh()}
             disabled={retrying}
-            aria-label="Check device and model status again"
           >
             {retrying ? "Checking…" : "Check again"}
+            <span className="sr-only"> device and model status</span>
           </Button>
         </div>
       }

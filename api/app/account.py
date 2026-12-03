@@ -218,35 +218,61 @@ def update_settings(request: Request, payload: dict):
 
 @router.get("/account/export")
 def export_account(request: Request):
+    """Everything this account owns, as one JSON download.
+
+    Every user-owned table is included, scoped to this user only. Credential
+    material (OAuth tokens, encrypted values, token hashes, secrets) is
+    stripped from every row. Streamed directly: no temp file is left behind.
+    """
+    from fastapi.responses import Response
+
     user = current_user(request)
+    uid = user["id"]
+    # Strip any column whose name marks it as credential material.
+    safe = ("(SELECT COALESCE(jsonb_object_agg(k, v), '{}'::jsonb) FROM jsonb_each(to_jsonb(x)) AS e(k, v) "
+            "WHERE k !~* '(token|secret|encrypted|password|hash|code)')")
+    sections = {
+        "user": ("SELECT {safe} FROM users x WHERE x.id = %s", (uid,)),
+        "profiles": ("SELECT {safe} FROM creator_profiles x WHERE x.user_id = %s", (uid,)),
+        "channels": ("SELECT {safe} FROM creator_channels x WHERE x.profile_id IN "
+                     "(SELECT id FROM creator_profiles WHERE user_id = %s)", (uid,)),
+        "channel_versions": ("SELECT {safe} FROM creator_channel_versions x WHERE x.channel_id IN "
+                             "(SELECT c.id FROM creator_channels c JOIN creator_profiles p "
+                             "ON p.id = c.profile_id WHERE p.user_id = %s)", (uid,)),
+        "interests": ("SELECT {safe} FROM channel_interests x WHERE x.channel_id IN "
+                      "(SELECT c.id FROM creator_channels c JOIN creator_profiles p "
+                      "ON p.id = c.profile_id WHERE p.user_id = %s)", (uid,)),
+        "ideas": ("SELECT {safe} FROM video_ideas x WHERE x.owner_id = %s OR x.channel_id IN "
+                  "(SELECT c.id FROM creator_channels c JOIN creator_profiles p "
+                  "ON p.id = c.profile_id WHERE p.user_id = %s)", (uid, uid)),
+        "research_runs": ("SELECT {safe} FROM research_runs x WHERE x.channel_id IN "
+                          "(SELECT c.id FROM creator_channels c JOIN creator_profiles p "
+                          "ON p.id = c.profile_id WHERE p.user_id = %s)", (uid,)),
+        "devices": ("SELECT {safe} FROM worker_devices x WHERE x.user_id = %s", (uid,)),
+        "assignments": ("SELECT {safe} FROM assignments x WHERE x.user_id = %s", (uid,)),
+        "audit_log": ("SELECT {safe} FROM (SELECT * FROM audit_log WHERE actor_id = %s "
+                      "ORDER BY created_at DESC LIMIT 5000) x", (uid,)),
+    }
+    data: dict = {"exported_at": None, "format": "clipdesk-export/2"}
     with db.session() as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                "SELECT id, email, display_name, role, created_at FROM users WHERE id = %s",
-                (user["id"],),
-            )
-            row = cur.fetchone()
-            cur.execute(
-                "SELECT a.mission_id, a.date, a.state FROM assignments a WHERE a.user_id = %s",
-                (user["id"],),
-            )
-            assignments = [
-                {"mission_id": r[0], "date": r[1].isoformat(), "state": r[2]}
-                for r in cur.fetchall()
-            ]
-    data = {
-        "user": {
-            "id": str(row[0]) if row else user["id"],
-            "email": row[1] if row else None,
-            "display_name": row[2] if row else None,
-            "role": row[3] if row else None,
-            "created_at": row[4].isoformat() if row and row[4] else None,
-        },
-        "assignments": assignments,
-    }
-    tmp = pathlib.Path(tempfile.mkdtemp()) / "clipdesk-export.json"
-    tmp.write_text(json.dumps(data, indent=2))
-    return FileResponse(tmp, media_type="application/json", filename="clipdesk-export.json")
+            cur.execute("SELECT now()")
+            data["exported_at"] = cur.fetchone()[0].isoformat()
+            for name, (sql, params) in sections.items():
+                cur.execute("SAVEPOINT export_section")
+                try:
+                    cur.execute(sql.format(safe=safe), params)
+                    data[name] = [r[0] for r in cur.fetchall()]
+                    cur.execute("RELEASE SAVEPOINT export_section")
+                except Exception as exc:  # noqa: BLE001 - a missing table is reported
+                    cur.execute("ROLLBACK TO SAVEPOINT export_section")
+                    data[name] = {"error": f"not exported: {type(exc).__name__}"}
+    if isinstance(data.get("user"), list):
+        data["user"] = data["user"][0] if data["user"] else {}
+    body = json.dumps(data, indent=2, default=str)
+    return Response(body, media_type="application/json", headers={
+        "Content-Disposition": 'attachment; filename="clipdesk-export.json"',
+    })
 
 
 @router.delete("/account")

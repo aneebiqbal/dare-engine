@@ -757,6 +757,9 @@ def _busy_detail(studio: dict | None, script_state: str | None) -> str:
 
 
 def _start(request: Request, idea_id: str, action: str, params: dict) -> dict:
+    from .user_limits import enforce
+
+    enforce(current_user(request), "studio")
     user, idea = _load_owned(request, idea_id)
     if not (idea.get("script") or {}).get("narrative"):
         raise HTTPException(

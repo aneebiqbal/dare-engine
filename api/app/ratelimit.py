@@ -54,29 +54,54 @@ class SlidingWindow:
             return True
 
 
-def _trusted_proxy(peer: str | None) -> bool:
-    """A peer whose X-Forwarded-For may be believed.
+def _trusted_networks() -> list:
+    """Explicitly configured proxies (TRUSTED_PROXIES, comma-separated CIDRs).
+    Default: loopback only. A private address is NOT trusted just for being
+    private: any client on the same network could otherwise pick its own
+    rate-limit bucket and lockout counter."""
+    try:
+        from .config import settings
 
-    No peer at all (a Unix socket behind a local proxy) counts as trusted;
-    any public address does not.
-    """
+        raw = getattr(settings, "trusted_proxies", "") or ""
+    except Exception:  # noqa: BLE001
+        raw = ""
+    nets = []
+    for part in (raw or "127.0.0.1/32,::1/128").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            nets.append(ipaddress.ip_network(part, strict=False))
+        except ValueError:
+            continue
+    return nets
+
+
+def _trusted_proxy(peer: str | None) -> bool:
+    """A peer whose X-Forwarded-For may be believed: one of TRUSTED_PROXIES.
+    No peer at all (a Unix socket behind a local proxy) counts as trusted."""
     if peer is None:
         return True
     try:
         ip = ipaddress.ip_address(peer)
     except ValueError:
         return False
-    return ip.is_loopback or ip.is_private
+    return any(ip in net for net in _trusted_networks())
 
 
 def client_ip(request) -> str:
+    """The client address. X-Forwarded-For is read right to left, skipping
+    trusted proxies; the first untrusted hop is the client. Entries a browser
+    put further left are never reached."""
     peer = request.client.host if request.client else None
     forwarded = request.headers.get("x-forwarded-for")
-    if forwarded and _trusted_proxy(peer):
-        first = forwarded.split(",")[0].strip()
-        if first:
-            return first
-    return peer or "unknown"
+    if not (forwarded and _trusted_proxy(peer)):
+        return peer or "unknown"
+    hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+    for hop in reversed(hops):
+        if not _trusted_proxy(hop):
+            return hop
+    return hops[0] if hops else (peer or "unknown")
 
 
 POLL_PREFIXES = (
