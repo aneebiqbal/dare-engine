@@ -143,12 +143,38 @@ def test_trend_drops_what_the_channel_already_has_and_seed_restatements():
     assert out == []
 
 
-def test_trending_without_a_youtube_key_says_so(monkeypatch):
+def test_trending_without_youtube_falls_back_to_news_and_says_why(monkeypatch):
     from app import connectors
 
     monkeypatch.setattr(connectors, "resolve", lambda name: None)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    arts = [{"fingerprint": f"f{i}", "title": t, "source_url": f"https://n{i}.test/a",
+             "external_id": f"site{i}.test",
+             "published_at": (now - datetime.timedelta(days=i + 1)).isoformat()}
+            for i, t in enumerate(["Air fryer recall widens", "Air fryer recall: what to do",
+                                   "Why the air fryer recall matters", "Slow cooker sales"])]
+    monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: arts)
     out = trending.trending_for(["cooking"], set())
-    assert out["status"] == "no_youtube_key" and out["items"] == []
+    assert out["source"] == "news" and out["status"] == "ok"
+    assert "no YouTube Data API key is configured" in out["notes"]
+    top = out["items"][0]
+    assert top["label"].lower() in ("air fryer recall", "air fryer")
+    assert top["source"] == "trending_news" and "articles from 3 sites" in top["why_now"]
+
+
+def test_trending_reports_a_used_up_youtube_quota(monkeypatch):
+    from app import connectors
+
+    monkeypatch.setattr(connectors, "resolve", lambda name: "k" if name == "youtube" else None)
+
+    def quota(seed, since):
+        raise trending.QuotaExceeded()
+
+    monkeypatch.setattr(trending, "_youtube_window", quota)
+    monkeypatch.setattr(trending, "_news_window", lambda seed: [])
+    out = trending.trending_for(["cooking"], set())
+    assert out["status"] == "no_results"
+    assert "daily search quota is used up" in out["detail"]
 
 
 def test_seeds_come_from_the_channel_not_invented():
@@ -224,3 +250,26 @@ def test_a_cancelled_stream_raises_cancelled(monkeypatch):
                         lambda req, timeout=None: _FakeResponse(_ollama_lines(["x"])))
     with pytest.raises(worker_client.Cancelled):
         worker_client.local_inference("m", "s", "p", None, timeout=30, live=live)
+
+
+# --- a run with no evidence stops and says why -----------------------------
+
+def test_no_evidence_reason_names_every_source(monkeypatch):
+    from app import connectors
+
+    monkeypatch.setattr(connectors, "LAST_STATUS", {"youtube": {"ok": False, "detail": "http 429"}})
+    plan = {"sources": [{"source": "youtube"}, {"source": "gdelt"}, {"source": "rss"}]}
+    counters = {"failures": {"gdelt": {"reason": "network", "detail": "timed out"}},
+                "sources_skipped": [{"source": "socialcrawl", "reason": "no credentials"}]}
+    text = intelligence.no_evidence_reason(plan, counters)
+    assert "youtube: its daily search quota is used up" in text
+    assert "gdelt: could not be reached" in text
+    assert "rss: found nothing matching" in text
+    assert "Not configured: socialcrawl." in text
+
+
+def test_a_connect_timeout_is_the_network_not_a_policy_block():
+    from app import connectors
+
+    exc = connectors.UnsafeDestination("could not connect to api.gdeltproject.org: timed out")
+    assert intelligence._failure_detail(exc)["reason"] == "network"

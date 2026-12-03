@@ -178,6 +178,9 @@ export type TrendingResult = {
   seeds: string[];
   status: "ok" | "no_seed" | "no_youtube_key" | "no_results" | "no_trend" | string;
   detail: string | null;
+  /** Where the trend came from: real YouTube views, or news coverage as a fallback. */
+  source?: "youtube" | "news" | null;
+  notes?: string[];
   videos_scanned?: number;
   window_days?: number;
 };

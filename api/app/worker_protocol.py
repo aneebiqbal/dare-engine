@@ -886,14 +886,29 @@ def job_stream(job_id: str, payload: dict, device: dict = Depends(current_device
         "phase": str(payload.get("phase") or "generating")[:20],
         "at": time.time(),
     }
+    lease = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
+        seconds=LEASE_SECONDS
+    )
+    # One autocommit statement: lease, heartbeat, stage and text together.
+    # Measured against the managed database, the three-statement transaction
+    # took ~3.5 s per post, so text reached the page every ~5 s, not 1.5 s.
     with db.session() as conn:
-        with conn.cursor() as cur:
-            _renew(cur, job_id, device["id"], attempt_id,
-                   "writing" if text else "waiting for the model")
-            cur.execute(
-                "UPDATE jobs SET result = %s WHERE id = %s AND state = 'running'",
-                (json.dumps({"live": live}), job_id),
-            )
+        conn.autocommit = True
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE jobs SET heartbeat_at = now(), lease_expires_at = %s, "
+                    "updated_at = now(), stage = %s, result = %s "
+                    "WHERE id = %s AND worker_device_id = %s AND attempt_id = %s "
+                    "AND state = 'running' RETURNING id",
+                    (lease, "writing" if text else "waiting for the model",
+                     json.dumps({"live": live}), job_id, device["id"], attempt_id),
+                )
+                owned = cur.fetchone() is not None
+        finally:
+            conn.autocommit = False
+    if not owned:
+        raise HTTPException(409, "the lease is no longer held by this attempt")
     return {"ok": True}
 
 

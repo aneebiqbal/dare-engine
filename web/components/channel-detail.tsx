@@ -507,7 +507,9 @@ function TrendingPanel({
         <div>
           <p className="text-sm font-medium">Trending in your niche</p>
           <p className="text-xs text-muted">
-            From real YouTube uploads and views in the last {result?.window_days ?? 14} days. No AI guesswork.
+            {result?.source === "news"
+              ? `From news coverage in the last ${result.window_days ?? 14} days. No AI guesswork.`
+              : `From real YouTube uploads and views in the last ${result?.window_days ?? 14} days. No AI guesswork.`}
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={() => void scan()} disabled={loading}>
@@ -515,6 +517,9 @@ function TrendingPanel({
         </Button>
       </div>
       {error && <Notice tone="warn">{error}</Notice>}
+      {result && items.length > 0 && result.detail && (
+        <p className="text-xs text-needs" role="status">{result.detail}</p>
+      )}
       {result && items.length === 0 && !error && (
         <p className="text-xs text-muted" role="status">
           {result.detail ?? "Every trending topic found is already on this channel."}
@@ -528,7 +533,9 @@ function TrendingPanel({
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">{t.label}</p>
                   <p className="text-xs text-muted">
-                    {t.videos} videos · {t.channels} channels · {compactViews(t.views)} views
+                    {t.source === "trending_news"
+                      ? `${t.videos} articles · ${t.channels} sites`
+                      : `${t.videos} videos · ${t.channels} channels · ${compactViews(t.views)} views`}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1.5">

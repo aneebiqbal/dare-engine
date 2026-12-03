@@ -665,6 +665,11 @@ def _failure_detail(exc: BaseException) -> dict:
     text = re.sub(r"[A-Za-z0-9._%+-]{2,}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[address removed]", text)
     if isinstance(exc, connectors.RateLimited):
         reason = "rate_limited"
+    elif isinstance(exc, connectors.UnsafeDestination) and (
+            "could not connect" in str(exc) or "timed out" in str(exc)):
+        # The pinned connector wraps a plain connect/TLS timeout in its policy
+        # error; it is the network, not a blocked destination.
+        reason = "network"
     elif isinstance(exc, connectors.UnsafeDestination):
         reason = "policy_restricted"
     elif isinstance(exc, urllib.error.HTTPError) and exc.code in (401, 403):
@@ -1674,6 +1679,47 @@ def opportunity_signal(candidate: dict, records: list[dict]) -> dict:
 
 # --- runs -----------------------------------------------------------------
 
+class NoEvidence(Exception):
+    """Retrieval returned no record from any source; the message names why."""
+
+
+_REASON_WORDS = {
+    "rate_limited": "rate limited", "network": "could not be reached",
+    "unauthorized": "its key was rejected", "policy_restricted": "blocked by policy",
+    "deadline_exceeded": "did not answer in time", "budget_exhausted": "its budget is spent",
+    "circuit_open": "skipped after repeated failures", "provider_error": "returned an error",
+}
+
+
+def no_evidence_reason(plan: dict, counters: dict) -> str:
+    """One readable sentence: what each planned source did."""
+    failures = counters.get("failures") or {}
+    parts = []
+    for entry in plan.get("sources") or []:
+        source = entry.get("source")
+        if not source:
+            continue
+        info = failures.get(source) or {}
+        seen = connectors.LAST_STATUS.get(source) or {}
+        detail = f"{info.get('detail') or ''} {seen.get('detail') or ''}"
+        if source == "youtube" and ("429" in detail or "403" in detail):
+            words = "its daily search quota is used up (resets at midnight Pacific)"
+        elif info.get("reason"):
+            words = _REASON_WORDS.get(info["reason"], info["reason"].replace("_", " "))
+        elif seen.get("ok") is False:
+            words = "failed (" + (seen.get("detail") or "no response") + ")"
+        else:
+            words = "found nothing matching"
+        parts.append(f"{source}: {words}")
+    missing = [s.get("source") for s in counters.get("sources_skipped") or []
+               if s.get("reason") == "no credentials"]
+    text = "No evidence came back, so no idea could be written. " + (
+        "; ".join(parts) + "." if parts else "No source was planned.")
+    if missing:
+        text += f" Not configured: {', '.join(missing)}."
+    return text + " Retry later, or add a source key in Settings."
+
+
 class ResearchCancelled(Exception):
     """The owner asked for the run to stop. Completed work stays visible."""
 
@@ -2029,6 +2075,37 @@ def _counts(records: list[dict]) -> dict:
     for record in records:
         providers[record["provider"]] = providers.get(record["provider"], 0) + 1
     return {"providers": providers, "evidence": len(records)}
+
+
+EVIDENCE_REUSE_DAYS = 14
+
+
+def recent_evidence(topic_id: str, topic_name: str, user_id: str,
+                    days: int = EVIDENCE_REUSE_DAYS) -> list[dict]:
+    """Public evidence retrieved in the last ``days`` for this topic, or for a
+    topic of the same name on one of the same owner's channels. Never another
+    account's research. Newest first, one row per source URL."""
+    try:
+        rows = db.read(
+            "SELECT DISTINCT ON (e.fingerprint) e.provider, e.method, e.source_url, "
+            "e.external_id, e.title, e.summary, e.published_at, e.fingerprint "
+            "FROM evidence_items e JOIN topics t ON t.id = e.topic_id "
+            "LEFT JOIN creator_channels c ON c.id = t.channel_id "
+            "LEFT JOIN creator_profiles p ON p.id = c.profile_id "
+            "WHERE e.retrieved_at > now() - make_interval(days => %s) "
+            "AND e.provider <> ALL(%s) AND coalesce(e.title, '') <> '' "
+            "AND (e.topic_id = %s OR (lower(t.name) = lower(%s) AND p.user_id = %s)) "
+            "ORDER BY e.fingerprint, e.retrieved_at DESC LIMIT 200",
+            (days, list(connectors.DISABLED_PROVIDERS), topic_id, topic_name, user_id),
+        )
+    except Exception:  # noqa: BLE001 - a fallback never breaks the run
+        return []
+    return [
+        {"provider": r[0], "method": r[1], "source_url": r[2], "external_id": r[3],
+         "title": r[4], "summary": r[5],
+         "published_at": r[6].isoformat() if r[6] else None, "fingerprint": r[7]}
+        for r in rows
+    ]
 
 
 def _stored_records(topic_id: str) -> list[dict]:
@@ -2839,6 +2916,25 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 time.monotonic() - stage_started, 2
             )
             record_usage(counters)
+            if not records:
+                # Live sources gave nothing (a used-up quota, a rate limit, an
+                # outage). Recent public evidence already gathered for this
+                # subject still supports ideas; it is labelled as reused.
+                reason = no_evidence_reason(plan, counters)
+                reused = recent_evidence(topic_id, topic["name"], user["id"])
+                if not reused:
+                    # Nothing to write from. Stop now with the real cause per
+                    # source instead of running eight empty stages for ~100 s
+                    # and reporting "partially completed, 0 ideas".
+                    raise NoEvidence(reason)
+                records = restore_pack(topic, reused, None)
+                counters.update(_counts(records))
+                counters["evidence_reused"] = len(records)
+                counters["evidence_reused_days"] = EVIDENCE_REUSE_DAYS
+                progress("retrieve",
+                         f"Live sources returned nothing today; using {len(records)} "
+                         f"record(s) gathered in the last {EVIDENCE_REUSE_DAYS} days",
+                         counters=counters)
             with db.session() as conn:
                 with conn.cursor() as cur:
                     counters["stored"] = store_evidence(cur, topic_id, records)
@@ -3439,6 +3535,35 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         # let the worker mark the job done, which orphaned every parked run:
         # nothing was ever left to resume it.
         raise
+    except NoEvidence as exc:
+        counters["active_seconds"] = round(time.monotonic() - started, 2)
+        reason = str(exc)[:500]
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE research_runs SET status = 'failed', stage = 'retrieve', "
+                    "detail = %s, error = %s, finished_at = now(), counters = %s, "
+                    "result = %s WHERE id = %s",
+                    (reason, "no evidence: every source failed or returned nothing",
+                     json.dumps(counters),
+                     json.dumps({**cache, "no_new_reason": "no_evidence",
+                                 "topic_name": topic["name"],
+                                 "source_plan": counters.get("source_plan") or [],
+                                 "sources_skipped": counters.get("sources_skipped") or []}),
+                     run_id),
+                )
+        ideas.fail_pending_scripts(run_id, reason)
+        try:
+            from . import research_events
+
+            research_events.emit(str(run_id), "pipeline_failed", reason,
+                                 stage="retrieve", severity="warn", counters=counters)
+        except Exception:  # noqa: BLE001
+            pass
+        audit(user["id"], "research.no_evidence", "research_run", run_id,
+              {"failures": list((counters.get("failures") or {}).keys())})
+        return {"topic_id": topic_id, "status": "failed", "detail": reason,
+                "counters": counters, "idea_ids": saved_ids}
     except (ResearchCancelled, RunCancelled):
         with db.session() as conn:
             with conn.cursor() as cur:

@@ -514,6 +514,40 @@ def search_multi(
     }
 
 
+_TITLE_KEYS = ("title", "name", "caption", "headline", "text", "description", "content")
+_COUNT_KEYS = ("views", "view_count", "viewCount", "play_count", "plays",
+               "likes", "like_count", "score", "upvotes")
+
+
+def _first_text(*sources: dict, keys=_TITLE_KEYS) -> str:
+    for source in sources:
+        for key in keys:
+            value = source.get(key)
+            if isinstance(value, str) and value.strip():
+                return " ".join(value.split())
+    return ""
+
+
+def _engagement(post: dict, item: dict) -> dict:
+    """View/like counts wherever the platform puts them. Absent stays absent:
+    a missing count is never reported as zero."""
+    out: dict = {}
+    for source in (post, post.get("metrics") or {}, post.get("stats") or {},
+                   post.get("statistics") or {}, item.get("metrics") or {}):
+        if not isinstance(source, dict):
+            continue
+        for key in _COUNT_KEYS:
+            value = source.get(key)
+            if isinstance(value, str) and value.isdigit():
+                value = int(value)
+            if isinstance(value, (int, float)) and key not in out:
+                out[key] = int(value)
+    views = next((out[k] for k in ("views", "view_count", "viewCount", "play_count", "plays")
+                  if k in out), None)
+    return {"views": views, "likes": out.get("likes", out.get("like_count")),
+            "score": out.get("score", out.get("upvotes"))}
+
+
 def _compact_items(items: list) -> list[dict]:
     out = []
     for item in items[:80]:
@@ -523,14 +557,20 @@ def _compact_items(items: list) -> list[dict]:
         post = item.get("post") if isinstance(item.get("post"), dict) else {}
         author = item.get("author") if isinstance(item.get("author"), dict) else {}
         url = post.get("url") or author.get("url") or item.get("url")
-        title = post.get("title") or post.get("text") or author.get("name") or ""
+        # A YouTube item stored with an empty title became evidence whose only
+        # words were its URL. Try every field a platform uses for its headline.
+        title = _first_text(post, item) or author.get("name") or ""
         out.append({
             "platform": platform,
             "url": url,
             "id": post.get("id") or author.get("id") or author.get("username"),
-            "title": (title or "")[:400],
-            "published_at": post.get("published_at") or post.get("created_at"),
-            "snippet": (post.get("text") or post.get("description") or "")[:500],
+            "title": title[:400],
+            "author": author.get("name") or author.get("username") or None,
+            "published_at": post.get("published_at") or post.get("created_at")
+            or item.get("published_at"),
+            "snippet": _first_text(post, item, keys=("text", "description", "caption",
+                                                      "content"))[:500],
+            **_engagement(post, item),
         })
     return out
 

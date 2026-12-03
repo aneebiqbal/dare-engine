@@ -23,8 +23,10 @@ from __future__ import annotations
 
 import datetime
 import html
+import json
 import math
 import re
+import urllib.error
 import urllib.parse
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -119,7 +121,9 @@ def rank(videos: list[dict], seeds: list[str], existing: set[str],
             continue
         velocity = sum(v["velocity"] for v in vids)
         # Breadth matters: three channels covering it beats one big upload.
-        score = math.log10(1 + velocity) * (1 + 0.35 * (len(slot["channels"]) - 1))
+        # Without view counts (news), coverage across sources is the signal.
+        score = (math.log10(1 + velocity) + 0.8 * math.log2(1 + len(vids))) \
+            * (1 + 0.35 * (len(slot["channels"]) - 1))
         scored.append((score, phrase, vids, slot["channels"]))
     scored.sort(key=lambda s: (-s[0], s[1]))
 
@@ -136,22 +140,27 @@ def rank(videos: list[dict], seeds: list[str], existing: set[str],
         views = sum(v.get("views") or 0 for v in vids)
         newest = min(_age_days(v.get("published_at"), now) for v in vids)
         top = vids[0]
+        news = all(v.get("kind") == "news" for v in vids)
+        top_age = max(1, round(_age_days(top.get("published_at"), now)))
+        if news:
+            why = (f"{len(vids)} articles from {len(channels)} sites in the last "
+                   f"{WINDOW_DAYS} days. Latest: “{top['title']}” ({top_age}d ago).")
+        else:
+            why = (f"{len(vids)} videos from {len(channels)} channels in the last "
+                   f"{WINDOW_DAYS} days, {_compact(views)} views combined. Top: "
+                   f"“{top['title']}” ({_compact(top.get('views') or 0)} views, "
+                   f"{top_age}d ago)."
+                   + (f" Newest {max(1, round(newest))}d ago." if newest < 3 else ""))
         out.append({
             "label": phrase.title() if phrase.islower() else phrase,
             "question": f"What is new with {phrase} right now?",
-            "source": "trending_youtube",
+            "source": "trending_news" if news else "trending_youtube",
             "classification": "observed_trend",
             "score": round(score, 2),
             "videos": len(vids),
             "channels": len(channels),
             "views": views,
-            "why_now": (
-                f"{len(vids)} videos from {len(channels)} channels in the last "
-                f"{WINDOW_DAYS} days, {_compact(views)} views combined. Top: "
-                f"“{top['title']}” ({_compact(top.get('views') or 0)} views, "
-                f"{max(1, round(_age_days(top.get('published_at'), now)))}d ago)."
-                + (f" Newest {max(1, round(newest))}d ago." if newest < 3 else "")
-            ),
+            "why_now": why,
             "evidence": [
                 {"title": v["title"], "url": v["url"], "channel": v.get("channel"),
                  "views": v.get("views"), "published_at": v.get("published_at")}
@@ -161,6 +170,27 @@ def rank(videos: list[dict], seeds: list[str], existing: set[str],
         if len(out) >= limit:
             break
     return out
+
+
+class QuotaExceeded(Exception):
+    """YouTube refused the search: the project's daily quota is used up."""
+
+
+def _news_window(seed: str) -> list[dict]:
+    """GDELT articles from the window: free, keyless, dated, many publishers.
+    No view counts, so a topic needs coverage across several sites."""
+    from . import connectors
+
+    try:
+        records = connectors.gdelt_articles(seed, max_records=75, timeout=REQUEST_TIMEOUT,
+                                            timespan=f"{WINDOW_DAYS}d")
+    except Exception:  # noqa: BLE001 - rate limited or unreachable: no news trend
+        return []
+    return [{
+        "id": r["fingerprint"], "title": r["title"], "url": r["source_url"],
+        "channel": r.get("external_id"), "published_at": r.get("published_at"),
+        "views": 0, "kind": "news",
+    } for r in records]
 
 
 def _youtube_window(seed: str, since: str) -> list[dict]:
@@ -174,7 +204,15 @@ def _youtube_window(seed: str, since: str) -> list[dict]:
         "maxResults": PER_SEED, "publishedAfter": since, "key": key,
         "relevanceLanguage": "en",
     })
-    data = connectors.fetch_json(url, timeout=REQUEST_TIMEOUT, provider="youtube") or {}
+    try:
+        data = json.loads(connectors._fetch(url, timeout=REQUEST_TIMEOUT))
+    except urllib.error.HTTPError as exc:
+        connectors._note_http("youtube", exc)
+        if exc.code in (403, 429):
+            raise QuotaExceeded() from None
+        return []
+    except (urllib.error.URLError, ValueError, OSError):
+        return []
     out = []
     for item in data.get("items") or []:
         vid = (item.get("id") or {}).get("videoId")
@@ -232,27 +270,53 @@ def trending_for(seeds: list[str], existing: set[str], limit: int = MAX_TOPICS) 
     if not seeds:
         return {"items": [], "seeds": [], "status": "no_seed",
                 "detail": "Add a niche or an interest to this channel first."}
-    if not connectors.resolve("youtube"):
-        return {"items": [], "seeds": seeds, "status": "no_youtube_key",
-                "detail": "Trending topics need the YouTube Data API key in Settings."}
     now = datetime.datetime.now(datetime.timezone.utc)
     since = (now - datetime.timedelta(days=WINDOW_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    with ThreadPoolExecutor(max_workers=MAX_SEEDS) as pool:
-        batches = list(pool.map(lambda s: _youtube_window(s, since), seeds[:MAX_SEEDS]))
     videos: dict[str, dict] = {}
-    for batch in batches:
-        for v in batch:
-            videos.setdefault(v["id"], v)
+    notes: list[str] = []
+    source = "youtube"
+    if connectors.resolve("youtube"):
+        def window(seed):
+            try:
+                return _youtube_window(seed, since), False
+            except QuotaExceeded:
+                return [], True
+
+        with ThreadPoolExecutor(max_workers=MAX_SEEDS) as pool:
+            batches = list(pool.map(window, seeds[:MAX_SEEDS]))
+        for batch, _ in batches:
+            for v in batch:
+                videos.setdefault(v["id"], v)
+        if any(quota for _, quota in batches):
+            notes.append("YouTube's daily search quota is used up (it resets at "
+                         "midnight Pacific time)")
+        if videos:
+            _youtube_views(list(videos.values()))
+    else:
+        notes.append("no YouTube Data API key is configured")
     if not videos:
-        return {"items": [], "seeds": seeds, "status": "no_results",
-                "detail": f"YouTube returned no videos from the last {WINDOW_DAYS} days."}
-    _youtube_views(list(videos.values()))
+        # Same question, asked of the news: what is being written about now.
+        source = "news"
+        for seed in seeds[:2]:
+            for v in _news_window(seed):
+                videos.setdefault(v["id"], v)
+    if not videos:
+        return {"items": [], "seeds": seeds, "status": "no_results", "source": None,
+                "notes": notes, "window_days": WINDOW_DAYS,
+                "detail": (("; ".join(notes)[:1].upper() + "; ".join(notes)[1:] + ". ")
+                           if notes else "")
+                + f"No recent videos or news found for {', '.join(seeds[:2])}."}
     items = rank(list(videos.values()), seeds, existing, now=now, limit=limit)
+    label = "videos" if source == "youtube" else "news articles"
+    if items:
+        detail = (f"From the news, because {'; '.join(notes)}."
+                  if source == "news" and notes else None)
+    else:
+        detail = (f"{len(videos)} recent {label} scanned; no phrase recurred across "
+                  "sources strongly enough to call it a trend.")
     return {
         "items": items, "seeds": seeds, "status": "ok" if items else "no_trend",
+        "source": source, "notes": notes,
         "videos_scanned": len(videos), "window_days": WINDOW_DAYS,
-        "detail": None if items else (
-            f"{len(videos)} recent videos scanned; no phrase recurred across "
-            "channels strongly enough to call it a trend."
-        ),
+        "detail": detail,
     }
