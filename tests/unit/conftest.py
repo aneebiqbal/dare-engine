@@ -24,6 +24,13 @@ for _src, _name in ((ROOT / "shared" / "llm.py", "llm_shared"),
 # pydantic-settings gives the environment precedence over .env, so an empty
 # value here keeps the worker's MLX bridge off unless a test opts in.
 os.environ["MLX_WHISPER_URL"] = ""
+# Research keys from the host .env must not leak into the hermetic unit suite:
+# a real key would make a "no network" test place live Exa/Firecrawl/SocialCrawl
+# calls. Empty environment values override the .env file.
+for _key in ("YOUTUBE_API_KEY", "TAVILY_API_KEY", "EXA_API_KEY",
+             "FIRECRAWL_API_KEY", "SOCIALCRAWL_API_KEY", "BRAVE_API_KEY",
+             "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET", "RAWG_API_KEY"):
+    os.environ[_key] = ""
 # faster-whisper would otherwise phone home to check the hub even when the
 # model is cached; that turns a slow CPU test into a hung one.
 os.environ["HF_HUB_OFFLINE"] = "1"
