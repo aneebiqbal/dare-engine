@@ -44,6 +44,8 @@ export type ActivityItem = {
   model: string | null;
   reason: string | null;
   partial: { ideas?: number } | null;
+  /** Research runs ahead of this one in the lane; null once it is executing. */
+  queue_ahead?: number | null;
   cancel: { method: string; path: string } | null;
   /** Present only while the run is actually live; absent once paused. */
   pause: { method: string; path: string } | null;

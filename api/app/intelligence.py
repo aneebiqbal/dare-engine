@@ -2074,6 +2074,26 @@ def _channel_persona(user: dict, channel_id: str | None) -> dict:
     return (row[0] if row else None) or {}
 
 
+_PROVENANCE_KEYS = {"value", "provenance"}
+
+
+def _plain(value):
+    """A persona field as plain data.
+
+    Channel personas are saved with provenance, as ``{"value": …,
+    "provenance": "USER_SELECTED"}``. Every consumer of the creator context
+    expects the bare value: the scorer called ``.lower()`` on the wrapper and
+    crashed the run after its whole retrieval and ideation budget, and a
+    wrapped list iterated as the keys "value" and "provenance". Other dicts
+    (e.g. production_resources) are left alone.
+    """
+    if isinstance(value, dict) and "value" in value and set(value) <= _PROVENANCE_KEYS:
+        return _plain(value["value"])
+    if isinstance(value, list):
+        return [_plain(v) for v in value]
+    return value
+
+
 def _creator_context(user: dict, channel_id: str | None = None) -> dict | None:
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -2095,6 +2115,7 @@ def _creator_context(user: dict, channel_id: str | None = None) -> dict | None:
     persona = _channel_persona(user, channel_id)
     merged = dict(profile)
     for key, value in (persona or {}).items():
+        value = _plain(value)
         if value in (None, [], {}, ""):
             continue
         merged[key] = value
@@ -4131,6 +4152,9 @@ def reconcile_orphaned_waiting() -> int:
     except Exception:  # noqa: BLE001 - a sweep is best effort
         return 0
     for run_id in ids:
+        ideas.fail_pending_scripts(
+            run_id, "the research run was interrupted before this script was "
+            "written; Resume the run or Regenerate the script")
         try:
             from . import research_events
 

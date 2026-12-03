@@ -72,6 +72,9 @@ COUNTER_KEYS = (
     # and how long the run actually executed (queued time is reported apart).
     "budget_seconds", "budget_remaining_seconds", "active_seconds",
     "queued_seconds", "wall_seconds",
+    # The persisted absolute deadline, so the page counts down live instead of
+    # repeating the remaining-seconds snapshot from the last checkpoint.
+    "deadline_epoch",
 )
 FEED_FILTERS = (
     "latest", "unread", "recommended", "approved", "rejected", "in_production",
@@ -452,6 +455,12 @@ def _run_item(row: dict) -> dict:
         ),
         "_mine": bool(row.get("mine")),
         "partial": {"ideas": int(row.get("ideas") or 0)},
+        # Only meaningful before the run starts executing.
+        "queue_ahead": (
+            int(row.get("queue_ahead") or 0)
+            if (stage in (None, "", "queued")) and row.get("queue_ahead") is not None
+            else None
+        ),
         # Only a run truly running/waiting can be cancelled or paused; only a
         # paused one can be resumed here (a failed/interrupted run is resumed
         # from Recent work instead, once it has left this active list).
@@ -793,6 +802,7 @@ _ACTIVE_CTES = (
     "runs AS MATERIALIZED ("
     " SELECT r.id, r.topic_id, r.channel_id, r.status, r.stage, r.detail, "
     " r.counters, r.created_at, r.mode, rj.updated_at AS job_updated, "
+    " rj.created_at AS job_created, "
     " to_jsonb(r)->'source_plan' AS plan, "
     " COALESCE(rj.user_id::text, rj.payload->>'user_id') AS run_user "
     " FROM research_runs r LEFT JOIN jobs rj ON rj.id = r.job_id "
@@ -818,6 +828,12 @@ _ACTIVE_CTES = (
     " CASE WHEN jsonb_typeof(r.plan) = 'array' THEN r.plan END AS plan, "
     " cc.display_name AS channel_name, (r.run_user = %(uid)s::text) AS mine, "
     " (SELECT count(*) FROM video_ideas vi WHERE vi.run_id = r.id) AS ideas, "
+    # Research ahead of this run in the one-at-a-time lane, so a queued run says
+    # why it has not started instead of looking stuck.
+    " (SELECT count(*) FROM jobs q WHERE q.kind IN "
+    "  ('research_topic.v2', 'research_deepen.v2') "
+    "  AND q.state IN ('queued', 'running') AND q.created_at < r.job_created) "
+    "  AS queue_ahead, "
     " ij.id AS inf_id, ij.state AS inf_state, ij.model, ij.updated_at AS inf_updated, "
     " ij.worker_name, ij.stage AS inf_stage, ij.ikind AS inf_kind, "
     " EXISTS (SELECT 1 FROM dev WHERE dev.user_id::text = r.run_user AND dev.online) "

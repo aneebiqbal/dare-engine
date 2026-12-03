@@ -559,6 +559,43 @@ def fail_pending_scripts(run_id: str, error: str) -> int:
         return 0
 
 
+# A regeneration runs inside one request; well past this, a "generating" marker
+# with no live run behind it is a leftover from a process that died.
+STRANDED_SCRIPT_MINUTES = 20
+STRANDED_SCRIPT_ERROR = (
+    "the research run stopped before this script was written; "
+    "Regenerate writes it now"
+)
+
+
+def fail_stranded_scripts(grace_minutes: int = STRANDED_SCRIPT_MINUTES) -> int:
+    """Fail "generating" scripts nothing is still writing. Never raises.
+
+    The run-level cleanup (`fail_pending_scripts`) only fires on the paths that
+    know a run stopped; an interrupted, orphaned or crashed run left its ideas
+    showing "Generating script" forever. A marker is stranded when its run is
+    not running/waiting/paused (or is gone) and it has not moved for the grace
+    period, so a live regeneration, which re-stamps the marker, is untouched.
+    """
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE video_ideas v SET script_state = 'failed', "
+                    "script_error = %s, script_updated_at = now() "
+                    "WHERE v.script_state = 'generating' "
+                    "AND COALESCE(v.script_updated_at, v.created_at) "
+                    "    < now() - make_interval(mins => %s) "
+                    "AND NOT EXISTS (SELECT 1 FROM research_runs r "
+                    "  WHERE r.id = v.run_id "
+                    "  AND r.status IN ('running', 'waiting', 'paused'))",
+                    (STRANDED_SCRIPT_ERROR, grace_minutes),
+                )
+                return cur.rowcount
+    except Exception:  # noqa: BLE001 - pre-0060, or a sweep is best effort
+        return 0
+
+
 def _records_for_topic(topic_id: str) -> list[dict]:
     rows = db.read(
         "SELECT provider, method, source_url, external_id, title, summary, "

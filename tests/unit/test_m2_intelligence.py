@@ -143,3 +143,49 @@ def test_followups_are_purpose_tagged_and_deduped():
     assert planned
     assert all(g["purpose"] for g in planned)
     assert len({g["query"] for g in planned}) == len(planned)
+
+
+# --- provenance-wrapped creator fields and number/question bias ---------------
+
+_WRAPPED_CREATOR = {
+    "audience": {"value": "Self-taught developers", "provenance": "USER_SELECTED"},
+    "niche": {"value": "AI engineering", "provenance": "AI_SUGGESTED"},
+    "expertise": {"value": ["Django", "Python"], "provenance": "USER_SUPPLIED"},
+    "avoid_topics": {"value": ["crypto"], "provenance": "USER_SUPPLIED"},
+    "format": {"value": "youtube", "provenance": "USER_SELECTED"},
+}
+
+
+def test_score_does_not_crash_on_provenance_wrapped_creator_fields():
+    # The owner-run crash: AttributeError: 'dict' object has no attribute 'lower'
+    candidate = {"title": "Breaking Django migrations on purpose and fixing each one",
+                 "angle": "five failure modes", "hook": "h", "promise": "p",
+                 "platform": "youtube"}
+    editorial, qual = qualification.score(candidate, [], [], _WRAPPED_CREATOR, [])
+    # the wrapped expertise and format were read, so creator fit is evidenced
+    assert editorial["breakdown"]["creator_production_fit"]["evidenced"] is True
+    assert editorial["breakdown"]["creator_production_fit"]["rating"] >= 2
+
+
+def test_wrapped_avoid_topics_still_gate():
+    gates = qualification.hard_gates(
+        {"title": "Why crypto wallets leak keys", "angle": "a", "audience": "x",
+         "promise": "p", "source_ids": ["e1"]},
+        _WRAPPED_CREATOR, [{"id": "e1", "authority": "official"}])
+    assert "incompatible_creator_preferences" in gates
+
+
+def test_editorial_specificity_ignores_numbers_and_question_marks():
+    plain = "Why Django migrations fail on a database restored from a backup"
+    dressed = "Why 7 Django migrations fail on a database restored from a backup?"
+    assert qualification.specificity(plain) == qualification.specificity(dressed)
+
+
+def test_creator_context_unwraps_channel_persona_values():
+    from app import intelligence
+
+    assert intelligence._plain({"value": "Developers", "provenance": "USER_SELECTED"}) == "Developers"
+    assert intelligence._plain([{"value": "a", "provenance": "x"}, "b"]) == ["a", "b"]
+    # an ordinary dict (e.g. production_resources) is left alone
+    assert intelligence._plain({"camera": True, "value": 1, "budget": "low"}) == {
+        "camera": True, "value": 1, "budget": "low"}

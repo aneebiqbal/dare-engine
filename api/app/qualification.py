@@ -23,9 +23,11 @@ GENERIC_PREMISE = re.compile(
     r"the truth about|why .{0,20} matters)\b",
     re.I,
 )
-# Specificity markers: a concrete subject, a number, a named tool, a place.
+# Specificity markers: a concrete subject, a named tool, a place. Not a number:
+# a number is the look of specificity, and scoring it taught the model to
+# invent measurements (owner directive).
 _SPECIFIC = re.compile(
-    r"\b(\d+|python|javascript|rust|go\b|django|react|node|docker|kubernetes|"
+    r"\b(python|javascript|rust|go\b|django|react|node|docker|kubernetes|"
     r"arduino|raspberry|excel|sql|gta|mario|zelda|minecraft|arcade|capsule|"
     r"crt|dup(e|licate)|hashing|api|budget|rent|exam|interview)\b",
     re.I,
@@ -49,18 +51,46 @@ _EVERGREEN_DAYS = 28
 
 
 def specificity(text: str) -> int:
-    """0-4 how concrete a title/angle is. A heuristic, labelled as such."""
+    """0-4 how concrete a title/angle/hook/promise is. A labelled heuristic.
+
+    A named subject and a concrete act on camera count. A number or a question
+    mark does not: both reward the look of specificity, and rewarding them
+    taught the model to invent measurements and results. Same rule as
+    ``creative.title_specificity``.
+    """
+    from . import creative
+
     text = (text or "").strip()
     if not text:
         return 0
     score = 1
     if len(text) >= 25:
         score += 1
-    if _SPECIFIC.search(text):
+    if creative.names_subject(text) or _SPECIFIC.search(text):
         score += 1
-    if re.search(r"\d", text):
+    if creative._ACT.search(text):
         score += 1
     return min(score, 4)
+
+
+def _text(value) -> str:
+    """A creator field as text: a provenance wrapper is unwrapped and a list
+    joined, so an unexpected shape degrades a rating instead of crashing the
+    run (it once raised AttributeError on a {value, provenance} dict)."""
+    if isinstance(value, dict):
+        value = value.get("value", "")
+    if isinstance(value, (list, tuple)):
+        return " ".join(_text(v) for v in value)
+    return value if isinstance(value, str) else ("" if value is None else str(value))
+
+
+def _items(value) -> list[str]:
+    """A creator list field as lower-case strings, tolerating a wrapper."""
+    if isinstance(value, dict):
+        value = value.get("value")
+    if isinstance(value, str):
+        value = [value]
+    return [_text(v).lower() for v in (value or []) if _text(v).strip()]
 
 
 def hard_gates(candidate: dict, creator: dict | None,
@@ -99,13 +129,8 @@ def hard_gates(candidate: dict, creator: dict | None,
         if not fresh:
             gates.append("unsupported_urgency")
     if creator:
-        avoid = {
-            t.lower() for t in (creator.get("avoid_topics") or [])
-        }
-        exclusions = {
-            t.lower() for t in ((creator.get("exclusions") or []))
-            if isinstance(t, str)
-        }
+        avoid = set(_items(creator.get("avoid_topics")))
+        exclusions = set(_items(creator.get("exclusions")))
         haystack = f"{title} {angle}".lower()
         if any(a and a in haystack for a in avoid | exclusions):
             gates.append("incompatible_creator_preferences")
@@ -185,10 +210,8 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
     ratings = {dim: 0 for dim in DIMENSIONS}
     evidence = {dim: False for dim in DIMENSIONS}
 
-    audience_text = (
-        (creator or {}).get("audience") or ""
-    ).lower()
-    niche = ((creator or {}).get("niche") or "").lower()
+    audience_text = _text((creator or {}).get("audience")).lower()
+    niche = _text((creator or {}).get("niche")).lower()
     demand_match = any(
         (s.get("subject") or "").lower()[:20] in f"{candidate.get('title')} {candidate.get('angle')}".lower()
         for s in observed
@@ -227,15 +250,17 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
     # separate anchored review they stay unevidenced, however specific they look.
     hook = candidate.get("hook") or ""
     hook_rating = specificity(hook)
-    if _PROBLEM.search(hook) or hook.strip().endswith("?"):
+    # A hook that names a real problem earns a point; a trailing question mark
+    # does not (owner directive: punctuation is not curiosity).
+    if _PROBLEM.search(hook):
         hook_rating = min(hook_rating + 1, 4)
     ratings["hook_packaging_potential"] = hook_rating
 
     payoff = specificity(candidate.get("promise") or "")
     ratings["viewer_value_payoff"] = payoff
 
-    expertise = {t.lower() for t in (creator or {}).get("expertise") or []}
-    format_pref = (creator or {}).get("format")
+    expertise = set(_items((creator or {}).get("expertise")))
+    format_pref = _text((creator or {}).get("format")) or None
     fit = 1
     if expertise:
         fit += 1

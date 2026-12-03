@@ -206,7 +206,7 @@ const ACTIVITY_STATUS: Record<string, { label: string; tone: "accent" | "needs" 
 
 const BUDGET_COUNTERS = new Set([
   "budget_seconds", "budget_remaining_seconds", "active_seconds",
-  "queued_seconds", "wall_seconds",
+  "queued_seconds", "wall_seconds", "deadline_epoch",
 ]);
 
 function counterParts(counters: Record<string, unknown> | null): string[] {
@@ -218,15 +218,35 @@ function counterParts(counters: Record<string, unknown> | null): string[] {
     .map(([k, v]) => `${humanize(k).toLowerCase()} ${v}`);
 }
 
-/** The execution ceiling and what is left of it, or null when not recorded. */
-function budgetPart(counters: Record<string, unknown> | null): string | null {
+/**
+ * The execution ceiling and what is left of it, or null when not recorded.
+ * With the persisted deadline the countdown is live; without it the last
+ * checkpoint's snapshot is shown. A run past its ceiling says so plainly
+ * rather than looking like it is still working on borrowed time.
+ */
+export function budgetPart(counters: Record<string, unknown> | null, now: number = Date.now()): string | null {
   const total = typeof counters?.budget_seconds === "number" ? counters.budget_seconds : null;
   if (total == null) return null;
+  const minutes = (s: number) => (s >= 90 ? `${Math.round(s / 60)} min` : `${Math.round(s)}s`);
+  const deadline = typeof counters?.deadline_epoch === "number" ? counters.deadline_epoch : null;
+  if (deadline != null) {
+    const left = deadline - now / 1000;
+    return left > 0
+      ? `${minutes(left)} of ${minutes(total)} budget left`
+      : `over its ${minutes(total)} budget — finishing the current step, then stopping`;
+  }
   const left = typeof counters?.budget_remaining_seconds === "number"
     ? counters.budget_remaining_seconds
     : null;
-  if (left == null) return `budget ${total}s`;
-  return left > 0 ? `${Math.round(left)}s of ${total}s left` : `budget ${total}s used`;
+  if (left == null) return `budget ${minutes(total)}`;
+  return left > 0 ? `${minutes(left)} of ${minutes(total)} left` : `budget ${minutes(total)} used`;
+}
+
+/** Why a queued run has not started: what is ahead of it in the lane. */
+export function queuePart(ahead: number | null | undefined): string | null {
+  if (ahead == null) return null;
+  if (ahead === 0) return "next in line — starts when the worker picks it up";
+  return `${ahead} ${ahead === 1 ? "run" : "runs"} ahead — research runs one at a time`;
 }
 
 /**
@@ -496,7 +516,8 @@ export function LiveExecution({
                       a.stage ? humanize(a.stage) : null,
                       a.detail,
                       a.progress ? `${a.progress.done}/${a.progress.total}` : null,
-                      budgetPart(a.counters),
+                      queuePart(a.queue_ahead),
+                      budgetPart(a.counters, now),
                       ...counterParts(a.counters),
                       typeof partialIdeas === "number" ? `${partialIdeas} ideas so far` : null,
                       !a.child && a.worker_name ? `on ${a.worker_name}` : null,

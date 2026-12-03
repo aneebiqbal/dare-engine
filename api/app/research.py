@@ -672,6 +672,12 @@ def start_scheduler() -> None:
             except Exception:
                 pass
             try:
+                from .ideas import fail_stranded_scripts
+
+                fail_stranded_scripts()
+            except Exception:
+                pass
+            try:
                 from .intelligence import daily_topic_research
 
                 daily_topic_research()

@@ -401,3 +401,16 @@ def test_recent_work_covers_scripts_and_dossiers():
     ])
     assert rows[0]["id"] == "dossier:i1" and rows[0]["href"] == "/research/ideas/i1"
     assert rows[1]["href"] == "/channels/c1"
+
+
+def test_queued_run_reports_what_is_ahead_and_executing_run_does_not():
+    base = {"id": "r1", "status": "running", "mine": True, "device_online": True,
+            "device_paired": True, "channel_id": "c1", "queue_ahead": 2}
+    queued = dashboard._run_item(dict(base, stage="queued"))
+    assert queued["queue_ahead"] == 2
+    executing = dashboard._run_item(dict(base, stage="script"))
+    assert executing["queue_ahead"] is None
+    sql = dashboard._ACTIVITY_SQL
+    assert "AS queue_ahead" in sql and "q.created_at < r.job_created" in sql
+    # the absolute deadline reaches the page so the countdown is live
+    assert "deadline_epoch" in dashboard.COUNTER_KEYS

@@ -400,7 +400,12 @@ def test_orphan_sweep_interrupts_only_waiting_runs_with_no_live_job(monkeypatch)
             return _Conn()
 
     monkeypatch.setattr(intelligence, "db", _DB())
+    failed = []
+    monkeypatch.setattr(intelligence.ideas, "fail_pending_scripts",
+                        lambda run_id, error: failed.append((run_id, error)) or 1)
     assert intelligence.reconcile_orphaned_waiting() == 1
+    # its ideas stop claiming "Generating script"
+    assert failed and failed[0][0] == "run-1" and "interrupted" in failed[0][1]
     sql = executed["sql"]
     assert "status = 'waiting'" in sql and "'interrupted'" in sql
     assert "j.state IN ('queued', 'running')" in sql and "NOT EXISTS" in sql
@@ -414,3 +419,53 @@ def test_orphan_sweep_never_raises(monkeypatch):
 
     monkeypatch.setattr(intelligence, "db", _DB())
     assert intelligence.reconcile_orphaned_waiting() == 0
+
+
+def _capture_db(executed, rowcount=3):
+    class _Cur:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def execute(self, sql, params=()):
+            executed["sql"], executed["params"] = sql, params
+            self.rowcount = rowcount
+
+    class _Conn(_Cur):
+        def cursor(self):
+            return _Cur()
+
+    class _DB:
+        def session(self):
+            return _Conn()
+
+    return _DB()
+
+
+def test_stranded_scripts_fail_only_without_a_live_run_and_after_grace(monkeypatch):
+    from app import ideas
+
+    executed = {}
+    monkeypatch.setattr(ideas, "db", _capture_db(executed))
+    assert ideas.fail_stranded_scripts() == 3
+    sql = executed["sql"]
+    assert "script_state = 'generating'" in sql and "SET script_state = 'failed'" in sql
+    # a live, waiting or paused run keeps its markers
+    assert "NOT EXISTS" in sql and "('running', 'waiting', 'paused')" in sql
+    # a regeneration re-stamps the marker, so the grace window protects it
+    assert "make_interval(mins => %s)" in sql
+    assert executed["params"] == (ideas.STRANDED_SCRIPT_ERROR, ideas.STRANDED_SCRIPT_MINUTES)
+    assert "Regenerate" in ideas.STRANDED_SCRIPT_ERROR
+
+
+def test_stranded_script_sweep_never_raises(monkeypatch):
+    from app import ideas
+
+    class _DB:
+        def session(self):
+            raise RuntimeError("database unavailable")
+
+    monkeypatch.setattr(ideas, "db", _DB())
+    assert ideas.fail_stranded_scripts() == 0
