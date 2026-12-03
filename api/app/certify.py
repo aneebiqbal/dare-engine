@@ -12,7 +12,7 @@ import json
 import sys
 import time
 
-from . import connectors
+from . import connectors, socialcrawl, web_research
 from .keys import resolve
 
 # Hacker News is not probed: it is a disabled provider (owner decision) and no
@@ -25,14 +25,24 @@ QUERIES = {
     "youtube": lambda: connectors.youtube_search(
         "AI agents", published_after="2026-11-01T00:00:00+00:00", max_results=5
     ),
+    "tavily": lambda: web_research.tavily_search("AI agents", max_results=3),
+    "exa": lambda: web_research.exa_search("AI agents", max_results=3),
+    "firecrawl": lambda: web_research.firecrawl_extract("https://example.com"),
+    "socialcrawl": lambda: socialcrawl.items_to_records(socialcrawl.search_multi(
+        "AI agents", ["youtube", "reddit"], purpose="research", timeout=30)),
 }
+# Providers that need a key: skip with an honest "no key" instead of a fake
+# failure when the deployment has not configured them.
+NEEDS_KEY = {"youtube": "youtube", "tavily": "tavily", "exa": "exa",
+             "firecrawl": "firecrawl", "socialcrawl": "socialcrawl"}
 
 
 def main() -> int:
     results = {}
     failed = False
     for name, run in QUERIES.items():
-        if name == "youtube" and not resolve("youtube"):
+        key_name = NEEDS_KEY.get(name)
+        if key_name and not resolve(key_name):
             results[name] = {"records": 0, "status": "no key configured"}
             failed = True
             continue
