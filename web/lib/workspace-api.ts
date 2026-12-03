@@ -8,6 +8,10 @@ export type WorkspaceIdea = IdeaSummary & {
   in_production?: boolean;
   open_claims?: number;
   script_error?: string | null;
+  /** Creator-facing premise (concept, promise, or angle). Absent when none is stored. */
+  premise?: string | null;
+  /** low | medium | high, as stored on the idea. */
+  production_effort?: string | null;
 };
 
 export type WorkspaceRun = {
@@ -115,7 +119,10 @@ export type NextStep = {
 };
 
 export type IdeaBuckets = {
-  counts: Record<"recommended" | "candidates" | "failed" | "approved" | "rejected", number>;
+  counts: Record<"recommended" | "candidates" | "failed" | "approved" | "rejected", number> & {
+    /** Archived ideas are not loaded into a bucket; this is the stored count. */
+    archived?: number;
+  };
   recommended: WorkspaceIdea[];
   candidates: WorkspaceIdea[];
   failed: WorkspaceIdea[];
@@ -144,7 +151,16 @@ export type Workspace = {
   generated_at: string | null;
   worker: WorkspaceWorker;
   interests: { active: number; total: number };
-  running: { runs: WorkspaceRun[]; daily: { id: string; state: string; stage: string | null } | null };
+  running: {
+    runs: WorkspaceRun[];
+    daily: {
+      id: string;
+      state: string;
+      stage: string | null;
+      /** Research runs this daily pipeline started. */
+      run_ids?: string[];
+    } | null;
+  };
   investigations: Investigation[];
   ideas: IdeaBuckets;
   scripts: ScriptBuckets;

@@ -141,6 +141,8 @@ def test_collect_evidence_uses_no_sample_data(monkeypatch):
     monkeypatch.setattr(connectors, "youtube_search", fake)
     monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: [])
     monkeypatch.setattr(connectors, "curated_for", lambda cats: [])
+    monkeypatch.setattr(connectors, "github_issues_search", lambda *a, **k: [])
+    monkeypatch.setattr(connectors, "stackexchange_search", lambda *a, **k: [])
     records, counters = intelligence.collect_evidence({
         "name": "Artificial intelligence", "keywords": ["LLM"],
         "categories": [], "region": None, "language": None,

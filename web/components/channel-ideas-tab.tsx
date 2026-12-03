@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { FEEDBACK, ago, channelApi, errorText, type Feedback } from "@/lib/channel-api";
 import { workspaceApi, type Workspace, type WorkspaceIdea } from "@/lib/workspace-api";
@@ -60,7 +60,7 @@ function useIdeaActions(onChanged: () => void) {
       ),
     /** Hide an idea you do not want — it stays out of research and the feed. */
     archive: (i: WorkspaceIdea) => {
-      if (!window.confirm(`Archive “${i.title}”? It leaves the Ideas list; you can still find it in Research.`)) return;
+      if (!window.confirm(`Archive “${i.title}”? It leaves this list. Open Archived to see it.`)) return;
       void act(`archive:${i.id}`, () => api.updateIdea(i.id, { status: "archived" }), `Archived “${i.title}”`, "Could not archive");
     },
   };
@@ -192,13 +192,41 @@ function ResearchMore({ channelId, onStarted }: { channelId: string; onStarted: 
 /* ------------------------------------------------------------- ideas tab */
 
 /**
- * Complete recommendations first (passed every check, script finished), then
- * the other candidates, script failures and approved ideas. Rebuild writes a
- * new script version from the stored evidence; Refine researches the one idea
- * further.
+ * Today’s recommendations, then ideas ready to record, ones that need a fix,
+ * work still in progress, and approved ideas. Archived ideas load on demand.
+ * Rebuild writes a new script version from the stored evidence; Refine
+ * researches the one idea further.
  */
 export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string; data: Workspace | null; reload: (fresh?: boolean) => Promise<void> }) {
-  const a = useIdeaActions(() => void reload(true));
+  const [archOpen, setArchOpen] = useState(false);
+  const [archTick, setArchTick] = useState(0);
+  const [archived, setArchived] = useState<{ id: string; title: string }[] | null>(null);
+  const [archBusy, setArchBusy] = useState(false);
+  const [archErr, setArchErr] = useState<string | null>(null);
+  const a = useIdeaActions(() => {
+    setArchTick((n) => n + 1);
+    void reload(true);
+  });
+  useEffect(() => {
+    if (!archOpen) return;
+    let cancel = false;
+    setArchBusy(true);
+    setArchErr(null);
+    api
+      .ideas(`?status=archived&channel_id=${encodeURIComponent(channelId)}`)
+      .then((res) => {
+        if (!cancel) setArchived(res.items.map((i) => ({ id: i.id, title: i.title })));
+      })
+      .catch((e) => {
+        if (!cancel) setArchErr(errorText(e, "Could not load archived ideas"));
+      })
+      .finally(() => {
+        if (!cancel) setArchBusy(false);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [archOpen, archTick, channelId]);
   if (!data) return <Skeleton className="h-64" />;
   const b = data.ideas;
   const rebuildBtn = (i: WorkspaceIdea, label = "Rebuild") => (
@@ -237,12 +265,20 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
       <span className="sr-only"> {i.title}</span>
     </button>
   );
+  const attention = [...b.failed, ...b.candidates.filter((i) => (i.open_claims ?? 0) > 0)];
+  const ready = [
+    ...b.candidates.filter((i) => (i.open_claims ?? 0) === 0 && i.script_state === "ready"),
+    ...b.approved.filter((i) => i.production_status === "ready_to_record"),
+  ];
+  const underway = b.candidates.filter((i) => (i.open_claims ?? 0) === 0 && i.script_state !== "ready");
+  const approved = b.approved.filter((i) => i.production_status !== "ready_to_record");
+  const older = Math.max(0, b.counts.candidates - b.candidates.length);
   return (
     <div className="flex flex-col gap-4">
       <Bucket
         channelId={channelId}
-        eyebrow="Ready to make"
-        title="Complete recommendations"
+        eyebrow="Today"
+        title="Recommended"
         items={b.recommended}
         total={b.counts.recommended}
         empty="None yet. A recommendation has passed every editorial check and has a finished script."
@@ -258,38 +294,28 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
       <div className="grid gap-4 xl:grid-cols-2">
         <Bucket
           channelId={channelId}
-          eyebrow="Candidates"
-          title="Other candidates"
-          items={b.candidates}
-          total={b.counts.candidates}
-          empty="No other candidates."
+          eyebrow="Record"
+          title="Ready to record"
+          items={ready}
+          total={ready.length}
+          empty="No script is ready to record."
           row={(i) => (
-            <IdeaLine
-              key={i.id}
-              i={i}
-              extra={
-                i.script_state === "generating" ? (
-                  <span className="flex items-center gap-1.5 text-xs text-muted">
-                    <LiveDot tone="accent" label="Writing" /> Script being written
-                  </span>
-                ) : i.script_state === "none" ? (
-                  <span className="text-xs text-muted">No script yet</span>
-                ) : null
-              }
-            >
+            <IdeaLine key={i.id} i={i}>
+              <Link href={`/production/teleprompter/${i.id}`} className={`${ROW_BTN} text-accent`}>
+                Record<span className="sr-only"> {i.title}</span>
+              </Link>
               {refineBtn(i)}
-              {rebuildBtn(i, i.script_state === "ready" ? "Rebuild" : "Complete script")}
               {archiveBtn(i)}
             </IdeaLine>
           )}
         />
         <Bucket
           channelId={channelId}
-          eyebrow="Failed"
-          title="Script failures"
-          items={b.failed}
-          total={b.counts.failed}
-          empty="No script failed."
+          eyebrow="Attention"
+          title="Needs attention"
+          items={attention}
+          total={b.counts.failed + attention.length - b.failed.length}
+          empty="Nothing needs attention."
           action={
             b.failed.length > 1 ? (
               <Button size="sm" variant="outline" disabled={a.busy === "retry-all"} onClick={() => a.retryAll(b.failed.map((i) => i.id))}>
@@ -298,8 +324,18 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
             ) : null
           }
           row={(i) => (
-            <IdeaLine key={i.id} i={i} extra={i.script_error ? <span className="break-words text-xs text-danger">{i.script_error}</span> : null}>
-              {rebuildBtn(i, "Retry script")}
+            <IdeaLine
+              key={i.id}
+              i={i}
+              extra={
+                i.script_error ? (
+                  <span className="break-words text-xs text-danger">{i.script_error}</span>
+                ) : i.open_claims ? (
+                  <span className="text-xs text-needs">{i.open_claims} claims to check</span>
+                ) : null
+              }
+            >
+              {i.script_state === "failed" ? rebuildBtn(i, "Retry script") : refineBtn(i)}
               {archiveBtn(i)}
             </IdeaLine>
           )}
@@ -307,13 +343,40 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
       </div>
       <Bucket
         channelId={channelId}
+        eyebrow="In progress"
+        title="In progress"
+        items={underway}
+        total={underway.length + older}
+        empty="No idea is being researched or written."
+        row={(i) => (
+          <IdeaLine
+            key={i.id}
+            i={i}
+            extra={
+              i.script_state === "generating" ? (
+                <span className="flex items-center gap-1.5 text-xs text-muted">
+                  <LiveDot tone="accent" label="Writing" /> Script being written
+                </span>
+              ) : (
+                <span className="text-xs text-muted">No script yet</span>
+              )
+            }
+          >
+            {refineBtn(i)}
+            {rebuildBtn(i, i.script_state === "ready" ? "Rebuild" : "Complete script")}
+            {archiveBtn(i)}
+          </IdeaLine>
+        )}
+      />
+      <Bucket
+        channelId={channelId}
         eyebrow="Approved"
         title="Approved"
-        items={b.approved}
-        total={b.counts.approved}
+        items={approved}
+        total={Math.max(0, b.counts.approved - (b.approved.length - approved.length))}
         empty="Nothing approved yet. Approve a recommendation to move it into production."
         action={
-          b.approved.length ? (
+          approved.length ? (
             <Link href="/production" className="text-xs text-muted hover:text-text">
               Production board
             </Link>
@@ -331,14 +394,41 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
           </IdeaLine>
         )}
       />
-      {b.counts.rejected ? (
-        <p className="text-xs text-muted">
-          {b.counts.rejected} rejected idea{b.counts.rejected === 1 ? "" : "s"} are kept out of research.{" "}
-          <Link href={`/research?channel=${channelId}`} className="text-accent underline underline-offset-2">
-            Review them in Research
-          </Link>
-        </p>
-      ) : null}
+      <div className="flex flex-col gap-2">
+        <button type="button" className="self-start text-sm text-accent hover:underline" aria-expanded={archOpen} onClick={() => setArchOpen((v) => !v)}>
+          {archOpen ? "Hide archived" : "Archived"}
+          {b.counts.archived ? <span className="font-mono text-xs"> {b.counts.archived}</span> : null}
+        </button>
+        {archOpen ? (
+          archBusy && !archived ? (
+            <Skeleton className="h-16" />
+          ) : archErr ? (
+            <p role="alert" className="text-sm text-danger">
+              {archErr}
+            </p>
+          ) : archived && archived.length === 0 ? (
+            <Quiet>No archived ideas.</Quiet>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border">
+              {(archived ?? []).map((i) => (
+                <li key={i.id} className="py-2">
+                  <Link href={`/research/ideas/${i.id}`} className="text-sm font-medium hover:text-accent">
+                    {i.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : null}
+        {b.counts.rejected ? (
+          <p className="text-xs text-muted">
+            {b.counts.rejected} rejected idea{b.counts.rejected === 1 ? "" : "s"} are kept out of research.{" "}
+            <Link href={`/research?channel=${channelId}`} className="text-accent underline underline-offset-2">
+              Review them in Research
+            </Link>
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

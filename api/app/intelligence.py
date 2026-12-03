@@ -39,6 +39,11 @@ RESEARCH_WINDOW_DAYS = 14
 CREATIVE_EVIDENCE_LIMIT = 14
 MIN_QUALIFIED = 3            # below this, another bounded ideation pass runs
 MAX_IDEATION_ROUNDS = 3      # at most three model calls
+# Rounds after the opening proposal. Two is the ceiling, and it already sits
+# inside MAX_IDEATION_ROUNDS (one opening call + two recoveries). When those
+# passes and rescue still have nothing to keep, one of the two — never a
+# fourth model call — carries the stronger refine / adjacent steer.
+MAX_RECOVERY_ROUNDS = min(2, max(0, MAX_IDEATION_ROUNDS - 1))
 # Concepts asked for per ideation call (settings.ideation_candidates, 2-4).
 # Measured 2026-12-03: four developed concepts were 1,715 completion tokens,
 # 70.7 s of generation on the 27B; three are ~3/4 of that. The run still stops
@@ -573,11 +578,29 @@ def source_plan(topic: dict, persona: dict | None = None,
                             "reason": "SocialCrawl is primary; Brave kept as optional fallback"})
             skipped.append({"source": "quora",
                             "reason": "SocialCrawl is primary; Quora indexed discovery idle"})
-    # Keyless audience lanes for software / developer topics: GitHub issues and
-    # Stack Exchange questions (problems people hit, not primary facts).
+    # Keyless lanes for software / developer topics. Releases are the project's
+    # own notes (facts). Issues and Stack Exchange are audience problems.
     software = connectors.is_software_topic(
         topic.get("name") or "", " ".join(topic.get("keywords") or []))
     if software:
+        from . import topic_discovery
+
+        repos = topic_discovery.repos_for_text(
+            topic.get("name") or "", " ".join(topic.get("keywords") or []))
+        if repos:
+            sources.append({
+                "source": "github_releases",
+                "reason": "public GitHub release feeds for "
+                          + ", ".join(repos)
+                          + " (the project's own notes; keyless Atom)",
+                "role": "facts",
+                "repos": repos,
+            })
+        else:
+            skipped.append({
+                "source": "github_releases",
+                "reason": "software topic with no mapped project release feed",
+            })
         sources.append({
             "source": "github_issues",
             "reason": "public GitHub issues naming this tool or topic "
@@ -594,6 +617,8 @@ def source_plan(topic: dict, persona: dict | None = None,
         skipped.append({"source": "github_issues",
                         "reason": "not a software / developer topic"})
         skipped.append({"source": "stackexchange",
+                        "reason": "not a software / developer topic"})
+        skipped.append({"source": "github_releases",
                         "reason": "not a software / developer topic"})
     # Tavily / Exa / Firecrawl: key-managed, budgeted web research, planned
     # whenever a key exists so evidence still arrives when YouTube's quota or
@@ -848,7 +873,10 @@ def _feed_key(prefix: str, url: str) -> str:
 # How many requests one provider may have in flight. Search APIs stay serial so
 # a failing source cannot fill the pool before its circuit opens; feeds are
 # independent publishers and are read side by side.
-_LANE_WIDTH = {"rss": 6, "references": 3}
+_LANE_WIDTH = {"rss": 6, "references": 3, "github_releases": 3}
+# Publisher feeds are the official and news evidence. Sufficiency never drops
+# them. Release atoms and search lanes that have not started are the extra work.
+_SUFFICIENCY_KEEP = frozenset({"rss", "references"})
 # Providers that are not asked a second time in a run once a request fails.
 _ONE_STRIKE = ("gdelt",)
 GDELT_TIMEOUT = 8
@@ -990,6 +1018,19 @@ def collect_evidence(topic: dict, plan: dict | None = None,
             "stackexchange", "stackexchange",
             lambda q=primary_query: connectors.stackexchange_search(q, timeout=timeout),
         ))
+    if "github_releases" in planned:
+        from . import topic_discovery as discovery
+
+        repos: list[str] = []
+        for entry in plan.get("sources") or []:
+            if entry.get("source") == "github_releases" and entry.get("repos"):
+                repos = [r for r in entry["repos"] if isinstance(r, str)]
+                break
+        tasks += [
+            (f"release:{repo}", "github_releases",
+             lambda r=repo: discovery.release_lane(r))
+            for repo in repos
+        ]
     # Tavily (recent) and Exa (overlooked/adjacent): capped per run and per
     # day by one shared budget; Firecrawl only enriches after the sweep.
     web_research = None
@@ -1029,7 +1070,7 @@ def collect_evidence(topic: dict, plan: dict | None = None,
     ok_counts: dict[str, int] = {}
     skipped: dict[str, int] = {}
     consecutive: dict[str, int] = {}
-    stopped_for_sufficiency = False
+    skipped_for_sufficiency = 0
     threshold = int(getattr(settings, "retrieval_circuit_threshold", 2) or 2)
 
     def note_failure(key: str, provider: str, info: dict) -> None:
@@ -1142,30 +1183,20 @@ def collect_evidence(topic: dict, plan: dict | None = None,
                     note_failure(key, provider, empty_failure)
                 else:
                     note_success(provider)
-            # Quality over quantity: once we have enough official/news coverage,
-            # cancel remaining lanes instead of gathering dozens of weak items.
-            early = []
+            # Enough official and news coverage: do not start extra lanes.
+            # Feeds stay queued. In-flight requests finish, so their outcome
+            # stays a real success, failure, or deadline — not a fake failure.
+            early: list[dict] = []
             for got in results.values():
                 early.extend(got or [])
             if evidence_is_sufficient(connectors.dedupe(early)[0]):
-                for index, future in list(futures.items()):
-                    future.cancel()
-                    key, provider, _ = tasks[index]
-                    skipped[provider] = skipped.get(provider, 0) + 1
-                    note_failure(key, provider, {
-                        "reason": "sufficient_coverage",
-                        "detail": "skipped: enough authoritative evidence already",
-                    })
-                futures.clear()
-                for index in list(waiting):
-                    key, provider, _ = tasks[index]
-                    waiting.remove(index)
-                    skipped[provider] = skipped.get(provider, 0) + 1
-                    note_failure(key, provider, {
-                        "reason": "sufficient_coverage",
-                        "detail": "not started: enough authoritative evidence already",
-                    })
-                break
+                still_waiting: list[int] = []
+                for index in waiting:
+                    if tasks[index][1] in _SUFFICIENCY_KEEP:
+                        still_waiting.append(index)
+                        continue
+                    skipped_for_sufficiency += 1
+                waiting[:] = still_waiting
             submit_ready()
         for index, future in list(futures.items()):
             future.cancel()
@@ -1194,9 +1225,6 @@ def collect_evidence(topic: dict, plan: dict | None = None,
 
     unique, duplicates = connectors.dedupe(raw)
     unique = rank_evidence(topic, unique)
-    if any((info or {}).get("reason") == "sufficient_coverage"
-           for info in failures.values()):
-        stopped_for_sufficiency = True
     enriched = 0
     if web_research and "firecrawl" in planned and unique:
         # Inside the same sweep deadline: whatever time the lanes left.
@@ -1232,7 +1260,8 @@ def collect_evidence(topic: dict, plan: dict | None = None,
             "failed": sum(
                 info["count"] for key, info in failures.items()
                 if key == provider or key.startswith(
-                    {"rss": "rss:", "references": "reference:"}.get(provider, provider + ":"))
+                    {"rss": "rss:", "references": "reference:",
+                     "github_releases": "release:"}.get(provider, provider + ":"))
             ),
         }
         for provider in [entry["source"] for entry in plan["sources"]]
@@ -1264,7 +1293,7 @@ def collect_evidence(topic: dict, plan: dict | None = None,
         ],
         # Skipped without a request: [{provider, kind, reason, resets_at, detail}].
         "unavailable": list(unavailable.values()),
-        "skipped_for_sufficiency": stopped_for_sufficiency,
+        "skipped_for_sufficiency": skipped_for_sufficiency,
     }
     return unique, counters
 
@@ -1831,6 +1860,9 @@ def steer_prompt(steer: dict | None) -> str:
             f"(archetype {seed.get('archetype') or 'as fits'}); keep the idea and "
             "fix only wording a rule forbids:\n"
             + "\n".join(f"  {k}: {v}" for k, v in seed.items() if k != "archetype"))
+    recovery = steer.get("failure_recovery") if isinstance(steer, dict) else None
+    if isinstance(recovery, str) and recovery.strip():
+        parts.append(recovery.strip())
     parts.append(TITLE_CHECK)
     parts.append(
         f"Propose {wanted} candidates that are different videos, not rewordings: "
@@ -3453,6 +3485,25 @@ def rescue_best_candidates(pool: list[dict], limit: int | None = None) -> list[d
     return rescued
 
 
+def _with_broad_topic_steer(steer: dict | None, topic: dict | None) -> dict:
+    """Copy ``steer`` and force a filmable angle when the topic name is packaging.
+
+    ``build_steer`` already does this for the run path. Ideation applies it
+    again so a caller that passes no steer (or an older checkpoint) still
+    cannot ask for "tools explained" as if that were a video.
+    """
+    out = dict(steer or {})
+    narrow = narrow_topic_steer((topic or {}).get("name") or "")
+    if not narrow:
+        return out
+    out["broad_topic"] = True
+    instructions = [str(item) for item in (out.get("live_instructions") or [])]
+    if narrow not in instructions:
+        instructions = [narrow, *instructions]
+    out["live_instructions"] = instructions[:10]
+    return out
+
+
 def ideate(user: dict, topic: dict, records: list[dict], *,
            creator: dict | None = None, signals: list[dict] | None = None,
            prior: list[dict] | None = None, steer: dict | None = None,
@@ -3460,10 +3511,13 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
            record_rules: bool = True) -> dict:
     """Propose, filter, de-duplicate and gate concepts. At most three model calls.
 
-    A second pass runs only when the first left no qualifying concepts; it is
-    told exactly what was rejected and why. When every gate still rejects, the
-    best soft-gated proposals are rescued so a research run with real evidence
-    never finishes with zero ideas. Invented padding is never used.
+    A later pass runs only when an earlier one left no qualifying concepts; it
+    is told exactly what was rejected and why. When those passes still leave
+    nothing rescue can keep, one of them — never a call past
+    ``MAX_IDEATION_ROUNDS`` — carries a stronger steer: refine the question and
+    try an adjacent direction. When every gate still rejects but a proposal is
+    filmable, the best soft-gated proposals are rescued. Invented padding is
+    never used.
 
     Returns ``{"candidates", "rejected", "stats", "fallback"}``.
     """
@@ -3474,10 +3528,16 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     assessed_pool: list[dict] = []
     stats = {"generated": 0, "rounds": 0, "rejected_generic": 0,
              "rejected_duplicate": 0, "rejected_already_covered": 0,
-             "rejected_gates": 0, "rescued": 0}
+             "rejected_gates": 0, "rescued": 0, "recovery_rounds": 0}
     fallback = False
+    recovery_calls = 0
+    recovery_steer_sent = False
     for round_no in range(1, MAX_IDEATION_ROUNDS + 1):
-        round_steer = dict(steer or {})
+        if round_no > 1:
+            if recovery_calls >= MAX_RECOVERY_ROUNDS:
+                break
+            recovery_calls += 1
+        round_steer = _with_broad_topic_steer(steer, topic)
         round_steer["wanted"] = TARGET_CANDIDATES - len(qualified)
         if round_no > 1:
             round_steer["retry"] = [
@@ -3488,6 +3548,15 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
                 for r in rejected if r.get("title")
             ][-8:]
             round_steer["accepted"] = [c.get("title") for c in qualified]
+            # One stronger steer, and only when rescue would still return
+            # nothing. A filmable soft-gated pool keeps the ordinary retry so
+            # a later pass can clear the gate before rescue.
+            if (not recovery_steer_sent and not qualified
+                    and not rescue_best_candidates(assessed_pool)):
+                round_steer["failure_recovery"] = creative.failure_recovery_prompt(
+                    (topic or {}).get("name") or "")
+                recovery_steer_sent = True
+                stats["recovery_rounds"] = 1
         generated, round_fallback = generate_with_user(
             user, topic, records, creator, evidence_limit=evidence_limit,
             steer=round_steer,
@@ -3497,7 +3566,11 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
             fallback = fallback or round_no == 1
             break
         if not generated:
-            break
+            # An empty reply cannot be rescued. Spend the one stronger steer
+            # when a recovery slot remains; do not keep calling after it.
+            if recovery_steer_sent or recovery_calls >= MAX_RECOVERY_ROUNDS:
+                break
+            continue
         stats["generated"] += len(generated)
         kept, generic = explain_quality(generated)
         stats["rejected_generic"] += len(generic)
@@ -4713,6 +4786,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             counters["rejected_gates"] = stats["rejected_gates"]
             counters["rejected_sensational"] = len(sensational)
             counters["rescued"] = stats.get("rescued") or 0
+            counters["recovery_rounds"] = stats.get("recovery_rounds") or 0
             counters["candidates"] = len(candidates)
             counters.setdefault("stage_seconds", {})["ideate"] = round(
                 time.monotonic() - stage_started, 2

@@ -1740,7 +1740,6 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
               error={ws.error}
               reload={ws.reload}
               onTab={selectTab}
-              daily={dailyPanel(true)}
             />
           ) : null}
 

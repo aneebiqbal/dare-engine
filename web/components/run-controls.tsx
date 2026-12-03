@@ -12,6 +12,16 @@ const FINISHED = new Set(["done", "partially_completed", "completed"]);
 
 const BTN =
   "inline-flex items-center rounded px-2 py-1 text-xs font-medium transition hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-40";
+const ICON_BTN =
+  "inline-flex h-8 w-8 items-center justify-center rounded-full text-muted ring-1 ring-border transition hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40";
+
+function Glyph({ d, fill = false }: { d: string; fill?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width={14} height={14} fill={fill ? "currentColor" : "none"} stroke={fill ? "none" : "currentColor"} strokeWidth={1.5} aria-hidden>
+      <path d={d} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 type Pending = "pause" | "resume" | "cancel" | "again" | null;
 
@@ -60,6 +70,7 @@ export function RunControls({
   onChanged,
   onAgain,
   pauseRequested = false,
+  appearance = "text",
 }: {
   runId: string;
   status: string;
@@ -69,6 +80,8 @@ export function RunControls({
   label?: string;
   onChanged?: () => void;
   onAgain?: () => Promise<void>;
+  /** `icons` is the overview's pause / cancel pair. The routes are the same. */
+  appearance?: "text" | "icons";
 }) {
   const toast = useToast();
   const inputId = useId();
@@ -148,54 +161,94 @@ export function RunControls({
   }
 
   if (!live && !paused && !resumable && !(finished && onAgain)) return null;
+  const icons = appearance === "icons";
+  const cls = icons ? ICON_BTN : BTN;
+  const named = (action: string) => (label ? `${action} ${label}` : action);
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-1">
+    <div className={icons ? "flex flex-col items-end gap-1.5" : "flex flex-col gap-1.5"}>
+      <div className={icons ? "flex items-center gap-1.5" : "flex flex-wrap items-center gap-1"}>
         {live ? (
           <button
             type="button"
-            className={`${BTN} text-muted hover:text-text`}
+            className={icons ? cls : `${cls} text-muted hover:text-text`}
             disabled={!!pending || !!requested || pauseRequested}
+            title={pending === "pause" ? "Pausing…" : pauseRequested ? "Pause requested" : "Pause"}
+            aria-label={named(pauseRequested ? "Pause requested for" : "Pause")}
             onClick={() => void act("pause")}
           >
-            {pending === "pause" ? "Pausing…" : pauseRequested ? "Pause requested" : "Pause"}
-            {sr}
+            {icons ? (
+              <Glyph d="M9 6v12M15 6v12" />
+            ) : (
+              <>
+                {pending === "pause" ? "Pausing…" : pauseRequested ? "Pause requested" : "Pause"}
+                {sr}
+              </>
+            )}
           </button>
         ) : null}
         {resumable ? (
-          <button type="button" className={`${BTN} text-accent`} disabled={!!pending} onClick={() => void act("resume")}>
-            {pending === "resume"
-              ? "Starting…"
-              : paused
-                ? "Resume"
-                : status === "budget_exhausted"
-                  ? "Continue"
-                  : "Retry"}
-            {sr}
+          <button
+            type="button"
+            className={icons ? `${cls} text-accent` : `${cls} text-accent`}
+            disabled={!!pending}
+            title={paused ? "Resume" : "Retry"}
+            aria-label={named(paused ? "Resume" : "Retry")}
+            onClick={() => void act("resume")}
+          >
+            {icons ? (
+              <Glyph d="M8 5v14l11-7-11-7Z" fill />
+            ) : (
+              <>
+                {pending === "resume"
+                  ? "Starting…"
+                  : paused
+                    ? "Resume"
+                    : status === "budget_exhausted"
+                      ? "Continue"
+                      : "Retry"}
+                {sr}
+              </>
+            )}
           </button>
         ) : null}
         {live || paused ? (
           // D4: a pending pause never blocks Cancel (it used to, until reload).
           <button
             type="button"
-            className={`${BTN} text-muted hover:text-danger`}
+            className={icons ? cls : `${cls} text-muted hover:text-danger`}
             disabled={!!pending || requested?.startsWith("Stopping") === true}
+            title={pending === "cancel" ? "Stopping…" : "Cancel"}
+            aria-label={named("Cancel")}
             onClick={() => void act("cancel")}
           >
-            {pending === "cancel" ? "Stopping…" : "Cancel"}
-            {sr}
+            {icons ? (
+              <Glyph d="M8 8h8v8H8z" fill />
+            ) : (
+              <>
+                {pending === "cancel" ? "Stopping…" : "Cancel"}
+                {sr}
+              </>
+            )}
           </button>
         ) : null}
         {live || paused ? (
           <button
             type="button"
-            className={`${BTN} text-muted hover:text-text`}
+            className={icons ? cls : `${cls} text-muted hover:text-text`}
             aria-expanded={guideOpen}
             aria-controls={inputId}
+            aria-label={named("Guide")}
+            title="Guide"
             onClick={() => setGuideOpen((v) => !v)}
           >
-            Guide
-            {sr}
+            {icons ? (
+              <Glyph d="M12 11.5V17M12 8h.01" />
+            ) : (
+              <>
+                Guide
+                {sr}
+              </>
+            )}
           </button>
         ) : null}
         {finished && onAgain ? (
@@ -207,7 +260,7 @@ export function RunControls({
       </div>
       {requested ? <p className="text-[11px] text-muted" role="status">{requested}</p> : null}
       {guideOpen ? (
-        <form id={inputId} onSubmit={sendGuide} className="flex flex-wrap items-center gap-1.5">
+        <form id={inputId} onSubmit={sendGuide} className={`flex flex-wrap items-center gap-1.5 ${icons ? "w-56" : ""}`}>
           <label className="sr-only" htmlFor={`${inputId}-text`}>
             Guidance for the next checkpoint
           </label>

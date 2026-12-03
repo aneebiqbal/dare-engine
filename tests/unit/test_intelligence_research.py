@@ -15,8 +15,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
 sys.path.insert(0, str(ROOT / "shared"))
 
-from app import (certify, channel_research, claims, connectors, demand,  # noqa: E402
-                 gaps, ideas, intelligence, scripts)
+from app import (certify, channel_research, claims, connectors, creative,  # noqa: E402
+                 demand, gaps, ideas, intelligence, scripts)
 
 MONEY = "Who controls the worldwide money?"
 
@@ -222,8 +222,10 @@ def test_finance_topic_reads_central_banks_and_no_tech_feed():
     assert rss["feed_classes"]["official"] >= 6
     skipped = {s["source"]: s["reason"] for s in plan["skipped"]}
     assert skipped["reddit"] == "no credentials"
-    for source in ("x", "instagram", "tiktok", "google_trends"):
+    for source in ("x", "instagram", "tiktok"):
         assert skipped[source] == "not integrated"
+    assert skipped["google_trends"] == (
+        "no documented public RSS or export; scraping is not used")
     assert skipped["hackernews"] == "disabled (owner decision)"
 
 
@@ -475,6 +477,9 @@ def test_soft_gated_concepts_are_rescued_so_research_never_finishes_empty(monkey
     assert "rescued_after_hard_gates" in deferred
     assert any(r.startswith("rescued_gate:") or r.startswith("rescued_defect:")
                for r in deferred)
+    # A filmable soft-gated pool is rescued. It does not spend the stronger
+    # "refine / adjacent" steer, which is only for a pool rescue cannot keep.
+    assert out["stats"]["recovery_rounds"] == 0
 
 
 def test_rescue_never_ships_integrity_blockers():
@@ -491,11 +496,113 @@ def test_rescue_never_ships_integrity_blockers():
 
 
 def test_broad_topic_names_get_a_narrowing_steer():
-    assert intelligence.narrow_topic_steer("AI tools explained")
+    for name in ("AI tools explained", "A guide to color", "Editing tips",
+                 "Kubernetes overview"):
+        assert intelligence.narrow_topic_steer(name)
     assert intelligence.narrow_topic_steer("Node.js security releases") is None
     steer = intelligence.build_steer([], [], None, topic_name="AI tools explained")
     assert steer["broad_topic"] is True
     assert any("packaging" in t.lower() for t in steer["live_instructions"])
+    prompt = intelligence.steer_prompt(steer)
+    assert "packaging, not a video" in prompt
+    for word in ("explained", "guide", "tips", "overview", "tools"):
+        assert word in prompt
+
+
+def test_ideate_narrows_a_broad_topic_even_without_a_prebuilt_steer(monkeypatch):
+    seen = []
+
+    def fake_generate(user, topic, records, creator=None, evidence_limit=None,
+                      steer=None):
+        seen.append(intelligence.steer_prompt(steer))
+        return [_candidate(
+            "The 12 Votes That Set the Price of Your Mortgage",
+            "Follow one Federal Reserve rate decision from the vote to a mortgage offer",
+        )], False
+
+    monkeypatch.setattr(intelligence, "generate_with_user", fake_generate)
+    out = intelligence.ideate(
+        {"id": "u"}, _topic("AI tools explained"),
+        [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")],
+        steer=None, record_rules=False)
+    assert len(seen) == 1
+    assert "packaging, not a video" in seen[0]
+    assert out["stats"]["recovery_rounds"] == 0
+    assert out["candidates"]
+
+
+def test_failure_recovery_prompt_refines_one_adjacent_direction():
+    text = creative.failure_recovery_prompt("AI tools explained")
+    assert text == creative.failure_recovery_prompt("AI tools explained")
+    lowered = text.lower()
+    assert "refine" in lowered and "adjacent" in lowered
+    assert "never invent" in lowered
+    assert "AI tools explained" in text
+    assert len(text) < 1200
+    wrapped = intelligence.steer_prompt({"failure_recovery": text, "wanted": 2})
+    assert "Refine the question once" in wrapped
+    assert "failure_recovery" not in intelligence.steer_prompt({"wanted": 2})
+
+
+def test_empty_ideation_spends_one_recovery_steer_and_stops(monkeypatch):
+    """An empty model reply is not rescued. One stronger steer, then stop."""
+    prompts = []
+
+    def fake_generate(user, topic, records, creator=None, evidence_limit=None,
+                      steer=None):
+        prompts.append(intelligence.steer_prompt(steer))
+        return [], False
+
+    monkeypatch.setattr(intelligence, "generate_with_user", fake_generate)
+    out = intelligence.ideate(
+        {"id": "u"}, _topic("AI tools explained"),
+        [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")],
+        record_rules=False)
+    assert len(prompts) == 2
+    assert len(prompts) <= intelligence.MAX_IDEATION_ROUNDS
+    assert len(prompts) - 1 <= intelligence.MAX_RECOVERY_ROUNDS
+    assert "packaging, not a video" in prompts[0]
+    assert "adjacent" not in prompts[0].lower()
+    assert "refine" in prompts[1].lower() and "adjacent" in prompts[1].lower()
+    assert out["candidates"] == []
+    assert out["fallback"] is False
+    assert out["stats"]["rounds"] == 2
+    assert out["stats"]["recovery_rounds"] == 1
+    assert out["stats"]["rescued"] == 0
+    assert out["stats"]["generated"] == 0
+
+
+def test_unrescueable_proposals_get_one_stronger_steer_inside_the_cap(monkeypatch):
+    prompts = []
+    blocked = _candidate(
+        "The 12 Votes That Set the Price of Your Mortgage",
+        "Follow one Federal Reserve rate decision from the vote to a mortgage offer",
+        sources=[], evidence_refs=[])
+
+    def fake_generate(user, topic, records, creator=None, evidence_limit=None,
+                      steer=None):
+        prompts.append(intelligence.steer_prompt(steer))
+        return [dict(blocked)], False
+
+    monkeypatch.setattr(intelligence, "generate_with_user", fake_generate)
+    out = intelligence.ideate(
+        {"id": "u"}, _topic(),
+        [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")],
+        record_rules=False)
+    assert 1 < len(prompts) <= intelligence.MAX_IDEATION_ROUNDS
+    assert len(prompts) - 1 <= intelligence.MAX_RECOVERY_ROUNDS
+    assert sum("adjacent" in prompt.lower() for prompt in prompts) == 1
+    assert out["candidates"] == []
+    assert out["stats"]["rescued"] == 0
+    assert out["stats"]["recovery_rounds"] == 1
+
+
+def test_no_evidence_does_not_invent_a_recovery_round():
+    out = intelligence.ideate({"id": "u"}, _topic(), [], record_rules=False)
+    assert out["candidates"] == []
+    assert out["fallback"] is True
+    assert out["stats"]["rounds"] == 1
+    assert out["stats"]["recovery_rounds"] == 0
 
 
 def test_evidence_sufficiency_prefers_quality_over_volume():
@@ -520,10 +627,15 @@ def test_software_topics_plan_github_and_stackexchange():
         keywords=("nodejs", "javascript")))
     names = {s["source"] for s in plan["sources"]}
     assert "github_issues" in names and "stackexchange" in names
+    releases = next(s for s in plan["sources"] if s["source"] == "github_releases")
+    assert "nodejs/node" in releases["repos"]
+    assert len(releases["repos"]) <= 4
     other = intelligence.source_plan(_topic(
         "Who controls the worldwide money?", categories=("finance",)))
-    skipped = {s["source"] for s in other["skipped"]}
-    assert "github_issues" in skipped and "stackexchange" in skipped
+    skipped = {s["source"]: s["reason"] for s in other["skipped"]}
+    assert skipped["github_issues"] == "not a software / developer topic"
+    assert skipped["stackexchange"] == "not a software / developer topic"
+    assert skipped["github_releases"] == "not a software / developer topic"
 
 
 def test_classify_run_outcome_never_treats_empty_as_complete():

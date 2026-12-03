@@ -134,6 +134,14 @@ const PATHS: Record<string, React.ReactNode> = {
     </>
   ),
   play: <path d="M8 5v14l11-7-11-7Z" />,
+  archive: (
+    <>
+      <path d="M4 7h16" />
+      <path d="M5.5 7 7 4h10l1.5 3" />
+      <path d="M6 7v11a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7" />
+      <path d="M10 12h4" />
+    </>
+  ),
   calendar: (
     <>
       <rect x="3" y="5" width="18" height="16" rx="2" />

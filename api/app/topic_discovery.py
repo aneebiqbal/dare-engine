@@ -281,6 +281,60 @@ def tags_for(context: dict) -> list[tuple[str, int, str]]:
     return sorted(((t, w, s) for t, (w, s) in found.items()), key=lambda x: -x[1])
 
 
+# Research asks for a few release feeds, not every repo in a broad niche.
+MAX_RESEARCH_RELEASES = 4
+
+
+def repos_for_text(*texts: str, limit: int = MAX_RESEARCH_RELEASES) -> list[str]:
+    """GitHub repos whose public release feed matches this text.
+
+    Direct hits only: a project name, an ``owner/repo``, or a distinctive
+    repo slug. A broad tag (every AI-agent repo for the word "LLM") is left
+    to topic discovery, so a research run does not fetch a niche's whole list.
+    """
+    raw = " ".join(t for t in texts if t).lower()
+    hay = f" {raw} "
+    compact = re.sub(r"[^a-z0-9]+", "", raw)
+    catalog: list[str] = []
+    seen: set[str] = set()
+    for spec in TAGS.values():
+        for repo in spec["repos"]:
+            if repo not in seen:
+                seen.add(repo)
+                catalog.append(repo)
+    hits: list[str] = []
+
+    def take(repo: str) -> None:
+        if repo and repo not in hits and re.fullmatch(r"[\w.\-]+/[\w.\-]+", repo):
+            hits.append(repo)
+
+    for repo in catalog:
+        name = (PROJECT_NAMES.get(repo) or "").lower()
+        slug = repo.split("/")[-1].lower()
+        if name and len(name) >= 4 and name in hay:
+            take(repo)
+            continue
+        if name and len(name) >= 3 and re.search(rf"\b{re.escape(name)}\b", hay):
+            take(repo)
+            continue
+        if f" {repo.lower()} " in hay:
+            take(repo)
+            continue
+        if len(slug) >= 5 and re.search(rf"\b{re.escape(slug)}\b", hay):
+            take(repo)
+            continue
+        name_compact = re.sub(r"[^a-z0-9]+", "", name)
+        slug_compact = re.sub(r"[^a-z0-9]+", "", slug)
+        if name_compact and len(name_compact) >= 4 and name_compact in compact:
+            take(repo)
+            continue
+        if len(slug_compact) >= 5 and slug_compact in compact:
+            take(repo)
+    for match in re.findall(r"\b([a-z0-9][\w.\-]*/[a-z0-9][\w.\-]*)\b", hay):
+        take(match)
+    return hits[: max(0, int(limit))]
+
+
 def _subject_stems(context: dict) -> dict[str, int]:
     out: dict[str, int] = {}
     for subject, weight in context["subjects"]:

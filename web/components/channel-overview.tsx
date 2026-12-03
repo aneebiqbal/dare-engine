@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { api } from "@/lib/api";
 import { ago, channelApi, errorText } from "@/lib/channel-api";
 import {
   LIVE_STATES,
@@ -13,10 +14,10 @@ import {
   type WorkspaceIdea,
   type WorkspaceRun,
 } from "@/lib/workspace-api";
-import { Badge, Button, Skeleton, useToast } from "./ui";
+import { Badge, Button, Progress, Skeleton, useToast } from "./ui";
 import { Icon } from "./icons";
 import { LiveDot } from "./work";
-import { TodaysOpportunitiesSlot } from "./integration-slots";
+import { RunControls } from "./run-controls";
 
 const POLL_LIVE_MS = 4_000;
 const POLL_IDLE_MS = 30_000;
@@ -470,10 +471,205 @@ export function TopRecommendations({ ideas, total, onTab }: { ideas: WorkspaceId
 
 /* --------------------------------------------------------------- overview */
 
+const RESEARCH_STAGES = ["plan", "retrieve", "demand", "cluster", "gap", "qualify", "ideate", "angle", "gate", "script", "validate", "save"];
+const DAILY_STAGES = ["context", "await_context", "interests", "research", "select", "opportunities", "report"];
+
+const RESEARCH_STAGE_LABEL: Record<string, string> = {
+  plan: "Planning the research",
+  retrieve: "Retrieving sources",
+  demand: "Measuring demand",
+  cluster: "Clustering evidence",
+  gap: "Looking for gaps",
+  qualify: "Qualifying opportunities",
+  ideate: "Generating ideas",
+  angle: "Finding angles",
+  gate: "Applying editorial gates",
+  script: "Writing scripts",
+  validate: "Checking claims",
+  save: "Saving ideas",
+};
+
+const DAILY_STAGE_LABEL: Record<string, string> = {
+  context: "Refreshing the channel context",
+  await_context: "Refreshing the channel context",
+  interests: "Auditing the channel's topics",
+  research: "Researching topics",
+  select: "Selecting the best opportunities",
+  opportunities: "Proposing today's opportunities",
+  report: "Writing the report",
+};
+
+function stagePct(stage: string | null | undefined, order: readonly string[]): number | null {
+  if (!stage) return null;
+  const i = order.indexOf(stage);
+  if (i < 0) return null;
+  return Math.round(((i + 1) / order.length) * 100);
+}
+
+function effortLabel(raw: string | null | undefined): string | null {
+  const v = (raw || "").trim().toLowerCase();
+  if (!v) return null;
+  if (v === "low" || v === "easy") return "Easy to record";
+  if (v === "medium" || v === "moderate") return "Moderate effort";
+  if (v === "high" || v === "hard" || v === "heavy") return "Heavy lift";
+  return v.charAt(0).toUpperCase() + v.slice(1).replace(/_/g, " ");
+}
+
+function stageLine(status: string, stage: string | null, detail: string | null, labels: Record<string, string>): string | null {
+  if (status === "paused") return "Paused";
+  if (status === "waiting") return detail && detail !== stage ? detail : "Waiting for your computer";
+  if (status === "queued") return detail && detail !== stage ? detail : "Queued";
+  if (detail && detail !== stage) return detail;
+  if (stage && labels[stage]) return labels[stage];
+  if (stage) return stage.replace(/_/g, " ");
+  if (status === "running") return "Running";
+  return null;
+}
+
+type WorkItem = {
+  key: string;
+  title: string;
+  stage: string | null;
+  progress: number | null;
+  runId?: string;
+  status?: string;
+  /** Set when the daily pipeline is live and has no research run to pause yet. */
+  dailyId?: string;
+};
+
+function runWork(r: WorkspaceRun): WorkItem {
+  return {
+    key: r.id,
+    title: r.label,
+    stage: stageLine(r.status, r.stage, r.detail, RESEARCH_STAGE_LABEL),
+    progress: stagePct(r.stage, RESEARCH_STAGES),
+    runId: r.id,
+    status: r.status,
+  };
+}
+
+/** Daily discovery first, then this channel's live and paused runs. */
+function workItems(data: Workspace): WorkItem[] {
+  const daily = data.running.daily;
+  const dailyLive = daily && ["queued", "running", "waiting"].includes(daily.state) ? daily : null;
+  const dailyIds = new Set(dailyLive?.run_ids ?? []);
+  const runs = data.running.runs;
+  const items: WorkItem[] = [];
+  if (dailyLive) {
+    const children = runs.filter((r) => dailyIds.has(r.id));
+    const only = children.length === 1 ? children[0] : null;
+    items.push({
+      key: `daily:${dailyLive.id}`,
+      title: "Daily discovery",
+      stage: only
+        ? stageLine(only.status, only.stage, only.detail, RESEARCH_STAGE_LABEL)
+        : stageLine(dailyLive.state, dailyLive.stage, null, DAILY_STAGE_LABEL),
+      progress: stagePct(dailyLive.stage, DAILY_STAGES) ?? (only ? stagePct(only.stage, RESEARCH_STAGES) : null),
+      runId: only?.id,
+      status: only?.status,
+      dailyId: only ? undefined : dailyLive.id,
+    });
+    for (const r of children) {
+      if (only && r.id === only.id) continue;
+      items.push(runWork(r));
+    }
+  }
+  for (const r of runs) {
+    if (dailyIds.has(r.id)) continue;
+    items.push(runWork(r));
+  }
+  const seen = new Set(items.map((i) => i.runId).filter(Boolean));
+  for (const g of data.investigations) {
+    for (const t of g.topics) {
+      if (t.status !== "paused" || seen.has(t.run_id)) continue;
+      seen.add(t.run_id);
+      items.push({
+        key: t.run_id,
+        title: t.label,
+        stage: "Paused",
+        progress: stagePct(t.stage, RESEARCH_STAGES),
+        runId: t.run_id,
+        status: "paused",
+      });
+    }
+  }
+  return items;
+}
+
+function workCounts(data: Workspace): { active: number; queued: number } {
+  const runs = data.running.runs;
+  let active = runs.filter((r) => r.status === "running" || r.status === "waiting").length;
+  let queued = runs.filter((r) => r.status === "queued").length;
+  const daily = data.running.daily;
+  const ids = new Set(daily?.run_ids ?? []);
+  const covered = runs.some((r) => ids.has(r.id));
+  if (daily && !covered) {
+    if (daily.state === "queued") queued += 1;
+    else if (daily.state === "running" || daily.state === "waiting") active += 1;
+  }
+  return { active, queued };
+}
+
+const STOP_BTN =
+  "inline-flex h-8 w-8 items-center justify-center rounded-full text-muted ring-1 ring-border transition hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-40";
+
+function StopDaily({ channelId, reportId, onChanged }: { channelId: string; reportId: string; onChanged: () => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  async function stop() {
+    setBusy(true);
+    try {
+      await channelApi.cancelDaily(channelId, reportId);
+      toast("Stopping discovery. Ideas already saved are kept.");
+      onChanged();
+    } catch (e) {
+      toast(errorText(e, "Could not stop discovery"), "danger");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <button type="button" className={STOP_BTN} disabled={busy} title={busy ? "Stopping…" : "Cancel"} aria-label="Cancel daily discovery" onClick={() => void stop()}>
+      <svg viewBox="0 0 24 24" width={14} height={14} fill="currentColor" aria-hidden>
+        <rect x="8" y="8" width="8" height="8" rx="1" />
+      </svg>
+    </button>
+  );
+}
+
+function WorkCard({ item, channelId, onChanged }: { item: WorkItem; channelId: string; onChanged: () => void }) {
+  return (
+    <li className="flex flex-col gap-2 rounded-md bg-surface-2 px-4 py-3 ring-surface">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{item.title}</p>
+          {item.stage ? <p className="mt-0.5 text-xs text-muted">{item.stage}</p> : null}
+        </div>
+        {item.runId && item.status ? (
+          <RunControls appearance="icons" runId={item.runId} status={item.status} label={item.title} onChanged={onChanged} />
+        ) : item.dailyId ? (
+          <StopDaily channelId={channelId} reportId={item.dailyId} onChanged={onChanged} />
+        ) : null}
+      </div>
+      {item.progress != null ? (
+        <Progress value={item.progress} className="!bg-surface-3" label={`${item.title} progress`} />
+      ) : null}
+    </li>
+  );
+}
+
+function Chevron({ up = false }: { up?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden className={up ? "rotate-180" : ""}>
+      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /**
- * The channel's first screen, five questions in reading order: what to create
- * today, what is running, what needs attention, what has completed, and what
- * to do next. Every line comes from the workspace read; nothing is estimated.
+ * The channel's first screen: today's opportunities, what is running, and
+ * recent completions (collapsed). Incidents stay on the page when something
+ * actually needs a fix. Every line is a stored row.
  */
 export function ChannelOverview({
   channelId,
@@ -481,18 +677,18 @@ export function ChannelOverview({
   error,
   reload,
   onTab,
-  daily,
 }: {
   channelId: string;
   data: Workspace | null;
   error: string | null;
   reload: (fresh?: boolean) => Promise<void>;
   onTab: (tab: string) => void;
-  /** The existing daily-discovery card, shown while today's opportunities are pending integration. */
-  daily: ReactNode;
 }) {
+  const toast = useToast();
   const fixes = useFixes(channelId, () => void reload(true), onTab);
   const [showDone, setShowDone] = useState(false);
+  const [openWork, setOpenWork] = useState(false);
+  const [archiving, setArchiving] = useState<string | null>(null);
   if (!data) {
     return error ? (
       <p role="alert" className="rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
@@ -502,76 +698,169 @@ export function ChannelOverview({
         </button>
       </p>
     ) : (
-      <div className="flex flex-col gap-4" role="status" aria-busy="true" aria-label="Loading the channel overview">
-        <Skeleton className="h-40" />
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Skeleton className="h-32" />
-          <Skeleton className="h-32" />
-        </div>
+      <div role="status" aria-busy="true" aria-label="Loading the channel overview">
+        <Skeleton className="h-80" />
       </div>
     );
   }
-  const live = data.running.runs.length > 0 || !!data.running.daily;
-  const recs = data.ideas.recommended;
-  return (
-    <div className="flex flex-col gap-4">
-      <Panel
-        eyebrow="Create"
-        title="What to create today"
-        count={data.ideas.counts.recommended || undefined}
-        action={
-          recs.length ? (
-            <button type="button" className="text-xs text-muted hover:text-text" onClick={() => onTab("ideas")}>
-              All ideas
-            </button>
-          ) : null
-        }
-      >
-        <TodaysOpportunitiesSlot
-          channelId={channelId}
-          fallback={
-            <div className="flex flex-col gap-4">
-              <TopRecommendations ideas={recs} total={data.ideas.counts.recommended} onTab={onTab} />
-              {daily}
-            </div>
-          }
-        />
-      </Panel>
+  const name = data.channel_name || "Channel";
+  const opportunities = [...data.ideas.recommended, ...data.ideas.candidates].slice(0, 3);
+  const opportunityTotal = data.ideas.counts.recommended + data.ideas.counts.candidates;
+  const items = workItems(data);
+  const counts = workCounts(data);
+  const shown = openWork ? items : items.slice(0, 1);
+  const hidden = items.length - shown.length;
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Panel eyebrow="Running" title="What is running" live={live} count={data.running.runs.length || undefined}>
-          {/* This channel only; the rail's Execution Center lists everything running. */}
-          <RunningList runs={data.running.runs} daily={data.running.daily} onTab={onTab} />
-        </Panel>
-        <Panel eyebrow="Attention" title="What needs you" count={data.incidents.length || undefined}>
+  async function archive(idea: WorkspaceIdea) {
+    if (!window.confirm(`Archive “${idea.title}”? It leaves today's list. Open Archived on the Ideas tab to see it.`)) return;
+    setArchiving(idea.id);
+    try {
+      await api.updateIdea(idea.id, { status: "archived" });
+      toast(`Archived “${idea.title}”`, "success");
+      await reload(true);
+    } catch (e) {
+      toast(errorText(e, "Could not archive"), "danger");
+    } finally {
+      setArchiving(null);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-6 rounded-md bg-surface px-4 py-5 ring-surface sm:px-6 sm:py-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-xs text-muted">
+            {name}
+            <span className="px-1.5 text-border" aria-hidden>
+              /
+            </span>
+            Today
+          </p>
+          <h1 className="mt-1 text-[1.75rem] font-semibold leading-tight tracking-[-0.02em] sm:text-[2rem]">Your next great video.</h1>
+        </div>
+        <Button size="sm" className="shrink-0 self-start sm:self-auto" disabled={!!fixes.busy} onClick={() => void fixes.runDaily("discover")}>
+          {fixes.busy === "discover" ? "Discovering…" : "Discover ideas"}
+        </Button>
+      </header>
+
+      <section className="flex flex-col gap-3" aria-labelledby="opportunities-title">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="opportunities-title" className="text-[15px] font-semibold">
+            Today&apos;s opportunities
+          </h2>
+          {opportunityTotal > 0 ? (
+            <button type="button" className="text-sm text-accent hover:underline" onClick={() => onTab("ideas")}>
+              View all {opportunityTotal}
+            </button>
+          ) : null}
+        </div>
+        {opportunities.length === 0 ? (
+          <Quiet>No opportunity is ready yet. Discover ideas to research today&apos;s topics.</Quiet>
+        ) : (
+          <ol className="flex flex-col gap-2">
+            {opportunities.map((idea, n) => {
+              const effort = effortLabel(idea.production_effort);
+              return (
+                <li key={idea.id} className="flex flex-col gap-2 rounded-md bg-surface-2 px-4 py-3.5 ring-surface">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
+                      Opportunity {String(n + 1).padStart(2, "0")}
+                    </span>
+                    <button
+                      type="button"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded text-muted transition hover:bg-surface hover:text-text disabled:opacity-40"
+                      disabled={archiving === idea.id}
+                      title="Archive"
+                      aria-label={`Archive ${idea.title}`}
+                      onClick={() => void archive(idea)}
+                    >
+                      <Icon name="archive" size={15} />
+                    </button>
+                  </div>
+                  <h3 className="text-[15px] font-semibold leading-snug tracking-[-0.01em]">{idea.title}</h3>
+                  {idea.premise ? <p className="text-sm leading-relaxed text-muted">{idea.premise}</p> : null}
+                  <div className="mt-1 flex items-end justify-between gap-3">
+                    {effort ? <span className="text-xs text-success">{effort}</span> : <span />}
+                    <Link href={`/research/ideas/${idea.id}`} className="text-sm font-medium text-accent hover:underline">
+                      Explore idea
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3 border-t border-border pt-6" aria-labelledby="working-title">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="working-title" className="text-[15px] font-semibold">
+            Working now
+          </h2>
+          <Facts parts={[`${counts.active} active`, `${counts.queued} queued`]} />
+        </div>
+        {items.length === 0 ? (
+          <Quiet>Nothing is running for this channel.</Quiet>
+        ) : (
+          <>
+            <ul className="flex flex-col gap-2">
+              {shown.map((item) => (
+                <WorkCard key={item.key} item={item} channelId={channelId} onChanged={() => void reload(true)} />
+              ))}
+            </ul>
+            {items.length > 1 ? (
+              <div className="relative">
+                {!openWork && items[1] ? (
+                  <div className="pointer-events-none max-h-12 overflow-hidden rounded-md bg-surface-2 px-4 py-3 opacity-80 ring-surface" aria-hidden>
+                    <p className="truncate text-sm font-semibold">{items[1].title}</p>
+                  </div>
+                ) : null}
+                <div className={openWork ? "flex justify-center" : "absolute inset-x-0 top-1 flex justify-center"}>
+                  <button
+                    type="button"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface text-muted ring-1 ring-border hover:text-text"
+                    aria-expanded={openWork}
+                    onClick={() => setOpenWork((v) => !v)}
+                  >
+                    <Chevron up={openWork} />
+                    <span className="sr-only">{openWork ? "Show less" : `Show ${hidden} more`}</span>
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </>
+        )}
+      </section>
+
+      {data.incidents.length ? (
+        <section className="flex flex-col gap-2 border-t border-border pt-6" aria-labelledby="needs-title">
+          <h2 id="needs-title" className="text-[15px] font-semibold">
+            Needs you
+          </h2>
           <IncidentList incidents={data.incidents} fixes={fixes} />
-        </Panel>
-        <Panel
-          eyebrow="Done"
-          title="What has completed"
-          count={data.completed.length || undefined}
-          action={
-            data.completed.length ? (
-              <button type="button" className="text-xs text-muted hover:text-text" onClick={() => setShowDone((v) => !v)}>
-                {showDone ? "Hide" : "Show"}
-              </button>
-            ) : null
-          }
-        >
-          {showDone ? (
-            <CompletedList items={data.completed} />
-          ) : (
-            <Quiet>
-              {data.completed.length
-                ? `${data.completed.length} finished recently — open when you want history.`
-                : "Nothing finished in the last three days."}
-            </Quiet>
-          )}
-        </Panel>
-        <Panel eyebrow="Next" title="What to do next">
-          <NextSteps steps={data.next} fixes={fixes} />
-        </Panel>
-      </div>
+        </section>
+      ) : null}
+
+      <section className="flex flex-col gap-2 border-t border-border pt-6" aria-labelledby="done-title">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="done-title" className="text-[15px] font-semibold">
+            Completed
+          </h2>
+          <button type="button" className="text-xs text-muted hover:text-text" aria-expanded={showDone} onClick={() => setShowDone((v) => !v)}>
+            {showDone ? "Hide" : "Show"}
+            {data.completed.length ? <span className="sr-only"> {data.completed.length} finished recently</span> : null}
+          </button>
+        </div>
+        {showDone ? (
+          <CompletedList items={data.completed} />
+        ) : (
+          <Quiet>
+            {data.completed.length
+              ? `${data.completed.length} finished recently.`
+              : "Nothing finished in the last three days."}
+          </Quiet>
+        )}
+      </section>
     </div>
   );
 }

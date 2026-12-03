@@ -581,7 +581,49 @@ def _channel_ideas(user: dict, channel_id: str) -> tuple[list[dict], list[dict]]
         for s in summaries:
             if s["id"] in why:
                 s["script_error"] = why[s["id"]]
+    _attach_card_copy(summaries)
     return summaries, raw
+
+
+def _attach_card_copy(summaries: list[dict]) -> None:
+    """Premise and recording effort for the overview cards.
+
+    Additive only. A database that predates ``concept`` or ``production_effort``
+    leaves the cards with a title and no invented sentence.
+    """
+    ids = [s["id"] for s in summaries if s.get("id")]
+    if not ids:
+        return
+    try:
+        rows = db.read(
+            "SELECT id::text, "
+            "left(COALESCE("
+            " NULLIF(btrim(concept->>'premise'), ''),"
+            " NULLIF(btrim(promise), ''),"
+            " NULLIF(btrim(angle), '')"
+            "), 220), "
+            "NULLIF(btrim(production_effort), '') "
+            "FROM video_ideas WHERE id::text = ANY(%s)",
+            (ids,))
+    except Exception:  # noqa: BLE001 - older databases lack concept or effort
+        return
+    by = {rid: (premise, effort) for rid, premise, effort in rows}
+    for s in summaries:
+        premise, effort = by.get(s["id"], (None, None))
+        if premise:
+            s["premise"] = premise
+        if effort:
+            s["production_effort"] = effort
+
+
+def _archived_count(channel_id: str) -> int:
+    try:
+        rows = db.read(
+            "SELECT count(*) FROM video_ideas WHERE channel_id = %s AND status = 'archived'",
+            (channel_id,))
+        return int(rows[0][0] or 0)
+    except Exception:  # noqa: BLE001
+        return 0
 
 
 def bucket_ideas(ideas: list[dict]) -> dict:
@@ -808,7 +850,8 @@ def build_workspace(user: dict, channel_id: str, channel_name: str | None) -> di
             "daily": next((d for d in daily if d["state"] in LIVE_RUN), None),
         },
         "investigations": investigations,
-        "ideas": {"counts": {k: len(v) for k, v in buckets.items()},
+        "ideas": {"counts": {**{k: len(v) for k, v in buckets.items()},
+                             "archived": _archived_count(channel_id)},
                   **{k: trim(v) for k, v in buckets.items()}},
         "scripts": {"counts": {k: len(v) for k, v in scripts.items()},
                     **{k: trim(v) for k, v in scripts.items()}},

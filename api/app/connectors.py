@@ -237,6 +237,10 @@ def unavailable(provider: str, now: datetime.datetime | None = None) -> dict | N
     elif provider == "github_issues" and time.monotonic() < _github_blocked_until:
         kind, reason = "rate_limited", "search rate limit (10 a minute)"
         resets = now + datetime.timedelta(seconds=_github_blocked_until - time.monotonic())
+    elif provider == "stackexchange" and time.monotonic() < _stackexchange_blocked_until:
+        kind, reason = "rate_limited", "request limit cooling down (backoff)"
+        resets = now + datetime.timedelta(
+            seconds=_stackexchange_blocked_until - time.monotonic())
     if not kind and provider not in _NO_BACKOFF:
         # A provider that answered "rate limited" moments ago (any process) is
         # not asked again until the backoff passes: repeating it only extends
@@ -432,7 +436,7 @@ LABELS = {
     "youtube": "YouTube", "tavily": "Tavily", "exa": "Exa", "firecrawl": "Firecrawl",
     "socialcrawl": "SocialCrawl", "brave": "Brave Search", "reddit": "Reddit",
     "gdelt": "GDELT", "rss": "RSS feeds", "github_issues": "GitHub issues",
-    "stackexchange": "Stack Exchange",
+    "github_releases": "GitHub releases", "stackexchange": "Stack Exchange",
     "youtube_comments": "YouTube comments",
 }
 
@@ -1205,6 +1209,38 @@ def plain_text(value: str) -> str:
     return " ".join(html.unescape(text).split())
 
 
+_DROP_BLOCKS = re.compile(
+    r"<(script|style|noscript)\b[^>]*>.*?</\1>", re.I | re.S)
+
+
+def _optional_trafilatura(markup: str) -> str | None:
+    """Article text when ``trafilatura`` is installed. It is not a dependency."""
+    try:
+        import trafilatura
+    except ImportError:
+        return None
+    try:
+        return trafilatura.extract(markup) or None
+    except Exception:  # noqa: BLE001 - extraction is best-effort
+        return None
+
+
+def extract_text(markup: str, *, limit: int = 4000) -> str:
+    """Words from an HTML fragment. Never fetches a URL.
+
+    Uses trafilatura only when that package is already installed. Otherwise
+    script and style blocks are dropped and ``plain_text`` strips the tags.
+    """
+    raw = markup or ""
+    text = _optional_trafilatura(raw) if "<" in raw else ""
+    if not text:
+        text = plain_text(_DROP_BLOCKS.sub(" ", raw))
+    text = " ".join((text or "").split())
+    if limit is not None and int(limit) >= 0:
+        return text[: int(limit)]
+    return text
+
+
 def feed_items(url: str, keywords: list[str] | None = None,
                max_items: int = 30, timeout: int | None = None) -> list[dict]:
     try:
@@ -1394,6 +1430,10 @@ def authority_class(provider: str | None, url: str | None) -> str:
     """official | authoritative | news | video | social for one evidence record."""
     provider = (provider or "").lower()
     host = _host(url or "")
+    # A project's own release notes, not a random GitHub page and not a
+    # government source. Issues stay social via ``_SOCIAL_PROVIDERS``.
+    if provider == "github_releases":
+        return "authoritative"
     if provider in _SOCIAL_PROVIDERS:
         return "social"
     if provider in _VIDEO_PROVIDERS or _domain_in(host, _VIDEO_DOMAINS):
@@ -1707,6 +1747,43 @@ _stackexchange_last_call = 0.0
 _stackexchange_blocked_until = 0.0
 
 
+def _capped_gunzip(body: bytes, limit: int = MAX_BYTES) -> bytes:
+    """Decode a gzip body only up to ``limit`` bytes. Plain bytes pass through.
+
+    Stack Exchange always gzips. The cap is the same one ``_raw_fetch`` already
+    applied to the compressed bytes, so a bomb cannot expand without bound.
+    """
+    if not body or body[:2] != b"\x1f\x8b":
+        return body
+    import gzip
+    with gzip.GzipFile(fileobj=io.BytesIO(body)) as handle:
+        out = handle.read(limit + 1)
+    if len(out) > limit:
+        raise ValueError("response too large")
+    return out
+
+
+def _stackexchange_pause(body: bytes) -> float | None:
+    """Seconds to wait when a body is a throttle notice, else None."""
+    try:
+        text = _capped_gunzip(body).decode("utf-8", "replace")
+        data = json.loads(text)
+    except (ValueError, OSError, EOFError, TypeError):
+        text, data = "", None
+    lowered = (text or "").lower()
+    throttled = (
+        "throttle" in lowered or "too many requests" in lowered
+        or (isinstance(data, dict) and data.get("error_id") in (502, 503))
+        or (isinstance(data, dict) and data.get("backoff"))
+    )
+    if not throttled:
+        return None
+    try:
+        return max(10.0, min(float((data or {}).get("backoff") or 60), 3600.0))
+    except (TypeError, ValueError):
+        return 60.0
+
+
 def stackexchange_search(query: str, max_results: int = STACKEXCHANGE_MAX_RESULTS,
                          timeout: int | None = None,
                          site: str = "stackoverflow") -> list[dict]:
@@ -1741,18 +1818,29 @@ def stackexchange_search(query: str, max_results: int = STACKEXCHANGE_MAX_RESULT
         })
         try:
             with call_scope("stackexchange"):
-                body = _fetch(url, timeout=timeout)
+                # The API gzips every body. Override the global identity
+                # preference for this call only, then cap the inflate.
+                body = _capped_gunzip(_fetch(
+                    url, headers={"Accept-Encoding": "gzip"}, timeout=timeout))
         except urllib.error.HTTPError as exc:
             _stackexchange_last_call = time.monotonic()
-            if exc.code in (400, 429):
-                _stackexchange_blocked_until = time.monotonic() + 60.0
+            err = b""
+            try:
+                err = exc.read() or b""
+            except Exception:  # noqa: BLE001 - the status is enough
+                err = b""
+            pause = _stackexchange_pause(err) if exc.code in (400, 429, 503) else None
+            if exc.code == 429 and pause is None:
+                pause = 60.0
+            if pause is not None:
+                _stackexchange_blocked_until = time.monotonic() + pause
                 _status("stackexchange", False, f"rate limited (http {exc.code})",
                         http_status=exc.code, kind="rate_limited",
                         reason="Stack Exchange refused the request (backoff).")
                 raise RateLimited(f"Stack Exchange rate limit (HTTP {exc.code})") from None
             _status("stackexchange", False, f"http {exc.code}", http_status=exc.code)
             return []
-        except (urllib.error.URLError, OSError, ValueError):
+        except (urllib.error.URLError, OSError, ValueError, EOFError):
             _stackexchange_last_call = time.monotonic()
             _status("stackexchange", False, "no response")
             return []
@@ -1762,12 +1850,27 @@ def stackexchange_search(query: str, max_results: int = STACKEXCHANGE_MAX_RESULT
     except ValueError:
         _status("stackexchange", False, "non-JSON response")
         return []
-    if (data or {}).get("backoff"):
+    if not isinstance(data, dict):
+        _status("stackexchange", False, "non-JSON response")
+        return []
+    if data.get("backoff"):
         try:
-            _stackexchange_blocked_until = time.monotonic() + float(data["backoff"])
+            _stackexchange_blocked_until = time.monotonic() + max(
+                1.0, min(float(data["backoff"]), 3600.0))
         except (TypeError, ValueError):
             _stackexchange_blocked_until = time.monotonic() + 30.0
-    items = (data or {}).get("items") or []
+    if data.get("error_id"):
+        throttled = bool(data.get("backoff")) or data.get("error_id") in (502, 503)
+        if throttled and not data.get("backoff"):
+            _stackexchange_blocked_until = time.monotonic() + 60.0
+        _status("stackexchange", False,
+                f"error {data.get('error_name') or data.get('error_id')}",
+                kind="rate_limited" if throttled else "provider_error",
+                reason=str(data.get("error_message") or "Stack Exchange refused the request.")[:300])
+        if throttled:
+            raise RateLimited("Stack Exchange rate limit (backoff)")
+        return []
+    items = data.get("items") or []
     _status("stackexchange", True, f"{len(items)} question(s)")
     out = []
     for item in items:
@@ -1996,6 +2099,8 @@ SOURCE_REGISTRY: tuple[dict, ...] = (
     {"id": "firecrawl", "label": "Firecrawl page extraction (enriches top sources)"},
     {"id": "quora", "label": "Quora (indexed discovery only, not an official API)"},
     {"id": "github_issues", "label": "GitHub issues (software problems; public search, no key)"},
+    {"id": "github_releases", "label": "GitHub releases (public Atom, no key)"},
+    {"id": "stackexchange", "label": "Stack Exchange questions (public API, no key)"},
     {"id": "instagram", "label": "Instagram"},
     {"id": "tiktok", "label": "TikTok"},
     {"id": "google_trends", "label": "Google Trends"},
@@ -2082,6 +2187,14 @@ def source_status() -> list[dict]:
                       "topics, at most one request every "
                       f"{GITHUB_MIN_INTERVAL:.0f}s, answers cached for "
                       f"{int(GITHUB_CACHE_SECONDS // 60)} min")
+        elif sid == "github_releases":
+            status = "available"
+            reason = ("public Atom release feeds, no key; software topics that name "
+                      "a mapped project only")
+        elif sid == "stackexchange":
+            status = "available"
+            reason = ("public Stack Exchange API, no key for light use; software "
+                      "topics only; backoff is honored")
         elif sid == "quora":
             brave_ok = bool(resolve("brave"))
             status = "available" if brave_ok else "unavailable"
@@ -2179,11 +2292,26 @@ PROVIDER_SETUP: dict[str, dict] = {
         "steps": "No key needed. Asked only for software/tool topics, rate limited "
                  "and cached; audience problems, never a factual source.",
     },
+    "github_releases": {
+        "label": "GitHub releases", "cost": "free, no key (public Atom)",
+        "docs": "https://docs.github.com/en/repositories/releasing-projects-on-github/viewing-your-repositorys-releases-and-tags",
+        "env": None, "settings_field": None,
+        "steps": "No key needed. https://github.com/<owner>/<repo>/releases.atom "
+                 "for a project the topic names.",
+    },
+    "stackexchange": {
+        "label": "Stack Exchange", "cost": "free, no key (300 requests/day per IP)",
+        "docs": "https://api.stackexchange.com/docs/advanced-search",
+        "env": None, "settings_field": None,
+        "steps": "No key needed for light use. Honor the backoff field. Asked only "
+                 "for software topics; audience questions, not a factual source.",
+    },
 }
 
 # Discovery order: free first, then paid, each only when it can answer.
-ROUTING_ORDER = ("youtube", "rss", "gdelt", "socialcrawl", "tavily", "exa", "brave",
-                 "reddit", "firecrawl", "github_issues")
+ROUTING_ORDER = ("youtube", "rss", "gdelt", "github_releases", "github_issues",
+                 "stackexchange", "socialcrawl", "tavily", "exa", "brave",
+                 "reddit", "firecrawl")
 
 
 def _usage_today() -> dict[str, dict]:
@@ -2232,6 +2360,7 @@ def provider_overview(live_usage: dict[str, dict] | None = None) -> list[dict]:
         "firecrawl": bool(keys.get("firecrawl")), "brave": bool(keys.get("brave")),
         "reddit": bool(keys.get("reddit_client") and keys.get("reddit_secret")),
         "gdelt": True, "rss": True, "github_issues": True,
+        "github_releases": True, "stackexchange": True,
     }
     socialcrawl_enabled = None
     if configured["socialcrawl"]:
@@ -2303,7 +2432,7 @@ def provider_overview(live_usage: dict[str, dict] | None = None) -> list[dict]:
     return out
 
 
-_KEYLESS = ("gdelt", "rss", "github_issues", "stackexchange")
+_KEYLESS = ("gdelt", "rss", "github_issues", "github_releases", "stackexchange")
 _EXHAUSTED_STATES = ("quota_exhausted", "credits_exhausted", "budget_exhausted")
 
 
@@ -2405,7 +2534,9 @@ UNAVAILABLE_SOURCES: tuple[tuple[str, str], ...] = (
     ("x", "not integrated"),
     ("instagram", "not integrated"),
     ("tiktok", "not integrated"),
-    ("google_trends", "not integrated"),
+    # No documented public RSS or export. The unofficial widgets feed and
+    # browser-session scrapers are not used.
+    ("google_trends", "no documented public RSS or export; scraping is not used"),
 )
 
 

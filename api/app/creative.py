@@ -2271,6 +2271,28 @@ def research_again_steer(prior_concepts: list, rejected: list | None,
     return steer
 
 
+def failure_recovery_prompt(topic_name: str) -> str:
+    """Stronger steer when ideation and rescue still have nothing to keep.
+
+    One refined, filmable question and one adjacent direction. It does not
+    invent a source, a measurement or a result, and it does not start another
+    research pipeline. Deterministic.
+    """
+    name = " ".join((topic_name or "").split())[:140] or "this subject"
+    return (
+        "Recovery: previous passes left nothing filmable, and soft rescue "
+        "cannot keep them. Refine the question once and take an adjacent "
+        "direction. Do not repeat a rejected title.\n"
+        f"Reframe “{name}” as one question a stranger would click, answerable "
+        "in a single sitting: name one tool, feature, file, misconception or "
+        "everyday problem, and the visible test on camera. "
+        "Adjacent means a different viewer problem from every rejected title, "
+        "still cited from the evidence ids above. "
+        "Never invent a source, a number or a result. "
+        "If the evidence cannot support that question, return fewer candidates."
+    )
+
+
 def research_again_prompt(steer: dict) -> str:
     """The research-again steer as ideation prompt text. '' when empty."""
     if not steer:
