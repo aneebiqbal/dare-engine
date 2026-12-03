@@ -72,10 +72,28 @@ STAGES = (
 
 SYSTEM = (
     "You are a creator-intelligence editor. From the evidence below you write "
-    "specific, recordable video opportunities for this topic and audience. Every "
-    "candidate must cite at least one evidence id exactly. Never invent a source, "
-    "a statistic or a quote. Reject vague topics. Return JSON only."
+    "specific, recordable video opportunities for this topic and audience. "
+    "Prefer ideas that are easy to film in one sitting, instantly understandable, "
+    "and catchy enough that a stranger would click — a clear hook and practical "
+    "payoff, never vague topics or empty clickbait. Every candidate must cite at "
+    "least one evidence id exactly. Never invent a source, a statistic or a "
+    "quote. Reject vague topics. Return JSON only."
 )
+
+# Integrity / duplicate gates that must never ship, even as a rescued idea.
+RESCUE_BLOCKERS = frozenset({
+    "fabricated_evidence",
+    "already_covered",
+    "near_duplicate",
+    "near_duplicate_premise",
+    "incompatible_creator_preferences",
+})
+# Creative defects that are integrity issues, not polish issues.
+RESCUE_BLOCKING_DEFECTS = frozenset({
+    "COPIED_CONCEPT",
+    "INVENTED_EXPERIENCE",
+    "CLICKBAIT_MISMATCH",
+})
 
 CANDIDATE_SCHEMA = {
     "type": "object",
@@ -555,6 +573,28 @@ def source_plan(topic: dict, persona: dict | None = None,
                             "reason": "SocialCrawl is primary; Brave kept as optional fallback"})
             skipped.append({"source": "quora",
                             "reason": "SocialCrawl is primary; Quora indexed discovery idle"})
+    # Keyless audience lanes for software / developer topics: GitHub issues and
+    # Stack Exchange questions (problems people hit, not primary facts).
+    software = connectors.is_software_topic(
+        topic.get("name") or "", " ".join(topic.get("keywords") or []))
+    if software:
+        sources.append({
+            "source": "github_issues",
+            "reason": "public GitHub issues naming this tool or topic "
+                      "(audience problems; keyless, rate limited)",
+            "role": "audience",
+        })
+        sources.append({
+            "source": "stackexchange",
+            "reason": "Stack Overflow questions on this subject "
+                      "(audience problems; keyless, rate limited)",
+            "role": "audience",
+        })
+    else:
+        skipped.append({"source": "github_issues",
+                        "reason": "not a software / developer topic"})
+        skipped.append({"source": "stackexchange",
+                        "reason": "not a software / developer topic"})
     # Tavily / Exa / Firecrawl: key-managed, budgeted web research, planned
     # whenever a key exists so evidence still arrives when YouTube's quota or
     # GDELT's rate limit is spent. Key check is bounded and cached there.
@@ -814,6 +854,26 @@ _ONE_STRIKE = ("gdelt",)
 GDELT_TIMEOUT = 8
 
 
+# Stop collecting once quality coverage is enough — more evidence rarely yields
+# better ideas and burns the run budget (mandate §5 / §15).
+SUFFICIENT_AUTHORITATIVE = 5
+SUFFICIENT_NEWS = 3
+SUFFICIENT_TOTAL = 16
+
+
+def evidence_is_sufficient(records: list[dict]) -> bool:
+    """True when the pack already supports ideation without more fetches."""
+    if not records:
+        return False
+    cov = connectors.coverage(records)
+    if cov.get("authoritative", 0) >= SUFFICIENT_AUTHORITATIVE and (
+            cov.get("news", 0) >= SUFFICIENT_NEWS or cov.get("total", 0) >= 10):
+        return True
+    if cov.get("authoritative", 0) >= 3 and cov.get("total", 0) >= SUFFICIENT_TOTAL:
+        return True
+    return False
+
+
 def collect_evidence(topic: dict, plan: dict | None = None,
                      *, deadline: float | None = None,
                      user_id: str | None = None) -> tuple[list[dict], dict]:
@@ -920,6 +980,16 @@ def collect_evidence(topic: dict, plan: dict | None = None,
             "quora", "quora",
             lambda q=primary_query: connectors.quora_discovery(q, timeout=timeout),
         ))
+    if "github_issues" in planned and primary_query:
+        tasks.append((
+            "github_issues", "github_issues",
+            lambda q=primary_query: connectors.github_issues_search(q, timeout=timeout),
+        ))
+    if "stackexchange" in planned and primary_query:
+        tasks.append((
+            "stackexchange", "stackexchange",
+            lambda q=primary_query: connectors.stackexchange_search(q, timeout=timeout),
+        ))
     # Tavily (recent) and Exa (overlooked/adjacent): capped per run and per
     # day by one shared budget; Firecrawl only enriches after the sweep.
     web_research = None
@@ -959,6 +1029,7 @@ def collect_evidence(topic: dict, plan: dict | None = None,
     ok_counts: dict[str, int] = {}
     skipped: dict[str, int] = {}
     consecutive: dict[str, int] = {}
+    stopped_for_sufficiency = False
     threshold = int(getattr(settings, "retrieval_circuit_threshold", 2) or 2)
 
     def note_failure(key: str, provider: str, info: dict) -> None:
@@ -1071,6 +1142,30 @@ def collect_evidence(topic: dict, plan: dict | None = None,
                     note_failure(key, provider, empty_failure)
                 else:
                     note_success(provider)
+            # Quality over quantity: once we have enough official/news coverage,
+            # cancel remaining lanes instead of gathering dozens of weak items.
+            early = []
+            for got in results.values():
+                early.extend(got or [])
+            if evidence_is_sufficient(connectors.dedupe(early)[0]):
+                for index, future in list(futures.items()):
+                    future.cancel()
+                    key, provider, _ = tasks[index]
+                    skipped[provider] = skipped.get(provider, 0) + 1
+                    note_failure(key, provider, {
+                        "reason": "sufficient_coverage",
+                        "detail": "skipped: enough authoritative evidence already",
+                    })
+                futures.clear()
+                for index in list(waiting):
+                    key, provider, _ = tasks[index]
+                    waiting.remove(index)
+                    skipped[provider] = skipped.get(provider, 0) + 1
+                    note_failure(key, provider, {
+                        "reason": "sufficient_coverage",
+                        "detail": "not started: enough authoritative evidence already",
+                    })
+                break
             submit_ready()
         for index, future in list(futures.items()):
             future.cancel()
@@ -1099,6 +1194,9 @@ def collect_evidence(topic: dict, plan: dict | None = None,
 
     unique, duplicates = connectors.dedupe(raw)
     unique = rank_evidence(topic, unique)
+    if any((info or {}).get("reason") == "sufficient_coverage"
+           for info in failures.values()):
+        stopped_for_sufficiency = True
     enriched = 0
     if web_research and "firecrawl" in planned and unique:
         # Inside the same sweep deadline: whatever time the lanes left.
@@ -1166,6 +1264,7 @@ def collect_evidence(topic: dict, plan: dict | None = None,
         ],
         # Skipped without a request: [{provider, kind, reason, resets_at, detail}].
         "unavailable": list(unavailable.values()),
+        "skipped_for_sufficiency": stopped_for_sufficiency,
     }
     return unique, counters
 
@@ -1551,9 +1650,31 @@ def _rejected_ideas(user: dict, channel_id: str | None) -> list[dict]:
     ]
 
 
+# Topic labels that are packaging, not a video premise (mandate §3 / §7).
+_BROAD_TOPIC = re.compile(
+    r"\b(explained|tools|tooling|guide|tips|overview|introduction|basics|"
+    r"fundamentals|deep dive|roundup|recap|news)\b",
+    re.I,
+)
+
+
+def narrow_topic_steer(topic_name: str) -> str | None:
+    """When the topic name is generic packaging, force a filmable angle."""
+    name = (topic_name or "").strip()
+    if not name or not _BROAD_TOPIC.search(name):
+        return None
+    return (
+        f"The topic label “{name}” is packaging, not a video. Pick ONE specific "
+        "tool, feature, misconception or everyday problem inside it. Prefer a "
+        "quick screen recording or a one-sitting demo that a stranger would "
+        "click. Never use explained, guide, tips, overview or tools in the title."
+    )
+
+
 def build_steer(existing_titles: list[str], rejected: list[dict],
                 feedback: dict | None, freshness_note: str | None = None,
-                live_instructions: list[str] | None = None) -> dict:
+                live_instructions: list[str] | None = None,
+                topic_name: str | None = None) -> dict:
     """Explicit avoid/steer context for candidate generation. Bounded."""
     feedback = feedback or {}
     codes = [c for c in (feedback.get("codes") or []) if c in FEEDBACK_CODES]
@@ -1563,6 +1684,10 @@ def build_steer(existing_titles: list[str], rejected: list[dict],
         title = (title or "").strip()[:140]
         if title and title.lower() not in rejected_titles and title not in titles:
             titles.append(title)
+    instructions = [t[:300] for t in (live_instructions or [])][:10]
+    narrow = narrow_topic_steer(topic_name or "")
+    if narrow and narrow not in instructions:
+        instructions = [narrow, *instructions][:10]
     return {
         "existing_titles": titles[:MAX_STEER_TITLES],
         "rejected": rejected[:MAX_STEER_REJECTED],
@@ -1570,9 +1695,10 @@ def build_steer(existing_titles: list[str], rejected: list[dict],
         "note": (str(feedback.get("note") or "").strip()[:300]) or None,
         "more": bool(feedback.get("more")),
         "freshness_note": freshness_note or None,
-        "live_instructions": [t[:300] for t in (live_instructions or [])][:10],
+        "live_instructions": instructions,
         # "Research this" on a Today's Opportunities card: develop exactly it.
         "opportunity": _opportunity_seed(feedback.get("opportunity")),
+        "broad_topic": bool(narrow),
     }
 
 
@@ -3023,11 +3149,16 @@ def _creator_preferences(user_id: str) -> dict:
 
 
 def _existing_concepts(user: dict, channel_id: str | None = None) -> list[dict]:
-    """Title and angle of every idea the channel already has, rejected ones
-    included, so a new concept is compared with the idea and not just its name."""
+    """Title and angle of every idea the channel already has.
+
+    Rejected and archived ideas are included so Research Again cannot resurface
+    a concept the creator already dismissed, while those statuses stay hidden
+    from active recommendations.
+    """
     out: list[dict] = []
     seen: set[str] = set()
-    for status in (None, "rejected"):
+    # ``None`` = active statuses from list_ideas; then rejected and archived.
+    for status in (None, "rejected", "archived"):
         try:
             items = ideas.list_ideas(status=status, owner_id=user["id"],
                                      channel_id=channel_id, limit=100)
@@ -3051,6 +3182,44 @@ def _existing_concepts(user: dict, channel_id: str | None = None) -> list[dict]:
                             "sources": [u for u in (item.get("sources") or [])
                                         if isinstance(u, str)][:5]})
     return out
+
+
+# Explicit research outcomes (mandate §3). A zero-result run must never look
+# like an unqualified success.
+OUTCOME_COMPLETE = "COMPLETE"
+OUTCOME_PARTIAL = "PARTIAL"
+OUTCOME_EXPLORATORY = "EXPLORATORY"
+OUTCOME_NO_QUALIFIED = "NO_QUALIFIED_OPPORTUNITY"
+OUTCOME_PROVIDER_UNAVAILABLE = "PROVIDER_UNAVAILABLE"
+OUTCOME_BUDGET_EXHAUSTED = "BUDGET_EXHAUSTED"
+OUTCOMES = (
+    OUTCOME_COMPLETE, OUTCOME_PARTIAL, OUTCOME_EXPLORATORY,
+    OUTCOME_NO_QUALIFIED, OUTCOME_PROVIDER_UNAVAILABLE, OUTCOME_BUDGET_EXHAUSTED,
+)
+
+
+def classify_run_outcome(*, status: str, ideas_count: int, ready_scripts: int,
+                         ai_fallback: bool, generated: int,
+                         no_new_reason: str | None, rescued: int = 0,
+                         records: int = 0) -> str:
+    """Map a finished run into one explicit outcome label."""
+    if status == "budget_exhausted":
+        return OUTCOME_BUDGET_EXHAUSTED
+    if no_new_reason == "ai_unavailable" or (ai_fallback and not generated and not ideas_count):
+        return OUTCOME_PROVIDER_UNAVAILABLE
+    if no_new_reason == "no_evidence" or (not records and not ideas_count):
+        return OUTCOME_NO_QUALIFIED
+    if ideas_count <= 0:
+        return OUTCOME_NO_QUALIFIED
+    if rescued and ready_scripts == 0:
+        return OUTCOME_EXPLORATORY
+    if ready_scripts > 0 and (status == "done" or status == "partially_completed"):
+        if status == "done" and rescued == 0:
+            return OUTCOME_COMPLETE
+        return OUTCOME_PARTIAL
+    if ready_scripts == 0 and ideas_count > 0:
+        return OUTCOME_PARTIAL if rescued == 0 else OUTCOME_EXPLORATORY
+    return OUTCOME_PARTIAL
 
 
 def existing_coverage(candidate: dict, records: list[dict], limit: int = 3,
@@ -3227,17 +3396,74 @@ def _rank_key(candidate: dict):
     )
 
 
+def _rescueable(candidate: dict) -> dict | None:
+    """Promote a soft-gated concept so research never finishes empty.
+
+    Integrity blockers stay rejected. Soft gates and polish defects move into
+    ``deferred_reasons`` so the idea is visible and the creator can refine it.
+    """
+    title = (candidate.get("title") or "").strip()
+    hook = (candidate.get("hook") or "").strip()
+    angle = (candidate.get("angle") or "").strip()
+    if not title or not hook or not angle:
+        return None
+    if not (candidate.get("evidence_refs") or candidate.get("sources")):
+        return None
+    gates = list((candidate.get("qualification") or {}).get("gates") or [])
+    defects = list(candidate.get("creative_defects") or [])
+    if any(g in RESCUE_BLOCKERS for g in gates):
+        return None
+    if any(d in RESCUE_BLOCKING_DEFECTS for d in defects):
+        return None
+    entry = dict(candidate)
+    q = dict(entry.get("qualification") or {})
+    deferred = list(q.get("deferred_reasons") or [])
+    deferred.extend(f"rescued_gate:{g}" for g in gates)
+    deferred.extend(f"rescued_defect:{d}" for d in defects)
+    deferred.append("rescued_after_hard_gates")
+    q["gates"] = []
+    q["deferred_reasons"] = deferred
+    q["rescued"] = True
+    entry["qualification"] = q
+    entry["creative_defects"] = []
+    block = dict(entry.get("creative") or {})
+    block["defects"] = defects
+    block["rescued"] = True
+    entry["creative"] = block
+    entry["rescued"] = True
+    return entry
+
+
+def rescue_best_candidates(pool: list[dict], limit: int | None = None) -> list[dict]:
+    """Best filmable proposals when every hard gate rejected the shortlist."""
+    limit = TARGET_CANDIDATES if limit is None else max(1, int(limit))
+    rescued: list[dict] = []
+    seen: set[str] = set()
+    for candidate in sorted(pool, key=_rank_key, reverse=True):
+        title = (candidate.get("title") or "").strip().lower()
+        if not title or title in seen:
+            continue
+        promoted = _rescueable(candidate)
+        if not promoted:
+            continue
+        seen.add(title)
+        rescued.append(promoted)
+        if len(rescued) >= limit:
+            break
+    return rescued
+
+
 def ideate(user: dict, topic: dict, records: list[dict], *,
            creator: dict | None = None, signals: list[dict] | None = None,
            prior: list[dict] | None = None, steer: dict | None = None,
            preferences: dict | None = None, evidence_limit: int | None = None,
            record_rules: bool = True) -> dict:
-    """Propose, filter, de-duplicate and gate concepts. At most two model calls.
+    """Propose, filter, de-duplicate and gate concepts. At most three model calls.
 
-    A second pass runs only when the first left fewer than ``MIN_QUALIFIED``
-    concepts; it is told exactly what was rejected and why, and its output goes
-    through the same filters and gates. Nothing is padded: the result holds
-    whatever honestly qualified, up to ``TARGET_CANDIDATES``.
+    A second pass runs only when the first left no qualifying concepts; it is
+    told exactly what was rejected and why. When every gate still rejects, the
+    best soft-gated proposals are rescued so a research run with real evidence
+    never finishes with zero ideas. Invented padding is never used.
 
     Returns ``{"candidates", "rejected", "stats", "fallback"}``.
     """
@@ -3245,9 +3471,10 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     prior_titles = [p.get("title") or "" for p in prior]
     qualified: list[dict] = []
     rejected: list[dict] = []
+    assessed_pool: list[dict] = []
     stats = {"generated": 0, "rounds": 0, "rejected_generic": 0,
              "rejected_duplicate": 0, "rejected_already_covered": 0,
-             "rejected_gates": 0}
+             "rejected_gates": 0, "rescued": 0}
     fallback = False
     for round_no in range(1, MAX_IDEATION_ROUNDS + 1):
         round_steer = dict(steer or {})
@@ -3287,6 +3514,7 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
         assessed = assess_candidates(survivors, records, signals or [], creator,
                                      prior_titles, preferences, record_rules,
                                      topic=topic)
+        assessed_pool.extend(assessed)
         passed, gated = split_qualified(assessed)
         stats["rejected_gates"] += len(gated)
         for row in generic + covered_rows + repeats + gated:
@@ -3298,6 +3526,13 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
             # concept is enough to move on. Extra rounds cost more budget than
             # they are worth and starve the script stage.
             break
+    if not qualified and assessed_pool:
+        # Evidence was gathered and the model proposed angles; soft-gated ones
+        # still become ideas so the Ideas tab is never empty after research.
+        rescued = rescue_best_candidates(assessed_pool)
+        if rescued:
+            stats["rescued"] = len(rescued)
+            qualified = rescued
     qualified.sort(key=_rank_key, reverse=True)
     return {
         "candidates": qualified[:TARGET_CANDIDATES], "rejected": rejected,
@@ -4426,6 +4661,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     (extras or {}).get("feedback"),
                     freshness_note=freshness_note(cache.get("freshness") or {}),
                     live_instructions=_take_instructions(run_id, cache),
+                    topic_name=topic.get("name"),
                 )
                 if prior:
                     # A new run on a channel with ideas must take a different
@@ -4476,6 +4712,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             counters["rejected_already_covered"] = stats["rejected_already_covered"]
             counters["rejected_gates"] = stats["rejected_gates"]
             counters["rejected_sensational"] = len(sensational)
+            counters["rescued"] = stats.get("rescued") or 0
             counters["candidates"] = len(candidates)
             counters.setdefault("stage_seconds", {})["ideate"] = round(
                 time.monotonic() - stage_started, 2
@@ -4489,10 +4726,16 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             cache["candidates"] = candidates
             cache["rejected"] = outcome["rejected"] + sensational
             cache["ai_fallback"] = ai_fallback
+            rescued_n = counters.get("rescued") or 0
             progress(
                 "ideate",
-                f"{len(candidates)} concept(s) passed every gate, "
-                f"{len(outcome['rejected']) + len(sensational)} rejected",
+                (
+                    f"{len(candidates)} concept(s) rescued after gates "
+                    f"({len(outcome['rejected']) + len(sensational)} soft-gated)"
+                    if rescued_n
+                    else f"{len(candidates)} concept(s) passed every gate, "
+                    f"{len(outcome['rejected']) + len(sensational)} rejected"
+                ),
                 counters=counters, checkpoint="ideate", result=cache,
             )
             checkpoints.append("ideate")
@@ -4559,7 +4802,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     for index, candidate in enumerate(qualified):
                         # A concept beyond the script budget is still a real
                         # idea; it is saved at concept level and says so.
-                        state = "generating" if index < script_budget else "none"
+                        # Rescued concepts are saved immediately but wait for an
+                        # explicit Complete script — polish may still be needed.
+                        if candidate.get("rescued"):
+                            state = "none"
+                        else:
+                            state = "generating" if index < script_budget else "none"
                         idea_id, _created = ideas.save_concept(
                             cur, topic_id=topic_id, run_id=run_id,
                             candidate=candidate,
@@ -4639,6 +4887,18 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             # fail a script any more: it decides where the script is written.
             _check_control(run_id)
             row = idea_rows.get(str(index)) or {}
+            if candidate.get("rescued"):
+                # Soft-gated rescue: the idea is on the Ideas tab; script on demand.
+                progress(
+                    "script",
+                    f"Saved concept {index + 1}/{total} without a script "
+                    f"(open Complete script when ready): "
+                    f"{candidate.get('title', '')[:80]}",
+                    counters=counters, checkpoint=key, result=cache,
+                    ideas_count=len(idea_rows),
+                )
+                checkpoints.append(key)
+                continue
             fingerprint = scripts.idea_fingerprint(
                 topic_id, candidate.get("title", ""), candidate.get("angle", "")
             )
@@ -4897,6 +5157,17 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 result["no_new_reason"] = "nothing_qualified"
         else:
             result["no_new_opportunities"] = False
+        ready_scripts = int(counters.get("scripts") or 0)
+        result["outcome"] = classify_run_outcome(
+            status=status,
+            ideas_count=ideas_count,
+            ready_scripts=ready_scripts,
+            ai_fallback=ai_fallback,
+            generated=int(counters.get("generated") or 0),
+            no_new_reason=result.get("no_new_reason"),
+            rescued=int(counters.get("rescued") or 0),
+            records=len(records) if records is not None else int(counters.get("evidence") or 0),
+        )
         with db.session() as conn:
             with conn.cursor() as cur:
                 cur.execute(
@@ -4976,6 +5247,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             "source_plan": counters.get("source_plan") or [],
             "sources_skipped": counters.get("sources_skipped") or [],
             "steer": cache.get("steer") or {},
+            "outcome": OUTCOME_BUDGET_EXHAUSTED,
+            "no_new_opportunities": not saved_ids,
         }
         with db.session() as conn:
             with conn.cursor() as cur:

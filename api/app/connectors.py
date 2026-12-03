@@ -85,6 +85,7 @@ PROVIDER_TIMEOUTS: dict[str, tuple[float, float]] = {
     "github_issues": (4.0, 8.0), "github_releases": (4.0, 8.0),
     "changelog": (4.0, 8.0), "youtube": (4.0, 10.0), "reddit": (4.0, 10.0),
     "brave": (4.0, 10.0), "quora": (4.0, 10.0),
+    "stackexchange": (4.0, 8.0),
 }
 DEFAULT_CONNECT_TIMEOUT = 5.0
 # Free, idempotent GETs may be retried once on a connect failure or a 502-504,
@@ -431,6 +432,7 @@ LABELS = {
     "youtube": "YouTube", "tavily": "Tavily", "exa": "Exa", "firecrawl": "Firecrawl",
     "socialcrawl": "SocialCrawl", "brave": "Brave Search", "reddit": "Reddit",
     "gdelt": "GDELT", "rss": "RSS feeds", "github_issues": "GitHub issues",
+    "stackexchange": "Stack Exchange",
     "youtube_comments": "YouTube comments",
 }
 
@@ -1367,7 +1369,7 @@ _AUTHORITATIVE_DOMAINS = (
 )
 _VIDEO_PROVIDERS = ("youtube", "references")
 _SOCIAL_PROVIDERS = ("hackernews", "reddit", "x", "tiktok", "instagram", "quora_indexed",
-                     "github_issues", "youtube_comments")
+                     "github_issues", "youtube_comments", "stackexchange")
 _VIDEO_DOMAINS = ("youtube.com", "youtu.be", "vimeo.com", "tiktok.com")
 
 
@@ -1687,6 +1689,113 @@ def github_issues_search(query: str, max_results: int = GITHUB_MAX_RESULTS,
     if len(_github_cache) > 500:
         _github_cache.clear()
     _github_cache[cache_key] = (time.monotonic(), out)
+    return copy_records(out)
+
+
+# --- Stack Exchange: audience problems (keyless, rate-limited) -----------------
+# https://api.stackexchange.com/docs — no key required for low volume; honour
+# backoff. Audience questions, not primary facts.
+
+STACKEXCHANGE_SEARCH_URL = "https://api.stackexchange.com/2.3/search/advanced"
+STACKEXCHANGE_SITES = ("stackoverflow", "superuser", "softwareengineering")
+STACKEXCHANGE_MAX_RESULTS = 8
+STACKEXCHANGE_MIN_INTERVAL = 1.1
+STACKEXCHANGE_CACHE_SECONDS = 900
+_stackexchange_cache: dict[str, tuple[float, list]] = {}
+_stackexchange_lock = threading.Lock()
+_stackexchange_last_call = 0.0
+_stackexchange_blocked_until = 0.0
+
+
+def stackexchange_search(query: str, max_results: int = STACKEXCHANGE_MAX_RESULTS,
+                         timeout: int | None = None,
+                         site: str = "stackoverflow") -> list[dict]:
+    """Recent Stack Exchange questions matching ``query`` (audience problems).
+
+    Keyless public API. Raises ``RateLimited`` while cooling down. Empty when
+    the query is too short or the site is unknown.
+    """
+    global _stackexchange_last_call, _stackexchange_blocked_until
+    terms = " ".join(re.findall(r"[A-Za-z0-9][A-Za-z0-9+#.\-]*", query or "")[:8])
+    if len(terms) < 3:
+        return []
+    site = site if site in STACKEXCHANGE_SITES else "stackoverflow"
+    per_page = max(1, min(int(max_results), 20))
+    cache_key = f"{site}|{terms}|{per_page}"
+    now = time.monotonic()
+    hit = _stackexchange_cache.get(cache_key)
+    if hit and now - hit[0] < STACKEXCHANGE_CACHE_SECONDS:
+        return copy_records(hit[1], reused=True)
+    with _stackexchange_lock:
+        if time.monotonic() < _stackexchange_blocked_until:
+            _status("stackexchange", False, "rate limited; cooling down",
+                    kind="rate_limited",
+                    reason="Stack Exchange's request limit is cooling down.")
+            raise RateLimited("Stack Exchange rate limit: cooling down")
+        wait = STACKEXCHANGE_MIN_INTERVAL - (time.monotonic() - _stackexchange_last_call)
+        if wait > 0:
+            time.sleep(wait)
+        url = STACKEXCHANGE_SEARCH_URL + "?" + urllib.parse.urlencode({
+            "order": "desc", "sort": "relevance", "q": terms, "site": site,
+            "pagesize": per_page, "filter": "default",
+        })
+        try:
+            with call_scope("stackexchange"):
+                body = _fetch(url, timeout=timeout)
+        except urllib.error.HTTPError as exc:
+            _stackexchange_last_call = time.monotonic()
+            if exc.code in (400, 429):
+                _stackexchange_blocked_until = time.monotonic() + 60.0
+                _status("stackexchange", False, f"rate limited (http {exc.code})",
+                        http_status=exc.code, kind="rate_limited",
+                        reason="Stack Exchange refused the request (backoff).")
+                raise RateLimited(f"Stack Exchange rate limit (HTTP {exc.code})") from None
+            _status("stackexchange", False, f"http {exc.code}", http_status=exc.code)
+            return []
+        except (urllib.error.URLError, OSError, ValueError):
+            _stackexchange_last_call = time.monotonic()
+            _status("stackexchange", False, "no response")
+            return []
+        _stackexchange_last_call = time.monotonic()
+    try:
+        data = json.loads(body)
+    except ValueError:
+        _status("stackexchange", False, "non-JSON response")
+        return []
+    if (data or {}).get("backoff"):
+        try:
+            _stackexchange_blocked_until = time.monotonic() + float(data["backoff"])
+        except (TypeError, ValueError):
+            _stackexchange_blocked_until = time.monotonic() + 30.0
+    items = (data or {}).get("items") or []
+    _status("stackexchange", True, f"{len(items)} question(s)")
+    out = []
+    for item in items:
+        link, title = item.get("link"), item.get("title")
+        if not (link and title):
+            continue
+        title = html.unescape(str(title))
+        record = _record(
+            "stackexchange", "search.advanced", link, title,
+            external_id=str(item.get("question_id")) if item.get("question_id") else None,
+            summary=None,
+            published_at=(
+                datetime.datetime.fromtimestamp(
+                    int(item["creation_date"]), tz=datetime.timezone.utc
+                ).isoformat()
+                if item.get("creation_date") else None
+            ),
+        )
+        record["score"] = item.get("score") if isinstance(item.get("score"), int) else None
+        record["answer_count"] = (
+            item.get("answer_count") if isinstance(item.get("answer_count"), int) else None
+        )
+        record["tags"] = [t for t in (item.get("tags") or []) if isinstance(t, str)][:8]
+        record["site"] = site
+        out.append(record)
+    if len(_stackexchange_cache) > 500:
+        _stackexchange_cache.clear()
+    _stackexchange_cache[cache_key] = (time.monotonic(), out)
     return copy_records(out)
 
 
@@ -2194,7 +2303,7 @@ def provider_overview(live_usage: dict[str, dict] | None = None) -> list[dict]:
     return out
 
 
-_KEYLESS = ("gdelt", "rss", "github_issues")
+_KEYLESS = ("gdelt", "rss", "github_issues", "stackexchange")
 _EXHAUSTED_STATES = ("quota_exhausted", "credits_exhausted", "budget_exhausted")
 
 

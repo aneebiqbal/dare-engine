@@ -330,14 +330,17 @@ def _channel_runs(channel_id: str) -> list[dict]:
         "r.resumed_from::text, to_jsonb(r)->>'interest_id', t.name, ci.label, "
         "to_jsonb(r)->'source_plan', "
         "(SELECT count(*) FROM video_ideas vi WHERE vi.run_id = r.id), "
-        "r.result->>'no_new_opportunities' "
+        "r.result->>'no_new_opportunities', "
+        "r.result->>'outcome', "
+        "COALESCE((r.counters->>'evidence_reused')::int, 0) "
         "FROM research_runs r LEFT JOIN topics t ON t.id = r.topic_id "
         "LEFT JOIN channel_interests ci ON ci.id::text = to_jsonb(r)->>'interest_id' "
         "WHERE r.channel_id = %s ORDER BY r.created_at DESC LIMIT %s",
         (channel_id, WORKSPACE_RUNS))
     out = []
     for (rid, status, stage, detail, mode, created, finished, error, counters, sc,
-         resumed_from, interest_id, topic, label, plan, ideas, no_new) in rows:
+         resumed_from, interest_id, topic, label, plan, ideas, no_new, outcome,
+         reused_n) in rows:
         counters = _json(counters, {}) or {}
         out.append({
             "id": rid, "status": status, "stage": stage, "detail": detail, "mode": mode,
@@ -347,6 +350,8 @@ def _channel_runs(channel_id: str) -> list[dict]:
             "ideas": int(ideas or 0), "evidence": _evidence(counters, sc),
             "sources": dashboard.run_sources(counters, _json(plan, None)),
             "no_new": str(no_new).lower() == "true",
+            "outcome": outcome or None,
+            "evidence_reused": int(reused_n or 0),
             "_created": created,
         })
     return out
@@ -460,6 +465,8 @@ def group_investigations(runs: list[dict], daily: list[dict]) -> list[dict]:
             "evidence": ln["latest"]["evidence"], "sources": ln["latest"]["sources"],
             "no_new": ln["latest"]["no_new"], "created_at": ln["latest"]["created_at"],
             "finished_at": ln["latest"]["finished_at"],
+            "outcome": ln["latest"].get("outcome"),
+            "evidence_reused": ln["latest"].get("evidence_reused") or 0,
             "attempts": [{"run_id": a["id"], "status": a["status"],
                           "created_at": a["created_at"], "error": a["error"]}
                          for a in ln["attempts"]],
@@ -467,6 +474,21 @@ def group_investigations(runs: list[dict], daily: list[dict]) -> list[dict]:
         topics.sort(key=lambda t: (t["status"] not in LIVE_RUN, t["status"] != "failed",
                                    t["label"].lower()))
         state = _state_of(statuses)
+        # Zero useful ideas is never an unqualified success (mandate §3).
+        empty_outcomes = {
+            "NO_QUALIFIED_OPPORTUNITY", "PROVIDER_UNAVAILABLE",
+        }
+        if (
+            state == "done"
+            and topics
+            and all(
+                (not t.get("ideas"))
+                and (t.get("no_new") or t.get("outcome") in empty_outcomes
+                     or t.get("status") == "budget_exhausted")
+                for t in topics
+            )
+        ):
+            state = "partial"
         if g["kind"] == "daily":
             d = g["daily"]
             label = "Daily discovery" + (" (scheduled)" if d.get("trigger") == "schedule" else "")

@@ -15,7 +15,7 @@ const PAGE = 6;
 const STATE_META: Record<Investigation["state"], { label: string; tone: "accent" | "success" | "needs" | "danger" | "muted" }> = {
   running: { label: "Running", tone: "accent" },
   done: { label: "Done", tone: "success" },
-  partial: { label: "Partly failed", tone: "needs" },
+  partial: { label: "Needs attention", tone: "needs" },
   failed: { label: "Failed", tone: "danger" },
   stopped: { label: "Stopped", tone: "muted" },
 };
@@ -26,12 +26,26 @@ const KIND_LABEL: Record<Investigation["kind"], string> = {
   single: "Topic",
 };
 
-type Filter = "all" | "running" | "attention" | "done";
+const OUTCOME_LABEL: Record<string, string> = {
+  COMPLETE: "Complete",
+  PARTIAL: "Partial",
+  EXPLORATORY: "Exploratory",
+  NO_QUALIFIED_OPPORTUNITY: "No qualified idea",
+  PROVIDER_UNAVAILABLE: "Provider unavailable",
+  BUDGET_EXHAUSTED: "Budget exhausted",
+};
+
+function outcomeLabel(outcome: string | null | undefined): string | null {
+  if (!outcome) return null;
+  return OUTCOME_LABEL[outcome] || outcome.replace(/_/g, " ").toLowerCase();
+}
+
+type Filter = "running" | "attention" | "done" | "all";
 const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "running", label: "Running" },
+  { id: "running", label: "Working now" },
   { id: "attention", label: "Needs attention" },
   { id: "done", label: "Done" },
+  { id: "all", label: "All" },
 ];
 
 function matches(g: Investigation, f: Filter, q: string): boolean {
@@ -67,8 +81,14 @@ function TopicRow({ t, channelId, onChanged }: { t: InvestigationTopic; channelI
       <Facts
         parts={[
           live && t.stage ? t.stage : null,
+          !live && t.outcome ? outcomeLabel(t.outcome) : null,
           t.evidence != null ? `${t.evidence} evidence` : null,
-          t.ideas ? `${t.ideas} idea${t.ideas === 1 ? "" : "s"}` : !live && t.no_new ? "no new qualified ideas" : null,
+          t.evidence_reused ? `${t.evidence_reused} reused` : null,
+          t.ideas
+            ? `${t.ideas} idea${t.ideas === 1 ? "" : "s"}`
+            : !live && (t.no_new || t.outcome === "NO_QUALIFIED_OPPORTUNITY")
+              ? "no qualified ideas"
+              : null,
           t.attempts.length > 1 ? `${t.attempts.length} attempts` : null,
           ago(t.finished_at || t.created_at),
         ]}
@@ -308,7 +328,8 @@ export function ChannelResearchTab({
   dailyOpen: boolean;
   onDailyOpen: (open: boolean) => void;
 }) {
-  const [filter, setFilter] = useState<Filter>("all");
+  // Default to live work so finished runs do not bury what is queued/running.
+  const [filter, setFilter] = useState<Filter>("running");
   const [q, setQ] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -318,6 +339,7 @@ export function ChannelResearchTab({
     () => ({
       running: all.filter((g) => g.state === "running").length,
       attention: all.filter((g) => g.state === "failed" || g.state === "partial").length,
+      done: all.filter((g) => g.state === "done").length,
     }),
     [all],
   );
@@ -390,7 +412,31 @@ export function ChannelResearchTab({
         {!data ? (
           <Skeleton className="h-40" />
         ) : list.length === 0 ? (
-          <Quiet>{all.length === 0 ? "No research has run for this channel yet." : "Nothing matches this filter."}</Quiet>
+          <Quiet>
+            {all.length === 0
+              ? "No research has run for this channel yet."
+              : filter === "running"
+                ? counts.done || counts.attention
+                  ? (
+                    <>
+                      Nothing is running or queued.{" "}
+                      {counts.attention ? (
+                        <button type="button" className="text-accent underline underline-offset-2" onClick={() => setFilter("attention")}>
+                          {counts.attention} need attention
+                        </button>
+                      ) : null}
+                      {counts.attention && counts.done ? " · " : null}
+                      {counts.done ? (
+                        <button type="button" className="text-accent underline underline-offset-2" onClick={() => setFilter("done")}>
+                          {counts.done} done
+                        </button>
+                      ) : null}
+                      .
+                    </>
+                  )
+                  : "Nothing is running or queued."
+                : "Nothing matches this filter."}
+          </Quiet>
         ) : (
           <>
             <ul className="flex flex-col gap-2">

@@ -447,6 +447,108 @@ def test_a_concept_resting_only_on_a_video_does_not_lead_when_sources_exist():
     assert kept["qualification"]["deferred_reasons"] == ["no_factual_source_retrieved"]
 
 
+def test_soft_gated_concepts_are_rescued_so_research_never_finishes_empty(monkeypatch):
+    """When every hard gate rejects, the best filmable proposals still become ideas."""
+    video = _record("youtube", "https://www.youtube.com/watch?v=9",
+                    "Who prints the world's reserve currency anyway?")
+    official = _record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")
+    # Video-only citation fails the factual gate when news/official exist, but
+    # the concept itself is filmable — rescue must keep it on the Ideas tab.
+    soft = _candidate(
+        "The 12 Votes That Set the Price of Your Mortgage",
+        "Follow one Federal Reserve rate decision from the vote to a mortgage offer",
+        sources=[video["source_url"]],
+        evidence_refs=[{"id": "e1", "title": video["title"], "authority": "video",
+                        "url": video["source_url"], "summary": ""}])
+
+    def fake_generate(*a, **k):
+        return [dict(soft)], False
+
+    monkeypatch.setattr(intelligence, "generate_with_user", fake_generate)
+    out = intelligence.ideate(
+        {"id": "u"}, _topic(), [video, official], record_rules=False)
+    assert len(out["candidates"]) == 1
+    assert out["candidates"][0]["rescued"] is True
+    assert out["stats"]["rescued"] == 1
+    assert out["candidates"][0]["qualification"]["gates"] == []
+    deferred = out["candidates"][0]["qualification"]["deferred_reasons"]
+    assert "rescued_after_hard_gates" in deferred
+    assert any(r.startswith("rescued_gate:") or r.startswith("rescued_defect:")
+               for r in deferred)
+
+
+def test_rescue_never_ships_integrity_blockers():
+    blocked = _candidate(
+        "The 12 Votes That Set the Price of Your Mortgage",
+        "Follow one Federal Reserve rate decision from the vote to a mortgage offer")
+    blocked["qualification"] = {"gates": ["fabricated_evidence"], "deferred_reasons": []}
+    blocked["creative_defects"] = []
+    assert intelligence.rescue_best_candidates([blocked]) == []
+    soft = dict(blocked)
+    soft["qualification"] = {"gates": ["video_only_evidence"], "deferred_reasons": []}
+    rescued = intelligence.rescue_best_candidates([soft])
+    assert len(rescued) == 1 and rescued[0]["rescued"] is True
+
+
+def test_broad_topic_names_get_a_narrowing_steer():
+    assert intelligence.narrow_topic_steer("AI tools explained")
+    assert intelligence.narrow_topic_steer("Node.js security releases") is None
+    steer = intelligence.build_steer([], [], None, topic_name="AI tools explained")
+    assert steer["broad_topic"] is True
+    assert any("packaging" in t.lower() for t in steer["live_instructions"])
+
+
+def test_evidence_sufficiency_prefers_quality_over_volume():
+    thin = [_record("youtube", f"https://www.youtube.com/watch?v={i}",
+                    f"AI tools video {i}") for i in range(40)]
+    assert intelligence.evidence_is_sufficient(thin) is False
+    rich = [
+        _record("rss", f"https://www.federalreserve.gov/p{i}",
+                f"Federal Reserve monetary policy statement {i}")
+        for i in range(5)
+    ] + [
+        _record("rss", f"https://www.theguardian.com/n{i}",
+                f"Central bank interest rate decision {i}")
+        for i in range(3)
+    ]
+    assert intelligence.evidence_is_sufficient(rich) is True
+
+
+def test_software_topics_plan_github_and_stackexchange():
+    plan = intelligence.source_plan(_topic(
+        "Node.js security releases", categories=("technology",),
+        keywords=("nodejs", "javascript")))
+    names = {s["source"] for s in plan["sources"]}
+    assert "github_issues" in names and "stackexchange" in names
+    other = intelligence.source_plan(_topic(
+        "Who controls the worldwide money?", categories=("finance",)))
+    skipped = {s["source"] for s in other["skipped"]}
+    assert "github_issues" in skipped and "stackexchange" in skipped
+
+
+def test_classify_run_outcome_never_treats_empty_as_complete():
+    assert intelligence.classify_run_outcome(
+        status="done", ideas_count=0, ready_scripts=0, ai_fallback=False,
+        generated=3, no_new_reason="nothing_qualified", records=80,
+    ) == intelligence.OUTCOME_NO_QUALIFIED
+    assert intelligence.classify_run_outcome(
+        status="done", ideas_count=0, ready_scripts=0, ai_fallback=True,
+        generated=0, no_new_reason="ai_unavailable", records=0,
+    ) == intelligence.OUTCOME_PROVIDER_UNAVAILABLE
+    assert intelligence.classify_run_outcome(
+        status="budget_exhausted", ideas_count=1, ready_scripts=0,
+        ai_fallback=False, generated=2, no_new_reason=None, records=40,
+    ) == intelligence.OUTCOME_BUDGET_EXHAUSTED
+    assert intelligence.classify_run_outcome(
+        status="done", ideas_count=2, ready_scripts=1, ai_fallback=False,
+        generated=4, no_new_reason=None, rescued=0, records=40,
+    ) == intelligence.OUTCOME_COMPLETE
+    assert intelligence.classify_run_outcome(
+        status="done", ideas_count=2, ready_scripts=0, ai_fallback=False,
+        generated=4, no_new_reason=None, rescued=2, records=40,
+    ) == intelligence.OUTCOME_EXPLORATORY
+
+
 def test_everyday_words_are_not_urgency_but_a_recency_claim_still_is():
     from app import qualification
     old = [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement",

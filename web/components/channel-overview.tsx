@@ -492,6 +492,7 @@ export function ChannelOverview({
   daily: ReactNode;
 }) {
   const fixes = useFixes(channelId, () => void reload(true), onTab);
+  const [showDone, setShowDone] = useState(false);
   if (!data) {
     return error ? (
       <p role="alert" className="rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
@@ -545,8 +546,27 @@ export function ChannelOverview({
         <Panel eyebrow="Attention" title="What needs you" count={data.incidents.length || undefined}>
           <IncidentList incidents={data.incidents} fixes={fixes} />
         </Panel>
-        <Panel eyebrow="Done" title="What has completed" count={data.completed.length || undefined}>
-          <CompletedList items={data.completed} />
+        <Panel
+          eyebrow="Done"
+          title="What has completed"
+          count={data.completed.length || undefined}
+          action={
+            data.completed.length ? (
+              <button type="button" className="text-xs text-muted hover:text-text" onClick={() => setShowDone((v) => !v)}>
+                {showDone ? "Hide" : "Show"}
+              </button>
+            ) : null
+          }
+        >
+          {showDone ? (
+            <CompletedList items={data.completed} />
+          ) : (
+            <Quiet>
+              {data.completed.length
+                ? `${data.completed.length} finished recently — open when you want history.`
+                : "Nothing finished in the last three days."}
+            </Quiet>
+          )}
         </Panel>
         <Panel eyebrow="Next" title="What to do next">
           <NextSteps steps={data.next} fixes={fixes} />

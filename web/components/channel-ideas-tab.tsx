@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { api } from "@/lib/api";
 import { FEEDBACK, ago, channelApi, errorText, type Feedback } from "@/lib/channel-api";
 import { workspaceApi, type Workspace, type WorkspaceIdea } from "@/lib/workspace-api";
 import { Badge, Button, Skeleton, useToast } from "./ui";
@@ -57,6 +58,11 @@ function useIdeaActions(onChanged: () => void) {
         `Writing ${ids.length} script${ids.length === 1 ? "" : "s"} again`,
         "Could not retry the scripts",
       ),
+    /** Hide an idea you do not want — it stays out of research and the feed. */
+    archive: (i: WorkspaceIdea) => {
+      if (!window.confirm(`Archive “${i.title}”? It leaves the Ideas list; you can still find it in Research.`)) return;
+      void act(`archive:${i.id}`, () => api.updateIdea(i.id, { status: "archived" }), `Archived “${i.title}”`, "Could not archive");
+    },
   };
 }
 
@@ -219,6 +225,18 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
       <span className="sr-only"> {i.title}</span>
     </button>
   );
+  const archiveBtn = (i: WorkspaceIdea) => (
+    <button
+      type="button"
+      className={`${ROW_BTN} text-muted hover:text-text`}
+      disabled={a.busy === `archive:${i.id}`}
+      onClick={() => a.archive(i)}
+      title="Hide this idea from Ideas and future research"
+    >
+      {a.busy === `archive:${i.id}` ? "Archiving…" : "Archive"}
+      <span className="sr-only"> {i.title}</span>
+    </button>
+  );
   return (
     <div className="flex flex-col gap-4">
       <Bucket
@@ -233,6 +251,7 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
           <IdeaLine key={i.id} i={i}>
             {refineBtn(i)}
             {rebuildBtn(i)}
+            {archiveBtn(i)}
           </IdeaLine>
         )}
       />
@@ -260,6 +279,7 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
             >
               {refineBtn(i)}
               {rebuildBtn(i, i.script_state === "ready" ? "Rebuild" : "Complete script")}
+              {archiveBtn(i)}
             </IdeaLine>
           )}
         />
@@ -280,6 +300,7 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
           row={(i) => (
             <IdeaLine key={i.id} i={i} extra={i.script_error ? <span className="break-words text-xs text-danger">{i.script_error}</span> : null}>
               {rebuildBtn(i, "Retry script")}
+              {archiveBtn(i)}
             </IdeaLine>
           )}
         />

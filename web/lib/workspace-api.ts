@@ -27,6 +27,8 @@ export type WorkspaceRun = {
   evidence: number | null;
   sources: RunSources | null;
   no_new: boolean;
+  outcome?: string | null;
+  evidence_reused?: number;
 };
 
 export type InvestigationTopic = {
@@ -41,6 +43,8 @@ export type InvestigationTopic = {
   evidence: number | null;
   sources: RunSources | null;
   no_new: boolean;
+  outcome?: string | null;
+  evidence_reused?: number;
   created_at: string | null;
   finished_at: string | null;
   attempts: { run_id: string; status: string; created_at: string | null; error: string | null }[];
