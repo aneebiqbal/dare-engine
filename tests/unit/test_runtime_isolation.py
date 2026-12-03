@@ -280,7 +280,8 @@ def test_old_sql_against_new_rows_in_real_postgres(monkeypatch):
             scope = rw._scope()
             got = []
             for _ in range(4):
-                cur.execute(q(rw.CLAIM_SQL), ("api-research-0", *scope))
+                cur.execute(q(rw.CLAIM_SQL), ("api-research-0", *scope, *scope,
+                                             rw.LIVE_SECONDS, 2))
                 row = cur.fetchone()
                 if row:
                     got.append(str(row[0]))
@@ -294,7 +295,8 @@ def test_old_sql_against_new_rows_in_real_postgres(monkeypatch):
                 f"INSERT INTO {table} (kind, payload) VALUES ('research_topic', %s) "
                 "RETURNING id", (json.dumps({"user_id": "u"}),))
             legacy = str(cur.fetchone()[0])
-            cur.execute(q(rw.CLAIM_SQL), ("api-research-0", *scope))
+            cur.execute(q(rw.CLAIM_SQL), ("api-research-0", *scope, *scope,
+                                             rw.LIVE_SECONDS, 2))
             assert cur.fetchone() is None
             cur.execute(q(OLD_CLAIM_SQL), ("research-0", list(OLD_KINDS)))
             assert str(cur.fetchone()[0]) == legacy

@@ -4114,8 +4114,10 @@ def _current_research_kinds() -> list:
     return list(research_worker.KINDS)
 
 
-# Waiting without a worker past this bound is not "still starting" — it is stuck.
-WAITING_STALE_HOURS = 2
+def waiting_limit_seconds() -> int:
+    """Waiting for a worker past this bound is not "still starting": it is
+    stuck. Configurable (`research_wait_limit_seconds`), never unbounded."""
+    return max(60, int(getattr(settings, "research_wait_limit_seconds", 900) or 900))
 # A parked run whose own job is no longer queued or running has nothing left to
 # resume it. Past this grace period (a park and its re-queue are two separate
 # commits) it is reported as interrupted, not left "waiting" indefinitely.
@@ -4168,12 +4170,81 @@ def reconcile_orphaned_waiting() -> int:
     return len(ids)
 
 
+_WAIT_LIMIT_DETAIL = (
+    "Your computer did not pick this run up within {minutes} minutes. Everything "
+    "finished so far is saved. Open ClipDesk on your computer, then Resume."
+)
+
+
+def _interrupt_stale_waiting(cur) -> list[str]:
+    """Stop `waiting` runs older than the wait limit, in the caller's
+    transaction. Their queued inference and research jobs are failed so nothing
+    resumes them behind the owner's back; Resume continues from the checkpoint.
+    """
+    limit = waiting_limit_seconds()
+    cur.execute(
+        "UPDATE research_runs r SET status = 'interrupted', "
+        "error = 'waiting for worker timed out', detail = %s, "
+        "finished_at = now() "
+        "WHERE r.status = 'waiting' "
+        "AND r.created_at < now() - make_interval(secs => %s) "
+        "RETURNING id::text",
+        (_WAIT_LIMIT_DETAIL.format(minutes=max(1, limit // 60)), limit),
+    )
+    stale_ids = [row[0] for row in cur.fetchall()]
+    if stale_ids:
+        cur.execute(
+            "UPDATE jobs j SET state = 'failed', "
+            "error = 'parent research waiting timed out', "
+            "updated_at = now() "
+            "WHERE j.state = 'queued' "
+            "AND j.kind IN ('TEXT_INFERENCE', 'CREATIVE_INFERENCE') "
+            "AND j.payload->>'run_id' = ANY(%s)",
+            (stale_ids,),
+        )
+        cur.execute(
+            "UPDATE jobs j SET state = 'failed', "
+            "error = 'the parent research run waited too long for a worker', "
+            "updated_at = now() "
+            "WHERE j.state = 'queued' AND j.kind = ANY(%s) "
+            "AND j.payload->>'run_id' = ANY(%s)",
+            (_current_research_kinds(), stale_ids),
+        )
+    return stale_ids
+
+
+def expire_stale_waiting() -> int:
+    """Scheduler sweep: enforce the wait limit while the API is up, not only
+    at boot. Never raises."""
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                ids = _interrupt_stale_waiting(cur)
+    except Exception:  # noqa: BLE001 - a sweep is best effort
+        return 0
+    for run_id in ids:
+        ideas.fail_pending_scripts(
+            run_id, "the research run waited too long for your computer before "
+            "this script was written; Resume the run or Write script again")
+        try:
+            from . import research_events
+
+            research_events.emit(
+                run_id, "pipeline_failed",
+                "Stopped: waited too long for your computer",
+                stage="queued", severity="warn",
+            )
+        except Exception:  # noqa: BLE001
+            pass
+    return len(ids)
+
+
 def recover_interrupted() -> int:
     """Mark orphan runs interrupted; a run with a live lease belongs to a worker.
 
     The job itself is reaped back to ``queued`` by the research runner, so a
     completed stage is never executed twice. Stale ``waiting`` runs (no worker
-    arrived within WAITING_STALE_HOURS) are interrupted with an actionable error;
+    arrived within ``waiting_limit_seconds()``) are interrupted with an actionable error;
     their orphaned queued inference children are failed, not completed.
     """
     with db.session() as conn:
@@ -4189,28 +4260,7 @@ def recover_interrupted() -> int:
                 ")"
             )
             interrupted = cur.rowcount
-            cur.execute(
-                "UPDATE research_runs r SET status = 'interrupted', "
-                "error = 'waiting for worker timed out', "
-                "detail = 'No authorized local worker claimed this run in time', "
-                "finished_at = now() "
-                "WHERE r.status = 'waiting' "
-                "AND r.created_at < now() - make_interval(hours => %s) "
-                "RETURNING id::text",
-                (WAITING_STALE_HOURS,),
-            )
-            stale_ids = [row[0] for row in cur.fetchall()]
-            interrupted += len(stale_ids)
-            if stale_ids:
-                cur.execute(
-                    "UPDATE jobs j SET state = 'failed', "
-                    "error = 'parent research waiting timed out', "
-                    "updated_at = now() "
-                    "WHERE j.state = 'queued' "
-                    "AND j.kind IN ('TEXT_INFERENCE', 'CREATIVE_INFERENCE') "
-                    "AND j.payload->>'run_id' = ANY(%s)",
-                    (stale_ids,),
-                )
+            interrupted += len(_interrupt_stale_waiting(cur))
             # A job left `running` by a dead worker blocks the run's own Resume
             # button (resume sees an active job and returns a duplicate). Reclaim
             # those leases at boot so the owner can continue immediately.

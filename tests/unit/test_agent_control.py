@@ -152,7 +152,7 @@ def test_steer_prompt_omits_sections_with_nothing_to_say():
 
 def test_run_budget_is_per_mode_and_reads_settings(monkeypatch):
     assert intelligence.run_budget_for_mode("quick") == 90
-    assert intelligence.run_budget_for_mode("daily") == 600
+    assert intelligence.run_budget_for_mode("daily") == 300
     assert intelligence.run_budget_for_mode("deep") == 1500
     monkeypatch.setattr(intelligence.settings, "quick_run_budget_seconds", 30)
     monkeypatch.setattr(intelligence.settings, "run_budget_seconds", 120)

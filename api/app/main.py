@@ -35,6 +35,7 @@ from .overview import router as overview_router
 from .pipeline import router as pipeline_router
 from .pipeline_catalog import router as pipeline_catalog_router
 from .projects import router as projects_router
+from .production import router as production_router
 from .provider import router as provider_router
 from .rules import router as rules_router
 from .runtime_status import router as runtime_status_router
@@ -153,6 +154,7 @@ for router in (
     models_router,
     clips_router,
     projects_router,
+    production_router,
     community_router,
     account_router,
     admin_router,

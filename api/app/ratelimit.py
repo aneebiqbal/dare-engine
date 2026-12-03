@@ -50,7 +50,7 @@ def client_ip(request) -> str:
 POLL_PREFIXES = (
     "/dashboard", "/me", "/research/sources", "/system/status", "/tours",
     "/ideas/feed", "/settings", "/channels", "/projects", "/clips",
-    "/creator/my-work", "/platforms",
+    "/creator/my-work", "/platforms", "/production/board",
 )
 
 

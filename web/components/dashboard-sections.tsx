@@ -246,7 +246,7 @@ export function budgetPart(counters: Record<string, unknown> | null, now: number
 export function queuePart(ahead: number | null | undefined): string | null {
   if (ahead == null) return null;
   if (ahead === 0) return "next in line — starts when the worker picks it up";
-  return `${ahead} ${ahead === 1 ? "run" : "runs"} ahead — research runs one at a time`;
+  return `${ahead} ${ahead === 1 ? "run" : "runs"} ahead — up to two research runs execute at once`;
 }
 
 /**

@@ -36,6 +36,48 @@ export type IdeaSummary = {
   retry?: { method: string; path: string } | null;
 };
 
+export type BoardLaneId = "script" | "fact_check" | "ready" | "editing" | "done";
+
+export type BoardAction = {
+  label: string;
+  /** link: go to href. post: call path. start: create the production project. busy: work is running. */
+  kind: "link" | "post" | "start" | "busy";
+  href: string | null;
+  method: string | null;
+  path: string | null;
+};
+
+export type BoardCard = IdeaSummary & {
+  project_only?: boolean;
+  production_status: string | null;
+  due_date: string | null;
+  priority: string;
+  open_claims: number;
+  claims_total: number;
+  assigned: boolean;
+  running: boolean;
+  pdf: string | null;
+  project: {
+    id: string;
+    stage: string;
+    progress: number;
+    clips: { ready: number; total: number; reviewed?: number };
+    pipeline_state: string | null;
+  } | null;
+  lane: BoardLaneId;
+  action: BoardAction;
+  blockers: string[];
+};
+
+export type ProductionBoard = {
+  generated_at: string;
+  lanes: { id: BoardLaneId; label: string; hint: string; count: number }[];
+  cards: BoardCard[];
+  summary: { total: number; blocked: number; due_soon: number; running: number };
+  active: import("./dashboard-api").ActivityItem[];
+  worker: { paired: boolean; online: boolean; device_name: string | null } | null;
+};
+
 export type IdeaFilter =
   | "latest"
   | "unread"
@@ -183,6 +225,7 @@ export const researchApi = {
     // `daily` is the mode that saves ideas with scripts; `quick` saves none.
   ) => request<StartResearchResult>("POST", `/me/channels/${channelId}/research`, { mode: "daily", ...body }),
   retryScript: (ideaId: string) => request<unknown>("POST", `/ideas/${ideaId}/regenerate`, {}),
+  productionBoard: () => request<ProductionBoard>("GET", "/production/board"),
   sources: () => request<{ sources: ResearchSource[] }>("GET", "/research/sources"),
   runEvents: (runId: string, after?: string | null) => {
     const q = new URLSearchParams();

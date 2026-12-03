@@ -655,6 +655,30 @@ def start_scheduler() -> None:
     safe to run in every API replica."""
     import threading
 
+    def sweep():
+        # Cheap, idempotent state repairs: every minute, so a stuck run is
+        # reported within a minute instead of after the next 5-minute tick.
+        for name in ("expire_stale_waiting", "reconcile_orphaned_waiting"):
+            try:
+                from . import intelligence
+
+                getattr(intelligence, name)()
+            except Exception:
+                pass
+        try:
+            from .ideas import fail_stranded_scripts
+
+            fail_stranded_scripts()
+        except Exception:
+            pass
+
+    def sweeper():
+        while True:
+            sweep()
+            time.sleep(60)
+
+    threading.Thread(target=sweeper, name="research-sweeper", daemon=True).start()
+
     def loop():
         while True:
             # The game-based daily trigger is retired from the creator product.
@@ -665,18 +689,6 @@ def start_scheduler() -> None:
                     daily_research()
                 except Exception:
                     pass
-            try:
-                from .intelligence import reconcile_orphaned_waiting
-
-                reconcile_orphaned_waiting()
-            except Exception:
-                pass
-            try:
-                from .ideas import fail_stranded_scripts
-
-                fail_stranded_scripts()
-            except Exception:
-                pass
             try:
                 from .intelligence import daily_topic_research
 

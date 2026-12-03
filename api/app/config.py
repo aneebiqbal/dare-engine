@@ -158,14 +158,20 @@ class Settings(BaseSettings):
     # by a retry. Parked time waiting for a worker is counted separately.
     # shortcut: deep is a single ceiling, not per-request 5/10/15 selection;
     # upgrade when the run API accepts an explicit budget.
-    # Owner-directed ceiling (raised from 300s): up to 10 minutes for a core
-    # topic, to fit the first complete script plus a shortlist of 3-4 ideas.
-    run_budget_seconds: int = 600
+    # Owner directive (2026-12-03): one complete script within 5 minutes. The
+    # 600s ceiling dated from thinking-on ideation (296 s per call); with
+    # thinking off + schema output a call measures ~83 s, so plan + retrieval
+    # (<=25 s) + one ideation round + one script fit in 300 s. More scripts
+    # and angles come from Research again or "Write script" on the board.
+    run_budget_seconds: int = 300
     quick_run_budget_seconds: int = 90
     deep_run_budget_seconds: int = 1500
     # Do not start a full script unless this much of the run budget remains: a
     # script that cannot finish is marked incomplete, not started and abandoned.
     min_script_budget_seconds: int = 90
+    # Nothing waits forever: a run parked for a computer longer than this (from
+    # its creation) is stopped with its partial results and a Resume action.
+    research_wait_limit_seconds: int = 900
     # After this many consecutive failures a provider is skipped for the rest of
     # the sweep instead of repeating an identical request into a rate limiter.
     retrieval_circuit_threshold: int = 2
