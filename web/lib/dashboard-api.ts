@@ -944,6 +944,7 @@ const SOURCE_REASON: Record<string, string> = {
   deadline_exceeded: "timed out",
   quota_exhausted: "quota exhausted",
   unauthorized: "credentials rejected",
+  circuit_open: "paused after repeated errors",
 };
 
 export const sourceReason = (reason: string | null | undefined): string =>

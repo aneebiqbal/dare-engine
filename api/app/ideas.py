@@ -1859,13 +1859,21 @@ def _retry_research_script(user: dict, idea: dict, topic: dict, candidate: dict)
     with db.session() as conn:
         with conn.cursor() as cur:
             _set_script_state(cur, idea_id, "generating")
+    # Resume from what an earlier attempt already wrote (an outline, narrated
+    # beats): only the missing sections are written again.
+    resume = load_script_progress(idea_id)
+    progress: dict = {}
     try:
-        written = intelligence.write_script(user, topic, candidate, records, None)
+        written = intelligence.write_script(user, topic, candidate, records, None,
+                                            progress=progress, resume=resume)
     except Exception as exc:  # noqa: BLE001 - the state must not stay "generating"
         written = {"error": f"{type(exc).__name__}: {str(exc)[:200]}"}
     if written.get("error"):
         with db.session() as conn:
             with conn.cursor() as cur:
+                if progress.get("outline"):
+                    save_script_progress(cur, idea_id, {
+                        "outline": progress["outline"], "beats": progress.get("beats")})
                 fail_script(cur, idea_id, written["error"])
         raise HTTPException(
             503, f"no complete script was written: {written['error']}"

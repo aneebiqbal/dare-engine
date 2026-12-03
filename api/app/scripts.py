@@ -1345,6 +1345,22 @@ _package_deferred: contextvars.ContextVar = contextvars.ContextVar(
     "clipdesk_package_deferred", default=False)
 
 
+# Where generate_full_script reports the parts it has written (outline,
+# narrated beats, calls) when the caller passes no ``progress`` dict: the
+# research run sets it around each script so a deadline that interrupts the
+# script mid-call hands the written parts to the continuation.
+_progress_sink: contextvars.ContextVar = contextvars.ContextVar(
+    "clipdesk_script_progress", default=None)
+
+
+def set_progress_sink(progress: dict | None):
+    return _progress_sink.set(progress)
+
+
+def reset_progress_sink(token) -> None:
+    _progress_sink.reset(token)
+
+
 def set_package_deferred(deferred: bool):
     """Defer the package fill for this context; returns the reset token."""
     return _package_deferred.set(bool(deferred))
@@ -1407,6 +1423,8 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     """
     if not records:
         return None, "no evidence to write from"
+    if progress is None:
+        progress = _progress_sink.get()
     progress = progress if progress is not None else {}
     resume = resume or {}
     slim = {k: candidate.get(k) for k in (

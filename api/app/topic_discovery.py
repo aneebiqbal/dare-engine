@@ -59,7 +59,7 @@ TAGS: dict[str, dict] = {
                   "neovim/neovim", "astral-sh/uv", "zed-industries/zed",
                   "n8n-io/n8n", "open-webui/open-webui", "coollabsio/coolify"),
         "feeds": ("https://lwn.net/headlines/rss", "https://www.kernel.org/feeds/kdist.xml",
-                  "https://github.blog/changelog/feed/"),
+                  "https://blog.github.com/changelog/feed/"),
     },
     "ai_agents": {
         "label": "AI agents and automation",
@@ -90,7 +90,7 @@ TAGS: dict[str, dict] = {
                   "astral-sh/uv", "cli/cli", "oven-sh/bun", "denoland/deno",
                   "nodejs/node", "rust-lang/rust", "docker/compose"),
         "feeds": ("https://code.visualstudio.com/feed.xml",
-                  "https://github.blog/changelog/feed/",
+                  "https://blog.github.com/changelog/feed/",
                   "https://blog.rust-lang.org/feed.xml",
                   "https://nodejs.org/en/feed/blog.xml",
                   "https://blog.python.org/feeds/posts/default"),
@@ -130,13 +130,14 @@ PROJECT_NAMES = {
 }
 PUBLISHERS = {
     "lwn.net": "LWN.net", "www.kernel.org": "kernel.org", "github.blog": "GitHub Changelog",
+    "blog.github.com": "GitHub Changelog",
     "huggingface.co": "Hugging Face", "www.home-assistant.io": "Home Assistant blog",
     "code.visualstudio.com": "VS Code updates", "blog.rust-lang.org": "Rust blog",
     "nodejs.org": "Node.js blog", "blog.python.org": "Python Insider",
     "kubernetes.io": "Kubernetes blog", "feeds.bbci.co.uk": "BBC Technology",
     "www.theguardian.com": "The Guardian",
 }
-OFFICIAL_HOSTS = ("lwn.net", "www.kernel.org", "github.blog", "huggingface.co",
+OFFICIAL_HOSTS = ("lwn.net", "www.kernel.org", "github.blog", "blog.github.com", "huggingface.co",
                   "www.home-assistant.io", "code.visualstudio.com", "blog.rust-lang.org",
                   "nodejs.org", "blog.python.org", "kubernetes.io", "github.com")
 
@@ -161,7 +162,11 @@ wali wale waala sabse naya nayi apna apne apni
 _GENRE = re.compile(r"\b(slowed|reverb|sped up|nightcore|phonk|fyp|foryou|status video|"
                     r"whatsapp status|lyrics?|remix)\b", re.I)
 _VERSION = re.compile(r"\bv?\d+(?:\.\d+)+(?:[-.]?(?:rc|beta|alpha|preview)\.?\d*)?\b", re.I)
-_PRERELEASE = re.compile(r"(?:rc|beta|alpha|preview|nightly|canary)\.?\d*\b", re.I)
+_PRERELEASE = re.compile(r"(?:rc|beta|alpha|preview|nightly|canary|pre)\.?\d*\b", re.I)
+# Automated tags that are not a release a viewer can act on: per-commit build
+# numbers (llama.cpp "b12966"), nightlies, development builds, branch tags.
+_BUILD_TAG = re.compile(r"^(?:b\d{3,}|nightly|latest|stable|beta|edge|dev|main|master|"
+                        r"[\w-]*staging[\w-]*)$|\bnightly\b|development \(prerelease\) build", re.I)
 _WORD = re.compile(r"[A-Za-z0-9][A-Za-z0-9+#.\-']*")
 _SITE_SUFFIX = re.compile(r"\s+[|\-–—]\s+[^|\-–—]{2,40}$")
 # Recurring digests: real, but a list of many things, not one topic.
@@ -409,11 +414,18 @@ def youtube_lane(seed: str, since: datetime.datetime, user_id: str | None) -> li
             "provider": "youtube", "kind": "budget_exhausted", "reason": refusal,
             "resets_at": resets.isoformat(),
             "detail": f"unavailable: {refusal}, resets {resets.strftime('%Y-%m-%d %H:%M UTC')}"})
+    sink: dict = {}
     try:
-        videos = trending._youtube_window(seed, since.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        with connectors.call_scope("youtube", sink=sink):
+            videos = trending._youtube_window(seed, since.strftime("%Y-%m-%dT%H:%M:%SZ"))
     except Exception:
         trending.release_user_searches(user_id, 1, day)
         raise
+    seen = sink.get("youtube") or {}
+    if not videos and seen.get("ok") is False:
+        # Refused (rate limit, quota): not billed, so the allowance is returned.
+        trending.release_user_searches(user_id, 1, day)
+        raise RuntimeError(seen.get("reason") or seen.get("detail") or "YouTube refused the search")
     return [{"title": v["title"], "source_url": v["url"], "published_at": v.get("published_at"),
              "provider": "youtube", "kind": "video", "publisher": v.get("channel") or "YouTube",
              "retrieved_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
@@ -648,7 +660,8 @@ def _fit(text: str, stems: dict[str, int], tag_hits: list[tuple[str, int, str]],
 
 def _audience_need(item: dict, topic: str, context: dict) -> str:
     text = f"{item.get('title') or ''} {item.get('summary') or ''}"
-    who = context.get("audience") or "your viewers"
+    who = (f"viewers who follow {context['primary']}" if context.get("primary")
+           else "your viewers")
     if item.get("kind") == "release":
         project = item.get("project")
         if _SECURITY.search(text):
@@ -750,8 +763,17 @@ def build_suggestions(items: list[dict], context: dict, *, now: datetime.datetim
                 rejected.append({"topic": title[:120], "reason": reason,
                                  "source": item.get("source_url")})
                 continue
-        if item.get("kind") == "release" and title.lower() in ("latest", "nightly", ""):
-            continue
+        if item.get("kind") == "release":
+            tag = (item.get("source_url") or "").rsplit("/tag/", 1)[-1]
+            tag = urllib.parse.unquote(tag) if "/tag/" in (item.get("source_url") or "") else ""
+            if (_BUILD_TAG.search(title) or _BUILD_TAG.search(tag.split("@")[-1])
+                    or not _VERSION.search(title + " " + tag)):
+                rejected.append({"topic": f"{item.get('project')} {title}"[:120], "reason":
+                                 "an automated build or branch tag, not a versioned release",
+                                 "source": item.get("source_url")})
+                continue
+            if tag and _PRERELEASE.search(tag) and not _PRERELEASE.search(title):
+                item["title"] = f"{title} ({tag.split('@')[-1]})"
         groups.setdefault(_key(item), []).append(item)
     # One release line per project: the newest version leads; others are noted.
     by_project: dict[str, list[str]] = {}
@@ -965,9 +987,10 @@ def save(channel_id: str, result: dict) -> str:
         with conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO topic_suggestion_scans (channel_id, local_day, timezone, status, "
-                "finished_at, coverage, rejected) VALUES (%s, %s, %s, %s, now(), %s::jsonb, "
-                "%s::jsonb) RETURNING id",
+                "started_at, finished_at, coverage, rejected) VALUES (%s, %s, %s, %s, "
+                "now() - make_interval(secs => %s), now(), %s::jsonb, %s::jsonb) RETURNING id",
                 (channel_id, result["local_day"], result["timezone"], result["status"],
+                 float(result.get("elapsed_seconds") or 0),
                  json.dumps(result["coverage"], default=str),
                  json.dumps(result["rejected"], default=str)),
             )

@@ -571,7 +571,21 @@ def _discovery_inputs(channel_id: str, tz_name: str | None):
     brief = _channel_brief(channel_id)
     interests = [i["label"] for i in _list(channel_id, only_active=True)]
     context = td.channel_context(brief, interests)
-    tz = td.resolve_timezone(tz_name or context.get("timezone"))
+    # The channel's own day: its persona timezone, else the owner's research
+    # timezone (Settings), else the viewer's browser zone, else UTC. The
+    # profile default 'UTC' does not override a browser zone.
+    zone = context.get("timezone")
+    if not zone:
+        try:
+            rows = db.read(
+                "SELECT p.research_timezone FROM creator_channels c "
+                "JOIN creator_profiles p ON p.id = c.profile_id WHERE c.id = %s",
+                (channel_id,))
+            stored = rows[0][0] if rows else None
+            zone = stored if stored and (stored != "UTC" or not tz_name) else None
+        except Exception:  # noqa: BLE001 - before the column existed
+            zone = None
+    tz = td.resolve_timezone(zone or tz_name)
     return td, context, tz
 
 

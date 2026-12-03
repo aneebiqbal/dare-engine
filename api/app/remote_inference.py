@@ -399,7 +399,10 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     # waiting for this run's slot, so the run frees its slot at a checkpoint
     # instead of holding it for the whole wait (D1).
     policy = current_park_policy() if (run_id and parkable) else None
-    next_park_check = started + (policy.after_seconds if policy else 0)
+    # No computer online at all: park after a short grace (a reconnecting
+    # device wakes parked runs). Online but busy: after `after_seconds`.
+    next_park_check = started + (min(policy.after_seconds, policy.no_device_grace)
+                                 if policy else 0)
     saw_running = False
     last_poll = time.monotonic()
     pending_credit = 0.0
@@ -477,6 +480,8 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
                 and now >= next_park_check):
             next_park_check = now + policy.check_every
             reason = policy.verdict(user_id)
+            if reason == "device_busy" and now - started < policy.after_seconds:
+                reason = None
             if reason:
                 if pending_credit:
                     _extend_job_deadline(job_id, pending_credit)

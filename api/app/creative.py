@@ -2053,15 +2053,18 @@ def is_new_direction(candidate: dict, prior_concepts: list, topic: str | None = 
 # carries what to avoid at the level of the idea, what has not been used, and
 # questions that point somewhere else.
 
+# Questions, not tests: the old templates asked for a measurement or a
+# side-by-side on every lens, so "Research again" pushed the model back into
+# the same experiment shape (Creative Playbook P20).
 _QUESTION_TEMPLATES = {
-    "AUDIENCE_QUESTION": "What exactly goes wrong when someone tries what {id} "
-                         "asks ('{text}'), and can the failing step be shown on camera?",
-    "NEW_CAPABILITY": "What does {id} ('{text}') change in practice, measured on one "
-                      "real project before and after it?",
+    "AUDIENCE_QUESTION": "What is the real answer to what {id} asks ('{text}'), and "
+                         "what does the viewer see once it is solved?",
+    "NEW_CAPABILITY": "What does {id} ('{text}') make possible that was not before, "
+                      "shown once start to finish?",
     "OUTDATED_TUTORIAL": "Which step of the usual workflow stops working because of "
                          "{id} ('{text}'), and what replaces it?",
-    "CONTRADICTORY_ADVICE": "Does the advice in {id} ('{text}') hold up when tested "
-                            "against the opposite approach on the same material?",
+    "CONTRADICTORY_ADVICE": "Why do people believe the advice in {id} ('{text}'), and "
+                            "where does it stop being true?",
     "MISSING_DEMONSTRATION": "What does {id} ('{text}') leave out that a viewer "
                              "would need to see done, start to finish?",
 }
@@ -2218,7 +2221,32 @@ def research_again_steer(prior_concepts: list, rejected: list | None,
             if len(questions) >= 2:
                 break
 
+    # Concept-level direction: the archetypes earlier ideas used, and the
+    # ones still open, each paired with evidence no earlier idea used. A
+    # candidate written to an unused archetype cannot be a rewording of an
+    # earlier one (the c4c72f1c run resubmitted four earlier titles verbatim
+    # when the steer listed only titles).
+    from . import playbook as _playbook
+
+    archetypes_used: dict[str, int] = {}
+    for item in prior_concepts + rejected:
+        if isinstance(item, (dict, str)):
+            code = _playbook.archetype_of(item if isinstance(item, dict) else {"title": item})
+            if code:
+                archetypes_used[code] = archetypes_used.get(code, 0) + 1
+    open_ids = [e.get("id") for e in unused if e.get("id") and e.get("id") not in off_ids]
+    fresh = [c for c in _playbook.ARCHETYPE_CODES if c not in archetypes_used]
+    # Quick, craft-shaped archetypes first: a new direction should also be
+    # one the creator can make this week.
+    fresh.sort(key=lambda c: (_playbook.EFFORTS.index(_playbook.ARCHETYPES[c]["effort"]),
+                              _playbook.ARCHETYPE_CODES.index(c)))
+    directions = [{"archetype": code, "brief": _playbook.ARCHETYPES[code]["brief"],
+                   "evidence_ids": open_ids[i:i + 1] or open_ids[:1]}
+                  for i, code in enumerate(fresh[:4])]
+
     steer = {
+        "archetypes_used": archetypes_used,
+        "directions": directions,
         "avoid": avoid,
         "used_evidence_ids": [e.get("id") for e in used if e.get("id")],
         "unused_evidence_ids": [e.get("id") for e in unused
@@ -2262,6 +2290,14 @@ def research_again_prompt(steer: dict) -> str:
     if steer.get("questions"):
         parts.append("Questions to investigate:\n" + "\n".join(
             f"{i}. {q}" for i, q in enumerate(steer["questions"], 1)))
+    if steer.get("directions"):
+        used = ", ".join(sorted(steer.get("archetypes_used") or {})) or "none"
+        parts.append(f"Archetypes earlier ideas used: {used}. Write each candidate "
+                     "to a DIFFERENT one of these unused archetypes:\n" + "\n".join(
+                         f"- {d['archetype']} ({d['brief']})"
+                         + (f", e.g. from {', '.join(d['evidence_ids'])}"
+                            if d.get("evidence_ids") else "")
+                         for d in steer["directions"]))
     return "\n\n" + "\n".join(parts) + "\n"
 
 
@@ -2428,7 +2464,18 @@ def concept_is_sound(candidate: dict, records: list[dict] | None = None) -> bool
     # An audience metric ("compare view counts") is not a test on camera; a
     # fix, reveal, reference or transformation is a payoff without a test
     # (Creative Playbook).
-    return bool(payoff_device(candidate)) and bool(opportunity_lenses(candidate, records))
+    device = payoff_device(candidate)
+    if not device:
+        return False
+    if opportunity_lenses(candidate, records):
+        return True
+    # A craft fix, transformation or reference needs no lens when a cited item
+    # shows the same problem exists ("Why your colors look muddy" for a
+    # one-node muddy-colour fix, run 845b7f4d).
+    if device in ("fix", "transformation", "resource"):
+        own = _terms(candidate.get("title") or "", frame=True) - _GENERIC_VERBS
+        return any(len(own & _terms(_ref_text(r))) >= 1 for r in _cited(candidate, records))
+    return False
 
 
 def triage(candidate: dict, records: list[dict] | None = None,

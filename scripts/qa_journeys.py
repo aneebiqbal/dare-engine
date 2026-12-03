@@ -188,6 +188,10 @@ class Sim:
                 "viewer_transformation": f"Can decide whether {topic.lower()} fits their week.",
                 "unique_contribution": "Runs the comparison on camera instead of repeating claims.",
                 "experiment_status": "PROPOSED_EXPERIMENT",
+                # Creative Playbook fields (required by the generation schema).
+                "archetype": ("USEFUL_EXPERIMENT", "PRACTICAL_SOLUTION", "HIDDEN_DISCOVERY")[n % 3],
+                "why_keep_watching": "SIMULATED: the second plate is the open question until the end.",
+                "effort": "quick",
                 "source_ids": cites,
                 "ratings": {d: {"rating": 2, "rationale": "SIMULATED rating from cited evidence."}
                             for d in ("audience_relevance", "verified_current_demand",

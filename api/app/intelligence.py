@@ -21,6 +21,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor, FIRST_COMPLETED, wait
 
 from . import claims as claim_plan
+from . import playbook
 from . import (connectors, creative, db, demand, gaps, ideas, personalization,
                platform_rules, qualification, scripts)
 from .ai import run_ai
@@ -3021,7 +3022,8 @@ def _existing_concepts(user: dict, channel_id: str | None = None) -> list[dict]:
                             "status": item.get("status"),
                             "concept": {k: concept.get(k) for k in (
                                 "premise", "demonstration", "audience_problem",
-                                "viewer_transformation", "visible_result")
+                                "viewer_transformation", "visible_result",
+                                "archetype")
                                 if concept.get(k)},
                             "promise": item.get("promise") or "",
                             "sources": [u for u in (item.get("sources") or [])
@@ -3126,9 +3128,22 @@ def assess_candidates(generated: list[dict], records: list[dict],
         # sources, has no factual footing and does not lead. When the run found
         # no such source at all the concept is kept but says so.
         if entry.get("evidence_refs") and cited["authoritative"] + cited["news"] == 0:
-            if factual_available:
+            # A craft concept (a fix, a reveal, a transformation, a
+            # reference) states no fact a source must carry: what viewers ask
+            # is its evidence. The owner's clean run 845b7f4d lost "fix muddy
+            # colours with one node" to this gate and kept a forced AI-vs-manual
+            # comparison. Factual or unclassified concepts keep the gate.
+            # Only a DECLARED archetype counts; a guessed one never lifts it.
+            declared = str((entry.get("concept") or {}).get("archetype") or "")
+            craft = (declared in playbook.ARCHETYPES
+                     and not playbook.ARCHETYPES[declared]["factual"])
+            if factual_available and not craft:
                 qualification_block["gates"] = list(
                     qualification_block.get("gates") or []) + ["video_only_evidence"]
+            elif craft:
+                qualification_block["deferred_reasons"] = list(
+                    qualification_block.get("deferred_reasons") or []
+                ) + ["craft_concept_cites_audience_evidence"]
             else:
                 qualification_block["deferred_reasons"] = list(
                     qualification_block.get("deferred_reasons") or []
@@ -3486,6 +3501,33 @@ def continue_scripts(user: dict, topic: dict, items: list[dict], records: list[d
     else:
         work()
     return ids
+
+
+def _handoff_pending_scripts(run_id: str, user: dict, topic: dict, cache: dict,
+                             records: list[dict], creator: dict | None) -> list[str]:
+    """Continue every saved concept of this run still waiting for its script
+    (the run stopped on its deadline before reaching it)."""
+    if not records:
+        return []
+    continuing = set(ideas.continuing_ids())
+    candidates = list(cache.get("candidates") or [])
+    plans = dict(cache.get("plans") or {})
+    items = []
+    for key, row in (cache.get("idea_rows") or {}).items():
+        try:
+            index = int(key)
+        except (TypeError, ValueError):
+            continue
+        if (row or {}).get("script_state") != "generating" or index >= len(candidates):
+            continue
+        if not row.get("idea_id") or str(row["idea_id"]) in continuing:
+            continue
+        candidate = candidates[index]
+        fp = scripts.idea_fingerprint(topic.get("id") or cache.get("topic_id"),
+                                      candidate.get("title", ""), candidate.get("angle", ""))
+        items.append({"index": index, "idea_id": row["idea_id"], "candidate": candidate,
+                      "plan": plans.get(fp), "partial": None})
+    return continue_scripts(user, topic, items, records, creator=creator, run_id=run_id)
 
 
 def _continue_one(user: dict, topic: dict, item: dict, records: list[dict],
@@ -4545,16 +4587,47 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         plans = dict(cache.get("plans") or {})
         # Creator guidance added after ideation applies to the script stage.
         script_instructions = _take_instructions(run_id, cache)
+        # Scripts this run will not finish itself; see continue_scripts.
+        handoff: list[dict] = []
+
+        def hand_off_from(first: int, partial: dict | None = None,
+                          plan_now: dict | None = None) -> None:
+            for later, later_candidate in enumerate(candidates[:total]):
+                if later < first or f"script:{later}" in checkpoints:
+                    continue
+                later_row = idea_rows.get(str(later)) or {}
+                if not later_row.get("idea_id"):
+                    continue
+                later_fp = scripts.idea_fingerprint(
+                    topic_id, later_candidate.get("title", ""),
+                    later_candidate.get("angle", ""))
+                handoff.append({
+                    "index": later, "idea_id": later_row["idea_id"],
+                    "candidate": later_candidate,
+                    "plan": plan_now if later == first and plan_now else plans.get(later_fp),
+                    "partial": partial if later == first else None,
+                })
+
         for index, candidate in enumerate(candidates[:total]):
             key = f"script:{index}"
             if key in checkpoints:
                 continue
-            _check_control(run_id, deadline_epoch)
-            _check_script_budget(deadline_epoch, budget_seconds)
+            # Cancel and pause stop here; the deadline is not a reason to
+            # fail a script any more: it decides where the script is written.
+            _check_control(run_id)
             row = idea_rows.get(str(index)) or {}
             fingerprint = scripts.idea_fingerprint(
                 topic_id, candidate.get("title", ""), candidate.get("angle", "")
             )
+            can_start, remaining = script_can_start(deadline_epoch, counters)
+            if not can_start:
+                # Reserve at the decision to start: with less than a script's
+                # measured duration left, it is not started (it used to start
+                # with 10 s left and be failed) but continued after the run.
+                counters["script_reserve_seconds"] = round(script_reserve_seconds(counters))
+                counters["script_remaining_at_handoff"] = round(remaining)
+                hand_off_from(index)
+                break
             progress("script",
                      f"Writing script {index + 1}/{total}: "
                      f"{candidate.get('title', '')[:80]}",
@@ -4562,15 +4635,27 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             stage_started = time.monotonic()
             creator = creator_ctx()
             plan = plans.get(fingerprint)
-            if plan is None:
-                plan, plan_fallback = script_plan(
-                    user, topic, candidate, records, creator
-                )
-                if not plan_fallback:
-                    plans[fingerprint] = plan
-                    cache["plans"] = plans
-            written = write_script(user, topic, candidate, records, creator, plan,
-                                  script_instructions)
+            script_progress: dict = {}
+            try:
+                if plan is None:
+                    plan, plan_fallback = script_plan(
+                        user, topic, candidate, records, creator
+                    )
+                    if not plan_fallback:
+                        plans[fingerprint] = plan
+                        cache["plans"] = plans
+                sink = scripts.set_progress_sink(script_progress)
+                try:
+                    written = write_script(user, topic, candidate, records, creator,
+                                          plan, script_instructions)
+                finally:
+                    scripts.reset_progress_sink(sink)
+            except (BudgetExhausted, RunBudgetSpent):
+                # The run's time ran out mid-script: what is written (outline,
+                # narrated beats) goes to the continuation, nothing is redone.
+                counters["script_interrupted"] = index
+                hand_off_from(index, partial=script_progress, plan_now=plan)
+                break
             counters.setdefault("stage_seconds", {})[key] = round(
                 time.monotonic() - stage_started, 2
             )
@@ -4632,6 +4717,26 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                          + ("ready" if filled["state"] == "ready" else
                             f"still pending ({filled['error']})"),
                          counters=counters, result=cache)
+
+        if handoff:
+            continued = continue_scripts(
+                user, topic, handoff, records, creator=creator_ctx(),
+                instructions=script_instructions, run_id=run_id)
+            counters["scripts_continued"] = len(continued)
+            for item in handoff:
+                key = f"script:{item['index']}"
+                row = idea_rows.get(str(item["index"])) or {}
+                row.update(script_state="generating", continuing=True, error=None)
+                idea_rows[str(item["index"])] = row
+                cache["idea_rows"] = idea_rows
+                # Checkpointed so a resumed run does not write it a second time.
+                progress("script",
+                         f"Script {item['index'] + 1}/{total} continues in the "
+                         "background after this run, under its own deadline",
+                         counters=counters, result=cache,
+                         ideas_count=len(idea_rows), checkpoint=key)
+                checkpoints.append(key)
+            _publish_ideas(run_id, counters, idea_rows, persist=False)
 
         # Competing angles: optional enrichment shown beside each idea, so they
         # come after the scripts and only with time to spare. A call is started
@@ -4820,6 +4925,14 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         default = (f"the run's {budget_seconds}s execution budget was exhausted "
                    f"at the '{at}' checkpoint")
         reason = (getattr(exc, "message", None) or default)[:300]
+        try:
+            # (Agent F) Saved concepts whose scripts never started (the budget
+            # ran out at 'gate' or 'critique') are continued, not failed.
+            counters["scripts_continued"] = counters.get("scripts_continued", 0) + len(
+                _handoff_pending_scripts(run_id, user, topic, cache, records,
+                                         creator_ctx()))
+        except Exception:  # noqa: BLE001 - no records yet, or nothing pending
+            pass
         ideas.fail_pending_scripts(run_id, reason)
         counters["budget_exhausted"] = True
         counters["active_seconds"] = round(time.monotonic() - started, 2)
@@ -5835,6 +5948,10 @@ _WAIT_LIMIT_DETAIL = (
     "Your computer did not pick this run up within {minutes} minutes. Everything "
     "finished so far is saved. Open ClipDesk on your computer, then Resume."
 )
+_ADMISSION_LIMIT_DETAIL = (
+    "The research queue did not start this run within {minutes} minutes. Nothing "
+    "was lost; Resume starts it."
+)
 
 
 def _interrupt_stale_waiting(cur) -> list[str]:
@@ -5853,6 +5970,20 @@ def _interrupt_stale_waiting(cur) -> list[str]:
         (_WAIT_LIMIT_DETAIL.format(minutes=max(1, limit // 60)), limit),
     )
     stale_ids = [row[0] for row in cur.fetchall()]
+    # Admission deadline (Agent A, scheduler): a run the research queue never
+    # started (no checkpoint, its research job still queued) is stopped after
+    # the same limit instead of showing "queued" forever. Resume starts it.
+    cur.execute(
+        "UPDATE research_runs r SET status = 'interrupted', "
+        "error = 'not started in time', detail = %s, finished_at = now() "
+        "WHERE r.status = 'running' AND r.stage = 'queued' "
+        "AND COALESCE(jsonb_array_length(r.checkpoints), 0) = 0 "
+        "AND r.created_at < now() - make_interval(secs => %s) "
+        "AND EXISTS (SELECT 1 FROM jobs j WHERE j.id = r.job_id AND j.state = 'queued') "
+        "RETURNING id::text",
+        (_ADMISSION_LIMIT_DETAIL.format(minutes=max(1, limit // 60)), limit),
+    )
+    stale_ids += [row[0] for row in cur.fetchall()]
     if stale_ids:
         cur.execute(
             "UPDATE jobs j SET state = 'failed', "

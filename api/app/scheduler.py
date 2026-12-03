@@ -131,6 +131,7 @@ class ParkPolicy:
     contract: str
     after_seconds: float
     check_every: float = 5.0
+    no_device_grace: float = 3.0
 
     def verdict(self, user_id: str) -> str | None:
         """'no_device', 'device_busy' or None (keep waiting in-process).

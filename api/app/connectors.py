@@ -199,6 +199,11 @@ def _open_circuit(provider: str, now: datetime.datetime) -> dict | None:
     return None
 
 
+RATE_LIMIT_BACKOFF_SECONDS = 600.0
+# Separate publishers or keyless feeds: one 429 is not the whole source.
+_NO_BACKOFF = frozenset({"rss", "references", "changelog", "github_releases"})
+
+
 def _fmt_reset(when: datetime.datetime | None) -> str:
     return when.strftime("%Y-%m-%d %H:%M UTC") if when else "unknown"
 
@@ -231,6 +236,16 @@ def unavailable(provider: str, now: datetime.datetime | None = None) -> dict | N
     elif provider == "github_issues" and time.monotonic() < _github_blocked_until:
         kind, reason = "rate_limited", "search rate limit (10 a minute)"
         resets = now + datetime.timedelta(seconds=_github_blocked_until - time.monotonic())
+    if not kind and provider not in _NO_BACKOFF:
+        # A provider that answered "rate limited" moments ago (any process) is
+        # not asked again until the backoff passes: repeating it only extends
+        # the block and spends a request.
+        seen = last_status(provider) or {}
+        checked = _parse_time(seen.get("checked_at"))
+        if seen.get("ok") is False and seen.get("kind") == "rate_limited" and checked:
+            until = checked + datetime.timedelta(seconds=RATE_LIMIT_BACKOFF_SECONDS)
+            if until > now:
+                kind, reason, resets = "rate_limited", (seen.get("reason") or "rate limited"), until
     if not kind:
         return None
     return {"provider": provider, "kind": kind, "reason": reason,

@@ -615,7 +615,11 @@ def test_script_is_written_in_bounded_parts_and_no_reply_is_large(monkeypatch):
 
 
 def test_complete_script_carries_the_whole_production_package(monkeypatch):
-    fake, calls = _script_ai(words_per_sentence=11)
+    # The narration states the validated fact; claim review lists that
+    # sentence (claim-level review: one row per factual sentence).
+    fake, calls = _script_ai(
+        words_per_sentence=11,
+        extra="The Committee sets the target range for the federal funds rate.")
     monkeypatch.setattr(scripts, "run_ai", fake)
     monkeypatch.setattr(claims, "run_ai", lambda *a, **k: ({"facts": [
         {"text": "The Committee sets the target range for the federal funds rate",

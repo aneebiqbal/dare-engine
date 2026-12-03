@@ -798,16 +798,30 @@ def channel_workspace(channel_id: str, request: Request, fresh: bool = False):
 
 # --- channel operations: provider, queue and execution health ------------------
 
+_REASON = {
+    "circuit_open": "switched off for a while after repeated errors (circuit breaker)",
+    "rate_limited": "rate limited by the provider",
+    "timeout": "timed out",
+    "no_credentials": "no key",
+}
+
+
 def provider_health(runs: list[dict]) -> list[dict]:
     """Per source, over the channel's recent runs: requests made, evidence
     returned, failures and their recorded reasons, missing credentials."""
     stats: dict[str, dict] = {}
+    feeds: dict[str, set] = {}
 
     def row(name: str) -> dict:
+        # "rss:<feed url>" and similar: one row per source family, with its feeds counted.
+        family, _, member = name.partition(":")
+        if member:
+            feeds.setdefault(family, set()).add(member)
+            name = family
         return stats.setdefault(name, {"source": name, "runs": 0, "queried": 0, "evidence": 0,
                                        "failures": 0, "last_failure": None,
                                        "missing_credentials": False, "skipped": 0,
-                                       "skip_reason": None})
+                                       "skip_reason": None, "members": 0})
 
     for r in runs:
         s = r.get("sources") or {}
@@ -833,6 +847,7 @@ def provider_health(runs: list[dict]) -> list[dict]:
                 row(name)["evidence"] += int(n)
     out = []
     for x in stats.values():
+        x["members"] = len(feeds.get(x["source"], ()))
         if x["missing_credentials"]:
             status = "missing_credentials"
         elif x["failures"] and x["failures"] >= max(1, x["queried"]):
@@ -902,21 +917,28 @@ def channel_operations(channel_id: str, request: Request):
                             "title": f"{worker.get('device_name') or 'Your computer'} is offline",
                             "detail": f"{len(live)} run(s) cannot continue until it is back.",
                             "fix": {"label": "Check your computer", "href": "/settings/devices"}})
-    for p in providers:
-        if p["status"] == "missing_credentials":
-            diagnostics.append({
-                "id": f"creds:{p['source']}", "severity": "warning",
-                "title": f"{p['source']} has no working key",
-                "detail": "Research skips this source until a key is added.",
-                "fix": {"label": "Open settings",
-                        "href": "/admin/setup" if user.get("role") == "admin" else "/settings"}})
-        elif p["status"] == "failing":
-            diagnostics.append({
-                "id": f"failing:{p['source']}", "severity": "warning",
-                "title": f"{p['source']} failed on every recent request",
-                "detail": p["last_failure"] or "No reason was recorded.",
-                "fix": {"label": "Retry the last failed run", "href": None,
-                        "run_ids": [r["id"] for r in runs if r["status"] == "failed"][:1]}})
+    settings_href = "/admin/setup" if user.get("role") == "admin" else "/settings"
+    no_key = [p["source"] for p in providers if p["status"] == "missing_credentials"]
+    if no_key:
+        diagnostics.append({
+            "id": "creds", "severity": "warning",
+            "title": (f"{no_key[0]} has no working key" if len(no_key) == 1
+                      else f"{len(no_key)} research sources have no working key"),
+            "detail": "Research skips them until a key is added: " + ", ".join(no_key) + ".",
+            "fix": {"label": "Add keys" if user.get("role") == "admin" else "Open settings",
+                    "href": settings_href}})
+    failing = [p for p in providers if p["status"] == "failing"]
+    if failing:
+        reasons = sorted({_REASON.get(p["last_failure"] or "", p["last_failure"] or "no reason recorded")
+                          for p in failing})
+        diagnostics.append({
+            "id": "failing", "severity": "warning",
+            "title": (f"{failing[0]['source']} failed on every recent request" if len(failing) == 1
+                      else f"{len(failing)} sources failed on every recent request: "
+                      + ", ".join(p["source"] for p in failing)),
+            "detail": "Recorded reason: " + "; ".join(reasons) + ". Research continues with the "
+                      "other sources; the evidence is thinner until they recover.",
+            "fix": {"label": "Source settings", "href": settings_href}})
     for c in causes.values():
         diagnostics.append({"id": f"cause:{c['key']}", "severity": "warning",
                             "title": f"{c['count']} recent run{'s' if c['count'] != 1 else ''} "

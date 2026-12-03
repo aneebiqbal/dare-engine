@@ -415,7 +415,7 @@ export function ChannelResearchTab({
               <span className="text-xs text-muted">
                 Showing {Math.min(shown, list.length)} of {list.length}
                 {list.length !== all.length ? ` (${all.length} in all)` : ""}. The last 80 runs are grouped here;{" "}
-                <Link href={`/research?channel=${channelId}`} className="text-accent hover:underline">
+                <Link href={`/research?channel=${channelId}`} className="text-accent underline underline-offset-2">
                   all ideas
                 </Link>
                 .

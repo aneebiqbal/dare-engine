@@ -160,6 +160,7 @@ export type ProviderHealth = {
   skipped: number;
   skip_reason: string | null;
   status: "ok" | "degraded" | "failing" | "skipped" | "missing_credentials";
+  members?: number;
 };
 
 export type Diagnostic = {

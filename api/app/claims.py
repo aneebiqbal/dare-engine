@@ -951,6 +951,7 @@ def review_sentence(sentence: str, records: list[dict], *, kind: str | None = No
         "source": view, "excerpt": excerpt, "related_source_ids": others,
         "source_ids": ([view["id"]] + others) if view else [],
         "evidence_overlap": best[2]["overlap"] if best else 0.0,
+        "source_authority": view["authority"] if view else None,
         "validator": REVIEW_VERSION,
     }
     row["correction"] = _correction(status, kind, sentence, excerpt)

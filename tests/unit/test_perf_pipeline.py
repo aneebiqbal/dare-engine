@@ -981,6 +981,9 @@ def test_narration_opens_with_the_outline_calls_system_prompt_and_context(monkey
 
 
 def test_without_the_shared_prefix_the_narration_prompt_is_unchanged(monkeypatch):
+    # The legacy (non-compact) packet; the compact one is covered in
+    # test_script_reliability.py.
+    monkeypatch.setenv("SCRIPT_COMPACT_PROMPT", "0")
     outline = _outline()
     beats = [dict(b) for b in outline["beats"]]
     system, prompt = scripts.narration_request(

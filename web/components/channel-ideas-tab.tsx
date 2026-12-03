@@ -313,7 +313,7 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
       {b.counts.rejected ? (
         <p className="text-xs text-muted">
           {b.counts.rejected} rejected idea{b.counts.rejected === 1 ? "" : "s"} are kept out of research.{" "}
-          <Link href={`/research?channel=${channelId}`} className="text-accent hover:underline">
+          <Link href={`/research?channel=${channelId}`} className="text-accent underline underline-offset-2">
             Review them in Research
           </Link>
         </p>

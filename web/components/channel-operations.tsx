@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ago, errorText } from "@/lib/channel-api";
+import { sourceReason } from "@/lib/dashboard-api";
 import { workspaceApi, type ChannelOperations, type Diagnostic, type ProviderHealth } from "@/lib/workspace-api";
 import { Badge, Button, Skeleton, useToast } from "./ui";
 import { LiveDot } from "./work";
@@ -191,7 +192,10 @@ export function ChannelOperationsTab({ channelId, live }: { channelId: string; l
               return (
                 <li key={p.source} className="flex flex-col gap-0.5 py-2 first:pt-0 last:pb-0">
                   <div className="flex items-center gap-2 text-sm">
-                    <span className="min-w-0 flex-1 truncate font-medium">{p.source.replace(/_/g, " ")}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium">
+                      {p.source.replace(/_/g, " ")}
+                      {p.members ? <span className="ml-1.5 font-mono text-[11px] font-normal text-muted">{p.members} feeds</span> : null}
+                    </span>
                     <Badge tone={m.tone}>{m.label}</Badge>
                   </div>
                   <Facts
@@ -202,7 +206,7 @@ export function ChannelOperationsTab({ channelId, live }: { channelId: string; l
                       p.status === "missing_credentials" || p.status === "skipped" ? p.skip_reason : null,
                     ]}
                   />
-                  {p.last_failure && p.failures ? <p className="break-words text-xs text-danger">{p.last_failure}</p> : null}
+                  {p.last_failure && p.failures ? <p className="break-words text-xs text-danger">{sourceReason(p.last_failure)}</p> : null}
                 </li>
               );
             })}

@@ -1097,7 +1097,11 @@ const DONE_STATUS = new Set(["done", "completed", "partially_completed", "ready"
 
 export function CompletedSection({ recent }: { recent: RecentItem[] }) {
   const now = useNow(true, 60_000);
-  const done = recent.filter((r) => !r.resume && (!r.status || DONE_STATUS.has(r.status) || r.kind !== "research_run")).slice(0, 6);
+  // Finished work only: a new idea is not "completed" until its script is (the script row says so).
+  const done = recent
+    .filter((r) => !r.resume && r.kind !== "idea" && r.kind !== "assignment")
+    .filter((r) => r.kind !== "research_run" || !r.status || DONE_STATUS.has(r.status))
+    .slice(0, 6);
   return (
     <Section title="What has completed" count={done.length || undefined}>
       {done.length === 0 ? (
