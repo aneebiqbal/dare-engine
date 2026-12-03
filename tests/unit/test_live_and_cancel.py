@@ -273,3 +273,80 @@ def test_a_connect_timeout_is_the_network_not_a_policy_block():
 
     exc = connectors.UnsafeDestination("could not connect to api.gdeltproject.org: timed out")
     assert intelligence._failure_detail(exc)["reason"] == "network"
+
+
+# --- "Write script" returns at once; the script is written in the background -
+
+def test_regenerate_returns_immediately_and_writes_in_the_background(monkeypatch):
+    import contextlib
+
+    from app import ideas
+
+    idea = {"id": "11111111-1111-1111-1111-111111111111", "topic_id": "t1",
+            "title": "T", "angle": "a", "audience": "b", "why_now": "c", "hook": "d",
+            "promise": "e", "platform": "youtube_long", "sources": [], "script": None}
+    states = []
+
+    class Cur:
+        def execute(self, sql, params=None):
+            self.sql = sql
+
+        def fetchone(self):
+            return ("t1", "slug", "Topic", None, "en")
+
+    class DB:
+        @contextlib.contextmanager
+        def session(self):
+            yield self
+
+        @contextlib.contextmanager
+        def cursor(self):
+            yield Cur()
+
+    started = []
+
+    class FakeThread:
+        def __init__(self, target, args, name, daemon):
+            started.append((target, args))
+
+        def start(self):
+            pass
+
+    monkeypatch.setattr(ideas, "db", DB())
+    monkeypatch.setattr(ideas, "current_user", lambda r: {"id": "u1", "role": "creator"})
+    monkeypatch.setattr(ideas, "get_idea", lambda i: dict(idea))
+    monkeypatch.setattr(ideas, "_can_view", lambda u, i: True)
+    monkeypatch.setattr(ideas, "audit", lambda *a, **k: None)
+    monkeypatch.setattr(ideas, "_set_script_state",
+                        lambda cur, i, state, error=None: states.append(state) or True)
+    monkeypatch.setattr(ideas.threading, "Thread", FakeThread)
+
+    out = ideas.regenerate_idea(idea["id"], None)
+    assert out["script_state"] == "generating" and out["queued"] is True
+    assert states == ["generating"]
+    target, args = started[0]
+    assert target is ideas._write_in_background and args[-1] is False  # no script yet
+
+
+def test_background_writer_never_leaves_an_idea_generating(monkeypatch):
+    from app import ideas
+
+    failed = []
+    monkeypatch.setattr(ideas, "_retry_research_script",
+                        lambda *a: (_ for _ in ()).throw(RuntimeError("device gone")))
+    monkeypatch.setattr(ideas, "fail_script", lambda cur, i, err: failed.append(err))
+
+    class DB:
+        import contextlib
+
+        @contextlib.contextmanager
+        def session(self):
+            yield self
+
+        @contextlib.contextmanager
+        def cursor(self):
+            yield None
+
+    monkeypatch.setattr(ideas, "db", DB())
+    ideas._write_in_background({"id": "u"}, {"id": "i1"}, {"id": "t"}, {}, False)
+    assert failed and "device gone" in failed[0]

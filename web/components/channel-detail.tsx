@@ -642,7 +642,7 @@ function IdeasFeed({
     setRetrying(idea.id);
     try {
       await channelApi.retryScript(idea.id);
-      toast("Script regenerated", "success");
+      toast("Writing the script on your computer — it appears here in about 2–4 minutes", "success");
       const res = await channelApi.feed(channelId, filter);
       setItems((prev) => mergeIdeas(prev || [], res.items || []));
     } catch (e) {

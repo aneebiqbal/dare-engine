@@ -265,7 +265,7 @@ export function ResearchFeed({ initialChannel = "" }: { initialChannel?: string 
     setRetrying(idea.id);
     try {
       await researchApi.retryScript(idea.id);
-      toast("Script regenerated", "success");
+      toast("Writing the script on your computer — it appears here in about 2–4 minutes", "success");
       await mergeFeed();
     } catch (e) {
       toast(errorMessage(e, "Script retry failed"), "danger");

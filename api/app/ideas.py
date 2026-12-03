@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import threading
 import time
 
 import jsonschema
@@ -1644,18 +1645,81 @@ def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None)
         "why_now": idea["why_now"], "hook": idea["hook"], "promise": idea["promise"],
         "platform": idea["platform"], "sources": idea.get("sources") or [],
     }
-    if not (idea.get("script") or {}).get("narrative"):
-        # The research run saved this concept but never delivered its script
-        # (it failed, or the run stopped). A retry writes the complete script
-        # the run would have written, as version 1 of the same idea.
-        return _retry_research_script(user, idea, topic, candidate)
-    script, fallback = scripts.generate_script(
-        user, topic, candidate, _records_for_topic(topic["id"]), None
-    )
-    if fallback or not script:
-        raise HTTPException(
-            503, "the local AI produced no valid script; nothing was overwritten"
-        )
+    # A complete script is 4-5 model calls on the paired computer (minutes,
+    # not seconds). It used to run inside this request, so the web proxy
+    # timed out and the creator saw an error while the Mac kept writing.
+    # It now runs in the background under a hard deadline; the idea shows
+    # "Writing script" and every page picks the result up when it lands.
+    had_script = bool((idea.get("script") or {}).get("narrative"))
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            _set_script_state(cur, idea_id, "generating")
+    threading.Thread(
+        target=_write_in_background, args=(user, idea, topic, candidate, had_script),
+        name=f"script-{idea_id[:8]}", daemon=True,
+    ).start()
+    audit(user["id"], "idea.regenerate", "video_idea", idea_id,
+          {"background": True, "rewrite": had_script})
+    out = get_idea(idea_id) or {}
+    out["script_state"] = "generating"
+    out["queued"] = True
+    out["deadline_seconds"] = SCRIPT_DEADLINE_SECONDS
+    return out
+
+
+# Hard ceiling for one script written outside a research run: outline, two
+# narration parts, an optional top-up and the package at ~35 s each on the
+# local 14B model, plus queueing behind one other job.
+SCRIPT_DEADLINE_SECONDS = 360
+
+
+def _write_in_background(user: dict, idea: dict, topic: dict, candidate: dict,
+                         had_script: bool) -> None:
+    """Write the script; never leaves the idea "generating". Never raises."""
+    from .ai import set_research_deadline
+
+    idea_id = str(idea["id"])
+    set_research_deadline(time.time() + SCRIPT_DEADLINE_SECONDS)
+    try:
+        if not had_script:
+            # The research run saved this concept but never delivered its
+            # script: write the one the run would have written, as version 1.
+            _retry_research_script(user, idea, topic, candidate)
+        else:
+            _rewrite_script(user, idea, topic, candidate)
+    except HTTPException:
+        pass  # the helpers already recorded the failure on the idea
+    except Exception as exc:  # noqa: BLE001 - recorded, never silent
+        try:
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    if had_script:
+                        _set_script_state(cur, idea_id, "ready",
+                                          f"regeneration failed: {str(exc)[:200]}")
+                    else:
+                        fail_script(cur, idea_id, f"{type(exc).__name__}: {str(exc)[:200]}")
+        except Exception:  # noqa: BLE001
+            pass
+    finally:
+        set_research_deadline(None)
+
+
+def _rewrite_script(user: dict, idea: dict, topic: dict, candidate: dict) -> None:
+    """A new complete version of an existing script. Creator edits survive;
+    on failure the current script stays and is marked ready again."""
+    from . import intelligence  # imported late: intelligence imports this module
+
+    idea_id = str(idea["id"])
+    candidate = {**candidate, "concept": idea.get("concept") or {}}
+    records = intelligence.rank_evidence(topic, _records_for_topic(topic["id"]))
+    written = intelligence.write_script(user, topic, candidate, records, None)
+    if written.get("error"):
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                _set_script_state(cur, idea_id, "ready",
+                                  f"no new version was written: {written['error'][:200]}")
+        return
+    script = written["script"]
     protected = set(idea.get("edited_fields") or [])
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -1667,8 +1731,6 @@ def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None)
                     script[field] = idea.get(field)
             _store_version(cur, idea, script, user["id"], "ai regeneration")
             _set_script_state(cur, idea_id, "ready")
-    audit(user["id"], "idea.regenerate", "video_idea", idea_id, {})
-    return get_idea(idea_id)
 
 
 def _retry_research_script(user: dict, idea: dict, topic: dict, candidate: dict):

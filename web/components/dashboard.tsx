@@ -327,7 +327,7 @@ export function Dashboard() {
     setRetrying((prev) => new Set(prev).add(idea.id));
     try {
       await dashboardApi.retryScript(idea.retry);
-      toast("Script regenerated", "success");
+      toast("Writing the script on your computer — it appears here in about 2–4 minutes", "success");
       kick.current();
       void loadFull(true);
     } catch (e) {

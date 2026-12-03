@@ -965,7 +965,7 @@ export function IdeaDialog({
                 try {
                   setDetail(await api.regenerateIdea(detail.id));
                   onChanged();
-                  toast("New version generated", "success");
+                  toast("Writing a new version on your computer — refresh in a few minutes", "success");
                 } catch (e) {
                   setNotice(e instanceof Error ? e.message : "Regeneration unavailable");
                 } finally {
