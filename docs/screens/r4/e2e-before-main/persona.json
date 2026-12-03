@@ -1,0 +1,405 @@
+{
+  "questions": [
+    {
+      "id": "interests",
+      "prompt": "What do you want to make videos about?",
+      "hint": "Pick or type up to five. Suggestions come from your channel.",
+      "multi": true,
+      "options": [
+        {
+          "id": "technology",
+          "label": "technology",
+          "from": "your channel niches"
+        }
+      ],
+      "allow_custom": true,
+      "required": true,
+      "group": "core",
+      "why": null,
+      "source": "bank"
+    },
+    {
+      "id": "expertise",
+      "prompt": "How well do you know these subjects?",
+      "hint": null,
+      "multi": false,
+      "options": [
+        {
+          "id": "pro",
+          "label": "I do this professionally"
+        },
+        {
+          "id": "experienced",
+          "label": "Experienced hobbyist"
+        },
+        {
+          "id": "learning",
+          "label": "Learning as I go"
+        },
+        {
+          "id": "curious",
+          "label": "Curious newcomer"
+        }
+      ],
+      "allow_custom": true,
+      "required": false,
+      "group": "core",
+      "why": null,
+      "source": "bank"
+    },
+    {
+      "id": "content",
+      "prompt": "What kind of videos do you want to make?",
+      "hint": null,
+      "multi": true,
+      "options": [
+        {
+          "id": "tutorials",
+          "label": "Tutorials and how-tos"
+        },
+        {
+          "id": "explainers",
+          "label": "Explainers"
+        },
+        {
+          "id": "reviews",
+          "label": "Reviews and comparisons"
+        },
+        {
+          "id": "experiments",
+          "label": "Tests and experiments"
+        },
+        {
+          "id": "commentary",
+          "label": "Commentary and reactions"
+        },
+        {
+          "id": "stories",
+          "label": "Stories, sketches and short films"
+        },
+        {
+          "id": "compilations",
+          "label": "Compilations, quotes and clips"
+        },
+        {
+          "id": "news",
+          "label": "News and updates"
+        }
+      ],
+      "allow_custom": true,
+      "required": true,
+      "group": "core",
+      "why": null,
+      "source": "bank"
+    },
+    {
+      "id": "recording",
+      "prompt": "What can you actually record?",
+      "hint": "Ideas that need anything else are flagged as not producible.",
+      "multi": true,
+      "options": [
+        {
+          "id": "camera",
+          "label": "On camera (my face)"
+        },
+        {
+          "id": "screen",
+          "label": "Screen recording"
+        },
+        {
+          "id": "voice",
+          "label": "Voice-over only"
+        },
+        {
+          "id": "hands",
+          "label": "Hands or overhead shots"
+        },
+        {
+          "id": "field",
+          "label": "Out and about"
+        },
+        {
+          "id": "animation",
+          "label": "Animation or motion graphics"
+        },
+        {
+          "id": "licensed",
+          "label": "Edits of footage I am allowed to use"
+        }
+      ],
+      "allow_custom": true,
+      "required": true,
+      "group": "core",
+      "why": null,
+      "source": "bank"
+    },
+    {
+      "id": "time",
+      "prompt": "How much time can you give the channel each week?",
+      "hint": null,
+      "multi": false,
+      "options": [
+        {
+          "id": "lt2",
+          "label": "Under 2 hours a week",
+          "hours": 1.5
+        },
+        {
+          "id": "2to5",
+          "label": "2 to 5 hours a week",
+          "hours": 3.5
+        },
+        {
+          "id": "5to10",
+          "label": "5 to 10 hours a week",
+          "hours": 7.5
+        },
+        {
+          "id": "10plus",
+          "label": "More than 10 hours a week",
+          "hours": 12.0
+        }
+      ],
+      "allow_custom": true,
+      "required": true,
+      "group": "core",
+      "why": null,
+      "source": "bank"
+    },
+    {
+      "id": "languages",
+      "prompt": "Which languages will you publish in?",
+      "hint": null,
+      "multi": true,
+      "options": [
+        {
+          "id": "en",
+          "label": "English"
+        },
+        {
+          "id": "ur",
+          "label": "Urdu"
+        },
+        {
+          "id": "hi",
+          "label": "Hindi"
+        },
+        {
+          "id": "ar",
+          "label": "Arabic"
+        },
+        {
+          "id": "es",
+          "label": "Spanish"
+        },
+        {
+          "id": "fr",
+          "label": "French"
+        },
+        {
+          "id": "de",
+          "label": "German"
+        },
+        {
+          "id": "pt",
+          "label": "Portuguese"
+        },
+        {
+          "id": "tr",
+          "label": "Turkish"
+        },
+        {
+          "id": "id",
+          "label": "Indonesian"
+        }
+      ],
+      "allow_custom": true,
+      "required": false,
+      "group": "core",
+      "why": null,
+      "source": "bank"
+    },
+    {
+      "id": "goals",
+      "prompt": "What should the channel do for you?",
+      "hint": null,
+      "multi": true,
+      "options": [
+        {
+          "id": "grow",
+          "label": "Grow an audience"
+        },
+        {
+          "id": "teach",
+          "label": "Teach and help people"
+        },
+        {
+          "id": "authority",
+          "label": "Build authority for my work or business"
+        },
+        {
+          "id": "income",
+          "label": "Earn from the channel"
+        },
+        {
+          "id": "creative",
+          "label": "A creative outlet"
+        }
+      ],
+      "allow_custom": true,
+      "required": false,
+      "group": "core",
+      "why": null,
+      "source": "bank"
+    },
+    {
+      "id": "firsthand",
+      "prompt": "Which parts of technology can you speak about first-hand?",
+      "hint": null,
+      "multi": true,
+      "options": [
+        {
+          "id": "technology",
+          "label": "technology"
+        },
+        {
+          "id": "tools",
+          "label": "The tools and workflows I use every day"
+        },
+        {
+          "id": "mistakes",
+          "label": "Mistakes I made and fixed"
+        }
+      ],
+      "allow_custom": true,
+      "required": false,
+      "group": "followup",
+      "why": "you said you know these well",
+      "source": "bank"
+    },
+    {
+      "id": "audience",
+      "prompt": "Who are the videos mainly for?",
+      "hint": null,
+      "multi": true,
+      "options": [
+        {
+          "id": "pros",
+          "label": "Professionals in my field"
+        },
+        {
+          "id": "intermediate",
+          "label": "People who know the basics"
+        },
+        {
+          "id": "beginners",
+          "label": "Beginners"
+        }
+      ],
+      "allow_custom": true,
+      "required": false,
+      "group": "followup",
+      "why": "depends on how well you know the subject",
+      "source": "bank"
+    },
+    {
+      "id": "tone",
+      "prompt": "How should your videos feel?",
+      "hint": null,
+      "multi": true,
+      "options": [
+        {
+          "id": "calm",
+          "label": "Calm and explanatory"
+        },
+        {
+          "id": "energetic",
+          "label": "Energetic and entertaining"
+        },
+        {
+          "id": "analytical",
+          "label": "Analytical and data-led"
+        },
+        {
+          "id": "candid",
+          "label": "Personal and candid"
+        },
+        {
+          "id": "humorous",
+          "label": "Humorous"
+        }
+      ],
+      "allow_custom": true,
+      "required": false,
+      "group": "creative",
+      "why": null,
+      "source": "bank"
+    },
+    {
+      "id": "avoid",
+      "prompt": "Anything you never want to cover or show?",
+      "hint": null,
+      "multi": true,
+      "options": [
+        {
+          "id": "face",
+          "label": "Showing my face"
+        },
+        {
+          "id": "politics",
+          "label": "Politics"
+        },
+        {
+          "id": "sponsored",
+          "label": "Sponsored content"
+        },
+        {
+          "id": "rumours",
+          "label": "Unverified rumours"
+        },
+        {
+          "id": "cant_record",
+          "label": "Topics I cannot record myself"
+        }
+      ],
+      "allow_custom": true,
+      "required": false,
+      "group": "creative",
+      "why": null,
+      "source": "bank"
+    }
+  ],
+  "answers": {
+    "content": [
+      "tutorials"
+    ],
+    "expertise": [
+      "pro"
+    ],
+    "interests": [
+      "technology"
+    ],
+    "recording": [
+      "camera"
+    ]
+  },
+  "skipped": [],
+  "progress": {
+    "answered": 4,
+    "total": 11,
+    "estimated_seconds_left": 70,
+    "missing_required": [
+      "time"
+    ],
+    "ready": false
+  },
+  "complete": false,
+  "completed_at": null,
+  "updated_at": "2026-12-03T23:05:28.901151+00:00",
+  "revision": 1,
+  "followups": {
+    "state": "device_offline",
+    "detail": "your paired computer is offline"
+  },
+  "migrated": true
+}

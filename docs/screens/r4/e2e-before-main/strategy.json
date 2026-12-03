@@ -1,0 +1,83 @@
+{
+  "approved": null,
+  "draft": null,
+  "history": [],
+  "audit": {
+    "state": "running",
+    "stage": "asking the model for gaps (one call)",
+    "trigger": "onboarding",
+    "started_at": "2026-12-03T23:05:28.861401+00:00",
+    "error": null,
+    "job_id": "9e379fe4-fcfd-4c9b-be8a-c5aedb72aaa8",
+    "model_job_id": "0858fc7b-ea5b-4fa0-bf49-04c2ac5ee3af",
+    "date": "2026-12-03",
+    "claims": 3,
+    "strategy": {
+      "wanted": false
+    },
+    "deadline_at": "2026-12-03T23:25:28.861414+00:00"
+  },
+  "profile": {
+    "complete": false,
+    "answered": 4,
+    "completed_at": null
+  },
+  "sections": [
+    {
+      "key": "positioning",
+      "label": "Positioning",
+      "kind": "text"
+    },
+    {
+      "key": "audience_segments",
+      "label": "Audience segments",
+      "kind": "items"
+    },
+    {
+      "key": "content_pillars",
+      "label": "Content pillars",
+      "kind": "items"
+    },
+    {
+      "key": "niches",
+      "label": "Niches",
+      "kind": "items"
+    },
+    {
+      "key": "formats",
+      "label": "Formats",
+      "kind": "items"
+    },
+    {
+      "key": "creative_approach",
+      "label": "Creative approach",
+      "kind": "items"
+    },
+    {
+      "key": "production_constraints",
+      "label": "Production constraints",
+      "kind": "items"
+    },
+    {
+      "key": "recommended_strategy",
+      "label": "Recommended strategy",
+      "kind": "items"
+    },
+    {
+      "key": "initial_topics",
+      "label": "Initial topics",
+      "kind": "items"
+    },
+    {
+      "key": "strengths",
+      "label": "Strengths and differentiation",
+      "kind": "items"
+    },
+    {
+      "key": "research_opportunities",
+      "label": "Research opportunities",
+      "kind": "items"
+    }
+  ],
+  "migrated": true
+}
