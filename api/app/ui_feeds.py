@@ -675,13 +675,24 @@ def _completions(runs: list[dict], ideas: list[dict], daily: list[dict]) -> list
                         "title": "Daily discovery finished",
                         "detail": (f"{d['picked']} opportunities picked" if d["picked"] is not None
                                    else None), "ref": d["id"]})
-    for r in runs:
+    # One line per topic: the latest finished run, with how many passes ran.
+    by_topic: dict[str, dict] = {}
+    for r in runs:  # newest first
         if r["status"] in DONE_RUN and _epoch(r["finished_at"]) > since:
-            out.append({"id": f"run:{r['id']}", "kind": "run", "at": r["finished_at"],
-                        "title": f"Researched {r['label']}",
-                        "detail": (f"{r['ideas']} idea{'s' if r['ideas'] != 1 else ''}"
-                                   if r["ideas"] else "No new qualified ideas"),
-                        "ref": r["id"]})
+            key = r.get("interest_id") or r["label"]
+            if key in by_topic:
+                by_topic[key]["passes"] += 1
+                by_topic[key]["ideas"] += r["ideas"]
+                continue
+            by_topic[key] = {"run": r, "passes": 1, "ideas": r["ideas"]}
+    for t in by_topic.values():
+        r, n = t["run"], t["ideas"]
+        out.append({"id": f"run:{r['id']}", "kind": "run", "at": r["finished_at"],
+                    "title": f"Researched {r['label']}",
+                    "detail": " · ".join(filter(None, [
+                        f"{n} idea{'s' if n != 1 else ''}" if n else "No new qualified ideas",
+                        f"{t['passes']} passes" if t["passes"] > 1 else None])),
+                    "ref": r["id"]})
     for i in ideas:
         if i.get("script_state") == "ready" and _epoch(i.get("updated_at")) > since \
                 and i.get("status") not in ("rejected", "archived"):

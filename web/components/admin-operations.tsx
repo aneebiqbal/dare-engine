@@ -423,20 +423,22 @@ function AdminCompletedPanel({ now, tick }: { now: number; tick: number }) {
           ) : (
             <ul className="flex flex-col divide-y divide-border">
               {data.runs.slice(0, 6).map((r) => (
-                <li key={r.id} className="flex items-center gap-2 py-1.5 text-sm">
-                  <span aria-hidden className="text-success">
+                <li key={r.id} className="flex items-start gap-2 py-1.5 text-sm">
+                  <span aria-hidden className="mt-0.5 text-success">
                     <Icon name="check" size={12} />
                   </span>
-                  {r.channel_id ? (
-                    <Link href={`/channels/${r.channel_id}#research`} className="min-w-0 flex-1 truncate hover:text-accent">
-                      {r.topic || "Channel research"}
-                    </Link>
-                  ) : (
-                    <span className="min-w-0 flex-1 truncate">{r.topic || "Research"}</span>
-                  )}
-                  <span className="shrink-0 font-mono text-[11px] text-muted">
-                    {[r.channel_name, `${r.ideas} idea${r.ideas === 1 ? "" : "s"}`, relativeTime(r.finished_at, now)].filter(Boolean).join(" · ")}
-                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    {r.channel_id ? (
+                      <Link href={`/channels/${r.channel_id}#research`} className="truncate hover:text-accent">
+                        {r.topic || "Channel research"}
+                      </Link>
+                    ) : (
+                      <span className="truncate">{r.topic || "Research"}</span>
+                    )}
+                    <span className="font-mono text-[11px] text-muted">
+                      {[r.channel_name, `${r.ideas} idea${r.ideas === 1 ? "" : "s"}`, relativeTime(r.finished_at, now)].filter(Boolean).join(" · ")}
+                    </span>
+                  </div>
                 </li>
               ))}
             </ul>

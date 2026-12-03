@@ -276,7 +276,7 @@ _HEAVY_WORK = re.compile(
 )
 _LONG_WORK = re.compile(
     r"\b(?:full|entire|whole|complete) (?:short-form |long-form |)(?:video|edit|project|film|"
-    r"workflow|series|season|day)|\b\d+[- ]?(?:minute|min|hour|hr)s?[- ](?:long[- ])?"
+    r"workflow|series|season|day|pipeline|stack|course|app|website|channel)|\b\d+[- ]?(?:minute|min|hour|hr)s?[- ](?:long[- ])?"
     r"(?:clip|video|edit|project|timeline|film|vlog|footage|recording|render)s?\b|"
     r"\b\d+ hours? of\b",
     re.I,
@@ -286,7 +286,7 @@ _DOUBLE_WORK = re.compile(
     r"workflows|projects)|compar\w* (?:it |them |that |this )?(?:to|with|against) "
     r"(?:doing it |the )?(?:manual|by hand|hand|the old|traditional|a human)|"
     r"against (?:manual|doing it by hand|a human)|vs\.? (?:manual|by hand|a human)|"
-    r"manual (?:vs\.?|versus)|side[- ]by[- ]side)\b",
+    r"manual (?:vs\.?|versus))\b",
     re.I,
 )
 _DEVICE = re.compile(
@@ -382,11 +382,25 @@ _VERDICT = re.compile(
 _OPEN_QUESTION = re.compile(r"\?|\b(?:whether|can|does|is it|which|will)\b", re.I)
 
 
+# A title that promises a verdict nobody has tested: "The 5-Minute AI Agent
+# That Replaces Your Entire DevOps Pipeline" (real output, 2026-12-03).
+_TITLE_OVERCLAIM = re.compile(
+    r"\bthat (?:replaces?|beats?|kills?|ends?|fixes?|solves?|automates?) (?:your |the |all |"
+    r"every )?(?:entire|whole|every|all)\b|\bsolves? \d+ ?% of\b",
+    re.I,
+)
+
+
 def spoiled_hook(candidate: dict) -> str | None:
     """The hook states the verdict the video sets out to find (principle P11):
     'AI can't replace your color grading skills.' on a proposed AI-vs-manual
     test. Returns the phrase, or None. A hook that asks, or that promises a
     fix without claiming an untested outcome, is fine."""
+    overclaim = _TITLE_OVERCLAIM.search(" ".join(str(candidate.get(k) or "")
+                                                 for k in ("title", "hook")))
+    concept_status = (_concept(candidate).get("experiment_status") or "PROPOSED_EXPERIMENT")
+    if overclaim and concept_status in ("PROPOSED_EXPERIMENT", "HYPOTHETICAL_OUTCOME"):
+        return overclaim.group(0)
     hook = str(candidate.get("hook") or "").strip()
     if not hook or hook.endswith("?"):
         return None

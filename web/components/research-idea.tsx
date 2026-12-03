@@ -13,6 +13,7 @@ import {
   type ResearchFeedback,
 } from "@/lib/research-api";
 import { IdeaDialog } from "./create";
+import { ClaimReview } from "./claim-review";
 import { ScriptStudio } from "./script-studio";
 import { Button, Card, Notice, Skeleton, useToast } from "./ui";
 
@@ -249,6 +250,26 @@ export function ResearchIdea({ id }: { id: string }) {
           {/* Stable key: a new version reloads the script above, not the studio's
               last result. */}
           <ScriptStudio key={`studio:${idea.id}:${studioKey}`} ideaId={idea.id} onChanged={() => void load()} />
+          {idea.recommendation ? (
+            idea.recommendation.state === "complete" ? (
+              <Notice>Complete recommendation: every part is in place.</Notice>
+            ) : (
+              <Notice tone="warn">
+                Incomplete recommendation. Missing:{" "}
+                {idea.recommendation.missing
+                  .map((m) => `${m.item.replace(/_/g, " ")} (${m.reason})`)
+                  .join("; ")}
+                .
+              </Notice>
+            )
+          ) : null}
+          {/* Claim-level fact check of the current version; a correction
+              stores a new version, so the script above reloads. */}
+          <ClaimReview
+            key={`claims:${idea.id}:${idea.current_version}`}
+            ideaId={idea.id}
+            onChanged={() => void load()}
+          />
           <ResearchMore channelId={idea.channel_id ?? null} />
         </>
       )}

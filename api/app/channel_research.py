@@ -674,6 +674,32 @@ def _suggestion_rows(channel_id: str, ids: list[str] | None, all_new: bool) -> l
              "interest_id": str(r[4]) if r[4] else None} for r in rows]
 
 
+def _seed_evidence(topic_id: str, payload: dict) -> int:
+    """Store a suggestion's sources as evidence on its topic (dated, with
+    their ORIGINAL retrieval time)."""
+    import hashlib
+
+    records = []
+    for src in payload.get("sources") or []:
+        url, title = src.get("url"), src.get("title")
+        if not (url and title):
+            continue
+        provider = src.get("provider") or "rss"
+        records.append({
+            "provider": provider, "method": "topic_discovery.source", "source_url": url,
+            "external_id": None, "title": f"{payload.get('topic')}: {title}"[:400]
+            if payload.get("kind") == "release" else title,
+            "summary": payload.get("why_today"), "published_at": src.get("published_at"),
+            "retrieved_at": src.get("retrieved_at"),
+            "fingerprint": hashlib.sha256(f"{provider}:{url.strip()}".encode()).hexdigest(),
+        })
+    if not records:
+        return 0
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            return intelligence.store_evidence(cur, topic_id, records)
+
+
 def _set_state(ids: list[str], state: str, interest_ids: dict[str, str] | None = None) -> None:
     interest_ids = interest_ids or {}
     with db.session() as conn:
@@ -771,7 +797,17 @@ def topic_suggestion_actions(channel_id: str, request: Request, payload: dict | 
         raise HTTPException(422, "mode must be quick, daily or deep")
     active = _active_runs(channel_id)
     runs, started_ids = [], {}
+    rows_by_id = {r["id"]: r for r in rows}
     for sid, interest in interests.items():
+        # The scan's own dated sources become the topic's first evidence, so
+        # the run can write from the release notes or article that made the
+        # topic news today even when its broad sources have nothing on it.
+        try:
+            topic_id = ensure_topic(interest, channel_id, user["id"])
+            interest = {**interest, "topic_id": topic_id}
+            _seed_evidence(topic_id, rows_by_id[sid]["payload"])
+        except Exception:  # noqa: BLE001 - seeding is a head start, never a blocker
+            pass
         result = _queue_interest(user, channel_id, interest, mode, False, active)
         if result.get("run_id") and not result.get("duplicate"):
             active += 1

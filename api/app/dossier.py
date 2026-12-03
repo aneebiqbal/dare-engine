@@ -12,6 +12,12 @@ import html
 from . import creative, ideas as idea_store
 
 
+def production_integrity(idea: dict) -> dict:
+    from .production import integrity  # late: production imports ideas
+
+    return integrity(idea)
+
+
 def build(idea: dict, *, channel: dict | None = None,
           creator: dict | None = None, records: list[dict] | None = None,
           assignee: dict | None = None) -> dict:
@@ -51,6 +57,7 @@ def build(idea: dict, *, channel: dict | None = None,
         "script_version": idea.get("current_version"),
         "approval_current": idea_store.approval_is_current(idea),
         "readiness": idea_store.readiness(idea),
+        "integrity": production_integrity(idea),
         "generated_from": {
             "idea_id": idea.get("id"),
             "run_id": idea.get("run_id"),

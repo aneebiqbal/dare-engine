@@ -371,7 +371,7 @@ export function EmptyState({
         <span aria-hidden className="text-2xl text-muted">
           {icon}
         </span>
-        <h3 className="text-base font-medium">{title}</h3>
+        <h2 className="text-base font-medium">{title}</h2>
         {body && <p className="max-w-sm text-sm text-muted">{body}</p>}
         {action}
       </div>

@@ -444,7 +444,10 @@ def test_research_again_steer_points_away_from_the_repeated_premise():
     assert steer["unexplored_lenses"] and 2 <= len(steer["questions"]) <= 3
     assert all("e1" not in q for q in steer["questions"])
     prompt = steer["prompt"]
-    assert "Do not reuse these premises or demonstrations" in prompt
+    assert "Do not reuse these premises" in prompt
+    # Creative Playbook: concept-level directions to unused archetypes.
+    assert "unused archetypes" in prompt and steer["directions"]
+    assert all(d["archetype"] not in steer["archetypes_used"] for d in steer["directions"])
     assert "Do not anchor a concept on: e1" in prompt and "Questions to investigate" in prompt
     assert creative.research_again_steer([], [], [])["prompt"].strip().startswith("Research again")
 

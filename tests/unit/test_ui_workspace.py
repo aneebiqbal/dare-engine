@@ -107,3 +107,18 @@ def test_provider_health_collapses_feeds_and_flags_missing_keys():
     assert out["youtube"]["status"] == "failing" and out["youtube"]["failures"] == 2
     assert out["rss"]["evidence"] == 7 and out["rss"]["members"] == 2
     assert out["rss"]["status"] == "ok"
+
+
+def test_completions_show_one_line_per_topic():
+    now = datetime.datetime.now(datetime.timezone.utc)
+    runs = []
+    for n, rid in enumerate(["a", "b"]):
+        r = _run(rid, 0, label="Gold", ideas=1)
+        r["finished_at"] = (now - datetime.timedelta(minutes=n)).isoformat()
+        runs.append(r)
+    ideas = [{"id": "i1", "title": "T", "script_state": "ready", "status": "candidate",
+              "updated_at": now.isoformat()}]
+    out = ui_feeds._completions(runs, ideas, [])
+    gold = [c for c in out if c["kind"] == "run"]
+    assert len(gold) == 1 and gold[0]["detail"] == "2 ideas · 2 passes"
+    assert any(c["kind"] == "script" for c in out)

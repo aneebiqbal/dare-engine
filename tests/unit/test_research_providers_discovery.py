@@ -331,16 +331,19 @@ def test_scan_of_recorded_feeds_gives_dated_actionable_suggestions(monkeypatch):
     tz = td.resolve_timezone("Asia/Karachi")
     out = td.scan(_context(), tz=tz, lanes=lanes, now=NOW, deadline=5)
     topics = [s["topic"] for s in out["items"]]
-    assert "Ollama v0.40.20" in topics, topics          # stable release leads, rc noted
+    # GitHub titles tag v0.40.20-rc1 "v0.40.20": the TAG is authoritative, so no
+    # stable 0.40.20 exists yet and the newest pre-release leads, flagged.
+    assert "Ollama v0.40.20-rc2" in topics, topics
     assert "Mastodon 5.0 released" in topics
     assert not any("Security updates for" in t or "Weekly Edition" in t for t in topics)
-    ollama = next(s for s in out["items"] if s["topic"] == "Ollama v0.40.20")
-    assert ollama["freshness"]["label"] in ("today", "yesterday", "2 days ago")
-    assert "Asia/Karachi" in ollama["why_today"] and "v0.40.20-rc2" in ollama["why_today"]
+    ollama = next(s for s in out["items"] if s["topic"] == "Ollama v0.40.20-rc2")
+    assert ollama["freshness"]["label"] == "today"
+    assert "Asia/Karachi" in ollama["why_today"] and "v0.40.20-rc1" in ollama["why_today"]
+    assert any("pre-release" in u for u in ollama["uncertainty"])
     assert "open-source" in ollama["why_fits"]
     assert 2 <= len(ollama["angles"]) <= 3 and ollama["audience_need"]
-    assert ollama["sources"][0]["published_at"] and ollama["sources"][0]["url"].startswith(
-        "https://github.com/ollama/ollama/releases")
+    assert ollama["sources"][0]["published_at"] and ollama["sources"][0]["url"].endswith(
+        "/releases/tag/v0.40.20-rc2")
     assert ollama["uncertainty"]
     reasons = {r["reason"] for r in out["rejected"]}
     assert any("digest" in r for r in reasons)
@@ -368,11 +371,11 @@ def test_scan_respects_the_hard_deadline_and_skips_unavailable_sources(monkeypat
 def test_dismissed_and_existing_topics_are_not_suggested_again(monkeypatch):
     lanes = _feed_lanes(monkeypatch)
     first = td.scan(_context(), tz=datetime.timezone.utc, lanes=lanes, now=NOW, deadline=5)
-    key = next(s["key"] for s in first["items"] if s["topic"] == "Ollama v0.40.20")
+    key = next(s["key"] for s in first["items"] if s["topic"] == "Ollama v0.40.20-rc2")
     again = td.scan(_context(), tz=datetime.timezone.utc, lanes=_feed_lanes(monkeypatch), now=NOW,
                     deadline=5, dismissed={key}, existing={"mastodon 5.0 released"})
     topics = [s["topic"] for s in again["items"]]
-    assert "Ollama v0.40.20" not in topics and "Mastodon 5.0 released" not in topics
+    assert "Ollama v0.40.20-rc2" not in topics and "Mastodon 5.0 released" not in topics
 
 
 def test_trending_never_offers_vague_phrases(monkeypatch):
@@ -392,3 +395,71 @@ def test_trending_seeds_read_the_wizard_niche():
 
     seeds = trending.seeds_for(BRIEF, [])
     assert seeds[0] == "Open-source projects"
+
+
+def test_a_rate_limited_provider_is_not_asked_again_until_the_backoff_passes():
+    connectors._status("youtube", False, "http 429", http_status=429, kind="rate_limited",
+                       reason="YouTube is rate limiting requests; try again in a few minutes.")
+    info = connectors.unavailable("youtube")
+    assert info and info["kind"] == "rate_limited" and info["resets_at"]
+    # Feeds are separate publishers: one 429 does not take the source down.
+    connectors._status("rss", False, "http 429", http_status=429, kind="rate_limited")
+    assert connectors.unavailable("rss") is None
+    connectors.LAST_STATUS.pop("youtube", None)
+    connectors.LAST_STATUS.pop("rss", None)
+
+
+def test_automated_build_tags_are_not_release_topics():
+    ctx = _context()
+    now = NOW
+    items = [
+        {"title": "b12966", "source_url": "https://github.com/ggml-org/llama.cpp/releases/tag/b12966",
+         "published_at": "2026-12-03T17:00:00+00:00", "kind": "release", "repo": "ggml-org/llama.cpp",
+         "project": "llama.cpp", "provider": "github_releases"},
+        {"title": "Nvim development (prerelease) build",
+         "source_url": "https://github.com/neovim/neovim/releases/tag/nightly",
+         "published_at": "2026-12-03T05:00:00+00:00", "kind": "release", "repo": "neovim/neovim",
+         "project": "Neovim", "provider": "github_releases"},
+        {"title": "v1.32.0", "source_url": "https://github.com/zed-industries/zed/releases/tag/v1.32.0-pre",
+         "published_at": "2026-12-03T16:00:00+00:00", "kind": "release",
+         "repo": "zed-industries/zed", "project": "Zed", "provider": "github_releases"},
+    ]
+    out, rejected = td.build_suggestions(items, ctx, now=now, tz=datetime.timezone.utc)
+    assert [s["topic"] for s in out] == ["Zed v1.32.0-pre"]
+    assert any("pre-release" in u for u in out[0]["uncertainty"])
+    assert sum("automated build" in r["reason"] for r in rejected) == 2
+
+
+def test_a_refused_youtube_search_returns_the_trending_allowance(monkeypatch):
+    from app import trending
+
+    released = []
+    monkeypatch.setattr(trending, "reserve_user_searches", lambda uid, n: ("2026-12-03", None))
+    monkeypatch.setattr(trending, "release_user_searches",
+                        lambda uid, n, day: released.append((uid, n, day)))
+
+    def refused(seed, since):
+        connectors._status("youtube", False, "http 429", http_status=429, kind="rate_limited",
+                           reason="YouTube is rate limiting requests")
+        return []
+
+    monkeypatch.setattr(trending, "_youtube_window", refused)
+    with pytest.raises(RuntimeError, match="rate limiting"):
+        td.youtube_lane("open source", NOW, "user-1")
+    assert released == [("user-1", 1, "2026-12-03")]
+    connectors.LAST_STATUS.pop("youtube", None)
+
+
+def test_the_cached_view_serves_only_the_latest_scan(monkeypatch):
+    seen = {}
+
+    class FakeDb:
+        @staticmethod
+        def read(sql, params=None):
+            seen["sql"] = sql
+            return []
+
+    monkeypatch.setattr(td, "_db", lambda: FakeDb)
+    assert td.stored("c", "2026-12-03") is None
+    assert "t.scan_id = s.id OR t.state IN ('saved', 'researched')" in seen["sql"]
+    assert "t.state <> 'dismissed'" in seen["sql"]

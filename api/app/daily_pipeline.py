@@ -45,7 +45,9 @@ from . import db
 STATES = ("queued", "running", "waiting", "done", "partial", "failed", "cancelled")
 ACTIVE = ("queued", "running", "waiting")
 FINAL = ("done", "partial", "failed", "cancelled")
-STAGES = ("context", "await_context", "interests", "research", "select", "report")
+STAGES = ("context", "await_context", "interests", "research", "select", "opportunities",
+          "report")
+OPPORTUNITY_WAIT_SECONDS = 600  # how long the parent waits for Today's slate
 
 DEFAULTS = {
     "enabled": False, "run_hour": 7, "timezone": "UTC", "quiet_start": None,
@@ -743,7 +745,45 @@ def _step_select(rep: dict, ck: dict, user: dict) -> str:
                    "interest": labels.get(i.get("interest_id"))} for i in picked],
         "dropped": dropped[:30], "candidates": len(candidates),
     }
-    return "report"
+    return "opportunities"
+
+
+def _step_opportunities(rep: dict, ck: dict, user: dict) -> str | None:
+    """Today's Best Opportunities: one slate from the evidence this pipeline's
+    runs just stored (shared, not retrieved again), one bounded model call,
+    5-6 cards. The parent parks while the computer writes it and never waits
+    past the deadline or ``OPPORTUNITY_WAIT_SECONDS``: an unfinished slate is
+    finished later by whoever opens Today (``opportunities.view``)."""
+    from . import opportunities
+
+    state = ck.get("opportunities") or {}
+    try:
+        if not state.get("slate_id"):
+            slate = opportunities.start_slate(user, rep["channel_id"], report_id=rep["id"])
+            state = {"slate_id": slate["id"], "requested_at": _now().isoformat()}
+            ck["opportunities"] = state
+        slate = opportunities.load_slate(state["slate_id"])
+        slate = opportunities.advance(slate) if slate else None
+    except Exception as exc:  # noqa: BLE001 - the report never fails on its cards
+        ck["opportunities"] = {**state, "state": "failed",
+                               "detail": f"{type(exc).__name__}: {str(exc)[:160]}"}
+        return "report"
+    if slate is None:
+        return "report"
+    state.update(state=slate["state"], detail=slate.get("detail"),
+                 reason_fewer=slate.get("reason_fewer"))
+    ck["opportunities"] = state
+    if slate["state"] in ("done", "failed"):
+        return "report"
+    waited = (_now() - (_parse(state.get("requested_at")) or _now())).total_seconds()
+    past = (_parse(rep.get("deadline_at")) or _now()) <= _now()
+    if past or waited >= OPPORTUNITY_WAIT_SECONDS:
+        ck.setdefault("notes", []).append(
+            "today's opportunities were still being written when the report closed; "
+            "they appear on Today as soon as the computer finishes")
+        return "report"
+    rep["detail"] = "Proposing today's opportunities"
+    return None
 
 
 def _step_report(rep: dict, ck: dict, user: dict) -> str:
@@ -769,6 +809,7 @@ def _step_report(rep: dict, ck: dict, user: dict) -> str:
         "limits": {k: settings.get(k) for k in ("max_interests", "max_ideas",
                                                 "deadline_minutes", "daily_run_budget")}
                   | {"parallel": _parallel(), "queue_limit": QUEUE_LIMIT},
+        "opportunities": ck.get("opportunities"),
         "elapsed_seconds": int((_now() - started).total_seconds()),
         "generated_at": _now().isoformat(),
     }
@@ -781,11 +822,13 @@ def _step_report(rep: dict, ck: dict, user: dict) -> str:
 
 _STEPS = {"context": _step_context, "await_context": _step_await_context,
           "interests": _step_interests, "research": _step_research,
-          "select": _step_select, "report": _step_report}
+          "select": _step_select, "opportunities": _step_opportunities,
+          "report": _step_report}
 _STAGE_DETAIL = {"context": "Refreshing the channel context",
                  "await_context": "Refreshing the channel context",
                  "interests": "Auditing the channel's interests",
                  "research": "Researching", "select": "Selecting the best opportunities",
+                 "opportunities": "Proposing today's opportunities",
                  "report": "Writing the report"}
 
 
@@ -813,7 +856,8 @@ def execute_job(job_id: str, payload: dict) -> str:
             ck["stage"] = stage
             step = _STEPS[stage]
             if not _save(rep, state="running", stage=stage,
-                         detail=rep.get("detail") if stage == "research" else _STAGE_DETAIL[stage],
+                         detail=rep.get("detail") if stage in ("research", "opportunities")
+                         else _STAGE_DETAIL[stage],
                          checkpoint=ck):
                 return "done"                 # cancelled meanwhile
             nxt = step(rep, ck, user)

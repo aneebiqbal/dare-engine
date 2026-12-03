@@ -32,6 +32,7 @@ from .missions import router as missions_router
 from .models import router as models_router
 from .obs import router as obs_router
 from .onboarding import router as onboarding_router
+from .opportunities import router as opportunities_router
 from .overview import router as overview_router
 from .pipeline import router as pipeline_router
 from .pipeline_catalog import router as pipeline_catalog_router
@@ -158,6 +159,7 @@ for router in (
     runtime_status_router,
     onboarding_router,
     channel_research_router,
+    opportunities_router,
     calendar_router,
     longform_router,
     missions_router,

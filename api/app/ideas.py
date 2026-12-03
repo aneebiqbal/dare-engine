@@ -244,6 +244,71 @@ def _script_complete(idea: dict) -> bool:
     return ok
 
 
+# What a finished recommendation contains (owner, 2026-12-03). Content only:
+# whether its facts hold is `readiness`, a separate state.
+RECOMMENDATION_ITEMS = (
+    "title", "premise", "audience", "evidence", "hook", "spoken_script",
+    "narrative", "scenes", "examples", "visual_instructions", "shot_list",
+    "recording_prep", "thumbnail_concepts", "publishing_description", "shorts",
+)
+RECOMMENDATION_STATES = ("complete", "incomplete")
+
+
+def recommendation(idea: dict) -> dict:
+    """``{"state": complete|incomplete, "missing": [{item, reason}], "checks"}``.
+
+    A recommendation is complete only when every item of
+    ``RECOMMENDATION_ITEMS`` is present in the stored idea and its current
+    script. Package fields still pending are missing, never assumed."""
+    idea = idea or {}
+    script = idea.get("script") if isinstance(idea.get("script"), dict) else {}
+    concept = idea.get("concept") if isinstance(idea.get("concept"), dict) else {}
+    beats = [b for b in script.get("narrative") or [] if isinstance(b, dict)]
+    pending = set(script.get("package_pending") or [])
+    missing: list[dict] = []
+
+    def need(item: str, ok: bool, reason: str) -> None:
+        if not ok:
+            missing.append({"item": item, "reason": reason})
+
+    def filled(value, n: int = 3) -> bool:
+        return len(" ".join(str(value or "").split())) >= n
+
+    complete, why = scripts.completeness(script) if script else (False, "no script yet")
+    need("title", filled(idea.get("title"), 8), "no title")
+    need("premise", filled(concept.get("premise") or idea.get("promise"), 15), "no premise")
+    need("audience", filled(script.get("audience") or idea.get("audience"), 5), "no audience")
+    need("evidence", bool([s for s in idea.get("sources") or [] if s]), "cites no source")
+    need("hook", filled(script.get("hook") or idea.get("hook"), 8), "no hook")
+    need("spoken_script", complete, why or "no complete spoken script")
+    need("narrative", len([s for s in script.get("structure") or [] if (s or {}).get("point")])
+         >= scripts.SCRIPT_MIN_BEATS or len(beats) >= scripts.SCRIPT_MIN_BEATS,
+         "no beat-by-beat narrative")
+    need("scenes", len(beats) >= scripts.SCRIPT_MIN_BEATS, "fewer scenes than beats needed")
+    need("examples", filled(concept.get("demonstration") or concept.get("visible_result"), 15)
+         or bool(script.get("demo_requirements")), "no worked example or demonstration")
+    blind = [b.get("beat") for b in beats if not filled(b.get("visual"), 5)]
+    need("visual_instructions", bool(beats) and not blind,
+         f"beat(s) without visual instructions: {', '.join(map(str, blind[:3]))}"
+         if blind else "no visual instructions")
+    need("shot_list", len(script.get("shot_list") or []) >= 2, "no shot list")
+    need("recording_prep", len(script.get("recording_prep") or []) >= 2
+         and "recording_prep" not in pending, "no recording preparation")
+    need("thumbnail_concepts", filled(script.get("thumbnail_concept")
+                                      or idea.get("thumbnail_concept"), 10)
+         and "thumbnail_concept" not in pending, "no thumbnail concept (or still pending)")
+    need("publishing_description", filled(script.get("publishing_description"), 40)
+         and "publishing_description" not in pending,
+         "no publishing description (or still pending)")
+    need("shorts", bool(script.get("shorts")), "no Shorts opportunity")
+    checks = {item: not any(m["item"] == item for m in missing) for item in RECOMMENDATION_ITEMS}
+    return {"state": "incomplete" if missing else "complete",
+            "missing": missing, "checks": checks}
+
+
+_recommendation_of = recommendation
+
+
 def _recording_owned(user_id: str, recording_id) -> bool:
     """True only when the recording exists and belongs to this user.
 
@@ -939,15 +1004,28 @@ def apply_claim_free(idea: dict, reason: str, actor_id: str) -> list:
 @router.get("/ideas")
 def ideas_index(request: Request, status: str | None = None,
                 topic_id: str | None = None, run_id: str | None = None,
-                channel_id: str | None = None):
+                channel_id: str | None = None, recommendation: str | None = None):
+    """Ideas, each with ``recommendation`` ({state, missing}) and
+    ``readiness``. ``?recommendation=complete|incomplete`` filters on it."""
     user = current_user(request)
     if status and status not in STATUSES:
         raise HTTPException(422, "unknown status")
+    if recommendation and recommendation not in RECOMMENDATION_STATES:
+        raise HTTPException(422, "recommendation must be complete or incomplete")
     # A creator sees only their own ideas; staff see every creator's.
-    return {"items": list_ideas(
+    items = list_ideas(
         status=status, topic_id=topic_id, run_id=run_id, channel_id=channel_id,
         owner_id=None if user.get("role") == "admin" else user["id"],
-    )}
+        limit=200 if recommendation else 50,
+    )
+    for item in items:
+        item["recommendation"] = _recommendation_of(item)
+        item["readiness"] = readiness(item)
+    counts = {state: sum(1 for i in items if i["recommendation"]["state"] == state)
+              for state in RECOMMENDATION_STATES}
+    if recommendation:
+        items = [i for i in items if i["recommendation"]["state"] == recommendation][:50]
+    return {"items": items, "recommendation_counts": counts}
 
 
 @router.get("/admin/creator-ideas", dependencies=[Depends(require_admin)])
@@ -1003,6 +1081,7 @@ def idea_detail(idea_id: str, request: Request):
     payload = {
         **idea, "blocking_claims": blocking_claims(idea),
         "readiness": readiness(idea),
+        "recommendation": recommendation(idea),
         # Lets the page decide what to show without a second request. No email.
         "viewer": {"role": user["role"]},
     }
@@ -1043,6 +1122,110 @@ def idea_repair_hints(idea_id: str, request: Request):
         return {"items": []}
     records = _labelled_records(idea)
     return {"items": [repair_hint(claim, records) for claim in blocking]}
+
+
+@router.get("/ideas/{idea_id}/claims")
+def idea_claim_review(idea_id: str, request: Request):
+    """The claim-level review of the current script (claim-review.tsx).
+
+    Each row: id, sentence, normalized, kind, location, status, explanation,
+    source {id,title,url,authority,published_at,relation}, excerpt,
+    correction, script_version. ``summary`` counts by status; ``excluded``
+    counts the sentences that are not claims, by kind."""
+    _user, idea = load_for_viewer(request, idea_id)
+    claims = idea.get("claims") or []
+    by_status: dict[str, int] = {}
+    for claim in claims:
+        by_status[claim.get("status") or "NOT_YET_CHECKED"] = by_status.get(
+            claim.get("status") or "NOT_YET_CHECKED", 0) + 1
+    return {
+        "idea_id": idea_id, "current_version": idea.get("current_version"),
+        "review_version": claim_plan.REVIEW_VERSION if uses_claim_review(idea) else None,
+        "claims": claims, "summary": by_status,
+        "excluded": ((idea.get("script") or {}).get("claim_review") or {}).get("excluded") or {},
+        "blocking": len(blocking_claims(idea)), "readiness": readiness(idea),
+    }
+
+
+@router.post("/ideas/{idea_id}/claims/{claim_id}/revalidate")
+def revalidate_one_claim(idea_id: str, claim_id: str, request: Request,
+                         payload: dict | None = None):
+    """Correct ONE claim and/or recheck it, without rewriting the script.
+
+    ``{"text": "corrected sentence"}`` replaces exactly that sentence in the
+    current script (a new version; every other sentence and its review stay)
+    and reviews it again; ``{"evidence_ids": ["e4"]}`` rechecks it against
+    those sources first (they must actually support it). With neither, the
+    claim is simply rechecked. Approval binding is cleared by a text change."""
+    payload = payload or {}
+    user, idea = load_for_viewer(request, idea_id)
+    claims = [dict(c) for c in idea.get("claims") or []]
+    match = next((c for c in claims if c.get("id") == claim_id), None)
+    if match is None:
+        raise HTTPException(404, "claim not found")
+    new_text = " ".join(str(payload.get("text") or "").split())
+    if len(new_text) > 600:
+        raise HTTPException(422, "a corrected sentence is at most 600 characters")
+    evidence_ids = [str(i) for i in payload.get("evidence_ids") or [] if i][:5]
+    records, topic_name = review_records(idea)
+    old_sentence = (match.get("sentence") or match.get("text") or "").strip()
+    row = claim_plan.revalidate_claim(
+        match, records, text=new_text or None, evidence_ids=evidence_ids,
+        topic_name=topic_name, concept=idea.get("concept") or {})
+    row["revalidated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    row["revalidated_by"] = user["id"]
+    expected = int(idea.get("current_version") or 0)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            if new_text and new_text != old_sentence:
+                script = _replace_sentence(idea.get("script") or {}, old_sentence, new_text)
+                if script is None:
+                    raise HTTPException(
+                        409, "that sentence is no longer in the current script; reload")
+                row["corrected_from"] = old_sentence
+                kept = [c for c in claims if c.get("id") != claim_id]
+                if not row.get("not_a_claim"):
+                    kept.insert(claims.index(match), row)
+                cur.execute(
+                    "UPDATE video_ideas SET current_version = current_version + 1 "
+                    "WHERE id = %s AND current_version = %s RETURNING current_version",
+                    (idea_id, expected))
+                got = cur.fetchone()
+                if got is None:
+                    raise HTTPException(409, "the script changed meanwhile; reload and retry")
+                version = int(got[0])
+                fingerprint = script_fingerprint(script)
+                for claim in kept:
+                    claim["script_version"] = version
+                    claim["script_fingerprint"] = fingerprint
+                cur.execute(
+                    "INSERT INTO video_idea_versions (idea_id, version, script, claims, "
+                    "edit_note, edited_by) VALUES (%s, %s, %s, %s, %s, %s)",
+                    (idea_id, version, json.dumps(script), json.dumps(kept),
+                     f"claim correction: {claim_id}", user["id"]))
+                cur.execute(
+                    "UPDATE video_ideas SET script = %s, claims = %s, updated_at = now(), "
+                    "approved_version = NULL, approval_fingerprint = NULL, "
+                    "edited_fields = ARRAY(SELECT DISTINCT unnest(edited_fields || %s)) "
+                    "WHERE id = %s",
+                    (json.dumps(script), json.dumps(kept), ["script"], idea_id))
+            else:
+                row["script_version"] = match.get("script_version", expected)
+                row["script_fingerprint"] = match.get("script_fingerprint")
+                kept = [row if c.get("id") == claim_id else c for c in claims]
+                cur.execute(
+                    "UPDATE video_ideas SET claims = %s, updated_at = now() "
+                    "WHERE id = %s AND current_version = %s RETURNING id",
+                    (json.dumps(kept), idea_id, expected))
+                if cur.fetchone() is None:
+                    raise HTTPException(409, "the script changed meanwhile; reload and retry")
+    audit(user["id"], "idea.claim_revalidate", "video_idea", idea_id,
+          {"claim": claim_id, "corrected": bool(new_text), "status": row.get("status")})
+    _invalidate_dashboard(user["id"], idea.get("owner_id"), idea.get("assignee_id"))
+    fresh = get_idea(idea_id) or {}
+    return {"claim": row, "removed": bool(row.get("not_a_claim")),
+            "readiness": readiness(fresh), "blocking": len(blocking_claims(fresh)),
+            "current_version": fresh.get("current_version")}
 
 
 @router.patch("/ideas/{idea_id}")
@@ -1116,12 +1299,28 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
                     "a cited source is no longer stored; re-source or remove the "
                     "claim before approval",
                 )
-            if blocking and not payload.get("acknowledge_claims"):
+            # (Agent F) Never approve an unsupported script: a bare
+            # acknowledgement (past or present) does not count here.
+            acted = {r.get("claim") for r in effective_res
+                     if r.get("action") in CLAIM_ACTIONS}
+            blocking = [c for c in effective.get("claims") or []
+                        if c.get("status") in ("UNSUPPORTED", "DISPUTED")
+                        and (c.get("text") or "") not in acted]
+            if blocking:
+                # Never approve an unsupported script: an
+                # acknowledgement no longer clears an UNSUPPORTED or DISPUTED
+                # claim. Each one is corrected (and revalidated), removed,
+                # re-sourced, or recorded as the creator's own verified
+                # statement or opinion.
                 raise HTTPException(
                     409,
-                    "unsupported or disputed claims must be corrected, removed or "
-                    "explicitly acknowledged before approval",
+                    f"{len(blocking)} unsupported or disputed claim(s) must be "
+                    "corrected, removed, re-sourced, or marked personally "
+                    "verified / creator-supplied / opinion before approval",
                 )
+            if not _script_complete(idea):
+                raise HTTPException(
+                    409, "a complete script is required before approval")
             if (effective.get("qualification") or {}).get("outcome_pending") and not (
                 payload.get("acknowledge_claims") or payload.get("acknowledge_outcome")
             ):
@@ -1173,6 +1372,8 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
         if new_status not in PRODUCTION_STATUSES:
             raise HTTPException(422, "unknown production status")
         current = idea.get("production_status") or "idea"
+        if approving_now and current == "idea":
+            current = "approved"  # D11: the approval in this request moves it first
         if new_status != current and new_status not in TRANSITIONS.get(current, set()):
             raise HTTPException(
                 409, f"cannot move production from {current} to {new_status}"
@@ -1207,9 +1408,17 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
                 params.append(idea.get("current_version"))
                 sets.append("approval_fingerprint = %s")
                 params.append(script_fingerprint(idea.get("script")))
+                # D11 (QA 2026-12-03): approving moves production out of
+                # "idea", so ready_to_record is reachable at once.
+                if ("production_status" not in changed
+                        and (idea.get("production_status") or "idea") == "idea"):
+                    sets.append("production_status = 'approved'")
             elif "status" in changed:
                 sets.append("approved_version = NULL")
                 sets.append("approval_fingerprint = NULL")
+                if ("production_status" not in changed
+                        and idea.get("production_status") == "approved"):
+                    sets.append("production_status = 'idea'")
             if sets:
                 cur.execute(
                     f"UPDATE video_ideas SET {', '.join(sets)}, updated_at = now(), "
@@ -1232,6 +1441,44 @@ def _labelled_records(idea: dict) -> list[dict]:
         {"id": f"e{i + 1}", "title": r.get("title"), "summary": r.get("summary")}
         for i, r in enumerate(rows)
     ]
+
+
+def uses_claim_review(idea: dict) -> bool:
+    """Ideas written (or reviewed) with the claim-level review keep using it;
+    older ideas keep their legacy validation until re-checked."""
+    return bool((idea.get("script") or {}).get("claim_review")) or any(
+        c.get("validator") == claim_plan.REVIEW_VERSION for c in idea.get("claims") or [])
+
+
+def review_records(idea: dict) -> tuple[list[dict], str]:
+    """(labelled evidence with url, date and authority, topic name) for the
+    claim review of a stored idea, ranked as the research run ranked it."""
+    if not idea.get("topic_id"):
+        return [], ""
+    rows = db.read("SELECT name FROM topics WHERE id = %s", (idea["topic_id"],))
+    name = rows[0][0] if rows else ""
+    records = _records_for_topic(str(idea["topic_id"]))
+    try:
+        from . import intelligence  # late: intelligence imports this module
+
+        records = intelligence.rank_evidence({"name": name, "keywords": []}, records)
+    except Exception:  # noqa: BLE001 - unranked evidence is still evidence
+        pass
+    return scripts._labelled(records), name
+
+
+def _replace_sentence(script: dict, old: str, new: str) -> dict | None:
+    """The script with ONE occurrence of sentence ``old`` replaced, or None."""
+    out = json.loads(json.dumps(script))
+    for field in ("hook", "why_now", "payoff"):
+        if old in (out.get(field) or ""):
+            out[field] = out[field].replace(old, new, 1)
+            return out
+    for beat in out.get("narrative") or []:
+        if old in (beat.get("narration") or ""):
+            beat["narration"] = beat["narration"].replace(old, new, 1)
+            return out
+    return None
 
 
 def _store_version(cur, idea: dict, script: dict, user_id: str, note: str) -> int:
@@ -1277,6 +1524,13 @@ def _store_version(cur, idea: dict, script: dict, user_id: str, note: str) -> in
     for flagged in claim_plan.detect_uncited_specifics(script_text, covered):
         if flagged["text"] not in known:
             claims.append(scripts.validate_claims([flagged], records)[0])
+    if uses_claim_review(idea):
+        # Claim-level review: every factual sentence of the NEW text, with
+        # the decision already recorded on an unchanged sentence kept.
+        rows, topic_name = review_records(idea)
+        claims = claim_plan.review_script(
+            script, rows, topic_name=topic_name, concept=idea.get("concept") or {},
+            previous=idea.get("claims") or [])["claims"]
     # Reserve the next version under the version the editor actually saw; two
     # concurrent edits must not both write the same version number.
     expected = int(idea.get("current_version") or 0)

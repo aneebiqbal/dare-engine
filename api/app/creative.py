@@ -704,6 +704,9 @@ _PERSONAL_DETAIL = re.compile(
     r"|\b(?:i|we)\s+(?:interviewed|surveyed|polled|asked|spoke\s+(?:to|with)|"
     r"talked\s+(?:to|with)|emailed|called|messaged|dm['’]?d)\b"
     r"|\b(?:after|in|from)\s+(?:my|our)\s+\d+\s+(?:years?|months?)\b"
+    # A habit nobody supplied: "3 Mistakes I See Every Week" (real, 2026-12-03).
+    r"|\b(?:i|we)\s+(?:see|get|hear|answer|fix|review)\s+(?:\w+\s+){0,2}?(?:every|each)\s+"
+    r"(?:day|week|month)\b"
     r"|\b(?:a|one|my)\s+(?:viewer|subscriber|client|follower|colleague|friend|"
     r"student)s?\s+(?:told|sent|asked|showed|emailed)\s+(?:me|us)\b",
     re.I,
@@ -2203,7 +2206,8 @@ def research_again_steer(prior_concepts: list, rejected: list | None,
         template = _QUESTION_TEMPLATES.get(entry["lens"])
         for eid in entry["evidence_ids"] if template else []:
             item = by_id.get(eid)
-            if not item or eid in asked or len(questions) >= 2:
+            if not item or eid in asked or len(questions) >= 2 \
+                    or not _ref_text(item).strip():
                 continue
             asked.add(eid)
             questions.append(template.format(id=eid, text=_ref_text(item)[:70].strip()))
@@ -2213,11 +2217,11 @@ def research_again_steer(prior_concepts: list, rejected: list | None,
                          + ", ".join(worn[:3]) + " (what every earlier idea used)?")
     if len(questions) < 2:
         for item in unused:
-            if item.get("id") in off_ids:
+            if item.get("id") in off_ids or not _ref_text(item).strip():
                 continue
-            questions.append(f"What could be tested on camera about {item.get('id')} "
-                             f"('{_ref_text(item)[:70].strip()}') that no earlier "
-                             "idea tested?")
+            questions.append(f"What question does {item.get('id')} "
+                             f"('{_ref_text(item)[:70].strip()}') raise that no "
+                             "earlier idea answered?")
             if len(questions) >= 2:
                 break
 
@@ -2234,7 +2238,9 @@ def research_again_steer(prior_concepts: list, rejected: list | None,
             code = _playbook.archetype_of(item if isinstance(item, dict) else {"title": item})
             if code:
                 archetypes_used[code] = archetypes_used.get(code, 0) + 1
-    open_ids = [e.get("id") for e in unused if e.get("id") and e.get("id") not in off_ids]
+    # Only evidence with text can seed a direction (a bare video link cannot).
+    open_ids = [e.get("id") for e in unused if e.get("id") and e.get("id") not in off_ids
+                and _ref_text(e).strip()]
     fresh = [c for c in _playbook.ARCHETYPE_CODES if c not in archetypes_used]
     # Quick, craft-shaped archetypes first: a new direction should also be
     # one the creator can make this week.
@@ -2268,11 +2274,13 @@ def research_again_prompt(steer: dict) -> str:
     parts = ["Research again: propose a DIFFERENT video, not a rewording. A new "
              "title on the same premise, demonstration or evidence is a repeat."]
     if steer.get("avoid"):
-        parts.append("Do not reuse these premises or demonstrations:\n" + "\n".join(
-            f"- {a['title']}"
-            + (f" | premise: {a['premise'][:140]}" if a.get("premise") else "")
-            + (f" | demonstration: {a['demonstration'][:140]}" if a.get("demonstration") else "")
-            + f" ({a['why']})"
+        # One line each: the title and the start of its premise. The full
+        # premise + demonstration list cost ~3,700 characters on a real
+        # 16-idea channel (2026-12-03) and the model copied titles anyway;
+        # the archetype directions below are what moves it elsewhere.
+        parts.append("Do not reuse these premises:\n" + "\n".join(
+            f"- {a['title'][:90]}"
+            + (f" | {a['premise'][:80]}" if a.get("premise") else "")
             for a in steer["avoid"]))
     if steer.get("worn_terms"):
         parts.append("Every earlier idea leaned on: " + ", ".join(steer["worn_terms"])

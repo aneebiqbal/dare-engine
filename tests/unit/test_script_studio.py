@@ -460,10 +460,12 @@ def test_device_queue_timeout_explains_itself(monkeypatch):
 # --- verify claims ---------------------------------------------------------------------------
 
 def test_verify_claims_updates_claims_and_reports_counts(env, monkeypatch):
+    # Claim-level review: the claims are the script's own factual sentences.
     script = _script()
+    script["narrative"][0]["narration"] = EVIDENCE_TEXT + "."
     script["narrative"][1]["narration"] = "It cut restore time by 73 percent at Contoso Bank."
     env["idea"] = _idea(script=script, claims=[
-        {"text": EVIDENCE_TEXT, "source_ids": ["e1"], "status": "UNSUPPORTED"},
+        {"text": EVIDENCE_TEXT + ".", "source_ids": ["e1"], "status": "UNSUPPORTED"},
     ])
     from app import claims as claim_plan
 
@@ -489,6 +491,9 @@ def test_verify_keeps_deterministic_result_when_the_model_times_out(env, monkeyp
         raise RunBudgetSpent("no answer in time")
 
     monkeypatch.setattr(claim_plan, "verify_claims_batch", slow)
+    script = _script()  # one factual sentence, so there is something to check
+    script["narrative"][0]["narration"] = EVIDENCE_TEXT + "."
+    env["idea"] = _idea(script=script)
     studio.studio_verify_claims(IDEA_ID, Req())
     assert env["studio"]["state"] == "done"
     assert env["studio"]["result"]["model_check"] == "no_answer"

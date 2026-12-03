@@ -904,7 +904,16 @@ export type VideoScript = {
   sources?: string[];
 };
 
+/** (Agent F) GET /ideas and /ideas/{id}: whether every part of a finished
+ *  recommendation is present. Separate from `readiness` (the fact check). */
+export type RecommendationState = {
+  state: "complete" | "incomplete";
+  missing: { item: string; reason: string }[];
+  checks: Record<string, boolean>;
+};
+
 export type VideoIdea = {
+  recommendation?: RecommendationState;
   id: string;
   topic_id: string | null;
   run_id: string | null;

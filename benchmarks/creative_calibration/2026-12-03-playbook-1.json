@@ -1,0 +1,1239 @@
+{
+ "about": "Stored real topic_candidates outputs (managed DB jobs, read-only) replayed through the deterministic creative gates at 2b2f22c and at creative-playbook-1. Labels: the 2026-12-03 review where its jobs still exist, else Agent E under the playbook standard. Reproduce with scripts/replay_creative_gates.py.",
+ "rows": [
+  {
+   "key": "1c61a362#0",
+   "run": "e67c3eaa",
+   "created_at": "2026-12-02T22:46:23.228087+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I Recreated a B&W Street Photo Montage in DaVinci Resolve 21.21 and It Took 11 Hours",
+   "hook": "A r/davinciresolve user posted a reference montage and nobody could replicate the grade — so I timed myself against it, on screen, with the clock running.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "1c61a362#1",
+   "run": "e67c3eaa",
+   "created_at": "2026-12-02T22:46:23.228087+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I Threw 200 Raw 4K Clips at DaVinci Resolve 21.21 and It Crashed at Clip 143",
+   "hook": "Everyone lists the new 21.21 features; nobody drops 200 unprocessed 4K files into the same timeline and watches it die. I did, and the crash log is in the description.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "1c61a362#2",
+   "run": "e67c3eaa",
+   "created_at": "2026-12-02T22:46:23.228087+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "DaVinci Resolve 21.21 Still Can't Place a PNG Behind a Green Screen: I Tried 5 Formats and 4 Failed",
+   "hook": "A user on r/davinciresolve posted a PNG, dropped it behind a green-screen key, and it rendered as a transparent void. I ran five formats through the same node and only one survived.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "1c61a362#3",
+   "run": "e67c3eaa",
+   "created_at": "2026-12-02T22:46:23.228087+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I Color-Graded 30 Seconds of My Own Stream VOD in DaVinci Resolve 21.21 to Match a 1950s Film-Noir Frame in 20 Minutes",
+   "hook": "The r/davinciresolve montage thread (e5) asks 'how do I get that B&W look?' and the answer buried in the node graph is 20 minutes of work, not a $50 LUT. I timed it on my own stream footage.",
+   "label": "bad",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "796c9b66#0",
+   "run": "ceb6cbec",
+   "created_at": "2026-12-02T22:58:57.005261+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I rebuilt 3 MotionVFX transitions in pure Fusion 89 days before the deadline and timed each one",
+   "hook": "A video that went viral this week shows MotionVFX ending support for DaVinci Resolve products in 90 days, and the community is already panicking about what breaks.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "796c9b66#1",
+   "run": "ceb6cbec",
+   "created_at": "2026-12-02T22:58:57.005261+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "The green-screen Reddit thread needed 7 layers; 1 node replaced them all",
+   "hook": "A user posted this week on r/davinciresolve struggling to place a single image on a green screen, stacking layers until the node graph was unreadable.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM"
+   ]
+  },
+  {
+   "key": "796c9b66#2",
+   "run": "ceb6cbec",
+   "created_at": "2026-12-02T22:58:57.005261+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I rebuilt that B&W street montage in 4 nodes and the full render took 6 minutes",
+   "hook": "Someone posted on r/davinciresolve last week asking how to recreate a high-contrast black-and-white street-photo montage and got a string of vague answers.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "796c9b66#3",
+   "run": "ceb6cbec",
+   "created_at": "2026-12-02T22:58:57.005261+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I ran the 4 Claude-Resolve tasks from that Italian video and timed each against doing them by hand",
+   "hook": "A video posted last week in Italian showed four specific tasks where Claude handles tedious Resolve work, but English-speaking editors have no way to verify whether the time savings are real.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "9a258481#0",
+   "run": "2a9e842c",
+   "created_at": "2026-12-02T23:12:27.776776+00:00",
+   "topic": "Tech news analysis",
+   "title": "I ran the UK DWP breach pattern through 5 open-source IDS signatures and 3 missed it",
+   "hook": "A UK government agency's benefits system is still down after a suspected hack — so I tested whether the open-source detection tools most sysadmins deploy would actually catch it.",
+   "label": "bad",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "9a258481#1",
+   "run": "2a9e842c",
+   "created_at": "2026-12-02T23:12:27.776776+00:00",
+   "topic": "Tech news analysis",
+   "title": "I diffed 4 open-source model repos against the closed-lab claims Reddit is flagging this week",
+   "hook": "Reddit's r/technology is buzzing about AI labs withholding key findings (e7) — so I pulled the latest open-source model cards and checked what the repos actually disclose.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "8c58d3d9#0",
+   "run": "4b989356",
+   "created_at": "2026-12-02T23:16:17.625561+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I ran the same 8-minute 4K edit through both 21.20 and 21.21 and timed every render to the second",
+   "hook": "The 21.21 changelog says 'performance improvements' in one line—here is what that line actually costs in render seconds on a real 8-minute project.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE",
+    "EVIDENCE_MISMATCH"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE",
+    "EVIDENCE_MISMATCH"
+   ]
+  },
+  {
+   "key": "8c58d3d9#1",
+   "run": "4b989356",
+   "created_at": "2026-12-02T23:16:17.625561+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I fed one green-screen still through 4 Fusion keyer nodes and zoomed to 300 % on every edge",
+   "hook": "You can fix a green-screen composite in one node, but if that one node leaves a 3-pixel blue halo at 300 %, the composite still fails broadcast—and no tutorial zooms in far enough to show it.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "8c58d3d9#2",
+   "run": "4b989356",
+   "created_at": "2026-12-02T23:16:17.625561+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I applied the B&W street-photo grade to a 20-second hand-held clip and the 3rd node started clipping at 0:07",
+   "hook": "The B&W street-photo grade looks perfect on a still montage—but the moment you hand the camera, a node in the chain starts clipping at a specific second, and nobody has shown where that second is.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "f9ad8ebc#0",
+   "run": "5e37a76a",
+   "created_at": "2026-12-02T23:22:35.867892+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I dropped Resolve 2121 onto a 4K timeline and 2 render-queue settings from the release notes broke my export",
+   "hook": "The release notes for 2121 just dropped this week and nobody has run them against a real 4K project yet—so I'm the first to find which two settings silently fail.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "f9ad8ebc#1",
+   "run": "5e37a76a",
+   "created_at": "2026-12-02T23:22:35.867892+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "3 X users posted the same 2121 Fusion crash at 23 UTC this morning; I rebuilt their failing graph in one scene and timed the fix",
+   "hook": "Three independent accounts flagged an identical 2121 Fusion freeze within a two-hour window; I'm rebuilding the exact node chain they described so the fix is visible, not just asserted.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "f9ad8ebc#2",
+   "run": "5e37a76a",
+   "created_at": "2026-12-02T23:22:35.867892+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "8 Resolve videos posted in 3 hours today; the one compositing step 2 of them started and abandoned, I closed in 5 nodes",
+   "hook": "Eight creators hit publish in the same three-hour window and two of them left the same compositing pass half-built on screen—I'm finishing it so the gap is visible.",
+   "label": "bad",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "f9ad8ebc#3",
+   "run": "5e37a76a",
+   "created_at": "2026-12-02T23:22:35.867892+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I ran the same 30-second B&W grade through Resolve 21.1 and 21.2.1 and the midtone histogram shifted 0.3 stops",
+   "hook": "2121 shipped this week and a user is still asking how to recreate a B&W street look (e5, Nov 28); I'm testing whether the new colour pipeline changed the curve they need.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE",
+    "EVIDENCE_MISMATCH"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE",
+    "EVIDENCE_MISMATCH"
+   ]
+  },
+  {
+   "key": "6d205256#0",
+   "run": "5e37a76a",
+   "created_at": "2026-12-02T23:28:14.743810+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I ran the full Resolve 21.2.1 changelog on one 4K timeline and timed render before versus after each patch",
+   "hook": "The 21.2.1 release notes just dropped on r/davinciresolve and nobody has timed a single item end-to-end yet.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "6d205256#1",
+   "run": "5e37a76a",
+   "created_at": "2026-12-02T23:28:14.743810+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I replayed the green-screen and B&W montage threads from r/davinciresolve inside 21.2.1 and checked each against the changelog",
+   "hook": "Two r/davinciresolve threads from this week describe the exact same color-and-composite pain; the question nobody asks is whether 21.2.1 already solved it.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "6d205256#2",
+   "run": "5e37a76a",
+   "created_at": "2026-12-02T23:28:14.743810+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I watched the 8 Resolve uploads and 3 X threads from Dec 2 and built the Fusion comp none of them touched",
+   "hook": "Eleven Resolve creators posted on the same day and every single one skipped the same Fusion node group—here's the comp they all missed.",
+   "label": "bad",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "6d205256#3",
+   "run": "5e37a76a",
+   "created_at": "2026-12-02T23:28:14.743810+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I rendered the same 30-second Fusion comp on Resolve 21.2 and 21.2.1 and plotted GPU memory on a single graph",
+   "hook": "The 21.2.1 notes mention a GPU path change in one sentence; 30 seconds of the same comp is all it takes to see whether that sentence is true.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "INVENTED_EXPERIENCE",
+    "EVIDENCE_MISMATCH"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "INVENTED_EXPERIENCE",
+    "EVIDENCE_MISMATCH"
+   ]
+  },
+  {
+   "key": "ed9a283a#0",
+   "run": "5e37a76a",
+   "created_at": "2026-12-02T23:54:04.532088+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I ran a 12-node Fusion comp through Resolve 21.2.1 and 3 nodes silently changed their output",
+   "hook": "You updated to 21.2.1, your timeline still opens, but you have no idea whether those 12 nodes are still doing the same maths.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "ed9a283a#1",
+   "run": "5e37a76a",
+   "created_at": "2026-12-02T23:54:04.532088+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "3 users posted the same 21.2.1 crash in 2 hours — I reproduced it on a 16 GB laptop at the 4:12 mark",
+   "hook": "Three strangers on X reported a Resolve 21.2.1 crash within the same two-hour window, and none of them posted a screen recording.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "ed9a283a#2",
+   "run": "5e37a76a",
+   "created_at": "2026-12-02T23:54:04.532088+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "A static PNG on green screen skipped all 4 keyer nodes — I showed the 1-threshold fix at 4× zoom",
+   "hook": "The Reddit thread is full of people stacking layers for a still image on green, but a still has no temporal data for the keyer to track.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "ed9a283a#3",
+   "run": "5e37a76a",
+   "created_at": "2026-12-02T23:54:04.532088+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "I mapped the 3 X complaints from this morning onto the 21.2.1 changelog and 2 are not listed",
+   "hook": "The 21.2.1 release notes claim a clean fix list, but three users on X posted issues that do not appear anywhere in that list.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "1eff5637#0",
+   "run": "3e19978a",
+   "created_at": "2026-12-03T00:09:22.865852+00:00",
+   "topic": "Sustainable living",
+   "title": "I Fed the Princeton 10,000-Cell Neuro-Chip's Pattern Task Into 3 Open-Source Simulators and Plotted Their Wattage",
+   "hook": "Princeton just fused tens of thousands of living brain cells with micro-electronics into a 3D system that learned to distinguish electrical patterns (e1). The open-source community hasn't touched it yet.",
+   "label": "bad",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "1eff5637#1",
+   "run": "3e19978a",
+   "created_at": "2026-12-03T00:09:22.865852+00:00",
+   "topic": "Sustainable living",
+   "title": "I Gave 5 Open-Source Budget and Energy Trackers a $30,000 Solo-Household Profile and Watched 3 of Them Assume a $70,000 Income",
+   "hook": "A 2024 r/Sustainable thread asks whether sustainable living is only for people with money (e8); a 2026 r/SoloLivingPH thread describes living alone on under $30k (e6). No one has stress-tested the open-source tools that claim to help.",
+   "label": "fixable",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM",
+    "INVENTED_EXPERIENCE"
+   ]
+  },
+  {
+   "key": "2f0a766c#0",
+   "run": "a6de0088",
+   "created_at": "2026-12-03T01:51:29.202080+00:00",
+   "topic": "AI agents and automation",
+   "title": "Claude Code agent builders vs. chat users: the workflow gap that breaks automation",
+   "hook": "The gap between 'chatting' and 'building' is no longer about access, but about workflow integration.",
+   "label": "bad",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "WEAK_VIEWER_PROMISE",
+    "UNVERIFIED_OUTCOME_CLAIM"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "WEAK_VIEWER_PROMISE",
+    "UNVERIFIED_OUTCOME_CLAIM"
+   ]
+  },
+  {
+   "key": "2f0a766c#1",
+   "run": "a6de0088",
+   "created_at": "2026-12-03T01:51:29.202080+00:00",
+   "topic": "AI agents and automation",
+   "title": "AI agent logs: the hidden value in the errors your automation generates",
+   "hook": "The most valuable output of an AI agent is not code, but the documentation of its own failures.",
+   "label": "bad",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "WEAK_VIEWER_PROMISE"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "WEAK_VIEWER_PROMISE"
+   ]
+  },
+  {
+   "key": "2f0a766c#2",
+   "run": "a6de0088",
+   "created_at": "2026-12-03T01:51:29.202080+00:00",
+   "topic": "AI agents and automation",
+   "title": "The shift from writing code to managing agents: a timeline of programming's evolution",
+   "hook": "The 'evolution of programming' is not about new languages, but about the shift from writing code to managing agents.",
+   "label": "bad",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "GENERIC_TOPIC",
+    "RESTATED_SOURCE"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "GENERIC_TOPIC",
+    "RESTATED_SOURCE"
+   ]
+  },
+  {
+   "key": "2f0a766c#3",
+   "run": "a6de0088",
+   "created_at": "2026-12-03T01:51:29.202080+00:00",
+   "topic": "AI agents and automation",
+   "title": "The cumulative value of AI agents: why small, consistent actions matter more than big outputs",
+   "hook": "The 'most valuable thing' an AI agent has done is not a single task, but the cumulative effect of its small, consistent actions.",
+   "label": "bad",
+   "label_source": "creative-quality-review-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "GENERIC_TOPIC",
+    "WEAK_VIEWER_PROMISE"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "GENERIC_TOPIC",
+    "WEAK_VIEWER_PROMISE",
+    "SPOILED_HOOK"
+   ]
+  },
+  {
+   "key": "6acc0eea#0",
+   "run": "23144101",
+   "created_at": "2026-12-03T11:59:26.689777+00:00",
+   "topic": "How do I use the NitroSense software RTX 4050",
+   "title": "NitroSense GPU usage bar stays blank on RTX 4050: I force-refresh the sensor data",
+   "hook": "Your GPU usage bar is blank, and it's not a driver issue.",
+   "label": "fixable",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "unsupported_urgency"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "SPOILED_HOOK",
+    "unsupported_urgency"
+   ]
+  },
+  {
+   "key": "6acc0eea#1",
+   "run": "23144101",
+   "created_at": "2026-12-03T11:59:26.689777+00:00",
+   "topic": "How do I use the NitroSense software RTX 4050",
+   "title": "I apply the 'thank me later' NitroSense fan curve to an RTX 4050 and measure the temperature drop",
+   "hook": "Stop guessing your fan curves; use the community's proven settings.",
+   "label": "good",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "ACCEPT",
+   "codes_2b2f22c": [],
+   "verdict_playbook_1": "ACCEPT",
+   "codes_playbook_1": []
+  },
+  {
+   "key": "6acc0eea#2",
+   "run": "23144101",
+   "created_at": "2026-12-03T11:59:26.689777+00:00",
+   "topic": "How do I use the NitroSense software RTX 4050",
+   "title": "NitroSense app crashes on startup: I use a third-party tool to monitor my RTX 4050 instead",
+   "hook": "The NitroSense app is broken, but there's a workaround.",
+   "label": "fixable",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "unsupported_urgency"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "unsupported_urgency"
+   ]
+  },
+  {
+   "key": "6acc0eea#3",
+   "run": "23144101",
+   "created_at": "2026-12-03T11:59:26.689777+00:00",
+   "topic": "How do I use the NitroSense software RTX 4050",
+   "title": "I reset NitroSense to default and my RTX 4050 performance changed: here's what happened",
+   "hook": "Your NitroSense settings might be causing your performance issues.",
+   "label": "fixable",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM"
+   ]
+  },
+  {
+   "key": "d3aff3d8#0",
+   "run": "845b7f4d",
+   "created_at": "2026-12-03T16:07:26.818529+00:00",
+   "topic": "Color Grade",
+   "title": "I match Alia Bhatt and Ranveer Singh film palettes to their release years using a color wheel",
+   "hook": "Stop guessing which film you're watching by its colors.",
+   "label": "fixable",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "video_only_evidence"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "video_only_evidence"
+   ]
+  },
+  {
+   "key": "d3aff3d8#1",
+   "run": "845b7f4d",
+   "created_at": "2026-12-03T16:07:26.818529+00:00",
+   "topic": "Color Grade",
+   "title": "I fix muddy colors in a 10-second clip using a single node in DaVinci Resolve",
+   "hook": "Your colors look muddy because you're missing this one step.",
+   "label": "good",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "video_only_evidence"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "video_only_evidence"
+   ]
+  },
+  {
+   "key": "d3aff3d8#2",
+   "run": "845b7f4d",
+   "created_at": "2026-12-03T16:07:26.818529+00:00",
+   "topic": "Color Grade",
+   "title": "I test AI color grading on a 5-minute clip and compare it to manual grading",
+   "hook": "AI can't replace your color grading skills.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "EVIDENCE_MISMATCH",
+    "unsupported_urgency"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "SPOILED_HOOK",
+    "FORCED_COMPARISON",
+    "EVIDENCE_MISMATCH",
+    "unsupported_urgency"
+   ]
+  },
+  {
+   "key": "d3aff3d8#3",
+   "run": "845b7f4d",
+   "created_at": "2026-12-03T16:07:26.818529+00:00",
+   "topic": "Color Grade",
+   "title": "I turn my color grades into eyeshadow palettes and test them on a model",
+   "hook": "Your color grades look like eyeshadow palettes.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "video_only_evidence"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "video_only_evidence"
+   ]
+  },
+  {
+   "key": "28007838#0",
+   "run": "15c6a27e",
+   "created_at": "2026-12-03T16:18:18.897380+00:00",
+   "topic": "Tech news analysis",
+   "title": "DWP cyber incident: testing open-source identity providers against the UK's failed legacy stack",
+   "hook": "The UK's DWP systems are still down, and the former CTO says it's a hack. Here's what that means for the open-source tools we rely on.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "ACCEPT",
+   "codes_2b2f22c": [],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "NEWS_AS_TITLE"
+   ]
+  },
+  {
+   "key": "28007838#1",
+   "run": "15c6a27e",
+   "created_at": "2026-12-03T16:18:18.897380+00:00",
+   "topic": "Tech news analysis",
+   "title": "Reddit's user behavior analysis: what open data can tell us about open-source project growth",
+   "hook": "Reddit's new analysis is changing how we think about user behavior. Here's what it means for open-source projects.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "GENERIC_TUTORIAL"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "GENERIC_TUTORIAL",
+    "NEWS_AS_TITLE"
+   ]
+  },
+  {
+   "key": "28007838#2",
+   "run": "15c6a27e",
+   "created_at": "2026-12-03T16:18:18.897380+00:00",
+   "topic": "Tech news analysis",
+   "title": "ICE's social media monitoring plan: protecting open-source projects from government surveillance",
+   "hook": "ICE's plan to monitor social media is a threat to open-source projects. Here's what you can do about it.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "GENERIC_TUTORIAL"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "GENERIC_TUTORIAL",
+    "NEWS_AS_TITLE"
+   ]
+  },
+  {
+   "key": "28007838#3",
+   "run": "15c6a27e",
+   "created_at": "2026-12-03T16:18:18.897380+00:00",
+   "topic": "Tech news analysis",
+   "title": "AI labs' bombshell revelations: protecting open-source AI from proprietary lock-in",
+   "hook": "AI labs are sitting on bombshell revelations. Here's what it means for open-source AI.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "GENERIC_TUTORIAL"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "GENERIC_TUTORIAL",
+    "NEWS_AS_TITLE"
+   ]
+  },
+  {
+   "key": "8659293b#0",
+   "run": "e50616f8",
+   "created_at": "2026-12-03T16:18:44.745618+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "DaVinci Resolve Without MotionVFX: A Solo Creator's Guide",
+   "hook": "MotionVFX is ending support for DaVinci Resolve products. What do you do now?",
+   "label": "fixable",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "GENERIC_TOPIC",
+    "video_only_evidence"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "GENERIC_TOPIC",
+    "video_only_evidence"
+   ]
+  },
+  {
+   "key": "8659293b#1",
+   "run": "e50616f8",
+   "created_at": "2026-12-03T16:18:44.745618+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "Creating Viral Guitar VFX in DaVinci Resolve: A Step-by-Step Guide",
+   "hook": "Learn how to create viral guitar VFX in DaVinci Resolve.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "GENERIC_TOPIC",
+    "GENERIC_TUTORIAL",
+    "video_only_evidence"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "GENERIC_TOPIC",
+    "GENERIC_TUTORIAL",
+    "video_only_evidence"
+   ]
+  },
+  {
+   "key": "8659293b#2",
+   "run": "e50616f8",
+   "created_at": "2026-12-03T16:18:44.745618+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "Is Video Editing Still Worth Pursuing in 2026? I Test the Time It Takes to Edit a Video with and Without AI Tools",
+   "hook": "Is video editing still worth pursuing as a career in 2026?",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "ACCEPT",
+   "codes_2b2f22c": [],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "FORCED_COMPARISON"
+   ]
+  },
+  {
+   "key": "92dca31a#0",
+   "run": "c4c72f1c",
+   "created_at": "2026-12-03T16:27:43.615432+00:00",
+   "topic": "AI agents and automation",
+   "title": "Claude Code agent builders vs. chat users: the workflow gap that breaks automation",
+   "hook": "The gap between 'chatting' and 'building' is widening, and your current workflow is likely on the wrong side of it.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "WEAK_VIEWER_PROMISE",
+    "UNVERIFIED_OUTCOME_CLAIM"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "WEAK_VIEWER_PROMISE",
+    "UNVERIFIED_OUTCOME_CLAIM"
+   ]
+  },
+  {
+   "key": "92dca31a#1",
+   "run": "c4c72f1c",
+   "created_at": "2026-12-03T16:27:43.615432+00:00",
+   "topic": "AI agents and automation",
+   "title": "AI agent logs: the hidden value in the errors your automation generates",
+   "hook": "Your AI agent's errors are not just bugs; they are the most valuable data you are generating.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "WEAK_VIEWER_PROMISE"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "WEAK_VIEWER_PROMISE"
+   ]
+  },
+  {
+   "key": "92dca31a#2",
+   "run": "c4c72f1c",
+   "created_at": "2026-12-03T16:27:43.615432+00:00",
+   "topic": "AI agents and automation",
+   "title": "The shift from writing code to managing agents: a timeline of programming's evolution",
+   "hook": "The shift from writing code to managing agents is not just a trend; it is a fundamental change in how we build software.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "GENERIC_TOPIC"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "GENERIC_TOPIC"
+   ]
+  },
+  {
+   "key": "92dca31a#3",
+   "run": "c4c72f1c",
+   "created_at": "2026-12-03T16:27:43.615432+00:00",
+   "topic": "AI agents and automation",
+   "title": "The cumulative value of AI agents: why small, consistent actions matter more than big outputs",
+   "hook": "The most valuable thing your AI agent has done for you is not what it built; it is what it failed to build.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "GENERIC_TOPIC",
+    "WEAK_VIEWER_PROMISE"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "GENERIC_TOPIC",
+    "WEAK_VIEWER_PROMISE",
+    "SPOILED_HOOK"
+   ]
+  },
+  {
+   "key": "fba51125#0",
+   "run": "e50616f8",
+   "created_at": "2026-12-03T16:29:04.838761+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "DaVinci Resolve Without MotionVFX: A Solo Creator's Workflow Redesign",
+   "hook": "MotionVFX is ending support for DaVinci Resolve products. What does this mean for your workflow?",
+   "label": "fixable",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "video_only_evidence"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "video_only_evidence"
+   ]
+  },
+  {
+   "key": "fba51125#1",
+   "run": "e50616f8",
+   "created_at": "2026-12-03T16:29:04.838761+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "Creating Viral Guitar VFX in DaVinci Resolve: A Complete Demonstration",
+   "hook": "Learn how to create viral guitar VFX in DaVinci Resolve with a complete demonstration.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "GENERIC_TOPIC",
+    "GENERIC_TUTORIAL",
+    "video_only_evidence"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "GENERIC_TOPIC",
+    "GENERIC_TUTORIAL",
+    "video_only_evidence"
+   ]
+  },
+  {
+   "key": "fba51125#2",
+   "run": "e50616f8",
+   "created_at": "2026-12-03T16:29:04.838761+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "DaVinci Resolve 21.2.1 on iPad: A Comprehensive Comparison with Desktop",
+   "hook": "Explore the new capabilities of DaVinci Resolve 21.2.1 on iPad and compare it to the desktop version.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "GENERIC_TOPIC"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "GENERIC_TOPIC",
+    "NEWS_AS_TITLE"
+   ]
+  },
+  {
+   "key": "dda2e120#0",
+   "run": "c4c72f1c",
+   "created_at": "2026-12-03T16:31:20.800850+00:00",
+   "topic": "AI agents and automation",
+   "title": "Claude Code agent builders vs. chat users: the workflow gap that breaks automation",
+   "hook": "The gap between 'chatting' and 'building' is widening, and most developers are stuck in the middle.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "FIXABLE",
+   "codes_2b2f22c": [
+    "UNVERIFIED_OUTCOME_CLAIM"
+   ],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "UNVERIFIED_OUTCOME_CLAIM"
+   ]
+  },
+  {
+   "key": "dda2e120#1",
+   "run": "c4c72f1c",
+   "created_at": "2026-12-03T16:31:20.800850+00:00",
+   "topic": "AI agents and automation",
+   "title": "Reddit's AI agent value thread: the hidden pattern in what agents actually do",
+   "hook": "What's the most valuable thing your AI agent has done for you? The answers reveal a hidden pattern.",
+   "label": "fixable",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "ACCEPT",
+   "codes_2b2f22c": [],
+   "verdict_playbook_1": "FIXABLE",
+   "codes_playbook_1": [
+    "NEWS_AS_TITLE"
+   ]
+  },
+  {
+   "key": "dda2e120#2",
+   "run": "c4c72f1c",
+   "created_at": "2026-12-03T16:31:20.800850+00:00",
+   "topic": "AI agents and automation",
+   "title": "The evolution of programming: from manual coding to agent management",
+   "hook": "The evolution of programming is not just about new languages, it's about new ways of thinking.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "GENERIC_TOPIC",
+    "EVIDENCE_MISMATCH"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "GENERIC_TOPIC",
+    "EVIDENCE_MISMATCH"
+   ]
+  },
+  {
+   "key": "dda2e120#3",
+   "run": "c4c72f1c",
+   "created_at": "2026-12-03T16:31:20.800850+00:00",
+   "topic": "AI agents and automation",
+   "title": "The most valuable AI agent output: a challenge to the common belief",
+   "hook": "The most valuable thing your AI agent has done is probably not what you think.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "ACCEPT",
+   "codes_2b2f22c": [],
+   "verdict_playbook_1": "ACCEPT",
+   "codes_playbook_1": []
+  },
+  {
+   "key": "68396dca#0",
+   "run": "e50616f8",
+   "created_at": "2026-12-03T16:34:43.251456+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "DaVinci Resolve Without MotionVFX: A Solo Creator's Workflow Redesign",
+   "hook": "MotionVFX is ending support for DaVinci Resolve. What do solo creators use instead?",
+   "label": "fixable",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "video_only_evidence"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "video_only_evidence"
+   ]
+  },
+  {
+   "key": "68396dca#1",
+   "run": "e50616f8",
+   "created_at": "2026-12-03T16:34:43.251456+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "Creating Viral Guitar VFX in DaVinci Resolve: A Complete Demonstration",
+   "hook": "Learn how to create viral guitar VFX in DaVinci Resolve, step by step.",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "GENERIC_TOPIC",
+    "GENERIC_TUTORIAL",
+    "video_only_evidence"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "GENERIC_TOPIC",
+    "GENERIC_TUTORIAL",
+    "video_only_evidence"
+   ]
+  },
+  {
+   "key": "68396dca#2",
+   "run": "e50616f8",
+   "created_at": "2026-12-03T16:34:43.251456+00:00",
+   "topic": "DaVinci Resolve",
+   "title": "DaVinci Resolve 21.2.1 on iPad: A Comprehensive Comparison with Desktop",
+   "hook": "DaVinci Resolve 21.2.1 on iPad: Can it replace a desktop version for solo creators?",
+   "label": "bad",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "REJECT",
+   "codes_2b2f22c": [
+    "GENERIC_TOPIC",
+    "video_only_evidence"
+   ],
+   "verdict_playbook_1": "REJECT",
+   "codes_playbook_1": [
+    "GENERIC_TOPIC",
+    "NEWS_AS_TITLE",
+    "video_only_evidence"
+   ]
+  },
+  {
+   "key": "11fe2501#0",
+   "run": "34a26108",
+   "created_at": "2026-12-03T16:41:18.047601+00:00",
+   "topic": "Open-source projects",
+   "title": "Verifying AI-generated mathematical proofs with SymPy on a local machine",
+   "hook": "The Royal Society meeting was anxious; here is the open-source tool that lets you verify the math without trusting the AI.",
+   "label": "good",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "ACCEPT",
+   "codes_2b2f22c": [],
+   "verdict_playbook_1": "ACCEPT",
+   "codes_playbook_1": []
+  },
+  {
+   "key": "11fe2501#1",
+   "run": "34a26108",
+   "created_at": "2026-12-03T16:41:18.047601+00:00",
+   "topic": "Open-source projects",
+   "title": "Auditing AI reasoning chains with open-source logging tools",
+   "hook": "The Royal Society meeting was anxious; here is the open-source tool that lets you audit the AI's reasoning without trusting the output.",
+   "label": "good",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "ACCEPT",
+   "codes_2b2f22c": [],
+   "verdict_playbook_1": "ACCEPT",
+   "codes_playbook_1": []
+  },
+  {
+   "key": "11fe2501#2",
+   "run": "34a26108",
+   "created_at": "2026-12-03T16:41:18.047601+00:00",
+   "topic": "Open-source projects",
+   "title": "Reproducing AI-generated solutions with open-source computational environments",
+   "hook": "The Royal Society meeting was anxious; here is the open-source tool that lets you reproduce the AI's solution without trusting the model.",
+   "label": "good",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "ACCEPT",
+   "codes_2b2f22c": [],
+   "verdict_playbook_1": "ACCEPT",
+   "codes_playbook_1": []
+  },
+  {
+   "key": "c9515802#0",
+   "run": "a5352c53",
+   "created_at": "2026-12-03T17:11:09.036677+00:00",
+   "topic": "Question Are there any plans to add a section for AI LLM open source projects",
+   "title": "Replica and the Open Source Accessibility Framework: Measuring the impact on a real project",
+   "hook": "The open-source community just launched a new framework for accessibility, but most maintainers are still ignoring it. Here is what it actually does to a real project.",
+   "label": "fixable",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "ACCEPT",
+   "codes_2b2f22c": [],
+   "verdict_playbook_1": "ACCEPT",
+   "codes_playbook_1": []
+  },
+  {
+   "key": "c9515802#1",
+   "run": "a5352c53",
+   "created_at": "2026-12-03T17:11:09.036677+00:00",
+   "topic": "Question Are there any plans to add a section for AI LLM open source projects",
+   "title": "Codename MDASH: How 99 AI-generated fixes are changing open-source security",
+   "hook": "GitHub and Microsoft just turned thousands of AI bug reports into 99 checked, private reports with suggested fixes. Here is what that means for open-source security.",
+   "label": "good",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "ACCEPT",
+   "codes_2b2f22c": [],
+   "verdict_playbook_1": "ACCEPT",
+   "codes_playbook_1": []
+  },
+  {
+   "key": "c9515802#2",
+   "run": "a5352c53",
+   "created_at": "2026-12-03T17:11:09.036677+00:00",
+   "topic": "Question Are there any plans to add a section for AI LLM open source projects",
+   "title": "Private vulnerability reporting: The data behind the shift on GitHub",
+   "hook": "Private vulnerability reporting is reshaping open-source security on GitHub, but most maintainers are still using the old public model. Here is what the data says.",
+   "label": "fixable",
+   "label_source": "agent-E-playbook-2026-12-03",
+   "verdict_2b2f22c": "ACCEPT",
+   "codes_2b2f22c": [],
+   "verdict_playbook_1": "ACCEPT",
+   "codes_playbook_1": []
+  }
+ ]
+}

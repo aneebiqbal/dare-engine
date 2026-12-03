@@ -23,7 +23,7 @@ const STEPS: { id: string; label: string; stages: string[] }[] = [
   { id: "context", label: "Channel context", stages: ["context", "await_context"] },
   { id: "interests", label: "Audit topics", stages: ["interests"] },
   { id: "research", label: "Research", stages: ["research"] },
-  { id: "select", label: "Select", stages: ["select"] },
+  { id: "select", label: "Select", stages: ["select", "opportunities"] },
   { id: "report", label: "Report", stages: ["report", "finished"] },
 ];
 

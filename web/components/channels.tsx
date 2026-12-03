@@ -249,7 +249,7 @@ export function ChannelsList() {
                 >
                   <Avatar url={channel.avatar_url} name={name} />
                   <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-base font-medium leading-snug">{name}</h3>
+                    <h2 className="truncate text-base font-medium leading-snug">{name}</h2>
                     <p className="truncate text-xs text-muted">
                       {facts.length ? `${facts.join(" · ")} · ` : ""}
                       <PersonaSummary channel={channel} />

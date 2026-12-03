@@ -314,6 +314,38 @@ def _match_beat(text: str, beats: list[dict]) -> int | None:
     return match_shot_to_beat(text, beats)
 
 
+def integrity(idea: dict) -> dict:
+    """Which exact script and evidence a production surface was built from.
+
+    The recording plan (checklist and teleprompter), the export package and
+    the dossier/PDF all read the idea's CURRENT script; this block says
+    whether that is the approved version (same version number and the same
+    content fingerprint), whether every claim was reviewed against this exact
+    text, and which stored sources the claims rest on."""
+    from . import ideas as idea_store
+
+    script = idea.get("script") or {}
+    fingerprint = idea_store.script_fingerprint(script) if script else ""
+    claims = [c for c in idea.get("claims") or [] if isinstance(c, dict)]
+    stale = [c.get("id") or c.get("text") for c in claims
+             if c.get("script_fingerprint") and c.get("script_fingerprint") != fingerprint]
+    sources = {}
+    for claim in claims:
+        source = claim.get("source") if isinstance(claim.get("source"), dict) else None
+        if source and source.get("id"):
+            sources[source["id"]] = {k: source.get(k) for k in
+                                     ("id", "title", "url", "authority", "published_at")}
+    return {
+        "script_version": idea.get("current_version"),
+        "script_fingerprint": fingerprint,
+        "approved_version": idea.get("approved_version"),
+        "approval_current": idea_store.approval_is_current(idea),
+        "claims_reviewed_against_this_text": not stale,
+        "stale_claims": stale[:10],
+        "evidence": list(sources.values()),
+    }
+
+
 def recording_plan(idea: dict) -> dict:
     """The scene-by-scene recording plan and checklist for one idea (pure)."""
     from . import ideas as idea_store
@@ -403,6 +435,7 @@ def recording_plan(idea: dict) -> dict:
         "status": idea.get("status"),
         "production_status": idea.get("production_status") or "idea",
         "script_version": idea.get("current_version"),
+        "integrity": integrity(idea),
         "hook": (script.get("hook") or "").strip(),
         "payoff": (script.get("payoff") or "").strip(),
         "planned_seconds": start,
@@ -872,6 +905,7 @@ def export_package(idea: dict, *, publishing: dict, dossier: dict,
         "idea_id": idea.get("id"),
         "script_version": idea.get("current_version"),
         "approved": idea_store.approval_is_current(idea),
+        "integrity": integrity(idea),
         "production_status": idea.get("production_status") or "idea",
         "format": publishing.get("format"),
         "title": publishing.get("title"),

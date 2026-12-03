@@ -153,6 +153,70 @@ class Sim:
     counter = 0
 
     @classmethod
+    def opportunities(cls, prompt: str, n: int) -> dict:
+        """SIMULATED Today's cards: one per archetype offered in the prompt,
+        spread over the interests, citing the pack's own evidence ids."""
+        evidence = _json_after(prompt, r"Evidence[^\n]*:\n") or []
+        letters = sorted({e["id"][0] for e in evidence if e.get("id")}) or ["a"]
+        archetypes = [a for a in re.findall(r"^  ([A-Z_]{6,}): ", prompt, re.M)
+                      if a in ("PRACTICAL_SOLUTION", "HIDDEN_DISCOVERY", "MISSING_RESOURCE",
+                               "TRANSFORMATION", "UNANSWERED_QUESTION", "FAILURE_INVESTIGATION",
+                               "USEFUL_EXPERIMENT", "ACCESSIBLE_DEMONSTRATION")] or ["PRACTICAL_SOLUTION"]
+        shapes = {  # title, demonstration, payoff: deliberately different videos
+            "PRACTICAL_SOLUTION": ("{s}: one setting that stops the problem",
+                                   "Show the broken clip, then change one setting until it clears.",
+                                   "The clean clip playing where the broken one was."),
+            "HIDDEN_DISCOVERY": ("The overlooked {s} panel, opened and used",
+                                 "Open the panel nobody mentions and apply it to one shot.",
+                                 "A shot finished with a tool most viewers never saw."),
+            "MISSING_RESOURCE": ("Every {s} option on one printable chart",
+                                 "Build a one-page reference chart row by row on screen.",
+                                 "A downloadable chart the viewer keeps."),
+            "TRANSFORMATION": ("Rescuing a ruined {s} shot",
+                               "Take one ruined shot through each correction in turn.",
+                               "Before and after side by side at the end."),
+            "UNANSWERED_QUESTION": ("Why does {s} behave differently on export?",
+                                    "Rule out three common explanations one at a time.",
+                                    "The one cause left standing, shown in the export."),
+            "FAILURE_INVESTIGATION": ("Tracing the {s} crash back to its cause",
+                                      "Reproduce the crash, then remove suspects until it stops.",
+                                      "The exact step that triggers it, on screen."),
+            "USEFUL_EXPERIMENT": ("Does {s} survive a phone screen?",
+                                  "Export one grade and view it on three screens in one take.",
+                                  "Three photos of the same frame, one per screen."),
+            "ACCESSIBLE_DEMONSTRATION": ("{s} drawn as water pipes",
+                                         "Explain the signal path with a hand-drawn pipe diagram.",
+                                         "A diagram the viewer can redraw from memory."),
+        }
+        out = []
+        for i in range(n):
+            cls.counter += 1
+            # Each card cites a different evidence item, so the subjects differ.
+            cited = evidence[i % len(evidence)] if evidence else {"id": "a1", "title": ""}
+            letter = cited["id"][0]
+            ids = [cited["id"]]
+            # One shape per card within a call (a repeated template is, rightly,
+            # the same video); a second call starts further along.
+            arch = archetypes[(i + (3 if n < 7 else 0)) % len(archetypes)]
+            title_t, demo, payoff = shapes.get(arch, shapes["PRACTICAL_SOLUTION"])
+            words = [w for w in _words(cited.get("title", "")) if len(w) > 3][:3]
+            subject = " ".join(words).title() or "Resolve"
+            out.append({
+                "interest": letter, "archetype": arch,
+                "title": f"SIMULATED {cls.counter}: " + title_t.format(s=subject),
+                "hook": f"SIMULATED hook {cls.counter}: what is really going on with {subject}?",
+                "premise": f"SIMULATED: {subject} through the lens of {arch.lower().replace('_', ' ')}.",
+                "why_now": "evergreen",
+                "why_care": f"SIMULATED: editors who work with {subject}.",
+                "why_keep_watching": f"SIMULATED step {cls.counter}: each part reveals the next.",
+                "demonstration": demo, "payoff": payoff,
+                "contribution": f"SIMULATED: real settings shown on one {subject} clip.",
+                "thumbnail": f"SIMULATED frame {cls.counter}.",
+                "effort": "quick" if i % 2 == 0 else "moderate", "source_ids": ids[:2],
+            })
+        return {"opportunities": out}
+
+    @classmethod
     def topic_candidates(cls, prompt: str) -> dict:
         topic = (re.search(r"^Topic: (.+)$", prompt, re.M) or [None, "the topic"])[1].strip()
         evidence = _json_after(prompt, r"Evidence[^\n]*:\n") or []
@@ -402,6 +466,8 @@ class Sim:
             return cls.editorial_review(prompt)
         if kind == "creative_critique":
             return {"criticisms": []}
+        if kind in ("opportunity_slate", "opportunity_angle"):  # Agent E: Today's cards
+            return cls.opportunities(prompt, 2 if kind == "opportunity_angle" else 7)
         if kind == "pairwise_rank":
             return {"comparisons": [{"a": 0, "b": 1, "winner": 0, "reason": "SIMULATED comparison."}]}
         return {"answer": "SIMULATED", "kind": kind}

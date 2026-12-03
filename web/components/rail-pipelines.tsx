@@ -36,6 +36,7 @@ const DAILY_STAGE: Record<string, string> = {
   interests: "auditing topics",
   research: "researching topics",
   select: "selecting the best",
+  opportunities: "proposing today's opportunities",
   report: "writing the report",
 };
 

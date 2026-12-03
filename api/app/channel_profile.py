@@ -1381,7 +1381,10 @@ def build_strategy(intel: dict, model: dict | None = None,
 
     # --- positioning
     primary = next((n["label"] for n in niches if n.get("role") == "primary"), None)
-    kinds = _nouns(CONTENT_NOUN, answers, "content", 2) or "videos"
+    # Only formats the creator can actually produce go into the positioning.
+    producible = [c for c in _values(answers, "content")
+                  if c not in CONTENT_NEEDS or _feasible(c, recording)]
+    kinds = _nouns(CONTENT_NOUN, {"content": producible}, "content", 2) or "videos"
     who = (labels.get("audience") or ["viewers"])[0]
     who = who[0].lower() + who[1:]
     how = _nouns(RECORDING_NOUN, answers, "recording", 3)
@@ -2006,7 +2009,7 @@ def compute_health(data: dict, now: datetime.datetime | None = None) -> dict:
     strategy = {
         "state": ("approved_with_draft" if approved and draft else "approved" if approved
                   else "draft_only" if draft else "none"),
-        "questionnaire": {"answered": len(stored.get("answers") or {}), "total": prog["total"],
+        "questionnaire": {"answered": prog["answered"], "total": prog["total"],
                           "complete": bool(stored.get("completed_at")),
                           "completed_at": stored.get("completed_at")},
         "sections_filled": len(filled), "sections_total": len(SECTION_KEYS),

@@ -23,6 +23,7 @@ import { createContext, useContext, useEffect, useId, useMemo, useState, type Re
 import { dashboardApi, humanize, relativeTime, type RuntimeStatus } from "@/lib/dashboard-api";
 import { Badge } from "./ui";
 import { Icon } from "./icons";
+import { HardwareMonitorSlot } from "./integration-slots";
 
 export type RailAction = {
   id: string;
@@ -41,6 +42,8 @@ export type RailPageInfo = {
   next?: RailAction[];
   completed?: RailCompletion[];
   controls?: RailAction[];
+  /** false when the page shows the hardware monitor itself (one instance per page). */
+  hardware?: boolean;
 };
 
 type Ctx = { info: RailPageInfo | null; set: (info: RailPageInfo | null) => void };
@@ -233,6 +236,11 @@ export function RailPageContext() {
           ) : null}
         </Block>
       ) : null}
+      {info?.hardware === false ? null : (
+        <Block title="Hardware">
+          <HardwareMonitorSlot compact />
+        </Block>
+      )}
       <Block
         title="Models"
         action={

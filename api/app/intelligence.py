@@ -1571,7 +1571,17 @@ def build_steer(existing_titles: list[str], rejected: list[dict],
         "more": bool(feedback.get("more")),
         "freshness_note": freshness_note or None,
         "live_instructions": [t[:300] for t in (live_instructions or [])][:10],
+        # "Research this" on a Today's Opportunities card: develop exactly it.
+        "opportunity": _opportunity_seed(feedback.get("opportunity")),
     }
+
+
+def _opportunity_seed(value) -> dict | None:
+    if not isinstance(value, dict) or not value.get("title"):
+        return None
+    return {k: str(value.get(k) or "")[:300] for k in (
+        "title", "premise", "archetype", "demonstration", "payoff", "hook")
+        if value.get(k)}
 
 
 # What each rejection means, in words the model can act on. The gate names are
@@ -1632,7 +1642,10 @@ def steer_prompt(steer: dict | None) -> str:
     if not steer:
         return ""
     parts: list[str] = []
-    if steer.get("existing_titles"):
+    # With a research-again steer its avoid list already names the earlier
+    # concepts; the bare title list on top doubled the prompt and the model
+    # copied from it (run c4c72f1c resubmitted four of its titles verbatim).
+    if steer.get("existing_titles") and not (steer.get("research_again") or {}).get("avoid"):
         parts.append(
             "Already proposed for this channel. Do NOT repeat, reword or lightly "
             "vary any of these:\n"
@@ -1681,8 +1694,17 @@ def steer_prompt(steer: dict | None) -> str:
             + "\n".join(f"- {t}" for t in steer["accepted"])
         )
     again = (steer.get("research_again") or {}).get("prompt") if isinstance(steer, dict) else None
-    if again:
+    seed = steer.get("opportunity") if isinstance(steer, dict) else None
+    if again and not seed:
         parts.append(again)
+    if seed:
+        # The creator chose this opportunity on Today: develop IT, not a new
+        # direction. Its other candidates stay different videos.
+        parts.append(
+            "The creator chose this opportunity. Candidate 1 develops exactly it "
+            f"(archetype {seed.get('archetype') or 'as fits'}); keep the idea and "
+            "fix only wording a rule forbids:\n"
+            + "\n".join(f"  {k}: {v}" for k, v in seed.items() if k != "archetype"))
     parts.append(TITLE_CHECK)
     parts.append(
         f"Propose {wanted} candidates that are different videos, not rewordings: "

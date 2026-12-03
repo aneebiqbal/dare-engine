@@ -580,8 +580,9 @@ export function ScriptStudio({ ideaId, onChanged }: { ideaId: string; onChanged:
             ))}
           </div>
           <p className="text-xs text-muted">
-            Re-checks every claim in the current script against the stored evidence. Resolve or acknowledge blocking
-            claims in the fact check above.
+            Re-checks every factual sentence of the current script against the stored evidence. Questions, opinions
+            and planned tests are not claims. Correct or recheck one claim at a time in the fact check below; an
+            unsupported claim must be corrected, removed or verified before approval.
           </p>
         </section>
 

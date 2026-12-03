@@ -17,6 +17,13 @@
  */
 
 import type { ReactNode } from "react";
+// Workstream D (wired): channel health and strategy.
+import { ChannelHealthPanel } from "./channel-health-panel";
+import { ChannelStrategyPanel } from "./channel-strategy-panel";
+// Workstreams B and C (wired by G once the files existed).
+import { ExecutionCenter } from "./execution-center";
+import { HardwareMonitor } from "./hardware-monitor";
+import { TopicSuggestions } from "./topic-suggestions";
 
 export function PendingSlot({
   name,
@@ -63,19 +70,23 @@ export function ExecutionSummarySlot({
   compact?: boolean;
   fallback?: ReactNode;
 }) {
+  // Wired (workstream B). It lists every workflow of the user, not one channel's.
   void channelId;
-  void compact;
+  void fallback;
+  if (!compact) return <ExecutionCenter />;
+  // On the dashboards it answers "what is running": recent history only, in a
+  // bounded, scrollable region so finished work never pushes the page down.
   return (
-    <PendingSlot name="Execution summary" file="execution-center.tsx" owner="workstream B">
-      {fallback}
-    </PendingSlot>
+    <div className="max-h-[34rem] overflow-y-auto overscroll-contain pr-1" tabIndex={0} role="region" aria-label="Running work">
+      <ExecutionCenter compact historyMinutes={30} />
+    </div>
   );
 }
 
 /** Live CPU / GPU / memory graphs of the connected computer. */
 export function HardwareMonitorSlot({ compact }: { compact?: boolean }) {
-  void compact;
-  return <PendingSlot name="Hardware monitor" file="hardware-monitor.tsx" owner="workstream B" />;
+  // Wired (workstream B).
+  return <HardwareMonitor compact={compact} />;
 }
 
 /** AI topic suggestions for a channel; `onAdded` re-reads the saved topics. */
@@ -88,26 +99,25 @@ export function TopicSuggestionsSlot({
   onAdded?: () => void;
   fallback?: ReactNode;
 }) {
-  void channelId;
-  void onAdded;
+  // Wired (workstream C).
+  void fallback;
   return (
-    <PendingSlot name="Topic suggestions" file="topic-suggestions.tsx" owner="workstream C">
-      {fallback}
-    </PendingSlot>
+    <TopicSuggestions channelId={channelId} onResearchStarted={() => onAdded?.()} onInterestSaved={() => onAdded?.()} />
   );
 }
 
-/** Channel health: measured performance and what it means. */
+/** Channel health: counts and ages of stored rows, with working next actions.
+ *  Wired by workstream D (channel-health-panel.tsx). Its buttons switch tabs
+ *  through location.hash, which channel-detail.tsx follows. */
 export function ChannelHealthSlot({ channelId, fallback }: { channelId: string; fallback?: ReactNode }) {
-  void channelId;
-  return (
-    <PendingSlot name="Channel health" file="channel-health.tsx" owner="workstream D">
-      {fallback}
-    </PendingSlot>
-  );
+  void fallback;
+  return <ChannelHealthPanel channelId={channelId} />;
 }
 
-/** Channel strategy and profile, with guided setup; `onSaved` re-reads the channel. */
+/** Channel strategy and profile, with guided setup; `onSaved` re-reads the channel.
+ *  Wired by workstream D (channel-strategy-panel.tsx): questionnaire, then
+ *  review/edit/approve. The previous panels (context, persona fields, reference
+ *  channels) stay reachable below, collapsed. */
 export function ChannelStrategySlot({
   channelId,
   onSaved,
@@ -117,11 +127,17 @@ export function ChannelStrategySlot({
   onSaved?: () => void;
   fallback?: ReactNode;
 }) {
-  void channelId;
-  void onSaved;
   return (
-    <PendingSlot name="Channel strategy" file="channel-strategy.tsx" owner="workstream D">
-      {fallback}
-    </PendingSlot>
+    <div className="flex flex-col gap-4">
+      <ChannelStrategyPanel channelId={channelId} onChanged={onSaved} />
+      {fallback ? (
+        <details className="rounded-md ring-1 ring-border">
+          <summary className="cursor-pointer px-4 py-3 text-sm text-muted">
+            Advanced: channel context, persona fields and reference channels
+          </summary>
+          <div className="p-4">{fallback}</div>
+        </details>
+      ) : null}
+    </div>
   );
 }

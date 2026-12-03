@@ -398,7 +398,7 @@ _TESTING_NOW = _re.compile(
     r"(?:here\s+to\s+)?(?:test|testing|compar)", _re.I)
 _LETS = _re.compile(r"^(?:let'?s|let us|time to|here'?s how|here is how)\b", _re.I)
 _VIEWER_PROMISE = _re.compile(
-    r"^(?:you(?:'ll| will)?\s+(?:walk away|get|leave|learn|see|know|find out|"
+    r"^(?:you (?:can|could) (?!now\b)|you(?:'ll| will)?\s+(?:walk away|get|leave|learn|see|know|find out|"
     r"have|be able|end up|discover)|by the end|viewers? (?:will|can|get)|"
     r"the viewer (?:will|can|walks|gets|now)|in this (?:video|tutorial|episode)|"
     r"this (?:video|tutorial|episode|guide) (?:will|is for|shows|walks)|"

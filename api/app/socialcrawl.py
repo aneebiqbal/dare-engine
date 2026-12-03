@@ -184,6 +184,17 @@ def _request(method: str, path: str, *, params: dict | None = None,
         doseq=True,
     )
     url = f"{BASE_URL}{path}" + (f"?{query}" if query else "")
+    try:  # never outlive the caller's run or scan deadline
+        from . import connectors
+
+        left = connectors.remaining_time()
+        if left is not None:
+            if left < 1.0:
+                raise SocialCrawlError("the run's deadline was reached before SocialCrawl "
+                                       "was asked", code="DEADLINE")
+            timeout = max(1, min(int(timeout), int(left)))
+    except ImportError:  # pragma: no cover
+        pass
     req = urllib.request.Request(url, method=method.upper(), headers=_headers(idempotency_key))
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:

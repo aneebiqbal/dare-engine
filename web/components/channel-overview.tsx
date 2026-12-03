@@ -16,7 +16,7 @@ import {
 import { Badge, Button, Skeleton, useToast } from "./ui";
 import { Icon } from "./icons";
 import { LiveDot } from "./work";
-import { ExecutionSummarySlot, TodaysOpportunitiesSlot } from "./integration-slots";
+import { TodaysOpportunitiesSlot } from "./integration-slots";
 
 const POLL_LIVE_MS = 4_000;
 const POLL_IDLE_MS = 30_000;
@@ -450,12 +450,12 @@ export function TopRecommendations({ ideas, total, onTab }: { ideas: WorkspaceId
     <div className="flex flex-col gap-2">
       <ol className="flex flex-col divide-y divide-border">
         {ideas.slice(0, 3).map((i, n) => (
-          <li key={i.id} className="flex items-center gap-3 py-2 first:pt-0">
+          <li key={i.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2 first:pt-0">
             <span className="font-mono text-[11px] text-muted">{n + 1}</span>
-            <Link href={`/research/ideas/${i.id}`} className="min-w-0 flex-1 truncate text-sm font-medium hover:text-accent">
+            <Link href={`/research/ideas/${i.id}`} className="min-w-0 flex-1 basis-48 truncate text-sm font-medium hover:text-accent">
               {i.title}
             </Link>
-            <Facts className="shrink-0" parts={[i.score != null ? `score ${Math.round(i.score * 10) / 10}` : null, `${i.evidence_count} evidence`]} />
+            <Facts className="shrink-0 pl-5 sm:pl-0" parts={[i.score != null ? `score ${Math.round(i.score * 10) / 10}` : null, `${i.evidence_count} evidence`]} />
           </li>
         ))}
       </ol>
@@ -539,11 +539,8 @@ export function ChannelOverview({
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel eyebrow="Running" title="What is running" live={live} count={data.running.runs.length || undefined}>
-          <ExecutionSummarySlot
-            channelId={channelId}
-            compact
-            fallback={<RunningList runs={data.running.runs} daily={data.running.daily} onTab={onTab} />}
-          />
+          {/* This channel only; the rail's Execution Center lists everything running. */}
+          <RunningList runs={data.running.runs} daily={data.running.daily} onTab={onTab} />
         </Panel>
         <Panel eyebrow="Attention" title="What needs you" count={data.incidents.length || undefined}>
           <IncidentList incidents={data.incidents} fixes={fixes} />

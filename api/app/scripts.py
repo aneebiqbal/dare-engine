@@ -1293,6 +1293,20 @@ def narration_request(topic: dict, candidate: dict, outline: dict,
     return system, prompt
 
 
+def raise_if_deadline_spent(kind: str) -> None:
+    """A call that failed because the run's deadline passed is not a model
+    failure: raise, so the caller hands the written parts to a continuation
+    instead of "repairing" beats with no time left (the simulated replay of
+    run 014ee5e4 failed a script as "no narration was written" this way)."""
+    from .ai import current_research_deadline
+    from .remote_inference import RunBudgetSpent
+
+    deadline = current_research_deadline()
+    if deadline is not None and time.time() >= deadline - 1:
+        raise RunBudgetSpent(
+            f"the run's execution budget ran out during the '{kind}' call")
+
+
 def compact_narration() -> bool:
     return os.environ.get("SCRIPT_COMPACT_PROMPT", "1") != "0"
 
@@ -1309,6 +1323,7 @@ def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
         NARRATION_SCHEMA, model=settings.script_model or None, durable=True,
     )
     if fallback or not result:
+        raise_if_deadline_spent("video_script_part")
         return False
     written = result.get("beats") or []
     for position, index in enumerate(chunk):
@@ -1446,6 +1461,7 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         )
         calls += 1
         if fallback or not outline:
+            raise_if_deadline_spent("video_script")
             return None, "the model returned no valid script outline"
     progress["outline"] = outline
     shared = context if settings.script_shared_prefix else None

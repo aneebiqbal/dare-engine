@@ -244,11 +244,14 @@ function Interests({
   channelName,
   onResearch,
   runs,
+  reloadKey = 0,
 }: {
   channelId: string;
   channelName: string | null;
   onResearch: () => void;
   runs: ChannelRun[] | null;
+  /** Bumped when topics were saved elsewhere on the page (suggestions). */
+  reloadKey?: number;
 }) {
   const toast = useToast();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -282,7 +285,7 @@ function Interests({
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, reloadKey]);
 
   async function run(key: string, fn: () => Promise<unknown>, fallback: string,
                      reload = true, rollback?: () => void) {
@@ -1634,6 +1637,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
     channel && data
       ? {
           title: name || "Channel",
+          hardware: tab !== "operations",
           controls: [
             {
               id: "discover",
@@ -1711,7 +1715,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
                       type="button"
                       aria-current={on ? "page" : undefined}
                       onClick={() => selectTab(t.id)}
-                      className={`-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13px] transition ${
+                      className={`relative -mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13px] transition ${
                         on ? "border-accent font-medium text-text" : "border-transparent text-muted hover:text-text"
                       }`}
                     >
@@ -1788,7 +1792,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
           {tab === "topics" ? (
             <div className="flex flex-col gap-6">
               <TopicSuggestionsSlot channelId={channelId} onAdded={onResearch} />
-              <Interests channelId={channelId} channelName={name} onResearch={onResearch} runs={runs} />
+              <Interests channelId={channelId} channelName={name} onResearch={onResearch} runs={runs} reloadKey={runBump} />
               <section className="flex flex-col gap-3 rounded-md bg-surface p-5 ring-surface" aria-labelledby="daily-topics-title">
                 <h2 id="daily-topics-title" className="text-base font-semibold">
                   Daily discoveries

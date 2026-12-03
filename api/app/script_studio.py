@@ -590,42 +590,18 @@ def _script_text(script: dict) -> str:
 
 
 def recheck_claims(idea: dict, labelled: list[dict]) -> list[dict]:
-    """The script's claims, re-extracted and re-validated deterministically.
-
-    Cited claims (validated facts and attached evidence) are re-validated
-    against the stored evidence. Uncited specifics are detected again over the
-    current script text, exactly as ``claims.script_claims`` does, so a
-    sentence that was rewritten away stops being flagged and a new one is.
-    """
-    before = idea.get("claims") or []
-    cited = [
-        {"text": c.get("text"), "source_ids": c.get("source_ids") or [],
-         **({"certainty": c["certainty"]} if c.get("certainty") else {})}
-        for c in before if c.get("source_ids")
-    ]
-    by_id = {x["id"]: x for x in labelled}
-    covered = [
-        f"{by_id[sid].get('title') or ''} {by_id[sid].get('summary') or ''}"
-        for c in cited for sid in c["source_ids"] if sid in by_id
-    ]
-    script = idea.get("script") or {}
-    flagged = claim_plan.detect_uncited_specifics(_script_text(script), covered)
-    # A creator's own statement (first person, uncited) stays in the list so it
-    # keeps requiring their verification.
-    personal = [
-        {"text": c.get("text"), "source_ids": []}
-        for c in before
-        if not c.get("source_ids") and scripts._FIRST_PERSON.search(c.get("text") or "")
-        and ideas._claim_text_present(c.get("text") or "", script)
-    ]
-    out, seen = [], set()
-    for claim in cited + flagged + personal:
-        text = (claim.get("text") or "").strip()
-        if not text or text in seen:
-            continue
-        seen.add(text)
-        out.append(claim)
-    return scripts.validate_claims(out, labelled)
+    """The script's claims, re-extracted and re-reviewed deterministically
+    (``claims.review_script``): every factual sentence of the current script,
+    checked again from scratch, so a sentence rewritten away stops being
+    flagged and a new one is. Creator decisions live in claim_resolutions
+    and are untouched."""
+    try:
+        rows, topic_name = ideas.review_records(idea)
+    except Exception:  # noqa: BLE001 - no database in a unit context
+        rows, topic_name = labelled, ""
+    return claim_plan.review_script(
+        idea.get("script") or {}, rows or labelled, topic_name=topic_name,
+        concept=idea.get("concept") or {})["claims"]
 
 
 def verify_claims(user: dict, idea: dict, params: dict, ctx: dict,

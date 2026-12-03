@@ -39,7 +39,7 @@ WORKERS = 6
 SCAN_DEADLINE = 25.0          # hard deadline for one scan, seconds
 MAX_SCAN_DEADLINE = 30.0
 WINDOW_HOURS = 72             # "today", "yesterday" and the day before
-MAX_SUGGESTIONS = 8
+MAX_SUGGESTIONS = 10
 MAX_RELEASE_FEEDS = 12
 MAX_CHANGELOG_FEEDS = 6
 FRESH_SECONDS = 2 * 3600      # a stored scan is served as fresh this long
@@ -161,7 +161,7 @@ wali wale waala sabse naya nayi apna apne apni
 """.split())
 _GENRE = re.compile(r"\b(slowed|reverb|sped up|nightcore|phonk|fyp|foryou|status video|"
                     r"whatsapp status|lyrics?|remix)\b", re.I)
-_VERSION = re.compile(r"\bv?\d+(?:\.\d+)+(?:[-.]?(?:rc|beta|alpha|preview)\.?\d*)?\b", re.I)
+_VERSION = re.compile(r"\bv?\d+(?:\.\d+)+(?:[-.]?(?:rc|beta|alpha|preview|pre)\.?\d*)?\b", re.I)
 _PRERELEASE = re.compile(r"(?:rc|beta|alpha|preview|nightly|canary|pre)\.?\d*\b", re.I)
 # Automated tags that are not a release a viewer can act on: per-commit build
 # numbers (llama.cpp "b12966"), nightlies, development builds, branch tags.
@@ -612,6 +612,8 @@ def _version_tuple(version: str) -> tuple[int, ...]:
 
 
 def _release_version(item: dict) -> str:
+    if item.get("_version"):
+        return item["_version"]
     match = _VERSION.search(item.get("title") or "")
     return match.group(0) if match else (item.get("title") or "").strip()[:40]
 
@@ -772,8 +774,10 @@ def build_suggestions(items: list[dict], context: dict, *, now: datetime.datetim
                                  "an automated build or branch tag, not a versioned release",
                                  "source": item.get("source_url")})
                 continue
-            if tag and _PRERELEASE.search(tag) and not _PRERELEASE.search(title):
-                item["title"] = f"{title} ({tag.split('@')[-1]})"
+            tag_version = _VERSION.search(tag.split("@")[-1]) if tag else None
+            if tag_version and _PRERELEASE.search(tag_version.group(0)):
+                # The tag is authoritative ("v1.32.0-pre" titled "v1.32.0").
+                item["_version"] = tag_version.group(0)
         groups.setdefault(_key(item), []).append(item)
     # One release line per project: the newest version leads; others are noted.
     by_project: dict[str, list[str]] = {}
@@ -841,6 +845,8 @@ def build_suggestions(items: list[dict], context: dict, *, now: datetime.datetim
                  + 2 * (len(publishers) - 1)
                  + (2 if _SECURITY.search(f"{topic} {lead.get('summary') or ''}") else 0)
                  + (1 if lead.get("kind") == "release" and not prerelease else 0)
+                 # An issue many people reacted to is a shared problem.
+                 + min(3, int((lead.get("reactions") or 0) / 10))
                  # A concrete event (a launch or release) beats a think piece.
                  + (1 if lead.get("kind") != "release" and _LAUNCH.search(topic) else 0)
                  - (2 if prerelease else 0))
@@ -953,7 +959,8 @@ def stored(channel_id: str, local_day: str) -> dict | None:
         "'id', t.id, 'state', t.state, 'interest_id', t.interest_id, 'payload', t.payload) "
         "ORDER BY (t.payload->>'score')::float DESC NULLS LAST), '[]'::jsonb) "
         "FROM topic_suggestions t WHERE t.channel_id = s.channel_id "
-        "AND t.local_day = s.local_day AND t.state <> 'dismissed') "
+        "AND t.local_day = s.local_day AND t.state <> 'dismissed' "
+        "AND (t.scan_id = s.id OR t.state IN ('saved', 'researched'))) "
         "FROM topic_suggestion_scans s WHERE s.channel_id = %s AND s.local_day = %s "
         "AND s.status <> 'running' ORDER BY s.started_at DESC LIMIT 1",
         (channel_id, local_day),

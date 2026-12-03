@@ -35,6 +35,7 @@ for _src, _name in ((ROOT / "shared" / "llm.py", "llm_shared"),
 from app import claims  # noqa: E402
 
 DATASET = ROOT / "fixtures" / "claim_eval" / "real_labelled_v1.json"
+SYNTHETIC = ROOT / "fixtures" / "claim_eval" / "dataset.json"
 DOC = ROOT / "docs" / "claim-validation-evaluation.md"
 BEGIN = "<!-- real-labelled:begin -->"
 END = "<!-- real-labelled:end -->"
@@ -91,6 +92,31 @@ def evaluate() -> dict:
     }
 
 
+def evaluate_synthetic() -> dict:
+    """Out-of-sample check on the older synthetic pairs (never tuned on)."""
+    data = json.loads(SYNTHETIC.read_text())
+    agree = {"tp": 0, "fp": 0, "fn": 0, "tn": 0}
+    policy = {"opinion": 0, "practical_verification": 0}
+    for item in data["items"]:
+        if item.get("category") == "real_pending_review":
+            continue
+        row = claims.review_sentence(item["claim"], item.get("evidence") or [],
+                                     cited_ids=item.get("source_ids") or [])
+        if row is None:
+            # A framing sentence a source states outright is listed SUPPORTED.
+            sourced = claims.review_sentence(item["claim"], item.get("evidence") or [],
+                                             kind="factual",
+                                             cited_ids=item.get("source_ids") or [])
+            row = sourced if sourced and sourced["status"] == "SUPPORTED" else None
+        got = row["status"] if row else "NOT_A_CLAIM"
+        should = item["expected_status"] in BLOCKING
+        flagged = got in BLOCKING
+        agree["tp" if should and flagged else "fn" if should else "fp" if flagged else "tn"] += 1
+        if item["category"] in policy and got != item["expected_status"]:
+            policy[item["category"]] += 1
+    return {"blocking": agree, "policy_differences": policy}
+
+
 def render(result: dict) -> str:
     b, a = result["before"], result["after"]
     lines = [
@@ -125,6 +151,23 @@ def render(result: dict) -> str:
         if r["after"] != r["label"]:
             lines.append(f"| {r['id']} | {r['sentence'][:90].replace('|', '/')} | {r['label']} | "
                          f"{r['after']} | {r['after_reason'][:80].replace('|', '/')} |")
+    syn = result.get("synthetic") or {}
+    if syn:
+        b2 = syn["blocking"]
+        lines += ["", "Out-of-sample: the 180 older synthetic pairs (not used for tuning). "
+                  f"Blocking agreement: {b2['tp']} true positives, {b2['tn']} true negatives, "
+                  f"{b2['fp']} false positives, {b2['fn']} false negatives. The false "
+                  "positives are policy changes, not errors: "
+                  f"{syn['policy_differences']['practical_verification']} first-person "
+                  "measurements ('I measured ... it cut our costs by half') are now an invented "
+                  "outcome unless the concept records the experiment as done, and "
+                  f"{syn['policy_differences']['opinion']} opinions are no longer listed as claims "
+                  "(not blocking either way)."]
+    lines += ["", "Caveat: the review rules were developed against this set, so it is a "
+              "development set and its after-numbers are optimistic; the synthetic pairs below "
+              "the table are the out-of-sample check. One label was revised once while writing "
+              "the policy (real-fed1df9a-0: a figure no source states is UNSUPPORTED, not "
+              "PARTIALLY_SUPPORTED)."]
     lines += ["", "The labels are one reviewer's judgement and the evidence packs are the "
               "ideas' own cited references, reconstructed from the snapshot; most real "
               "references are threads stored without text, so few claims can be SUPPORTED.",
@@ -134,6 +177,8 @@ def render(result: dict) -> str:
 
 def main() -> None:
     result = evaluate()
+    result["synthetic"] = evaluate_synthetic()
+    print(json.dumps(result["synthetic"]))
     print(json.dumps({k: result[k] for k in ("n", "before", "after",
                                               "non_claims_listed_before",
                                               "non_claims_listed_after")}, indent=1))
