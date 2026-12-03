@@ -164,23 +164,37 @@ export function RuntimePanel({ jobActive }: { jobActive: boolean }) {
     };
   }, [load, jobActive]);
 
-  const retry = async () => {
+  const refresh = async () => {
     setRetrying(true);
     await load();
     setRetrying(false);
   };
 
   const pairHref = status?.setup.pair_href ?? "/settings/devices";
-  const connected = status ? status.setup.connected === true || status.devices.some((d) => d.status === "online") : null;
+  // Connected means a device is actually online right now, not merely that one
+  // was paired once: a paired computer that is switched off cannot run work.
+  const connected = status
+    ? status.setup.connected === true || status.devices.some((d) => d.status === "online")
+    : null;
+  const paired = status ? status.devices.some((d) => d.status === "offline" || d.status === "online") : false;
+  const checked = relativeTime(status?.generated_at, now);
 
   return (
     <Section
       title="Local AI and devices"
       action={
         <div className="flex flex-wrap items-center gap-1">
-          {status?.mode && <span className="mr-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Mode {status.mode}</span>}
-          <Button variant="ghost" size="sm" className="!px-2 !py-1" onClick={retry} disabled={retrying}>
-            {retrying ? "Checking…" : "Retry"}
+          {status?.mode && <span className="mr-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{humanize(status.mode.toLowerCase())}</span>}
+          {checked && !retrying && <span className="mr-1 text-xs text-muted">Checked {checked}</span>}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="!px-2 !py-1"
+            onClick={() => void refresh()}
+            disabled={retrying}
+          >
+            {retrying ? "Checking…" : "Check again"}
+            <span className="sr-only"> device and model status</span>
           </Button>
         </div>
       }
@@ -196,7 +210,7 @@ export function RuntimePanel({ jobActive }: { jobActive: boolean }) {
                   ? `Device status could not be refreshed (${error}). Showing the last known state.`
                   : `Device and model status is unavailable: ${error}`
               }
-              onRetry={retry}
+              onRetry={() => void refresh()}
             />
           )}
           {status && (
@@ -228,9 +242,16 @@ export function RuntimePanel({ jobActive }: { jobActive: boolean }) {
               )}
             </>
           )}
+          {/* Pairing is offered only while no computer is online; once one is,
+              the same page manages devices instead of re-pairing. */}
           <div className="flex flex-wrap gap-2">
-            <LinkButton href={pairHref}>Connect this computer</LinkButton>
-            <LinkButton href="/settings">Open setup</LinkButton>
+            {connected ? (
+              <LinkButton href={pairHref}>Manage devices</LinkButton>
+            ) : (
+              <LinkButton href={pairHref} variant={paired ? "outline" : "primary"}>
+                {paired ? "Reconnect this computer" : "Connect this computer"}
+              </LinkButton>
+            )}
           </div>
         </>
       )}

@@ -43,7 +43,14 @@ from . import db
 JOB_CONTRACT_VERSION = 2
 KIND_TOPIC = f"research_topic.v{JOB_CONTRACT_VERSION}"
 KIND_DEEPEN = f"research_deepen.v{JOB_CONTRACT_VERSION}"
-KINDS = (KIND_TOPIC, KIND_DEEPEN)
+# Channel intelligence (channel_context.py, daily_pipeline.py). Same queue,
+# same fences and the same concurrency cap: an audit holds a slot only for its
+# bounded reads and its one model call, and the daily pipeline holds one only
+# for a short step, then parks while its topic runs use the slots.
+KIND_AUDIT = f"channel_audit.v{JOB_CONTRACT_VERSION}"
+KIND_DAILY = f"channel_daily.v{JOB_CONTRACT_VERSION}"
+CHANNEL_KINDS = (KIND_AUDIT, KIND_DAILY)
+KINDS = (KIND_TOPIC, KIND_DEEPEN) + CHANNEL_KINDS
 # What every runner before this contract claims and reaps. Kept only so the
 # UI can still label historical rows and tests can prove the fence.
 LEGACY_KINDS = ("research_topic", "research_deepen")
@@ -59,7 +66,16 @@ STALE_SECONDS = int(os.environ.get("RESEARCH_STALE_SECONDS", "600"))
 # queue is not blocked for the full STALE_SECONDS after an API restart.
 LIVE_SECONDS = max(30, int(os.environ.get("RESEARCH_LIVE_SECONDS", "90")))
 MAX_RETRIES = 4
+# Research runs that may execute at once per deployment. One by default:
+# measured on the owner's Mac (2026-12-03), every model call runs on the one
+# device, one at a time; a second concurrent run only interleaves its calls
+# with the first, so both finish later and each burns its own deadline while
+# queued behind the other. Raise it when more than one device serves the
+# queue: the cap below is exact either way.
 CONCURRENCY = max(1, int(os.environ.get("RESEARCH_CONCURRENCY", "1")))
+# Serialises claims across threads and replicas so the live-lease count below
+# is read after the previous claim committed: the cap is exact, not racy.
+CLAIM_LOCK_KEY = 0x52455345  # "RESE"
 POLL_SECONDS = max(0.05, float(os.environ.get("RESEARCH_POLL_SECONDS", "1")))
 _started = False
 
@@ -70,7 +86,10 @@ def _connect():
 
     from .config import settings
 
-    return psycopg.connect(settings.direct_url, application_name="api-research")
+    from .db import KEEPALIVE
+
+    return psycopg.connect(settings.direct_url, application_name="api-research",
+                           **KEEPALIVE)
 
 
 def deployment_id() -> str:
@@ -113,9 +132,9 @@ def enqueue(cur, kind: str, payload: dict, idempotency_key: str) -> str:
     return str(cur.fetchone()[0])
 
 
-# Claim at most one live research job per deployment. A second claim is refused
-# while any in-scope row is still heartbeating, so an API recreate cannot stack
-# another api-research-* lease on top of an orphan that has not been reaped yet.
+# Claim while fewer than CONCURRENCY live research jobs exist per deployment.
+# Live = still heartbeating, so an API recreate cannot stack leases on top of
+# orphans that have not been reaped yet: they count until they go quiet.
 CLAIM_SQL = """
     UPDATE jobs
        SET state = 'running', locked_by = %s, attempts = attempts + 1,
@@ -126,15 +145,15 @@ CLAIM_SQL = """
              AND j.available_at <= now()
              AND j.payload->>'deployment_id' = %s
              AND j.payload->>'contract' = %s
-             AND NOT EXISTS (
-                 SELECT 1 FROM jobs live
+             AND (
+                 SELECT count(*) FROM jobs live
                   WHERE live.kind = ANY(%s)
                     AND live.state = 'running'
                     AND live.payload->>'deployment_id' = %s
                     AND live.payload->>'contract' = %s
                     AND coalesce(live.heartbeat_at, live.updated_at)
                         > now() - make_interval(secs => %s)
-             )
+             ) < %s
           ORDER BY j.available_at, j.id
           FOR UPDATE OF j SKIP LOCKED LIMIT 1
      )
@@ -163,10 +182,11 @@ def claim(worker_id: str):
     kinds, deployment, contract = _scope()
     with closing(_connect()) as conn:
         with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(%s)", (CLAIM_LOCK_KEY,))
             cur.execute(
                 CLAIM_SQL,
                 (worker_id, kinds, deployment, contract,
-                 kinds, deployment, contract, LIVE_SECONDS),
+                 kinds, deployment, contract, LIVE_SECONDS, CONCURRENCY),
             )
             row = cur.fetchone()
             conn.commit()
@@ -215,6 +235,18 @@ def fail(job_id: str, error: str) -> None:
         conn.commit()
 
 
+def fail_now(job_id: str, error: str) -> None:
+    """Fail without a retry: the job's run will never execute again."""
+    with closing(_connect()) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE jobs SET state = 'failed', error = %s, locked_by = NULL, "
+                "updated_at = now() WHERE id = %s",
+                (error[-2000:], job_id),
+            )
+        conn.commit()
+
+
 def park(job_id: str) -> None:
     """Re-queue a run that is waiting for a local worker, without a retry count."""
     with closing(_connect()) as conn:
@@ -244,6 +276,8 @@ def run_once(worker_id: str) -> bool:
     if not user_id:
         fail(job_id, "ResearchCancelled: no user on the job")
         return True
+    if kind in CHANNEL_KINDS:
+        return _run_channel_job(job_id, kind, payload)
     try:
         if kind == KIND_DEEPEN:
             intelligence.deepen_idea_job(
@@ -256,6 +290,14 @@ def run_once(worker_id: str) -> bool:
                 mode=(payload or {}).get("mode"),
             )
         finish(job_id)
+    except ValueError as exc:
+        if "will not run again" in str(exc) or "not found" in str(exc):
+            # A cancelled/interrupted (or deleted) run: retrying cannot help and
+            # only repeats the refusal four times. Close the job.
+            fail_now(job_id, f"ValueError: {exc}")
+        else:
+            traceback.print_exc()
+            fail(job_id, f"ValueError: {exc}")
     except intelligence.RemotePending:
         # The run is parked at a checkpoint waiting for a local worker. Re-queue
         # the research job without counting it as a failure; it resumes the same
@@ -264,6 +306,34 @@ def run_once(worker_id: str) -> bool:
     except Exception as exc:
         traceback.print_exc()
         fail(job_id, f"{type(exc).__name__}: {exc}")
+    return True
+
+
+def _run_channel_job(job_id: str, kind: str, payload: dict) -> bool:
+    """One step of a channel audit or daily pipeline.
+
+    The executor returns ``"park"`` while it waits (for a device, or for the
+    topic runs it started) and ``"done"`` when the job is over. It persists
+    its own checkpoint before it returns or raises, so a retry, a reaped lease
+    or an API restart resumes from the last completed stage.
+    """
+    try:
+        if kind == KIND_AUDIT:
+            from . import channel_context
+
+            outcome = channel_context.execute_audit_job(job_id, payload)
+        else:
+            from . import daily_pipeline
+
+            outcome = daily_pipeline.execute_job(job_id, payload)
+    except Exception as exc:
+        traceback.print_exc()
+        fail(job_id, f"{type(exc).__name__}: {exc}")
+        return True
+    if outcome == "park":
+        park(job_id)
+    else:
+        finish(job_id)
     return True
 
 

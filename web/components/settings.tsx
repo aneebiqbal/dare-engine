@@ -47,18 +47,6 @@ export function Settings({ user, initial, loadError }: { user: Me; initial: Sett
     }
   }
 
-  async function deleteAccount() {
-    if (!window.confirm("Delete your account and all clips? This cannot be undone.")) return;
-    setBusy(true);
-    try {
-      await api.deleteAccount();
-      window.location.href = "/signin";
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not delete account");
-      setBusy(false);
-    }
-  }
-
   return (
     <PageState
       loading={false}
@@ -78,17 +66,9 @@ export function Settings({ user, initial, loadError }: { user: Me; initial: Sett
               <Field label="Clips used" hint={`${settings.clips_used} of ${settings.clips_limit}`}>
                 <Input value={String(settings.clips_used)} readOnly />
               </Field>
-              <div className="flex flex-wrap gap-2">
-                <a
-                  href={api.exportAccountUrl()}
-                  className="inline-flex items-center rounded-md px-4 py-2 text-sm font-medium text-muted ring-surface transition hover:bg-surface-2 hover:text-text"
-                >
-                  Export my data
-                </a>
-                <Button variant="danger" onClick={deleteAccount} disabled={busy}>
-                  Delete account
-                </Button>
-              </div>
+              <p className="text-xs text-muted">
+                Export and account deletion are under Privacy below.
+              </p>
             </div>
           </Card>
 

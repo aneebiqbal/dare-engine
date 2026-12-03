@@ -3,15 +3,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import {
+  bestOpportunity,
   dashboardApi,
+  effectiveStatus,
+  ideasFeed,
+  isExecuting,
   mergeIdeas,
   researchOutcome,
   type ActivityItem,
+  type RecentItem,
   type DashboardChannel,
   type DashboardData,
   type IdeaSummary,
 } from "@/lib/dashboard-api";
-import { Dialog, Skeleton, useToast } from "./ui";
+import { researchApi, type BoardCard } from "@/lib/research-api";
+import { Button, Dialog, Skeleton, useToast } from "./ui";
+import { Icon } from "./icons";
 import { WorkHeader } from "./work";
 import {
   ActionRequired,
@@ -19,12 +26,14 @@ import {
   ChannelsSection,
   IdeasSection,
   InlineError,
+  LinkButton,
   LiveExecution,
-  PrimaryActions,
   RecentSection,
   Welcome,
 } from "./dashboard-sections";
+import { BestOpportunity, DailySummary, ProductionNext, SuggestedTopics } from "./dashboard-today";
 import { RuntimePanel } from "./dashboard-runtime";
+import { useActivityControl } from "./activity-provider";
 
 const POLL_ACTIVE_MS = 4_000;
 const POLL_IDLE_MS = 30_000;
@@ -35,6 +44,11 @@ const IDEAS_SHOWN = 12;
 // linking to a channel id that is already gone. Force a full resync on this
 // cadence regardless, so a tab left open can't 404 a channel link forever.
 const FULL_RESYNC_MS = 45_000;
+// The opportunity feed and production board are secondary reads: fetched
+// after the dashboard paints and refreshed with it, at most this often.
+const EXTRAS_MIN_MS = 15_000;
+const LATEST_SHOWN = 5;
+const RECENT_SHOWN = 4;
 
 function describe(e: unknown, what: string): string {
   if (e instanceof ApiError) {
@@ -77,6 +91,30 @@ export function Dashboard() {
   const kick = useRef<() => void>(() => {});
   dataRef.current = data;
 
+  // Secondary reads: qualified ideas (for today's best opportunity) and the
+  // production board (scripts ready to record, next steps). Never block paint.
+  const [qualified, setQualified] = useState<IdeaSummary[] | null>(null);
+  const [board, setBoard] = useState<BoardCard[] | null>(null);
+  const [boardError, setBoardError] = useState<string | null>(null);
+  const [extrasLoading, setExtrasLoading] = useState(true);
+  const extrasAt = useRef(0);
+  const extrasBusy = useRef(false);
+  const loadExtras = useCallback(async (force = false) => {
+    if (extrasBusy.current || (!force && Date.now() - extrasAt.current < EXTRAS_MIN_MS)) return;
+    extrasBusy.current = true;
+    extrasAt.current = Date.now();
+    const [f, b] = await Promise.allSettled([ideasFeed("recommended", 30), researchApi.productionBoard()]);
+    if (f.status === "fulfilled") setQualified(f.value);
+    if (b.status === "fulfilled") {
+      setBoard(b.value.cards);
+      setBoardError(null);
+    } else {
+      setBoardError(b.reason instanceof Error ? b.reason.message : "unavailable");
+    }
+    extrasBusy.current = false;
+    setExtrasLoading(false);
+  }, []);
+
   const loadFull = useCallback(async (background: boolean) => {
     if (refetching.current) return;
     refetching.current = true;
@@ -87,6 +125,7 @@ export function Dashboard() {
       setData(next);
       setLoadError(null);
       lastFullRef.current = Date.now();
+      void loadExtras();
     } catch (e) {
       // A failed background refresh keeps what is on screen.
       if (!background || !dataRef.current) setLoadError(describe(e, "The dashboard"));
@@ -94,7 +133,7 @@ export function Dashboard() {
       refetching.current = false;
       setLoading(false);
     }
-  }, []);
+  }, [loadExtras]);
 
   const pollOnce = useCallback(async () => {
     if (!dataRef.current) {
@@ -141,6 +180,9 @@ export function Dashboard() {
     };
     dataRef.current = next;
     setData(next);
+    // A script finished or an idea changed: the best opportunity and the
+    // production board may have too.
+    if (changedIdeas.length > 0) void loadExtras();
     setCancelling((prev) => {
       if (prev.size === 0) return prev;
       const alive = new Set(nextActive.map((a) => a.id));
@@ -178,7 +220,7 @@ export function Dashboard() {
       // disconnected, or merged elsewhere without a job completing.
       void loadFull(true);
     }
-  }, [loadFull, toast]);
+  }, [loadFull, loadExtras, toast]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -217,12 +259,34 @@ export function Dashboard() {
     };
   }, [loadFull, pollOnce]);
 
+  // The shell's context rail shows this same state. While this page is open
+  // it polls for both: the rail's own loop stands down and its actions kick
+  // this loop, so nothing is fetched twice.
+  const feed = useActivityControl();
+  useEffect(() => {
+    if (!feed) return;
+    return feed.attach({ poll: () => kick.current(), full: () => void loadFull(true) });
+  }, [feed, loadFull]);
+  useEffect(() => {
+    if (feed && data) feed.publish(data, pollFailed);
+  }, [feed, data, pollFailed]);
+
   const cancel = async (item: ActivityItem) => {
     if (!item.cancel) return;
     setCancelling((prev) => new Set(prev).add(item.id));
     try {
-      await dashboardApi.cancel(item.cancel);
-      toast("Cancel requested");
+      const res = await dashboardApi.cancel(item.cancel);
+      if (res && res.ok === false) {
+        // The server did not stop anything: it had already finished.
+        setCancelling((prev) => {
+          const next = new Set(prev);
+          next.delete(item.id);
+          return next;
+        });
+        toast(`Nothing to stop — it is already ${(res.status ?? "finished").replace(/_/g, " ")}`);
+      } else {
+        toast(`Stopping ${item.label}. Anything already finished is kept.`);
+      }
       kick.current();
     } catch (e) {
       setCancelling((prev) => {
@@ -238,8 +302,9 @@ export function Dashboard() {
     if (!item.pause) return;
     setPausing((prev) => new Set(prev).add(item.id));
     try {
-      await dashboardApi.pause(item.pause);
-      toast("Pause requested — finishing the current step first");
+      const res = await dashboardApi.pause(item.pause);
+      if (res && res.ok === false) toast(`Cannot pause — it is ${(res.status ?? "not running").replace(/_/g, " ")}`);
+      else toast("Pausing at the next checkpoint — the current step finishes first");
       kick.current();
     } catch (e) {
       toast(e instanceof Error ? `Could not pause: ${e.message}` : "Could not pause", "danger");
@@ -263,6 +328,26 @@ export function Dashboard() {
       toast(e instanceof Error ? `Could not resume: ${e.message}` : "Could not resume", "danger");
     } finally {
       setResuming((prev) => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
+    }
+  };
+
+  const [resumingRecent, setResumingRecent] = useState<Set<string>>(new Set());
+  const resumeRecent = async (item: RecentItem) => {
+    if (!item.resume) return;
+    setResumingRecent((prev) => new Set(prev).add(item.id));
+    try {
+      const res = await dashboardApi.resume(item.resume);
+      toast(res.duplicate ? "Already running" : `${item.resume.label === "Restart" ? "Restarted" : "Continuing"} — it shows under Live execution`, "success");
+      kick.current();
+      void loadFull(true);
+    } catch (e) {
+      toast(e instanceof Error ? `Could not ${item.resume.label.toLowerCase()}: ${e.message}` : "Could not resume", "danger");
+    } finally {
+      setResumingRecent((prev) => {
         const next = new Set(prev);
         next.delete(item.id);
         return next;
@@ -306,7 +391,7 @@ export function Dashboard() {
     setRetrying((prev) => new Set(prev).add(idea.id));
     try {
       await dashboardApi.retryScript(idea.retry);
-      toast("Script regenerated", "success");
+      toast("Writing the script on your computer — it appears here in about 2–4 minutes", "success");
       kick.current();
       void loadFull(true);
     } catch (e) {
@@ -338,39 +423,74 @@ export function Dashboard() {
 
   const channels = data?.channels ?? [];
   const active = data?.active ?? [];
+  // "Running" only while something actually executes; queued or paused work
+  // must not make an idle computer look busy.
+  const headerStatus = active.some(isExecuting)
+    ? "running"
+    : active.some((a) => effectiveStatus(a) === "waiting_for_worker")
+      ? "needs"
+      : undefined;
   // Welcome replaces the work sections only for a genuinely empty workspace.
   // A user with no channel of their own but visible ideas or history (an admin,
   // for instance) still sees that work.
   const firstRun =
     !!data && channels.length === 0 && (data.ideas?.length ?? 0) === 0 && (data.recent?.length ?? 0) === 0;
+  // The feed holds every qualified idea (not only the newest twelve); the
+  // dashboard's own rows are fresher, so they win on a shared id.
+  const best = data
+    ? bestOpportunity(mergeIdeas(qualified ?? [], data.ideas.filter((i) => i.recommended)))
+    : null;
+  const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const openPicker = () => {
+    setStartError(null);
+    setPickerOpen(true);
+  };
 
   return (
     <div className="flex flex-col gap-8">
-      <WorkHeader eyebrow="Clipdesk" title="Dashboard" status={active.length > 0 ? "running" : undefined} />
-
-      <PrimaryActions
-        hasChannels={channels.length > 0}
-        channelsKnown={!!data}
-        onRunResearch={() => {
-          setStartError(null);
-          setPickerOpen(true);
-        }}
-        recent={data?.recent.find((r) => r.href) ?? null}
+      <WorkHeader
+        eyebrow={today}
+        title="Dashboard"
+        status={headerStatus}
+        actions={
+          data && channels.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" onClick={openPicker}>
+                <Icon name="search" /> Run research
+              </Button>
+              <LinkButton href="/channels/new">
+                <Icon name="plus" /> New channel
+              </LinkButton>
+            </div>
+          ) : null
+        }
       />
 
       {loadError && <InlineError message={loadError} onRetry={() => void loadFull(false)} />}
 
       {loading && !data ? (
         <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-label="Loading dashboard">
-          <Skeleton className="h-16" />
-          <Skeleton className="h-40" />
-          <Skeleton className="h-40" />
+          <Skeleton className="h-36" />
+          <div className="grid gap-3 2xl:grid-cols-2">
+            <Skeleton className="h-40" />
+            <Skeleton className="h-40" />
+          </div>
         </div>
       ) : data ? (
         <>
           <ActionRequired actions={data.actions} />
-          {firstRun && <Welcome worker={data.worker} />}
-          {(!firstRun || active.length > 0) && (
+          {firstRun ? (
+            <Welcome worker={data.worker} />
+          ) : (
+            <BestOpportunity
+              idea={best}
+              loading={extrasLoading}
+              hasChannels={channels.length > 0}
+              onRunResearch={openPicker}
+              onOpen={openIdea}
+            />
+          )}
+          {active.length > 0 && (
             <LiveExecution
               active={active}
               cancelling={cancelling}
@@ -386,16 +506,38 @@ export function Dashboard() {
         </>
       ) : null}
 
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {/* Two columns only on 2xl: the Activity rail takes ~300 px on xl. */}
+      <div className="grid gap-8 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {data && !firstRun && (
           <div className="flex min-w-0 flex-col gap-8">
-            <ChannelsSection channels={channels} />
-            <IdeasSection ideas={data.ideas} onOpen={openIdea} onRetry={retryScript} retrying={retrying} />
+            <ProductionNext
+              cards={board}
+              loading={extrasLoading}
+              error={boardError}
+              onChanged={() => void loadExtras(true)}
+            />
+            <IdeasSection
+              ideas={data.ideas.slice(0, LATEST_SHOWN)}
+              onOpen={openIdea}
+              onRetry={retryScript}
+              retrying={retrying}
+            />
           </div>
         )}
         <div className="flex min-w-0 flex-col gap-8">
+          {data && !firstRun && (
+            <>
+              <DailySummary channels={channels} onStarted={() => kick.current()} />
+              <SuggestedTopics channels={channels} onStarted={() => kick.current()} />
+              {channels.length > 0 && <ChannelsSection channels={channels} />}
+              <RecentSection
+                recent={data.recent.slice(0, RECENT_SHOWN)}
+                onResume={resumeRecent}
+                resuming={resumingRecent}
+              />
+            </>
+          )}
           <RuntimePanel jobActive={active.length > 0} />
-          {data && !firstRun && <RecentSection recent={data.recent} />}
         </div>
       </div>
 

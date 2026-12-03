@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 import re
 import datetime
+
+import contextvars
 
 import jsonschema
 
@@ -418,6 +421,157 @@ def _labelled(records: list[dict]) -> list[dict]:
     return out
 
 
+# --- the evidence plan without a model call --------------------------------
+#
+# The model plan (claims.plan_evidence) reads the whole evidence pack and
+# writes up to ten facts, ~44 s on the 14B per script (run e8fe7bf2: 1,794
+# prompt tokens, 521 completion tokens, first token 14.8 s). Most of what it
+# reads cannot become a fact: a `video` or `social` item is dropped by rule,
+# and in the measured runs 13 of 14 items were videos. A sentence that an
+# official, authoritative or news source states verbatim is the strongest
+# support a fact can have, so the plan is first built from those sentences,
+# with the chosen concept's own citations first. Every fact still goes through
+# ``validate_claims``; the model call remains the fallback when the sources
+# do not yield enough self-contained sentences.
+
+PLAN_FACT_LIMIT = 10          # claims.PLAN_SCHEMA maxItems
+PLAN_FACTS_PER_SOURCE = 3
+PLAN_MIN_FACTS = 3            # fewer than this from usable sources: ask the model
+VERBATIM_PLAN_VERSION = "verbatim-plan-1"
+
+_SENTENCE_END = re.compile(r"(?<=[.!])\s+(?=[\"“'(]?[A-Z0-9])")
+_NOT_A_FACT = re.compile(
+    r"https?://|www\.|@\w|#\w|\b(subscribe|click|sign up|newsletter|cookies?|"
+    r"advertis\w*|sponsored|affiliate|follow us|read more|share this|"
+    r"editor['’]s (?:note|update)|all rights reserved|terms of use|"
+    r"privacy policy)\b",
+    re.I,
+)
+# A sentence that leans on the one before it is not self-contained.
+_DANGLING = re.compile(
+    r"^(?:it|its|this|that|these|those|they|them|their|he|she|his|her|here|"
+    r"there|such|also|but|and|or|so|which|then|however|meanwhile)\b",
+    re.I,
+)
+_SOURCE_VOICE = re.compile(r"\b(?:you|your|you're|we'll|we've|i'm|i've)\b", re.I)
+# An instruction to the reader ("Take advantage of…", "See 150+ deals…") is
+# promotion, not a statement about the world.
+_IMPERATIVE = re.compile(
+    r"^(?:take|see|get|learn|try|shop|buy|save|find|discover|check|read|watch|"
+    r"join|start|download|grab|don'?t|do not|make sure|remember|imagine)\b",
+    re.I,
+)
+
+
+def fact_sentences(text: str) -> list[str]:
+    """Complete, self-contained declarative sentences of a source's text.
+
+    A summary is cut at a fixed length, so a fragment without a closing full
+    stop is the truncated tail, never a fact; questions, promotion, first- or
+    second-person voice and sentences that depend on a previous one are left
+    out. Deterministic; a heuristic, labelled as such."""
+    clean = " ".join(str(text or "").split())
+    out = []
+    for raw in _SENTENCE_END.split(clean):
+        sentence = raw.strip()
+        if not sentence or sentence[-1] not in ".!":
+            continue
+        words = sentence.split()
+        if not 8 <= len(words) <= 45:
+            continue
+        if (_NOT_A_FACT.search(sentence) or _DANGLING.match(sentence)
+                or _IMPERATIVE.match(sentence)
+                or _FIRST_PERSON.search(sentence) or _SOURCE_VOICE.search(sentence)):
+            continue
+        out.append(sentence)
+    return out
+
+
+FACT_TEXT_MIN_CHARS = 40
+
+
+def fact_sources(candidate: dict, records: list[dict],
+                 limit: int | None = None) -> tuple[list[dict], list[dict]]:
+    """(labelled, usable): the positional evidence and, in citation order, the
+    items a fact may come from.
+
+    Usable means a primary, authoritative or news item with text to quote: a
+    video or social item is never a source of a fact, and an item with no
+    summary (a bare link) supports nothing a reader could check (the model
+    plan wrote only UNSUPPORTED facts from those, runs 2aa4ac9b, a6de0088,
+    fad5a8e1). The concept's own citations come first."""
+    labelled = _labelled(records[: limit or len(records)])
+    by_id = {item["id"]: item for item in labelled}
+    cited = [ref.get("id") for ref in (candidate.get("evidence_refs") or [])
+             if isinstance(ref, dict) and ref.get("id") in by_id]
+    order = list(dict.fromkeys(cited + [item["id"] for item in labelled]))
+    usable = [by_id[i] for i in order
+              if _authority(by_id[i]) not in ("video", "social")
+              and len((by_id[i].get("summary") or "").strip()) >= FACT_TEXT_MIN_CHARS]
+    return labelled, usable
+
+
+def verbatim_plan(candidate: dict, records: list[dict],
+                  limit: int | None = None) -> dict:
+    """The evidence plan from sentences the sources state verbatim. No model.
+
+    Ids are the positional ``e{n}`` the model plan and the ideation prompt use
+    (``records[:limit]``), so a citation resolves to the same record. The
+    concept's own cited sources come first; video and social items are never a
+    source of a fact (the same rule the model plan enforces after the fact).
+    Returns the plan shape ``claims.plan_evidence`` returns, plus
+    ``plan_source`` and ``usable_sources``."""
+    labelled, usable = fact_sources(candidate, records, limit)
+    facts: list[dict] = []
+    seen: list[set[str]] = []
+    for item in usable:
+        taken = 0
+        for sentence in fact_sentences(item.get("summary")):
+            tokens = _tokens(sentence)
+            if not tokens or any(len(tokens & other) / len(tokens) >= 0.7 for other in seen):
+                continue
+            seen.append(tokens)
+            facts.append({
+                "text": sentence, "source_ids": [item["id"]],
+                # Quoted from the source itself: the source confirms it says this.
+                "certainty": "CONFIRMED",
+                "verification_note": f"quoted verbatim from {item['id']}",
+            })
+            taken += 1
+            if taken >= PLAN_FACTS_PER_SOURCE or len(facts) >= PLAN_FACT_LIMIT:
+                break
+        if len(facts) >= PLAN_FACT_LIMIT:
+            break
+    validated = validate_claims(facts, labelled)
+    must_verify = [
+        f for f in validated
+        if f.get("status") in ("PARTIALLY_SUPPORTED", "UNSUPPORTED", "DISPUTED")
+    ]
+    quoted = {i for f in validated if f.get("status") == "SUPPORTED"
+              for i in f.get("source_ids") or []}
+    return {
+        "facts": validated, "must_verify": must_verify,
+        "dropped_non_authoritative": 0, "fallback": False,
+        "plan_source": VERBATIM_PLAN_VERSION, "usable_sources": len(usable),
+        "unquoted_sources": [item["id"] for item in usable if item["id"] not in quoted],
+    }
+
+
+def verbatim_plan_is_enough(plan: dict) -> bool:
+    """Use the verbatim plan without a model call when
+
+    * it holds ``PLAN_MIN_FACTS`` supported facts, or
+    * every usable source already gave at least one supported sentence (a
+      model reading the same summaries has nothing left but their truncated
+      tails), or
+    * the evidence holds no source a fact may come from (the model plan then
+      drops, or fails validation on, every fact it writes)."""
+    supported = [f for f in plan.get("facts") or [] if f.get("status") == "SUPPORTED"]
+    if len(supported) >= PLAN_MIN_FACTS or plan.get("usable_sources", 0) == 0:
+        return True
+    return bool(supported) and not plan.get("unquoted_sources")
+
+
 def build_prompt(topic: dict, candidate: dict, records: list[dict],
                  creator: dict | None = None, plan: dict | None = None,
                  instructions: list[str] | None = None) -> str:
@@ -716,6 +870,11 @@ def _beats_outline(script: dict, limit: int = 260) -> str:
     )
 
 
+# Measured: one package call on the local 14B model is ~35 s (900 tokens at
+# ~28 tok/s). Below this much remaining run time it is derived instead.
+PACKAGE_MIN_SECONDS = 75
+
+
 def derived_package(script: dict, candidate: dict) -> dict:
     """The production fields the script itself already determines.
 
@@ -745,9 +904,234 @@ def derived_package(script: dict, candidate: dict) -> dict:
     }
 
 
+# --- the production package: deterministic first, one bounded fill after ----
+#
+# Measured 2026-12-03: the whole package as one 14B call was 794 completion
+# tokens and a 57 s job, and the creator waited for it before "script ready".
+# Most of it is already determined by the script: the shot list and b-roll are
+# the beat visuals, the demonstration is in the concept, and a Short is a run
+# of sentences the script already says. Those are assembled here with no model
+# call. Only the packaging that needs judgement (thumbnail concept, alternative
+# titles, publishing description, production effort) goes to ONE small call,
+# made after the script is saved. Until it lands those fields are named in
+# ``package_pending`` (and in ``package_missing``), never silently absent.
+
+PACKAGE_FILL_FIELDS = ("thumbnail_concept", "alternative_titles",
+                       "publishing_description", "production_effort")
+# Below this much remaining run time the fill call is not started; the fields
+# stay pending with the reason (measured shape: ~250 completion tokens at
+# ~27 tok/s plus prompt evaluation, ~15-20 s on the owner's Mac).
+PACKAGE_FILL_MIN_SECONDS = 40
+SHORT_MIN_WORDS = 45
+SHORT_MAX_WORDS = 70
+MAX_SHORTS = 2
+
+PACKAGE_FILL_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "thumbnail_concept": {"type": "string", "minLength": 10},
+        "alternative_titles": {
+            "type": "array", "minItems": 2, "maxItems": 3,
+            "items": {"type": "string", "minLength": 10},
+        },
+        "publishing_description": {"type": "string", "minLength": 40},
+        "production_effort": {"type": "string", "enum": ["low", "medium", "high"]},
+    },
+    "required": list(PACKAGE_FILL_FIELDS),
+}
+
+PACKAGE_FILL_SYSTEM = (
+    "You package a finished video script for publishing. Write: one thumbnail "
+    "concept (what is literally on screen, at most 20 words); two or three "
+    "alternative titles that stay true to what the script delivers; a publishing "
+    "description of two or three plain sentences; and the production effort. "
+    "Use only what the script says: never add a number, date, name, result or "
+    "claim it does not contain, and never state a result the video only "
+    "proposes to test. No 'guide', 'explained', 'ultimate' or 'you won't "
+    "believe' packaging, no hashtags. Return JSON only."
+)
+
+
+def _sentences(text: str) -> list[str]:
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text or "") if s.strip()]
+
+
+def _short_from(beat: dict) -> dict | None:
+    """A Short cut from one beat: consecutive sentences it already says."""
+    picked: list[str] = []
+    words = 0
+    for sentence in _sentences(beat.get("narration") or ""):
+        n = len(sentence.split())
+        if words + n > SHORT_MAX_WORDS and words >= SHORT_MIN_WORDS:
+            break
+        picked.append(sentence)
+        words += n
+        if words >= SHORT_MAX_WORDS:
+            break
+    if words < SHORT_MIN_WORDS or not picked:
+        return None
+    point = str(beat.get("point") or beat.get("beat") or "").strip()
+    return {
+        "title": (point or picked[0])[:90],
+        "hook": picked[0],
+        "from_beat": beat.get("beat") or "",
+        "script": " ".join(picked),
+        "source": "script_excerpt",
+    }
+
+
+def deterministic_package(script: dict, candidate: dict) -> dict:
+    """Every production field the script and concept already determine.
+
+    No model call and no stock text: the shot list and b-roll are the beat
+    visuals, recording prep and demo requirements come from the concept's
+    demonstration, Shorts are verbatim runs of the strongest beats. Thumbnail
+    and titles get a provisional value taken from the script itself and are
+    listed in ``package_pending`` until the fill call replaces them."""
+    concept = candidate.get("concept") or {}
+    title = candidate.get("title") or script.get("title") or ""
+    hook = script.get("hook") or candidate.get("hook") or ""
+    narrative = script.get("narrative") or []
+    visuals = [str(b.get("visual") or "").strip() for b in narrative]
+    shot_list = [
+        f"{b.get('beat') or f'Beat {i + 1}'}: {v}" if v else
+        f"{b.get('beat') or f'Beat {i + 1}'}: {str(b.get('point') or '')[:120]}"
+        for i, (b, v) in enumerate(zip(narrative, visuals))
+    ]
+    shot_list = [s for s in shot_list if len(s) >= 5]
+    broll = list(dict.fromkeys(v for v in visuals if len(v) >= 5))[:8]
+    demonstration = str(concept.get("demonstration") or "").strip()
+    visible = str(concept.get("visible_result") or "").strip()
+    prep: list[str] = []
+    if demonstration:
+        prep.append(f"Set up and rehearse the demonstration: {demonstration}")
+    if visible:
+        prep.append(f"Make sure the end result is captured on camera: {visible}")
+    if broll:
+        prep.append("Prepare the on-screen visuals in order: " + "; ".join(broll[:4]))
+    if hook:
+        prep.append(f"Rehearse the opening line: {hook}")
+    # The strongest beats: the ones carrying validated facts, then the longest.
+    ranked = sorted(
+        (b for b in narrative[1:] or narrative),
+        key=lambda b: (bool(b.get("fact_ids")), len(str(b.get("narration") or "").split())),
+        reverse=True,
+    )
+    shorts: list[dict] = []
+    for beat in ranked:
+        cut = _short_from(beat)
+        if cut:
+            shorts.append(cut)
+        if len(shorts) >= MAX_SHORTS:
+            break
+    provisional_titles = [t for t in dict.fromkeys(
+        str(x or "").strip() for x in (title, hook, candidate.get("promise"),
+                                       script.get("angle"), script.get("payoff"))
+    ) if len(t) >= 10][:3]
+    if len(provisional_titles) < 2:
+        provisional_titles += [str(b.get("point") or "").strip() for b in narrative
+                               if len(str(b.get("point") or "").strip()) >= 10]
+        provisional_titles = list(dict.fromkeys(provisional_titles))[:3]
+    package = {
+        "alternative_titles": provisional_titles,
+        "alternative_hooks": [h for h in dict.fromkeys(
+            [hook, candidate.get("hook") or hook]) if len(h or "") >= 8],
+        "thumbnail_concept": visible or next((v for v in visuals if v), "") or title,
+        "publishing_description": "",
+        "shot_list": shot_list,
+        "broll_requirements": broll,
+        "demo_requirements": [demonstration] if demonstration else [],
+        "recording_prep": prep,
+        "shorts": shorts,
+        "production_effort": "medium",
+        "package_source": "deterministic",
+        "package_pending": list(PACKAGE_FILL_FIELDS),
+    }
+    missing = list(PACKAGE_FILL_FIELDS)
+    for key in ("shot_list", "broll_requirements", "recording_prep", "shorts"):
+        if not package[key]:
+            missing.append(key)
+    package["package_missing"] = missing
+    return package
+
+
+def _fill_prompt(topic: dict, candidate: dict, script: dict) -> str:
+    concept = candidate.get("concept") or {}
+    structure = [
+        {"beat": b.get("beat"), "point": b.get("point")}
+        for b in (script.get("structure") or script.get("narrative") or [])
+    ]
+    return (
+        f"Topic: {topic.get('name')}\nTitle: {candidate.get('title') or script.get('title')}\n"
+        f"Audience: {script.get('audience') or candidate.get('audience')}\n"
+        f"Hook: {script.get('hook')}\n"
+        f"Demonstration: {concept.get('demonstration') or 'unspecified'}\n"
+        f"Visible result: {concept.get('visible_result') or 'unspecified'}\n"
+        f"Experiment status: {concept.get('experiment_status') or 'unspecified'}\n"
+        f"Payoff: {script.get('payoff')}\n"
+        f"Beats: {json.dumps(structure, ensure_ascii=False)}"
+    )
+
+
+def fill_package(user: dict, topic: dict, candidate: dict,
+                 script: dict) -> tuple[dict | None, str | None]:
+    """ONE bounded model call for the packaging that needs judgement.
+
+    Returns (fields, error). It is not started when the run has less than
+    ``PACKAGE_FILL_MIN_SECONDS`` left: the deadline stays real, and the
+    fields stay pending with the reason instead."""
+    from .ai import current_research_deadline
+
+    deadline = current_research_deadline()
+    if deadline is not None and deadline - time.time() < PACKAGE_FILL_MIN_SECONDS:
+        return None, ("not enough run time left for the packaging call; "
+                      "thumbnail, titles and description are still pending")
+    result, fallback = run_ai(
+        user, "research", "production_package_fill", PACKAGE_FILL_SYSTEM,
+        _fill_prompt(topic, candidate, script), PACKAGE_FILL_SCHEMA,
+        model=settings.script_model or None, durable=True,
+    )
+    if fallback or not result:
+        return None, "the packaging call failed; thumbnail, titles and description are still pending"
+    titles = [t.strip() for t in result.get("alternative_titles") or [] if len(str(t).strip()) >= 10]
+    fields = {
+        "thumbnail_concept": str(result.get("thumbnail_concept") or "").strip(),
+        "alternative_titles": list(dict.fromkeys(titles))[:3],
+        "publishing_description": str(result.get("publishing_description") or "").strip(),
+        "production_effort": result.get("production_effort") or "medium",
+    }
+    if len(fields["alternative_titles"]) < 2 or len(fields["thumbnail_concept"]) < 10:
+        return None, "the packaging call returned unusable titles or thumbnail"
+    return fields, None
+
+
+def package_patch(script: dict, fields: dict) -> dict:
+    """The keys to merge into a saved script once the fill call has landed."""
+    pending = [k for k in (script.get("package_pending") or []) if k not in fields]
+    missing = [k for k in (script.get("package_missing") or []) if k not in fields]
+    return {
+        **fields,
+        "package_pending": pending,
+        "package_missing": missing,
+        "package_source": "deterministic+model",
+        "package_error": None,
+    }
+
+
 def generate_package(user: dict, topic: dict, candidate: dict,
                      script: dict) -> tuple[dict, str | None]:
-    """Return (package, error). On failure the package is the derived one."""
+    """Return (package, error). On failure the package is the derived one.
+
+    Inside a research run whose deadline leaves less than
+    ``PACKAGE_MIN_SECONDS``, the package is derived from the script instead of
+    asking the model: the complete spoken script is what the creator waits
+    for, and a ~35 s packaging call must not push it past the run's ceiling.
+    """
+    from .ai import current_research_deadline
+
+    deadline = current_research_deadline()
+    if deadline is not None and deadline - time.time() < PACKAGE_MIN_SECONDS:
+        return derived_package(script, candidate), None
     concept = candidate.get("concept") or {}
     prompt = (
         f"Topic: {topic.get('name')}\nTitle: {candidate.get('title')}\n"
@@ -769,10 +1153,19 @@ def generate_package(user: dict, topic: dict, candidate: dict,
     return package, None
 
 
-def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
-             beats: list[dict], chunk: list[int], per_beat: int,
-             facts: list[dict], creator: dict | None) -> bool:
-    """Write the spoken sentences for ``chunk`` (beat indexes). In place."""
+def narration_request(topic: dict, candidate: dict, outline: dict,
+                      beats: list[dict], chunk: list[int], per_beat: int,
+                      facts: list[dict], creator: dict | None,
+                      context: str | None = None) -> tuple[str, str]:
+    """(system, prompt) for the narration of ``chunk`` (beat indexes).
+
+    With ``context`` (the outline call's leading block, see
+    ``settings.script_shared_prefix``, off by default) the call opens with the
+    outline's system prompt and that same block, so the device's prompt cache
+    can serve it. Measured on the 14B (docs/model-benchmark-2026-12-03.md):
+    the cache works (a call whose first ~520 tokens matched the previous one
+    evaluated in 1.1 s instead of ~3 s), but this longer prompt saved no time
+    and the same beats came back shorter, so the default prompt is unchanged."""
     plan_lines = [
         {"n": i + 1, "beat": b.get("beat"), "point": b.get("point"),
          "fact_ids": b.get("fact_ids") or []}
@@ -782,14 +1175,11 @@ def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
     if chunk[0] > 0:
         previous = (beats[chunk[0] - 1].get("narration") or "")[-400:]
     language = (creator or {}).get("language") or topic.get("language") or "en"
-    prompt = (
-        f"Title: {candidate.get('title')}\n"
-        f"Audience: {outline.get('audience') or candidate.get('audience')}\n"
-        f"Angle: {outline.get('angle') or candidate.get('angle')}\n"
-        f"Language: {language}\n"
+    tail = (
         f"Opening line (already written): {outline.get('hook')}\n"
         f"Payoff the video ends on: {outline.get('payoff')}\n\n"
-        f"Validated facts: {json.dumps(facts, ensure_ascii=False)}\n\n"
+    )
+    plan_block = (
         f"Plan of the whole video: {json.dumps(plan_lines, ensure_ascii=False)}\n\n"
         + (f"The previous beat ended: “…{previous}”\n\n" if previous else "")
         + "WRITE NOW beats "
@@ -797,8 +1187,41 @@ def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
         + f". Give each of them exactly {per_beat} sentences, in this order, "
         "with the same `beat` names."
     )
+    if context is not None:
+        # Same system prompt and leading block as the outline call: the
+        # facts, creator lines and concept are already in ``context``.
+        system = SYSTEM
+        prompt = (
+            context
+            + "\n\nTHE PLAN IS WRITTEN; NOW WRITE THE SPOKEN NARRATION. "
+            + NARRATION_SYSTEM + "\n\n"
+            + f"Audience: {outline.get('audience') or candidate.get('audience')}\n"
+            + f"Angle: {outline.get('angle') or candidate.get('angle')}\n"
+            + tail + plan_block
+        )
+    else:
+        system = NARRATION_SYSTEM
+        prompt = (
+            f"Title: {candidate.get('title')}\n"
+            f"Audience: {outline.get('audience') or candidate.get('audience')}\n"
+            f"Angle: {outline.get('angle') or candidate.get('angle')}\n"
+            f"Language: {language}\n"
+            + tail
+            + f"Validated facts: {json.dumps(facts, ensure_ascii=False)}\n\n"
+            + plan_block
+        )
+    return system, prompt
+
+
+def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
+             beats: list[dict], chunk: list[int], per_beat: int,
+             facts: list[dict], creator: dict | None,
+             context: str | None = None) -> bool:
+    """Write the spoken sentences for ``chunk`` (beat indexes). In place."""
+    system, prompt = narration_request(topic, candidate, outline, beats, chunk,
+                                       per_beat, facts, creator, context)
     result, fallback = run_ai(
-        user, "research", "video_script_part", NARRATION_SYSTEM, prompt,
+        user, "research", "video_script_part", system, prompt,
         NARRATION_SCHEMA, model=settings.script_model or None, durable=True,
     )
     if fallback or not result:
@@ -816,27 +1239,66 @@ def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
     return True
 
 
+# A beat shorter than this after its part was written is treated as broken and
+# repaired on its own (a dropped or truncated item in the part's reply).
+MIN_BEAT_WORDS = 25
+# Extra narration calls per script beyond one per part: repairs of failed or
+# broken parts plus the one top-up. Bounded, and every call is still clamped
+# by the run deadline.
+MAX_EXTRA_NARRATION_CALLS = 2
+
+
+def _beat_words(beat: dict) -> int:
+    return len(str(beat.get("narration") or "").split())
+
+
+# Set by a research run for its own duration: the run saves each script first
+# and fills its package afterwards (see intelligence.execute_topic_run), so the
+# fill call is not on the path to "script ready". Elsewhere (a regeneration)
+# the fill runs inline. A context variable, like the run deadline, so the
+# writer's signature (and every caller's) stays the same.
+_package_deferred: contextvars.ContextVar = contextvars.ContextVar(
+    "clipdesk_package_deferred", default=False)
+
+
+def set_package_deferred(deferred: bool):
+    """Defer the package fill for this context; returns the reset token."""
+    return _package_deferred.set(bool(deferred))
+
+
+def reset_package_deferred(token) -> None:
+    _package_deferred.reset(token)
+
+
 def generate_full_script(user: dict, topic: dict, candidate: dict,
                          records: list[dict], creator: dict | None = None,
                          plan: dict | None = None,
-                         instructions: list[str] | None = None) -> tuple[dict | None, str | None]:
+                         instructions: list[str] | None = None,
+                         defer_package: bool | None = None) -> tuple[dict | None, str | None]:
     """Return (script, error). A complete long-form script, or a real reason.
 
     Bounded calls: one outline, the narration three beats at a time (two calls
-    for six beats), at most one top-up of the shortest part, and the production
-    package. The result validates against ``SCRIPT_SCHEMA`` and is refused when
-    it is not a complete spoken script.
+    for six beats), then at most ``MAX_EXTRA_NARRATION_CALLS`` more: a part
+    whose call failed, or a beat that came back missing or short, is written
+    again on its own (never the whole script), and the shortest part may be
+    topped up once. The production package is assembled from the script with
+    no model call; its judgement fields are filled by ONE small call, here or
+    (``defer_package=True``) by the caller after the script is saved, and are
+    listed in ``package_pending`` until then. The result validates against
+    ``SCRIPT_SCHEMA`` and is refused when it is not a complete spoken script.
     """
     if not records:
         return None, "no evidence to write from"
     slim = {k: candidate.get(k) for k in (
         "title", "angle", "audience", "why_now", "hook", "promise", "platform")}
     slim["concept"] = candidate.get("concept") or {}
+    context = build_prompt(topic, slim, records, creator, plan, instructions)
     outline, fallback = run_ai(
         user, "research", "video_script", SYSTEM,
-        build_prompt(topic, slim, records, creator, plan, instructions) + OUTLINE_INSTRUCTION,
+        context + OUTLINE_INSTRUCTION,
         OUTLINE_SCHEMA, model=settings.script_model or None, durable=True,
     )
+    shared = context if settings.script_shared_prefix else None
     if fallback or not outline:
         return None, "the model returned no valid script outline"
     beats = [dict(b) for b in (outline.get("beats") or [])[:OUTLINE_BEATS]]
@@ -850,28 +1312,39 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     chunks = [list(range(i, min(i + BEATS_PER_CALL, len(beats))))
               for i in range(0, len(beats), BEATS_PER_CALL)]
     for chunk in chunks:
-        if not _narrate(user, topic, candidate, outline, beats, chunk, per_beat,
-                        facts, creator):
-            return None, (
-                "the model returned no valid narration for beats "
-                f"{chunk[0] + 1}-{chunk[-1] + 1}"
-            )
+        # A failed part is not the end of the script: it is repaired below.
+        _narrate(user, topic, candidate, outline, beats, chunk, per_beat,
+                 facts, creator, shared)
+    extra = 0
+    repaired: list[int] = []
+    # Repair only what is broken: the beats with no (or almost no) narration,
+    # up to three per call, in script order.
+    broken = [i for i, b in enumerate(beats) if _beat_words(b) < MIN_BEAT_WORDS]
+    for start in range(0, len(broken), BEATS_PER_CALL):
+        if extra >= MAX_EXTRA_NARRATION_CALLS:
+            break
+        part = broken[start:start + BEATS_PER_CALL]
+        extra += 1
+        if _narrate(user, topic, candidate, outline, beats, part, per_beat,
+                    facts, creator, shared):
+            repaired += part
     body = {**outline, "narrative": beats}
     topped_up = False
-    if word_count(body) < SCRIPT_TARGET_WORDS:
+    if word_count(body) < SCRIPT_TARGET_WORDS and extra < MAX_EXTRA_NARRATION_CALLS:
         # One bounded top-up: the part with the fewest words is written again,
         # longer. A beat is only ever replaced by a longer version of itself.
-        shortest = min(chunks, key=lambda c: sum(
-            len((beats[i].get("narration") or "").split()) for i in c))
+        shortest = min(chunks, key=lambda c: sum(_beat_words(beats[i]) for i in c))
+        extra += 1
         topped_up = _narrate(user, topic, candidate, outline, beats, shortest,
-                             per_beat + 4, facts, creator)
+                             per_beat + 4, facts, creator, shared)
     missing = [b.get("beat") for b in beats if not (b.get("narration") or "").strip()]
     if missing:
-        return None, f"no narration was written for: {', '.join(map(str, missing))}"
+        return None, ("no narration was written for: "
+                      f"{', '.join(map(str, missing))} (after {extra} repair call(s))")
     ok, reason = completeness(body)
     if not ok:
         return None, reason
-    package, package_error = generate_package(user, topic, candidate, body)
+    package = deterministic_package(body, candidate)
     script = {
         "title": candidate.get("title") or "",
         "why_now": outline.get("why_now") or candidate.get("why_now") or "",
@@ -892,9 +1365,16 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         **package,
         "word_count": word_count(body),
         "topped_up": bool(topped_up),
+        "repaired_beats": [beats[i].get("beat") for i in sorted(set(repaired))],
     }
-    if package_error:
-        script["package_error"] = package_error
+    if defer_package is None:
+        defer_package = _package_deferred.get()
+    if not defer_package:
+        fields, package_error = fill_package(user, topic, candidate, script)
+        if fields:
+            script.update(package_patch(script, fields))
+        else:
+            script["package_error"] = package_error
     script["plan_bound"] = bool(plan and plan.get("facts"))
     try:
         jsonschema.validate(script, SCRIPT_SCHEMA)

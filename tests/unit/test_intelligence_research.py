@@ -404,7 +404,9 @@ def test_ideation_retries_only_when_the_first_round_qualifies_nothing(monkeypatc
 def test_one_ideation_pass_is_enough_when_three_qualify(monkeypatch):
     titles = ["The 12 Votes That Set the Price of Your Mortgage",
               "Why the Dollar Is in 58% of the World's Reserves",
-              "I Traced One Euro From the ECB to a Bakery in Lisbon"]
+              # Not "I traced…": an unsupplied first-person experience is now
+              # rejected by the creative critic (INVENTED_EXPERIENCE).
+              "One Euro Followed From the ECB to a Bakery in Lisbon"]
     angles = ["Follow one Federal Reserve rate decision from the vote to a mortgage offer",
               "Trace reserve holdings on the IMF table and test the 'dollar is dying' claim",
               "Map how newly created reserves reach a high-street business account"]
@@ -532,6 +534,17 @@ def _part(prompt, words_per_sentence, extra=None):
     return {"beats": beats}
 
 
+# What the one bounded packaging call returns (the rest is assembled from the
+# script with no model call).
+_FILL = {
+    "alternative_titles": ["The vote behind your mortgage rate",
+                           "Who actually sets the price of money"],
+    "thumbnail_concept": "A ballot paper over a mortgage offer letter",
+    "publishing_description": ("We read one rate statement line by line and follow "
+                               "it to the price of a mortgage."),
+    "production_effort": "medium",
+}
+
 _PACKAGE = {
     "alternative_titles": ["The vote behind your mortgage rate",
                            "Who actually sets the price of money"],
@@ -559,8 +572,8 @@ def _script_ai(words_per_sentence, extra=None, package=True):
         if kind == "video_script_part":
             first = "WRITE NOW beats 1" in prompt
             return _part(prompt, words_per_sentence, extra if first else None), False
-        if kind == "production_package":
-            return (dict(_PACKAGE), False) if package else (None, True)
+        if kind == "production_package_fill":
+            return (dict(_FILL), False) if package else (None, True)
         raise AssertionError(kind)
     return fake_run_ai, calls
 
@@ -595,7 +608,7 @@ def test_script_is_written_in_bounded_parts_and_no_reply_is_large(monkeypatch):
         records, None, {"facts": []})
     assert error is None
     assert calls == ["video_script", "video_script_part", "video_script_part",
-                     "production_package"]
+                     "production_package_fill"]
     assert scripts.word_count(script) == 6 * 10 * 11 >= scripts.SCRIPT_TARGET_WORDS
     assert len(script["narrative"]) == len(script["structure"]) == 6
     assert max(size for _, size in sizes) < 8000, "fits the local worker's reply cap"
@@ -612,14 +625,18 @@ def test_complete_script_carries_the_whole_production_package(monkeypatch):
                        "The Committee sets the target range for the federal funds rate.")]
     candidate = _candidate("The 12 Votes That Set the Price of Your Mortgage", "a" * 30)
     written = intelligence.write_script({"id": "u"}, _topic(), candidate, records)
-    assert written["error"] is None and calls[-1] == "production_package"
+    assert written["error"] is None and calls[-1] == "production_package_fill"
+    assert "production_package" not in calls, "the large package call is gone"
     script = written["script"]
     assert written["words"] == scripts.word_count(script) >= scripts.SCRIPT_TARGET_WORDS
     for field in ("hook", "narrative", "structure", "payoff", "shot_list",
                   "broll_requirements", "recording_prep", "thumbnail_concept",
-                  "alternative_titles", "shorts", "production_effort", "next_action"):
+                  "alternative_titles", "shorts", "production_effort", "next_action",
+                  "publishing_description"):
         assert script[field], field
-    assert script["package_source"] == "model" and script["plan_bound"] is True
+    assert script["package_source"] == "deterministic+model"
+    assert script["package_pending"] == [] and script["package_missing"] == []
+    assert script["plan_bound"] is True
     assert written["claims"][0]["status"] == "SUPPORTED"
     assert written["claims"][0]["source_authority"] == "official"
     assert script["next_action"].startswith("Review the script")
@@ -640,7 +657,7 @@ def test_unsupported_claims_flag_the_idea_but_do_not_stop_it_being_written(monke
     assert ideas.blocking_claims({"claims": written["claims"]}), "approval stays blocked"
 
 
-def test_package_failure_derives_only_what_the_script_contains(monkeypatch):
+def test_package_failure_keeps_the_script_and_names_what_is_pending(monkeypatch):
     fake, _ = _script_ai(words_per_sentence=11, package=False)
     monkeypatch.setattr(scripts, "run_ai", fake)
     records = [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")]
@@ -648,9 +665,13 @@ def test_package_failure_derives_only_what_the_script_contains(monkeypatch):
         {"id": "u"}, _topic(),
         _candidate("The 12 Votes That Set the Price of Your Mortgage", "a" * 30),
         records, None, {"facts": []})
-    assert error is None and script["package_source"] == "derived_from_script"
-    assert script["shorts"] == [] and script["recording_prep"] == []
-    assert "shorts" in script["package_missing"] and script["package_error"]
+    # The deterministic half is complete: it comes from the script itself.
+    assert error is None and script["package_source"] == "deterministic"
+    assert script["shot_list"] and script["recording_prep"] and script["shorts"]
+    # The judgement half is pending, by name, with the reason.
+    for field in ("thumbnail_concept", "alternative_titles", "publishing_description"):
+        assert field in script["package_pending"] and field in script["package_missing"]
+    assert script["package_error"]
 
 
 # --- modes and budgets -----------------------------------------------------------
@@ -658,10 +679,10 @@ def test_package_failure_derives_only_what_the_script_contains(monkeypatch):
 def test_daily_writes_scripts_quick_stays_concept_level_and_budgets_are_bounded():
     assert intelligence.mode_script_limit("daily", 5) > 0
     assert intelligence.mode_script_limit("quick", 5) == 0
-    assert intelligence.MAX_SCRIPTS_PER_RUN == intelligence.TARGET_CANDIDATES == 4
+    assert intelligence.MAX_SCRIPTS_PER_RUN == intelligence.TARGET_CANDIDATES == 3
     assert intelligence.CREATIVE_EVIDENCE_LIMIT >= 12
     assert intelligence.CANDIDATE_GENERATE_SCHEMA[
-        "properties"]["candidates"]["maxItems"] == 4
+        "properties"]["candidates"]["maxItems"] == intelligence.TARGET_CANDIDATES
     assert gaps.MAX_ROUNDS * gaps.MAX_QUERIES_PER_ROUND <= 3
 
 
@@ -938,6 +959,9 @@ def test_a_crashing_run_leaves_no_idea_claiming_a_script_is_coming(monkeypatch):
 
 def test_angles_that_cannot_fit_never_fail_a_run_whose_scripts_are_done(monkeypatch):
     events, _ = _wire_run(monkeypatch, "daily", [_ok(), _ok(), _ok()])
+    # The model pass is opt-in; with it on, running out of time still only
+    # falls back to deterministic angles.
+    monkeypatch.setattr(intelligence.settings, "research_model_angles", True)
 
     def out_of_time(*a, **k):
         raise intelligence.RunBudgetSpent("the run's execution budget ran out")

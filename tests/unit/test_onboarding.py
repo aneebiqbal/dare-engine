@@ -43,9 +43,22 @@ def test_question_bank_is_contextual():
 def test_questions_are_capped_and_exhaust():
     first = onboarding.next_questions("finance", ["Investing basics"], {})
     assert len(first["questions"]) <= 5 and first["done"] is False
-    answers = {q["id"]: [q["options"][0]["id"]] for q in first["questions"]}
-    assert onboarding.next_questions("finance", ["Investing basics"], answers) == {
-        "questions": [], "done": True}
+    assert first["round"] == "core"
+    # Rounds of at most five continue with adaptive follow-ups until nothing is
+    # unknown (or the interview cap is reached); none is ever asked twice.
+    answers, seen = {}, set()
+    out = first
+    for _ in range(10):
+        if out["done"]:
+            break
+        assert 0 < len(out["questions"]) <= onboarding.ROUND_SIZE
+        for q in out["questions"]:
+            assert q["id"] not in seen
+            seen.add(q["id"])
+            answers[q["id"]] = [q["options"][0]["id"]]
+        out = onboarding.next_questions("finance", ["Investing basics"], answers)
+    assert out == {**out, "questions": [], "done": True}
+    assert len(seen) <= onboarding.MAX_INTERVIEW_QUESTIONS
 
 
 def test_questions_adapt_to_earlier_answers():

@@ -527,10 +527,343 @@ def build_questions(category: str, niches, answers: dict | None) -> list[dict]:
     ]
 
 
-def next_questions(category: str, niches, answers: dict | None) -> dict:
+# --- adaptive follow-up bank ------------------------------------------------
+# After the core round, the interview continues with questions picked by what
+# is still unknown about this creator. Each question is built from the earlier
+# answers (formats decide the equipment options, weekly time decides the
+# cadence and length options, a second language opens a language-strategy
+# question, an income goal opens a monetisation question). Anything the
+# creator's profile, the channel's saved persona or the public channel already
+# answers is never asked again.
+
+ROUND_SIZE = 5
+MAX_INTERVIEW_QUESTIONS = 14
+
+AUDIENCES: dict[str, list[str]] = {
+    "technology": ["Developers early in their career", "Experienced engineers", "Non-technical people curious about tech", "Students learning to code"],
+    "education": ["School students", "University students", "Adult self-learners", "Teachers and tutors"],
+    "gaming": ["New players of a specific game", "Competitive players", "Players looking for what to play next", "Fans of game design and history"],
+    "finance": ["People managing money for the first time", "Investors with some experience", "Small-business owners", "People planning for retirement"],
+    "business": ["First-time founders", "Freelancers and solo operators", "Managers and team leads", "People curious how companies work"],
+    "science": ["Curious general viewers", "School and university students", "Enthusiasts who read the papers", "Teachers looking for explainers"],
+    "lifestyle": ["People starting a life change", "People living this way already", "Families and shared households", "People moving to a new place"],
+    "food": ["Beginner home cooks", "Confident home cooks wanting technique", "People cooking on a budget", "Food lovers curious about cuisines"],
+    "entertainment": ["Casual fans", "Dedicated fans who want depth", "People deciding what to watch, read or play", "Fellow creators and critics"],
+    "documentary": ["Curious general viewers", "History and true-story enthusiasts", "Students researching a subject", "People who follow investigations"],
+    "health-fitness": ["Complete beginners to training", "Regular trainees wanting progress", "People returning after a break", "Athletes in one sport"],
+    "productivity": ["Students", "Knowledge workers", "Freelancers and self-employed people", "People overwhelmed by their tools"],
+    "careers": ["Students and graduates", "People changing careers", "Mid-career professionals", "People applying for jobs abroad"],
+    "art-design": ["Beginners learning to draw or design", "Working artists and designers", "Hobbyists who create for fun", "Clients and people hiring creatives"],
+}
+_GENERIC_AUDIENCES = ["Complete beginners", "People with some experience who want depth",
+                      "Professionals in the field", "Students"]
+
+AVOIDS: dict[str, list[str]] = {
+    "technology": ["Unreleased products and rumours", "Security exploits in detail"],
+    "education": ["Doing homework for students", "Exam papers I cannot share legally"],
+    "gaming": ["Spoilers", "Gambling and loot-box promotion"],
+    "finance": ["Specific buy or sell recommendations", "Cryptocurrency speculation"],
+    "business": ["Get-rich-quick schemes", "Naming individuals without sources"],
+    "science": ["Medical advice", "Unreviewed preprints presented as settled"],
+    "lifestyle": ["Showing my home address or location", "My children or family on camera"],
+    "food": ["Diet or weight-loss claims", "Alcohol"],
+    "entertainment": ["Spoilers", "Gossip about private lives"],
+    "documentary": ["Graphic violence", "Living private individuals"],
+    "health-fitness": ["Supplements and sponsorships", "Diagnosis or medical advice"],
+    "productivity": ["Hustle culture and overwork", "Paid app promotions"],
+    "careers": ["Naming my current employer", "Salary figures without sources"],
+    "art-design": ["Copying other artists' styles", "Generative-AI art"],
+}
+_SHARED_AVOIDS = ["Showing my face on camera", "Politics", "Sponsored content"]
+
+_EQUIPMENT_BY_MODE = {
+    "camera": ["A camera or phone that films well", "An external microphone", "Lights"],
+    "screen": ["Screen-recording software", "A good microphone"],
+    "voice": ["A good microphone", "Editing software for visuals", "Access to stock footage or archive"],
+    "hands": ["A tripod or overhead rig", "Lights"],
+    "field": ["A portable camera or phone gimbal", "A wireless microphone", "Budget to travel"],
+    "live": ["A streaming setup", "A capture card"],
+}
+_TONES = ["Calm and explanatory", "Energetic and entertaining", "Analytical and data-led",
+          "Personal and candid", "Humorous", "Serious and investigative"]
+_LEVELS = [("beginner", "Beginner: new to the subject"),
+           ("intermediate", "Intermediate: knows the basics"),
+           ("advanced", "Advanced: wants expert depth"),
+           ("mixed", "Mixed levels")]
+_DURATIONS = [("shorts", "Shorts under a minute"), ("3-8min", "3 to 8 minutes"),
+              ("8-15min", "8 to 15 minutes"), ("15-30min", "15 to 30 minutes"),
+              ("30min-plus", "More than 30 minutes")]
+_CADENCES = [("monthly", "About once a month"), ("fortnightly", "Every two weeks"),
+             ("weekly", "Once a week"), ("twice-weekly", "Twice a week"),
+             ("several-weekly", "Several times a week")]
+_MONETISATION = ["Ad revenue", "Sponsorships", "My own products or courses",
+                 "Services or clients", "Memberships or donations"]
+_LANGUAGE_STRATEGY = ["Separate videos for each language", "One language with subtitles",
+                      "Mix languages within a video", "A separate channel per language"]
+_INCOME_GOAL = _slug(_SHARED_GOALS[0])
+
+# What each question settles, in the words a prompt (and the creator) reads.
+DIMENSION_LABELS = {
+    "content_type": "the kind of videos", "experience": "their real experience",
+    "capacity": "weekly time", "language_region": "language and region",
+    "goal": "the channel's goal", "primary_focus": "which niche leads",
+    "audience": "who the videos are for", "audience_knowledge_level": "the audience's level",
+    "expertise_areas": "what they know first-hand", "differentiation": "what sets them apart",
+    "equipment": "equipment", "preferred_duration": "video length",
+    "publishing_cadence": "how often they publish", "tone": "tone",
+    "avoid_subjects": "subjects to avoid", "language_strategy": "how they handle several languages",
+    "monetisation": "how the channel should earn",
+}
+
+
+def _language_ids(answers: dict) -> list[str]:
+    ids = dict(LANGUAGES)
+    names = {name.lower(): code for code, name in LANGUAGES}
+    out = []
+    for value in _answer(answers, "language_region"):
+        code = value if value in ids else names.get(value.lower())
+        if code and code not in out:
+            out.append(code)
+    return out
+
+
+def _capacity_rank(answers: dict) -> int | None:
+    """0..3 for the selected weekly-time bucket, None when unknown or custom."""
+    ids = [cid for cid, _ in _CAPACITY]
+    for value in _answer(answers, "capacity"):
+        if value in ids:
+            return ids.index(value)
+        slug = _slug(value)
+        for index, (cid, text) in enumerate(_CAPACITY):
+            if slug == _slug(text):
+                return index
+    return None
+
+
+def _is_experienced(category: str, answers: dict) -> bool:
+    exp = _bank(category)["experience"]
+    chosen = {_slug(v) for v in _answer(answers, "experience")}
+    return bool(chosen & {_slug(exp[0]), _slug(exp[1])})
+
+
+def _q(qid: str, prompt: str, options, multi: bool, **extra) -> dict:
+    opts = [o if isinstance(o, dict) else _opt(o) for o in options]
+    return {"id": qid, "prompt": prompt, "multi": multi, "options": opts,
+            "allow_custom": True, "allow_skip": True, "source": "curated",
+            "adaptive": True, **extra}
+
+
+def build_followups(category: str, niches, answers: dict | None) -> list[dict]:
+    """Adaptive questions whose wording and options follow the earlier answers.
+
+    Questions that only make sense after a particular answer (a second
+    language, an income goal, real experience) appear only once it is given.
+    """
     answers = answers or {}
-    remaining = [q for q in build_questions(category, niches, answers) if q["id"] not in answers]
-    return {"questions": remaining, "done": not remaining}
+    cat = category_for(category)
+    cat_id = cat["id"] if cat else ""
+    label = _category_label(category) or "this subject"
+    labels = _niche_labels(category, niches)
+    focus = ", ".join(labels[:2]) or label
+    modes = _selected_modes(category, answers)
+    rank = _capacity_rank(answers)
+    out: list[dict] = []
+
+    if len(labels) >= 2:
+        out.append(_q("primary_focus", "You picked several niches. Which one should lead the channel?",
+                      labels[:6], False))
+    out.append(_q("audience", f"Who are your {focus} videos mainly for?",
+                  AUDIENCES.get(cat_id, _GENERIC_AUDIENCES), True))
+    out.append(_q("audience_knowledge_level",
+                  "How much do your viewers already know when they start watching?",
+                  [{"id": i, "label": t} for i, t in _LEVELS], False))
+    if _is_experienced(category, answers):
+        out.append(_q("expertise_areas",
+                      f"Which parts of {focus} can you speak about from first-hand experience?",
+                      labels[:4] + ["The tools and workflows I use every day",
+                                    "Mistakes I have made and fixed",
+                                    "How it works inside an organisation"], True))
+    diff = ["Clearer explanations than most", "Deeper research with sources",
+            "Real experiments and results", "A personal story people can follow"]
+    if _is_experienced(category, answers):
+        diff.insert(0, "First-hand professional experience")
+    elif _is_beginner(category, answers):
+        diff.insert(0, "Learning in public, honestly")
+    regions = [v for v in _answer(answers, "language_region") if not _language_ids({"language_region": [v]})]
+    if regions:
+        diff.append(f"A focus on {regions[0][:60]}")
+    out.append(_q("differentiation", "What will viewers get from you that they do not get elsewhere?",
+                  diff, False))
+    equipment: list[str] = []
+    for mode in modes or list(_EQUIPMENT_BY_MODE):
+        for item in _EQUIPMENT_BY_MODE[mode]:
+            if item not in equipment:
+                equipment.append(item)
+    out.append(_q("equipment", "What do you already have to make these videos?",
+                  equipment[:7] + ["Only a phone for now"], True))
+    durations = list(_DURATIONS)
+    if rank is not None and rank <= 1:
+        durations = durations[:3]  # a small weekly budget rarely sustains long episodes
+    out.append(_q("preferred_duration", "How long should a typical video be?",
+                  [{"id": i, "label": t} for i, t in durations], True))
+    cadences = list(_CADENCES)
+    if rank is not None:
+        cadences = cadences[: 2 + rank + (1 if rank >= 2 else 0)]
+    out.append(_q("publishing_cadence",
+                  "How often do you want to publish?"
+                  + (" These options fit the weekly time you chose." if rank is not None else ""),
+                  [{"id": i, "label": t} for i, t in cadences], False))
+    out.append(_q("tone", "How should your videos feel?", _TONES, True))
+    out.append(_q("avoid_subjects", "Is there anything you never want to cover or show?",
+                  AVOIDS.get(cat_id, []) + _SHARED_AVOIDS, True))
+    if len(_language_ids(answers)) >= 2:
+        out.append(_q("language_strategy", "You chose more than one language. How will you handle that?",
+                      _LANGUAGE_STRATEGY, False))
+    if _INCOME_GOAL in {_slug(v) for v in _answer(answers, "goal")}:
+        out.append(_q("monetisation", "How would you like the channel to earn?", _MONETISATION, True))
+    return out
+
+
+def all_questions(category: str, niches, answers: dict | None) -> list[dict]:
+    return build_questions(category, niches, answers) + build_followups(category, niches, answers)
+
+
+# --- what is already known ----------------------------------------------------
+
+# persona field -> the question that field answers
+_PERSONA_TO_QID = {
+    "expertise": "experience", "formats": "content_type", "recording_constraints": "capacity",
+    "goals": "goal", "audience": "audience", "audience_knowledge_level": "audience_knowledge_level",
+    "tone": "tone", "equipment": "equipment", "avoid_subjects": "avoid_subjects",
+    "preferred_duration": "preferred_duration", "differentiation": "differentiation",
+    "publishing_cadence": "publishing_cadence", "expertise_areas": "expertise_areas",
+    "language_strategy": "language_strategy", "monetisation": "monetisation",
+    "primary_focus": "primary_focus",
+}
+_CREATOR_PROVENANCE = (None, "USER_SELECTED", "USER_SUPPLIED")
+
+
+def _values(value) -> list[str]:
+    if value in (None, "", [], {}):
+        return []
+    if isinstance(value, dict):
+        return []
+    if not isinstance(value, list):
+        value = [value]
+    return [str(v).strip()[:300] for v in value if str(v or "").strip()]
+
+
+def _language_answer(language, region=None) -> list[str]:
+    out = []
+    codes = dict(LANGUAGES)
+    names = {name.lower(): code for code, name in LANGUAGES}
+    for value in _values(language):
+        base = value.split("-")[0].split("_")[0].lower()
+        code = value if value in codes else names.get(value.lower()) or (base if base in codes else None)
+        out.append(code or value)
+    out += [v for v in _values(region) if v not in out]
+    return out
+
+
+def _capacity_from_minutes(minutes) -> str | None:
+    try:
+        minutes = int(minutes)
+    except (TypeError, ValueError):
+        return None
+    if minutes <= 0:
+        return None
+    for limit, cid in ((120, "up-to-2h"), (300, "3-5h"), (600, "6-10h")):
+        if minutes <= limit:
+            return cid
+    return "10h-plus"
+
+
+def known_answers(profile: dict | None = None, persona: dict | None = None,
+                  channel_public: dict | None = None) -> dict:
+    """{qid: {"values": [...], "source": ...}} for what is already answered.
+
+    Only the creator's own statements count (their profile, or channel persona
+    fields they selected or wrote); an AI-suggested persona value is a guess and
+    is asked about. Public channel facts settle the language question only.
+    Priority: channel persona > profile > public channel.
+    """
+    known: dict[str, dict] = {}
+
+    def put(qid: str, values: list[str], source: str) -> None:
+        if values and qid not in known:
+            known[qid] = {"values": values[:12], "source": source}
+
+    for field, raw in (persona or {}).items():
+        wrapped = isinstance(raw, dict) and "value" in raw
+        value = raw.get("value") if wrapped else raw
+        provenance = raw.get("provenance") if wrapped else None
+        if provenance not in _CREATOR_PROVENANCE:
+            continue
+        if field == "language":
+            region = (persona or {}).get("region")
+            region_value = region.get("value") if isinstance(region, dict) else region
+            put("language_region", _language_answer(value, region_value), "channel_persona")
+        elif field in _PERSONA_TO_QID:
+            put(_PERSONA_TO_QID[field], _values(value), "channel_persona")
+    profile = profile or {}
+    if profile.get("language") or profile.get("region"):
+        put("language_region", _language_answer(profile.get("language"), profile.get("region")),
+            "profile")
+    put("experience", _values(profile.get("expertise")), "profile")
+    put("content_type", _values(profile.get("preferred_formats")), "profile")
+    put("goal", _values(profile.get("goals")), "profile")
+    put("audience", _values(profile.get("audience")), "profile")
+    put("avoid_subjects", _values(profile.get("avoid_topics")), "profile")
+    capacity = _capacity_from_minutes(profile.get("weekly_recording_minutes"))
+    if capacity:
+        put("capacity", [capacity], "profile")
+    public = channel_public if isinstance(channel_public, dict) else {}
+    if public.get("default_language"):
+        put("language_region", _language_answer(public["default_language"], public.get("country")),
+            "public_channel")
+    return known
+
+
+def effective_answers(answers: dict | None, known: dict | None) -> dict:
+    """The interview's answers plus what the creator already stated elsewhere.
+
+    Public channel facts are NOT merged: build_persona labels those itself as
+    PUBLIC_CHANNEL_OBSERVED, and merging would relabel them as selections.
+    """
+    out = dict(answers or {})
+    for qid, item in (known or {}).items():
+        if qid not in out and item.get("source") in ("profile", "channel_persona"):
+            out[qid] = list(item["values"])
+    return out
+
+
+def next_questions(category: str, niches, answers: dict | None,
+                   known: dict | None = None, skipped=None) -> dict:
+    """The next round: at most ``ROUND_SIZE`` questions about what is unknown.
+
+    The core round (formats, experience, time, language, goal) comes first;
+    after it, adaptive follow-ups built from those answers. A question is never
+    returned when this interview, the profile or the channel already answers
+    it, or when the creator skipped it.
+    """
+    answers = answers or {}
+    known = known or {}
+    effective = effective_answers(answers, known)
+    settled = set(effective) | set(known) | {str(s) for s in (skipped or [])}
+    asked = len({qid for qid in set(answers) | {str(s) for s in (skipped or [])}})
+    unknown = [q for q in all_questions(category, niches, effective) if q["id"] not in settled]
+    core = [q for q in unknown if not q.get("adaptive")]
+    pending = core or unknown
+    room = max(0, MAX_INTERVIEW_QUESTIONS - asked)
+    batch = pending[:min(ROUND_SIZE, room)]
+    return {
+        "questions": batch, "done": not batch,
+        "round": "core" if core else ("followup" if batch else "complete"),
+        "unknown": [q["id"] for q in unknown],
+        "known": {qid: {"values": item["values"], "source": item["source"],
+                        "label": DIMENSION_LABELS.get(qid, qid)}
+                  for qid, item in known.items() if qid not in answers},
+    }
 
 
 def _resolve_answer(category: str, niches, answers: dict, qid: str) -> tuple[list[str], str | None]:
@@ -538,7 +871,7 @@ def _resolve_answer(category: str, niches, answers: dict, qid: str) -> tuple[lis
     values = _answer(answers, qid)
     if not values:
         return [], None
-    question = next((q for q in build_questions(category, niches, answers) if q["id"] == qid), None)
+    question = next((q for q in all_questions(category, niches, answers) if q["id"] == qid), None)
     options = {o["id"]: o["label"] for o in (question or {}).get("options", [])}
     labels, custom = [], False
     for value in values:
@@ -694,12 +1027,25 @@ PERSONA_FIELDS = (
     "interests", "avoid_subjects", "goals", "preferred_duration",
     "differentiation", "recording_constraints",
 )
+# Asked by the adaptive follow-ups; null until the creator answers them.
+PERSONA_EXTRA_FIELDS = ("publishing_cadence", "expertise_areas", "language_strategy",
+                        "monetisation")
 
 
 def _field(value, provenance: str | None) -> dict:
     if value in (None, "", [], {}):
         return {"value": None, "provenance": None}
     return {"value": value, "provenance": provenance}
+
+
+def _cadence(capacity: list[str], publishing: list[str]) -> dict | None:
+    """Only what the creator chose; a frequency is never derived from time."""
+    out = {}
+    if capacity:
+        out["weekly_time"] = capacity[0]
+    if publishing:
+        out["publishing"] = publishing[0]
+    return out or None
 
 
 def build_persona(category: str, niches, answers: dict | None, scenarios=None,
@@ -726,6 +1072,15 @@ def build_persona(category: str, niches, answers: dict | None, scenarios=None,
         if not values:
             return _field(None, None)
         return _field(values[0] if single else values, "USER_SUPPLIED")
+
+    def joined(qid: str) -> dict:
+        """A multi-select answer as one readable string (prompts read text)."""
+        values, prov = _resolve_answer(category, niches, answers, qid)
+        values = [v for v in values if v != "not_sure"]
+        return _field("; ".join(values) if values else None, prov)
+
+    def answered(qid: str) -> bool:
+        return any(v != "not_sure" for v in _answer(answers, qid))
 
     # Language and region: the language options are selected; anything else in
     # that answer is the creator's own text and is kept as the region.
@@ -756,32 +1111,45 @@ def build_persona(category: str, niches, answers: dict | None, scenarios=None,
     else:
         region = _field(None, None)
 
-    primary = scenario.get("primary_niche") or (labels[0] if labels else None)
+    focus, focus_prov = _resolve_answer(category, niches, answers, "primary_focus")
+    if focus:
+        # The creator's own choice of lead niche wins over a scenario's.
+        primary, primary_prov = focus[0], focus_prov
+    else:
+        primary = scenario.get("primary_niche") or (labels[0] if labels else None)
+        primary_prov = scenario_prov if scenario.get("primary_niche") else "USER_SELECTED"
     modes = [MODES[m] for m in _selected_modes(category, answers)]
     persona = {
         "expertise": from_answer("experience", single=True),
-        "niche": _field(primary, scenario_prov if scenario.get("primary_niche") else "USER_SELECTED"),
-        "audience": from_scenario("audience"),
+        "niche": _field(primary, primary_prov),
+        "audience": joined("audience") if answered("audience") else from_scenario("audience"),
         "audience_knowledge_level": (
-            supplied("audience_knowledge_level")
-            if answers.get("audience_knowledge_level")
+            from_answer("audience_knowledge_level", single=True)
+            if answered("audience_knowledge_level")
             else from_scenario("audience_knowledge_level")
         ),
         "language": language,
         "region": region,
-        "tone": supplied("tone") if answers.get("tone") else from_scenario("tone"),
+        "tone": joined("tone") if answered("tone") else from_scenario("tone"),
         "formats": from_answer("content_type"),
         "production_capabilities": _field(modes, "USER_SELECTED"),
-        "equipment": supplied("equipment", single=False),
+        "equipment": from_answer("equipment"),
         "interests": _field(labels, "USER_SELECTED"),
-        "avoid_subjects": supplied("avoid_subjects", single=False),
+        "avoid_subjects": from_answer("avoid_subjects"),
         "goals": from_answer("goal"),
         "preferred_duration": (
-            supplied("preferred_duration") if answers.get("preferred_duration")
+            joined("preferred_duration") if answered("preferred_duration")
             else from_scenario("preferred_duration")
         ),
-        "differentiation": from_scenario("differentiation"),
+        "differentiation": (
+            from_answer("differentiation", single=True) if answered("differentiation")
+            else from_scenario("differentiation")
+        ),
         "recording_constraints": from_answer("capacity", single=True),
+        "publishing_cadence": from_answer("publishing_cadence", single=True),
+        "expertise_areas": from_answer("expertise_areas"),
+        "language_strategy": from_answer("language_strategy", single=True),
+        "monetisation": from_answer("monetisation"),
     }
     if public.get("display_name"):
         persona["channel_name"] = _field(public["display_name"], "PUBLIC_CHANNEL_OBSERVED")
@@ -802,7 +1170,8 @@ def build_persona(category: str, niches, answers: dict | None, scenarios=None,
         "formats": scenario.get("formats") or formats,
         # Cadence is only recorded when the creator chose a weekly time budget;
         # a publishing frequency is never assumed from it.
-        "cadence": {"weekly_time": capacity[0]} if capacity else None,
+        "cadence": _cadence(capacity, _resolve_answer(category, niches, answers,
+                                                      "publishing_cadence")[0]),
         "scenario_id": scenario.get("id"),
         "scenario_source": scenario.get("source") or None,
     }
@@ -1242,6 +1611,22 @@ def device_state(user_id: str) -> str:
     return "ready" if online else "device_offline"
 
 
+# Hard deadline for one onboarding inference job. The device refuses to start
+# (and stops generating) past it, and the status route reports a job that
+# missed it as failed, so the wizard never waits on a model indefinitely: the
+# curated answer is already on screen.
+AI_DEADLINE_SECONDS = 90
+
+
+def _expired(deadline) -> bool:
+    import time
+
+    try:
+        return deadline is not None and float(deadline) < time.time()
+    except (TypeError, ValueError):
+        return False
+
+
 def enqueue_ai(user_id: str, kind: str, prompt: str,
                extra: dict | None = None) -> tuple[str | None, str | None]:
     """Queue a typed job for the creator's paired device. (job_id, model).
@@ -1256,18 +1641,25 @@ def enqueue_ai(user_id: str, kind: str, prompt: str,
     creative = kind in ("onboarding_scenarios", "onboarding_persona")
     model = (settings.creative_model if creative else "") or settings.worker_text_model or None
     capability = "CREATIVE_INFERENCE" if creative else "TEXT_INFERENCE"
+    import time
+
     body = {"system": SYSTEM, "prompt": prompt, "schema": JOB_KINDS[kind],
-            "kind": kind, "model": model, **(extra or {})}
+            "kind": kind, "model": model, **(extra or {}),
+            "deadline_epoch": round(time.time() + AI_DEADLINE_SECONDS, 3)}
     key = remote_inference._key(user_id, kind, model or "", SYSTEM, prompt)
     try:
         with db.session() as conn:
             with conn.cursor() as cur:
                 job_id = remote_inference._enqueue(cur, user_id, capability, key, body)
                 # The idempotency key returns an earlier identical job. One that
-                # already failed would pin this request to a dead job forever.
-                cur.execute("SELECT state FROM jobs WHERE id = %s", (job_id,))
+                # already failed, or missed its deadline, would pin this request
+                # to a dead job forever.
+                cur.execute("SELECT state, payload->>'deadline_epoch' FROM jobs "
+                            "WHERE id = %s", (job_id,))
                 row = cur.fetchone()
-                if row and row[0] not in ("queued", "running", "done"):
+                stale = (bool(row) and row[0] in ("queued", "running") and len(row) > 1
+                         and _expired(row[1]))
+                if row and (row[0] not in ("queued", "running", "done") or stale):
                     import uuid
 
                     job_id = remote_inference._enqueue(
@@ -1330,7 +1722,8 @@ def _context_text(category: str, niches, answers: dict | None, context=None,
     labels = _niche_labels(category, niches)
     if labels:
         lines.append("Selected niches: " + "; ".join(labels))
-    for qid in QUESTION_IDS:
+    for question in all_questions(category, niches, answers):
+        qid = question["id"]
         values, _ = _resolve_answer(category, niches, answers, qid)
         values = [v for v in values if v != "not_sure"]
         if values:
@@ -1382,6 +1775,11 @@ def job_status(user_id: str, job_id: str) -> dict:
     state, result, error = row[0], row[1], row[2]
     stage = row[4] if len(row) > 4 else None
     requested = payload.get("model")
+    if state in ("queued", "running") and _expired(payload.get("deadline_epoch")):
+        return _status(
+            "failed", model=requested,
+            error=f"the model did not answer within {AI_DEADLINE_SECONDS} seconds; "
+                  "the curated answer stands")
     if state == "queued":
         return _status("queued" if online else "waiting_for_worker",
                        model=requested, stage=stage)
@@ -1550,30 +1948,83 @@ def niches(request: Request, payload: dict):
             "note": CURATED_NOTE, "niches": curated, "categories": categories}
 
 
+def _stored_profile(user_id: str) -> dict:
+    try:
+        from . import creators
+
+        return creators.get_profile(user_id) or {}
+    except Exception:  # noqa: BLE001 - no profile simply means nothing is known
+        return {}
+
+
+def _stored_persona(user_id: str, channel_id) -> dict:
+    """The saved persona of a channel this user owns; {} otherwise."""
+    if not channel_id:
+        return {}
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT c.persona FROM creator_channels c JOIN creator_profiles p "
+                    "ON p.id = c.profile_id WHERE p.user_id = %s AND c.id = %s",
+                    (user_id, str(channel_id)),
+                )
+                row = cur.fetchone()
+    except Exception:  # noqa: BLE001 - malformed id or missing row: nothing known
+        return {}
+    persona = row[0] if row else None
+    if isinstance(persona, str):
+        persona = json.loads(persona)
+    return persona if isinstance(persona, dict) else {}
+
+
+def known_for(user_id: str, payload: dict) -> dict:
+    return known_answers(_stored_profile(user_id),
+                         _stored_persona(user_id, payload.get("channel_id")),
+                         payload.get("channel_public"))
+
+
+def questions_task(known, unknown: list[str], curated_ids: list[str]) -> str:
+    """The follow-up task: build on the answers, never re-ask what is known."""
+    known_text = ", ".join(DIMENSION_LABELS.get(q, q) for q in known) or "nothing yet"
+    open_text = ", ".join(DIMENSION_LABELS.get(q, q) for q in unknown) or "nothing"
+    covered = ", ".join(DIMENSION_LABELS.get(q, q) for q in curated_ids)
+    return (
+        f"Already known about this creator (never ask again): {known_text}.\n"
+        f"Still unknown: {open_text}.\n"
+        f"Curated questions already cover: {covered}. Do not repeat those.\n"
+        "Write 1 or 2 follow-up questions that build directly on the creator's "
+        "latest answers above and would change which channel direction suits "
+        "them (for example a sub-topic to specialise in, the depth of each video, "
+        "access to material or people, or a stance they want to take). Refer to "
+        "their own answers in the wording. Each question needs 3 to 5 short "
+        "selectable `options` and `multi` (true when several can apply). Never "
+        "ask for personal data."
+    )
+
+
 @router.post("/onboarding/questions")
 def questions(request: Request, payload: dict):
     user = current_user(request)
     category = _require_category(payload)
     answers = _answers(payload)
-    out = next_questions(category, payload.get("niches"), answers)
-    # The deterministic questions answer instantly. The client asks for the
-    # optional AI follow-ups once (`ai: true`); they are merged after these.
+    skipped = payload.get("skipped") if isinstance(payload.get("skipped"), list) else []
+    known = known_for(user["id"], payload)
+    out = next_questions(category, payload.get("niches"), answers, known, skipped)
+    # The curated questions answer instantly. The client asks for the optional
+    # AI follow-ups (`ai: true`) at most once per round: one model call, a hard
+    # deadline, and the curated round already on screen if it fails.
     if payload.get("ai"):
-        context = _context_text(category, payload.get("niches"), answers,
-                                payload.get("context"), None,
+        effective = effective_answers(answers, known)
+        context = _context_text(category, payload.get("niches"), effective,
+                                payload.get("context"), payload.get("followups"),
                                 payload.get("channel_public"))
-        task = (
-            "The creator is already being asked about: the kind of videos, their "
-            "real experience, weekly time, language and region, and the channel's "
-            "goal. Do not repeat those.\nWrite 1 or 2 additional follow-up questions "
-            "that are specific to the selected niches and would change which channel "
-            "direction suits this creator (for example sub-topic focus, depth, "
-            "access to material, or what they refuse to cover). Each question needs "
-            "3 to 5 short selectable `options` and `multi` (true when several can "
-            "apply). Never ask for personal data."
-        )
+        curated_ids = [q["id"] for q in all_questions(category, payload.get("niches"), effective)]
+        settled = list(dict.fromkeys([*known, *answers]))
+        task = questions_task(settled, out["unknown"], curated_ids)
         out.update(_ai(user["id"], "onboarding_questions",
                        build_prompt("onboarding_questions", context, task)))
+        out["ai_deadline_seconds"] = AI_DEADLINE_SECONDS
     return out
 
 
@@ -1585,6 +2036,7 @@ def scenarios(request: Request, payload: dict):
     chosen = payload.get("niches")
     if not _niche_labels(category, chosen):
         raise HTTPException(422, "at least one niche is required")
+    answers = effective_answers(answers, known_for(user["id"], payload))
     exclude = [str(x)[:200] for x in (payload.get("exclude") or [])][:40]
     count = payload.get("count")
     try:
@@ -1616,7 +2068,7 @@ def scenarios(request: Request, payload: dict):
 def persona(request: Request, payload: dict):
     user = current_user(request)
     category = _require_category(payload)
-    answers = _answers(payload)
+    answers = effective_answers(_answers(payload), known_for(user["id"], payload))
     base = build_persona(category, payload.get("niches"), answers,
                          payload.get("scenarios"), payload.get("channel_public"))
     empty = [f for f in AI_PERSONA_FIELDS if base["persona"][f]["value"] is None]

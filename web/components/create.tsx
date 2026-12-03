@@ -35,7 +35,8 @@ const STAGE_ORDER = [
 
 // Mirrors the backend transition table; publishing is never automatic.
 const PRODUCTION_NEXT: Record<string, string[]> = {
-  idea: ["approved", "rejected", "archived"],
+  // Rejecting is the idea's own Reject button (status), not a production stage.
+  idea: ["approved", "archived"],
   approved: ["assigned", "ready_to_record", "archived"],
   assigned: ["preparing", "ready_to_record", "archived"],
   preparing: ["ready_to_record", "archived"],
@@ -298,6 +299,10 @@ export function IdeaDialog({
   }
 
   async function loadDossier() {
+    if (showDossier) {
+      setShowDossier(false);
+      return;
+    }
     setShowDossier(true);
     if (dossier) return;
     try {
@@ -331,6 +336,10 @@ export function IdeaDialog({
   }
 
   async function loadPublishing() {
+    if (showPublishing) {
+      setShowPublishing(false);
+      return;
+    }
     setShowPublishing(true);
     if (publishing) return;
     try {
@@ -425,6 +434,7 @@ export function IdeaDialog({
           <Badge tone="muted">v{detail.current_version}</Badge>
           {detail.versions && detail.versions.length > 1 ? (
             <Select
+              aria-label="Script version"
               value={String(viewVersion ?? current)}
               onChange={(e) => void pickVersion(e.target.value)}
               className="ml-auto"
@@ -653,7 +663,15 @@ export function IdeaDialog({
                 size="sm"
                 variant="outline"
                 disabled={busy}
-                onClick={() => patch({ production_status: next })}
+                onClick={() =>
+                  patch(
+                    // The recording typed below travels with the move, so the
+                    // later step to "ready to publish" finds it saved.
+                    next === "recorded" && detail.recording_id
+                      ? { production_status: next, recording_id: detail.recording_id }
+                      : { production_status: next },
+                  )
+                }
               >
                 {next.replace(/_/g, " ")}
               </Button>
@@ -661,11 +679,13 @@ export function IdeaDialog({
             {detail.production_status === "ready_to_record" ? (
               <Input
                 className="max-w-xs"
-                placeholder="recording id"
+                aria-label="Recording id"
+                placeholder="recording id (saved when you leave the field)"
                 value={detail.recording_id ?? ""}
                 onChange={(e) =>
                   setDetail({ ...detail, recording_id: e.target.value || null })
                 }
+                onBlur={() => patch({ recording_id: detail.recording_id })}
               />
             ) : null}
           </div>
@@ -767,7 +787,7 @@ export function IdeaDialog({
                 <p className="text-danger">Outcome pending — record the real result before publishing.</p>
               ) : null}
               <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
-                <Select value={pubPlatform} onChange={(e) => setPubPlatform(e.target.value)}>
+                <Select aria-label="Publishing platform" value={pubPlatform} onChange={(e) => setPubPlatform(e.target.value)}>
                   {["youtube_long", "youtube_shorts", "youtube_live", "tiktok", "instagram_reels"].map((p) => (
                     <option key={p} value={p}>{p}</option>
                   ))}
@@ -795,7 +815,7 @@ export function IdeaDialog({
               Assign production
             </span>
             <div className="flex flex-wrap items-center gap-2">
-              <Select value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+              <Select aria-label="Assignee" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
                 <option value="">Choose a creator or editor…</option>
                 {team.map((member) => (
                   <option key={member.id} value={member.id}>
@@ -809,7 +829,7 @@ export function IdeaDialog({
                 onChange={(e) => setDueDate(e.target.value)}
                 className="max-w-[10rem]"
               />
-              <Select value={priority} onChange={(e) => setPriority(e.target.value)}>
+              <Select aria-label="Priority" value={priority} onChange={(e) => setPriority(e.target.value)}>
                 <option value="low">low</option>
                 <option value="medium">medium</option>
                 <option value="high">high</option>
@@ -881,6 +901,7 @@ export function IdeaDialog({
           {detail.claims.length === 0 && detail.status !== "approved" ? (
             <div className="flex flex-wrap items-center gap-2">
               <Select
+                aria-label="Claim-free format"
                 value={claimFreeReason}
                 onChange={(e) => setClaimFreeReason(e.target.value)}
               >
@@ -914,7 +935,7 @@ export function IdeaDialog({
           ) : null}
           {detail.status !== "rejected" ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Select
+              <Select aria-label="Rejection reason"
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
               >
@@ -965,7 +986,7 @@ export function IdeaDialog({
                 try {
                   setDetail(await api.regenerateIdea(detail.id));
                   onChanged();
-                  toast("New version generated", "success");
+                  toast("Writing a new version on your computer — refresh in a few minutes", "success");
                 } catch (e) {
                   setNotice(e instanceof Error ? e.message : "Regeneration unavailable");
                 } finally {
@@ -973,7 +994,7 @@ export function IdeaDialog({
                 }
               }}
             >
-              Regenerate script
+              {(detail.script?.narrative?.length ?? 0) > 0 ? "Rebuild idea" : "Complete script"}
             </Button>
             <Button
               size="sm"

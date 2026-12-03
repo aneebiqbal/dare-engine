@@ -207,9 +207,33 @@ def _request(method: str, path: str, *, params: dict | None = None,
         raise SocialCrawlError(f"SocialCrawl unreachable ({type(exc).__name__})") from exc
 
 
+def _note_failure(exc: "SocialCrawlError") -> None:
+    """Record a refused or failed request with a plain reason, for the
+    provider status page."""
+    from . import connectors
+
+    if exc.status:
+        kind, reason = connectors.classify_http("socialcrawl", int(exc.status))
+    elif exc.code in ("DAILY_BUDGET", "PER_RUN_BUDGET", "LIVE_TEST_BUDGET"):
+        kind, reason = "budget_exhausted", f"App budget reached: {exc}"
+    elif exc.code == "INSUFFICIENT_CREDITS":
+        kind, reason = "credits_exhausted", f"SocialCrawl credits are used up: {exc}"
+    elif exc.code in ("DISABLED", "NO_KEY", "NO_PLATFORMS", "NO_QUERY", "HN_EXCLUDED"):
+        return  # a local refusal, not something the provider did
+    else:
+        kind, reason = "error", str(exc)[:200]
+    connectors._status("socialcrawl", False,
+                       f"http {exc.status}" if exc.status else (exc.code or "error"),
+                       http_status=exc.status, kind=kind, reason=reason)
+
+
 def credits_balance() -> dict:
     """Free connection check (0 credits)."""
-    body = _request("GET", "/credits/balance", timeout=20)
+    try:
+        body = _request("GET", "/credits/balance", timeout=20)
+    except SocialCrawlError as exc:
+        _note_failure(exc)
+        raise
     data = body.get("data") if isinstance(body.get("data"), dict) else {}
     return {
         "success": bool(body.get("success")),
@@ -243,8 +267,21 @@ def normalize_platforms(platforms: list[str] | None, *, disabled: list[str] | No
     return out
 
 
+def _youtube_direct_paused() -> bool:
+    """True when the YouTube Data API is skipped today (quota used up)."""
+    try:
+        from . import connectors
+
+        # youtube_block resolves the key only when a block exists today.
+        return connectors.youtube_block() is not None
+    except Exception:  # noqa: BLE001 - routing hint only
+        return False
+
+
 def platforms_for_topic(topic_name: str, categories: list[str] | None = None,
                         disabled: list[str] | None = None) -> list[str]:
+    """Multi platforms for a topic. While the YouTube Data API quota is used
+    up, SocialCrawl's youtube platform leads so video discovery continues."""
     hay = " ".join([topic_name or "", *(categories or [])]).lower()
     chosen: list[str] = []
     for key, plats in TOPIC_ROUTES.items():
@@ -252,6 +289,8 @@ def platforms_for_topic(topic_name: str, categories: list[str] | None = None,
             chosen.extend(plats)
     if not chosen:
         chosen = list(DEFAULT_MULTI)
+    if _youtube_direct_paused():
+        chosen = ["youtube", *[p for p in chosen if p != "youtube"]]
     # Preserve order, unique.
     ordered: list[str] = []
     for p in chosen:
@@ -433,7 +472,11 @@ def search_multi(
         raise SocialCrawlError("query is required", code="NO_QUERY")
 
     reserved = estimate_multi_credits(plats)
-    assert_budget(reserved, purpose=purpose)
+    try:
+        assert_budget(reserved, purpose=purpose)
+    except SocialCrawlError as exc:
+        _note_failure(exc)
+        raise
     idem = fingerprint(query, plats, purpose, bucket=int(time.time() // REUSE_TTL_SECONDS))
     local_id = _reserve(
         purpose, "/search/multi", query, plats, reserved,
@@ -444,17 +487,23 @@ def search_multi(
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT status, credits_used, response_summary, remote_request_id "
-                "FROM socialcrawl_requests WHERE id=%s",
+                "SELECT status, credits_used, response_summary, remote_request_id, "
+                "created_at FROM socialcrawl_requests WHERE id=%s",
                 (local_id,),
             )
             row = cur.fetchone()
     if row and row[0] == "ok" and isinstance(row[2], dict) and row[2].get("items") is not None:
+        from . import connectors
+
+        connectors._status("socialcrawl", True,
+                           f"{len(row[2].get('items') or [])} item(s), reused (no credits)")
         return {
             "local_request_id": local_id,
             "reused": True,
             "credits_used": int(row[1] or 0),
             "request_id": row[3],
+            # The original retrieval time: reused evidence is never shown as fresh.
+            "retrieved_at": row[4].isoformat() if row[4] else None,
             **row[2],
         }
 
@@ -475,6 +524,7 @@ def search_multi(
             remote_request_id=None, remote_run_id=None, http_status=exc.status,
             error=str(exc), summary={"error_code": exc.code, "details": exc.details},
         )
+        _note_failure(exc)
         raise
 
     data = body.get("data") if isinstance(body.get("data"), dict) else {}
@@ -503,6 +553,14 @@ def search_multi(
         error=None if body.get("success") else "SocialCrawl reported success=false",
         summary=summary,
     )
+    from . import connectors
+
+    if body.get("success"):
+        connectors._status("socialcrawl", True,
+                           f"{len(summary['items'])} item(s), {credits_used} credit(s)")
+    else:
+        connectors._status("socialcrawl", False, "success=false", kind="provider_error",
+                           reason="SocialCrawl answered but reported the search as failed.")
     return {
         "local_request_id": local_id,
         "reused": False,
@@ -514,6 +572,40 @@ def search_multi(
     }
 
 
+_TITLE_KEYS = ("title", "name", "caption", "headline", "text", "description", "content")
+_COUNT_KEYS = ("views", "view_count", "viewCount", "play_count", "plays",
+               "likes", "like_count", "score", "upvotes")
+
+
+def _first_text(*sources: dict, keys=_TITLE_KEYS) -> str:
+    for source in sources:
+        for key in keys:
+            value = source.get(key)
+            if isinstance(value, str) and value.strip():
+                return " ".join(value.split())
+    return ""
+
+
+def _engagement(post: dict, item: dict) -> dict:
+    """View/like counts wherever the platform puts them. Absent stays absent:
+    a missing count is never reported as zero."""
+    out: dict = {}
+    for source in (post, post.get("metrics") or {}, post.get("stats") or {},
+                   post.get("statistics") or {}, item.get("metrics") or {}):
+        if not isinstance(source, dict):
+            continue
+        for key in _COUNT_KEYS:
+            value = source.get(key)
+            if isinstance(value, str) and value.isdigit():
+                value = int(value)
+            if isinstance(value, (int, float)) and key not in out:
+                out[key] = int(value)
+    views = next((out[k] for k in ("views", "view_count", "viewCount", "play_count", "plays")
+                  if k in out), None)
+    return {"views": views, "likes": out.get("likes", out.get("like_count")),
+            "score": out.get("score", out.get("upvotes"))}
+
+
 def _compact_items(items: list) -> list[dict]:
     out = []
     for item in items[:80]:
@@ -523,14 +615,20 @@ def _compact_items(items: list) -> list[dict]:
         post = item.get("post") if isinstance(item.get("post"), dict) else {}
         author = item.get("author") if isinstance(item.get("author"), dict) else {}
         url = post.get("url") or author.get("url") or item.get("url")
-        title = post.get("title") or post.get("text") or author.get("name") or ""
+        # A YouTube item stored with an empty title became evidence whose only
+        # words were its URL. Try every field a platform uses for its headline.
+        title = _first_text(post, item) or author.get("name") or ""
         out.append({
             "platform": platform,
             "url": url,
             "id": post.get("id") or author.get("id") or author.get("username"),
-            "title": (title or "")[:400],
-            "published_at": post.get("published_at") or post.get("created_at"),
-            "snippet": (post.get("text") or post.get("description") or "")[:500],
+            "title": title[:400],
+            "author": author.get("name") or author.get("username") or None,
+            "published_at": post.get("published_at") or post.get("created_at")
+            or item.get("published_at"),
+            "snippet": _first_text(post, item, keys=("text", "description", "caption",
+                                                      "content"))[:500],
+            **_engagement(post, item),
         })
     return out
 
@@ -558,7 +656,25 @@ def items_to_records(result: dict) -> list[dict]:
         records[-1]["socialcrawl_request_id"] = result.get("request_id")
         records[-1]["socialcrawl_credits_used"] = result.get("credits_used")
         records[-1]["original_platform"] = platform
+        # Real engagement only: a count the platform did not report stays None.
+        records[-1]["views"] = _count(item.get("views"))
+        records[-1]["likes"] = _count(item.get("likes"))
+        records[-1]["author"] = item.get("author")
+        if result.get("reused"):
+            records[-1]["reused"] = True
+            if result.get("retrieved_at"):
+                records[-1]["retrieved_at"] = result["retrieved_at"]
     return records
+
+
+def _count(value) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return int(value)
+    if isinstance(value, str) and value.isdigit():
+        return int(value)
+    return None
 
 
 def usage_summary(*, limit: int = 30) -> dict:

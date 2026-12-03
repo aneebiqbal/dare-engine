@@ -162,3 +162,102 @@ def _record_gap(run_id: str, round_number: int, gap: dict, added: int) -> None:
                 )
     except Exception:
         pass
+
+
+# --- competitor coverage -> gaps ---------------------------------------------------
+# What the top videos already cover, and which audience questions none of them
+# answer. Title-level and deterministic: a question counts as covered when a
+# retrieved video title shares most of its subject words. Labelled as such:
+# a title is not the whole video, so "uncovered" means "no top video names it
+# in its title", never "nobody has ever made this".
+
+COVERED_PHRASES = 8
+MAX_GAPS = 6
+COVERED_SHARE = 0.5   # a question is covered when a title shares this much of it
+GAP_METHOD = ("title-level: an audience question is a gap when no retrieved video "
+              "title shares at least half of its subject words")
+
+
+def _same_ask(a: set[str], b: set[str]) -> bool:
+    """Two questions ask the same thing when they share at least half (rounded
+    up) of the shorter one's subject words."""
+    shared = len(a & b)
+    return shared >= 1 and shared * 2 >= min(len(a), len(b))
+
+
+def coverage_gaps(topic: dict, records: list[dict], signals: list[dict],
+                  limit: int = MAX_GAPS) -> dict:
+    """``{"covered": [...], "gaps": [...], "videos_considered", "method"}``.
+
+    ``covered``: recurring 2-3 word angles across the retrieved videos (what
+    the competition already makes), with how many videos and channels use it.
+    ``gaps``: observed audience questions (``demand`` signals) that no
+    retrieved video title covers, grouped when they ask the same thing."""
+    from . import demand
+    from .trending import content_stems, phrases
+
+    videos = [r for r in records
+              if connectors.authority_class(r.get("provider"), r.get("source_url")) == "video"]
+    topic_words = demand.topic_terms(topic)
+    title_stems = [content_stems(v.get("title") or "") for v in videos]
+
+    counts: dict[str, dict] = {}
+    for v in videos:
+        for p in phrases(v.get("title") or ""):
+            slot = counts.setdefault(p, {"videos": set(), "channels": set()})
+            slot["videos"].add(v.get("source_url"))
+            if v.get("author") or v.get("channel"):
+                slot["channels"].add(v.get("author") or v.get("channel"))
+    covered = []
+    taken: list[set[str]] = []
+    for phrase, slot in sorted(counts.items(),
+                               key=lambda kv: (-len(kv[1]["videos"]), kv[0])):
+        if len(slot["videos"]) < 2:
+            break
+        words = content_stems(phrase)
+        if not words or words <= topic_words or any(words <= t for t in taken):
+            continue
+        taken.append(words)
+        covered.append({"angle": phrase, "videos": len(slot["videos"]),
+                        "channels": len(slot["channels"]) or None})
+        if len(covered) >= COVERED_PHRASES:
+            break
+
+    groups: list[dict] = []
+    for signal in signals:
+        if signal.get("classification") not in ("OBSERVED_DEMAND", "INDIRECT_DEMAND_SIGNAL"):
+            continue
+        text = signal.get("question") or signal.get("subject") or ""
+        asks = content_stems(text) - topic_words
+        if not asks:
+            continue  # restates the topic: nothing specific to cover
+        best = max((len(asks & stems) / len(asks) for stems in title_stems), default=0.0)
+        if best >= COVERED_SHARE:
+            continue
+        group = next((g for g in groups if _same_ask(g["_asks"], asks)), None)
+        evidence = {"url": signal.get("source_url"), "provider": signal.get("provider"),
+                    "retrieved_at": (signal.get("evidence") or {}).get("retrieved_at")}
+        if group is None:
+            groups.append({"question": text[:200], "_asks": set(asks), "asked": 1,
+                           "sources": {signal.get("provider")}, "evidence": [evidence],
+                           "best_title_overlap": round(best, 2),
+                           "classification": signal.get("classification")})
+        else:
+            group["asked"] += 1
+            group["_asks"] |= asks
+            group["sources"].add(signal.get("provider"))
+            if len(group["evidence"]) < 4:
+                group["evidence"].append(evidence)
+    groups.sort(key=lambda g: (-g["asked"], -len(g["sources"]), g["best_title_overlap"]))
+    gaps = [{
+        "question": g["question"],
+        "asked": g["asked"],
+        "sources": sorted(s for s in g["sources"] if s),
+        "evidence": g["evidence"],
+        "best_title_overlap": g["best_title_overlap"],
+        "classification": "COVERAGE_GAP",
+        "demand": g["classification"],
+        "label": "audience question no retrieved top video names in its title",
+    } for g in groups[:limit]]
+    return {"covered": covered, "gaps": gaps, "videos_considered": len(videos),
+            "method": GAP_METHOD}

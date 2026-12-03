@@ -231,7 +231,7 @@ export function DirectorToday({ embedded = false }: { embedded?: boolean } = {})
             { label: "Channels needing attention", n: data?.channels_requiring_attention?.length ?? 0, href: "/channels" },
             { label: "Needs review", n: data?.needs_review?.length ?? 0, href: "/research" },
             { label: "Unassigned approved", n: data?.unassigned_approved?.length ?? 0, href: "/research" },
-            { label: "Overdue production", n: data?.overdue?.length ?? 0, href: "/research" },
+            { label: "Overdue production", n: data?.overdue?.length ?? 0, href: "/production" },
           ].map((item) => (
             <Link key={item.label} href={item.href}>
               <Card className="flex flex-col gap-1 p-4 transition hover:bg-surface-2">

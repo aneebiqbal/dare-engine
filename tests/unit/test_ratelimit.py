@@ -96,7 +96,10 @@ def test_admin_reads_use_the_general_budget():
     assert _denied(middleware, "/admin/models", now=2).status_code == 429
 
 
-def test_forwarded_for_is_honoured_behind_a_proxy():
+def test_forwarded_for_is_honoured_behind_a_proxy(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "trusted_proxies", "10.0.0.0/8")
     middleware = _middleware(limit=1)
     assert _denied(middleware, "/open", ip="10.0.0.1", forwarded="8.8.8.8", now=0).status_code == 200
     assert _denied(middleware, "/open", ip="10.0.0.1", forwarded="8.8.8.8", now=1).status_code == 429
@@ -115,3 +118,22 @@ def test_dashboard_polling_has_its_own_larger_budget():
     assert _denied(middleware, "/open", now=0).status_code == 200
     assert _denied(middleware, "/open", now=1).status_code == 200
     assert _denied(middleware, "/open", now=2).status_code == 429
+
+
+
+def test_an_unlisted_private_peer_cannot_choose_its_bucket(monkeypatch):
+    from app import ratelimit
+    from app.config import settings
+
+    class Req:
+        def __init__(self, peer, xff):
+            self.client = type("C", (), {"host": peer})()
+            self.headers = {"x-forwarded-for": xff}
+
+    monkeypatch.setattr(settings, "trusted_proxies", "127.0.0.1/32")
+    # Private but not listed: its header is ignored.
+    assert ratelimit.client_ip(Req("10.0.0.9", "203.0.113.5")) == "10.0.0.9"
+    # Listed proxy: the rightmost untrusted hop is the client; a value the
+    # browser injected on the left is never reached.
+    monkeypatch.setattr(settings, "trusted_proxies", "127.0.0.1/32,172.16.0.0/12")
+    assert ratelimit.client_ip(Req("172.19.0.5", "6.6.6.6, 198.51.100.7")) == "198.51.100.7"

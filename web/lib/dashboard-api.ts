@@ -129,6 +129,8 @@ export type RecentItem = {
   status: string | null;
   at: string | null;
   href: string | null;
+  /** Present on a research run that stopped before finishing. */
+  resume?: { method: string; path: string; label: string } | null;
 };
 
 export type ActionItem = {
@@ -464,6 +466,11 @@ function normDashboard(v: unknown): DashboardData {
       status: str(x.status),
       at: str(x.at),
       href: str(x.href),
+      resume: (() => {
+        const a = obj(x.resume);
+        const path = a ? str(a.path) : null;
+        return a && path ? { method: str(a.method) ?? "POST", path, label: str(a.label) ?? "Resume" } : null;
+      })(),
     })),
     actions: arr(r.actions).map((x) => ({
       id: str(x.id) ?? `${str(x.kind) ?? "action"}:${str(x.title) ?? ""}`,
@@ -614,6 +621,305 @@ export const dashboardApi = {
     dashboardRequest<unknown>(action.method || "POST", action.path, {}),
 };
 
+/* ------------------------------------------------- creator: opportunity */
+
+/** One page of the idea feed (`GET /ideas/feed`), normalised like the dashboard. */
+export async function ideasFeed(filter: "recommended" | "latest" | "approved" | "in_production", limit = 30) {
+  const r = obj(await dashboardRequest<unknown>("GET", `/ideas/feed?filter=${filter}&limit=${limit}`)) ?? {};
+  return arr(r.items).map(normIdea).filter((i) => i.id);
+}
+
+/** An idea whose script is written and ready to read. */
+export const scriptReady = (i: Pick<IdeaSummary, "has_script" | "script_state">): boolean =>
+  i.has_script && (i.script_state == null || i.script_state === "ready");
+
+/**
+ * Today's best opportunity: the highest-scored qualified idea whose script is
+ * ready. Qualified = the server's own `recommended` rule (viable verdict, no
+ * failed gate). Ideas without a score rank below scored ones, newest first.
+ * Returns null when nothing qualifies; never promotes an unqualified idea.
+ */
+export function bestOpportunity(ideas: IdeaSummary[]): IdeaSummary | null {
+  const pool = ideas.filter(
+    (i) => i.recommended && scriptReady(i) && i.status !== "rejected" && i.status !== "archived",
+  );
+  if (pool.length === 0) return null;
+  const t = (i: IdeaSummary) => (i.created_at ? Date.parse(i.created_at) || 0 : 0);
+  return [...pool].sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity) || t(b) - t(a))[0];
+}
+
+/* ------------------------------------------------------ admin operations */
+
+export type OpsAction = { id: string; label: string; method: string; path: string };
+
+export type OpsIssue = {
+  id: string;
+  severity: "blocker" | "warning" | string;
+  title: string;
+  detail: string | null;
+  href: string | null;
+};
+
+export type OpsDevice = {
+  id: string;
+  name: string;
+  owner: string | null;
+  status: "online" | "offline" | "pending" | string;
+  last_seen_at: string | null;
+  capabilities: string[];
+  shared: boolean;
+  models: string[];
+  loaded: string[];
+  default_model: string | null;
+  client_version: string | null;
+  ollama_reachable: boolean | null;
+  memory: { used_gb: number; total_gb: number } | null;
+  job: { id: string | null; kind: string | null; stage: string | null; model: string | null; since: string | null } | null;
+};
+
+export type OpsJob = {
+  id: string;
+  kind: string;
+  state: string;
+  stage: string | null;
+  error: string | null;
+  attempts: number | null;
+  capability: string | null;
+  owner: string | null;
+  mine: boolean;
+  device: string | null;
+  run_id: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  lease_expires_at: string | null;
+  heartbeat_at: string | null;
+  flags: string[];
+  actions: OpsAction[];
+};
+
+export type OpsRun = {
+  id: string;
+  status: string;
+  stage: string | null;
+  detail: string | null;
+  error: string | null;
+  mode: string | null;
+  channel_id: string | null;
+  channel: string | null;
+  owner: string | null;
+  mine: boolean;
+  active: boolean;
+  ideas: number;
+  job_state: string | null;
+  created_at: string | null;
+  finished_at: string | null;
+  href: string | null;
+  flags: string[];
+  actions: OpsAction[];
+};
+
+export type OpsKey = {
+  name: string;
+  label: string;
+  group: string | null;
+  configured: boolean;
+  status: string;
+  status_detail: string | null;
+  tested_at: string | null;
+};
+
+export type OpsSource = { id: string; label: string; status: string; reason: string | null };
+
+export type OpsUsage = {
+  provider: string;
+  requests_today: number;
+  units_today: number;
+  requests_7d: number;
+  units_7d: number;
+  daily_cap: number | null;
+};
+
+export type AdminOps = {
+  generated_at: string | null;
+  thresholds: { stuck_queued_seconds: number | null; silent_running_seconds: number | null; failed_window_hours: number | null };
+  issues: OpsIssue[];
+  integrations: { keys: OpsKey[]; sources: OpsSource[]; research_sources_configured: boolean | null; errors: string[] };
+  workers: { devices: OpsDevice[]; online: number; total: number };
+  jobs: { counts: Record<string, number>; queued: number; running: number; failed_recent: number; stuck: number; items: OpsJob[] };
+  research: { active: OpsRun[]; failed: OpsRun[] };
+  budgets: {
+    providers: OpsUsage[];
+    socialcrawl: {
+      settings: { enabled: boolean; daily_budget: number | null; per_run_budget: number | null } | null;
+      today: { credits_used: number; requests: number };
+      balance: { credits_remaining: number | null; created_at: string | null } | null;
+      failed_24h: number;
+    };
+  };
+};
+
+function normAction(v: unknown): OpsAction | null {
+  const a = obj(v);
+  const path = a ? str(a.path) : null;
+  // Only in-app API paths are ever called back.
+  if (!a || !path || !/^\/(admin|me|dashboard)\//.test(path)) return null;
+  return { id: str(a.id) ?? "action", label: str(a.label) ?? "Run", method: str(a.method) ?? "POST", path };
+}
+const actions = (v: unknown): OpsAction[] =>
+  (Array.isArray(v) ? v.map(normAction) : []).filter((x): x is OpsAction => !!x);
+
+function normOpsRun(r: Raw): OpsRun {
+  return {
+    id: str(r.id) ?? "",
+    status: str(r.status) ?? "unknown",
+    stage: str(r.stage),
+    detail: str(r.detail),
+    error: str(r.error),
+    mode: str(r.mode),
+    channel_id: str(r.channel_id),
+    channel: str(r.channel),
+    owner: str(r.owner),
+    mine: bool(r.mine) ?? false,
+    active: bool(r.active) ?? false,
+    ideas: num(r.ideas) ?? 0,
+    job_state: str(r.job_state),
+    created_at: str(r.created_at),
+    finished_at: str(r.finished_at),
+    href: /^\/(?!\/)/.test(str(r.href) ?? "") ? str(r.href) : null,
+    flags: strs(r.flags),
+    actions: actions(r.actions),
+  };
+}
+
+function normOps(v: unknown): AdminOps {
+  const r = obj(v) ?? {};
+  const th = obj(r.thresholds) ?? {};
+  const integ = obj(r.integrations) ?? {};
+  const workers = obj(r.workers) ?? {};
+  const jobs = obj(r.jobs) ?? {};
+  const research = obj(r.research) ?? {};
+  const budgets = obj(r.budgets) ?? {};
+  const sc = obj(budgets.socialcrawl) ?? {};
+  const scSet = obj(sc.settings);
+  const scToday = obj(sc.today) ?? {};
+  const scBal = obj(sc.balance);
+  const counts = obj(jobs.counts) ?? {};
+  return {
+    generated_at: str(r.generated_at),
+    thresholds: {
+      stuck_queued_seconds: num(th.stuck_queued_seconds),
+      silent_running_seconds: num(th.silent_running_seconds),
+      failed_window_hours: num(th.failed_window_hours),
+    },
+    issues: arr(r.issues).map((x) => ({
+      id: str(x.id) ?? str(x.title) ?? "issue",
+      severity: str(x.severity) ?? "warning",
+      title: str(x.title) ?? "Needs attention",
+      detail: str(x.detail),
+      href: /^\/(?!\/)/.test(str(x.href) ?? "") ? str(x.href) : null,
+    })),
+    integrations: {
+      keys: arr(integ.keys).map((k) => ({
+        name: str(k.name) ?? "",
+        label: str(k.label) ?? str(k.name) ?? "Key",
+        group: str(k.group),
+        configured: bool(k.configured) ?? false,
+        status: str(k.status) ?? "untested",
+        status_detail: str(k.status_detail),
+        tested_at: str(k.tested_at),
+      })),
+      sources: arr(integ.sources).map((x) => ({
+        id: str(x.id) ?? "",
+        label: str(x.label) ?? str(x.id) ?? "Source",
+        status: str(x.status) ?? "unknown",
+        reason: str(x.reason),
+      })),
+      research_sources_configured: bool(integ.research_sources_configured),
+      errors: strs(integ.errors),
+    },
+    workers: {
+      devices: arr(workers.devices).map((d) => {
+        const job = obj(d.job);
+        const mem = obj(d.memory);
+        return {
+          id: str(d.id) ?? "",
+          name: str(d.name) ?? "Unnamed device",
+          owner: str(d.owner),
+          status: str(d.status) ?? "offline",
+          last_seen_at: str(d.last_seen_at),
+          capabilities: strs(d.capabilities),
+          shared: bool(d.shared) ?? false,
+          models: strs(d.models),
+          loaded: strs(d.loaded),
+          default_model: str(d.default_model),
+          client_version: str(d.client_version),
+          ollama_reachable: bool(d.ollama_reachable),
+          memory: mem && num(mem.total_gb) != null ? { used_gb: num(mem.used_gb) ?? 0, total_gb: num(mem.total_gb) as number } : null,
+          job: job
+            ? { id: str(job.id), kind: str(job.kind), stage: str(job.stage), model: str(job.model), since: str(job.since) }
+            : null,
+        };
+      }),
+      online: num(workers.online) ?? 0,
+      total: num(workers.total) ?? 0,
+    },
+    jobs: {
+      counts: Object.fromEntries(Object.entries(counts).filter(([, n]) => typeof n === "number")) as Record<string, number>,
+      queued: num(jobs.queued) ?? 0,
+      running: num(jobs.running) ?? 0,
+      failed_recent: num(jobs.failed_recent) ?? 0,
+      stuck: num(jobs.stuck) ?? 0,
+      items: arr(jobs.items).map((j) => ({
+        id: str(j.id) ?? "",
+        kind: str(j.kind) ?? "job",
+        state: str(j.state) ?? "unknown",
+        stage: str(j.stage),
+        error: str(j.error),
+        attempts: num(j.attempts),
+        capability: str(j.capability),
+        owner: str(j.owner),
+        mine: bool(j.mine) ?? false,
+        device: str(j.device),
+        run_id: str(j.run_id),
+        created_at: str(j.created_at),
+        updated_at: str(j.updated_at),
+        lease_expires_at: str(j.lease_expires_at),
+        heartbeat_at: str(j.heartbeat_at),
+        flags: strs(j.flags),
+        actions: actions(j.actions),
+      })),
+    },
+    research: {
+      active: arr(research.active).map(normOpsRun).filter((x) => x.id),
+      failed: arr(research.failed).map(normOpsRun).filter((x) => x.id),
+    },
+    budgets: {
+      providers: arr(budgets.providers).map((u) => ({
+        provider: str(u.provider) ?? "provider",
+        requests_today: num(u.requests_today) ?? 0,
+        units_today: num(u.units_today) ?? 0,
+        requests_7d: num(u.requests_7d) ?? 0,
+        units_7d: num(u.units_7d) ?? 0,
+        daily_cap: num(u.daily_cap),
+      })),
+      socialcrawl: {
+        settings: scSet
+          ? { enabled: bool(scSet.enabled) ?? false, daily_budget: num(scSet.daily_budget), per_run_budget: num(scSet.per_run_budget) }
+          : null,
+        today: { credits_used: num(scToday.credits_used) ?? 0, requests: num(scToday.requests) ?? 0 },
+        balance: scBal ? { credits_remaining: num(scBal.credits_remaining), created_at: str(scBal.created_at) } : null,
+        failed_24h: num(sc.failed_24h) ?? 0,
+      },
+    },
+  };
+}
+
+export const adminOpsApi = {
+  load: async () => normOps(await dashboardRequest<unknown>("GET", "/admin/operations")),
+  /** Runs a server-listed row action (`{method, path}`) exactly as given. */
+  act: (a: OpsAction) => dashboardRequest<Record<string, unknown>>(a.method || "POST", a.path, {}),
+};
+
 /** The honest one-line outcome of a finished research run. */
 export function researchOutcome(f: Pick<FinishedItem, "ideas" | "no_new_opportunities">, counted?: number): string {
   const n = f.ideas ?? counted ?? null;
@@ -633,6 +939,30 @@ export const sourceReason = (reason: string | null | undefined): string =>
   reason ? (SOURCE_REASON[reason] ?? reason.replace(/_/g, " ")) : "no reason recorded";
 
 /* ---------------------------------------------------------------- display */
+
+/**
+ * What an active item is really doing. The server reports a research run as
+ * `running` from the moment it is (re)queued; while it still has a place in
+ * the lane (`queue_ahead` is set only before it starts executing) it is
+ * queued, and saying "running" would make an idle computer look busy.
+ */
+export function effectiveStatus(a: Pick<ActivityItem, "status" | "queue_ahead">): string {
+  if (a.status === "running" && a.queue_ahead != null) return "queued";
+  return a.status;
+}
+
+/** True only while work is actually executing (not queued, waiting or paused). */
+export const isExecuting = (a: Pick<ActivityItem, "status" | "queue_ahead">): boolean =>
+  effectiveStatus(a) === "running";
+
+/** The inference job whose live text can be watched, if the caller may see it. */
+export function liveJobId(a: Pick<ActivityItem, "source" | "id" | "child" | "cancel">): string | null {
+  if (a.child?.id) return a.child.id;
+  // A job row carries `cancel` only when it is the caller's own inference job,
+  // which is exactly when `/me/jobs/{id}/live` has text to stream.
+  if (a.source === "job" && a.cancel) return a.id;
+  return null;
+}
 
 export function relativeTime(iso: string | null | undefined, now: number = Date.now()): string | null {
   if (!iso) return null;
@@ -660,3 +990,86 @@ export function elapsed(iso: string | null | undefined, now: number): string | n
 
 export const humanize = (s: string | null | undefined): string =>
   (s ?? "").replace(/[_-]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+
+/* ------------------------------------------ pipelines (rail + operations) */
+
+/** One research run's live state, from `GET /me/ui/pipelines`. */
+export type PipelineRun = {
+  id: string;
+  channel_id: string | null;
+  channel_name: string | null;
+  status: string;
+  stage: string | null;
+  detail: string | null;
+  mode: string | null;
+  created_at: string | null;
+  finished_at: string | null;
+  error: string | null;
+  topic_name: string | null;
+  interest_id: string | null;
+  ideas: number;
+  counters: Record<string, number>;
+};
+
+export type MyPipelines = {
+  daily: import("./channel-api").DailyReport[];
+  audits: { channel_id: string; channel_name: string | null; audit: import("./channel-api").ContextAudit }[];
+  runs: Record<string, PipelineRun>;
+};
+
+export type AdminDaily = {
+  id: string;
+  channel_id: string | null;
+  channel_name: string | null;
+  trigger: string;
+  state: string;
+  stage: string | null;
+  detail: string | null;
+  error: string | null;
+  created_at: string | null;
+  finished_at: string | null;
+  deadline_at: string | null;
+  runs: number;
+  live_runs: number;
+  ideas: number | null;
+  cancel_requested: boolean;
+};
+
+export type AdminPipelines = {
+  migrated: boolean;
+  daily: AdminDaily[];
+  daily_counts: Record<string, number>;
+  batches: {
+    at: string | null;
+    channel_id: string | null;
+    channel_name: string | null;
+    requested: number | null;
+    started: number | null;
+    again: boolean;
+    all: boolean;
+    mode: string | null;
+  }[];
+  audits: { channel_id: string; channel_name: string | null; state: string | null; stage: string | null; trigger: string | null; started_at: string | null }[];
+};
+
+export const pipelinesApi = {
+  /** The owner's daily pipelines, audits in flight and the state of `runIds`. */
+  mine: (runIds: string[] = []) =>
+    dashboardRequest<MyPipelines>(
+      "GET",
+      `/me/ui/pipelines${runIds.length ? `?runs=${encodeURIComponent(runIds.slice(0, 30).join(","))}` : ""}`,
+    ),
+  admin: () => dashboardRequest<AdminPipelines>("GET", "/admin/ui/pipelines"),
+  /** The signed-in user's own studio recordings (attachable to a project). */
+  myRecordings: () =>
+    dashboardRequest<{ items: { id: string; filename: string; duration_seconds: number; created_at: string | null }[] }>(
+      "GET",
+      "/me/ui/recordings",
+    ),
+  /** The clips rendered from ONE project's recording (not every clip of the user). */
+  projectClips: (projectId: string) =>
+    dashboardRequest<{
+      items: { id: string; title: string | null; state: string; duration_seconds: number | null; export_title: string | null; created_at: string | null }[];
+      recording_id: string | null;
+    }>("GET", `/me/ui/projects/${encodeURIComponent(projectId)}/clips`),
+};

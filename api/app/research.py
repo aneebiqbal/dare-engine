@@ -655,6 +655,51 @@ def start_scheduler() -> None:
     safe to run in every API replica."""
     import threading
 
+    def sweep():
+        # Cheap, idempotent state repairs: every minute, so a stuck run is
+        # reported within a minute instead of after the next 5-minute tick.
+        for name in ("expire_stale_waiting", "reconcile_orphaned_waiting"):
+            try:
+                from . import intelligence
+
+                getattr(intelligence, name)()
+            except Exception:
+                pass
+        try:
+            from .ideas import fail_stranded_scripts
+
+            fail_stranded_scripts()
+        except Exception:
+            pass
+        try:
+            from .worker_protocol import expire_overdue_jobs
+
+            expire_overdue_jobs()
+        except Exception:
+            pass
+        try:
+            from .script_studio import fail_stranded_studio
+
+            fail_stranded_studio()
+        except Exception:
+            pass
+        # Daily channel pipelines: the hard deadline holds even while the
+        # research queue is busy, and a pipeline whose job died is closed.
+        try:
+            from . import daily_pipeline
+
+            daily_pipeline.enforce_deadlines()
+            daily_pipeline.reconcile()
+        except Exception:
+            pass
+
+    def sweeper():
+        while True:
+            sweep()
+            time.sleep(60)
+
+    threading.Thread(target=sweeper, name="research-sweeper", daemon=True).start()
+
     def loop():
         while True:
             # The game-based daily trigger is retired from the creator product.
@@ -665,18 +710,6 @@ def start_scheduler() -> None:
                     daily_research()
                 except Exception:
                     pass
-            try:
-                from .intelligence import reconcile_orphaned_waiting
-
-                reconcile_orphaned_waiting()
-            except Exception:
-                pass
-            try:
-                from .ideas import fail_stranded_scripts
-
-                fail_stranded_scripts()
-            except Exception:
-                pass
             try:
                 from .intelligence import daily_topic_research
 
@@ -691,6 +724,15 @@ def start_scheduler() -> None:
                 from . import trend_radar
 
                 trend_radar.scan_due_channels()
+            except Exception:
+                pass
+            # Opt-in daily intelligence pipeline per channel: one bounded
+            # parent job per channel per local day, queued here, run by the
+            # research queue. Its own date gate is a unique index.
+            try:
+                from . import daily_pipeline
+
+                daily_pipeline.scan_due()
             except Exception:
                 pass
             time.sleep(300)

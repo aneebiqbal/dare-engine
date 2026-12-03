@@ -174,8 +174,19 @@ def test_creator_connects_with_one_code_and_devices_stay_private():
         "payload": {"system": "s", "prompt": "p"}})
     status, claimed = _worker(admin_api(), "POST", "/worker/jobs/claim", {}, paired["token"])
     assert status == 200 and claimed["items"] == []
-    # ... until Alice explicitly shares it; the job still belongs to Bob.
+    # Sharing serves ONE organization (migration 0072). Shared with Alice's
+    # personal organization, Bob's job is still not hers to run ...
     alice.post(f"/me/worker-devices/{paired['device_id']}/share", {"shared": True})
+    status, claimed = _worker(admin_api(), "POST", "/worker/jobs/claim", {}, paired["token"])
+    assert status == 200 and claimed["items"] == []
+    # ... until Bob joins Alice's team organization (by consent: an invite to
+    # his verified address) and the device is shared with that team.
+    team = alice.post("/me/organizations", {"name": "Alice team"})["id"]
+    invite = alice.post(f"/organizations/{team}/invites", {"email": "bob@example.com"})
+    admin.post(f"/admin/users/{bob_id}/verify-email", {})
+    bob.post("/organizations/invites/accept", {"token": invite["url"].split("invite=", 1)[1]})
+    alice.post(f"/me/worker-devices/{paired['device_id']}/share",
+               {"shared": True, "organization_id": team})
     status, claimed = _worker(admin_api(), "POST", "/worker/jobs/claim", {}, paired["token"])
     assert status == 200 and len(claimed["items"]) == 1
     job = claimed["items"][0]

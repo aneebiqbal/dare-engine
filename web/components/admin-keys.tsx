@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { api, type IntegrationKey, type KeyStatusResponse } from "@/lib/api";
+import { api, ApiError, type IntegrationKey, type KeyStatusResponse } from "@/lib/api";
 import {
   Badge,
   Button,
@@ -348,6 +348,227 @@ function SocialCrawlPanel({ onChanged }: { onChanged: () => void }) {
   );
 }
 
+// --- provider status ---------------------------------------------------------
+
+type ProviderQuota = {
+  used?: number | null;
+  limit?: number | null;
+  unit?: string;
+  period?: string;
+  resets_at?: string;
+  source?: string;
+  note?: string;
+  provider?: {
+    used?: number | null;
+    limit?: number | null;
+    remaining?: number | null;
+    unit?: string;
+    plan?: string | null;
+    error?: string;
+    error_kind?: string;
+    checked_at?: string;
+    top_up_url?: string | null;
+  };
+};
+
+type ProviderStatus = {
+  id: string;
+  label: string;
+  routing_position: number;
+  cost: string;
+  configured: boolean;
+  enabled: boolean;
+  state: string;
+  message: string;
+  last_result: {
+    ok: boolean | null;
+    http_status: number | null;
+    kind: string | null;
+    reason: string | null;
+    checked_at: string | null;
+  } | null;
+  blocked_until: string | null;
+  quota: ProviderQuota | null;
+  setup: { docs: string | null; env: string | null; settings_field: string | null; steps: string };
+};
+
+type ProviderStatusResponse = { providers: ProviderStatus[]; routing: string; live_usage_checked: boolean };
+
+async function fetchProviders(live: boolean): Promise<ProviderStatusResponse> {
+  // Same browser path as lib/research-api.ts: the web app's /api proxy, session cookie.
+  const res = await fetch(`/api/admin/keys/providers${live ? "?live=true" : ""}`, { cache: "no-store" });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const data = await res.json();
+      const raw = data?.error?.message ?? data?.detail ?? data;
+      detail = typeof raw === "string" ? raw : JSON.stringify(raw);
+    } catch {
+      /* keep statusText */
+    }
+    throw new ApiError(res.status, detail);
+  }
+  return (await res.json()) as ProviderStatusResponse;
+}
+
+const STATE_TONE: Record<string, "success" | "danger" | "accent" | "muted"> = {
+  ok: "success",
+  untested: "muted",
+  not_configured: "muted",
+  disabled: "muted",
+  quota_exhausted: "accent",
+  rate_limited: "accent",
+  budget_exhausted: "accent",
+  credits_exhausted: "danger",
+  key_rejected: "danger",
+  provider_error: "accent",
+  unreachable: "accent",
+  error: "danger",
+};
+
+const STATE_LABEL: Record<string, string> = {
+  ok: "Working",
+  untested: "Not used yet",
+  not_configured: "Not configured",
+  disabled: "Disabled",
+  quota_exhausted: "Quota used up",
+  rate_limited: "Rate limited",
+  budget_exhausted: "App budget reached",
+  credits_exhausted: "No credits",
+  key_rejected: "Key rejected",
+  provider_error: "Provider error",
+  unreachable: "Unreachable",
+  error: "Error",
+};
+
+function when(iso: string | null | undefined): string {
+  return iso ? `${iso.slice(0, 16).replace("T", " ")} UTC` : "";
+}
+
+function quotaText(q: ProviderQuota | null): string | null {
+  if (!q) return null;
+  const parts: string[] = [];
+  if (q.used != null || q.limit != null) {
+    parts.push(
+      `${q.used ?? 0}${q.limit != null ? ` / ${q.limit.toLocaleString()}` : ""} ${q.unit ?? ""} today`.trim() +
+        (q.period ? ` (${q.period})` : ""),
+    );
+  }
+  const p = q.provider;
+  if (p) {
+    if (p.error) parts.push(`provider: ${p.error}`);
+    else if (p.used != null && p.limit != null)
+      parts.push(`provider account: ${p.used} / ${p.limit} ${p.unit ?? ""} used${p.plan ? ` (${p.plan})` : ""}`);
+    else if (p.remaining != null) parts.push(`provider account: ${p.remaining} ${p.unit ?? ""} remaining`);
+  }
+  return parts.length ? parts.join(" · ") : null;
+}
+
+function ProviderStatusPanel() {
+  const [data, setData] = useState<ProviderStatusResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+
+  const load = useCallback(async (live: boolean) => {
+    if (live) setChecking(true);
+    try {
+      setData(await fetchProviders(live));
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load provider status");
+    } finally {
+      setChecking(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load(false);
+  }, [load]);
+
+  return (
+    <div className="flex flex-col gap-3 rounded-md bg-surface p-4 ring-surface">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-semibold">Research provider status</h3>
+          <p className="text-xs text-muted">
+            What each provider actually did last time it was asked, its quota or credits, and the order research uses
+            them (free first).
+          </p>
+        </div>
+        <Button size="sm" variant="outline" disabled={checking} onClick={() => void load(true)}>
+          {checking ? "Checking…" : "Check usage (free)"}
+        </Button>
+      </div>
+      {error ? <Notice tone="warn">{error}</Notice> : null}
+      {!data ? (
+        <p className="text-xs text-muted">Loading…</p>
+      ) : (
+        <>
+          <p className="text-[11px] text-muted">{data.routing}</p>
+          <ul className="flex flex-col">
+            {data.providers.map((p) => {
+              const tone = STATE_TONE[p.state] ?? "muted";
+              const quota = quotaText(p.quota);
+              const last = p.last_result;
+              return (
+                <li key={p.id} className="flex flex-col gap-1 border-b border-border py-2.5 last:border-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="w-5 text-right font-mono text-[11px] text-muted">{p.routing_position}</span>
+                    <StatusDot tone={tone} label={STATE_LABEL[p.state] ?? p.state} />
+                    <span className="text-sm font-medium">{p.label}</span>
+                    <Badge tone={tone}>{STATE_LABEL[p.state] ?? p.state}</Badge>
+                    <span className="text-[11px] text-muted">{p.cost}</span>
+                    <button
+                      type="button"
+                      className="ml-auto text-xs text-muted underline decoration-border underline-offset-4 hover:text-accent"
+                      onClick={() => setOpen(open === p.id ? null : p.id)}
+                      aria-expanded={open === p.id}
+                    >
+                      {p.configured ? "Details" : "How to set up"}
+                    </button>
+                  </div>
+                  <p className={`pl-8 text-xs ${tone === "danger" ? "text-danger" : "text-muted"}`}>
+                    {p.message}
+                    {last && last.ok === false && last.http_status ? ` (HTTP ${last.http_status})` : ""}
+                    {last?.checked_at ? ` · ${when(last.checked_at)}` : ""}
+                  </p>
+                  {p.blocked_until ? (
+                    <p className="pl-8 text-xs text-needs">Skipped until {when(p.blocked_until)} (midnight Pacific).</p>
+                  ) : null}
+                  {quota ? <p className="pl-8 text-[11px] text-muted">{quota}</p> : null}
+                  {open === p.id ? (
+                    <div className="ml-8 flex flex-col gap-1 rounded bg-surface-2 p-2 text-[11px] text-muted">
+                      <span>{p.setup.steps}</span>
+                      {p.setup.settings_field ? (
+                        <span>
+                          Save it above as <b className="text-text">{p.setup.settings_field}</b>
+                          {p.setup.env ? (
+                            <>
+                              {" "}
+                              or set <code>{p.setup.env}</code> in the server environment.
+                            </>
+                          ) : null}
+                        </span>
+                      ) : null}
+                      {p.setup.docs ? (
+                        <a href={p.setup.docs} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                          Where to get this
+                        </a>
+                      ) : null}
+                      {p.quota?.note ? <span>{p.quota.note}</span> : null}
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AdminKeys() {
   const [data, setData] = useState<KeyStatusResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -408,7 +629,12 @@ export function AdminKeys() {
                     <KeyRow key={integration.name} integration={integration} onChanged={load} />
                   ))}
                 </div>
-                {group === "Research sources" ? <SocialCrawlPanel onChanged={load} /> : null}
+                {group === "Research sources" ? (
+                  <>
+                    <ProviderStatusPanel />
+                    <SocialCrawlPanel onChanged={load} />
+                  </>
+                ) : null}
               </div>
             ))}
           </div>

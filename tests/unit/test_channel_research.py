@@ -287,6 +287,7 @@ def test_generation_prompt_carries_the_steer(monkeypatch):
     def fake_run_ai(user, page, kind, system, prompt, schema, model=None,
                     durable=False):
         seen["prompt"] = prompt
+        seen.setdefault("kinds", []).append(kind)
         return {"candidates": []}, False
 
     monkeypatch.setattr(intelligence, "run_ai", fake_run_ai)
@@ -296,8 +297,12 @@ def test_generation_prompt_carries_the_steer(monkeypatch):
                                      {"codes": ["already_covered"], "more": True})
     out, fallback = intelligence.generate_with_user(
         {"id": "u"}, _topic("Interest rates"), records, steer=steer)
-    # An honest empty answer is not a fallback and is never padded.
-    assert out == [] and fallback is False
+    # An empty candidate list from a model asked for candidates is a decoding
+    # fault (schema-constrained output takes the shortest valid path), not a
+    # finding: it is retried once on the legacy contract, never padded, and
+    # reported as a fallback when the retry is empty too.
+    assert out == [] and fallback is True
+    assert seen["kinds"] == ["topic_candidates", "topic_candidates_legacy"]
     assert "An earlier idea about rates" in seen["prompt"]
     assert "already covered:" in seen["prompt"]
 

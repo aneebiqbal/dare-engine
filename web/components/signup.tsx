@@ -59,6 +59,10 @@ function SignUpForm() {
             {busy ? "Creating account…" : "Create account"}
           </Button>
           <p className="text-xs text-muted">
+            Your account starts in its own private organization. We send a link to confirm your
+            email address; until then the address shows as unverified in Settings.
+          </p>
+          <p className="text-xs text-muted">
             Already have an account?{" "}
             <Link href="/signin" className="text-text underline decoration-border underline-offset-4 hover:text-accent">
               Sign in

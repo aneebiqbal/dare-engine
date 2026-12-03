@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import threading
 import time
 
 import jsonschema
@@ -599,7 +600,7 @@ def fail_stranded_scripts(grace_minutes: int = STRANDED_SCRIPT_MINUTES) -> int:
 def _records_for_topic(topic_id: str) -> list[dict]:
     rows = db.read(
         "SELECT provider, method, source_url, external_id, title, summary, "
-        "published_at, fingerprint FROM evidence_items "
+        "published_at, fingerprint, retrieved_at FROM evidence_items "
         "WHERE topic_id = %s ORDER BY retrieved_at DESC LIMIT 200",
         (topic_id,),
     )
@@ -609,6 +610,8 @@ def _records_for_topic(topic_id: str) -> list[dict]:
             "external_id": r[3], "title": r[4], "summary": r[5],
             "published_at": r[6].isoformat() if r[6] else None,
             "fingerprint": r[7],
+            # When it was actually retrieved, so reused evidence shows its age.
+            "retrieved_at": r[8].isoformat() if len(r) > 8 and r[8] else None,
         }
         for r in rows
     ]
@@ -1306,7 +1309,7 @@ def assign_idea(idea_id: str, request: Request, payload: dict):
     """
     user = current_user(request)
     idea = get_idea(idea_id)
-    if idea is None:
+    if idea is None or not _same_tenant(user, idea):
         raise HTTPException(404, "idea not found")
     assignee_id = payload.get("assignee_id")
     if not assignee_id:
@@ -1321,7 +1324,9 @@ def assign_idea(idea_id: str, request: Request, payload: dict):
                 (assignee_id,),
             )
             assignee = cur.fetchone()
-            if assignee is None:
+            # Tenant boundary: a director/editor assigns only work owned by,
+            # and only to, people who share an organization with them.
+            if assignee is None or not _same_tenant(user, idea, str(assignee[0])):
                 raise HTTPException(404, "assignee not found")
             if assignee[1] not in ("creator", "editor"):
                 raise HTTPException(422, "assignee must be a creator or editor")
@@ -1352,12 +1357,47 @@ def assign_idea(idea_id: str, request: Request, payload: dict):
     return get_idea(idea_id)
 
 
+def _idea_owner(idea: dict) -> str | None:
+    """The account an idea belongs to: its owner, else its channel's owner."""
+    if idea.get("owner_id"):
+        return str(idea["owner_id"])
+    if idea.get("channel_id"):
+        rows = db.read(
+            "SELECT p.user_id FROM creator_channels c JOIN creator_profiles p "
+            "ON p.id = c.profile_id WHERE c.id = %s", (idea["channel_id"],))
+        if rows and rows[0][0]:
+            return str(rows[0][0])
+    return None
+
+
+def _same_tenant(user: dict, idea: dict, assignee_id: str | None = None) -> bool:
+    """Whether ``user`` may act on ``idea`` (and assign it to ``assignee_id``)
+    across accounts: everyone involved must share an organization with the
+    user. The platform admin is global."""
+    from . import orgs
+
+    if orgs.is_platform_admin(user):
+        return True
+    owner = _idea_owner(idea)
+    if owner is None or not orgs.share_an_org(user["id"], owner):
+        return False
+    if assignee_id is not None:
+        return orgs.share_an_org(user["id"], assignee_id) and orgs.share_an_org(owner, assignee_id)
+    return True
+
+
 @router.get("/director/team", dependencies=[require_role("director", "editor")])
-def director_team():
-    """Creators and editors available for assignment."""
+def director_team(request: Request):
+    """Creators and editors available for assignment: people who share an
+    organization with the caller (everyone, for the platform admin)."""
+    from . import orgs
+
+    peers = orgs.peer_user_ids(current_user(request))
     rows = db.read(
         "SELECT id, email, display_name, role FROM users "
-        "WHERE role IN ('creator', 'editor') ORDER BY display_name"
+        "WHERE role IN ('creator', 'editor') "
+        "AND (%s::uuid[] IS NULL OR id = ANY(%s::uuid[])) ORDER BY display_name",
+        (peers, peers),
     )
     return {"items": [
         {"id": str(r[0]), "email": r[1], "display_name": r[2], "role": r[3]}
@@ -1466,9 +1506,13 @@ def idea_pdf(idea_id: str, request: Request):
     # Two reads in total (viewer + idea, then the dossier context); the dossier
     # is built from the idea already in hand instead of loading it again.
     user, idea = load_for_viewer(request, idea_id)
-    dossier = _build_dossier(user, idea)
+    from . import dossier as dossier_store
+
+    channel, creator, records = _production_context(user, idea)
+    dossier = dossier_store.build(idea, channel=channel, creator=creator, records=records)
     try:
-        data = pdf_store.render(dossier)
+        # Records + claims let each claim show the evidence it cites.
+        data = pdf_store.render(dossier, records=records, claims=idea.get("claims"))
     except RuntimeError as exc:
         raise HTTPException(503, str(exc))
     from fastapi.responses import Response
@@ -1621,6 +1665,9 @@ def record_publication(idea_id: str, request: Request, payload: dict):
 def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None):
     """Append a new AI version; creator-edited fields survive the rewrite."""
     user = current_user(request)
+    from .user_limits import enforce
+
+    enforce(user, "script")
     idea = get_idea(idea_id)
     if idea is None:
         raise HTTPException(404, "idea not found")
@@ -1644,18 +1691,81 @@ def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None)
         "why_now": idea["why_now"], "hook": idea["hook"], "promise": idea["promise"],
         "platform": idea["platform"], "sources": idea.get("sources") or [],
     }
-    if not (idea.get("script") or {}).get("narrative"):
-        # The research run saved this concept but never delivered its script
-        # (it failed, or the run stopped). A retry writes the complete script
-        # the run would have written, as version 1 of the same idea.
-        return _retry_research_script(user, idea, topic, candidate)
-    script, fallback = scripts.generate_script(
-        user, topic, candidate, _records_for_topic(topic["id"]), None
-    )
-    if fallback or not script:
-        raise HTTPException(
-            503, "the local AI produced no valid script; nothing was overwritten"
-        )
+    # A complete script is 4-5 model calls on the paired computer (minutes,
+    # not seconds). It used to run inside this request, so the web proxy
+    # timed out and the creator saw an error while the Mac kept writing.
+    # It now runs in the background under a hard deadline; the idea shows
+    # "Writing script" and every page picks the result up when it lands.
+    had_script = bool((idea.get("script") or {}).get("narrative"))
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            _set_script_state(cur, idea_id, "generating")
+    threading.Thread(
+        target=_write_in_background, args=(user, idea, topic, candidate, had_script),
+        name=f"script-{idea_id[:8]}", daemon=True,
+    ).start()
+    audit(user["id"], "idea.regenerate", "video_idea", idea_id,
+          {"background": True, "rewrite": had_script})
+    out = get_idea(idea_id) or {}
+    out["script_state"] = "generating"
+    out["queued"] = True
+    out["deadline_seconds"] = SCRIPT_DEADLINE_SECONDS
+    return out
+
+
+# Hard ceiling for one script written outside a research run: outline, two
+# narration parts, an optional top-up and the package at ~35 s each on the
+# local 14B model, plus queueing behind one other job.
+SCRIPT_DEADLINE_SECONDS = 360
+
+
+def _write_in_background(user: dict, idea: dict, topic: dict, candidate: dict,
+                         had_script: bool) -> None:
+    """Write the script; never leaves the idea "generating". Never raises."""
+    from .ai import set_research_deadline
+
+    idea_id = str(idea["id"])
+    set_research_deadline(time.time() + SCRIPT_DEADLINE_SECONDS)
+    try:
+        if not had_script:
+            # The research run saved this concept but never delivered its
+            # script: write the one the run would have written, as version 1.
+            _retry_research_script(user, idea, topic, candidate)
+        else:
+            _rewrite_script(user, idea, topic, candidate)
+    except HTTPException:
+        pass  # the helpers already recorded the failure on the idea
+    except Exception as exc:  # noqa: BLE001 - recorded, never silent
+        try:
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    if had_script:
+                        _set_script_state(cur, idea_id, "ready",
+                                          f"regeneration failed: {str(exc)[:200]}")
+                    else:
+                        fail_script(cur, idea_id, f"{type(exc).__name__}: {str(exc)[:200]}")
+        except Exception:  # noqa: BLE001
+            pass
+    finally:
+        set_research_deadline(None)
+
+
+def _rewrite_script(user: dict, idea: dict, topic: dict, candidate: dict) -> None:
+    """A new complete version of an existing script. Creator edits survive;
+    on failure the current script stays and is marked ready again."""
+    from . import intelligence  # imported late: intelligence imports this module
+
+    idea_id = str(idea["id"])
+    candidate = {**candidate, "concept": idea.get("concept") or {}}
+    records = intelligence.rank_evidence(topic, _records_for_topic(topic["id"]))
+    written = intelligence.write_script(user, topic, candidate, records, None)
+    if written.get("error"):
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                _set_script_state(cur, idea_id, "ready",
+                                  f"no new version was written: {written['error'][:200]}")
+        return
+    script = written["script"]
     protected = set(idea.get("edited_fields") or [])
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -1667,8 +1777,6 @@ def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None)
                     script[field] = idea.get(field)
             _store_version(cur, idea, script, user["id"], "ai regeneration")
             _set_script_state(cur, idea_id, "ready")
-    audit(user["id"], "idea.regenerate", "video_idea", idea_id, {})
-    return get_idea(idea_id)
 
 
 def _retry_research_script(user: dict, idea: dict, topic: dict, candidate: dict):

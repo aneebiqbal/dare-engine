@@ -39,7 +39,12 @@ _URGENCY = re.compile(
     r"\b(today|tonight|yesterday|this (week|month|morning)|last week|breaking|"
     r"latest|recently|right now|just (launched|released|announced|published|"
     r"happened|dropped|cut|raised|passed)|(newly|just) (released|announced)|"
-    r"new (release|report|data|figures|rule|law|study|announcement|decision))\b",
+    r"new (release|report|data|figures|rule|law|study|announcement|decision)|"
+    # "Recent discussions on sustainable living…" citing a 2024 thread (run
+    # 60156908) is a recency claim the evidence does not support.
+    r"recent (discussions?|threads?|posts?|videos?|uploads?|reports?|studies|"
+    r"research|news|changes|updates?|releases?|complaints?|reddit threads?)|"
+    r"(newly|just) (posted|uploaded|dropped)|went viral)\b",
     re.I,
 )
 _PROBLEM = re.compile(
@@ -177,13 +182,23 @@ def classify_opportunity(candidate: dict, records: list[dict],
     return "EMERGING_TOPIC"
 
 
-def _distinctiveness(candidate: dict, existing_titles: list[str]) -> int:
+def _titles(existing) -> list[str]:
+    """Titles from a list of titles or of idea/concept dicts."""
+    out = []
+    for item in existing or []:
+        title = item.get("title") if isinstance(item, dict) else item
+        if isinstance(title, str) and title.strip():
+            out.append(title)
+    return out
+
+
+def _distinctiveness(candidate: dict, existing_titles: list) -> int:
     """0-4 originality against the channel's existing ideas. Heuristic."""
     tokens = _tokens(f"{candidate.get('title')} {candidate.get('angle')}")
     if not tokens:
         return 0
     best = 0.0
-    for title in existing_titles:
+    for title in _titles(existing_titles):
         other = _tokens(title)
         if not other:
             continue
@@ -199,12 +214,22 @@ def _distinctiveness(candidate: dict, existing_titles: list[str]) -> int:
 
 
 def score(candidate: dict, records: list[dict], signals: list[dict],
-          creator: dict | None, existing_titles: list[str]) -> tuple[dict, dict]:
+          creator: dict | None, existing_titles: list) -> tuple[dict, dict]:
     """Return (editorial, qualification) for one candidate.
 
     Ratings are computed from evidence; `evidenced` is true only when the
     backing data exists. The weighted total stays in shared/editorial.py.
+    The qualification block also carries the creative-quality read
+    (``creative.assess``): opportunity lenses, the five transparent scores and
+    every defect with its reason.
+
+    ``existing_titles`` may hold bare titles or the channel's idea dicts
+    (title, angle, promise, concept, sources). With dicts, the near-duplicate
+    gate compares premise, demonstration, promise and payoff, not only the
+    title (``creative.concept_similarity``).
     """
+    from . import creative
+
     observed = [s for s in signals if s.get("classification") == "OBSERVED_DEMAND"]
     indirect = [s for s in signals if s.get("classification") == "INDIRECT_DEMAND_SIGNAL"]
     ratings = {dim: 0 for dim in DIMENSIONS}
@@ -244,7 +269,7 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
 
     originality = _distinctiveness(candidate, existing_titles)
     ratings["originality_differentiation"] = originality
-    evidence["originality_differentiation"] = bool(existing_titles) or originality >= 3
+    evidence["originality_differentiation"] = bool(_titles(existing_titles)) or originality >= 3
 
     # Hook and payoff are subjective packaging judgements. Without a human or a
     # separate anchored review they stay unevidenced, however specific they look.
@@ -302,6 +327,12 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
         if c.get("status") in ("UNSUPPORTED", "DISPUTED")
     ]
     classification = classify_opportunity(candidate, records, signals)
+    creative_quality = creative.assess(candidate, records, signals, creator,
+                                       list(existing_titles or []))
+    if creative_quality["near_duplicates"]:
+        # "Research again" must bring a different premise, not a rewording of
+        # an idea the channel already has or rejected.
+        gates.append("near_duplicate_premise")
     qualification = {
         "algorithm_version": QUALIFICATION_VERSION,
         "classification": classification,
@@ -318,6 +349,8 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
             "hook": specificity(hook),
             "payoff": payoff,
         },
+        "opportunity_lens": creative_quality["primary_lens"],
+        "creative_quality": creative_quality,
     }
     editorial["qualification"] = qualification
     return editorial, qualification

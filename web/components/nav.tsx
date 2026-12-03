@@ -1,21 +1,19 @@
 import Link from "next/link";
 import { ThemeToggle } from "./theme";
 
+// The current product's pages only; every retired page (Director, Create,
+// Remote, Go Live, Results, Topics) redirects elsewhere and is not linked.
 const LINKS: [string, string][] = [
-  ["/director", "Director"],
+  ["/welcome", "Home"],
   ["/landing", "Download"],
-  ["/create", "Create"],
-  ["/", "Today"],
+  ["/", "Dashboard"],
   ["/channels", "Channels"],
-  ["/remote", "Remote"],
+  ["/research", "Research"],
+  ["/production", "Production"],
   ["/clips", "Clips"],
-  ["/live", "Go Live"],
-  ["/results", "Results"],
   ["/settings", "Settings"],
   ["/admin", "Admin"],
-  ["/admin/topics", "Topics"],
   ["/admin/platform-rules", "Platforms"],
-  ["/welcome", "Home"],
 ];
 
 export function Nav() {

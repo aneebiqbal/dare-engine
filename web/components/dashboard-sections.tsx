@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  effectiveStatus,
   elapsed,
   humanize,
+  isExecuting,
+  liveJobId,
   relativeTime,
   sourceReason,
   type ActionItem,
@@ -19,6 +22,7 @@ import { researchApi, type ResearchExecutionEvent } from "@/lib/research-api";
 import { Badge, Button, Progress } from "./ui";
 import { Icon } from "./icons";
 import { LiveDot, Section } from "./work";
+import { WatchAI } from "./live-output";
 
 /* ------------------------------------------------------------- primitives */
 
@@ -195,7 +199,7 @@ export function ActionRequired({ actions }: { actions: ActionItem[] }) {
 
 /* -------------------------------------------------------- D. live execution */
 
-const ACTIVITY_STATUS: Record<string, { label: string; tone: "accent" | "needs" | "danger" | "muted" }> = {
+export const ACTIVITY_STATUS: Record<string, { label: string; tone: "accent" | "needs" | "danger" | "muted" }> = {
   running: { label: "Running", tone: "accent" },
   queued: { label: "Queued", tone: "muted" },
   waiting_for_worker: { label: "Waiting for your computer", tone: "needs" },
@@ -246,7 +250,7 @@ export function budgetPart(counters: Record<string, unknown> | null, now: number
 export function queuePart(ahead: number | null | undefined): string | null {
   if (ahead == null) return null;
   if (ahead === 0) return "next in line — starts when the worker picks it up";
-  return `${ahead} ${ahead === 1 ? "run" : "runs"} ahead — research runs one at a time`;
+  return `${ahead} ${ahead === 1 ? "run" : "runs"} ahead — research runs one at a time so each finishes fast`;
 }
 
 /**
@@ -299,47 +303,124 @@ export function SourcesSummary({ sources, className = "" }: { sources: RunSource
   );
 }
 
-function RunEventTimeline({ runId }: { runId: string }) {
+/**
+ * The run's execution timeline from `/me/research-runs/{id}/events` (cursor
+ * `after=`). Fetched every 2 s while the run executes and every 10 s while it
+ * is queued or paused; nothing while the tab is hidden.
+ *
+ * The API also serves these events as SSE (`…/events/stream`), but the
+ * same-origin `/api` proxy buffers whole responses, so an endless stream would
+ * never reach the browser and would hold an upstream connection open. The
+ * cursor poll is used until the proxy streams.
+ */
+function RunEventTimeline({ runId, executing }: { runId: string; executing: boolean }) {
   const [events, setEvents] = useState<ResearchExecutionEvent[]>([]);
   const afterRef = useRef<string | null>(null);
   const runIdRef = useRef(runId);
   runIdRef.current = runId;
 
   useEffect(() => {
-    let cancelled = false;
     afterRef.current = null;
     setEvents([]);
+  }, [runId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let busy = false;
+    let stream: EventSource | null = null;
+
+    const append = (items: ResearchExecutionEvent[]) => {
+      if (items.length === 0) return;
+      afterRef.current = items[items.length - 1]?.id ?? afterRef.current;
+      setEvents((prev) => {
+        const seen = new Set(prev.map((e) => e.id));
+        const next = items.filter((e) => !seen.has(e.id));
+        if (next.length === 0) return prev;
+        return [...prev, ...next].slice(-80);
+      });
+    };
+
+    // While the run executes, events are pushed (server-sent events through
+    // the same-origin proxy) instead of polled every 2 s. Any stream error
+    // falls back to the incremental poll below; nothing is lost because the
+    // poll resumes from the last event id.
+    const openStream = (): boolean => {
+      if (!executing || typeof EventSource === "undefined" || document.hidden) return false;
+      const after = afterRef.current ? `?after=${encodeURIComponent(afterRef.current)}` : "";
+      try {
+        stream = new EventSource(
+          `/api/me/research-runs/${encodeURIComponent(runIdRef.current)}/events/stream${after}`,
+        );
+      } catch {
+        stream = null;
+        return false;
+      }
+      stream.addEventListener("execution", (msg) => {
+        try {
+          append([JSON.parse((msg as MessageEvent).data) as ResearchExecutionEvent]);
+        } catch {
+          /* ignore a malformed frame */
+        }
+      });
+      stream.onerror = () => {
+        stream?.close();
+        stream = null;
+        if (!cancelled) schedule();
+      };
+      return true;
+    };
 
     const tick = async () => {
+      if (busy || cancelled) return;
+      busy = true;
       try {
         const res = await researchApi.runEvents(runIdRef.current, afterRef.current);
         if (cancelled) return;
-        const items = res.items ?? [];
-        if (items.length === 0) return;
-        afterRef.current = items[items.length - 1]?.id ?? afterRef.current;
-        setEvents((prev) => {
-          const seen = new Set(prev.map((e) => e.id));
-          const next = items.filter((e) => !seen.has(e.id));
-          if (next.length === 0) return prev;
-          return [...prev, ...next].slice(-80);
-        });
+        append(res.items ?? []);
       } catch {
         /* keep prior timeline; activity poll still drives status */
+      } finally {
+        busy = false;
+        schedule();
       }
     };
-
-    void tick();
-    const id = window.setInterval(() => void tick(), 2_000);
+    const schedule = () => {
+      clearTimeout(timer);
+      if (cancelled || document.hidden) return;
+      timer = setTimeout(() => void tick(), executing ? 2_000 : 10_000);
+    };
+    const onVisibility = () => {
+      if (document.hidden) {
+        clearTimeout(timer);
+        stream?.close();
+        stream = null;
+      } else if (!stream) {
+        void tick().then(() => { if (!cancelled && !stream) openStream(); });
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    // Backlog first (one request), then push; the poll is the fallback.
+    void (async () => {
+      await tick();
+      if (!cancelled && openStream()) clearTimeout(timer);
+    })();
     return () => {
       cancelled = true;
-      window.clearInterval(id);
+      clearTimeout(timer);
+      stream?.close();
+      document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [runId]);
+  }, [runId, executing]);
 
   if (events.length === 0) return null;
   const recent = events.slice(-12);
   return (
-    <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto border-l border-border pl-3 text-xs text-muted">
+    <ul
+      aria-label="Execution timeline"
+      tabIndex={0}
+      className="mt-2 max-h-40 space-y-1 overflow-y-auto border-l border-border pl-3 text-xs text-muted"
+    >
       {recent.map((e) => (
         <li key={e.id} className={e.severity === "error" ? "text-danger" : e.severity === "warn" ? "text-needs" : undefined}>
           <span className="font-mono text-[10px] text-muted/80">{e.event_type}</span>
@@ -434,14 +515,18 @@ export function LiveExecution({
 }) {
   const now = useNow(active.length > 0);
   return (
-    <Section title="Live execution" count={active.length || undefined} live={active.length > 0}>
+    <Section title="Live execution" count={active.length || undefined} live={active.some(isExecuting)}>
       {stale && <p className="text-xs text-muted">Live updates are not reaching this page right now — retrying.</p>}
       {active.length === 0 ? (
         <EmptyRow>Nothing is running.</EmptyRow>
       ) : (
         <Rows>
           {active.map((a) => {
-            const meta = ACTIVITY_STATUS[a.status] ?? { label: humanize(a.status), tone: "muted" as const };
+            // A run still waiting for its turn is shown as queued, not running.
+            const status = effectiveStatus(a);
+            const meta = ACTIVITY_STATUS[status] ?? { label: humanize(status), tone: "muted" as const };
+            const executing = status === "running";
+            const watchId = liveJobId(a);
             const pct = a.progress && a.progress.total > 0 ? (a.progress.done / a.progress.total) * 100 : null;
             const time = elapsed(a.started_at, now);
             const partialIdeas = a.partial?.ideas;
@@ -454,12 +539,12 @@ export function LiveExecution({
             );
             return (
               <li key={`${a.source}:${a.id}`} className="flex flex-col gap-1.5 px-4 py-3">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                   <LiveDot
                     tone={meta.tone === "accent" ? "accent" : meta.tone === "danger" ? "danger" : "muted"}
                     label={meta.label}
                   />
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-[10rem] flex-1">
                     {a.href ? (
                       <Link href={a.href} className="block hover:underline">
                         {title}
@@ -520,7 +605,8 @@ export function LiveExecution({
                       budgetPart(a.counters, now),
                       ...counterParts(a.counters),
                       typeof partialIdeas === "number" ? `${partialIdeas} ideas so far` : null,
-                      !a.child && a.worker_name ? `on ${a.worker_name}` : null,
+                      // "on <device>" only while it actually executes there.
+                      executing && !a.child && a.worker_name ? `on ${a.worker_name}` : null,
                       !a.child && a.model ? <span className="font-mono">{a.model}</span> : null,
                     ]}
                   />
@@ -531,8 +617,15 @@ export function LiveExecution({
                   )}
                   {pct != null && <Progress value={pct} className="mt-2" label={`${a.label} progress`} />}
                   <SourcesSummary sources={a.sources} className="mt-1.5" />
-                  {isResearch && <RunEventTimeline runId={a.id} />}
+                  {isResearch && <RunEventTimeline runId={a.id} executing={executing} />}
                   {isResearch && <InstructionRow item={a} onInstruct={onInstruct} />}
+                  {/* Only jobs with model text to stream: a render, transcription
+                      or another user's job has none, so the toggle would be dead. */}
+                  {watchId && (
+                    <div className="mt-2 border-l border-border pl-3">
+                      <WatchAI jobId={watchId} defaultOpen={(a.child?.status ?? status) === "running"} />
+                    </div>
+                  )}
                   {a.child && (
                     <div className="mt-2 flex items-center gap-2 border-l border-border pl-3 text-xs text-muted">
                       <span aria-hidden className="text-border">
@@ -546,7 +639,7 @@ export function LiveExecution({
                           a.child.status ? (ACTIVITY_STATUS[a.child.status]?.label ?? humanize(a.child.status)) : null,
                           a.child.stage ? humanize(a.child.stage) : null,
                           a.child.model ? <span className="font-mono">{a.child.model}</span> : null,
-                          a.child.worker_name ? `on ${a.child.worker_name}` : null,
+                          a.child.status === "running" && a.child.worker_name ? `on ${a.child.worker_name}` : null,
                         ]}
                       />
                     </div>
@@ -786,7 +879,22 @@ const RECENT_KIND: Record<string, string> = {
   export: "Export",
 };
 
-export function RecentSection({ recent }: { recent: RecentItem[] }) {
+export const STOPPED_NOTE: Record<string, string> = {
+  interrupted: "Stopped before it finished",
+  failed: "Failed",
+  budget_exhausted: "Ran out of time",
+  cancelled: "Cancelled",
+};
+
+export function RecentSection({
+  recent,
+  onResume,
+  resuming,
+}: {
+  recent: RecentItem[];
+  onResume?: (item: RecentItem) => void;
+  resuming?: Set<string>;
+}) {
   const now = useNow(true, 60_000);
   return (
     <Section title="Recent work">
@@ -804,19 +912,37 @@ export function RecentSection({ recent }: { recent: RecentItem[] }) {
                 </span>
                 <div className="min-w-0 flex-1 overflow-hidden">
                   <span className="block truncate text-sm">{r.title}</span>
-                  <Meta parts={[r.channel_name, r.status ? humanize(r.status) : null]} />
+                  <Meta
+                    parts={[
+                      r.channel_name,
+                      r.status ? (STOPPED_NOTE[r.status] ?? humanize(r.status)) : null,
+                    ]}
+                  />
                 </div>
                 <span className="shrink-0 whitespace-nowrap pt-0.5 text-xs text-muted">{relativeTime(r.at, now)}</span>
               </div>
             );
             return (
-              <li key={`${r.kind}:${r.id}`}>
-                {r.href ? (
-                  <Link href={r.href} className="block transition hover:bg-surface-2/60">
-                    {body}
-                  </Link>
-                ) : (
-                  body
+              <li key={`${r.kind}:${r.id}`} className="flex items-center">
+                <div className="min-w-0 flex-1">
+                  {r.href ? (
+                    <Link href={r.href} className="block transition hover:bg-surface-2/60">
+                      {body}
+                    </Link>
+                  ) : (
+                    body
+                  )}
+                </div>
+                {r.resume && onResume && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mr-3 shrink-0 !px-2.5 !py-1 !text-xs"
+                    disabled={resuming?.has(r.id)}
+                    onClick={() => onResume(r)}
+                  >
+                    {resuming?.has(r.id) ? "Starting…" : r.resume.label}
+                  </Button>
                 )}
               </li>
             );

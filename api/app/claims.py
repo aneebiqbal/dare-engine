@@ -19,7 +19,9 @@ PLAN_SCHEMA = {
     "properties": {
         "facts": {
             "type": "array",
-            "maxItems": 16,
+            # A 4-8 beat script uses at most ~8 facts; 16 cost a minute of
+            # generation on the local 14B model for facts nobody cited.
+            "maxItems": 10,
             "items": {
                 "type": "object",
                 "additionalProperties": False,
@@ -30,7 +32,7 @@ PLAN_SCHEMA = {
                         "items": {"type": "string", "minLength": 1},
                     },
                     "certainty": {"type": "string", "enum": ["CONFIRMED", "UNCERTAIN", "DISPUTED"]},
-                    "verification_note": {"type": "string"},
+                    "verification_note": {"type": "string", "x-optional": True},
                 },
                 "required": ["text", "source_ids", "certainty"],
             },
@@ -166,8 +168,64 @@ def _compact_evidence(labelled: list[dict]) -> str:
     )
 
 
+# A measured result stated without a digit: "cuts editing time in half",
+# "twice as fast" (script f286dd35, run 2aa4ac9b; script 7a899ca9, run 4adbf106).
+_RATIO_OUTCOME = re.compile(
+    r"\b(?:in half|by half|twice as (?:fast|quick|much|many|long)|"
+    r"(?:double|triple|quadruple|halve)[sd]?\b(?! (?:click|check|tap|space|quote))|"
+    r"(?:ten|two|three|four|five)(?:-| )?fold|"
+    r"(?:\d+(?:\.\d+)?\s?x|several times|many times) (?:faster|slower|quicker|cheaper|"
+    r"better|more|less))",
+    re.I,
+)
+# A first-hand experience, interview or survey the evidence cannot contain.
+_FIRST_HAND = re.compile(
+    r"\b(?:i|we)\s+(?:interviewed|surveyed|polled|spoke\s+(?:to|with)|"
+    r"talked\s+(?:to|with)|asked\s+\d+|emailed|called)\b"
+    r"|\b(?:in|from|during)\s+(?:my|our)\s+(?:own\s+)?(?:testing|tests|experience|"
+    r"experiments?|benchmarks?|interviews?|survey)\b"
+    r"|\b(?:after|in)\s+(?:my|our)\s+\d+\s+(?:years?|months?)\b"
+    r"|\b(?:a|one|my)\s+(?:viewer|subscriber|client|follower|colleague|"
+    r"student)s?\s+(?:told|sent|asked|showed|emailed)\s+(?:me|us)\b"
+    r"|\b(?:took|takes)\s+(?:me|us)\s+(?:only\s+|just\s+|about\s+)?\d+",
+    re.I,
+)
+
+
+def detect_fabricated_outcomes(text: str, covered_texts: list[str]) -> list[dict]:
+    """Sentences that state a measured result or a first-hand experience the
+    evidence does not contain, even when there is no digit to catch.
+
+    A ratio ("cuts editing time in half", "twice as fast") is a statistic; an
+    interview, a survey or "it took me 15 minutes" is an experience nobody
+    supplied. Each is flagged so claim validation marks it UNSUPPORTED or
+    CREATOR_VERIFICATION_REQUIRED. A phrase the evidence itself uses passes.
+    A heuristic, labelled as such.
+    """
+    covered = " ".join(covered_texts).lower()
+    flags: list[dict] = []
+    for sentence in re.split(r"(?<=[.!?])\s+", text or ""):
+        sentence = sentence.strip()
+        if len(sentence) < 12:
+            continue
+        ratio = _RATIO_OUTCOME.search(sentence)
+        if ratio and ratio.group(0).lower() not in covered:
+            flags.append({"text": sentence, "source_ids": [],
+                          "reason": f"states a measured result ('{ratio.group(0)}') "
+                                    "absent from the evidence"})
+            continue
+        first_hand = _FIRST_HAND.search(sentence)
+        if first_hand:
+            flags.append({"text": sentence, "source_ids": [],
+                          "reason": "reports a first-hand experience, interview or "
+                                    f"measurement ('{first_hand.group(0)}') that "
+                                    "no evidence or creator supplied"})
+    return flags
+
+
 def detect_uncited_specifics(text: str, covered_texts: list[str]) -> list[dict]:
-    """Sentences with a number, year or named entity absent from the evidence.
+    """Sentences with a number, year or named entity absent from the evidence,
+    and sentences that state a result or experience nobody produced.
 
     Conservative and deterministic: it only fires on concrete specifics, never
     on general framing. A heuristic, labelled as such.
@@ -180,9 +238,12 @@ def detect_uncited_specifics(text: str, covered_texts: list[str]) -> list[dict]:
         r"first|second|third|finally|by the way|so,|but|and)\b",
         re.I,
     )
-    flags: list[dict] = []
+    flags: list[dict] = detect_fabricated_outcomes(text, covered_texts)
+    already = {f["text"] for f in flags}
     for sentence in re.split(r"(?<=[.!?])\s+", text or ""):
         sentence = sentence.strip()
+        if sentence in already:
+            continue
         if len(sentence) < 12 or framing.match(sentence):
             # Transitions and hosting language are not factual claims.
             continue

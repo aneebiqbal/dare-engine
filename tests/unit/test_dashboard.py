@@ -328,7 +328,9 @@ def test_live_execution_groups_child_inference_and_scopes_cancel():
     assert by["j1"]["cancel"] == {"method": "POST", "path": "/dashboard/jobs/j1/cancel"}
     assert by["j1"]["label"] == "Personalising niche suggestions"
     assert by["j1"]["href"] == "/channels/new"
-    assert by["j2"]["cancel"] is None  # already claimed by the device
+    # Claimed by the device: still cancellable; the device stops generating
+    # at its next live-output post.
+    assert by["j2"]["cancel"] == {"method": "POST", "path": "/dashboard/jobs/j2/cancel"}
     assert by["j3"]["cancel"] is None and by["j3"]["channel_name"] == "Other"
     assert by["j4"]["cancel"] is None
     sql = dashboard._ACTIVITY_SQL
@@ -337,7 +339,7 @@ def test_live_execution_groups_child_inference_and_scopes_cancel():
     assert "'onboarding_'" in sql and "payload->>'run_id'" in sql
 
 
-def test_cancel_job_is_owner_scoped_and_only_for_queued_inference(monkeypatch):
+def test_cancel_job_is_owner_scoped_and_only_for_live_inference(monkeypatch):
     import contextlib
     import uuid
 
@@ -369,12 +371,12 @@ def test_cancel_job_is_owner_scoped_and_only_for_queued_inference(monkeypatch):
     rows[:] = [(job,)]
     assert dashboard.cancel_job(job, None) == {"ok": True, "status": "cancelled"}
     sql, params = calls[0]
-    assert "user_id = %s" in sql and "state = 'queued'" in sql and "kind = ANY(%s)" in sql
+    assert "user_id = %s" in sql and "state IN ('queued', 'running')" in sql and "kind = ANY(%s)" in sql
     assert params[:2] == (job, "u1") and params[2] == list(dashboard.INFERENCE_JOB_KINDS)
     assert audited and audited[0][1] == "job.cancel"
-    # Already claimed: reported, not cancelled.
-    rows[:] = [None, ("running",)]
-    assert dashboard.cancel_job(job, None) == {"ok": False, "status": "running"}
+    # Already finished: reported, not cancelled.
+    rows[:] = [None, ("done",)]
+    assert dashboard.cancel_job(job, None) == {"ok": False, "status": "done"}
     # Someone else's job (even for an admin) or a non-inference job: not found.
     for bad in (job, "not-a-uuid"):
         rows[:] = [None, None]

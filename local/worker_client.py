@@ -501,6 +501,12 @@ def progress(api: str, token: str, job_id: str, attempt_id: str, stage: str) -> 
                     {"attempt_id": attempt_id, "stage": stage}, token=token)
 
 
+def stream_update(api: str, token: str, job_id: str, attempt_id: str,
+                  live: dict) -> dict:
+    return _request("POST", f"{api}/worker/jobs/{job_id}/stream",
+                    {"attempt_id": attempt_id, **live}, token=token, timeout=10)
+
+
 def complete(api: str, token: str, job_id: str, attempt_id: str, key: str,
              result: dict) -> dict:
     return _request("POST", f"{api}/worker/jobs/{job_id}/complete",
@@ -551,6 +557,10 @@ def _ollama_usage(data: dict) -> dict:
         "completion_tokens": completion,
         "latency_ms": int((data.get("total_duration") or 0) / 1_000_000),
         "load_ms": int((data.get("load_duration") or 0) / 1_000_000),
+        # Prompt evaluation is what a first token waits for; reported apart
+        # from load and generation so a slow call can be attributed.
+        "prompt_eval_ms": int((data.get("prompt_eval_duration") or 0) / 1_000_000),
+        "eval_ms": int(eval_ns / 1_000_000),
         "tokens_per_second": (round(completion / (eval_ns / 1e9), 1)
                               if completion and eval_ns else None),
     }
@@ -590,8 +600,155 @@ def _post_chat(body: dict, timeout: float) -> dict:
         return json.load(resp)
 
 
+class Cancelled(RuntimeError):
+    """The cloud no longer wants this answer (the owner cancelled the run, or
+    the lease moved). Generation stops at once instead of holding the Mac."""
+
+
+# How often the live output is sent while the model writes. Each post also
+# renews the lease, so the owner sees text appear within about two seconds.
+LIVE_POST_SECONDS = float(os.environ.get("CLIPDESK_LIVE_POST_SECONDS", "1.5") or 1.5)
+
+
+class LiveOutput:
+    """Shared state between the streaming reader and the poster thread.
+
+    The poster runs from the moment the request is sent, so the time spent
+    waiting for Ollama (another request ahead of it, a model loading) is
+    visible as "waiting for the model" instead of silence.
+    """
+
+    def __init__(self, post=None, model: str | None = None,
+                 interval: float = LIVE_POST_SECONDS):
+        self._post = post
+        self.model = model
+        self.interval = interval
+        self.parts: list[str] = []
+        self.tokens = 0
+        self.thinking_chars = 0
+        self.started = time.monotonic()
+        self.first_token: float | None = None
+        self.cancelled = False
+        self._response = None
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    # -- reader side
+    def add(self, piece: str, thinking: str = "") -> None:
+        with self._lock:
+            if (piece or thinking) and self.first_token is None:
+                self.first_token = time.monotonic()
+            if piece or thinking:
+                self.tokens += 1
+            if piece:
+                self.parts.append(piece)
+            self.thinking_chars += len(thinking or "")
+
+    def attach(self, response) -> None:
+        self._response = response
+        if self.cancelled:
+            self._abort()
+
+    def text(self) -> str:
+        with self._lock:
+            return "".join(self.parts)
+
+    def snapshot(self) -> dict:
+        now = time.monotonic()
+        with self._lock:
+            text = "".join(self.parts)
+            tokens = self.tokens
+            first = self.first_token
+        gen_seconds = (now - first) if first else 0
+        return {
+            "text": text[-6000:], "chars": len(text), "tokens": tokens,
+            "elapsed_ms": int((now - self.started) * 1000),
+            "first_token_ms": int((first - self.started) * 1000) if first else None,
+            "tokens_per_second": round(tokens / gen_seconds, 1) if gen_seconds > 1 else None,
+            "model": self.model,
+            "phase": "writing" if first else "waiting",
+        }
+
+    # -- poster side
+    def start(self) -> None:
+        if self._post is None:
+            return
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def _run(self) -> None:
+        while not self._stop.wait(self.interval):
+            self.post_now()
+
+    def post_now(self) -> None:
+        if self._post is None or self.cancelled:
+            return
+        try:
+            self._post(self.snapshot())
+        except WorkerHTTPError as exc:
+            if exc.code == 409:
+                self.cancelled = True
+                self._abort()
+            elif exc.code in (404, 405):
+                self._post = None  # an older cloud without live output
+        except Exception:  # noqa: BLE001 - live output is best effort
+            pass
+
+    def _abort(self) -> None:
+        response = self._response
+        if response is not None:
+            try:
+                response.close()  # Ollama stops generating when the socket closes
+            except Exception:  # noqa: BLE001
+                pass
+
+    def stop(self) -> None:
+        self._stop.set()
+
+
+def _stream_chat(body: dict, timeout: float, live: LiveOutput) -> dict:
+    """Native streaming chat. Returns the final chunk with the joined content,
+    so callers see the same shape as the non-streaming call."""
+    body = {**body, "stream": True}
+    req = urllib.request.Request(
+        f"{OLLAMA_API}/api/chat", data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    deadline = time.monotonic() + timeout
+    final: dict = {}
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        live.attach(resp)
+        try:
+            for raw in resp:
+                if live.cancelled:
+                    break
+                line = raw.strip()
+                if not line:
+                    continue
+                chunk = json.loads(line)
+                if chunk.get("error"):
+                    raise RuntimeError(str(chunk["error"])[:300])
+                message = chunk.get("message") or {}
+                live.add(message.get("content") or "", message.get("thinking") or "")
+                if chunk.get("done"):
+                    final = chunk
+                    break
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("the job's deadline passed while the model was writing")
+        except (ValueError, OSError):
+            if not live.cancelled:
+                raise
+    if live.cancelled:
+        raise Cancelled("the run was cancelled; generation stopped")
+    final = dict(final)
+    final["message"] = {"content": live.text()}
+    return final
+
+
 def local_inference(model: str, system: str, prompt: str, schema: dict | None = None,
-                    timeout: float = INFERENCE_TIMEOUT) -> tuple[str, dict]:
+                    timeout: float = INFERENCE_TIMEOUT,
+                    live: LiveOutput | None = None) -> tuple[str, dict]:
     """Run the job locally. Only ever called for a typed inference contract.
 
     The schema is included in the prompt so the model returns the exact shape on
@@ -603,9 +760,11 @@ def local_inference(model: str, system: str, prompt: str, schema: dict | None = 
     if schema:
         prompt = f"{prompt}\n\nReturn JSON only. Schema: {json.dumps(schema)}"
     body = _chat_body(model, system, prompt, schema)
+    started = time.monotonic()
     while True:
         try:
-            data = _post_chat(body, timeout)
+            data = _stream_chat(body, timeout, live) if live is not None \
+                else _post_chat(body, timeout)
             break
         except urllib.error.HTTPError as exc:
             # A model that rejects an optional control (a non-thinking model
@@ -626,7 +785,14 @@ def local_inference(model: str, system: str, prompt: str, schema: dict | None = 
     # cloud's JSON parser takes the first "{", so never hand it a think block.
     text = _THINK_BLOCK.sub("", message.get("content") or "").strip()
     usage = _ollama_usage(data)
-    usage["thinking_chars"] = len(message.get("thinking") or "")
+    usage["thinking_chars"] = (live.thinking_chars if live is not None
+                               else len(message.get("thinking") or ""))
+    # Ollama's total_duration excludes time the request waited inside Ollama
+    # (another request ahead, a model swap); the wall time is what the user
+    # waited, and the difference is the queue.
+    usage["wall_ms"] = int((time.monotonic() - started) * 1000)
+    if live is not None and live.first_token is not None:
+        usage["first_token_ms"] = int((live.first_token - live.started) * 1000)
     return text, usage
 
 
@@ -749,21 +915,38 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
         "stage": stage if isinstance(stage, str) else None,
     })
     _report_now(api, token, model)
+    if payload.get("warm"):
+        return _run_warm(api, token, job, use_model, timeout)
     renewer = _Renewer(api, token, job_id, attempt_id)
     renewer.start()
+    # The "running on" stage is a lease renewal and a label: ~1-3 s of round
+    # trips to the control plane's database that used to sit between the claim
+    # and the model starting, on every call. It is sent alongside instead.
+    _in_background(progress, api, token, job_id, attempt_id,
+                   f"running on {use_model}"[:80])
+    live = LiveOutput(
+        post=lambda snap: stream_update(api, token, job_id, attempt_id, snap),
+        model=use_model,
+    )
     try:
-        progress(api, token, job_id, attempt_id, f"running on {use_model}"[:80])
+        live.start()
         output, usage = local_inference(
             use_model,
             payload.get("system", ""),
             payload.get("prompt", ""),
             payload.get("schema"),
             timeout=timeout,
+            live=live,
         )
+    except Cancelled as exc:
+        # The cloud already failed the job; nothing to report back.
+        print(f"job {job_id} stopped: {exc}", flush=True)
+        raise RuntimeError(str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 - reported, never silent
         report_failure(f"{type(exc).__name__}: {exc}")
         raise RuntimeError(f"{type(exc).__name__}: {exc}") from exc
     finally:
+        live.stop()
         renewer.stop()
         _set_current_job(None)
         _report_now(api, token, model)
@@ -776,6 +959,77 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
     })
     print(json.dumps({"id": out.get("id"), "status": out.get("status"),
                       "model": use_model, "chars": len(output)}), flush=True)
+    return out
+
+
+def _in_background(fn, *args) -> None:
+    """Fire-and-forget control-plane call; a failure is not the job's."""
+    def run() -> None:
+        try:
+            fn(*args)
+        except Exception:  # noqa: BLE001 - best effort, the lease renewer follows
+            pass
+    threading.Thread(target=run, daemon=True).start()
+
+
+def warm_model(model: str, prefix: dict | None = None,
+               timeout: float = 120) -> dict:
+    """Load ``model``; with ``prefix``, also evaluate that system prompt and
+    leading user text, for runners that reuse a prompt head (llama.cpp models
+    do; the 27B MLX runner measured here does not, so the cloud sends none).
+
+    Measured on this Mac (docs/model-benchmark-2026-12-03.md): the 27B and
+    the 14B do not fit in memory together, so each run's first call to
+    either paid a 5-10 s load; the cloud now asks for it while it is still
+    retrieving. Nothing is generated beyond one token."""
+    started = time.monotonic()
+    if isinstance(prefix, dict) and prefix.get("prompt"):
+        body = _chat_body(model, str(prefix.get("system") or ""),
+                          str(prefix["prompt"]), None)
+        body["options"] = {**body["options"], "num_predict": 1}
+        data = _post_chat(body, timeout)
+    else:
+        payload: dict = {"model": model, "prompt": ""}
+        if OLLAMA_KEEP_ALIVE:
+            payload["keep_alive"] = OLLAMA_KEEP_ALIVE
+        if OLLAMA_NUM_CTX > 0:
+            payload["options"] = {"num_ctx": OLLAMA_NUM_CTX}
+        req = urllib.request.Request(
+            f"{OLLAMA_API}/api/generate", data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.load(resp)
+    usage = _ollama_usage(data)
+    usage["wall_ms"] = int((time.monotonic() - started) * 1000)
+    usage["warm"] = True
+    return usage
+
+
+def _run_warm(api: str, token: str, job: dict, use_model: str, timeout: float) -> dict:
+    job_id, attempt_id = job["id"], job.get("attempt_id") or ""
+    payload = job.get("payload") or {}
+    _set_current_job({"id": job_id, "kind": job.get("capability"), "model": use_model,
+                      "task": "warmup", "stage": None})
+    try:
+        usage = warm_model(use_model, payload.get("prefix"), timeout=min(timeout, 120))
+    except Exception as exc:  # noqa: BLE001 - reported, never silent
+        try:
+            fail(api, token, job_id, attempt_id, f"warm-up failed: {type(exc).__name__}: {exc}")
+        except Exception:  # noqa: BLE001
+            pass
+        raise RuntimeError(f"warm-up failed: {exc}") from exc
+    finally:
+        _set_current_job(None)
+        _report_now(api, token, use_model)
+    out = complete(api, token, job_id, attempt_id, f"{job_id}:{attempt_id}", {
+        "kind": str(job.get("capability") or "").lower(), "model": use_model,
+        "requested_model": payload.get("model"), "output": '{"ok": true}',
+        "usage": usage,
+    })
+    print(json.dumps({"id": out.get("id"), "status": out.get("status"),
+                      "model": use_model, "warm": True,
+                      "load_ms": usage.get("load_ms")}), flush=True)
     return out
 
 
@@ -808,13 +1062,61 @@ def _release_heavy_lock(handle) -> None:
         handle.close()
 
 
+# A paired Mac that idle-sleeps cannot take work: measured on 2026-12-03 the
+# owner's Mac (system sleep after 1 min) slept for ~15 min at a time and woke
+# for ~45 s, so queued research waited, runs hit their deadlines and the
+# managed database dropped every open connection. While the worker runs it
+# holds a macOS "prevent idle system sleep" assertion (on AC power; the
+# display may still sleep). It ends with the worker process. Opt out with
+# CLIPDESK_KEEP_AWAKE=0.
+KEEP_AWAKE = os.environ.get("CLIPDESK_KEEP_AWAKE", "1").strip() not in ("0", "false", "no")
+
+
+def keep_awake():
+    """Start `caffeinate` bound to this process; returns the Popen or None."""
+    if not KEEP_AWAKE or sys.platform != "darwin" or not _which("caffeinate"):
+        return None
+    try:
+        return subprocess.Popen(
+            ["caffeinate", "-i", "-s", "-w", str(os.getpid())],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return None
+
+
+# A research run asks for its next model call a few seconds after the last
+# one finished (its control plane reads the answer, validates it and queues
+# the next part). For this long after a job, an idle device polls every
+# HOT_POLL_SECONDS instead of the configured interval, so that next call is
+# picked up at once instead of after up to a full interval.
+HOT_WINDOW_SECONDS = float(os.environ.get("CLIPDESK_HOT_WINDOW_SECONDS", "45") or 45)
+HOT_POLL_SECONDS = float(os.environ.get("CLIPDESK_HOT_POLL_SECONDS", "0.5") or 0.5)
+
+
+def idle_delay(interval: float, last_job_at: float | None,
+               now: float | None = None) -> float:
+    """Seconds to wait before the next claim when there was nothing to do."""
+    if last_job_at is None:
+        return interval
+    now = time.monotonic() if now is None else now
+    if now - last_job_at <= HOT_WINDOW_SECONDS:
+        return min(interval, HOT_POLL_SECONDS)
+    return interval
+
+
 def run(api: str, token: str, model: str | None, loop: bool = False,
         interval: float = 5.0) -> None:
+    awake = keep_awake() if loop else None
+    if awake is not None:
+        print("keeping this Mac awake while the worker runs "
+              "(CLIPDESK_KEEP_AWAKE=0 to allow sleep)", flush=True)
     beat = _Heartbeat(api, token, model) if loop else None
     if beat is not None:
         beat.start()
         print(f"worker online: polling {api} every {interval:g}s, "
               f"heartbeat every {HEARTBEAT_SECONDS}s", flush=True)
+    last_job_at: float | None = None
     while True:
         if beat is not None and beat.unauthorized:
             raise SystemExit(
@@ -861,13 +1163,14 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
                 if not loop:
                     print("no jobs")
                     return
-                time.sleep(interval)
+                time.sleep(idle_delay(interval, last_job_at))
                 continue
             for job in jobs:
                 try:
                     _run_job(api, token, job, model)
                 except Exception as exc:  # noqa: BLE001 - report and keep polling
                     print(f"job {job.get('id')} failed: {exc}", flush=True)
+                last_job_at = time.monotonic()
             if not loop:
                 return
         finally:

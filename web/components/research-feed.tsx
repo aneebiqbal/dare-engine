@@ -17,6 +17,7 @@ import { LIVE_POLL_MS, ideaChip, isActiveRun, runOutcome, runSourcesOf } from "@
 import { SourcesSummary } from "./dashboard-sections";
 import { Badge, Button, Card, Notice, Select, Skeleton, Tabs, useToast } from "./ui";
 import { Section, WorkHeader } from "./work";
+import { RunControls } from "./run-controls";
 
 const PAGE = 30;
 const RUN_CHANNELS = 8; // channels whose runs are listed when no channel is selected
@@ -59,7 +60,18 @@ export function IdeaRow({
     idea.script_state === "ready" ? "script ready" : null,
   ].filter(Boolean);
   const chip = ideaChip(idea);
-  const failed = idea.script_state === "failed" && idea.status !== "rejected";
+  const open = idea.status !== "rejected" && idea.status !== "archived";
+  const writing = idea.script_state === "generating";
+  // "Complete script" / "Retry script" / "Rebuild": all the regenerate route.
+  const scriptAction = !open
+    ? null
+    : writing
+      ? "Writing…"
+      : idea.script_state === "ready"
+        ? "Rebuild"
+        : idea.script_state === "failed"
+          ? "Retry script"
+          : "Complete script";
   return (
     <li className="flex items-start justify-between gap-3 border-b border-border py-2.5 last:border-0">
       <div className="min-w-0">
@@ -76,14 +88,18 @@ export function IdeaRow({
         {chip ? (
           <Badge tone={chip.tone}>{chip.label}</Badge>
         ) : null}
-        {failed && onRetry ? (
+        {scriptAction && onRetry ? (
           <button
             type="button"
-            disabled={retrying}
+            disabled={retrying || writing}
             onClick={() => onRetry(idea)}
-            className="rounded px-2 py-0.5 text-xs text-accent hover:bg-surface-2 disabled:opacity-40"
+            title={idea.script_state === "ready" ? "Write a new script version from the stored evidence" : "Write the complete script from the stored evidence"}
+            className={`rounded px-2 py-0.5 text-xs hover:bg-surface-2 disabled:opacity-40 ${
+              idea.script_state === "ready" ? "text-muted hover:text-text" : "text-accent"
+            }`}
           >
-            {retrying ? "Retrying…" : "Retry script"}
+            {retrying ? "Starting…" : scriptAction}
+            <span className="sr-only"> for {idea.title}</span>
           </button>
         ) : null}
         {onAction ? (
@@ -262,10 +278,17 @@ export function ResearchFeed({ initialChannel = "" }: { initialChannel?: string 
   }, [anyActive, loadRuns, mergeFeed]);
 
   async function retryScript(idea: IdeaSummary) {
+    const rebuild = idea.script_state === "ready";
+    if (rebuild && !window.confirm(`Rebuild “${idea.title}”? A new script version is written from the stored evidence; your title and hook edits are kept.`)) return;
     setRetrying(idea.id);
     try {
       await researchApi.retryScript(idea.id);
-      toast("Script regenerated", "success");
+      toast(
+        rebuild
+          ? "Rebuilding on your computer — the new version appears in a few minutes"
+          : "Writing the script on your computer — it appears here in about 2–4 minutes",
+        "success",
+      );
       await mergeFeed();
     } catch (e) {
       toast(errorMessage(e, "Script retry failed"), "danger");
@@ -490,6 +513,14 @@ export function ResearchFeed({ initialChannel = "" }: { initialChannel?: string 
                               </Badge>
                             </div>
                             <SourcesSummary sources={runSourcesOf(run as unknown as Record<string, unknown>)} />
+                            {run.id ?? run.run_id ? (
+                              <RunControls
+                                runId={(run.id ?? run.run_id) as string}
+                                status={run.status}
+                                label={run.interest_label || channelLabel(channel)}
+                                onChanged={() => void loadRuns(true)}
+                              />
+                            ) : null}
                           </li>
                         ))}
                       </ul>

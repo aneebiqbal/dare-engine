@@ -78,7 +78,8 @@ MEDIA_CLAIM_SQL = """
 # --- structural proof (always runs) -----------------------------------------
 
 def test_current_kinds_are_versioned_and_disjoint_from_every_old_predicate():
-    assert rw.KINDS == ("research_topic.v2", "research_deepen.v2")
+    assert rw.KINDS == ("research_topic.v2", "research_deepen.v2",
+                        "channel_audit.v2", "channel_daily.v2")
     assert rw.JOB_CONTRACT_VERSION == 2
     assert not set(rw.KINDS) & set(OLD_KINDS)
     assert rw.LEGACY_KINDS == OLD_KINDS
@@ -280,7 +281,8 @@ def test_old_sql_against_new_rows_in_real_postgres(monkeypatch):
             scope = rw._scope()
             got = []
             for _ in range(4):
-                cur.execute(q(rw.CLAIM_SQL), ("api-research-0", *scope))
+                cur.execute(q(rw.CLAIM_SQL), ("api-research-0", *scope, *scope,
+                                             rw.LIVE_SECONDS, 2))
                 row = cur.fetchone()
                 if row:
                     got.append(str(row[0]))
@@ -294,7 +296,8 @@ def test_old_sql_against_new_rows_in_real_postgres(monkeypatch):
                 f"INSERT INTO {table} (kind, payload) VALUES ('research_topic', %s) "
                 "RETURNING id", (json.dumps({"user_id": "u"}),))
             legacy = str(cur.fetchone()[0])
-            cur.execute(q(rw.CLAIM_SQL), ("api-research-0", *scope))
+            cur.execute(q(rw.CLAIM_SQL), ("api-research-0", *scope, *scope,
+                                             rw.LIVE_SECONDS, 2))
             assert cur.fetchone() is None
             cur.execute(q(OLD_CLAIM_SQL), ("research-0", list(OLD_KINDS)))
             assert str(cur.fetchone()[0]) == legacy

@@ -73,6 +73,10 @@ def create_user(request: Request, payload: NewUser):
                 ),
             )
             user_id = cur.fetchone()[0]
+            # Same tenant model as self sign-up: a personal organization.
+            from .orgs import create_personal
+
+            create_personal(cur, str(user_id), payload.display_name, email)
     audit(user["id"], "user.create", "user", str(user_id), {"email": email, "role": payload.role})
     return {
         "id": str(user_id),
@@ -93,7 +97,8 @@ def users(request: Request):
             cur.execute(f"SELECT count(*) FROM users {where}", params)
             total = cur.fetchone()[0]
             cur.execute(
-                f"SELECT id, email, display_name, role, created_at, last_login_at, locked_until "
+                f"SELECT id, email, display_name, role, created_at, last_login_at, locked_until, "
+                f"email_verified_at IS NOT NULL "
                 f"FROM users {where} ORDER BY {order_clause(sort, USER_SORT, 'created_at', order)} "
                 f"LIMIT %s OFFSET %s",
                 params + (size, (page - 1) * size),
@@ -109,6 +114,7 @@ def users(request: Request):
                 "created_at": r[4].isoformat(),
                 "last_login_at": r[5].isoformat() if r[5] else None,
                 "locked": bool(r[6] and r[6] > datetime.datetime.now(datetime.timezone.utc)),
+                "email_verified": bool(r[7]),
             }
             for r in rows
         ],
@@ -153,6 +159,25 @@ def reset_link(request: Request, user_id: str):
             )
     audit(user["id"], "user.reset_link", "user", user_id)
     return {"url": f"{settings.web_origin}/reset?token={token}", "expires_in_minutes": 60}
+
+
+@router.post("/admin/users/{user_id}/verify-email")
+def verify_email(request: Request, user_id: str):
+    """Platform admin marks an address verified (e.g. confirmed out of band
+    while no email provider is configured). Recorded with source 'admin'."""
+    user = current_user(request)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()), "
+                "email_verified_via = COALESCE(email_verified_via, 'admin') "
+                "WHERE id = %s::uuid AND email IS NOT NULL RETURNING id",
+                (user_id,),
+            )
+            if cur.fetchone() is None:
+                raise HTTPException(404, "user not found")
+    audit(user["id"], "user.verify_email", "user", user_id)
+    return {"id": user_id, "email_verified": True}
 
 
 @router.post("/admin/invites")

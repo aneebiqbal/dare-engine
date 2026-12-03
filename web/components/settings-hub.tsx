@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type Me, type Settings as SettingsData } from "@/lib/api";
 import { errorMessage, researchApi, type ResearchSource } from "@/lib/research-api";
+import { EmailVerification, PlanUsage, PrivacyPanel, SessionsPanel } from "./account-security";
+import { OrganizationSummary } from "./organization-settings";
 import { Settings } from "./settings";
 import { Badge, Card, Skeleton } from "./ui";
 import { Section, WorkHeader } from "./work";
@@ -22,6 +24,7 @@ const LOCAL: LinkItem[] = [
 
 const ADVANCED: LinkItem[] = [
   { href: "/admin/users", label: "Users", body: "Roles and password resets." },
+  { href: "/settings/organization", label: "Organizations", body: "Members, invites and shared computers." },
   { href: "/admin/invites", label: "Invites", body: "Sign-up is invite-only." },
   { href: "/admin/setup", label: "Keys and setup status", body: "Database, storage, AI and source keys." },
   { href: "/admin/platform-rules", label: "Platform rules", body: "Per-platform limits applied to ideas." },
@@ -53,10 +56,23 @@ function LinkGrid({ items }: { items: LinkItem[] }) {
   );
 }
 
-function sourceTone(status: string): "success" | "danger" | "muted" {
+function sourceTone(status: string): "success" | "danger" | "muted" | "accent" {
   if (status === "available") return "success";
   if (status === "unavailable") return "danger";
+  if (status === "paused") return "accent";
   return "muted";
+}
+
+/** Extra live fields `/research/sources` adds when a source has been used. */
+type SourceLive = ResearchSource & {
+  last_ok?: boolean | null;
+  last_checked_at?: string | null;
+  last_http_status?: number | null;
+  last_error?: string | null;
+};
+
+function shortTime(iso: string | null | undefined): string {
+  return iso ? iso.slice(0, 16).replace("T", " ") + " UTC" : "";
 }
 
 function Diagnostics() {
@@ -172,20 +188,34 @@ function ResearchSources() {
     body = (
       <Card>
         <ul className="flex flex-col">
-          {sources.map((s) => (
-            <li
-              key={s.id}
-              className="flex items-start justify-between gap-3 border-b border-border py-2.5 last:border-0"
-            >
-              <div className="min-w-0">
-                <span className="text-sm font-medium">{s.label || s.id}</span>
-                {s.status !== "available" && s.reason ? (
-                  <p className="text-xs text-muted">{s.reason}</p>
-                ) : null}
-              </div>
-              <Badge tone={sourceTone(s.status)}>{s.status}</Badge>
-            </li>
-          ))}
+          {(sources as SourceLive[]).map((s) => {
+            const failing = s.last_ok === false;
+            return (
+              <li
+                key={s.id}
+                className="flex items-start justify-between gap-3 border-b border-border py-2.5 last:border-0"
+              >
+                <div className="min-w-0">
+                  <span className="text-sm font-medium">{s.label || s.id}</span>
+                  {s.status !== "available" && s.reason ? (
+                    <p className="text-xs text-muted">{s.reason}</p>
+                  ) : null}
+                  {failing && s.last_error ? (
+                    <p className="text-xs text-danger">
+                      Last attempt failed
+                      {s.last_http_status ? ` (HTTP ${s.last_http_status})` : ""}: {s.last_error}
+                      {s.last_checked_at ? ` · ${shortTime(s.last_checked_at)}` : ""}
+                    </p>
+                  ) : s.last_ok && s.last_checked_at ? (
+                    <p className="text-xs text-muted">Last answered {shortTime(s.last_checked_at)}</p>
+                  ) : null}
+                </div>
+                <Badge tone={failing && s.status === "available" ? "accent" : sourceTone(s.status)}>
+                  {failing && s.status === "available" ? "failing" : s.status}
+                </Badge>
+              </li>
+            );
+          })}
         </ul>
       </Card>
     );
@@ -211,15 +241,11 @@ export function SettingsHub({
         {admin ? (
           <LinkGrid items={LOCAL} />
         ) : (
-          <LinkGrid
-            items={[
-              {
-                href: "/settings/pipelines",
-                label: "Pipeline Center",
-                body: "See which research and inference pipelines are actually running.",
-              },
-            ]}
-          />
+          // Pipeline Center reads an admin-only endpoint; creators see their
+          // running work in the Activity panel instead.
+          <p className="text-sm text-muted">
+            Your running research and AI work is in the Activity panel on the right.
+          </p>
         )}
       </Section>
 
@@ -229,6 +255,24 @@ export function SettingsHub({
 
       <Section title="Account">
         <Settings user={user} initial={initial} loadError={loadError} />
+      </Section>
+
+      <Section title="Security">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <EmailVerification />
+          <SessionsPanel />
+        </div>
+      </Section>
+
+      <Section title="Organization and plan">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <OrganizationSummary />
+          <PlanUsage />
+        </div>
+      </Section>
+
+      <Section title="Privacy">
+        <PrivacyPanel exportUrl={api.exportAccountUrl()} hasPassword={Boolean(user.email)} />
       </Section>
 
       {admin ? (

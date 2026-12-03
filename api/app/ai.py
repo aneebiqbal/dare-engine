@@ -33,6 +33,21 @@ def set_wait_callback(fn) -> None:
     _on_wait.set(fn)
 
 
+# A research run may read a reply while the device is still writing it: the
+# callback gets ``(kind, text_so_far)`` on each poll that brings new text.
+_on_partial: contextvars.ContextVar = contextvars.ContextVar(
+    "clipdesk_on_partial", default=None)
+
+
+def set_partial_callback(fn):
+    """Set the partial-output callback for this context; returns the token."""
+    return _on_partial.set(fn)
+
+
+def reset_partial_callback(token) -> None:
+    _on_partial.reset(token)
+
+
 def set_research_run_id(run_id: str | None) -> None:
     """Bind inference jobs to the active research pipeline for live events."""
     _research_run_id.set(run_id)
@@ -47,8 +62,39 @@ def current_research_run_id() -> str | None:
     return _research_run_id.get()
 
 
+# Seconds this run's model calls spent queued for the computer behind other
+# work (other runs, other users' jobs). The run budget measures this run's
+# own execution, so that time is credited back — capped, so a run still can
+# never wait without bound (see intelligence.waiting_limit_seconds).
+_queue_credit: contextvars.ContextVar = contextvars.ContextVar(
+    "clipdesk_queue_credit", default=None,
+)
+QUEUE_CREDIT_CAP_SECONDS = 900.0
+
+
+def reset_queue_credit(seconds: float = 0.0) -> None:
+    _queue_credit.set([max(0.0, float(seconds))])
+
+
+def add_queue_credit(seconds: float) -> float:
+    """Credit queued seconds to the active run; returns the credit applied."""
+    box = _queue_credit.get()
+    if box is None or seconds <= 0:
+        return 0.0
+    room = max(0.0, QUEUE_CREDIT_CAP_SECONDS - box[0])
+    applied = min(room, float(seconds))
+    box[0] += applied
+    return applied
+
+
+def queue_credit() -> float:
+    box = _queue_credit.get()
+    return box[0] if box else 0.0
+
+
 def current_research_deadline() -> float | None:
-    return _research_deadline.get()
+    deadline = _research_deadline.get()
+    return None if deadline is None else deadline + queue_credit()
 
 # Docker copies contracts next to the app package; the repo keeps them at the
 # root. Resolve whichever exists so the app also runs from a local checkout.
@@ -134,6 +180,17 @@ def _schema(kind: str) -> dict | None:
     return None
 
 
+_USAGE_SQL = (
+    "INSERT INTO ai_usage (user_id, page, kind, provider, model, "
+    "prompt_tokens, completion_tokens, latency_ms, fallback, error) "
+    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+)
+
+
+def _record_usage(params: tuple) -> None:
+    db.write_one(_USAGE_SQL, params)
+
+
 def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
            schema: dict | None = None, model: str | None = None,
            durable: bool = False):
@@ -148,13 +205,14 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
     from .execution import is_remote
 
     if is_remote():
-        from .remote_inference import RemotePending, RunBudgetSpent, complete_json
+        from .remote_inference import (RemotePending, RunBudgetSpent, RunCancelled,
+                                       complete_json)
 
         # Bound the wait by the run's remaining budget, never only by the
         # (much larger) default worker timeout: one slow inference call must not
         # consume the whole run and leave every later stage unfunded.
         wait = settings.remote_worker_wait_seconds
-        run_deadline = _research_deadline.get()
+        run_deadline = current_research_deadline()
         clamped_by_run = False
         if run_deadline:
             remaining = int(run_deadline - time.time())
@@ -178,12 +236,17 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
                 return result, fallback
             clamped_by_run = remaining < int(wait)
             wait = max(1, min(int(wait), remaining))
+        extra = {}
+        partial = _on_partial.get()
+        if partial is not None:
+            extra["on_partial"] = lambda text, _kind=kind: partial(_kind, text)
         try:
             result, device_usage = complete_json(
                 user["id"], kind, system, prompt, schema, model=model,
                 wait_seconds=wait,
                 on_wait=_on_wait.get(),
                 run_id=_research_run_id.get(),
+                **extra,
             )
             reported = device_usage or {}
             usage = {
@@ -196,7 +259,7 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
             }
             fallback = False
         except RemotePending as pending:
-            if durable and clamped_by_run and time.time() >= run_deadline - 1:
+            if durable and clamped_by_run and time.time() >= (current_research_deadline() or 0) - 1:
                 # The wait ended because the run ran out of time. Say which way:
                 # a device still generating (it also stops at this deadline,
                 # which is stamped on the job), or no device ever picking it up.
@@ -210,20 +273,24 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
             if durable:
                 raise
             result, fallback, usage = None, True, {"provider": "remote_worker"}
+        except RunCancelled:
+            # A cancel is the owner's decision, not a model failure: it must
+            # reach the run (which records it as cancelled), never be turned
+            # into a fallback that lets the pipeline queue its next call.
+            raise
         except Exception as exc:  # noqa: BLE001 - reported, never silent
             result, fallback = None, True
             usage = {"provider": "remote_worker", "error": str(exc)[:300]}
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "INSERT INTO ai_usage (user_id, page, kind, provider, model, "
-                    "prompt_tokens, completion_tokens, latency_ms, fallback, error) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                    (user["id"], page, kind, usage.get("provider", "remote_worker"),
-                     usage.get("model", ""), usage.get("prompt_tokens", 0),
-                     usage.get("completion_tokens", 0), usage.get("latency_ms", 0),
-                     fallback, usage.get("error")),
-                )
+        # The usage row is bookkeeping nothing on the run's path reads back:
+        # written by the ordered background writer in one autocommit trip, not
+        # as a pooled session (~0.95 s) in front of the next stage.
+        from .remote_inference import later
+
+        later(_record_usage, (
+            user["id"], page, kind, usage.get("provider", "remote_worker"),
+            usage.get("model", ""), usage.get("prompt_tokens", 0),
+            usage.get("completion_tokens", 0), usage.get("latency_ms", 0),
+            fallback, usage.get("error")))
         return result, fallback
 
     llm = get_llm()

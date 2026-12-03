@@ -35,6 +35,14 @@ class Settings(BaseSettings):
     # --- Rate limiting ------------------------------------------------------
     # Per-IP sliding window. `/auth/` and `/admin/` get the smaller budget.
     rate_limit_requests: int = 60
+    # Proxies whose X-Forwarded-For is believed (comma-separated CIDRs).
+    # Loopback by default; list the web container's network explicitly.
+    trusted_proxies: str = "127.0.0.1/32,::1/128"
+    # Per-user daily allowances (admins exempt; 0 = unlimited).
+    user_daily_research_requests: int = 40
+    user_daily_script_writes: int = 30
+    user_daily_studio_actions: int = 60
+    user_daily_channel_audits: int = 12
     rate_limit_window: int = 60
     rate_limit_auth: int = 10
     # Separate, larger budget for frequent read-only dashboard/inspector polls.
@@ -87,7 +95,10 @@ class Settings(BaseSettings):
     # database AND one APP_ENV must set distinct values explicitly.
     deployment_id: str = ""
     remote_worker_wait_seconds: int = 600
-    remote_worker_poll_seconds: int = 3
+    # How often a waiting model call checks its job. One autocommit read per
+    # poll (~0.3 s against the managed database); at 3 s a finished answer sat
+    # unread for 1.5 s on average, on every call of the run's critical path.
+    remote_worker_poll_seconds: float = 1.0
     # Device credential lifetime. Short enough to limit exposure, long enough
     # that a machine does not re-pair daily; the client stores it in the OS
     # keychain rather than in a shell history or process argument.
@@ -140,6 +151,19 @@ class Settings(BaseSettings):
     reddit_user_agent: str = "clipdesk-research/0.1"
     brave_api_key: str = ""
     socialcrawl_api_key: str = ""
+    # Paid web research providers (env TAVILY_API_KEY, EXA_API_KEY,
+    # FIRECRAWL_API_KEY). Budgets are sized to stay inside each provider's
+    # free tier: a per-run cap on calls and a per-day cap on billed units,
+    # ledgered in provider_usage.units. A cap of 0 turns the provider off.
+    tavily_api_key: str = ""
+    exa_api_key: str = ""
+    firecrawl_api_key: str = ""
+    tavily_per_run: int = 2
+    exa_per_run: int = 2
+    firecrawl_per_run: int = 2
+    tavily_daily_credits: int = 30
+    exa_daily_requests: int = 20
+    firecrawl_daily_credits: int = 10
     research_enabled: bool = True
     research_hour: int = 5
     research_timezone: str = "UTC"
@@ -158,14 +182,22 @@ class Settings(BaseSettings):
     # by a retry. Parked time waiting for a worker is counted separately.
     # shortcut: deep is a single ceiling, not per-request 5/10/15 selection;
     # upgrade when the run API accepts an explicit budget.
-    # Owner-directed ceiling (raised from 300s): up to 10 minutes for a core
-    # topic, to fit the first complete script plus a shortlist of 3-4 ideas.
+    # Measured 2026-12-03 on the owner's Mac (qwen3.8:27b-mlx ideas, qwen2.5-coder
+    # 14B scripts, device kept awake): first qualified idea at ~3.4 min, first
+    # complete script (943 words) at 8.5 min end to end. At 300 s every run ended
+    # with 0 ideas and 0 scripts, so the 5-minute target is reported as missed
+    # (see docs/research-engine-2026-12-03.md) instead of being enforced into
+    # empty runs. Time queued behind other work is credited back (capped).
     run_budget_seconds: int = 600
     quick_run_budget_seconds: int = 90
     deep_run_budget_seconds: int = 1500
     # Do not start a full script unless this much of the run budget remains: a
     # script that cannot finish is marked incomplete, not started and abandoned.
-    min_script_budget_seconds: int = 90
+    # Outline + two narration parts measured ~2-2.5 min on the 14B model.
+    min_script_budget_seconds: int = 150
+    # Nothing waits forever: a run parked for a computer longer than this (from
+    # its creation) is stopped with its partial results and a Resume action.
+    research_wait_limit_seconds: int = 900
     # After this many consecutive failures a provider is skipped for the rest of
     # the sweep instead of repeating an identical request into a rate limiter.
     retrieval_circuit_threshold: int = 2
@@ -182,10 +214,33 @@ class Settings(BaseSettings):
     # The deterministic creative critic always runs. This optional model pass
     # adds a second opinion but costs another large-model call; off by default.
     creative_critique: bool = False
+    # Concepts asked for per ideation call (2-4). Three by default: each
+    # developed concept is ~430 completion tokens (~18 s) on the 27B.
+    ideation_candidates: int = 3
+    # Competing angles from the model after the scripts (~25 s per concept on
+    # the 14B, measured 2026-12-03). Off: research runs attach deterministic
+    # angles; generate_angles stays available for an explicit request.
+    research_model_angles: bool = False
     verify_model: str = ""
     claim_llm_verification: bool = False
     script_compact: bool = False
     warm_model: bool = False
+    # Ask the paired device to load the ideation model while retrieval runs
+    # (it paid 6.9-10 s of model load in front of the first idea, measured
+    # 2026-12-03). One tiny job per run; off = load on first use.
+    prewarm_models: bool = True
+    # Where a script's validated facts come from. "verbatim_first": sentences
+    # quoted verbatim from the cited official/authoritative/news evidence,
+    # validated like any fact; the model extraction call (~44 s on the 14B)
+    # runs only when the evidence yields too few. "model": always the call.
+    script_plan_mode: str = "verbatim_first"
+    # Outline and narration share one system prompt and one leading context
+    # block so the device's prompt cache could serve the narration calls.
+    # Off: measured 2026-12-03 on the 14B it saved no prompt time (4.56 s vs
+    # 4.78 s; the longer prompt cost what the cache saved) and the same beats
+    # came back with 525 spoken words instead of 795
+    # (docs/model-benchmark-2026-12-03.md). Kept for a re-test.
+    script_shared_prefix: bool = False
 
     # --- Creator channel OAuth -------------------------------------------
     # Read-only YouTube connection. Without these the connect endpoint reports

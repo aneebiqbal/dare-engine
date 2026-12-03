@@ -36,6 +36,10 @@ services:
       INVITE_REQUIRED: ${INVITE_REQUIRED:-true}
       DEV_AUTH_ENABLED: ${DEV_AUTH_ENABLED:-false}
       RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-60}
+      # The web container reaches the API over the compose bridge network;
+      # trust its forwarded client address explicitly (narrow it to your
+      # network's CIDR if it differs). Loopback is always listed.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1/32,::1/128,172.16.0.0/12}
       RATE_LIMIT_WINDOW: ${RATE_LIMIT_WINDOW:-60}
       RATE_LIMIT_AUTH: ${RATE_LIMIT_AUTH:-10}
       RELAY_CONTROL_URL: ${RELAY_CONTROL_URL:-http://relay:9997}

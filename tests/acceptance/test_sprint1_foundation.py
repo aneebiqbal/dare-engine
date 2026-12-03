@@ -171,5 +171,5 @@ def test_deleting_an_account_removes_voice_over_previews():
         f"VALUES ('{clip_id}', 'v', 't', '{key}', 'ready')"
     )
     assert key in storage_keys()
-    creator.delete("/account")
+    creator.post("/account/delete", {"password": "creator-password-123"})
     assert key not in storage_keys()

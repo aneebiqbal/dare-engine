@@ -55,6 +55,10 @@ from fastapi import HTTPException  # noqa: E402
 
 ALICE = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 BOB = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+CAROL = "cccccccc-cccc-cccc-cccc-cccccccccccc"
+TEAM = "11111111-1111-1111-1111-111111111111"
+BOB_ORG = "22222222-2222-2222-2222-222222222222"
+CAROL_ORG = "33333333-3333-3333-3333-333333333333"
 
 
 def _utc():
@@ -107,11 +111,16 @@ class _Cursor:
         elif sql.startswith("UPDATE worker_tokens SET revoked_at"):
             self.s.tokens = {h: dev for h, dev in self.s.tokens.items() if dev != p[0]}
         elif sql.startswith("UPDATE worker_devices SET shared"):
-            if p[1] in d and d[p[1]]["user_id"] == p[2] and d[p[1]]["status"] == "paired":
-                d[p[1]]["shared"] = p[0]
-                self.rows = [(p[1],)]
-        elif sql.startswith("SELECT shared FROM worker_devices"):
-            self.rows = [(d[p[0]]["shared"],)] if p[0] in d else []
+            if p[2] in d and d[p[2]]["user_id"] == p[3] and d[p[2]]["status"] == "paired":
+                d[p[2]]["shared"], d[p[2]]["org"] = p[0], p[1]
+                self.rows = [(p[2],)]
+        elif sql.startswith("SELECT d.shared, d.organization_id, u.role"):
+            dev = d.get(p[0])
+            if dev:
+                org = dev.get("org")
+                member = bool(org) and dev["user_id"] in self.s.members.get(org, {})
+                self.rows = [(dev["shared"], org, self.s.roles.get(dev["user_id"], "creator"),
+                              member)]
         elif "WHERE connect_code_hash = %s FOR UPDATE" in sql:
             self.rows = [(k, v["status"], v["expires"], v["caps"], v["user_id"])
                          for k, v in d.items() if v["hash"] == p[0]]
@@ -130,8 +139,9 @@ class _Cursor:
             # Atomic machine-wide claim used by claim_jobs.
             heavy_caps = p[0]
             device_id = p[1]
-            owner, shared = p[4], p[5]
-            limit = p[8]
+            owner, share_org, platform = p[4], p[5], p[7]
+            limit = p[10]
+            org_members = self.s.members.get(share_org, {}) if share_org else {}
             busy = any(
                 j["state"] == "running" and j.get("device") == device_id
                 and j["capability"] in heavy_caps
@@ -141,13 +151,14 @@ class _Cursor:
                 self.rows = []
                 return
             mine = [j for j in self.s.jobs if j["state"] == "queued"
-                    and (j["user_id"] == owner or shared)
+                    and (j["user_id"] == owner or j["user_id"] in org_members
+                         or (platform and j["user_id"] is None))
                     and j["capability"] in heavy_caps]
             mine.sort(key=lambda j: j["user_id"] != owner)
             claimed = []
             for j in mine[:limit]:
                 j.update(state="running", device=device_id)
-                claimed.append((j["id"], j["capability"], j["capability"], {}, 1, p[12]))
+                claimed.append((j["id"], j["capability"], j["capability"], {}, 1, p[14]))
             self.rows = claimed
         elif sql.startswith("SELECT 1 FROM jobs j"):
             device_id, caps = p[1], p[0]
@@ -183,6 +194,10 @@ class _Cursor:
 class _Store:
     def __init__(self):
         self.devices, self.tokens, self.jobs, self.audits = {}, {}, [], []
+        # organization id -> {user id: role}; user id -> active organization
+        self.members: dict[str, dict[str, str]] = {}
+        self.active: dict[str, str] = {}
+        self.roles: dict[str, str] = {}
 
     @contextlib.contextmanager
     def session(self):
@@ -212,6 +227,13 @@ def store(monkeypatch):
     monkeypatch.setattr(worker_protocol, "_connect_failures", {})
     monkeypatch.setattr(worker_protocol, "_connect_rate",
                         worker_protocol.SlidingWindow(1000, 60))
+    # Plan caps and organization membership come from their own modules;
+    # here they read the in-memory store.
+    monkeypatch.setattr(worker_protocol.user_limits, "enforce_devices", lambda uid: None)
+    from app import orgs
+    monkeypatch.setattr(orgs, "active_org", lambda user: (
+        {"id": fake.active[user["id"]]} if user["id"] in fake.active else None))
+    monkeypatch.setattr(orgs, "role_in", lambda uid, org: fake.members.get(org, {}).get(uid))
     return fake
 
 
@@ -302,6 +324,9 @@ def test_a_user_cannot_see_revoke_or_share_another_users_device(store):
     alice = _pair(store, ALICE, "alice-mac")
     assert worker_protocol.list_my_devices(_Request(BOB))["items"] == []
     assert _status(lambda: worker_protocol.revoke_my_device(alice["id"], _Request(BOB))) == 404
+    # Bob may share into his own organization, but not Alice's device.
+    store.members[BOB_ORG] = {BOB: "owner"}
+    store.active[BOB] = BOB_ORG
     assert _status(lambda: worker_protocol.share_my_device(
         alice["id"], _Request(BOB), {"shared": True})) == 404
     assert _status(lambda: worker_protocol.revoke_my_device("not-a-uuid", _Request(BOB))) == 404
@@ -326,33 +351,83 @@ def test_a_private_device_never_claims_another_users_job(store):
     assert [j["id"] for j in claimed] == ["alice-job"]
 
 
-def test_sharing_is_an_explicit_owner_toggle_and_audited(store):
+def test_sharing_is_scoped_to_one_organization_and_audited(store):
+    """A shared device serves members of ONE organization, never another
+    tenant; only an owner/admin of that organization may share into it."""
     alice = _pair(store, ALICE, "alice-mac")
+    store.members[TEAM] = {ALICE: "owner", BOB: "member"}
+    store.members[CAROL_ORG] = {CAROL: "owner"}
+    store.active.update({ALICE: TEAM, BOB: TEAM, CAROL: CAROL_ORG})
     store.jobs = [
+        {"id": "carol-job", "user_id": CAROL, "capability": "TEXT_INFERENCE", "state": "queued"},
+        {"id": "orphan-job", "user_id": None, "capability": "TEXT_INFERENCE", "state": "queued"},
         {"id": "bob-job", "user_id": BOB, "capability": "TEXT_INFERENCE", "state": "queued"},
         {"id": "alice-job", "user_id": ALICE, "capability": "TEXT_INFERENCE", "state": "queued"},
     ]
     assert _status(lambda: worker_protocol.share_my_device(
         alice["id"], _Request(ALICE), {"shared": "yes"})) == 422
-    worker_protocol.share_my_device(alice["id"], _Request(ALICE), {"shared": True})
+    # Not a member of Carol's organization: it does not exist for Alice.
+    assert _status(lambda: worker_protocol.share_my_device(
+        alice["id"], _Request(ALICE), {"shared": True, "organization_id": CAROL_ORG})) == 404
+    out = worker_protocol.share_my_device(alice["id"], _Request(ALICE), {"shared": True})
+    assert out == {"id": alice["id"], "shared": True, "organization_id": TEAM}
     assert store.audits[-1][:2] == (ALICE, "worker.device.share")
-    assert store.audits[-1][4] == {"shared": True}
-    # The owner's own work goes first; the other account's job keeps its owner.
+    assert store.audits[-1][4] == {"shared": True, "organization_id": TEAM}
+    # The owner's own work goes first; the teammate's job keeps its owner.
     assert [j["id"] for j in worker_protocol.claim_jobs(alice, {"limit": 1})["items"]] == [
         "alice-job"]
-    # Device heavy lease: a second claim is deferred while alice-job runs.
     deferred = worker_protocol.claim_jobs(alice, {"limit": 1})
     assert deferred["items"] == [] and deferred.get("reason") == "device_heavy_busy"
     next(j for j in store.jobs if j["id"] == "alice-job")["state"] = "done"
     assert [j["id"] for j in worker_protocol.claim_jobs(alice, {"limit": 1})["items"]] == [
         "bob-job"]
-    assert store.jobs[0]["user_id"] == BOB
+    assert next(j for j in store.jobs if j["id"] == "bob-job")["user_id"] == BOB
+    next(j for j in store.jobs if j["id"] == "bob-job")["state"] = "done"
+    # Another tenant's job and an account-less job are never claimed.
+    assert worker_protocol.claim_jobs(alice, {"limit": 5}) == {"items": []}
+    assert {j["id"] for j in store.jobs if j["state"] == "queued"} == {"carol-job", "orphan-job"}
     # Switching it off restores strict privacy on the very next claim.
     worker_protocol.share_my_device(alice["id"], _Request(ALICE), {"shared": False})
-    next(j for j in store.jobs if j["id"] == "bob-job")["state"] = "done"
+    assert store.devices[alice["id"]]["org"] is None
     store.jobs.append({"id": "bob-2", "user_id": BOB, "capability": "TEXT_INFERENCE",
                        "state": "queued"})
     assert worker_protocol.claim_jobs(alice, {"limit": 5}) == {"items": []}
+
+
+def test_a_plain_member_cannot_share_into_the_organization(store):
+    bob = _pair(store, BOB, "bob-mac")
+    store.members[TEAM] = {ALICE: "owner", BOB: "member"}
+    store.active[BOB] = TEAM
+    assert _status(lambda: worker_protocol.share_my_device(
+        bob["id"], _Request(BOB), {"shared": True})) == 403
+    assert store.devices[bob["id"]]["shared"] is False
+
+
+def test_a_share_stops_when_the_owner_leaves_the_organization(store):
+    alice = _pair(store, ALICE, "alice-mac")
+    store.members[TEAM] = {ALICE: "admin", BOB: "member"}
+    store.active[ALICE] = TEAM
+    worker_protocol.share_my_device(alice["id"], _Request(ALICE), {"shared": True})
+    store.jobs = [{"id": "bob-job", "user_id": BOB, "capability": "TEXT_INFERENCE",
+                   "state": "queued"}]
+    del store.members[TEAM][ALICE]          # membership gone (removed/left)
+    assert worker_protocol.share_scope(alice["id"]) == {"organization_id": None,
+                                                        "platform": False}
+    assert worker_protocol.claim_jobs(alice, {"limit": 5}) == {"items": []}
+
+
+def test_a_platform_admins_shared_device_also_runs_accountless_jobs(store):
+    alice = _pair(store, ALICE, "alice-mac")
+    store.roles[ALICE] = "admin"
+    store.members[TEAM] = {ALICE: "owner"}
+    store.active[ALICE] = TEAM
+    worker_protocol.share_my_device(alice["id"], _Request(ALICE), {"shared": True})
+    store.jobs = [
+        {"id": "carol-job", "user_id": CAROL, "capability": "TEXT_INFERENCE", "state": "queued"},
+        {"id": "orphan-job", "user_id": None, "capability": "TEXT_INFERENCE", "state": "queued"},
+    ]
+    assert [j["id"] for j in worker_protocol.claim_jobs(alice, {"limit": 5})["items"]] == [
+        "orphan-job"]
 
 
 def test_legacy_pairing_cannot_redeem_a_self_service_device():

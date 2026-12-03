@@ -21,10 +21,10 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from . import db
+from . import db, user_limits
 from .config import settings
 from .ratelimit import SlidingWindow, client_ip
-from .users import audit, current_user
+from .users import audit, current_user, require_admin
 
 def _research_kinds() -> tuple:
     # Imported lazily: the research runner imports modules that import this one.
@@ -206,6 +206,7 @@ def _wake_waiting_runs(device: dict) -> int:
     removes that delay. Retry backoff of genuinely failed jobs is untouched
     because only runs whose status is `waiting` are selected.
     """
+    org = share_scope(device["id"])["organization_id"]
     try:
         with db.session() as conn:
             with conn.cursor() as cur:
@@ -215,29 +216,51 @@ def _wake_waiting_runs(device: dict) -> int:
                     "AND r.status = 'waiting' AND j.state = 'queued' "
                     "AND j.available_at > now() "
                     "AND j.kind = ANY(%s) "
-                    "AND (j.payload->>'user_id' = %s OR %s)",
-                    (list(_research_kinds()), device["user_id"],
-                     _device_shared(device["id"])),
+                    "AND (j.payload->>'user_id' = %s OR (%s::uuid IS NOT NULL AND "
+                    "j.payload->>'user_id' IN (SELECT m.user_id::text FROM "
+                    "organization_members m WHERE m.organization_id = %s::uuid)))",
+                    (list(_research_kinds()), device["user_id"], org, org),
                 )
                 return cur.rowcount
     except Exception:  # noqa: BLE001 - a nudge is best effort
         return 0
 
 
-def _device_shared(device_id: str) -> bool:
-    """Whether the owner opted this device into running other accounts' jobs.
+def share_scope(device_id: str) -> dict:
+    """Which accounts' jobs this device may claim besides its owner's.
 
-    Read per call so a toggle takes effect on the next claim. False when the
-    column does not exist yet (migration 0059 not applied): private by default.
+    ``organization_id``: the one organization the device is shared with, or
+    None (private). A share counts only while the device's owner is still a
+    member of that organization. ``platform``: the owner is the platform admin
+    and the device is shared, so it may also run jobs that belong to no
+    account (``jobs.user_id IS NULL``).
+
+    Read per call so a toggle takes effect on the next claim. Private when the
+    columns do not exist yet or the read fails: unknown means private.
     """
+    private = {"organization_id": None, "platform": False}
     try:
         with db.session() as conn:
             with conn.cursor() as cur:
-                cur.execute("SELECT shared FROM worker_devices WHERE id = %s", (device_id,))
+                cur.execute(
+                    "SELECT d.shared, d.organization_id, u.role, EXISTS ("
+                    "SELECT 1 FROM organization_members m WHERE m.organization_id = "
+                    "d.organization_id AND m.user_id = d.user_id) "
+                    "FROM worker_devices d JOIN users u ON u.id = d.user_id WHERE d.id = %s",
+                    (device_id,),
+                )
                 row = cur.fetchone()
-        return bool(row and row[0])
     except Exception:  # noqa: BLE001 - unknown means private
-        return False
+        return private
+    if not row or not row[0]:
+        return private
+    org = str(row[1]) if row[1] and row[3] else None
+    return {"organization_id": org, "platform": bool(org) and row[2] == "admin"}
+
+
+def _device_shared(device_id: str) -> bool:
+    """Whether the device currently serves anyone besides its owner."""
+    return share_scope(device_id)["organization_id"] is not None
 
 
 # --- tokens ----------------------------------------------------------------
@@ -288,16 +311,15 @@ def current_device(request: Request) -> dict:
     device = _device_from_token(token)
     if device is None:
         raise HTTPException(401, "a valid worker token is required")
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "UPDATE worker_devices SET last_seen_at = now() WHERE id = %s",
-                (device["id"],),
-            )
-            cur.execute(
-                "UPDATE worker_tokens SET last_used_at = now() WHERE id = %s",
-                (device["token_id"],),
-            )
+    # Every device request (claim, progress, stream, completion, heartbeat)
+    # passes here, so both touches are ONE autocommit statement: one round
+    # trip to the managed database instead of BEGIN, two UPDATEs and COMMIT
+    # (measured 0.31 s against 0.95 s per request).
+    db.write_one(
+        "WITH seen AS (UPDATE worker_devices SET last_seen_at = now() WHERE id = %s) "
+        "UPDATE worker_tokens SET last_used_at = now() WHERE id = %s",
+        (device["id"], device["token_id"]),
+    )
     return device
 
 
@@ -305,7 +327,7 @@ def current_device(request: Request) -> dict:
 
 @router.post("/admin/worker-devices")
 def create_device(request: Request, payload: dict):
-    admin = current_user(request)
+    admin = require_admin(request)
     name = (payload.get("name") or "").strip()
     if not name:
         raise HTTPException(422, "a device name is required")
@@ -335,7 +357,7 @@ def create_device(request: Request, payload: dict):
 
 @router.get("/admin/worker-devices")
 def list_devices(request: Request):
-    admin = current_user(request)
+    admin = require_admin(request)
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -356,7 +378,13 @@ def list_devices(request: Request):
 
 
 @router.post("/admin/worker-devices/{device_id}/revoke")
+def admin_revoke_device(device_id: str, request: Request):
+    require_admin(request)
+    return revoke_device(device_id, request)
+
+
 def revoke_device(device_id: str, request: Request):
+    """Revoke one of the caller's own devices (owner-scoped)."""
     admin = current_user(request)
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -417,7 +445,8 @@ def _models_of(runtime, fresh: bool) -> list[str]:
 
 def device_view(row, now: datetime.datetime) -> dict:
     """One of the caller's own devices, in user terms (no secrets, no hashes)."""
-    device_id, name, status, paired_at, last_seen, capabilities, runtime, runtime_at, shared = row
+    device_id, name, status, paired_at, last_seen, capabilities, runtime, runtime_at, shared = row[:9]
+    organization_id = row[9] if len(row) > 9 else None
     if isinstance(runtime, str):
         try:
             runtime = json.loads(runtime)
@@ -439,6 +468,7 @@ def device_view(row, now: datetime.datetime) -> dict:
         "models": models, "models_available": len(models),
         "busy": bool(job),
         "shared": bool(shared),
+        "organization_id": str(organization_id) if shared and organization_id else None,
     }
 
 
@@ -450,6 +480,7 @@ def create_my_device(request: Request, payload: dict | None = None):
     The code is shown once; only its hash is stored.
     """
     user = current_user(request)
+    user_limits.enforce_devices(user["id"])
     name = _text((payload or {}).get("name"), 60) or "My computer"
     code = secrets.token_urlsafe(CONNECT_CODE_BYTES)
     expires = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
@@ -494,7 +525,7 @@ def list_my_devices(request: Request):
         with conn.cursor() as cur:
             cur.execute(
                 "SELECT id, name, status, paired_at, last_seen_at, capabilities, "
-                "runtime, runtime_at, shared FROM worker_devices "
+                "runtime, runtime_at, shared, organization_id FROM worker_devices "
                 "WHERE user_id = %s AND status <> 'revoked' "
                 "AND (status = 'paired' OR pairing_expires_at > now()) "
                 "ORDER BY (status = 'paired') DESC, last_seen_at DESC NULLS LAST, "
@@ -513,22 +544,50 @@ def revoke_my_device(device_id: str, request: Request):
 
 @router.post("/me/worker-devices/{device_id}/share")
 def share_my_device(device_id: str, request: Request, payload: dict):
-    """Owner-only switch: let this device run other accounts' jobs, or stop."""
+    """Owner-only switch: let this device run jobs for ONE organization's
+    members, or stop.
+
+    Turning sharing ON requires the device owner to be an owner or admin of
+    the target organization (default: the owner's active organization). A
+    shared device claims only jobs whose owner is a member of that
+    organization; it never serves other tenants. Turning it OFF is always
+    allowed for the owner. Every change is audit-logged."""
+    from . import orgs
+
     user = current_user(request)
     shared = payload.get("shared")
     if not isinstance(shared, bool):
         raise HTTPException(422, "shared must be true or false")
+    org_id = None
+    if shared:
+        wanted = payload.get("organization_id")
+        if wanted is None:
+            active = orgs.active_org(user)
+            wanted = active["id"] if active else None
+        if not wanted:
+            raise HTTPException(409, "you are not a member of any organization")
+        try:
+            org_id = str(uuid.UUID(str(wanted)))
+        except (ValueError, TypeError, AttributeError):
+            raise HTTPException(404, "organization not found")
+        role = orgs.role_in(user["id"], org_id)
+        if role is None:
+            raise HTTPException(404, "organization not found")
+        if role not in orgs.MANAGER_ROLES:
+            raise HTTPException(
+                403, "only an owner or admin of the organization can share a device with it")
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE worker_devices SET shared = %s WHERE id = %s AND user_id = %s "
-                "AND status = 'paired' RETURNING id",
-                (shared, _uuid_or_404(device_id), user["id"]),
+                "UPDATE worker_devices SET shared = %s, organization_id = %s "
+                "WHERE id = %s AND user_id = %s AND status = 'paired' RETURNING id",
+                (shared, org_id, _uuid_or_404(device_id), user["id"]),
             )
             if cur.fetchone() is None:
                 raise HTTPException(404, "device not found")
-    audit(user["id"], "worker.device.share", "worker_device", device_id, {"shared": shared})
-    return {"id": device_id, "shared": shared}
+    audit(user["id"], "worker.device.share", "worker_device", device_id,
+          {"shared": shared, "organization_id": org_id})
+    return {"id": device_id, "shared": shared, "organization_id": org_id}
 
 
 def _uuid_or_404(value: str) -> str:
@@ -566,6 +625,9 @@ def connect(request: Request, payload: dict):
                 _connect_failed(ip)
                 raise refused
             device_id, user_id = str(row[0]), str(row[4])
+            # The plan's device cap, checked again at redemption: several codes
+            # issued under the cap must not all become paired devices.
+            user_limits.enforce_devices(user_id)
             allowed = set(row[3] or []) & set(SELF_SERVICE_CAPABILITIES)
             capabilities = [c for c in CAPABILITIES if c in offered and c in allowed]
             if not capabilities:
@@ -685,8 +747,12 @@ def me(device: dict = Depends(current_device)):
 
 @router.post("/admin/local-jobs")
 def enqueue_local_job(request: Request, payload: dict):
-    """Queue a typed job for a local worker. Honest state: WAITING_FOR_WORKER."""
-    admin = current_user(request)
+    """Queue a typed job for a local worker. Honest state: WAITING_FOR_WORKER.
+
+    Admin-only: it accepts an arbitrary typed payload and, for an admin, a
+    target `user_id`. Open to every creator it let anyone run a prompt on a
+    victim's own computer and flood their queue."""
+    admin = require_admin(request)
     capability = payload.get("capability")
     if capability not in CAPABILITIES:
         raise HTTPException(422, f"capability must be one of: {', '.join(CAPABILITIES)}")
@@ -727,10 +793,12 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
     caps = device["capabilities"] or list(CAPABILITIES)
     heavy_caps = [c for c in caps if c in HEAVY_CAPABILITIES] or list(HEAVY_CAPABILITIES)
     # Private by default: a device claims only its owner's jobs. A device its
-    # owner explicitly shared may also claim other accounts' jobs in this
-    # deployment (the single-tenant "workspace", see migration 0059); the
-    # owner's own jobs always go first. The job's user_id is never changed.
-    shared = _device_shared(device["id"])
+    # owner shared with an organization (migration 0072) may also claim jobs
+    # of that organization's members, never another tenant's; a platform
+    # admin's shared device also runs account-less jobs. The owner's own jobs
+    # always go first. The job's user_id is never changed.
+    scope = share_scope(device["id"])
+    share_org, platform = scope["organization_id"], scope["platform"]
     fingerprint = device.get("fingerprint")
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -763,9 +831,20 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
                   SELECT j.id
                     FROM jobs j
                    WHERE j.state = 'queued' AND j.available_at <= now()
-                     AND (j.user_id = %s::uuid OR %s) AND j.capability = ANY(%s)
+                     AND (j.payload->>'deadline_epoch' IS NULL
+                          OR (j.payload->>'deadline_epoch')::float8
+                             > extract(epoch from now()) + 15)
+                     AND (j.user_id = %s::uuid
+                          OR (%s::uuid IS NOT NULL AND j.user_id IN (
+                                SELECT m.user_id FROM organization_members m
+                                 WHERE m.organization_id = %s::uuid))
+                          OR (%s AND j.user_id IS NULL))
+                     AND j.capability = ANY(%s)
                      AND NOT EXISTS (SELECT 1 FROM busy)
-                   ORDER BY (j.user_id = %s::uuid) DESC, j.available_at, j.id
+                   ORDER BY (j.user_id = %s::uuid) DESC,
+                            COALESCE((j.payload->>'order_epoch')::float8,
+                                     extract(epoch from j.created_at)),
+                            j.available_at, j.id
                    LIMIT %s
                    FOR UPDATE SKIP LOCKED
                 )
@@ -785,7 +864,8 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
                 """,
                 (
                     heavy_caps, device["id"], fingerprint, fingerprint,
-                    device["user_id"], shared, heavy_caps, device["user_id"], limit,
+                    device["user_id"], share_org, share_org, platform,
+                    heavy_caps, device["user_id"], limit,
                     device["id"], device["id"], lease, attempt_id,
                 ),
             )
@@ -848,6 +928,113 @@ def job_progress(job_id: str, payload: dict, device: dict = Depends(current_devi
         with conn.cursor() as cur:
             _renew(cur, job_id, device["id"], attempt_id, stage)
     return {"ok": True}
+
+
+# Live output: the device posts what the model has written so far, every
+# second or two, while it generates. Stored on the job's `result` (unused until
+# the job completes, when the final result replaces it), so no schema change.
+LIVE_MAX_CHARS = 6000
+
+
+@router.post("/worker/jobs/{job_id}/stream")
+def job_stream(job_id: str, payload: dict, device: dict = Depends(current_device)):
+    """Renew the lease and record the partial output.
+
+    A 409 tells the device its attempt no longer owns the job — the owner
+    cancelled the run, or the lease moved — and it must stop generating now.
+    """
+    attempt_id = (payload.get("attempt_id") or "").strip()
+    if not attempt_id:
+        raise HTTPException(422, "attempt_id is required")
+    text = str(payload.get("text") or "")[-LIVE_MAX_CHARS:]
+
+    def num(key):
+        value = payload.get(key)
+        return value if isinstance(value, (int, float)) else None
+
+    live = {
+        "text": text,
+        "chars": num("chars") or len(text),
+        "tokens": num("tokens"),
+        "elapsed_ms": num("elapsed_ms"),
+        "first_token_ms": num("first_token_ms"),
+        "tokens_per_second": num("tokens_per_second"),
+        "model": str(payload.get("model") or "")[:80] or None,
+        "phase": str(payload.get("phase") or "generating")[:20],
+        "at": time.time(),
+    }
+    lease = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
+        seconds=LEASE_SECONDS
+    )
+    # One autocommit statement: lease, heartbeat, stage and text together.
+    # Measured against the managed database, the three-statement transaction
+    # took ~3.5 s per post, so text reached the page every ~5 s, not 1.5 s.
+    with db.session() as conn:
+        conn.autocommit = True
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE jobs SET heartbeat_at = now(), lease_expires_at = %s, "
+                    "updated_at = now(), stage = %s, result = %s "
+                    "WHERE id = %s AND worker_device_id = %s AND attempt_id = %s "
+                    "AND state = 'running' RETURNING id",
+                    (lease, "writing" if text else "waiting for the model",
+                     json.dumps({"live": live}), job_id, device["id"], attempt_id),
+                )
+                owned = cur.fetchone() is not None
+        finally:
+            conn.autocommit = False
+    if not owned:
+        raise HTTPException(409, "the lease is no longer held by this attempt")
+    return {"ok": True}
+
+
+@router.get("/me/jobs/{job_id}/live")
+def job_live(job_id: str, request: Request):
+    """What the model is writing for one of the caller's jobs, right now."""
+    user = current_user(request)
+    try:
+        job_id = str(uuid.UUID(job_id))
+    except ValueError:
+        raise HTTPException(404, "job not found")
+    rows = db.read(
+        "SELECT state, stage, result, error, payload->>'kind', payload->>'model', "
+        "capability IN ('TEXT_INFERENCE', 'CREATIVE_INFERENCE'), "
+        "extract(epoch from now() - created_at), "
+        "extract(epoch from now() - coalesce(heartbeat_at, updated_at)), "
+        "(SELECT count(*) FROM jobs q WHERE q.state = 'queued' "
+        "  AND q.capability = j.capability AND q.user_id = j.user_id "
+        "  AND q.created_at < j.created_at) "
+        "FROM jobs j WHERE id = %s AND user_id = %s",
+        (job_id, user["id"]),
+    )
+    if not rows:
+        raise HTTPException(404, "job not found")
+    state, stage, result, error, task, model, inference, age, quiet, ahead = rows[0]
+    result = result if isinstance(result, dict) else {}
+    live = result.get("live") if isinstance(result.get("live"), dict) else None
+    text = None
+    if state == "done":
+        output = result.get("output")
+        text = output[-LIVE_MAX_CHARS:] if isinstance(output, str) else None
+        usage = result.get("usage") if isinstance(result.get("usage"), dict) else {}
+        live = {
+            "text": text, "tokens": usage.get("completion_tokens"),
+            "elapsed_ms": usage.get("wall_ms") or usage.get("latency_ms"),
+            "first_token_ms": usage.get("first_token_ms"),
+            "tokens_per_second": usage.get("tokens_per_second"),
+            "model": result.get("model"), "phase": "done",
+        }
+    return {
+        "id": job_id, "state": state, "stage": stage, "task": task,
+        "inference": bool(inference),
+        "model": (live or {}).get("model") or model,
+        "error": error if state == "failed" else None,
+        "age_seconds": round(float(age or 0), 1),
+        "quiet_seconds": round(float(quiet or 0), 1),
+        "queue_ahead": int(ahead or 0) if state == "queued" else None,
+        "live": live,
+    }
 
 
 @router.post("/worker/jobs/{job_id}/renew")
@@ -914,18 +1101,52 @@ def job_fail(job_id: str, payload: dict, device: dict = Depends(current_device))
     error = _text(payload.get("error"), 500) or "the device reported a failure"
     with db.session() as conn:
         with conn.cursor() as cur:
+            # A job whose deadline has passed (or that failed repeatedly) is
+            # finished, not re-queued: re-queuing an expired job made the device
+            # claim, refuse and re-queue it forever, and because the oldest
+            # run's jobs are claimed first it starved every other job.
             cur.execute(
-                "UPDATE jobs SET state = 'queued', error = %s, locked_by = NULL, "
+                "UPDATE jobs SET state = CASE WHEN "
+                "  (payload->>'deadline_epoch') IS NOT NULL "
+                "  AND (payload->>'deadline_epoch')::float8 <= extract(epoch from now()) + %s "
+                "  OR attempts >= %s THEN 'failed' ELSE 'queued' END, "
+                "error = %s, locked_by = NULL, "
                 "worker_device_id = NULL, lease_expires_at = NULL, "
                 "available_at = now() + make_interval(secs => "
                 "LEAST(%s, 15 * power(2, LEAST(attempts, 8)))), updated_at = now() "
                 "WHERE id = %s AND worker_device_id = %s "
-                "AND attempt_id = %s AND state = 'running'",
-                (error, FAIL_MAX_BACKOFF_SECONDS, job_id, device["id"], attempt_id),
+                "AND attempt_id = %s AND state = 'running' RETURNING state",
+                (EXPIRY_MARGIN_SECONDS, MAX_DEVICE_ATTEMPTS, error,
+                 FAIL_MAX_BACKOFF_SECONDS, job_id, device["id"], attempt_id),
             )
-            if cur.rowcount == 0:
+            row = cur.fetchone()
+            if row is None:
                 raise HTTPException(409, "this attempt no longer owns the job")
-    return {"id": job_id, "status": "queued", "error": error}
+    return {"id": job_id, "status": row[0], "error": error}
+
+
+# A queued job with less than this left cannot be started usefully (the device
+# refuses below 15 s). Such jobs are neither claimed nor re-queued.
+EXPIRY_MARGIN_SECONDS = 15
+MAX_DEVICE_ATTEMPTS = 3
+
+
+def expire_overdue_jobs() -> int:
+    """Fail queued inference jobs whose deadline has passed. Never raises."""
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE jobs SET state = 'failed', updated_at = now(), "
+                    "error = 'its deadline passed before a device could start it' "
+                    "WHERE state = 'queued' AND capability = ANY(%s) "
+                    "AND (payload->>'deadline_epoch') IS NOT NULL "
+                    "AND (payload->>'deadline_epoch')::float8 < extract(epoch from now())",
+                    (list(HEAVY_CAPABILITIES),),
+                )
+                return cur.rowcount
+    except Exception:  # noqa: BLE001 - a sweep is best effort
+        return 0
 
 
 @router.post("/worker/heartbeat")

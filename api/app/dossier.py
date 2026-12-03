@@ -31,7 +31,9 @@ def build(idea: dict, *, channel: dict | None = None,
         record = by_url.get(url) or {}
         # YouTube titles can carry HTML entities (&#39;); show the real character.
         title = html.unescape(record.get("title") or "") or url
-        evidence_lines.append({"title": title, "url": url})
+        evidence_lines.append({"title": title, "url": url,
+                               "published_at": record.get("published_at"),
+                               "retrieved_at": record.get("retrieved_at")})
 
     unresolved = [
         c for c in claims

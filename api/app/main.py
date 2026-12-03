@@ -9,6 +9,7 @@ from . import db, storage
 from .account import router as account_router
 from .references import router as references_router
 from .admin import router as admin_router
+from .admin_overview import router as admin_overview_router
 from .ai import router as ai_router
 from .auth import router as auth_router
 from .calendar import router as calendar_router
@@ -35,16 +36,19 @@ from .overview import router as overview_router
 from .pipeline import router as pipeline_router
 from .pipeline_catalog import router as pipeline_catalog_router
 from .projects import router as projects_router
+from .production import router as production_router
 from .provider import router as provider_router
 from .rules import router as rules_router
 from .runtime_status import router as runtime_status_router
 from .socialcrawl import router as socialcrawl_router
 from .ratelimit import RateLimitMiddleware
+from .script_studio import router as script_studio_router
 from .ssd import router as ssd_router
 from .studio import router as studio_router
 from .system_status import router as system_status_router
 from .topics import router as topics_router
 from .tours import router as tours_router
+from .ui_feeds import router as ui_feeds_router
 from .users import csrf_protect
 from .wizard import router as wizard_router
 from .worker_protocol import router as worker_router
@@ -153,9 +157,11 @@ for router in (
     models_router,
     clips_router,
     projects_router,
+    production_router,
     community_router,
     account_router,
     admin_router,
+    admin_overview_router,
     creators_router,
     director_router,
     ai_router,
@@ -164,6 +170,7 @@ for router in (
     engine_router,
     games_router,
     ideas_router,
+    script_studio_router,
     obs_router,
     keys_router,
     overview_router,
@@ -178,6 +185,7 @@ for router in (
     studio_router,
     topics_router,
     tours_router,
+    ui_feeds_router,
     wizard_router,
     worker_router,
 ):

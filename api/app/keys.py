@@ -62,6 +62,24 @@ INTEGRATIONS: dict[str, dict[str, str]] = {
         "docs": "https://www.socialcrawl.dev/dashboard/api",
         "group": "Research sources",
     },
+    "tavily": {
+        "label": "Tavily (recent web search)",
+        "env": "tavily_api_key",
+        "docs": "https://app.tavily.com/home",
+        "group": "Research sources",
+    },
+    "exa": {
+        "label": "Exa (semantic web discovery)",
+        "env": "exa_api_key",
+        "docs": "https://dashboard.exa.ai/api-keys",
+        "group": "Research sources",
+    },
+    "firecrawl": {
+        "label": "Firecrawl (selective page extraction)",
+        "env": "firecrawl_api_key",
+        "docs": "https://www.firecrawl.dev/app/api-keys",
+        "group": "Research sources",
+    },
     "llm": {
         "label": "AI provider key",
         "env": "llm_api_key",
@@ -70,7 +88,8 @@ INTEGRATIONS: dict[str, dict[str, str]] = {
     },
 }
 
-RESEARCH_KEYS = ("youtube", "reddit_client", "reddit_secret", "brave", "socialcrawl")
+RESEARCH_KEYS = ("youtube", "reddit_client", "reddit_secret", "brave", "socialcrawl",
+                 "tavily", "exa", "firecrawl")
 
 
 # --- storage ---------------------------------------------------------------
@@ -206,16 +225,37 @@ def _status_from_http(url: str, headers: dict | None = None):
 
 
 def _test_youtube(key: str) -> tuple[str, str]:
-    url = "https://www.googleapis.com/youtube/v3/search?" + urllib.parse.urlencode({
-        "part": "snippet", "maxResults": "1", "q": "gaming", "type": "video", "key": key,
+    """videos.list on one public id: 1 quota unit (search.list would cost 100).
+    A quota refusal is reported as such, not as a bad key."""
+    from . import connectors
+
+    if not key:
+        return "untested", "No YouTube Data API key saved."
+    url = "https://www.googleapis.com/youtube/v3/videos?" + urllib.parse.urlencode({
+        "part": "id", "id": "dQw4w9WgXcQ", "key": key,
     })
-    code, err = _status_from_http(url)
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "clipdesk-research/0.2"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            code = resp.status
+    except urllib.error.HTTPError as exc:
+        body = exc.read(4000) if exc.fp else b""
+        kind, reason = connectors.classify_http("youtube", exc.code, body)
+        connectors._status("youtube", False, f"http {exc.code}", http_status=exc.code,
+                           kind=kind, reason=reason)
+        if kind == "quota_exhausted":
+            connectors.mark_youtube_quota_exhausted(exc.code, reason, key=key)
+            return "connected", "Key accepted, but " + reason[0].lower() + reason[1:]
+        if kind == "rate_limited":
+            return "connected", "Key accepted; " + reason[0].lower() + reason[1:]
+        if kind == "key_rejected":
+            return "invalid", reason
+        return "unreachable", reason
+    except Exception as exc:  # noqa: BLE001 - URLError, timeout, TLS
+        return "unreachable", f"Could not reach YouTube ({type(exc).__name__})."
     if code == 200:
+        connectors._status("youtube", True, "key test passed (1 unit)")
         return "connected", "YouTube Data API v3 accepted the key."
-    if code in (400, 403):
-        return "invalid", f"YouTube rejected the key (HTTP {code})."
-    if code is None:
-        return "unreachable", f"Could not reach YouTube ({err})."
     return "unreachable", f"YouTube returned HTTP {code}."
 
 
@@ -307,6 +347,88 @@ def _test_socialcrawl(key: str) -> tuple[str, str]:
         return "unreachable", f"Could not reach SocialCrawl ({type(exc).__name__})."
 
 
+def _json_call(method: str, url: str, key: str, body: dict | None = None):
+    """(status, parsed body or None, error name). The key travels only in the
+    Authorization header, never in the URL, and is never logged."""
+    req = urllib.request.Request(
+        url, method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "User-Agent": "clipdesk-research/0.2",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return resp.status, json.loads(resp.read(200_000) or b"null"), ""
+    except urllib.error.HTTPError as exc:
+        return exc.code, None, ""
+    except Exception as exc:  # URLError, timeout, TLS, bad JSON
+        return None, None, type(exc).__name__
+
+
+def _test_tavily(key: str) -> tuple[str, str]:
+    """GET /usage: reads the key's usage, runs no search."""
+    if not key:
+        return "untested", "No Tavily API key saved."
+    code, data, err = _json_call("GET", "https://api.tavily.com/usage", key)
+    if code == 200:
+        account = (data or {}).get("account") or {}
+        used, limit = account.get("plan_usage"), account.get("plan_limit")
+        if used is not None and limit is not None:
+            return "connected", f"Tavily accepted the key ({used}/{limit} plan credits used)."
+        return "connected", "Tavily accepted the key."
+    if code in (401, 403):
+        return "invalid", f"Tavily rejected the key (HTTP {code})."
+    if code == 429:
+        return "connected", "Key accepted; Tavily rate-limited this test call."
+    if code is None:
+        return "unreachable", f"Could not reach Tavily ({err})."
+    return "unreachable", f"Tavily returned HTTP {code}."
+
+
+def _test_exa(key: str) -> tuple[str, str]:
+    """Exa publishes no free key check: this is one 1-result search, no contents."""
+    if not key:
+        return "untested", "No Exa API key saved."
+    code, _data, err = _json_call("POST", "https://api.exa.ai/search", key,
+                                  {"query": "test", "numResults": 1})
+    if code == 200:
+        return "connected", "Exa accepted the key (test used one 1-result search)."
+    if code in (401, 403):
+        return "invalid", f"Exa rejected the key (HTTP {code})."
+    if code == 402:
+        return "invalid", "Exa accepted the key but the account has no credits (HTTP 402)."
+    if code == 429:
+        return "connected", "Key accepted; Exa rate-limited this test call."
+    if code is None:
+        return "unreachable", f"Could not reach Exa ({err})."
+    return "unreachable", f"Exa returned HTTP {code}."
+
+
+def _test_firecrawl(key: str) -> tuple[str, str]:
+    """GET /v2/team/credit-usage: reads the balance, scrapes nothing."""
+    if not key:
+        return "untested", "No Firecrawl API key saved."
+    code, data, err = _json_call("GET", "https://api.firecrawl.dev/v2/team/credit-usage", key)
+    if code == 200:
+        remaining = ((data or {}).get("data") or {}).get("remainingCredits")
+        if remaining is not None:
+            return "connected", f"Connected. Remaining: {remaining} Firecrawl credits."
+        return "connected", "Firecrawl accepted the key."
+    if code in (401, 403):
+        return "invalid", f"Firecrawl rejected the key (HTTP {code})."
+    if code == 402:
+        return "invalid", "Firecrawl accepted the key but the plan has no credits (HTTP 402)."
+    if code == 429:
+        return "connected", "Key accepted; Firecrawl rate-limited this test call."
+    if code is None:
+        return "unreachable", f"Could not reach Firecrawl ({err})."
+    return "unreachable", f"Firecrawl returned HTTP {code}."
+
+
 def _test_llm(key: str) -> tuple[str, str]:
     provider = (stored("llm_provider") or settings.llm_provider or "").lower()
     if provider != "openai":
@@ -352,9 +474,96 @@ def run_test(name: str) -> tuple[str, str]:
         return _test_brave(resolve("brave"))
     if name == "socialcrawl":
         return _test_socialcrawl(resolve("socialcrawl"))
+    if name == "tavily":
+        return _test_tavily(resolve("tavily"))
+    if name == "exa":
+        return _test_exa(resolve("exa"))
+    if name == "firecrawl":
+        return _test_firecrawl(resolve("firecrawl"))
     if name == "llm":
         return _test_llm(resolve("llm"))
     raise HTTPException(404, "unknown integration")
+
+
+# --- provider usage (free endpoints only) -----------------------------------
+
+_usage_cache: dict = {}
+_USAGE_CACHE_SECONDS = 300.0
+
+
+def _live_usage_one(name: str, key: str) -> dict:
+    """Numbers from the provider's own usage endpoint. Every call here is free
+    (no search, no scrape, 0 credits). Errors are classified, never raised."""
+    from . import connectors
+
+    if name == "socialcrawl":
+        from . import socialcrawl as sc
+
+        try:
+            bal = sc.credits_balance()
+        except sc.SocialCrawlError as exc:
+            kind, reason = (connectors.classify_http("socialcrawl", exc.status)
+                            if exc.status else ("error", str(exc)))
+            return {"error_kind": kind, "error": reason}
+        return {"remaining": bal.get("balance"), "unit": "credits",
+                "top_up_url": bal.get("top_up_url") or bal.get("checkout_url")}
+    url = {"tavily": "https://api.tavily.com/usage",
+           "firecrawl": "https://api.firecrawl.dev/v2/team/credit-usage"}[name]
+    code, data, err = _json_call("GET", url, key)
+    if code is None:
+        return {"error_kind": "unreachable", "error": f"Could not reach {name} ({err})."}
+    if code != 200:
+        kind, reason = connectors.classify_http(name, code)
+        return {"error_kind": kind, "error": reason}
+    if name == "tavily":
+        account = (data or {}).get("account") or {}
+        keyinfo = (data or {}).get("key") or {}
+        used = account.get("plan_usage", keyinfo.get("usage"))
+        limit = account.get("plan_limit", keyinfo.get("limit"))
+        out = {"used": used, "limit": limit, "unit": "credits",
+               "plan": account.get("current_plan")}
+        if isinstance(used, (int, float)) and isinstance(limit, (int, float)):
+            out["remaining"] = max(0, limit - used)
+            if limit and used >= limit:
+                out["error_kind"] = "credits_exhausted"
+                out["error"] = "Tavily plan credits are used up for this billing period."
+        return out
+    remaining = ((data or {}).get("data") or {}).get("remainingCredits")
+    out = {"remaining": remaining, "unit": "credits"}
+    if remaining == 0:
+        out["error_kind"] = "credits_exhausted"
+        out["error"] = "Firecrawl has no credits left."
+    return out
+
+
+def live_usage() -> dict[str, dict]:
+    """Free usage/balance reads for Tavily, Firecrawl and SocialCrawl (only
+    those with a key), side by side, cached for five minutes. Exa publishes
+    no free usage endpoint and YouTube none at all; both use the app ledger."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    cached = _usage_cache.get("value")
+    import time as _time
+
+    if cached is not None and _time.monotonic() - _usage_cache.get("at", 0.0) < _USAGE_CACHE_SECONDS:
+        return cached
+    values = resolve_many(("tavily", "firecrawl", "socialcrawl"))
+    todo = {n: v for n, v in values.items() if v}
+    out: dict[str, dict] = {}
+    if todo:
+        with ThreadPoolExecutor(max_workers=len(todo)) as pool:
+            futures = {n: pool.submit(_live_usage_one, n, v) for n, v in todo.items()}
+            for name, future in futures.items():
+                try:
+                    out[name] = future.result(timeout=25)
+                except Exception as exc:  # noqa: BLE001
+                    out[name] = {"error_kind": "error", "error": type(exc).__name__}
+    for name in out:
+        out[name]["checked_at"] = __import__("datetime").datetime.now(
+            __import__("datetime").timezone.utc).isoformat()
+    _usage_cache["value"] = out
+    _usage_cache["at"] = _time.monotonic()
+    return out
 
 
 # --- routes ----------------------------------------------------------------
@@ -362,6 +571,31 @@ def run_test(name: str) -> tuple[str, str]:
 @router.get("/admin/keys")
 def list_keys():
     return status_list()
+
+
+@router.get("/admin/keys/providers")
+def provider_status(live: bool = False):
+    """Every research provider: configured, last live result (HTTP status and
+    plain reason), quota or credits, routing order and setup instructions.
+    ``live=true`` also reads the providers' own free usage endpoints."""
+    from . import connectors, web_research
+
+    usage = live_usage() if live else (_usage_cache.get("value") or {})
+    return {
+        "providers": connectors.provider_overview(usage),
+        "live_usage_checked": bool(live or usage),
+        "routing": "free first: YouTube, RSS, GDELT; then SocialCrawl, Tavily, Exa, "
+                   "Brave and Reddit when configured. While YouTube's quota is used up, "
+                   "discovery goes to SocialCrawl (youtube platform), Tavily, Exa and RSS. "
+                   "Audience problems for software topics also come from GitHub issues "
+                   "(public search, no key, rate limited and cached).",
+        # Paid calls reserve the deployment's daily cap and the user's daily
+        # share together (web_research.reserve_pair); see docs/provider-setup.md.
+        "budgets": {p: {"daily_cap": web_research.daily_cap(p),
+                        "user_daily_share": web_research.user_daily_share(p),
+                        "per_run": web_research.per_run_cap(p)}
+                    for p in web_research.PROVIDERS},
+    }
 
 
 @router.post("/admin/keys")
@@ -410,6 +644,14 @@ def remove_key(request: Request, name: str):
 def _invalidate_source_cache(name: str) -> None:
     """A changed reddit/brave credential must be visible on the next research
     run, not after ``intelligence``'s own short cache window — never fatal."""
+    if name in ("tavily", "exa", "firecrawl"):
+        try:
+            from . import web_research
+
+            web_research.invalidate_cache()
+        except Exception:
+            pass
+        return
     if name not in ("reddit_client", "reddit_secret", "brave", "socialcrawl"):
         return
     try:

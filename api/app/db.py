@@ -11,6 +11,9 @@ MIGRATIONS = os.path.join(os.path.dirname(__file__), "migrations")
 # Each request used to open a fresh TLS connection to Neon (~2 s), which
 # dominated every page's LCP. The pool also detects connections the server has
 # closed, which a naive reuse would turn into a 500.
+KEEPALIVE = {"keepalives": 1, "keepalives_idle": 20, "keepalives_interval": 10,
+             "keepalives_count": 3}
+
 _pool = ConnectionPool(
     settings.database_url,
     min_size=1,
@@ -18,7 +21,11 @@ _pool = ConnectionPool(
     timeout=30,
     max_idle=60,
     max_lifetime=300,
-    kwargs={"autocommit": False},
+    # TCP keepalives: an idle pooled connection that a NAT or the managed
+    # database closed silently failed on first use with "SSL SYSCALL error:
+    # EOF detected" (observed 2026-12-03). Probing every 20 s keeps it alive
+    # or lets the pool discard it before a request does.
+    kwargs={"autocommit": False, **KEEPALIVE},
 )
 
 
@@ -54,14 +61,23 @@ def read(sql: str, params=None) -> list[tuple]:
     snapshot. Never use this for writes or for multi-statement reads that must
     agree with each other; fold those into one statement or use `session()`.
     """
-    with _pool.connection() as conn:
-        conn.autocommit = True
+    for attempt in (1, 2):
         try:
-            with conn.cursor() as cur:
-                cur.execute(sql, params)
-                return cur.fetchall()
-        finally:
-            conn.autocommit = False
+            with _pool.connection() as conn:
+                conn.autocommit = True
+                try:
+                    with conn.cursor() as cur:
+                        cur.execute(sql, params)
+                        return cur.fetchall()
+                finally:
+                    if not conn.closed:
+                        conn.autocommit = False
+        except psycopg.OperationalError:
+            # A dropped connection (the pool discards it). One read is safe to
+            # repeat; a write never is, so only reads retry, once.
+            if attempt == 2:
+                raise
+    return []
 
 
 def write_one(sql: str, params=None) -> None:

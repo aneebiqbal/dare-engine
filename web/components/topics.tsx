@@ -273,7 +273,8 @@ export function Topics() {
                                 {item.title}
                               </a>
                               <span className="text-xs text-muted">
-                                {" "}· {item.published_at?.slice(0, 10) ?? "no date"} · {item.allowed_usage}
+                                {" "}· {item.published_at?.slice(0, 10) ?? "no date"}
+                                {item.retrieved_at ? ` · retrieved ${item.retrieved_at.slice(0, 10)}` : ""} · {item.allowed_usage}
                               </span>
                             </li>
                           ))}
