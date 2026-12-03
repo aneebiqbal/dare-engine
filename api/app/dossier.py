@@ -4,6 +4,9 @@ Every section is assembled from persisted records — the opportunity, its conce
 its script version, its validated claims and its channel persona. Nothing here
 invents a production step the research did not support. A dossier is a snapshot:
 the caller passes the exact idea and script version it wants documented.
+
+Spoken narration and recording directions are separate objects. The PDF prints
+one, then the other, so a creator never reads a camera note as a line to say.
 """
 from __future__ import annotations
 
@@ -16,6 +19,68 @@ def production_integrity(idea: dict) -> dict:
     from .production import integrity  # late: production imports ideas
 
     return integrity(idea)
+
+
+def _text(value) -> str:
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _on_screen(beat: dict) -> str:
+    """On-screen text only when the saved beat actually carries it."""
+    for key in ("on_screen", "on_screen_text", "overlay"):
+        text = _text(beat.get(key))
+        if text:
+            return text
+    return ""
+
+
+def _thumb_row(title: str | None, concept: str, *, extra: dict | None = None) -> dict:
+    extra = extra or {}
+    return {
+        "title": _text(extra.get("title")) or title,
+        "concept": concept,
+        "composition": _text(extra.get("composition")),
+        "focal_point": _text(extra.get("focal_point")),
+        "contrast": _text(extra.get("contrast")),
+        "text": _text(extra.get("text") or extra.get("on_screen_text")),
+    }
+
+
+def _thumbnails(idea: dict, script: dict) -> list[dict]:
+    """Saved thumbnail directions. A plain string stays a plain concept."""
+    rows: list[dict] = []
+    raw = script.get("thumbnail_concepts")
+    if isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, dict):
+                concept = _text(item.get("concept") or item.get("on_screen")
+                                or item.get("thumbnail"))
+                row = _thumb_row(idea.get("title"), concept, extra=item)
+                if any(row.get(k) for k in ("concept", "composition", "focal_point",
+                                            "contrast", "text")):
+                    rows.append(row)
+            elif isinstance(item, str) and item.strip():
+                rows.append(_thumb_row(idea.get("title"), item.strip()))
+    if not rows:
+        concept = _text(script.get("thumbnail_concept") or idea.get("thumbnail_concept"))
+        if concept:
+            rows.append(_thumb_row(idea.get("title"), concept))
+    return rows
+
+
+def _shorts(script: dict) -> list[dict]:
+    """Exact saved Shorts. Nothing is cut from the script at export time."""
+    out = []
+    for item in script.get("shorts") or []:
+        if not isinstance(item, dict):
+            continue
+        out.append({
+            "title": item.get("title"),
+            "hook": item.get("hook"),
+            "from_beat": item.get("from_beat"),
+            "script": item.get("script"),
+        })
+    return out
 
 
 def build(idea: dict, *, channel: dict | None = None,
@@ -51,6 +116,29 @@ def build(idea: dict, *, channel: dict | None = None,
     ]
     experiment_status = concept.get("experiment_status") or "PROPOSED_EXPERIMENT"
     outcome_pending = creative.outcome_pending(idea)
+    from .production import SETUP_ITEMS  # same four checks the recording plan prints
+
+    saved_description = _text(script.get("publishing_description"))
+    spoken = [
+        {
+            "beat": b.get("beat"),
+            "narration": b.get("narration"),
+            "duration_seconds": b.get("duration_seconds"),
+        }
+        for b in narrative if isinstance(b, dict)
+    ]
+    directions = [
+        {
+            "beat": b.get("beat"),
+            "visual": b.get("visual"),
+            "duration_seconds": b.get("duration_seconds"),
+            "on_screen": _on_screen(b),
+        }
+        for b in narrative if isinstance(b, dict)
+    ]
+    prep_items = [p.strip() for p in script.get("recording_prep") or []
+                  if isinstance(p, str) and p.strip()]
+    shorts = _shorts(script)
 
     return {
         "version": idea.get("current_version"),
@@ -70,9 +158,15 @@ def build(idea: dict, *, channel: dict | None = None,
             "format": idea.get("platform"),
             "target_duration": script.get("estimated_minutes"),
             "production_effort": script.get("production_effort"),
-            "audience": idea.get("audience"),
+            "audience": idea.get("audience") or script.get("audience"),
             "objective": concept.get("viewer_transformation")
             or idea.get("promise"),
+            "viewer_promise": idea.get("promise") or concept.get("viewer_transformation"),
+            # The stored premise is the click reason; why_keep_watching is the
+            # reason to stay. Neither is rewritten at export.
+            "why_click": concept.get("premise"),
+            "why_continue": concept.get("why_keep_watching"),
+            "opening_hook": script.get("hook") or idea.get("hook"),
         },
         "why_this_video": {
             "audience_problem": concept.get("audience_problem"),
@@ -103,11 +197,18 @@ def build(idea: dict, *, channel: dict | None = None,
                     "visual": b.get("visual"),
                     "duration_seconds": b.get("duration_seconds"),
                 }
-                for b in narrative
+                for b in narrative if isinstance(b, dict)
             ],
             "visual_concept": concept.get("demonstration"),
             "viewer_payoff": script.get("payoff"),
         },
+        # Narration only. Recording notes live on recording_directions.
+        "spoken_script": {
+            "hook": script.get("hook") or idea.get("hook"),
+            "lines": spoken,
+            "payoff": script.get("payoff"),
+        },
+        "recording_directions": {"scenes": directions},
         "recording_script": {
             "hook": script.get("hook"),
             "beats": [
@@ -116,8 +217,9 @@ def build(idea: dict, *, channel: dict | None = None,
                     "narration": b.get("narration"),
                     "visual": b.get("visual"),
                     "duration_seconds": b.get("duration_seconds"),
+                    "on_screen": _on_screen(b),
                 }
-                for b in narrative
+                for b in narrative if isinstance(b, dict)
             ],
             "payoff": script.get("payoff"),
             "delivery_notes": (
@@ -131,28 +233,31 @@ def build(idea: dict, *, channel: dict | None = None,
             "broll_requirements": script.get("broll_requirements") or [],
             "software": _software(concept, narrative),
             "hardware": (creator or {}).get("equipment"),
-            "setup_checklist": [
-                "Audio device tested",
-                "Video source selected",
-                "Storage available",
-                "Demonstration assets prepared",
-            ],
+            # Saved shoot prep, verbatim. The four standard checks stay a
+            # separate list so the recording plan and the PDF match.
+            "recording_prep": prep_items,
+            "setup_checklist": list(SETUP_ITEMS),
         },
         "packaging": {
             "title": idea.get("title"),
             "alternative_titles": script.get("alternative_titles") or [],
-            "thumbnail_concept": script.get("thumbnail_concept"),
-            "description_draft": _description(idea, script),
+            "thumbnail_concept": script.get("thumbnail_concept") or idea.get("thumbnail_concept"),
+            "thumbnails": _thumbnails(idea, script),
+            "description_draft": saved_description or _description(idea, script),
+            "description_saved": bool(saved_description),
+            "shorts": shorts,
         },
         "fact_checking": {
             "verified_claims": [
                 {"text": c.get("text"), "status": c.get("status"),
-                 "source_ids": c.get("source_ids") or []}
+                 "source_ids": c.get("source_ids") or [],
+                 "reason": c.get("reason")}
                 for c in verified
             ],
             "unresolved_claims": [
                 {"text": c.get("text"), "status": c.get("status"),
-                 "reason": c.get("reason")}
+                 "reason": c.get("reason"),
+                 "source_ids": c.get("source_ids") or []}
                 for c in unresolved
             ],
             "creator_verification_required": bool(unresolved) or outcome_pending,
@@ -172,14 +277,20 @@ def build(idea: dict, *, channel: dict | None = None,
         },
         "editing_instructions": {
             "narrative_structure": [
-                b.get("beat") for b in narrative
+                b.get("beat") for b in narrative if isinstance(b, dict)
             ],
             "important_moments": [
-                b.get("visual") for b in narrative if b.get("visual")
+                b.get("visual") for b in narrative
+                if isinstance(b, dict) and b.get("visual")
             ],
             "captions": "English and Urdu captions; keep them inside the safe margins.",
             "visual_rhythm": "Cut on the demonstration; hold on the visible result.",
-            "shorts": "The hook and the payoff can be cut as a standalone Short.",
+            "shorts": (
+                "Saved Shorts are listed in the publishing section."
+                if shorts else
+                "No Short is saved on this script version."
+            ),
+            "potential_shorts": shorts,
         },
         "delivery_requirements": {
             "output_format": "H.264 MP4, 1080x1920 for Shorts / 1920x1080 for long-form",

@@ -6,7 +6,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
 sys.path.insert(0, str(ROOT / "shared"))
 
-from app import dossier, pdf  # noqa: E402
+from app import dossier, pdf, production  # noqa: E402
 
 
 def _idea() -> dict:
@@ -78,6 +78,111 @@ def test_pdf_renders_with_embedded_font_and_urdu():
     # The font is embedded (HarfBuzz shapes the Urdu, so the raw UTF-8 bytes
     # are intentionally not expected in the content stream).
     assert b"NotoNaskhArabic" in data
+
+
+def test_spoken_script_is_separate_from_recording_directions():
+    idea = _idea()
+    idea["script"]["narrative"][0]["on_screen"] = "migrate --fake"
+    idea["script"]["recording_prep"] = ["Reset the database", "Open the terminal"]
+    idea["script"]["publishing_description"] = (
+        "Five migration failures, each fixed on camera in one pass."
+    )
+    idea["script"]["shorts"] = [{
+        "title": "The one-command fix", "hook": "One command.",
+        "from_beat": "The five failures",
+        "script": "Here are the five failures I triggered.",
+    }]
+    idea["script"]["thumbnail_concepts"] = [{
+        "title": idea["title"],
+        "concept": "error beside the fix",
+        "composition": "split frame",
+        "focal_point": "the red traceback",
+        "contrast": "red error, green command",
+        "text": "5 breaks",
+    }]
+    idea["concept"]["why_keep_watching"] = "each failure is a different command"
+    idea["claims"].append({
+        "text": "an unresolved assertion", "status": "UNSUPPORTED",
+        "reason": "no source", "source_ids": ["e2"],
+    })
+    doc = dossier.build(idea, channel={"display_name": "Pindi Coding Club"})
+    line = doc["spoken_script"]["lines"][0]
+    scene = doc["recording_directions"]["scenes"][0]
+    assert set(line) == {"beat", "narration", "duration_seconds"}
+    assert "narration" not in scene
+    assert line["narration"].startswith("میں نے")
+    assert scene["visual"] == "terminal showing the error"
+    assert scene["on_screen"] == "migrate --fake"
+    assert doc["preparation"]["recording_prep"] == ["Reset the database", "Open the terminal"]
+    assert doc["preparation"]["setup_checklist"] == list(production.SETUP_ITEMS)
+    assert doc["packaging"]["description_saved"] is True
+    assert doc["packaging"]["description_draft"].startswith("Five migration")
+    assert "Also in this video" not in doc["packaging"]["description_draft"]
+    assert doc["packaging"]["shorts"][0]["script"] == "Here are the five failures I triggered."
+    assert doc["packaging"]["thumbnails"][0]["focal_point"] == "the red traceback"
+    assert doc["packaging"]["thumbnails"][0]["contrast"] == "red error, green command"
+    assert doc["executive_brief"]["why_continue"] == "each failure is a different command"
+    assert doc["executive_brief"]["why_click"] == idea["concept"]["premise"]
+    assert doc["executive_brief"]["audience"] == "Urdu-speaking beginners"
+    assert doc["fact_checking"]["unresolved_claims"][0]["source_ids"] == ["e2"]
+    assert "visual" not in pdf.spoken_lines(doc)[0]
+    assert "narration" not in pdf.direction_scenes(doc)[0]
+    data = pdf.render(doc)
+    assert data[:5] == b"%PDF-"
+    assert len(re_pages(data)) >= 5
+
+
+def re_pages(data: bytes) -> list:
+    import re
+    return re.findall(rb"/Type\s*/Page\b", data)
+
+
+def test_missing_publishing_description_stays_labelled_as_a_draft():
+    doc = dossier.build(_idea())
+    assert doc["packaging"]["description_saved"] is False
+    assert "Also in this video" in doc["packaging"]["description_draft"]
+    assert doc["editing_instructions"]["shorts"] == "No Short is saved on this script version."
+
+
+def test_old_dossier_is_split_without_rewriting_words():
+    legacy = {"recording_script": {"beats": [{
+        "beat": "Open", "narration": "Say this.", "visual": "Close-up of the error",
+        "duration_seconds": 10, "on_screen": "ERROR",
+    }], "hook": "Say this.", "payoff": "Done."}}
+    assert pdf.spoken_lines(legacy) == [{
+        "beat": "Open", "narration": "Say this.", "duration_seconds": 10,
+    }]
+    scene = pdf.direction_scenes(legacy)[0]
+    assert scene["visual"] == "Close-up of the error"
+    assert scene["on_screen"] == "ERROR"
+    assert "narration" not in scene
+
+
+def test_one_thumbnail_is_not_copied_onto_other_titles():
+    rows = pdf._title_rows({
+        "title": "Primary title here",
+        "alternative_titles": ["Another title here", "A third title here"],
+        "thumbnail_concept": "the error beside the fix",
+        "thumbnails": [{"title": "Primary title here", "concept": "the error beside the fix"}],
+    })
+    assert [row[2] for row in rows] == ["the error beside the fix", "—", "—"]
+    paired = pdf._title_rows({
+        "title": "Primary title here",
+        "alternative_titles": ["Another title here"],
+        "thumbnail_concept": "ignored when each title has its own",
+        "thumbnails": [
+            {"title": "Primary title here", "concept": "red traceback",
+             "composition": "split frame", "focal_point": "the command"},
+            {"title": "Another title here", "concept": "green terminal"},
+        ],
+    })
+    assert [row[2] for row in paired] == ["red traceback", "green terminal"]
+
+
+def test_pdf_section_order_puts_speech_before_cameras():
+    assert pdf.SECTIONS.index("Spoken script") < pdf.SECTIONS.index("Scene-by-scene recording")
+    assert "Creative brief" in pdf.SECTIONS
+    assert "Titles, thumbnails and publishing" in pdf.SECTIONS
 
 
 def test_pdf_marks_a_draft_when_claims_are_unresolved():
