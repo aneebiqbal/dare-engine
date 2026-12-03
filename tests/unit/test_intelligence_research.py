@@ -1250,3 +1250,96 @@ def test_a_finished_run_reports_queued_active_and_wall_time(monkeypatch):
     assert counters["wall_seconds"] >= 0
     assert counters["budget_remaining_seconds"] >= 0
     assert result["budget_exhausted"] is False
+
+
+def test_premise_tournament_shapes_and_ranks_before_develop(monkeypatch):
+    """Mandate §8: 8–12 concise premises are compared; strongest developed first."""
+    labelled = [
+        {"id": "e1", "authority": "official", "title": "Node.js security release",
+         "summary": "OpenSSL fixes", "published_at": "2026-11-01T00:00:00+00:00",
+         "url": "https://nodejs.org/en/blog/vulnerability/nov-2026",
+         "source_url": "https://nodejs.org/en/blog/vulnerability/nov-2026",
+         "provider": "rss"},
+        {"id": "e2", "authority": "news", "title": "What changed in the release",
+         "summary": "Developer impact", "published_at": "2026-11-02T00:00:00+00:00",
+         "url": "https://example.com/node-release",
+         "source_url": "https://example.com/node-release",
+         "provider": "rss"},
+    ]
+    raw = [
+        {"title": f"Premise {i}: what broke after the patch",
+         "premise": f"Show one everyday workflow that fails until you change setting {i}.",
+         "archetype": "HIDDEN_DISCOVERY", "effort": "quick",
+         "source_ids": ["e1"]}
+        for i in range(1, 9)
+    ]
+    raw[0] = {
+        "title": "The One Node Flag That Stops the Security Patch From Helping",
+        "premise": "Demonstrate the misconfigured env var most tutorials still recommend.",
+        "archetype": "COUNTERINTUITIVE_EXPLANATION", "effort": "quick",
+        "source_ids": ["e1", "e2"],
+    }
+    briefs = intelligence.shape_tournament_premises(raw, labelled)
+    assert len(briefs) == 8
+    assert intelligence.PREMISE_TOURNAMENT_MIN == 8
+    assert intelligence.PREMISE_TOURNAMENT_MAX == 12
+    assert intelligence.PREMISE_TOURNAMENT_SCHEMA["properties"]["candidates"]["minItems"] == 8
+    from app import creative as creative_mod
+    order = creative_mod.rank_premises(
+        briefs, labelled, [], "Node.js security releases")
+    assert order[0]["index"] in range(len(briefs))
+    winners = [briefs[e["index"]] for e in order[:intelligence.TARGET_CANDIDATES]]
+    prompt = intelligence.steer_prompt({
+        "wanted": intelligence.TARGET_CANDIDATES,
+        "tournament_winners": [
+            {"title": w["title"], "premise": w["premise"],
+             "archetype": w["archetype"], "effort": w["effort"]}
+            for w in winners
+        ],
+    })
+    assert "premise tournament" in prompt.lower()
+    assert winners[0]["title"] in prompt
+
+    calls = []
+
+    def fake_ai(user, *a, **k):
+        calls.append(a[1] if len(a) > 1 else k.get("kind"))
+        kind = a[1] if len(a) > 1 else ""
+        if kind == "premise_tournament":
+            return {"candidates": raw}, False
+        # Develop path: return full-ish concepts for the winners.
+        return {"candidates": [
+            {**raw[0], "angle": raw[0]["premise"], "audience": "Node developers",
+             "why_now": "The patch shipped this week.",
+             "hook": "Your install still loads the old OpenSSL.",
+             "promise": "You leave with the one env check that makes the patch stick.",
+             "audience_problem": "Devs apply the release and still fail audits.",
+             "demonstration": "Run one app with and without the flag.",
+             "visible_result": "Audit passes only after the flag change.",
+             "unique_contribution": "Shows the misconfig tutorials still teach.",
+             "experiment_status": "PROPOSED_EXPERIMENT",
+             "why_keep_watching": "Each failed check reveals the next fix.",
+             "source_ids": ["e1", "e2"]},
+        ]}, False
+
+    monkeypatch.setattr(intelligence, "run_ai", fake_ai)
+    monkeypatch.setattr(intelligence, "ideation_evidence",
+                        lambda records, limit=14: labelled)
+    monkeypatch.setattr(intelligence, "explain_quality",
+                        lambda cands: (cands, []))
+    monkeypatch.setattr(
+        intelligence, "assess_candidates",
+        lambda cands, *a, **k: [
+            dict(c, qualification={"gates": []}) for c in cands])
+    monkeypatch.setattr(intelligence, "split_qualified",
+                        lambda assessed: (assessed, []))
+    records = [{"title": r["title"], "source_url": r["source_url"],
+                "provider": "rss", "summary": r["summary"],
+                "published_at": r["published_at"], "authority": r["authority"]}
+               for r in labelled]
+    out = intelligence.ideate(
+        {"id": "u"}, {"name": "Node.js security releases"}, records)
+    assert out["stats"]["tournament_premises"] == 8
+    assert out["stats"]["tournament_winners"] >= 1
+    assert "premise_tournament" in calls
+    assert out["candidates"]

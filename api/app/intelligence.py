@@ -51,6 +51,32 @@ MAX_RECOVERY_ROUNDS = min(2, max(0, MAX_IDEATION_ROUNDS - 1))
 # qualified ideas per run unless a round yields none.
 TARGET_CANDIDATES = max(2, min(4, int(getattr(settings, "ideation_candidates", 3) or 3)))
 MAX_SCRIPTS_PER_RUN = TARGET_CANDIDATES  # script generations in one run
+# Mandate §8: compare many concise premises before writing full scripts.
+# Short fields only so 8–12 fit the local worker reply; full concepts stay at
+# TARGET_CANDIDATES after ``rank_premises`` picks the winners.
+PREMISE_TOURNAMENT_MIN = 8
+PREMISE_TOURNAMENT_MAX = 12
+# One short premise call. A script still needs its reserve afterwards, so a
+# tight clock skips the comparison and develops the usual shortlist.
+PREMISE_TOURNAMENT_RESERVE_SECONDS = 70
+
+
+def premise_tournament_allowed(mode: str | None,
+                               remaining_seconds: float | None = None) -> bool:
+    """Whether this run can compare 8–12 premises and still start a script.
+
+    Quick discovery does not script, so it skips the pass. A missing clock
+    means the caller did not opt out. A clock that cannot cover the pass plus
+    one script develops the usual shortlist instead.
+    """
+    if mode == "quick":
+        return False
+    if remaining_seconds is None:
+        return True
+    reserve = script_reserve_seconds(None)
+    return float(remaining_seconds) >= float(reserve) + PREMISE_TOURNAMENT_RESERVE_SECONDS
+
+
 # Seconds that must remain before an optional competing-angles call starts
 # (measured ~30-50 s per call on the local 14B model, plus headroom).
 ANGLE_CALL_RESERVE = 75
@@ -213,6 +239,38 @@ CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]["required"] = [
     *(f for f in creative.CONCEPT_FIELDS if f != "viewer_transformation"),
     "source_ids",
 ]
+
+# Concise premise tournament (mandate §8): title + premise + archetype +
+# effort + citation. No hook/script fields — those come in the develop call.
+PREMISE_TOURNAMENT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "candidates": {
+            "type": "array",
+            "minItems": PREMISE_TOURNAMENT_MIN,
+            "maxItems": PREMISE_TOURNAMENT_MAX,
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "title": {"type": "string", "minLength": 1},
+                    "premise": {"type": "string", "minLength": 1},
+                    "archetype": {"type": "string",
+                                  "enum": list(playbook.ARCHETYPE_CODES)},
+                    "effort": {"type": "string", "enum": list(playbook.EFFORTS)},
+                    "source_ids": {
+                        "type": "array", "minItems": 1, "maxItems": 4,
+                        "items": {"type": "string", "minLength": 1},
+                    },
+                },
+                "required": [
+                    "title", "premise", "archetype", "effort", "source_ids",
+                ],
+            },
+        },
+    },
+    "required": ["candidates"],
+}
 
 
 # --- topics ---------------------------------------------------------------
@@ -1712,7 +1770,7 @@ def _rejected_ideas(user: dict, channel_id: str | None) -> list[dict]:
 # Topic labels that are packaging, not a video premise (mandate §3 / §7).
 _BROAD_TOPIC = re.compile(
     r"\b(explained|tools|tooling|guide|tips|overview|introduction|basics|"
-    r"fundamentals|deep dive|roundup|recap|news)\b",
+    r"fundamentals|deep dive|roundup|recap|news|broad)\b",
     re.I,
 )
 
@@ -1893,6 +1951,28 @@ def steer_prompt(steer: dict | None) -> str:
     recovery = steer.get("failure_recovery") if isinstance(steer, dict) else None
     if isinstance(recovery, str) and recovery.strip():
         parts.append(recovery.strip())
+    winners = steer.get("tournament_winners") if isinstance(steer, dict) else None
+    if isinstance(winners, list) and winners:
+        # Ranked shortlist from the premise tournament: develop these first,
+        # strongest as candidate 1, instead of inventing a new pack.
+        lines = []
+        for i, w in enumerate(winners[:wanted], 1):
+            bits = [f"Candidate {i} develops: {w.get('title') or ''}"]
+            if w.get("premise"):
+                bits.append(f"premise: {w['premise']}")
+            if w.get("archetype"):
+                bits.append(f"archetype: {w['archetype']}")
+            if w.get("effort"):
+                bits.append(f"effort: {w['effort']}")
+            lines.append(" — ".join(bits))
+        parts.append(
+            "A premise tournament already ranked these as the strongest "
+            "filmable angles. Develop each into a full candidate in this "
+            "order. Candidate 1 is the strongest; write that complete idea "
+            "before the others (do not replace them with a reworded "
+            "announcement):\n"
+            + "\n".join(f"- {line}" for line in lines)
+        )
     parts.append(TITLE_CHECK)
     parts.append(
         f"Propose {wanted} candidates that are different videos, not rewordings: "
@@ -2018,6 +2098,119 @@ def creator_brief(creator: dict | None, topic: dict) -> str:
     return ("\n".join(out) + "\n") if out else ""
 
 
+def _ideation_shown(labelled: list[dict]) -> list[dict]:
+    """Compact evidence rows the model cites by id."""
+    return [
+        {"id": item["id"], "authority": item["authority"], "title": item["title"],
+         "date": str(item["published_at"] or "")[:10] or None,
+         "summary": item["summary"]}
+        for item in labelled
+    ]
+
+
+def shape_tournament_premises(raw_candidates: list[dict],
+                              labelled: list[dict]) -> list[dict]:
+    """Short tournament rows: cited title + premise ready for ``rank_premises``."""
+    known = {item["id"]: item for item in labelled}
+    out: list[dict] = []
+    for raw in raw_candidates or []:
+        raw = dict(raw)
+        cited = [i for i in (raw.get("source_ids") or []) if i in known]
+        if not cited:
+            continue
+        title = " ".join(str(raw.get("title") or "").split())
+        premise = " ".join(str(raw.get("premise") or "").split())
+        if not title or not premise:
+            continue
+        archetype = raw.get("archetype")
+        effort = raw.get("effort")
+        refs = []
+        sources = []
+        for i in cited:
+            item = known[i]
+            url = item.get("source_url") or item.get("url")
+            if url:
+                sources.append(url)
+            refs.append({
+                "id": i, "title": item.get("title"), "url": url,
+                "authority": item.get("authority"),
+                "summary": item.get("summary"),
+                "published_at": item.get("published_at"),
+            })
+        out.append({
+            "title": title,
+            "angle": premise,
+            "premise": premise,
+            "archetype": archetype,
+            "effort": effort,
+            "concept": {
+                "premise": premise,
+                "archetype": archetype,
+                "effort": effort,
+            },
+            "source_ids": cited,
+            "sources": sources,
+            "evidence_refs": refs,
+        })
+    return out
+
+
+def run_premise_tournament(user: dict, topic: dict, records: list[dict],
+                           creator: dict | None = None,
+                           prior: list[dict] | None = None,
+                           evidence_limit: int | None = None,
+                           steer: dict | None = None,
+                           ) -> tuple[list[dict], bool, int]:
+    """Ask for 8–12 concise premises, rank them, return winners (best first).
+
+    Returns ``(winners, fallback, premise_count)``. On model failure
+    ``([], True, 0)`` so ideation falls through to the normal develop call.
+    """
+    if not records:
+        return [], True, 0
+    limit = min(
+        evidence_limit or settings.research_evidence_limit,
+        CREATIVE_EVIDENCE_LIMIT,
+    )
+    labelled = ideation_evidence(records, limit)
+    shown = _ideation_shown(labelled)
+    from . import playbook as pb
+
+    prompt = (
+        f"{creator_brief(creator, topic)}"
+        f"Topic: {topic['name']}\nRegion: {topic.get('region') or 'unspecified'}\n"
+        f"Language: {topic.get('language') or 'unspecified'}\n\n"
+        + "Evidence (cite ids exactly; do not copy these titles):\n"
+        + json.dumps(shown, ensure_ascii=False)
+        + creative.lens_brief(labelled)
+        + "\n\nPREMISE TOURNAMENT (compare before full scripts):\n"
+        f"Propose {PREMISE_TOURNAMENT_MIN}–{PREMISE_TOURNAMENT_MAX} concise "
+        "video premises. Each is ONE sentence the viewer remembers, a specific "
+        "title (not a release announcement), one playbook archetype, and effort "
+        "quick|moderate|heavy. Vary archetypes. Prefer easy-to-film ideas. "
+        "A software release or changelog is evidence, not a premise.\n"
+        + pb.archetype_brief()
+        + steer_prompt({**(steer or {}), "wanted": PREMISE_TOURNAMENT_MAX})
+    )
+    model = settings.creative_model or settings.script_model or None
+    result, fallback = run_ai(
+        user, "topics", "premise_tournament", SYSTEM, prompt,
+        PREMISE_TOURNAMENT_SCHEMA, model=model, durable=True,
+    )
+    if fallback or not result or not result.get("candidates"):
+        return [], True, 0
+    briefs = shape_tournament_premises(result.get("candidates") or [], labelled)
+    if len(briefs) < 2:
+        return [], True, len(briefs)
+    try:
+        order = creative.rank_premises(
+            briefs, labelled, prior or [], topic.get("name"), creator=creator)
+    except Exception:  # noqa: BLE001 - ranking only reorders
+        return briefs[:TARGET_CANDIDATES], False, len(briefs)
+    winners = [briefs[entry["index"]] for entry in order[:TARGET_CANDIDATES]]
+    return winners, False, len(briefs)
+
+
 def generate_with_user(user: dict, topic: dict, records: list[dict],
                        creator: dict | None = None,
                        evidence_limit: int | None = None,
@@ -2036,12 +2229,7 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
     labelled = ideation_evidence(records, limit)
     # What the model reads: no URL or provider (it cites ids, and a URL is
     # ~25 tokens of nothing per item), the date without its clock.
-    shown = [
-        {"id": item["id"], "authority": item["authority"], "title": item["title"],
-         "date": str(item["published_at"] or "")[:10] or None,
-         "summary": item["summary"]}
-        for item in labelled
-    ]
+    shown = _ideation_shown(labelled)
     prompt = (
         f"{creator_brief(creator, topic)}"
         f"Topic: {topic['name']}\nRegion: {topic.get('region') or 'unspecified'}\n"
@@ -3538,10 +3726,14 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
            creator: dict | None = None, signals: list[dict] | None = None,
            prior: list[dict] | None = None, steer: dict | None = None,
            preferences: dict | None = None, evidence_limit: int | None = None,
-           record_rules: bool = True) -> dict:
-    """Propose, filter, de-duplicate and gate concepts. At most three model calls.
+           record_rules: bool = True, tournament: bool | None = None) -> dict:
+    """Propose, filter, de-duplicate and gate concepts. At most three develop calls.
 
-    A later pass runs only when an earlier one left no qualifying concepts; it
+    When ``tournament`` is true (the default), the opening round first compares
+    8–12 concise premises and develops the winners, strongest first. Pass
+    ``tournament=False`` when the remaining budget cannot cover that pass and
+    a script. A later develop pass runs only when an earlier one left no
+    qualifying concepts; it
     is told exactly what was rejected and why. When those passes still leave
     nothing rescue can keep, one of them — never a call past
     ``MAX_IDEATION_ROUNDS`` — carries a stronger steer: refine the question and
@@ -3558,10 +3750,12 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     assessed_pool: list[dict] = []
     stats = {"generated": 0, "rounds": 0, "rejected_generic": 0,
              "rejected_duplicate": 0, "rejected_already_covered": 0,
-             "rejected_gates": 0, "rescued": 0, "recovery_rounds": 0}
+             "rejected_gates": 0, "rescued": 0, "recovery_rounds": 0,
+             "tournament_premises": 0, "tournament_winners": 0}
     fallback = False
     recovery_calls = 0
     recovery_steer_sent = False
+    tournament_winners: list[dict] = []
     for round_no in range(1, MAX_IDEATION_ROUNDS + 1):
         if round_no > 1:
             if recovery_calls >= MAX_RECOVERY_ROUNDS:
@@ -3587,6 +3781,49 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
                     (topic or {}).get("name") or "")
                 recovery_steer_sent = True
                 stats["recovery_rounds"] = 1
+        # Opening round: rank 8–12 concise premises, then develop the winners
+        # (mandate §8). Skip when the budget cannot cover it, the creator
+        # already chose an opportunity, or the tournament call fails — full
+        # generate still runs.
+        run_tournament = True if tournament is None else bool(tournament)
+        if (run_tournament and round_no == 1 and not tournament_winners
+                and not (round_steer.get("opportunity") or (steer or {}).get("opportunity"))):
+            try:
+                winners, t_fallback, n_premises = run_premise_tournament(
+                    user, topic, records, creator, prior=prior,
+                    evidence_limit=evidence_limit, steer=round_steer,
+                )
+            except Exception:  # noqa: BLE001 - a failed comparison is not an empty run
+                winners, t_fallback, n_premises = [], True, 0
+            stats["tournament_premises"] = n_premises
+            if not t_fallback and winners:
+                tournament_winners = winners
+                stats["tournament_winners"] = len(winners)
+                round_steer["tournament_winners"] = [
+                    {
+                        "title": w.get("title"),
+                        "premise": (w.get("concept") or {}).get("premise")
+                        or w.get("premise"),
+                        "archetype": (w.get("concept") or {}).get("archetype")
+                        or w.get("archetype"),
+                        "effort": (w.get("concept") or {}).get("effort")
+                        or w.get("effort"),
+                    }
+                    for w in winners
+                ]
+        elif tournament_winners:
+            round_steer["tournament_winners"] = [
+                {
+                    "title": w.get("title"),
+                    "premise": (w.get("concept") or {}).get("premise")
+                    or w.get("premise"),
+                    "archetype": (w.get("concept") or {}).get("archetype")
+                    or w.get("archetype"),
+                    "effort": (w.get("concept") or {}).get("effort")
+                    or w.get("effort"),
+                }
+                for w in tournament_winners
+            ]
         generated, round_fallback = generate_with_user(
             user, topic, records, creator, evidence_limit=evidence_limit,
             steer=round_steer,
@@ -3636,7 +3873,16 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
         if rescued:
             stats["rescued"] = len(rescued)
             qualified = rescued
-    qualified.sort(key=_rank_key, reverse=True)
+    # Tournament order, not the editorial composite: the strongest complete
+    # premise is what the script stage writes first. Fall back to the
+    # composite only when ranking itself fails.
+    ordered = _order_strongest(
+        qualified, records, prior, (topic or {}).get("name"), creator)
+    if ordered and len(ordered) == len(qualified) and (
+            len(qualified) < 2 or any(c.get("premise_rank") for c in ordered)):
+        qualified = ordered
+    else:
+        qualified.sort(key=_rank_key, reverse=True)
     return {
         "candidates": qualified[:TARGET_CANDIDATES], "rejected": rejected,
         "stats": stats, "fallback": fallback,
@@ -4198,31 +4444,51 @@ _SENSATIONAL_ONLY = re.compile(
 _PERSONAL_OPENER = re.compile(r"^\s*i tried\b", re.IGNORECASE)
 
 
-def _rank_qualified(qualified: list[dict], records: list[dict], prior: list | None,
-                    topic_name: str | None, lead: bool) -> list[dict]:
-    """Qualified concepts, strongest premise first (``creative.rank_premises``:
-    curiosity, originality against earlier ideas, payoff, feasibility), so a run
-    whose script budget covers only some of them writes the best ones. With
-    ``lead`` the first concept (the idea already on screen) keeps its place.
-    Never drops a concept; on any error the order is unchanged."""
-    head, rest = (qualified[:1], qualified[1:]) if lead else ([], list(qualified))
-    if len(rest) < 2:
-        return qualified
+def _order_strongest(candidates: list[dict], records: list[dict],
+                     prior: list | None, topic_name: str | None,
+                     creator: dict | None = None) -> list[dict]:
+    """``candidates`` in premise-tournament order, best first.
+
+    Scores audience relevance, curiosity, originality, feasibility and
+    evidence. On any error, or when fewer than two can be compared, the
+    list is returned unchanged and unannotated.
+    """
+    if len(candidates) < 2:
+        return list(candidates)
     try:
-        order = creative.rank_premises(rest, ideation_evidence(records), prior or [],
-                                       topic_name)
+        order = creative.rank_premises(
+            candidates, ideation_evidence(records), prior or [], topic_name,
+            creator=creator)
     except Exception:  # noqa: BLE001 - ranking only reorders; gates already ran
-        return qualified
+        return list(candidates)
+    if len(order) != len(candidates):
+        return list(candidates)
     ranked = []
     for entry in order:
-        candidate = rest[entry["index"]]
+        candidate = candidates[entry["index"]]
         candidate["premise_rank"] = {
-            "rank": entry["rank"] + len(head), "score": entry["score"],
+            "rank": entry["rank"], "score": entry["score"],
             "verdict": entry["verdict"], "duplicate_of": entry["duplicate_of"],
             "reasons": {k: v.get("reasons", [])[:2] for k, v in entry["scores"].items()},
         }
         ranked.append(candidate)
-    return head + ranked if len(ranked) == len(rest) else qualified
+    return ranked
+
+
+def _rank_qualified(qualified: list[dict], records: list[dict], prior: list | None,
+                    topic_name: str | None, lead: bool,
+                    creator: dict | None = None) -> list[dict]:
+    """Qualified concepts, strongest premise first, so the script stage writes
+    that complete idea before any other.
+
+    ``lead`` keeps an idea already on screen in the list. It does not pin a
+    weaker premise ahead of the tournament winner. Never drops a concept; on
+    any error the order is unchanged.
+    """
+    ordered = _order_strongest(qualified, records, prior, topic_name, creator)
+    if lead and qualified and ordered and all(c not in ordered for c in qualified[:1]):
+        ordered = [qualified[0], *ordered]
+    return ordered if len(ordered) == len(qualified) else list(qualified)
 
 
 def _early_first(qualified: list[dict], early: dict | None) -> list[dict]:
@@ -4799,6 +5065,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     prior=prior, steer=steer,
                     preferences=preferences,
                     evidence_limit=evidence_limit,
+                    tournament=premise_tournament_allowed(
+                        mode, _effective(deadline_epoch) - time.time()),
                 )
             finally:
                 reset_partial_callback(partial_token)
@@ -4817,6 +5085,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             counters["rejected_sensational"] = len(sensational)
             counters["rescued"] = stats.get("rescued") or 0
             counters["recovery_rounds"] = stats.get("recovery_rounds") or 0
+            counters["tournament_premises"] = stats.get("tournament_premises") or 0
+            counters["tournament_winners"] = stats.get("tournament_winners") or 0
             counters["candidates"] = len(candidates)
             counters.setdefault("stage_seconds", {})["ideate"] = round(
                 time.monotonic() - stage_started, 2
@@ -4888,17 +5158,18 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         if "gate" not in checkpoints:
             stage_started = time.monotonic()
             qualified, late = split_qualified(candidates)
-            # The idea already shown while the model was still writing leads,
-            # and is scripted first: it passed the same gates.
+            # Keep the idea already on screen, then script the tournament
+            # winner first even when it was not the first object written.
             qualified = _early_first(qualified, cache.get("early_idea"))
+            creator = creator_ctx()
             qualified = _rank_qualified(
                 qualified, records, cache.get("prior_ctx"), topic.get("name"),
-                lead=bool((cache.get("early_idea") or {}).get("candidate")))
+                lead=bool((cache.get("early_idea") or {}).get("candidate")),
+                creator=creator)
             rejected = list(cache.get("rejected") or []) + late
             counters["rejected_gates"] = counters.get("rejected_gates", 0) + len(late)
             counters["qualified"] = len(qualified)
             counters["rejected"] = len(rejected)
-            creator = creator_ctx()
             # Every qualified concept is saved in ONE transaction (it was one
             # session per concept: BEGIN, INSERT, state UPDATE, COMMIT each).
             with db.session() as conn:
