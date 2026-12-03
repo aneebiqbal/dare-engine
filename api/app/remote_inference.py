@@ -26,15 +26,30 @@ CREATIVE_KINDS = {
 
 
 class RemotePending(Exception):
-    """The job is still waiting for a worker; safe to resume later."""
+    """The job is still waiting for a worker; safe to resume later.
 
-    def __init__(self, job_id: str):
+    ``claimed`` says whether a device had started the job when the wait ended,
+    so a caller can tell "no device picked it up" from "still generating"."""
+
+    def __init__(self, job_id: str, claimed: bool = False):
         super().__init__(job_id)
         self.job_id = job_id
+        self.claimed = claimed
 
 
 class RemoteUnavailable(Exception):
     pass
+
+
+class RunBudgetSpent(Exception):
+    """The research run's own deadline passed before or while an inference
+    call ran. Not a worker problem — the run is out of time — so it must not
+    be reported as "waiting for a worker" (it used to be, and the run then sat
+    parked forever with a false explanation)."""
+
+    def __init__(self, message: str):
+        super().__init__(message)
+        self.message = message
 
 
 def _capability(kind: str) -> str:
@@ -247,7 +262,7 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
         if job["state"] == "failed":
             raise RemoteUnavailable(job["error"] or "the inference job failed")
         if time.monotonic() >= deadline:
-            raise RemotePending(job_id)
+            raise RemotePending(job_id, claimed=saw_running or job["state"] == "running")
         if on_wait is not None:
             on_wait(int(time.monotonic() - started))
         time.sleep(poll)

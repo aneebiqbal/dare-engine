@@ -307,8 +307,110 @@ def test_no_inference_is_dispatched_when_the_budget_is_already_spent(monkeypatch
     monkeypatch.setattr(ai.db, "session", lambda: _Conn())
     ai.set_research_deadline(time.time() - 1)
     try:
+        # A spent budget is the run's own limit, not a missing worker: it must
+        # not be reported as "waiting for an authorized local worker".
+        with pytest.raises(remote_inference.RunBudgetSpent, match="budget was spent"):
+            ai.run_ai({"id": "u"}, "research", "video_script", "s", "p",
+                      {"type": "object"}, durable=True)
+    finally:
+        ai.set_research_deadline(None)
+
+
+# --- parking and orphaned runs ------------------------------------------------
+
+def test_a_clamped_wait_that_runs_out_reports_the_true_cause(monkeypatch):
+    """When the run's own deadline ends the wait, the reason says whether a
+    device was still generating or never picked the call up."""
+    from app import ai, execution, remote_inference
+
+    class _Cur:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def execute(self, *a, **k):
+            pass
+
+    class _Conn(_Cur):
+        def cursor(self):
+            return _Cur()
+
+    monkeypatch.setattr(execution, "is_remote", lambda: True)
+    monkeypatch.setattr(ai.db, "session", lambda: _Conn())
+    for claimed, phrase in ((True, "still generating"), (False, "no authorized device")):
+        deadline = time.time() + 5
+
+        def fake_complete(*a, claimed=claimed, deadline=deadline, **k):
+            monkeypatch.setattr(ai.time, "time", lambda: deadline + 1)
+            raise remote_inference.RemotePending("j1", claimed=claimed)
+
+        monkeypatch.setattr(remote_inference, "complete_json", fake_complete)
+        monkeypatch.setattr(ai.time, "time", time.time)
+        ai.set_research_deadline(deadline)
+        try:
+            with pytest.raises(remote_inference.RunBudgetSpent, match=phrase):
+                ai.run_ai({"id": "u"}, "research", "video_script", "s", "p",
+                          {"type": "object"}, durable=True)
+        finally:
+            ai.set_research_deadline(None)
+
+
+def test_a_wait_that_ends_with_budget_left_still_parks(monkeypatch):
+    """With time left on the run, a slow device is a genuine wait: park."""
+    from app import ai, execution, remote_inference
+
+    def fake_complete(*a, **k):
+        raise remote_inference.RemotePending("j1", claimed=False)
+
+    monkeypatch.setattr(execution, "is_remote", lambda: True)
+    monkeypatch.setattr(remote_inference, "complete_json", fake_complete)
+    ai.set_research_deadline(time.time() + 900)
+    try:
         with pytest.raises(remote_inference.RemotePending):
             ai.run_ai({"id": "u"}, "research", "video_script", "s", "p",
                       {"type": "object"}, durable=True)
     finally:
         ai.set_research_deadline(None)
+
+
+def test_orphan_sweep_interrupts_only_waiting_runs_with_no_live_job(monkeypatch):
+    executed = {}
+
+    class _Cur:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def execute(self, sql, params=()):
+            executed["sql"], executed["params"] = sql, params
+
+        def fetchall(self):
+            return [("run-1",)]
+
+    class _Conn(_Cur):
+        def cursor(self):
+            return _Cur()
+
+    class _DB:
+        def session(self):
+            return _Conn()
+
+    monkeypatch.setattr(intelligence, "db", _DB())
+    assert intelligence.reconcile_orphaned_waiting() == 1
+    sql = executed["sql"]
+    assert "status = 'waiting'" in sql and "'interrupted'" in sql
+    assert "j.state IN ('queued', 'running')" in sql and "NOT EXISTS" in sql
+    assert executed["params"] == (intelligence.ORPHAN_GRACE_MINUTES,)
+
+
+def test_orphan_sweep_never_raises(monkeypatch):
+    class _DB:
+        def session(self):
+            raise RuntimeError("database unavailable")
+
+    monkeypatch.setattr(intelligence, "db", _DB())
+    assert intelligence.reconcile_orphaned_waiting() == 0

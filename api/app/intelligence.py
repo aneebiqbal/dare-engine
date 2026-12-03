@@ -26,7 +26,7 @@ from . import (connectors, creative, db, demand, gaps, ideas, personalization,
 from .ai import run_ai
 from .config import settings
 from .editorial import ALGORITHM_VERSION, DIMENSIONS, classify_lifecycle, score_opportunity
-from .remote_inference import RemotePending
+from .remote_inference import RemotePending, RunBudgetSpent
 from .users import audit
 
 RESEARCH_WINDOW_DAYS = 14
@@ -2702,6 +2702,14 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             f"this run is {run['status']} and will not run again; "
             "resume it deliberately or start a new one"
         )
+    if run.get("status") == "waiting":
+        # A parked run picked up again by its re-queued job is running again.
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE research_runs SET status = 'running' "
+                    "WHERE id = %s AND status = 'waiting'", (run_id,),
+                )
     # Record the execution mode actually used for this run; it explains whether
     # a fallback was a model failure or a worker being offline.
     from .execution import is_remote
@@ -3290,8 +3298,9 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         audit(user["id"], "research.topic", "topic", topic_id,
               {"ideas": ideas_count, "providers": counters.get("providers")})
         return result
-    except BudgetExhausted as exc:
-        # The ceiling was reached at a safe checkpoint. Everything already
+    except (BudgetExhausted, RunBudgetSpent) as exc:
+        # The ceiling was reached at a safe checkpoint, or mid-call (the device
+        # also stops at the same deadline). Everything already
         # persisted stays visible; the unfinished scripts are failed with the
         # real reason and the run is resumable from its last checkpoint.
         at = checkpoints[-1] if checkpoints else "plan"
@@ -3374,10 +3383,11 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             pass
         audit(user["id"], "research.waiting", "research_run", run_id,
               {"job_id": exc.job_id})
-        return {
-            "topic_id": topic_id, "status": "waiting", "pending_job_id": exc.job_id,
-            "counters": counters, "idea_ids": saved_ids,
-        }
+        # Re-raise so the research worker parks this run's job (re-queued every
+        # 20 s, and at once when a device reconnects). Returning here used to
+        # let the worker mark the job done, which orphaned every parked run:
+        # nothing was ever left to resume it.
+        raise
     except ResearchCancelled:
         with db.session() as conn:
             with conn.cursor() as cur:
@@ -4064,6 +4074,53 @@ def _current_research_kinds() -> list:
 
 # Waiting without a worker past this bound is not "still starting" — it is stuck.
 WAITING_STALE_HOURS = 2
+# A parked run whose own job is no longer queued or running has nothing left to
+# resume it. Past this grace period (a park and its re-queue are two separate
+# commits) it is reported as interrupted, not left "waiting" indefinitely.
+ORPHAN_GRACE_MINUTES = 5
+
+
+def reconcile_orphaned_waiting() -> int:
+    """Interrupt `waiting` runs that nothing will ever resume. Runs on the
+    scheduler tick, not only at API boot.
+
+    Before parked runs were re-raised to the research worker, every parked run's
+    job was marked done, so these runs sat "Waiting for an authorized local
+    worker" forever, even with the worker online. Interrupted is truthful and
+    resumable: Resume continues from the last checkpoint. Never raises.
+    """
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE research_runs r SET status = 'interrupted', "
+                    "finished_at = now(), "
+                    "error = 'parked with nothing left to resume it', "
+                    "detail = 'This run was parked, but no queued or running job "
+                    "remained to resume it. Resume continues from the last "
+                    "checkpoint.' "
+                    "WHERE r.status = 'waiting' "
+                    "AND r.created_at < now() - make_interval(mins => %s) "
+                    "AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.id = r.job_id "
+                    "                AND j.state IN ('queued', 'running')) "
+                    "RETURNING r.id::text",
+                    (ORPHAN_GRACE_MINUTES,),
+                )
+                ids = [row[0] for row in cur.fetchall()]
+    except Exception:  # noqa: BLE001 - a sweep is best effort
+        return 0
+    for run_id in ids:
+        try:
+            from . import research_events
+
+            research_events.emit(
+                run_id, "pipeline_failed",
+                "Interrupted: parked with nothing left to resume it",
+                stage="queued", severity="warn",
+            )
+        except Exception:  # noqa: BLE001
+            pass
+    return len(ids)
 
 
 def recover_interrupted() -> int:

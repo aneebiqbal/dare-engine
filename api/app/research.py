@@ -666,6 +666,12 @@ def start_scheduler() -> None:
                 except Exception:
                     pass
             try:
+                from .intelligence import reconcile_orphaned_waiting
+
+                reconcile_orphaned_waiting()
+            except Exception:
+                pass
+            try:
                 from .intelligence import daily_topic_research
 
                 daily_topic_research()

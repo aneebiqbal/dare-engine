@@ -148,18 +148,22 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
     from .execution import is_remote
 
     if is_remote():
-        from .remote_inference import RemotePending, complete_json
+        from .remote_inference import RemotePending, RunBudgetSpent, complete_json
 
         # Bound the wait by the run's remaining budget, never only by the
         # (much larger) default worker timeout: one slow inference call must not
         # consume the whole run and leave every later stage unfunded.
         wait = settings.remote_worker_wait_seconds
         run_deadline = _research_deadline.get()
+        clamped_by_run = False
         if run_deadline:
             remaining = int(run_deadline - time.time())
             if remaining <= 0:
                 if durable:
-                    raise RemotePending(None)
+                    raise RunBudgetSpent(
+                        f"the run's execution budget was spent before the '{kind}' "
+                        "call could start"
+                    )
                 result, fallback = None, True
                 usage = {"provider": "remote_worker",
                          "error": "the research run's execution budget was exhausted"}
@@ -172,6 +176,7 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
                             (user["id"], page, kind, "remote_worker", "", usage["error"]),
                         )
                 return result, fallback
+            clamped_by_run = remaining < int(wait)
             wait = max(1, min(int(wait), remaining))
         try:
             result, device_usage = complete_json(
@@ -190,7 +195,18 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
                 "latency_ms": reported.get("latency_ms", 0),
             }
             fallback = False
-        except RemotePending:
+        except RemotePending as pending:
+            if durable and clamped_by_run and time.time() >= run_deadline - 1:
+                # The wait ended because the run ran out of time. Say which way:
+                # a device still generating (it also stops at this deadline,
+                # which is stamped on the job), or no device ever picking it up.
+                if pending.claimed:
+                    reason = (f"the run's execution budget ran out while the device "
+                              f"was still generating the '{kind}' call")
+                else:
+                    reason = (f"no authorized device picked up the '{kind}' call "
+                              f"before the run's execution budget ran out")
+                raise RunBudgetSpent(reason) from None
             if durable:
                 raise
             result, fallback, usage = None, True, {"provider": "remote_worker"}
