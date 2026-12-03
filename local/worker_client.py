@@ -517,8 +517,14 @@ def complete(api: str, token: str, job_id: str, attempt_id: str, key: str,
 # how long a model stays loaded between pipeline stages. Each control is an
 # environment setting, so a measured default can change without a code change.
 # Empty means "do not send it" — Ollama's own default applies.
-OLLAMA_THINK = os.environ.get("CLIPDESK_OLLAMA_THINK", "").strip().lower()     # true | false
-OLLAMA_FORMAT = os.environ.get("CLIPDESK_OLLAMA_FORMAT", "").strip().lower()   # schema | json
+# Defaults measured on this owner's M3 Max with the real recorded ideation
+# prompt (qwen3.8:27b-mlx): thinking on as before = 296 s, 7,287 tokens of which
+# ~16,000 characters were hidden reasoning; thinking off + schema format = 83 s,
+# 1,308 tokens, valid JSON, same 4 candidates (done_reason "stop", not cut off).
+# Thinking off WITHOUT the schema format broke the JSON, so they ship together.
+# Set CLIPDESK_OLLAMA_THINK=true / CLIPDESK_OLLAMA_FORMAT= (empty) to revert.
+OLLAMA_THINK = os.environ.get("CLIPDESK_OLLAMA_THINK", "false").strip().lower()      # true | false | ""
+OLLAMA_FORMAT = os.environ.get("CLIPDESK_OLLAMA_FORMAT", "schema").strip().lower()   # schema | json | ""
 OLLAMA_NUM_CTX = int(os.environ.get("CLIPDESK_OLLAMA_NUM_CTX", "0") or 0)
 OLLAMA_KEEP_ALIVE = os.environ.get("CLIPDESK_OLLAMA_KEEP_ALIVE", "").strip()
 # Absolute ceiling for one call. A job's own deadline (`deadline_epoch`, set by
@@ -530,6 +536,10 @@ INFERENCE_TIMEOUT = 900
 MIN_START_SECONDS = 15
 
 _THINK_BLOCK = re.compile(r"<think>.*?</think>", re.S | re.I)
+# Models that rejected a control once; it is not sent to them again in this
+# process, so a non-thinking model pays the rejected round trip only once.
+_NO_THINK: set[str] = set()
+_NO_FORMAT: set[str] = set()
 
 
 def _ollama_usage(data: dict) -> dict:
@@ -559,14 +569,15 @@ def _chat_body(model: str, system: str, prompt: str, schema: dict | None) -> dic
         "stream": False,
         "options": options,
     }
-    if OLLAMA_THINK in ("true", "false"):
+    if OLLAMA_THINK in ("true", "false") and model not in _NO_THINK:
         body["think"] = OLLAMA_THINK == "true"
     if OLLAMA_KEEP_ALIVE:
         body["keep_alive"] = OLLAMA_KEEP_ALIVE
-    if schema and OLLAMA_FORMAT == "schema":
-        body["format"] = schema
-    elif schema and OLLAMA_FORMAT == "json":
-        body["format"] = "json"
+    if schema and model not in _NO_FORMAT:
+        if OLLAMA_FORMAT == "schema":
+            body["format"] = schema
+        elif OLLAMA_FORMAT == "json":
+            body["format"] = "json"
     return body
 
 
@@ -592,16 +603,24 @@ def local_inference(model: str, system: str, prompt: str, schema: dict | None = 
     if schema:
         prompt = f"{prompt}\n\nReturn JSON only. Schema: {json.dumps(schema)}"
     body = _chat_body(model, system, prompt, schema)
-    try:
-        data = _post_chat(body, timeout)
-    except urllib.error.HTTPError as exc:
-        # A model or Ollama build that rejects one of the optional controls
-        # gets one plain retry rather than a failed job.
-        if exc.code != 400 or not ({"format", "think"} & body.keys()):
-            raise
-        body.pop("format", None)
-        body.pop("think", None)
-        data = _post_chat(body, timeout)
+    while True:
+        try:
+            data = _post_chat(body, timeout)
+            break
+        except urllib.error.HTTPError as exc:
+            # A model that rejects an optional control (a non-thinking model
+            # given `think`, or a schema Ollama cannot compile) loses only that
+            # control, remembered per model; anything else is a real failure.
+            if exc.code != 400:
+                raise
+            if "think" in body:
+                body.pop("think")
+                _NO_THINK.add(model)
+            elif "format" in body:
+                body.pop("format")
+                _NO_FORMAT.add(model)
+            else:
+                raise
     message = data.get("message") or {}
     # With `think` unset, some builds inline the reasoning in the content; the
     # cloud's JSON parser takes the first "{", so never hand it a think block.

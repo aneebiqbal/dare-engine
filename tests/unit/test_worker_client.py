@@ -158,6 +158,26 @@ def _set_controls(monkeypatch, think="", fmt="", ctx=0, keep=""):
     monkeypatch.setattr(worker_client, "OLLAMA_FORMAT", fmt)
     monkeypatch.setattr(worker_client, "OLLAMA_NUM_CTX", ctx)
     monkeypatch.setattr(worker_client, "OLLAMA_KEEP_ALIVE", keep)
+    monkeypatch.setattr(worker_client, "_NO_THINK", set())
+    monkeypatch.setattr(worker_client, "_NO_FORMAT", set())
+
+
+def test_measured_defaults_turn_thinking_off_and_constrain_to_the_schema():
+    # Defaults chosen from the owner-Mac benchmark (see worker_client.py).
+    import importlib
+    import os
+
+    saved = {k: os.environ.pop(k, None)
+             for k in ("CLIPDESK_OLLAMA_THINK", "CLIPDESK_OLLAMA_FORMAT")}
+    try:
+        fresh = importlib.reload(worker_client)
+        assert fresh.OLLAMA_THINK == "false"
+        assert fresh.OLLAMA_FORMAT == "schema"
+    finally:
+        for k, v in saved.items():
+            if v is not None:
+                os.environ[k] = v
+        importlib.reload(worker_client)
 
 
 def test_default_call_sends_no_optional_controls(monkeypatch):
@@ -191,16 +211,40 @@ def test_inline_think_block_is_never_handed_to_the_json_parser(monkeypatch):
     assert usage["thinking_chars"] == 0
 
 
-def test_rejected_optional_control_gets_one_plain_retry(monkeypatch):
+def _http_400():
     import io
     import urllib.error
 
+    return urllib.error.HTTPError("u", 400, "rejected", {}, io.BytesIO(b""))
+
+
+def test_a_rejected_think_flag_drops_only_think_and_keeps_the_schema(monkeypatch):
     _set_controls(monkeypatch, think="false", fmt="schema")
-    bad = urllib.error.HTTPError("u", 400, "does not support thinking", {}, io.BytesIO(b""))
-    sent = _capture_chat(monkeypatch, [bad, {"message": {"content": "{}"}}])
+    sent = _capture_chat(monkeypatch, [_http_400(), {"message": {"content": "{}"}}])
     worker_client.local_inference("m", "s", "p", {"type": "object"})
     assert "think" in sent[0][0] and "format" in sent[0][0]
-    assert "think" not in sent[1][0] and "format" not in sent[1][0]
+    assert "think" not in sent[1][0] and sent[1][0]["format"] == {"type": "object"}
+    # remembered: the next call to the same model does not send it again
+    sent2 = _capture_chat(monkeypatch, [{"message": {"content": "{}"}}])
+    worker_client.local_inference("m", "s", "p", {"type": "object"})
+    assert "think" not in sent2[0][0] and "format" in sent2[0][0]
+
+
+def test_a_rejected_schema_falls_back_to_unconstrained_output(monkeypatch):
+    _set_controls(monkeypatch, fmt="schema")
+    sent = _capture_chat(monkeypatch, [_http_400(), {"message": {"content": "{}"}}])
+    worker_client.local_inference("m", "s", "p", {"type": "object"})
+    assert "format" in sent[0][0] and "format" not in sent[1][0]
+
+
+def test_a_400_with_no_optional_control_is_a_real_failure(monkeypatch):
+    import pytest
+    import urllib.error
+
+    _set_controls(monkeypatch)
+    _capture_chat(monkeypatch, [_http_400()])
+    with pytest.raises(urllib.error.HTTPError):
+        worker_client.local_inference("m", "s", "p")
 
 
 def test_job_timeout_honours_the_cloud_deadline():
