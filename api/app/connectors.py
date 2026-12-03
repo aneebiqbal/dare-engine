@@ -1616,7 +1616,8 @@ _github_cache: dict[str, tuple[float, list[dict]]] = {}
 _SOFTWARE_STEMS = (
     "software", "app", "apps", "api", "sdk", "cli", "plugin", "extension",
     "open source", "open-source", "self-host", "self host", "home lab", "homelab",
-    "github", "python", "javascript", "typescript", "rust", "golang", "docker",
+    "github", "python", "javascript", "typescript", "nodejs", "node.js",
+    "rust", "golang", "docker",
     "kubernetes", "linux", "ffmpeg", "obs", "davinci", "kdenlive", "shotcut",
     "blender", "premiere", "after effects", "capcut", "framework", "library",
     "database", "devops", "programming", "coding", "developer", "llm", "ai agent",

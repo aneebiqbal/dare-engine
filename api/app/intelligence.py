@@ -877,6 +877,13 @@ _LANE_WIDTH = {"rss": 6, "references": 3, "github_releases": 3}
 # Publisher feeds are the official and news evidence. Sufficiency never drops
 # them. Release atoms and search lanes that have not started are the extra work.
 _SUFFICIENCY_KEEP = frozenset({"rss", "references"})
+# Audience / discussion lanes: hold these until publisher feeds settle so a
+# sufficient RSS pack can skip them. News indexes (GDELT) and release atoms
+# still run beside feeds — a slow index must never starve publishers.
+_AUDIENCE_LANES = frozenset({
+    "stackexchange", "github_issues", "reddit", "socialcrawl",
+    "quora", "web_search", "tavily", "exa", "hackernews",
+})
 # Providers that are not asked a second time in a run once a request fails.
 _ONE_STRIKE = ("gdelt",)
 GDELT_TIMEOUT = 8
@@ -1126,9 +1133,32 @@ def collect_evidence(topic: dict, plan: dict | None = None,
 
         def submit_ready() -> None:
             """Start every task whose lane has room. A busy lane is stepped
-            over, never waited on, so one provider cannot starve another."""
+            over, never waited on, so one provider cannot starve another.
+
+            Publisher feeds run first. Audience / search lanes wait until those
+            fact feeds finish (or until coverage is already enough), so we do
+            not spend Stack Exchange or similar requests when RSS already
+            covered the topic."""
+            nonlocal skipped_for_sufficiency
+            early: list[dict] = []
+            for got in results.values():
+                early.extend(got or [])
+            sufficient = bool(early) and evidence_is_sufficient(
+                connectors.dedupe(early)[0])
+            # Publisher feeds still queued or in flight — hold audience only.
+            keep_pending = any(
+                tasks[i][1] in _SUFFICIENCY_KEEP
+                for i in list(waiting) + list(futures)
+            )
             for index in list(waiting):
                 key, provider, fn = tasks[index]
+                if provider not in _SUFFICIENCY_KEEP:
+                    if sufficient:
+                        waiting.remove(index)
+                        skipped_for_sufficiency += 1
+                        continue
+                    if provider in _AUDIENCE_LANES and keep_pending:
+                        continue  # leave queued until publisher feeds settle
                 if inflight.get(provider, 0) >= _LANE_WIDTH.get(provider, 1):
                     continue
                 waiting.remove(index)
