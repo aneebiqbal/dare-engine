@@ -53,10 +53,23 @@ function LinkGrid({ items }: { items: LinkItem[] }) {
   );
 }
 
-function sourceTone(status: string): "success" | "danger" | "muted" {
+function sourceTone(status: string): "success" | "danger" | "muted" | "accent" {
   if (status === "available") return "success";
   if (status === "unavailable") return "danger";
+  if (status === "paused") return "accent";
   return "muted";
+}
+
+/** Extra live fields `/research/sources` adds when a source has been used. */
+type SourceLive = ResearchSource & {
+  last_ok?: boolean | null;
+  last_checked_at?: string | null;
+  last_http_status?: number | null;
+  last_error?: string | null;
+};
+
+function shortTime(iso: string | null | undefined): string {
+  return iso ? iso.slice(0, 16).replace("T", " ") + " UTC" : "";
 }
 
 function Diagnostics() {
@@ -172,20 +185,34 @@ function ResearchSources() {
     body = (
       <Card>
         <ul className="flex flex-col">
-          {sources.map((s) => (
-            <li
-              key={s.id}
-              className="flex items-start justify-between gap-3 border-b border-border py-2.5 last:border-0"
-            >
-              <div className="min-w-0">
-                <span className="text-sm font-medium">{s.label || s.id}</span>
-                {s.status !== "available" && s.reason ? (
-                  <p className="text-xs text-muted">{s.reason}</p>
-                ) : null}
-              </div>
-              <Badge tone={sourceTone(s.status)}>{s.status}</Badge>
-            </li>
-          ))}
+          {(sources as SourceLive[]).map((s) => {
+            const failing = s.last_ok === false;
+            return (
+              <li
+                key={s.id}
+                className="flex items-start justify-between gap-3 border-b border-border py-2.5 last:border-0"
+              >
+                <div className="min-w-0">
+                  <span className="text-sm font-medium">{s.label || s.id}</span>
+                  {s.status !== "available" && s.reason ? (
+                    <p className="text-xs text-muted">{s.reason}</p>
+                  ) : null}
+                  {failing && s.last_error ? (
+                    <p className="text-xs text-danger">
+                      Last attempt failed
+                      {s.last_http_status ? ` (HTTP ${s.last_http_status})` : ""}: {s.last_error}
+                      {s.last_checked_at ? ` · ${shortTime(s.last_checked_at)}` : ""}
+                    </p>
+                  ) : s.last_ok && s.last_checked_at ? (
+                    <p className="text-xs text-muted">Last answered {shortTime(s.last_checked_at)}</p>
+                  ) : null}
+                </div>
+                <Badge tone={failing && s.status === "available" ? "accent" : sourceTone(s.status)}>
+                  {failing && s.status === "available" ? "failing" : s.status}
+                </Badge>
+              </li>
+            );
+          })}
         </ul>
       </Card>
     );

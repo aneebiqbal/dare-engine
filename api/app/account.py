@@ -258,15 +258,16 @@ def delete_account(request: Request):
     # Stop anything that could recreate rows after the account is gone.
     with db.session() as conn:
         with conn.cursor() as cur:
+            # Jobs carry the owner in the user_id column (inference) or only in
+            # the payload (older kinds): stop both.
             cur.execute(
                 "UPDATE jobs SET state = 'cancelled', updated_at = now() "
-                "WHERE state IN ('queued','running') AND payload->>'user_id' = %s",
-                (uid,),
+                "WHERE state IN ('queued','running') "
+                "AND (user_id::text = %s OR payload->>'user_id' = %s)",
+                (uid, uid),
             )
-            cur.execute(
-                "DELETE FROM pipeline_runs WHERE user_id = %s",
-                (uid,),
-            )
+            # pipeline_runs are deleted only after their file keys are read
+            # below; deleting them first lost every projects/{run_id}/ file.
 
     # Ask the OAuth provider to revoke before the credentials disappear.
     from . import creators as _creators
@@ -325,7 +326,12 @@ def delete_account(request: Request):
                 (uid,),
             )
             studio_thumbs = [r[0] for r in cur.fetchall()]
+            cur.execute("DELETE FROM pipeline_runs WHERE user_id = %s", (uid,))
             cur.execute("DELETE FROM video_ideas WHERE owner_id = %s", (uid,))
+            # Ideas owned by others that this user assigned or was assigned to
+            # reference users without ON DELETE; unlink instead of failing.
+            cur.execute("UPDATE video_ideas SET assignee_id = NULL WHERE assignee_id = %s", (uid,))
+            cur.execute("UPDATE video_ideas SET assigned_by = NULL WHERE assigned_by = %s", (uid,))
             cur.execute("DELETE FROM users WHERE id = %s", (uid,))
 
     for row in [*clip_rows, *pipeline_clip_rows]:

@@ -138,7 +138,7 @@ def test_pdf_reads_twice_audits_and_invalidates(reads, monkeypatch):
     from app import dashboard, pdf as pdf_store
 
     audited, invalidated = [], []
-    monkeypatch.setattr(pdf_store, "render", lambda dossier: b"%PDF-fake")
+    monkeypatch.setattr(pdf_store, "render", lambda dossier, **kw: b"%PDF-fake")
     monkeypatch.setattr(ideas, "audit", lambda *a: audited.append(a))
     monkeypatch.setattr(dashboard, "invalidate", lambda uid=None: invalidated.append(uid))
     response = ideas.idea_pdf(IDEA_ID, Request())
@@ -159,7 +159,7 @@ def test_pdf_download_survives_an_audit_or_cache_failure(reads, monkeypatch):
     def boom(*args, **kwargs):
         raise RuntimeError("down")
 
-    monkeypatch.setattr(pdf_store, "render", lambda dossier: b"%PDF-fake")
+    monkeypatch.setattr(pdf_store, "render", lambda dossier, **kw: b"%PDF-fake")
     monkeypatch.setattr(ideas, "audit", boom)
     monkeypatch.setattr(dashboard, "invalidate", boom)
     assert ideas.idea_pdf(IDEA_ID, Request()).body == b"%PDF-fake"

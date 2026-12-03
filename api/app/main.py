@@ -9,6 +9,7 @@ from . import db, storage
 from .account import router as account_router
 from .references import router as references_router
 from .admin import router as admin_router
+from .admin_overview import router as admin_overview_router
 from .ai import router as ai_router
 from .auth import router as auth_router
 from .calendar import router as calendar_router
@@ -159,6 +160,7 @@ for router in (
     community_router,
     account_router,
     admin_router,
+    admin_overview_router,
     creators_router,
     director_router,
     ai_router,

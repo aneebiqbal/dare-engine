@@ -15,14 +15,34 @@ async function proxy(req: NextRequest, method: string) {
   if (contentType) headers["Content-Type"] = contentType;
   const csrf = req.headers.get("x-csrf-token");
   if (csrf) headers["X-CSRF-Token"] = csrf;
+  // Per-user rate limits and the failed-login counter need the real client
+  // address; without it every browser user shared one bucket (the web
+  // server's). Only the entry appended by the nearest proxy (the rightmost) is
+  // trusted — values a browser put earlier in the header are ignored.
+  const forwarded = req.headers.get("x-forwarded-for");
+  const nearest = forwarded?.split(",").map((v) => v.trim()).filter(Boolean).pop()
+    ?? req.headers.get("x-real-ip")?.trim();
+  if (nearest && /^[0-9a-fA-F:.]{3,45}$/.test(nearest)) headers["X-Forwarded-For"] = nearest;
 
   const body = method === "GET" || method === "HEAD" ? undefined : await req.arrayBuffer();
-  const res = await fetch(`${API}${path}`, { method, headers, body, cache: "no-store" });
+  // The browser closing the page aborts the upstream request too, so a live
+  // event stream never leaks an API connection.
+  const res = await fetch(`${API}${path}`, {
+    method, headers, body, cache: "no-store", signal: req.signal,
+  });
 
   const out = new Headers();
   const ct = res.headers.get("content-type");
   if (ct) out.set("Content-Type", ct);
   for (const c of res.headers.getSetCookie?.() ?? []) out.append("Set-Cookie", c);
+
+  // Server-sent events are streamed through as they arrive; buffering them
+  // would hold an endless response forever and the browser would see nothing.
+  if (ct && ct.includes("text/event-stream") && res.body) {
+    out.set("Cache-Control", "no-cache, no-transform");
+    out.set("X-Accel-Buffering", "no");
+    return new NextResponse(res.body, { status: res.status, headers: out });
+  }
 
   return new NextResponse(await res.arrayBuffer(), { status: res.status, headers: out });
 }

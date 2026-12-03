@@ -30,8 +30,10 @@ import xml.etree.ElementTree as ET
 
 from .keys import resolve
 
+import queue
 import time
 import threading
+from concurrent.futures import ThreadPoolExecutor
 
 USER_AGENT = "clipdesk-research/0.2"
 MAX_BYTES = 2_000_000
@@ -44,12 +46,440 @@ LAST_STATUS: dict[str, dict] = {}
 _last_gdelt_call = 0.0
 
 
-def _status(provider: str, ok: bool, detail: str) -> None:
-    LAST_STATUS[provider] = {
+def _status(provider: str, ok: bool, detail: str, *, http_status: int | None = None,
+            kind: str | None = None, reason: str | None = None) -> None:
+    """Record what a provider just did. ``detail`` keeps its short machine form
+    ("http 429", "5 items"); ``kind`` and ``reason`` are the classified outcome
+    and the plain sentence an admin reads. The entry is also persisted (shared
+    with the API and the research worker), throttled to state changes."""
+    entry = {
         "ok": ok,
         "checked_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "detail": detail[:300],
+        "http_status": http_status,
+        "kind": kind or ("ok" if ok else "error"),
+        "reason": (reason or detail)[:300],
     }
+    LAST_STATUS[provider] = entry
+    _persist_status(provider, entry)
+
+
+# --- shared, persisted provider state ------------------------------------------
+# The research worker and the API are separate processes: what one saw (a
+# YouTube quota refusal, a rejected key) must be visible to the other and must
+# survive a restart. State lives in `global_settings` (key/value text), written
+# by one background writer so a research lane never waits on the database, and
+# read with a short bound so a slow database never delays a run's planning.
+
+_STATUS_PREFIX = "provider_status:"
+YOUTUBE_BLOCK_KEY = "provider_block:youtube"
+YOUTUBE_DAILY_UNITS = 10_000  # Google's default project quota (units/day)
+_PERSIST_EVERY = 300.0        # an unchanged state is re-persisted at most this often
+_READ_BOUND = 0.8             # seconds a status read may wait on the database
+_READ_CACHE_SECONDS = 30.0
+_DB_DOWN_SECONDS = 30.0
+
+_persist_memo: dict[str, tuple] = {}
+_persist_lock = threading.Lock()
+_writes: "queue.Queue[tuple[str, tuple] | None]" = queue.Queue()
+_writer_started = False
+_writer_lock = threading.Lock()
+_read_cache: dict = {}
+_db_down_until = 0.0
+# Tests flip this to run writes inline against a stub; production stays async.
+BACKGROUND_SYNC = False
+
+
+def _db_write(sql: str, params: tuple) -> None:
+    from . import db
+
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(sql, params)
+
+
+def _writer_loop() -> None:
+    while True:
+        item = _writes.get()
+        if item is None:
+            return
+        try:
+            _db_write(*item)
+        except Exception:  # noqa: BLE001 - shared state is best effort
+            pass
+
+
+def background_write(sql: str, params: tuple) -> None:
+    """Queue one statement for the background writer. Never blocks, never raises."""
+    global _writer_started
+    if BACKGROUND_SYNC:
+        try:
+            _db_write(sql, params)
+        except Exception:  # noqa: BLE001
+            pass
+        return
+    with _writer_lock:
+        if not _writer_started:
+            threading.Thread(target=_writer_loop, name="provider-state-writer",
+                             daemon=True).start()
+            _writer_started = True
+    if _writes.qsize() < 500:
+        _writes.put((sql, params))
+
+
+def bounded_read(sql: str, params: tuple, *, timeout: float = _READ_BOUND):
+    """Rows of one SELECT, or None when the database did not answer in time.
+
+    After a miss the database is not asked again for ``_DB_DOWN_SECONDS``:
+    planning and status pages stay fast when it is unreachable."""
+    global _db_down_until
+    if time.monotonic() < _db_down_until:
+        return None
+
+    def run():
+        from . import db
+
+        return db.read(sql, params)
+
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        return pool.submit(run).result(timeout=timeout)
+    except Exception:  # noqa: BLE001 - timeout, missing table, no database
+        _db_down_until = time.monotonic() + _DB_DOWN_SECONDS
+        return None
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
+
+def _upsert_setting(key: str, value: dict) -> None:
+    background_write(
+        "INSERT INTO global_settings (key, value) VALUES (%s, %s) "
+        "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+        (key, json.dumps(value, default=str)),
+    )
+
+
+def _persist_status(provider: str, entry: dict) -> None:
+    signature = (entry["ok"], entry.get("kind"), entry.get("http_status"))
+    now = time.monotonic()
+    with _persist_lock:
+        last = _persist_memo.get(provider)
+        if last and last[0] == signature and now - last[1] < _PERSIST_EVERY:
+            return
+        _persist_memo[provider] = (signature, now)
+    _upsert_setting(_STATUS_PREFIX + provider, entry)
+    _read_cache.pop("value", None)
+
+
+def persisted_state() -> dict:
+    """``{"status": {provider: entry}, "youtube_block": {...} | None}`` as
+    stored by any process. Cached briefly; empty when the database is slow."""
+    cached = _read_cache.get("value")
+    if cached is not None and time.monotonic() - _read_cache.get("at", 0.0) < _READ_CACHE_SECONDS:
+        return cached
+    rows = bounded_read(
+        "SELECT key, value FROM global_settings "
+        "WHERE key LIKE 'provider_status:%%' OR key = %s",
+        (YOUTUBE_BLOCK_KEY,),
+    )
+    state: dict = {"status": {}, "youtube_block": None}
+    for key, value in rows or []:
+        try:
+            parsed = json.loads(value)
+        except (TypeError, ValueError):
+            continue
+        if key == YOUTUBE_BLOCK_KEY:
+            state["youtube_block"] = parsed
+        elif key.startswith(_STATUS_PREFIX):
+            state["status"][key[len(_STATUS_PREFIX):]] = parsed
+    _read_cache["value"] = state
+    _read_cache["at"] = time.monotonic()
+    return state
+
+
+def last_status(provider: str) -> dict | None:
+    """The newest observed outcome for a provider, from this process or any
+    other (research worker, API)."""
+    local = LAST_STATUS.get(provider)
+    shared = persisted_state()["status"].get(provider)
+    if local and shared:
+        return local if str(local.get("checked_at")) >= str(shared.get("checked_at")) else shared
+    return local or shared
+
+
+# --- HTTP outcome classification -----------------------------------------------
+
+def _error_reasons(body: bytes | str | None) -> tuple[list[str], str]:
+    """Google-style ``error.errors[].reason`` values and ``error.message``."""
+    if not body:
+        return [], ""
+    try:
+        data = json.loads(body if isinstance(body, str) else body.decode("utf-8", "replace"))
+    except (ValueError, AttributeError):
+        return [], ""
+    err = data.get("error") if isinstance(data, dict) else None
+    if not isinstance(err, dict):
+        return [], ""
+    reasons = [str(e.get("reason")) for e in err.get("errors") or []
+               if isinstance(e, dict) and e.get("reason")]
+    for detail in err.get("details") or []:
+        if isinstance(detail, dict) and detail.get("reason"):
+            reasons.append(str(detail["reason"]))
+    return reasons, str(err.get("message") or "")
+
+
+_YT_QUOTA = {"quotaExceeded", "dailyLimitExceeded", "RATE_LIMIT_EXCEEDED_DAILY"}
+_YT_RATE = {"rateLimitExceeded", "userRateLimitExceeded"}
+_YT_KEY = {"keyInvalid", "API_KEY_INVALID", "keyExpired", "API_KEY_EXPIRED"}
+_YT_ACCESS = {"accessNotConfigured", "SERVICE_DISABLED", "ipRefererBlocked",
+              "API_KEY_HTTP_REFERRER_BLOCKED", "API_KEY_IP_ADDRESS_BLOCKED",
+              "forbidden", "API_KEY_SERVICE_BLOCKED"}
+
+LABELS = {
+    "youtube": "YouTube", "tavily": "Tavily", "exa": "Exa", "firecrawl": "Firecrawl",
+    "socialcrawl": "SocialCrawl", "brave": "Brave Search", "reddit": "Reddit",
+    "gdelt": "GDELT", "rss": "RSS feeds",
+}
+
+
+def classify_http(provider: str, code: int, body: bytes | str | None = None) -> tuple[str, str]:
+    """(kind, plain reason) for an HTTP error from a provider.
+
+    kind: quota_exhausted | credits_exhausted | key_rejected | rate_limited |
+    provider_error | error. The reason is one sentence an admin can act on."""
+    name = LABELS.get(provider, provider)
+    if provider == "youtube":
+        reasons, message = _error_reasons(body)
+        found = set(reasons)
+        if found & _YT_QUOTA or (code == 429 and not found & _YT_RATE):
+            return ("quota_exhausted",
+                    "YouTube's daily quota (10,000 units) is used up; it resets at "
+                    "midnight Pacific time. Research uses other sources until then.")
+        if found & _YT_RATE:
+            return "rate_limited", "YouTube is rate limiting requests; try again in a few minutes."
+        if found & _YT_KEY or (code == 400 and "api key" in message.lower()):
+            return "key_rejected", "YouTube rejected the API key: check it was copied in full."
+        if found & _YT_ACCESS:
+            return ("key_rejected",
+                    "YouTube refused the key: enable YouTube Data API v3 for its Google "
+                    "Cloud project and check the key's API/IP restrictions.")
+        if code in (401, 403):
+            return "key_rejected", f"YouTube refused the request (HTTP {code})."
+    if code in (402, 432, 433):
+        return ("credits_exhausted",
+                f"{name} plan or credit limit is reached (HTTP {code}); add credits or "
+                "wait for the plan to renew.")
+    if code in (401, 403):
+        return "key_rejected", f"{name} rejected the API key (HTTP {code})."
+    if code == 429:
+        return "rate_limited", f"{name} is rate limiting requests (HTTP 429); try again later."
+    if code >= 500:
+        return "provider_error", f"{name} had a server error (HTTP {code})."
+    return "error", f"{name} answered HTTP {code}."
+
+
+def _http_body(exc: BaseException) -> bytes:
+    fp = getattr(exc, "fp", None)
+    if fp is None:
+        return b""
+    try:
+        body = fp.read(4000)
+        if hasattr(fp, "seek"):
+            fp.seek(0)  # callers (GDELT) may still read the notice
+        return body or b""
+    except Exception:  # noqa: BLE001
+        return b""
+
+
+# --- YouTube quota: skip the provider for the rest of its quota day -------------
+
+def _pacific_offset(now_utc: datetime.datetime) -> datetime.timedelta:
+    """UTC offset of US Pacific time (DST: 2nd Sunday March to 1st Sunday Nov)."""
+    try:
+        from zoneinfo import ZoneInfo
+
+        return now_utc.astimezone(ZoneInfo("America/Los_Angeles")).utcoffset()
+    except Exception:  # noqa: BLE001 - no tz database: the published rule
+        year = now_utc.year
+
+        def nth_sunday(month: int, n: int) -> datetime.datetime:
+            first = datetime.datetime(year, month, 1, tzinfo=datetime.timezone.utc)
+            offset = (6 - first.weekday()) % 7
+            return first + datetime.timedelta(days=offset + 7 * (n - 1))
+
+        start = nth_sunday(3, 2) + datetime.timedelta(hours=10)   # 02:00 PST
+        end = nth_sunday(11, 1) + datetime.timedelta(hours=9)     # 02:00 PDT
+        return datetime.timedelta(hours=-7 if start <= now_utc < end else -8)
+
+
+def pacific_today(now: datetime.datetime | None = None) -> datetime.date:
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    return (now + _pacific_offset(now)).date()
+
+
+def next_pacific_midnight(now: datetime.datetime | None = None) -> datetime.datetime:
+    """The next YouTube quota reset, as a UTC datetime."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    day = pacific_today(now) + datetime.timedelta(days=1)
+    guess = datetime.datetime(day.year, day.month, day.day, tzinfo=datetime.timezone.utc)
+    return guess - _pacific_offset(guess + datetime.timedelta(hours=8))
+
+
+def _key_fp(key: str | None) -> str:
+    return hashlib.sha256((key or "").encode()).hexdigest()[:12] if key else ""
+
+
+_youtube_block_mem: dict[str, dict] = {}
+
+
+def mark_youtube_quota_exhausted(http_status: int | None, reason: str,
+                                 key: str | None = None,
+                                 now: datetime.datetime | None = None) -> dict:
+    """Remember, for every process, that YouTube's quota is used up for this
+    key until the next midnight Pacific. Never stores the key itself."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    if key is None:
+        try:
+            key = resolve("youtube")
+        except Exception:  # noqa: BLE001
+            key = ""
+    block = {
+        "pacific_day": pacific_today(now).isoformat(),
+        "until": next_pacific_midnight(now).isoformat(),
+        "detected_at": now.isoformat(),
+        "http_status": http_status,
+        "reason": reason[:300],
+        "key_fp": _key_fp(key),
+    }
+    _youtube_block_mem[block["key_fp"]] = block
+    _upsert_setting(YOUTUBE_BLOCK_KEY, block)
+    _read_cache.pop("value", None)
+    return block
+
+
+def youtube_block(key: str | None = None,
+                  now: datetime.datetime | None = None) -> dict | None:
+    """The active quota block for this key, or None. A block ends at midnight
+    Pacific and does not apply after the key is replaced."""
+    today = pacific_today(now).isoformat()
+    candidates = [b for b in (*_youtube_block_mem.values(),
+                              persisted_state().get("youtube_block"))
+                  if b and b.get("pacific_day") == today]
+    if not candidates:
+        return None  # the common case: no key lookup needed
+    if key is None:
+        key = resolve("youtube")
+    if not key:
+        return None
+    fp = _key_fp(key)
+    return next((b for b in candidates if b.get("key_fp") == fp), None)
+
+
+def youtube_available(key: str | None = None) -> bool:
+    """True when YouTube search may be asked now: a key exists and its daily
+    quota was not seen exhausted today. Research planning should use this
+    instead of "a key exists" (see intelligence.source_plan)."""
+    if key is None:
+        key = resolve("youtube")
+    return bool(key) and youtube_block(key) is None
+
+
+def youtube_skip_reason(key: str | None = None) -> str | None:
+    """Why YouTube is skipped right now (plain sentence), or None."""
+    if key is None:
+        key = resolve("youtube")
+    if not key:
+        return "no YouTube Data API key configured"
+    block = youtube_block(key)
+    if block:
+        return ("YouTube's daily quota is used up (HTTP "
+                f"{block.get('http_status') or '?'}); skipped until midnight Pacific "
+                f"({str(block.get('until'))[:16].replace('T', ' ')} UTC). Discovery "
+                "uses SocialCrawl, Tavily, Exa and RSS meanwhile.")
+    return None
+
+
+def record_youtube_units(units: int) -> None:
+    """Ledger YouTube quota units spent outside a research run (trending)."""
+    if units > 0:
+        background_write(
+            "INSERT INTO provider_usage (provider, day, requests, units) "
+            "VALUES ('youtube', current_date, 1, %s) "
+            "ON CONFLICT (provider, day) DO UPDATE SET "
+            "requests = provider_usage.requests + 1, "
+            "units = provider_usage.units + EXCLUDED.units",
+            (int(units),),
+        )
+
+
+# --- freshness of stored evidence ------------------------------------------------
+
+FRESHNESS_DAYS = 7
+_FRESH_PATTERNS: tuple[tuple[str, re.Pattern], ...] = (
+    ("version number", re.compile(r"\b(?:v|version\s*)\d+(?:\.\d+)*\b|\b\d+\.\d+(?:\.\d+)+\b", re.I)),
+    ("says new/latest", re.compile(
+        r"\b(?:new|newest|latest|just (?:released|launched|announced)|now available|"
+        r"recently|upcoming|this (?:week|month|year)|today|currently|announced|launch(?:es|ed)?)\b",
+        re.I)),
+    ("date", re.compile(
+        r"\b(?:19|20)\d{2}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b",
+        re.I)),
+)
+
+
+def freshness_sensitive(text: str | None) -> list[str]:
+    """Why a claim's truth may have changed since it was retrieved (version
+    numbers, "new"/"latest", dates). Empty when it is not time-sensitive."""
+    found = []
+    for label, pattern in _FRESH_PATTERNS:
+        if pattern.search(text or ""):
+            found.append(label)
+    return found
+
+
+def _parse_time(value) -> datetime.datetime | None:
+    if isinstance(value, datetime.datetime):
+        return value if value.tzinfo else value.replace(tzinfo=datetime.timezone.utc)
+    if not value:
+        return None
+    try:
+        parsed = datetime.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=datetime.timezone.utc)
+
+
+def needs_revalidation(text: str | None, retrieved_at,
+                       now: datetime.datetime | None = None,
+                       max_age_days: int = FRESHNESS_DAYS) -> dict:
+    """``{"needs_revalidation", "age_days", "reasons"}`` for one claim or record.
+
+    A freshness-sensitive claim resting on evidence retrieved more than
+    ``max_age_days`` ago is flagged, never silently passed. Unknown retrieval
+    time on a sensitive claim is flagged too."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    reasons = freshness_sensitive(text)
+    when = _parse_time(retrieved_at)
+    age = round((now - when).total_seconds() / 86400, 1) if when else None
+    stale = bool(reasons) and (age is None or age > max_age_days)
+    return {"needs_revalidation": stale, "age_days": age, "reasons": reasons if stale else []}
+
+
+def annotate_freshness(records: list[dict], now: datetime.datetime | None = None,
+                       reused: bool = False) -> list[dict]:
+    """Add ``retrieved_at`` age and the revalidation flag to each record (in
+    place). ``reused`` marks records served from storage instead of fetched
+    now; their ``retrieved_at`` must be the ORIGINAL retrieval time."""
+    for record in records:
+        verdict = needs_revalidation(
+            f"{record.get('title') or ''} {record.get('summary') or ''}",
+            record.get("retrieved_at"), now)
+        record["age_days"] = verdict["age_days"]
+        record["needs_revalidation"] = verdict["needs_revalidation"]
+        record["revalidation_reasons"] = verdict["reasons"]
+        if reused:
+            record["reused"] = True
+    return records
 
 
 # Providers channel research may plan. Hacker News was removed by owner
@@ -204,12 +634,26 @@ def _fetch(url: str, headers: dict | None = None, timeout: int | None = None) ->
     return _raw_fetch(url, merged, float(wait))
 
 
-def _note_http(provider: str | None, exc: BaseException) -> None:
+def _note_http(provider: str | None, exc: BaseException) -> str | None:
     """Record the HTTP status so a 401/403/429 is never reported as a network
-    outage. No secret is in the status line."""
+    outage, with the classified reason. No secret is in the status line.
+
+    A YouTube quota refusal also blocks YouTube for the rest of its quota day
+    (shared by every process). Returns the classified kind."""
     code = getattr(exc, "code", None)
-    if provider and code:
-        _status(provider, False, f"http {int(code)}")
+    if not (provider and code):
+        return None
+    code = int(code)
+    kind, reason = classify_http(provider, code, _http_body(exc))
+    detail = f"http {code}"
+    if provider == "youtube" and kind == "quota_exhausted":
+        mark_youtube_quota_exhausted(code, reason)
+        if code != 429:
+            # "HTTP 403" in capitals: the run's failure mapper reads lowercase
+            # "http 403" as a rejected key, and this is a quota/rate limit.
+            detail = f"daily quota used up (HTTP {code} quotaExceeded); rate limit until midnight Pacific"
+    _status(provider, False, detail, http_status=code, kind=kind, reason=reason)
+    return kind
 
 
 def fetch_json(url: str, headers: dict | None = None,
@@ -247,6 +691,9 @@ def _record(provider, method, url, title, external_id=None, summary=None,
         "summary": (summary or "").strip()[:800] or None,
         "published_at": published_at,
         "fingerprint": hashlib.sha256(f"{provider}:{url.strip()}".encode()).hexdigest(),
+        # When this copy of the source was fetched. Reused/cached records keep
+        # the ORIGINAL time, so a stale fact is never shown as fresh.
+        "retrieved_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     }
 
 
@@ -269,6 +716,14 @@ def youtube_search(query: str, published_after: str | None = None,
                    max_results: int = 10, timeout: int | None = None) -> list[dict]:
     api_key = resolve("youtube")
     if not api_key:
+        return []
+    if youtube_block(api_key):
+        # The daily quota was seen used up today (by any process): asking
+        # again only burns a request. The detail says "rate limit" so a run
+        # opens this provider's circuit at once instead of retrying it.
+        _status("youtube", False,
+                "daily quota used up; not asked again until midnight Pacific (rate limit)",
+                kind="quota_exhausted", reason=youtube_skip_reason(api_key) or "")
         return []
     params = {
         "part": "snippet",
@@ -301,6 +756,8 @@ def youtube_search(query: str, published_after: str | None = None,
             summary=html.unescape(snippet.get("description") or "") or None,
             published_at=snippet.get("publishedAt"),
         ))
+        # search.list carries no statistics: the view count is unknown, never 0.
+        out[-1]["views"] = None
     return out
 
 
@@ -978,6 +1435,9 @@ def source_status() -> list[dict]:
             status = "available" if youtube else "unavailable"
             reason = ("YouTube Data API key configured" if youtube
                       else "no YouTube Data API key configured")
+            skip = youtube_skip_reason() if youtube else None
+            if skip:
+                status, reason = "paused", skip
             if socialcrawl_on:
                 reason += "; also reachable via SocialCrawl multi search"
         elif sid == "gdelt":
@@ -1028,12 +1488,229 @@ def source_status() -> list[dict]:
             status = "unavailable"
             reason = dict(UNAVAILABLE_SOURCES).get(sid, "not integrated")
         item = {"id": sid, "label": entry["label"], "status": status, "reason": reason}
-        seen = LAST_STATUS.get(sid)
-        if seen and status == "available":
-            item["last_ok"] = seen["ok"]
-            item["last_checked_at"] = seen["checked_at"]
+        seen = last_status(_STATUS_ALIAS.get(sid, sid)) if status in ("available", "paused") else None
+        if seen:
+            item["last_ok"] = seen.get("ok")
+            item["last_checked_at"] = seen.get("checked_at")
+            item["last_kind"] = seen.get("kind")
+            item["last_http_status"] = seen.get("http_status")
+            if seen.get("ok") is False:
+                # The plain sentence, never just "http 403".
+                item["last_error"] = seen.get("reason") or seen.get("detail")
         out.append(item)
     return out
+
+
+# Registry ids whose live status is recorded under a connector's own name.
+_STATUS_ALIAS = {"web_search": "brave", "quora": "brave"}
+
+
+# --- provider status for admins ------------------------------------------------
+# Setup facts per provider: where to get a key and where it goes. Nothing here
+# is a secret; `env` is the environment variable, `settings_field` the Admin →
+# Integration keys entry that overrides it.
+PROVIDER_SETUP: dict[str, dict] = {
+    "youtube": {
+        "label": "YouTube Data API", "cost": "free (10,000 units/day)",
+        "docs": "https://console.cloud.google.com/apis/credentials",
+        "env": "YOUTUBE_API_KEY", "settings_field": "YouTube Data API",
+        "steps": "Google Cloud Console → enable YouTube Data API v3 → Credentials → "
+                 "Create API key. A search costs 100 units, so about 100 searches a day.",
+    },
+    "socialcrawl": {
+        "label": "SocialCrawl", "cost": "paid credits (1 per platform page)",
+        "docs": "https://www.socialcrawl.dev/dashboard/api",
+        "env": "SOCIALCRAWL_API_KEY", "settings_field": "SocialCrawl",
+        "steps": "SocialCrawl dashboard → API → create key, save it here, then "
+                 "'Enable for research' in the SocialCrawl panel.",
+    },
+    "tavily": {
+        "label": "Tavily", "cost": "free tier 1,000 credits/month (1 per search)",
+        "docs": "https://app.tavily.com/home",
+        "env": "TAVILY_API_KEY", "settings_field": "Tavily (recent web search)",
+        "steps": "app.tavily.com → API Keys → copy the tvly- key.",
+    },
+    "exa": {
+        "label": "Exa", "cost": "paid per request (free starter credit)",
+        "docs": "https://dashboard.exa.ai/api-keys",
+        "env": "EXA_API_KEY", "settings_field": "Exa (semantic web discovery)",
+        "steps": "dashboard.exa.ai → API Keys → create key.",
+    },
+    "firecrawl": {
+        "label": "Firecrawl", "cost": "free tier 500 credits (1 per page)",
+        "docs": "https://www.firecrawl.dev/app/api-keys",
+        "env": "FIRECRAWL_API_KEY", "settings_field": "Firecrawl (selective page extraction)",
+        "steps": "firecrawl.dev → API Keys → copy the fc- key.",
+    },
+    "brave": {
+        "label": "Brave Search", "cost": "free tier (2,000 queries/month)",
+        "docs": "https://api-dashboard.search.brave.com/documentation",
+        "env": "BRAVE_API_KEY",
+        "settings_field": "Brave Search (web search + Quora indexed discovery)",
+        "steps": "api-dashboard.search.brave.com → subscribe to the free plan → API keys.",
+    },
+    "reddit": {
+        "label": "Reddit", "cost": "free (app-only OAuth)",
+        "docs": "https://www.reddit.com/prefs/apps",
+        "env": "REDDIT_CLIENT_ID + REDDIT_CLIENT_SECRET",
+        "settings_field": "Reddit client ID and Reddit client secret",
+        "steps": "reddit.com/prefs/apps → create a 'script' app → copy the ID under "
+                 "its name and the secret.",
+    },
+    "gdelt": {
+        "label": "GDELT news index", "cost": "free, no key",
+        "docs": "https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/",
+        "env": None, "settings_field": None,
+        "steps": "No key needed. GDELT allows one request every 5 seconds.",
+    },
+    "rss": {
+        "label": "Curated RSS feeds", "cost": "free, no key",
+        "docs": None, "env": None, "settings_field": None,
+        "steps": "No key needed. Used when a topic matches a feed category.",
+    },
+}
+
+# Discovery order: free first, then paid, each only when it can answer.
+ROUTING_ORDER = ("youtube", "rss", "gdelt", "socialcrawl", "tavily", "exa", "brave",
+                 "reddit", "firecrawl")
+
+
+def _usage_today() -> dict[str, dict]:
+    """Units/requests ledgered today, per provider (provider_usage, socialcrawl_daily)."""
+    rows = bounded_read(
+        "SELECT provider, requests, units FROM provider_usage WHERE day = current_date "
+        "UNION ALL SELECT 'socialcrawl', requests, credits_used FROM socialcrawl_daily "
+        "WHERE day = current_date",
+        (),
+    )
+    return {r[0]: {"requests": int(r[1] or 0), "units": int(r[2] or 0)} for r in rows or []}
+
+
+def _state_for(provider: str, configured: bool, seen: dict | None,
+               block: dict | None) -> tuple[str, str]:
+    """(state, plain message) shown to the admin."""
+    name = LABELS.get(provider, provider)
+    if block:
+        return "quota_exhausted", youtube_skip_reason() or "quota exhausted"
+    if not configured:
+        return "not_configured", f"No {name} key is configured."
+    if not seen:
+        return "untested", f"{name} is configured but has not been used yet."
+    if seen.get("ok"):
+        return "ok", f"Working: {seen.get('detail') or 'answered'}."
+    kind = seen.get("kind") or "error"
+    return kind, seen.get("reason") or seen.get("detail") or f"{name} failed."
+
+
+def provider_overview(live_usage: dict[str, dict] | None = None) -> list[dict]:
+    """Every research provider: configured?, last live result, quota/credits,
+    routing position and setup instructions. ``live_usage`` carries numbers
+    fetched from the providers' own free usage endpoints (keys.py)."""
+    from . import web_research
+    from .keys import resolve_many
+
+    names = ("youtube", "socialcrawl", "tavily", "exa", "firecrawl", "brave",
+             "reddit_client", "reddit_secret")
+    try:
+        keys = resolve_many(names)
+    except Exception:  # noqa: BLE001
+        keys = {n: "" for n in names}
+    configured = {
+        "youtube": bool(keys.get("youtube")), "socialcrawl": bool(keys.get("socialcrawl")),
+        "tavily": bool(keys.get("tavily")), "exa": bool(keys.get("exa")),
+        "firecrawl": bool(keys.get("firecrawl")), "brave": bool(keys.get("brave")),
+        "reddit": bool(keys.get("reddit_client") and keys.get("reddit_secret")),
+        "gdelt": True, "rss": True,
+    }
+    socialcrawl_enabled = None
+    if configured["socialcrawl"]:
+        try:
+            from . import socialcrawl as sc
+
+            socialcrawl_enabled = bool(sc.get_settings().get("enabled"))
+        except Exception:  # noqa: BLE001
+            socialcrawl_enabled = None
+    usage = _usage_today()
+    live_usage = live_usage or {}
+    block = youtube_block(keys.get("youtube")) if configured["youtube"] else None
+    out = []
+    for position, provider in enumerate(ROUTING_ORDER):
+        setup = PROVIDER_SETUP[provider]
+        seen = last_status(provider)
+        state, message = _state_for(provider, configured[provider], seen,
+                                    block if provider == "youtube" else None)
+        enabled = configured[provider]
+        if provider == "socialcrawl" and configured[provider] and socialcrawl_enabled is False:
+            enabled = False
+            if state in ("ok", "untested"):
+                state, message = "disabled", "Key saved, but SocialCrawl is disabled for research."
+        used = usage.get(provider, {})
+        quota = None
+        if provider == "youtube":
+            quota = {"used": used.get("units", 0), "limit": YOUTUBE_DAILY_UNITS,
+                     "unit": "units", "period": "day (resets midnight Pacific)",
+                     "resets_at": next_pacific_midnight().isoformat(), "source": "ledger",
+                     "note": "units ledgered by this app today; other apps on the same "
+                             "Google project also spend this quota"}
+        elif provider in ("tavily", "exa", "firecrawl"):
+            quota = {"used": used.get("units", 0), "limit": web_research.daily_cap(provider),
+                     "unit": "credits" if provider != "exa" else "requests",
+                     "period": "day (app cap)", "source": "ledger"}
+        elif provider == "socialcrawl":
+            try:
+                from . import socialcrawl as sc
+
+                cap = int(sc.get_settings().get("daily_budget") or 0) if configured[provider] else 0
+            except Exception:  # noqa: BLE001
+                cap = None
+            quota = {"used": used.get("units", 0), "limit": cap, "unit": "credits",
+                     "period": "day (app cap)", "source": "ledger"}
+        if provider in live_usage:
+            quota = {**(quota or {}), "provider": live_usage[provider]}
+            live = live_usage[provider]
+            if live.get("error_kind") and state in ("ok", "untested"):
+                state, message = live["error_kind"], live.get("error") or message
+        out.append({
+            "id": provider,
+            "label": setup["label"],
+            "routing_position": position + 1,
+            "cost": setup["cost"],
+            "configured": configured[provider],
+            "enabled": enabled,
+            "state": state,
+            "message": message,
+            "last_result": ({
+                "ok": seen.get("ok"), "http_status": seen.get("http_status"),
+                "kind": seen.get("kind"), "reason": seen.get("reason") or seen.get("detail"),
+                "checked_at": seen.get("checked_at"),
+            } if seen else None),
+            "blocked_until": block.get("until") if (provider == "youtube" and block) else None,
+            "quota": quota,
+            "setup": {k: setup[k] for k in ("docs", "env", "settings_field", "steps")},
+        })
+    return out
+
+
+def discovery_route(youtube_key: str | None = None) -> dict:
+    """Which discovery sources to use now, free first. When YouTube's quota is
+    used up, discovery goes to SocialCrawl's youtube platform, Tavily, Exa (when
+    configured) and RSS. Pure decision; callers plan the lanes."""
+    from .keys import resolve_many
+
+    try:
+        keys = resolve_many(("youtube", "socialcrawl", "tavily", "exa"))
+    except Exception:  # noqa: BLE001
+        keys = {}
+    key = youtube_key if youtube_key is not None else keys.get("youtube")
+    skip = youtube_skip_reason(key) if key else "no YouTube Data API key configured"
+    use_youtube = bool(key) and not youtube_block(key)
+    fallbacks = [p for p in ("socialcrawl", "tavily", "exa") if keys.get(p)]
+    return {
+        "youtube": use_youtube,
+        "youtube_skip_reason": None if use_youtube else skip,
+        "socialcrawl_youtube_platform": bool(keys.get("socialcrawl")) and not use_youtube,
+        "fallbacks": fallbacks + ["rss", "gdelt"],
+    }
 
 
 def reference_feed_url(resolved_id: str | None) -> str | None:

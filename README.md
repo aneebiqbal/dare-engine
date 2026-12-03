@@ -17,8 +17,12 @@ is played; Start and Done mark the exact window; the platform renders a finished
 
 Design: `docs/spec.md`. Decisions: `docs/decisions.md`. Status: `PROGRESS.md`.
 Run guide: `RUN.md`. Licences: `docs/licences.md`. Launch: `docs/launch.md`.
+How the system fits together today (API, web, research queue, device worker
+protocol, live output, cancel, budgets, providers, channel context,
+production): `docs/architecture-overview.md`. Commercial-readiness gaps:
+`docs/commercial-readiness-audit-2026-12-03.md`.
 
-## Quick start (30 seconds)
+## Quick start
 
 ```sh
 cp .env.example .env   # local defaults; .env is gitignored
@@ -26,7 +30,37 @@ make up                # starts the database, API, worker, web and relay
 make create-admin      # prompts for email and password
 ```
 
-Open http://localhost:3100. Stop with `make down`.
+Open http://localhost:3100 and sign in. Stop with `make down`.
+
+A keyless development stack routes every model call to a paired computer
+(`EXECUTION_MODE_DEFAULT=REMOTE_WORKER` in `docker-compose.yml`). Without one,
+research parks as "waiting for a computer". To pair the machine you are on
+(needs [Ollama](https://ollama.com) with at least one model pulled):
+
+1. In the app, open **Settings → Devices** and create a connect code. It is
+   shown once and is valid for 10 minutes.
+2. Redeem it, then start the worker loop:
+
+   ```sh
+   python3 local/worker_client.py connect --api http://localhost:8000 --code <code>
+   python3 local/worker_client.py run --api http://localhost:8000 --loop
+   ```
+
+   On macOS the worker keeps the Mac awake while it runs
+   (`CLIPDESK_KEEP_AWAKE=0` turns that off).
+
+Research sources are optional. With no keys, only the keyless sources (GDELT,
+RSS, Hacker News) answer. Add YouTube, Brave, Reddit, Tavily, Exa or Firecrawl
+keys on the admin setup page (`/admin/setup`, admin only). Keys are encrypted at rest and never
+shown in full.
+
+Fast checks without Docker:
+
+```sh
+.venv/bin/python -m pytest tests/unit -q -p no:cacheprovider   # unit suite
+.venv/bin/python tests/licence_check.py                         # licence audit
+cd web && npx tsc --noEmit -p .                                 # web type check
+```
 
 First `make up` builds the images; later starts are seconds. Optional and off
 by default: `make voice` (GPL piper-tts add-on, see `docs/licences.md`).

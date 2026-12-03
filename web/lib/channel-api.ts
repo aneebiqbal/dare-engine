@@ -182,9 +182,12 @@ export type TrendingTopic = SuggestedInterest & {
   score: number;
   videos: number;
   channels: number;
-  views: number;
+  /** Sum of reported views; null when no item reported a count (never a made-up 0). */
+  views: number | null;
+  /** Human label of the source this topic came from. */
+  source_label?: string;
   why_now: string;
-  evidence: { title: string; url: string; channel: string | null; views: number | null; published_at: string | null }[];
+  evidence: { title: string; url: string; channel: string | null; views: number | null; published_at: string | null; source?: string | null }[];
 };
 
 export type TrendingResult = {
@@ -192,8 +195,10 @@ export type TrendingResult = {
   seeds: string[];
   status: "ok" | "no_seed" | "no_youtube_key" | "no_results" | "no_trend" | string;
   detail: string | null;
-  /** Where the trend came from: real YouTube views, or news coverage as a fallback. */
-  source?: "youtube" | "news" | null;
+  /** Where the trend came from, down the fallback chain: YouTube views, SocialCrawl, recent web, or news. */
+  source?: "youtube" | "social" | "web" | "news" | null;
+  source_label?: string;
+  chain?: { source: string; outcome: string; found?: number; detail?: string | null }[];
   notes?: string[];
   videos_scanned?: number;
   window_days?: number;

@@ -1,0 +1,398 @@
+"""Daily channel intelligence pipeline: bounded, resumable, never padded.
+Hermetic: the database, the queue and the research runs are all faked."""
+import contextlib
+import datetime
+import json
+import pathlib
+import sys
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "api"))
+sys.path.insert(0, str(ROOT / "shared"))
+
+from fastapi import HTTPException  # noqa: E402
+
+from app import channel_context, daily_pipeline as dp, research_worker as rw  # noqa: E402
+
+NOW = datetime.datetime(2026, 12, 3, 12, 0, tzinfo=datetime.timezone.utc)
+
+
+# --- schedule, quiet hours, settings -------------------------------------------------
+
+def test_quiet_hours_wrap_past_midnight():
+    assert dp.in_quiet_hours(23, 22, 7) and dp.in_quiet_hours(3, 22, 7)
+    assert not dp.in_quiet_hours(7, 22, 7) and not dp.in_quiet_hours(12, 22, 7)
+    assert dp.in_quiet_hours(13, 12, 14) and not dp.in_quiet_hours(14, 12, 14)
+    assert not dp.in_quiet_hours(3, None, 7) and not dp.in_quiet_hours(3, 5, 5)
+
+
+def test_is_due_respects_opt_in_hour_timezone_quiet_hours_and_once_a_day():
+    base = {**dp.DEFAULTS, "enabled": True, "run_hour": 9, "timezone": "Asia/Tokyo"}
+    # 12:00 UTC is 21:00 in Tokyo: past 09:00.
+    assert dp.is_due(base, False, NOW) == (True, "due")
+    assert dp.is_due({**base, "enabled": False}, False, NOW)[0] is False
+    assert dp.is_due(base, True, NOW) == (False, "today's pipeline already ran")
+    assert dp.is_due({**base, "run_hour": 22}, False, NOW)[0] is False
+    quiet = dp.is_due({**base, "quiet_start": 20, "quiet_end": 6}, False, NOW)
+    assert quiet == (False, "inside the channel's quiet hours")
+
+
+def test_settings_are_validated_never_silently_clamped():
+    out = dp.clean_settings({"enabled": True, "max_ideas": 4, "timezone": "Europe/London",
+                             "quiet_start": "22", "quiet_end": ""})
+    assert out["enabled"] and out["max_ideas"] == 4 and out["quiet_start"] == 22
+    assert out["quiet_end"] is None and out["deadline_minutes"] == 15
+    for bad in ({"max_ideas": 9}, {"max_ideas": 2}, {"deadline_minutes": 120},
+                {"timezone": "Mars/Base"}, {"quiet_start": 30}, {"run_hour": "x"}):
+        with pytest.raises(HTTPException):
+            dp.clean_settings(bad)
+
+
+# --- auditing interests ----------------------------------------------------------------
+
+def _interest(i, **kw):
+    return {"id": f"i{i}", "label": f"Topic {i}", "status": "active", "topic_id": f"t{i}",
+            "last_researched_at": None, **kw}
+
+
+def test_interest_audit_prefers_unresearched_reuses_today_and_honours_the_limit():
+    old = (NOW - datetime.timedelta(days=5)).isoformat()
+    fresh = (NOW - datetime.timedelta(hours=5)).isoformat()
+    interests = [_interest(1, last_researched_at=fresh), _interest(2, last_researched_at=old),
+                 _interest(3), _interest(4, status="paused"),
+                 _interest(5, last_researched_at=old), _interest(6, last_researched_at=fresh)]
+    stats = {"i5": {"rejected": 6, "approved": 0},
+             "i6": {"run_today": {"id": "run-6", "status": "done"}}}
+    out = dp.assess_interests(interests, stats, limit=3, now=NOW)
+    by = {a["interest_id"]: a for a in out}
+    assert by["i6"]["verdict"] == "reuse" and by["i6"]["run_id"] == "run-6"
+    assert by["i3"]["verdict"] == "research" and by["i3"]["reason"] == "never researched"
+    assert by["i2"]["verdict"] == "research"
+    assert by["i4"]["verdict"] == "skip" and by["i4"]["reason"] == "paused"
+    # Over the limit: the freshly researched and the mostly-rejected interests wait.
+    assert by["i1"]["verdict"] == "skip" and "limit of 3" in by["i1"]["reason"]
+    assert by["i5"]["verdict"] == "skip" and "rejected 6" in by["i5"]["reason"]
+    assert sum(a["verdict"] in ("research", "reuse") for a in out) == 3
+    assert all(a["reason"] for a in out)
+
+
+# --- selecting ideas ---------------------------------------------------------------------
+
+def _idea(n, title, interest="i1", **kw):
+    return {"id": f"d{n}", "title": title, "angle": kw.pop("angle", ""), "status": "candidate",
+            "verdict": "VIABLE", "score": 60 - n, "evidence": 3, "gates": [],
+            "editorial_rejected": False, "interest_id": interest, **kw}
+
+
+def test_selection_keeps_only_qualified_differentiated_ideas_and_never_pads():
+    candidates = [
+        _idea(1, "How index fund fees eat your returns"),
+        _idea(2, "How index fund fees eat returns"),                 # near-duplicate of 1
+        _idea(3, "Pension auto-enrolment explained", evidence=0),    # no evidence
+        _idea(4, "ISA allowance changes in April", interest="i2"),
+        _idea(5, "Ten money apps", verdict="WEAK", interest="i2"),
+        _idea(6, "Bond ladders for beginners", gates=["too_short"], interest="i3"),
+        _idea(7, "Why your bank pays so little interest", interest="i3", status="rejected"),
+        _idea(8, "Get rich with crypto quickly", interest="i3"),     # creator rejected it before
+    ]
+    prior = [{"title": "Get rich with crypto quickly"}]
+    picked, dropped = dp.select_ideas(candidates, prior, limit=5)
+    assert [p["id"] for p in picked] == ["d1", "d4"]                  # two qualified: two reported
+    reasons = {d["idea_id"]: d["reason"] for d in dropped}
+    assert reasons["d2"].startswith("repeats") and reasons["d8"].startswith("repeats")
+    assert reasons["d3"] == "no evidence attached" and "WEAK" in reasons["d5"]
+    assert "too_short" in reasons["d6"] and reasons["d7"] == "already rejected"
+
+
+def test_selection_spreads_interests_and_caps_at_the_limit():
+    titles = ["Alpha budgeting rules", "Bravo savings accounts", "Charlie pension drawdown",
+              "Delta mortgage overpayments", "Echo emergency funds", "Foxtrot credit scores",
+              "Golf student loans"]
+    candidates = [_idea(i, t, interest="i1" if i < 4 else f"i{i}") for i, t in enumerate(titles)]
+    picked, dropped = dp.select_ideas(candidates, [], limit=4)
+    assert len(picked) == 4
+    assert sum(p["interest_id"] == "i1" for p in picked) == 2       # at most two per interest
+    assert any("ranked below" in d["reason"] for d in dropped)
+
+
+# --- the job ----------------------------------------------------------------------------
+
+class _World:
+    """The report row, the queue and the research runs the pipeline sees."""
+
+    def __init__(self, monkeypatch, *, deadline=NOW + datetime.timedelta(minutes=15),
+                 settings=None, audit_states=("queued", "done")):
+        self.rep = {"id": "rep1", "channel_id": "c1", "user_id": "u1", "report_date": NOW.date(),
+                    "trigger": "manual", "state": "queued", "stage": "context", "detail": None,
+                    "job_id": "job1", "cancel_requested": False,
+                    "checkpoint": {"stage": "context",
+                                   "settings": {**dp.DEFAULTS, **(settings or {})}},
+                    "report": {}, "error": None, "deadline_at": deadline.isoformat(),
+                    "created_at": NOW.isoformat(), "started_at": None, "finished_at": None}
+        self.runs = {}              # run_id -> status
+        self.started = []           # (topic_id, force)
+        self.cancelled = []
+        self.saves = 0
+        self.audits = list(audit_states)
+        self.ideas = []
+        mp = monkeypatch
+        mp.setattr(dp, "_now", lambda: NOW)
+        mp.setattr(dp, "load_report", lambda rid: json.loads(json.dumps(self.rep, default=str)))
+        mp.setattr(dp, "_save", self._save)
+        mp.setattr(channel_context, "sync_memory", lambda c: 0)
+        mp.setattr(channel_context, "start_audit",
+                   lambda user, c, trigger: {"state": "queued", "job_id": "aj"})
+        mp.setattr(channel_context, "_channel_row", lambda u, c: {"context_version": 7})
+        mp.setattr(channel_context, "audit_state",
+                   lambda c, row: {"state": self.audits.pop(0) if len(self.audits) > 1
+                                   else self.audits[0], "model": "ok"})
+        mp.setattr(dp, "_interests", lambda c: [_interest(1), _interest(2), _interest(3)])
+        mp.setattr(dp, "_interest_stats", lambda c, i: {})
+        mp.setattr(dp, "_run_states", lambda ids: {i: {"status": self.runs[i], "ideas": 1}
+                                                  for i in ids if i in self.runs})
+        mp.setattr(dp, "_queued_research_jobs", lambda: 0)
+        mp.setattr(dp, "_runs_started_today", lambda c, d: sum(
+            1 for r in self.rep["checkpoint"].get("runs") or [] if r.get("started_by_pipeline")))
+        mp.setattr(dp, "_start_one", self._start_one)
+        mp.setattr(dp, "_candidate_ideas", lambda c, run_ids, m: [
+            i for i in self.ideas if i["run_id"] in run_ids])
+        mp.setattr(dp, "_prior_ideas", lambda c, exclude: [])
+        mp.setattr(rw, "CONCURRENCY", 1)
+        from app import intelligence
+
+        def cancel(run_id, user):
+            self.cancelled.append(run_id)
+            self.runs[run_id] = "cancelled"
+        mp.setattr(intelligence, "cancel_topic_run", cancel)
+
+    def _save(self, rep, **changes):
+        rep.update(changes)
+        if self.rep["state"] in dp.FINAL or self.rep.get("cancel_requested"):
+            return False
+        self.saves += 1
+        self.rep = json.loads(json.dumps(rep, default=str))
+        return True
+
+    def _start_one(self, rep, slot, user):
+        run_id = f"run-{slot['interest_id']}"
+        self.started.append(slot["interest_id"])
+        self.runs[run_id] = "running"
+        slot.update(run_id=run_id, topic_id=f"t{slot['interest_id'][1:]}", status="running",
+                    started_by_pipeline=True)
+
+    def step(self):
+        return dp.execute_job("job1", {"report_id": "rep1"})
+
+
+def test_pipeline_runs_end_to_end_one_topic_at_a_time_and_reports(monkeypatch):
+    w = _World(monkeypatch)
+    assert w.step() == "park"                       # the context audit is still queued
+    assert w.rep["checkpoint"]["stage"] == "await_context" and not w.started
+    assert w.step() == "park"                       # audit done; first topic run started
+    assert w.rep["checkpoint"]["audit"]["version"] == 7
+    assert w.started == ["i1"]                      # parallel = min(2, CONCURRENCY=1)
+    assert w.step() == "park" and w.started == ["i1"]   # still running: nothing new
+    w.runs["run-i1"] = "done"
+    assert w.step() == "park" and w.started == ["i1", "i2"]
+    w.runs["run-i2"] = "budget_exhausted"
+    w.step()
+    w.runs["run-i3"] = "done"
+    w.ideas = [_idea(1, "How index fund fees eat your returns", run_id="run-i1"),
+               _idea(2, "ISA allowance changes in April", interest="i2", run_id="run-i2"),
+               _idea(3, "Pension drawdown mistakes", interest="i3", run_id="run-i3"),
+               _idea(4, "Bond ladders", interest="i3", run_id="run-i3", evidence=0)]
+    assert w.step() == "done"
+    assert w.rep["state"] == "done"
+    report = w.rep["report"]
+    assert [i["idea_id"] for i in report["ideas"]] == ["d1", "d2", "d3"]
+    assert report["ideas"][0]["interest"] == "Topic 1"
+    assert report["dropped"][0]["reason"] == "no evidence attached"
+    assert report["limits"]["parallel"] == 1 and report["context"]["state"] == "done"
+    assert w.step() == "done" and len(w.started) == 3   # a late claim changes nothing
+
+
+def test_pipeline_resume_never_starts_the_same_topic_twice(monkeypatch):
+    w = _World(monkeypatch, audit_states=("done",))
+    w.step()                                  # context requested
+    w.step()                                  # first run started and checkpointed
+    assert w.started == ["i1"]
+    # The API restarts: the reaped job is claimed again from the saved checkpoint.
+    w.step()
+    assert w.started == ["i1"]
+    assert [r["status"] for r in w.rep["checkpoint"]["runs"]] == ["running", "pending", "pending"]
+
+
+def test_pipeline_two_concurrent_at_most_when_the_queue_allows(monkeypatch):
+    w = _World(monkeypatch, audit_states=("done",))
+    monkeypatch.setattr(rw, "CONCURRENCY", 4)
+    w.step()
+    w.step()
+    assert w.started == ["i1", "i2"]          # capped at MAX_PARALLEL = 2, not 4
+
+
+def test_pipeline_deadline_stops_its_runs_and_reports_partial(monkeypatch):
+    w = _World(monkeypatch, audit_states=("done",))
+    w.step()
+    w.step()
+    assert w.started == ["i1"]
+    w.ideas = [_idea(1, "How index fund fees eat your returns", run_id="run-i1")]
+    w.rep["deadline_at"] = (NOW - datetime.timedelta(seconds=1)).isoformat()
+    assert w.step() == "done"
+    assert w.cancelled == ["run-i1"] and w.rep["state"] == "partial"
+    notes = " ".join(w.rep["report"]["notes"])
+    assert "deadline was reached" in notes and "not padded" in notes
+    assert len(w.rep["report"]["ideas"]) == 1      # what finished is kept, nothing invented
+
+
+def test_pipeline_budget_queue_and_quiet_hours_skip_runs_with_reasons(monkeypatch):
+    w = _World(monkeypatch, audit_states=("done",), settings={"daily_run_budget": 0})
+    w.step()
+    assert w.step() == "done"
+    assert not w.started and w.rep["state"] == "partial"
+    assert {r["reason"] for r in w.rep["report"]["runs"]} == {
+        "today's budget of 0 topic runs is spent"}
+
+    w = _World(monkeypatch, audit_states=("done",))
+    monkeypatch.setattr(dp, "_queued_research_jobs", lambda: dp.QUEUE_LIMIT)
+    w.step()
+    w.step()
+    assert not w.started and "research queue already holds" in w.rep["report"]["runs"][0]["reason"]
+
+    w = _World(monkeypatch, audit_states=("done",), settings={"quiet_start": 11, "quiet_end": 14})
+    w.rep["trigger"] = "scheduled"
+    w.step()
+    w.step()
+    assert not w.started and w.rep["report"]["runs"][0]["reason"] == "quiet hours began"
+
+
+def test_pipeline_waits_for_the_context_only_so_long(monkeypatch):
+    w = _World(monkeypatch, audit_states=("running",))
+    w.step()
+    assert w.step() == "park" and not w.started
+    later = NOW + datetime.timedelta(seconds=dp.AUDIT_WAIT_SECONDS + 1)
+    monkeypatch.setattr(dp, "_now", lambda: later)
+    w.step()
+    assert w.started == ["i1"]
+    assert "did not finish in time" in w.rep["checkpoint"]["audit"]["note"]
+
+
+def test_a_cancelled_report_is_never_advanced(monkeypatch):
+    w = _World(monkeypatch)
+    w.rep["cancel_requested"] = True
+    w.rep["state"] = "cancelled"
+    assert w.step() == "done" and w.saves == 0 and not w.started
+
+
+def test_deadline_sweep_writes_the_report_when_the_queue_is_busy(monkeypatch):
+    w = _World(monkeypatch, audit_states=("done",))
+    w.step()
+    w.step()
+    w.ideas = [_idea(1, "How index fund fees eat your returns", run_id="run-i1")]
+    w.rep["deadline_at"] = (NOW - datetime.timedelta(minutes=5)).isoformat()
+    monkeypatch.setattr(dp.db, "read", lambda sql, params=None: [("rep1", True)])
+    writes = []
+    monkeypatch.setattr(dp.db, "write_one", lambda sql, params=None: writes.append(sql))
+    assert dp.enforce_deadlines() == 1
+    assert w.cancelled == ["run-i1"] and w.rep["state"] == "partial"
+    assert "written by the scheduler" in " ".join(w.rep["report"]["notes"])
+    assert any("state = 'done'" in sql for sql in writes)
+
+
+# --- starting, idempotency --------------------------------------------------------------
+
+class _Cur:
+    def __init__(self, active=None, manual_today=0, conflict=False):
+        self.active, self.manual_today, self.conflict = active, manual_today, conflict
+        self.sql, self._next, self.rowcount = [], None, 1
+
+    @contextlib.contextmanager
+    def session(self):
+        yield self
+
+    @contextlib.contextmanager
+    def cursor(self):
+        yield self
+
+    def execute(self, sql, params=()):
+        self.sql.append((sql, params))
+        if "FROM channel_daily_reports" in sql and "state = ANY" in sql:
+            self._next = self.active
+        elif sql.startswith("SELECT count(*)"):
+            self._next = (self.manual_today,)
+        elif sql.startswith("INSERT INTO channel_daily_reports"):
+            self._next = None if self.conflict else (params[0],)
+        elif sql.startswith("INSERT INTO jobs"):
+            self._next = ("job-9",)
+        else:
+            self._next = None
+
+    def fetchone(self):
+        return self._next
+
+
+def _active_row():
+    row = dict.fromkeys(dp._REPORT_COLS)
+    row.update(id="r0", channel_id="c1", user_id="u1", trigger="manual", state="running",
+               checkpoint="{}", report="{}", deadline_at=NOW)
+    return tuple(row[c] for c in dp._REPORT_COLS)
+
+
+def test_start_pipeline_is_idempotent_and_bounded(monkeypatch):
+    settings = {**dp.DEFAULTS, "migrated": True}
+    cur = _Cur(active=_active_row())
+    monkeypatch.setattr(dp, "db", cur)
+    out = dp.start_pipeline({"id": "u1"}, "c1", "manual", settings)
+    assert out["already_running"] and out["id"] == "r0"
+    assert not any(s.startswith("INSERT") for s, _ in cur.sql)
+
+    monkeypatch.setattr(dp, "db", _Cur(manual_today=dp.MAX_MANUAL_PER_DAY))
+    with pytest.raises(HTTPException) as caught:
+        dp.start_pipeline({"id": "u1"}, "c1", "manual", settings)
+    assert caught.value.status_code == 429
+
+    monkeypatch.setattr(dp, "db", _Cur(conflict=True))
+    assert dp.start_pipeline({"id": "u1"}, "c1", "scheduled", settings)["already_ran_today"]
+
+    cur = _Cur()
+    monkeypatch.setattr(dp, "db", cur)
+    monkeypatch.setattr(dp, "load_report", lambda rid: None)
+    out = dp.start_pipeline({"id": "u1"}, "c1", "manual", settings)
+    insert = next(p for s, p in cur.sql if s.startswith("INSERT INTO jobs"))
+    assert insert[0] == rw.KIND_DAILY == "channel_daily.v2" and insert[1] == rw.CAPABILITY
+    assert json.loads(insert[2])["report_id"] == out["id"]
+
+    with pytest.raises(HTTPException):
+        dp.start_pipeline({"id": "u1"}, "c1", "manual", {**settings, "migrated": False})
+
+
+# --- the research worker dispatches the new kinds ---------------------------------------
+
+def test_research_worker_runs_parks_and_retries_channel_jobs(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "deployment_id", "dev-a")
+    stamp = {"deployment_id": "dev-a", "contract": 2, "user_id": "u1"}
+    seen = []
+    for name in ("finish", "park"):
+        monkeypatch.setattr(rw, name, lambda job_id, _n=name: seen.append(_n))
+    monkeypatch.setattr(rw, "fail", lambda job_id, err: seen.append(("fail", err)))
+    outcomes = iter(["park", "done"])
+    monkeypatch.setattr(dp, "execute_job", lambda job_id, payload: next(outcomes))
+    monkeypatch.setattr(rw, "claim", lambda w: ("j", rw.KIND_DAILY, {**stamp, "report_id": "r"}))
+    assert rw.run_once("api-research-0") and rw.run_once("api-research-0")
+    assert seen == ["park", "finish"]
+
+    def boom(job_id, payload):
+        raise RuntimeError("db dropped")
+    monkeypatch.setattr(channel_context, "execute_audit_job", boom)
+    monkeypatch.setattr(rw, "claim", lambda w: ("j", rw.KIND_AUDIT, {**stamp, "channel_id": "c"}))
+    assert rw.run_once("api-research-0")
+    assert seen[-1] == ("fail", "RuntimeError: db dropped")   # retried with backoff, resumable
+    # A foreign deployment's channel job is never executed.
+    monkeypatch.setattr(rw, "claim", lambda w: ("j", rw.KIND_AUDIT,
+                                                {**stamp, "deployment_id": "dev-b"}))
+    released = []
+    monkeypatch.setattr(rw, "release", released.append)
+    assert rw.run_once("api-research-0") is False and released == ["j"]

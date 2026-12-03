@@ -13,6 +13,8 @@ import time
 import re
 import datetime
 
+import contextvars
+
 import jsonschema
 
 from . import connectors
@@ -751,6 +753,220 @@ def derived_package(script: dict, candidate: dict) -> dict:
     }
 
 
+# --- the production package: deterministic first, one bounded fill after ----
+#
+# Measured 2026-12-03: the whole package as one 14B call was 794 completion
+# tokens and a 57 s job, and the creator waited for it before "script ready".
+# Most of it is already determined by the script: the shot list and b-roll are
+# the beat visuals, the demonstration is in the concept, and a Short is a run
+# of sentences the script already says. Those are assembled here with no model
+# call. Only the packaging that needs judgement (thumbnail concept, alternative
+# titles, publishing description, production effort) goes to ONE small call,
+# made after the script is saved. Until it lands those fields are named in
+# ``package_pending`` (and in ``package_missing``), never silently absent.
+
+PACKAGE_FILL_FIELDS = ("thumbnail_concept", "alternative_titles",
+                       "publishing_description", "production_effort")
+# Below this much remaining run time the fill call is not started; the fields
+# stay pending with the reason (measured shape: ~250 completion tokens at
+# ~27 tok/s plus prompt evaluation, ~15-20 s on the owner's Mac).
+PACKAGE_FILL_MIN_SECONDS = 40
+SHORT_MIN_WORDS = 45
+SHORT_MAX_WORDS = 70
+MAX_SHORTS = 2
+
+PACKAGE_FILL_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "thumbnail_concept": {"type": "string", "minLength": 10},
+        "alternative_titles": {
+            "type": "array", "minItems": 2, "maxItems": 3,
+            "items": {"type": "string", "minLength": 10},
+        },
+        "publishing_description": {"type": "string", "minLength": 40},
+        "production_effort": {"type": "string", "enum": ["low", "medium", "high"]},
+    },
+    "required": list(PACKAGE_FILL_FIELDS),
+}
+
+PACKAGE_FILL_SYSTEM = (
+    "You package a finished video script for publishing. Write: one thumbnail "
+    "concept (what is literally on screen, at most 20 words); two or three "
+    "alternative titles that stay true to what the script delivers; a publishing "
+    "description of two or three plain sentences; and the production effort. "
+    "Use only what the script says: never add a number, date, name, result or "
+    "claim it does not contain, and never state a result the video only "
+    "proposes to test. No 'guide', 'explained', 'ultimate' or 'you won't "
+    "believe' packaging, no hashtags. Return JSON only."
+)
+
+
+def _sentences(text: str) -> list[str]:
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text or "") if s.strip()]
+
+
+def _short_from(beat: dict) -> dict | None:
+    """A Short cut from one beat: consecutive sentences it already says."""
+    picked: list[str] = []
+    words = 0
+    for sentence in _sentences(beat.get("narration") or ""):
+        n = len(sentence.split())
+        if words + n > SHORT_MAX_WORDS and words >= SHORT_MIN_WORDS:
+            break
+        picked.append(sentence)
+        words += n
+        if words >= SHORT_MAX_WORDS:
+            break
+    if words < SHORT_MIN_WORDS or not picked:
+        return None
+    point = str(beat.get("point") or beat.get("beat") or "").strip()
+    return {
+        "title": (point or picked[0])[:90],
+        "hook": picked[0],
+        "from_beat": beat.get("beat") or "",
+        "script": " ".join(picked),
+        "source": "script_excerpt",
+    }
+
+
+def deterministic_package(script: dict, candidate: dict) -> dict:
+    """Every production field the script and concept already determine.
+
+    No model call and no stock text: the shot list and b-roll are the beat
+    visuals, recording prep and demo requirements come from the concept's
+    demonstration, Shorts are verbatim runs of the strongest beats. Thumbnail
+    and titles get a provisional value taken from the script itself and are
+    listed in ``package_pending`` until the fill call replaces them."""
+    concept = candidate.get("concept") or {}
+    title = candidate.get("title") or script.get("title") or ""
+    hook = script.get("hook") or candidate.get("hook") or ""
+    narrative = script.get("narrative") or []
+    visuals = [str(b.get("visual") or "").strip() for b in narrative]
+    shot_list = [
+        f"{b.get('beat') or f'Beat {i + 1}'}: {v}" if v else
+        f"{b.get('beat') or f'Beat {i + 1}'}: {str(b.get('point') or '')[:120]}"
+        for i, (b, v) in enumerate(zip(narrative, visuals))
+    ]
+    shot_list = [s for s in shot_list if len(s) >= 5]
+    broll = list(dict.fromkeys(v for v in visuals if len(v) >= 5))[:8]
+    demonstration = str(concept.get("demonstration") or "").strip()
+    visible = str(concept.get("visible_result") or "").strip()
+    prep: list[str] = []
+    if demonstration:
+        prep.append(f"Set up and rehearse the demonstration: {demonstration}")
+    if visible:
+        prep.append(f"Make sure the end result is captured on camera: {visible}")
+    if broll:
+        prep.append("Prepare the on-screen visuals in order: " + "; ".join(broll[:4]))
+    if hook:
+        prep.append(f"Rehearse the opening line: {hook}")
+    # The strongest beats: the ones carrying validated facts, then the longest.
+    ranked = sorted(
+        (b for b in narrative[1:] or narrative),
+        key=lambda b: (bool(b.get("fact_ids")), len(str(b.get("narration") or "").split())),
+        reverse=True,
+    )
+    shorts: list[dict] = []
+    for beat in ranked:
+        cut = _short_from(beat)
+        if cut:
+            shorts.append(cut)
+        if len(shorts) >= MAX_SHORTS:
+            break
+    provisional_titles = [t for t in dict.fromkeys(
+        str(x or "").strip() for x in (title, hook, candidate.get("promise"),
+                                       script.get("angle"), script.get("payoff"))
+    ) if len(t) >= 10][:3]
+    if len(provisional_titles) < 2:
+        provisional_titles += [str(b.get("point") or "").strip() for b in narrative
+                               if len(str(b.get("point") or "").strip()) >= 10]
+        provisional_titles = list(dict.fromkeys(provisional_titles))[:3]
+    package = {
+        "alternative_titles": provisional_titles,
+        "alternative_hooks": [h for h in dict.fromkeys(
+            [hook, candidate.get("hook") or hook]) if len(h or "") >= 8],
+        "thumbnail_concept": visible or next((v for v in visuals if v), "") or title,
+        "publishing_description": "",
+        "shot_list": shot_list,
+        "broll_requirements": broll,
+        "demo_requirements": [demonstration] if demonstration else [],
+        "recording_prep": prep,
+        "shorts": shorts,
+        "production_effort": "medium",
+        "package_source": "deterministic",
+        "package_pending": list(PACKAGE_FILL_FIELDS),
+    }
+    missing = list(PACKAGE_FILL_FIELDS)
+    for key in ("shot_list", "broll_requirements", "recording_prep", "shorts"):
+        if not package[key]:
+            missing.append(key)
+    package["package_missing"] = missing
+    return package
+
+
+def _fill_prompt(topic: dict, candidate: dict, script: dict) -> str:
+    concept = candidate.get("concept") or {}
+    structure = [
+        {"beat": b.get("beat"), "point": b.get("point")}
+        for b in (script.get("structure") or script.get("narrative") or [])
+    ]
+    return (
+        f"Topic: {topic.get('name')}\nTitle: {candidate.get('title') or script.get('title')}\n"
+        f"Audience: {script.get('audience') or candidate.get('audience')}\n"
+        f"Hook: {script.get('hook')}\n"
+        f"Demonstration: {concept.get('demonstration') or 'unspecified'}\n"
+        f"Visible result: {concept.get('visible_result') or 'unspecified'}\n"
+        f"Experiment status: {concept.get('experiment_status') or 'unspecified'}\n"
+        f"Payoff: {script.get('payoff')}\n"
+        f"Beats: {json.dumps(structure, ensure_ascii=False)}"
+    )
+
+
+def fill_package(user: dict, topic: dict, candidate: dict,
+                 script: dict) -> tuple[dict | None, str | None]:
+    """ONE bounded model call for the packaging that needs judgement.
+
+    Returns (fields, error). It is not started when the run has less than
+    ``PACKAGE_FILL_MIN_SECONDS`` left: the deadline stays real, and the
+    fields stay pending with the reason instead."""
+    from .ai import current_research_deadline
+
+    deadline = current_research_deadline()
+    if deadline is not None and deadline - time.time() < PACKAGE_FILL_MIN_SECONDS:
+        return None, ("not enough run time left for the packaging call; "
+                      "thumbnail, titles and description are still pending")
+    result, fallback = run_ai(
+        user, "research", "production_package_fill", PACKAGE_FILL_SYSTEM,
+        _fill_prompt(topic, candidate, script), PACKAGE_FILL_SCHEMA,
+        model=settings.script_model or None, durable=True,
+    )
+    if fallback or not result:
+        return None, "the packaging call failed; thumbnail, titles and description are still pending"
+    titles = [t.strip() for t in result.get("alternative_titles") or [] if len(str(t).strip()) >= 10]
+    fields = {
+        "thumbnail_concept": str(result.get("thumbnail_concept") or "").strip(),
+        "alternative_titles": list(dict.fromkeys(titles))[:3],
+        "publishing_description": str(result.get("publishing_description") or "").strip(),
+        "production_effort": result.get("production_effort") or "medium",
+    }
+    if len(fields["alternative_titles"]) < 2 or len(fields["thumbnail_concept"]) < 10:
+        return None, "the packaging call returned unusable titles or thumbnail"
+    return fields, None
+
+
+def package_patch(script: dict, fields: dict) -> dict:
+    """The keys to merge into a saved script once the fill call has landed."""
+    pending = [k for k in (script.get("package_pending") or []) if k not in fields]
+    missing = [k for k in (script.get("package_missing") or []) if k not in fields]
+    return {
+        **fields,
+        "package_pending": pending,
+        "package_missing": missing,
+        "package_source": "deterministic+model",
+        "package_error": None,
+    }
+
+
 def generate_package(user: dict, topic: dict, candidate: dict,
                      script: dict) -> tuple[dict, str | None]:
     """Return (package, error). On failure the package is the derived one.
@@ -833,16 +1049,53 @@ def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
     return True
 
 
+# A beat shorter than this after its part was written is treated as broken and
+# repaired on its own (a dropped or truncated item in the part's reply).
+MIN_BEAT_WORDS = 25
+# Extra narration calls per script beyond one per part: repairs of failed or
+# broken parts plus the one top-up. Bounded, and every call is still clamped
+# by the run deadline.
+MAX_EXTRA_NARRATION_CALLS = 2
+
+
+def _beat_words(beat: dict) -> int:
+    return len(str(beat.get("narration") or "").split())
+
+
+# Set by a research run for its own duration: the run saves each script first
+# and fills its package afterwards (see intelligence.execute_topic_run), so the
+# fill call is not on the path to "script ready". Elsewhere (a regeneration)
+# the fill runs inline. A context variable, like the run deadline, so the
+# writer's signature (and every caller's) stays the same.
+_package_deferred: contextvars.ContextVar = contextvars.ContextVar(
+    "clipdesk_package_deferred", default=False)
+
+
+def set_package_deferred(deferred: bool):
+    """Defer the package fill for this context; returns the reset token."""
+    return _package_deferred.set(bool(deferred))
+
+
+def reset_package_deferred(token) -> None:
+    _package_deferred.reset(token)
+
+
 def generate_full_script(user: dict, topic: dict, candidate: dict,
                          records: list[dict], creator: dict | None = None,
                          plan: dict | None = None,
-                         instructions: list[str] | None = None) -> tuple[dict | None, str | None]:
+                         instructions: list[str] | None = None,
+                         defer_package: bool | None = None) -> tuple[dict | None, str | None]:
     """Return (script, error). A complete long-form script, or a real reason.
 
     Bounded calls: one outline, the narration three beats at a time (two calls
-    for six beats), at most one top-up of the shortest part, and the production
-    package. The result validates against ``SCRIPT_SCHEMA`` and is refused when
-    it is not a complete spoken script.
+    for six beats), then at most ``MAX_EXTRA_NARRATION_CALLS`` more: a part
+    whose call failed, or a beat that came back missing or short, is written
+    again on its own (never the whole script), and the shortest part may be
+    topped up once. The production package is assembled from the script with
+    no model call; its judgement fields are filled by ONE small call, here or
+    (``defer_package=True``) by the caller after the script is saved, and are
+    listed in ``package_pending`` until then. The result validates against
+    ``SCRIPT_SCHEMA`` and is refused when it is not a complete spoken script.
     """
     if not records:
         return None, "no evidence to write from"
@@ -867,28 +1120,39 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     chunks = [list(range(i, min(i + BEATS_PER_CALL, len(beats))))
               for i in range(0, len(beats), BEATS_PER_CALL)]
     for chunk in chunks:
-        if not _narrate(user, topic, candidate, outline, beats, chunk, per_beat,
-                        facts, creator):
-            return None, (
-                "the model returned no valid narration for beats "
-                f"{chunk[0] + 1}-{chunk[-1] + 1}"
-            )
+        # A failed part is not the end of the script: it is repaired below.
+        _narrate(user, topic, candidate, outline, beats, chunk, per_beat,
+                 facts, creator)
+    extra = 0
+    repaired: list[int] = []
+    # Repair only what is broken: the beats with no (or almost no) narration,
+    # up to three per call, in script order.
+    broken = [i for i, b in enumerate(beats) if _beat_words(b) < MIN_BEAT_WORDS]
+    for start in range(0, len(broken), BEATS_PER_CALL):
+        if extra >= MAX_EXTRA_NARRATION_CALLS:
+            break
+        part = broken[start:start + BEATS_PER_CALL]
+        extra += 1
+        if _narrate(user, topic, candidate, outline, beats, part, per_beat,
+                    facts, creator):
+            repaired += part
     body = {**outline, "narrative": beats}
     topped_up = False
-    if word_count(body) < SCRIPT_TARGET_WORDS:
+    if word_count(body) < SCRIPT_TARGET_WORDS and extra < MAX_EXTRA_NARRATION_CALLS:
         # One bounded top-up: the part with the fewest words is written again,
         # longer. A beat is only ever replaced by a longer version of itself.
-        shortest = min(chunks, key=lambda c: sum(
-            len((beats[i].get("narration") or "").split()) for i in c))
+        shortest = min(chunks, key=lambda c: sum(_beat_words(beats[i]) for i in c))
+        extra += 1
         topped_up = _narrate(user, topic, candidate, outline, beats, shortest,
                              per_beat + 4, facts, creator)
     missing = [b.get("beat") for b in beats if not (b.get("narration") or "").strip()]
     if missing:
-        return None, f"no narration was written for: {', '.join(map(str, missing))}"
+        return None, ("no narration was written for: "
+                      f"{', '.join(map(str, missing))} (after {extra} repair call(s))")
     ok, reason = completeness(body)
     if not ok:
         return None, reason
-    package, package_error = generate_package(user, topic, candidate, body)
+    package = deterministic_package(body, candidate)
     script = {
         "title": candidate.get("title") or "",
         "why_now": outline.get("why_now") or candidate.get("why_now") or "",
@@ -909,9 +1173,16 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         **package,
         "word_count": word_count(body),
         "topped_up": bool(topped_up),
+        "repaired_beats": [beats[i].get("beat") for i in sorted(set(repaired))],
     }
-    if package_error:
-        script["package_error"] = package_error
+    if defer_package is None:
+        defer_package = _package_deferred.get()
+    if not defer_package:
+        fields, package_error = fill_package(user, topic, candidate, script)
+        if fields:
+            script.update(package_patch(script, fields))
+        else:
+            script["package_error"] = package_error
     script["plan_bound"] = bool(plan and plan.get("facts"))
     try:
         jsonschema.validate(script, SCRIPT_SCHEMA)

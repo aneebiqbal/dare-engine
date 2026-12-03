@@ -22,7 +22,6 @@ const nextConfig = {
         permanent: false,
       },
       to("/create", "/"),
-      to("/admin", "/"),
       to("/today", "/"),
       to("/director", "/production"),
       to("/admin/topics", "/research"),

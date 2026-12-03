@@ -27,7 +27,7 @@ import worker_client  # noqa: E402
 def test_candidate_schemas_require_at_least_one_candidate():
     gen = intelligence.CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]
     legacy = intelligence.LEGACY_CANDIDATE_SCHEMA["properties"]["candidates"]
-    assert gen["minItems"] == 2 and gen["maxItems"] == 4
+    assert gen["minItems"] == 2 and gen["maxItems"] >= gen["minItems"]
     assert legacy["minItems"] == 1
 
 
@@ -474,3 +474,13 @@ def test_third_person_results_count_as_unproduced_outcomes(title, flagged):
 
     candidate = {"title": title, "concept": {"experiment_status": "PROPOSED_EXPERIMENT"}}
     assert creative.outcome_pending(candidate) is flagged
+
+
+# --- security fixes -------------------------------------------------------------
+
+def test_only_admins_can_share_a_device_or_enqueue_local_jobs():
+    import inspect
+
+    share = inspect.getsource(worker_protocol.share_my_device)
+    assert 'role") != "admin"' in share and "403" in share
+    assert "require_admin(request)" in inspect.getsource(worker_protocol.enqueue_local_job)

@@ -1467,9 +1467,13 @@ def idea_pdf(idea_id: str, request: Request):
     # Two reads in total (viewer + idea, then the dossier context); the dossier
     # is built from the idea already in hand instead of loading it again.
     user, idea = load_for_viewer(request, idea_id)
-    dossier = _build_dossier(user, idea)
+    from . import dossier as dossier_store
+
+    channel, creator, records = _production_context(user, idea)
+    dossier = dossier_store.build(idea, channel=channel, creator=creator, records=records)
     try:
-        data = pdf_store.render(dossier)
+        # Records + claims let each claim show the evidence it cites.
+        data = pdf_store.render(dossier, records=records, claims=idea.get("claims"))
     except RuntimeError as exc:
         raise HTTPException(503, str(exc))
     from fastapi.responses import Response

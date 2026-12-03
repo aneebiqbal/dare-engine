@@ -23,6 +23,13 @@ const NAV: NavItem[] = [
   { href: "/settings", label: "Settings", icon: "gear" },
 ];
 
+// Admins also get the operations dashboard. `/admin` itself is redirected in
+// next.config.mjs, so the entry points at `/admin/overview`.
+const ADMIN_NAV: NavItem = { href: "/admin/overview", label: "Operations", icon: "chart" };
+// Admin pages the operations dashboard links into light it up; every other
+// admin tool lives under Settings.
+const OPERATIONS_PAGES = ["/admin/overview", "/admin/jobs", "/admin/local-workers"];
+
 // Deep pages that have no nav entry of their own light up their new home.
 const HOME_OF: [string, string][] = [
   ["/admin", "/settings"],
@@ -31,12 +38,14 @@ const HOME_OF: [string, string][] = [
   ["/creators", "/channels"],
 ];
 
+const under = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
+
 function isActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
-  if (pathname === href || pathname.startsWith(`${href}/`)) return true;
-  return HOME_OF.some(
-    ([prefix, home]) => home === href && (pathname === prefix || pathname.startsWith(`${prefix}/`)),
-  );
+  if (href === ADMIN_NAV.href) return OPERATIONS_PAGES.some((p) => under(pathname, p));
+  if (under(pathname, href)) return true;
+  if (OPERATIONS_PAGES.some((p) => under(pathname, p))) return false;
+  return HOME_OF.some(([prefix, home]) => home === href && under(pathname, prefix));
 }
 
 export function AppShell({ user, children }: { user: Me; children: ReactNode }) {
@@ -120,7 +129,7 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
       </div>
 
       <nav className="flex flex-col gap-1" aria-label="Primary">
-        {NAV.map((item) => {
+        {(user.role === "admin" ? [...NAV.slice(0, -1), ADMIN_NAV, NAV[NAV.length - 1]] : NAV).map((item) => {
           const active = isActive(pathname, item.href);
           return (
             <Link

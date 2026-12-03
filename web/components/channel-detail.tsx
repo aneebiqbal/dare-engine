@@ -537,9 +537,12 @@ function TrendingPanel({
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">{t.label}</p>
                   <p className="text-xs text-muted">
-                    {t.source === "trending_news"
-                      ? `${t.videos} articles · ${t.channels} sites`
-                      : `${t.videos} videos · ${t.channels} channels · ${compactViews(t.views)} views`}
+                    {t.source === "trending_news" || t.source === "trending_web"
+                      ? `${t.videos} ${t.source === "trending_news" ? "articles" : "web pages"} · ${t.channels} sites`
+                      : `${t.videos} ${t.source === "trending_social" ? "posts" : "videos"} · ${t.channels} ${
+                          t.source === "trending_social" ? "creators" : "channels"
+                        } · ${t.views == null ? "views not reported" : `${compactViews(t.views)} views`}`}
+                    {t.source_label ? ` · source: ${t.source_label}` : ""}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1.5">

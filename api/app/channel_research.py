@@ -523,6 +523,10 @@ def trending_interests(channel_id: str, request: Request):
 
     user = current_user(request)
     channel_id = _own(channel_id, user)
+    allowed, wait = trending.allow_request(user["id"])
+    if not allowed:
+        # Each uncached check costs shared YouTube quota; one per user per 20 s.
+        raise HTTPException(429, f"checked moments ago; try again in {int(wait) + 1}s")
     brief = _channel_brief(channel_id)
     interests = [i["label"] for i in _list(channel_id, only_active=True)]
     seeds = trending.seeds_for(brief, interests)
@@ -748,8 +752,10 @@ async def research_run_events_stream(run_id: str, request: Request):
             if await request.is_disconnected():
                 break
             try:
-                items = research_events.list_events(
-                    run["id"], after_id=after, limit=50,
+                # A blocking DB read inside this async generator would stall the
+                # event loop for every connected viewer; run it in a thread.
+                items = await asyncio.to_thread(
+                    research_events.list_events, run["id"], after_id=after, limit=50,
                 )
             except Exception:
                 items = []
@@ -856,3 +862,227 @@ def save_automation(channel_id: str, request: Request, payload: dict | None = No
         )
     except (TypeError, ValueError):
         raise HTTPException(422, "interval_minutes and max_new_opportunities must be numbers")
+
+
+# --- batch research: selected / all / again --------------------------------------
+
+def _topic_run_now(channel_id: str, topic_id: str):
+    """The topic's live run, else today's latest run, else None."""
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, status, stage FROM research_runs WHERE channel_id = %s "
+                "AND topic_id = %s AND (status IN ('running', 'waiting') "
+                "OR created_at::date = current_date) "
+                "ORDER BY (status IN ('running', 'waiting')) DESC, created_at DESC LIMIT 1",
+                (channel_id, topic_id),
+            )
+            return cur.fetchone()
+
+
+def _queue_interest(user: dict, channel_id: str, interest: dict, mode: str,
+                    again: bool, active: int) -> dict:
+    """Queue one interest's research behind the queue's own concurrency cap.
+
+    Unlike the single-run path, another topic running for the channel does
+    not block this one: the runs queue and the research worker runs them one
+    (or ``RESEARCH_CONCURRENCY``) at a time. Per topic it still never stacks
+    a second live run, and a topic researched today is only redone when the
+    creator asks to research it again.
+    """
+    base = {"interest_id": interest["id"], "label": interest["label"],
+            "run_id": None, "job_id": None, "topic_id": interest.get("topic_id"),
+            "duplicate": False}
+    if interest.get("status") != "active":
+        return {**base, "status": "not_started", "reason": "the interest is paused"}
+    topic_id = ensure_topic(interest, channel_id, user["id"])
+    base["topic_id"] = topic_id
+    current = _topic_run_now(channel_id, topic_id)
+    if current and current[1] in ("running", "waiting"):
+        return {**base, "run_id": str(current[0]), "status": current[1], "duplicate": True,
+                "reason": "already researching this topic"}
+    if current and not again and intelligence.should_dedupe(current[1]):
+        return {**base, "run_id": str(current[0]), "status": current[1], "duplicate": True,
+                "reason": "researched today; use Research again for a new pass"}
+    if active >= MAX_ACTIVE_RUNS:
+        return {**base, "status": "not_started",
+                "reason": f"{MAX_ACTIVE_RUNS} runs are already active for this channel"}
+    feedback = {"codes": [], "note": None, "more": True} if again else None
+    try:
+        started = intelligence.start_topic_run(
+            topic_id, user, channel_id, mode, force=True,
+            interest_id=interest["id"], feedback=feedback,
+        )
+    except ValueError as exc:
+        return {**base, "status": "not_started", "reason": str(exc)[:200]}
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE channel_interests SET last_researched_at = now() "
+                        "WHERE id = %s", (interest["id"],))
+    return {**base, "run_id": started.get("run_id"), "job_id": started.get("job_id"),
+            "status": started.get("status") or "running"}
+
+
+@router.post("/me/channels/{channel_id}/research/batch")
+def research_batch(channel_id: str, request: Request, payload: dict | None = None):
+    """"Research selected topics", "Research all" and "Research again".
+
+    ``interest_ids``: the selected interests (at most ``MAX_RUNS_PER_REQUEST``);
+    ``all``: every active interest (first ``MAX_RUNS_PER_REQUEST`` by priority);
+    ``again``: a new pass even for a topic researched today.
+    """
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    payload = payload or {}
+    mode = payload.get("mode") or "daily"
+    if mode not in MODES:
+        raise HTTPException(422, "mode must be quick, daily or deep")
+    again = bool(payload.get("again"))
+    if payload.get("all"):
+        interests = _list(channel_id, only_active=True)[:MAX_RUNS_PER_REQUEST]
+    else:
+        ids = payload.get("interest_ids")
+        if not isinstance(ids, list) or not ids:
+            raise HTTPException(422, "select at least one interest, or pass all")
+        ids = list(dict.fromkeys(str(i) for i in ids))
+        if len(ids) > MAX_RUNS_PER_REQUEST:
+            raise HTTPException(422, f"select at most {MAX_RUNS_PER_REQUEST} interests at once")
+        interests = [_get(channel_id, i) for i in ids]
+    if not interests:
+        raise HTTPException(422, "add an interest to this channel before researching")
+    active = _active_runs(channel_id)
+    runs = []
+    for interest in interests:
+        result = _queue_interest(user, channel_id, interest, mode, again, active)
+        if result.get("run_id") and not result.get("duplicate"):
+            active += 1
+        runs.append(result)
+    started = [r for r in runs if r.get("run_id") and not r.get("duplicate")]
+    audit(user["id"], "channel.research.batch", "creator_channel", channel_id,
+          {"requested": len(interests), "started": len(started), "again": again,
+           "mode": mode, "all": bool(payload.get("all"))})
+    return {"runs": runs, "started": len(started),
+            "waiting_for_worker": _waiting_for_worker(user["id"])}
+
+
+# --- channel context: cancel the audit, read the memory --------------------------
+
+@router.post("/me/channels/{channel_id}/context/cancel")
+def cancel_context_audit(channel_id: str, request: Request):
+    from . import channel_context
+
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    out = channel_context.cancel_audit(user["id"], channel_id)
+    audit(user["id"], "channel.context.cancel", "creator_channel", channel_id,
+          {"ok": bool(out.get("ok"))})
+    return {"audit": out}
+
+
+@router.get("/me/channels/{channel_id}/memory")
+def channel_memory(channel_id: str, request: Request, task: str = "audit",
+                   topic: str | None = None):
+    """What the channel has accumulated (findings, rejections, feedback,
+    outcomes), dated and sourced, as the slice a task would see."""
+    from . import channel_context
+
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    if task not in ("audit", "ideation", "topic", "selection"):
+        raise HTTPException(422, "task must be audit, ideation, topic or selection")
+    try:
+        rows = channel_context.load_memory(channel_id)
+        migrated = True
+    except Exception:
+        rows, migrated = [], False
+    sliced = channel_context.select_memory(rows, task, _text(topic, MAX_LABEL) or None)
+    return {"migrated": migrated, "summary": channel_context.memory_summary(rows),
+            "slice": {"task": task, "text": sliced.get("text"),
+                      "items": sliced.get("items") or []}}
+
+
+# --- daily intelligence pipeline ---------------------------------------------------
+
+def _pipeline_view(channel_id: str) -> dict:
+    from . import daily_pipeline
+
+    settings = daily_pipeline.get_settings(channel_id)
+    try:
+        reports = daily_pipeline.latest(channel_id, 6)
+    except Exception:
+        reports = []
+    active = next((r for r in reports if r and r["state"] in daily_pipeline.ACTIVE), None)
+    local = daily_pipeline.local_now(settings)
+    has_today = any(r and r["trigger"] == "scheduled"
+                    and r["report_date"] == local.date().isoformat() for r in reports)
+    due, why = daily_pipeline.is_due(settings, has_today)
+    return {"settings": settings, "reports": reports, "active": active,
+            "schedule": {"due": due, "reason": why, "local_time": local.isoformat()},
+            "limits": {"max_manual_per_day": daily_pipeline.MAX_MANUAL_PER_DAY,
+                       "queue_limit": daily_pipeline.QUEUE_LIMIT,
+                       "parallel": daily_pipeline._parallel()}}
+
+
+@router.get("/me/channels/{channel_id}/daily")
+def daily_status(channel_id: str, request: Request):
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    return _pipeline_view(channel_id)
+
+
+@router.put("/me/channels/{channel_id}/daily/settings")
+def daily_settings(channel_id: str, request: Request, payload: dict | None = None):
+    from . import daily_pipeline
+
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    try:
+        saved = daily_pipeline.save_settings(channel_id, payload or {})
+    except HTTPException:
+        raise
+    except Exception as exc:
+        if "channel_daily_settings" in str(exc):
+            raise HTTPException(503, "the daily-pipeline migration (0070) is not applied yet")
+        raise
+    audit(user["id"], "channel.daily.settings", "creator_channel", channel_id,
+          {k: saved.get(k) for k in daily_pipeline.DEFAULTS})
+    return _pipeline_view(channel_id)
+
+
+@router.post("/me/channels/{channel_id}/daily/run")
+def daily_run_now(channel_id: str, request: Request):
+    """"Discover today's best opportunities": run the daily pipeline now."""
+    from . import daily_pipeline
+
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    if not _list(channel_id, only_active=True):
+        raise HTTPException(422, "add an interest to this channel before discovering opportunities")
+    report = daily_pipeline.start_pipeline(user, channel_id, "manual")
+    audit(user["id"], "channel.daily.run", "creator_channel", channel_id,
+          {"report_id": report.get("id"), "already_running": bool(report.get("already_running"))})
+    return {"report": report, "waiting_for_worker": _waiting_for_worker(user["id"])}
+
+
+@router.get("/me/channels/{channel_id}/daily/reports/{report_id}")
+def daily_report(channel_id: str, report_id: str, request: Request):
+    from . import daily_pipeline
+
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    rep = daily_pipeline.load_report(_uuid(report_id, "report"))
+    if rep is None or rep["channel_id"] != channel_id:
+        raise HTTPException(404, "report not found")
+    return {"report": daily_pipeline.public_report(rep)}
+
+
+@router.post("/me/channels/{channel_id}/daily/reports/{report_id}/cancel")
+def daily_cancel(channel_id: str, report_id: str, request: Request):
+    from . import daily_pipeline
+
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    out = daily_pipeline.cancel_pipeline(user, channel_id, _uuid(report_id, "report"))
+    audit(user["id"], "channel.daily.cancel", "creator_channel", channel_id,
+          {"report_id": report_id, "ok": bool(out.get("ok"))})
+    return {"report": out}

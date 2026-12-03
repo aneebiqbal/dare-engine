@@ -39,7 +39,12 @@ _URGENCY = re.compile(
     r"\b(today|tonight|yesterday|this (week|month|morning)|last week|breaking|"
     r"latest|recently|right now|just (launched|released|announced|published|"
     r"happened|dropped|cut|raised|passed)|(newly|just) (released|announced)|"
-    r"new (release|report|data|figures|rule|law|study|announcement|decision))\b",
+    r"new (release|report|data|figures|rule|law|study|announcement|decision)|"
+    # "Recent discussions on sustainable living…" citing a 2024 thread (run
+    # 60156908) is a recency claim the evidence does not support.
+    r"recent (discussions?|threads?|posts?|videos?|uploads?|reports?|studies|"
+    r"research|news|changes|updates?|releases?|complaints?|reddit threads?)|"
+    r"(newly|just) (posted|uploaded|dropped)|went viral)\b",
     re.I,
 )
 _PROBLEM = re.compile(
@@ -204,7 +209,12 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
 
     Ratings are computed from evidence; `evidenced` is true only when the
     backing data exists. The weighted total stays in shared/editorial.py.
+    The qualification block also carries the creative-quality read
+    (``creative.assess``): opportunity lenses, the five transparent scores and
+    every defect with its reason.
     """
+    from . import creative
+
     observed = [s for s in signals if s.get("classification") == "OBSERVED_DEMAND"]
     indirect = [s for s in signals if s.get("classification") == "INDIRECT_DEMAND_SIGNAL"]
     ratings = {dim: 0 for dim in DIMENSIONS}
@@ -302,6 +312,12 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
         if c.get("status") in ("UNSUPPORTED", "DISPUTED")
     ]
     classification = classify_opportunity(candidate, records, signals)
+    creative_quality = creative.assess(candidate, records, signals, creator,
+                                       list(existing_titles or []))
+    if creative_quality["near_duplicates"]:
+        # "Research again" must bring a different premise, not a rewording of
+        # an idea the channel already has or rejected.
+        gates.append("near_duplicate_premise")
     qualification = {
         "algorithm_version": QUALIFICATION_VERSION,
         "classification": classification,
@@ -318,6 +334,8 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
             "hook": specificity(hook),
             "payoff": payoff,
         },
+        "opportunity_lens": creative_quality["primary_lens"],
+        "creative_quality": creative_quality,
     }
     editorial["qualification"] = qualification
     return editorial, qualification

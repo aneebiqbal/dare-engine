@@ -17,6 +17,7 @@ import { DirectorToday } from "./director";
 import { budgetPart, queuePart, useNow } from "./dashboard-sections";
 import { LiveDot } from "./work";
 import { WatchAI } from "./live-output";
+import { productionApi, type BulkAction, type BulkResult, type MovableCard } from "./production-api";
 
 /** Poll fast only while something on this page is moving. */
 const FAST_MS = 6000;
@@ -105,7 +106,7 @@ function useBoard() {
     };
   }, [load]);
 
-  return { board, error, loading, reload: load };
+  return { board, error, loading, reload: load, setBoard };
 }
 
 /* ------------------------------------------------------------- summary */
@@ -235,30 +236,131 @@ function ActionButton({
   );
 }
 
+const BULK_LABEL: Record<BulkAction, string> = {
+  start_production: "Start production",
+  write_script: "Write script",
+};
+
+/** Keyboard (and pointer) alternative to drag-and-drop: every lane, with the
+ *  server's verdict — a valid move, or the reason it is not possible. */
+function MoveMenu({
+  card,
+  lanes,
+  onMove,
+}: {
+  card: MovableCard;
+  lanes: Board["lanes"];
+  onMove: (card: MovableCard, lane: BoardLaneId) => void;
+}) {
+  const moves = card.moves ?? {};
+  const targets = lanes.filter((l) => l.id !== card.lane);
+  if (card.project_only || !targets.length) return null;
+  const anyAllowed = targets.some((l) => moves[l.id]?.allowed);
+  return (
+    <details className="group/move relative">
+      <summary
+        className={`cursor-pointer list-none rounded px-1.5 py-0.5 text-xs hover:bg-surface-2 ${
+          anyAllowed ? "text-accent" : "text-muted"
+        }`}
+        aria-label={`Move “${card.title || "idea"}” to another lane`}
+      >
+        Move…
+      </summary>
+      <ul
+        className={`absolute z-20 mt-1 flex w-72 ${
+          card.lane === "editing" || card.lane === "done" ? "right-0" : "left-0"
+        } flex-col gap-1 rounded-md bg-surface p-2 shadow-[var(--shadow-float)] ring-surface`}
+      >
+        {targets.map((lane) => {
+          const v = moves[lane.id];
+          return (
+            <li key={lane.id}>
+              <button
+                type="button"
+                aria-disabled={!v?.allowed}
+                onClick={(e) => {
+                  (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open");
+                  onMove(card, lane.id);
+                }}
+                className={`flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-xs ${
+                  v?.allowed ? "hover:bg-accent/10" : "cursor-not-allowed opacity-80 hover:bg-surface-2"
+                }`}
+              >
+                <span className={`font-medium ${v?.allowed ? "text-text" : "text-muted"}`}>
+                  {v?.allowed ? "→ " : "✕ "}
+                  {lane.label}
+                </span>
+                <span className="text-[11px] leading-snug text-muted">
+                  {v?.allowed ? v.label : v?.reason ?? "Not possible from here."}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
+}
+
 function Card({
   card,
   busy,
   onRun,
+  selected,
+  onSelect,
+  lanes,
+  onMove,
+  onDragStart,
+  onDragEnd,
 }: {
-  card: BoardCard;
+  card: MovableCard;
   busy: boolean;
   onRun: (card: BoardCard) => void;
+  selected: boolean;
+  onSelect: (card: MovableCard, on: boolean) => void;
+  lanes: Board["lanes"];
+  onMove: (card: MovableCard, lane: BoardLaneId) => void;
+  onDragStart: (card: MovableCard) => void;
+  onDragEnd: () => void;
 }) {
   const due = shortDate(card.due_date);
   const p = card.project;
+  const selectable = !card.project_only;
   return (
-    <li className="group flex flex-col gap-2.5 rounded-md bg-surface p-3 ring-surface transition hover:ring-accent/40">
-      <div className="flex flex-wrap gap-1.5">
-        {card.blockers.map((b) => (
-          <Badge key={b} tone="danger">
-            {b}
-          </Badge>
-        ))}
-        {card.priority === "high" && <Badge tone="needs">High</Badge>}
-        {due && !card.blockers.includes("Overdue") && <Badge tone="muted">Due {due}</Badge>}
-        {card.recommended && <Badge tone="accent">Recommended</Badge>}
+    <li
+      draggable={selectable}
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", card.id);
+        onDragStart(card);
+      }}
+      onDragEnd={onDragEnd}
+      className={`group flex flex-col gap-2.5 rounded-md bg-surface p-3 ring-surface transition hover:ring-accent/40 ${
+        selected ? "ring-2 ring-accent/70" : ""
+      } ${selectable ? "cursor-grab active:cursor-grabbing" : ""}`}
+    >
+      <div className="flex items-start gap-2">
+        {selectable ? (
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={(e) => onSelect(card, e.target.checked)}
+            aria-label={`Select “${card.title || "idea"}”`}
+            className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[var(--accent)]"
+          />
+        ) : null}
+        <div className="flex flex-wrap gap-1.5">
+          {card.blockers.map((b) => (
+            <Badge key={b} tone="danger">
+              {b}
+            </Badge>
+          ))}
+          {card.priority === "high" && <Badge tone="needs">High</Badge>}
+          {due && !card.blockers.includes("Overdue") && <Badge tone="muted">Due {due}</Badge>}
+          {card.recommended && <Badge tone="accent">Recommended</Badge>}
+        </div>
       </div>
-      <Link href={cardHref(card)} className="text-sm font-medium leading-snug hover:text-accent">
+      <Link href={cardHref(card)} className="text-sm font-medium leading-snug hover:text-accent" draggable={false}>
         {card.title || "Untitled idea"}
       </Link>
       <p className="text-xs text-muted">
@@ -266,9 +368,10 @@ function Card({
           card.channel_name,
           card.evidence_count ? `${card.evidence_count} sources` : null,
           card.claims_total ? `${card.claims_total - card.open_claims}/${card.claims_total} claims clear` : null,
+          card.scenes?.total ? `${card.scenes.recorded}/${card.scenes.total} scenes recorded` : null,
         ]
           .filter(Boolean)
-          .join(" · ") || " "}
+          .join(" · ") || " "}
       </p>
       {p && (
         <div className="flex flex-col gap-1">
@@ -287,18 +390,100 @@ function Card({
       )}
       <div className="flex items-center justify-between gap-2 pt-0.5">
         <ActionButton card={card} busy={busy} onRun={onRun} />
-        {card.pdf && (
-          <a
-            href={api.pdfUrl(card.id)}
-            className="text-xs text-muted hover:text-accent"
-            target="_blank"
-            rel="noreferrer"
-          >
-            PDF
-          </a>
-        )}
+        <div className="flex items-center gap-2">
+          {card.has_script && !card.project_only ? (
+            <Link
+              href={`/production/teleprompter/${card.id}`}
+              className="text-xs text-muted hover:text-accent"
+              title="Open the script in the teleprompter"
+            >
+              Prompter
+            </Link>
+          ) : null}
+          {card.pdf && (
+            <a
+              href={api.pdfUrl(card.id)}
+              className="text-xs text-muted hover:text-accent"
+              target="_blank"
+              rel="noreferrer"
+            >
+              PDF
+            </a>
+          )}
+          <MoveMenu card={card} lanes={lanes} onMove={onMove} />
+        </div>
       </div>
     </li>
+  );
+}
+
+function BulkBar({
+  cards,
+  busy,
+  onRun,
+  onClear,
+}: {
+  cards: MovableCard[];
+  busy: BulkAction | null;
+  onRun: (action: BulkAction) => void;
+  onClear: () => void;
+}) {
+  if (!cards.length) return null;
+  const actions: BulkAction[] = ["start_production", "write_script"];
+  return (
+    <div
+      role="region"
+      aria-label="Bulk actions"
+      className="sticky top-2 z-30 flex flex-wrap items-center gap-2 rounded-md bg-surface px-4 py-2.5 shadow-[var(--shadow-float)] ring-surface"
+    >
+      <span className="text-sm font-medium">{cards.length} selected</span>
+      {actions.map((action) => {
+        const eligible = cards.filter((c) => c.bulk?.[action] === null).length;
+        return (
+          <Button
+            key={action}
+            size="sm"
+            variant={eligible ? "primary" : "outline"}
+            className="!px-3 !py-1.5 !text-xs"
+            disabled={!eligible || busy !== null}
+            onClick={() => onRun(action)}
+            title={eligible ? undefined : "None of the selected cards can do this"}
+          >
+            {busy === action ? "Working…" : `${BULK_LABEL[action]} (${eligible}/${cards.length})`}
+          </Button>
+        );
+      })}
+      <button type="button" onClick={onClear} className="ml-auto text-xs text-muted hover:text-text">
+        Clear selection
+      </button>
+    </div>
+  );
+}
+
+function BulkReport({ report, onClose }: { report: { action: BulkAction; results: BulkResult[] } | null; onClose: () => void }) {
+  if (!report) return null;
+  const skipped = report.results.filter((r) => !r.ok);
+  const done = report.results.length - skipped.length;
+  return (
+    <div role="status" className="flex flex-col gap-1 rounded-md bg-surface p-3 text-sm ring-surface">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-medium">
+          {BULK_LABEL[report.action]}: {done} done{skipped.length ? `, ${skipped.length} skipped` : ""}
+        </p>
+        <button type="button" onClick={onClose} className="text-xs text-muted hover:text-text">
+          Dismiss
+        </button>
+      </div>
+      {skipped.length ? (
+        <ul className="flex flex-col gap-0.5 text-xs text-muted">
+          {skipped.map((r) => (
+            <li key={r.id}>
+              {r.id.slice(0, 8)} — {r.reason}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 
@@ -308,8 +493,13 @@ export function ProductionBoard({ user }: { user: Me }) {
   const admin = user.role === "admin";
   const router = useRouter();
   const toast = useToast();
-  const { board, error, loading, reload } = useBoard();
+  const { board, error, loading, reload, setBoard } = useBoard();
   const [busy, setBusy] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState<BulkAction | null>(null);
+  const [bulkReport, setBulkReport] = useState<{ action: BulkAction; results: BulkResult[] } | null>(null);
+  const [dragging, setDragging] = useState<MovableCard | null>(null);
+  const [overLane, setOverLane] = useState<BoardLaneId | null>(null);
   const [query, setQuery] = useState("");
   const [channel, setChannel] = useState("");
   const [blockedOnly, setBlockedOnly] = useState(false);
@@ -349,6 +539,67 @@ export function ProductionBoard({ user }: { user: Me }) {
       }
     } catch (e) {
       toast(errorMessage(e, `Could not ${card.action.label.toLowerCase()}`), "danger");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // Selection survives refreshes only for cards still on the board.
+  useEffect(() => {
+    if (!board) return;
+    const ids = new Set(board.cards.map((c) => c.id));
+    setSelected((prev) => {
+      const next = new Set([...prev].filter((id) => ids.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [board]);
+
+  const selectedCards = useMemo(
+    () => (board?.cards ?? []).filter((c) => selected.has(c.id)) as MovableCard[],
+    [board, selected],
+  );
+
+  function select(card: MovableCard, on: boolean) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(card.id);
+      else next.delete(card.id);
+      return next;
+    });
+  }
+
+  async function runBulk(action: BulkAction) {
+    setBulkBusy(action);
+    try {
+      const out = await productionApi.bulk(action, selectedCards.map((c) => c.id));
+      setBoard(out.board);
+      setBulkReport({ action: out.action, results: out.results });
+      setSelected(new Set(out.results.filter((r) => !r.ok).map((r) => r.id)));
+      const done = out.results.filter((r) => r.ok).length;
+      toast(`${BULK_LABEL[action]}: ${done} of ${out.results.length} done`, done ? "success" : "info");
+    } catch (e) {
+      toast(errorMessage(e, `Could not ${BULK_LABEL[action].toLowerCase()}`), "danger");
+    } finally {
+      setBulkBusy(null);
+    }
+  }
+
+  async function move(card: MovableCard, lane: BoardLaneId) {
+    const verdict = card.moves?.[lane];
+    const label = board?.lanes.find((l) => l.id === lane)?.label ?? lane;
+    if (!verdict?.allowed) {
+      toast(`Can’t move to ${label}: ${verdict?.reason ?? "not possible from here."}`, "info");
+      return;
+    }
+    if (!window.confirm(`${verdict.label}?\n\n${verdict.reason}`)) return;
+    setBusy(card.id);
+    try {
+      const out = await productionApi.move(card.id, lane);
+      setBoard(out.board);
+      toast(`${verdict.label} — done`, "success");
+    } catch (e) {
+      toast(errorMessage(e, `Could not move to ${label}`), "danger");
+      await reload();
     } finally {
       setBusy(null);
     }
@@ -450,26 +701,116 @@ export function ProductionBoard({ user }: { user: Me }) {
                 )}
               </div>
 
+              <BulkBar
+                cards={selectedCards}
+                busy={bulkBusy}
+                onRun={runBulk}
+                onClear={() => setSelected(new Set())}
+              />
+              <BulkReport report={bulkReport} onClose={() => setBulkReport(null)} />
+              <p className="text-[11px] text-muted">
+                Drag a card to another lane, or use its “Move…” menu. Only moves the real state allows are accepted;
+                the others say what has to happen first.
+              </p>
+
               <div className="-mx-4 overflow-x-auto px-4 pb-2">
                 <div className="grid min-w-[880px] grid-cols-5 gap-3">
                   {board.lanes.map((lane) => {
-                    const inLane = cards.filter((c) => c.lane === lane.id);
+                    const inLane = cards.filter((c) => c.lane === lane.id) as MovableCard[];
+                    const verdict = dragging && dragging.lane !== lane.id ? dragging.moves?.[lane.id] : undefined;
+                    const isOver = overLane === lane.id && !!dragging && dragging.lane !== lane.id;
+                    const selectable = inLane.filter((c) => !c.project_only);
+                    const allSelected = selectable.length > 0 && selectable.every((c) => selected.has(c.id));
                     return (
-                      <section key={lane.id} aria-label={lane.label} className="flex min-w-0 flex-col gap-2">
+                      <section
+                        key={lane.id}
+                        aria-label={lane.label}
+                        className="flex min-w-0 flex-col gap-2"
+                        onDragOver={(e) => {
+                          if (!dragging) return;
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = "move";
+                          if (overLane !== lane.id) setOverLane(lane.id);
+                        }}
+                        onDragLeave={(e) => {
+                          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOverLane(null);
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          const card = dragging;
+                          setDragging(null);
+                          setOverLane(null);
+                          if (card && card.lane !== lane.id) void move(card, lane.id);
+                        }}
+                      >
                         <div className="flex flex-col gap-0.5 px-1">
                           <h2 className="flex items-center gap-2 text-sm font-semibold">
                             <span className={`h-2 w-2 rounded-full ${LANE_TONE[lane.id]}`} aria-hidden />
                             {lane.label}
                             <span className="font-mono text-xs text-muted">{inLane.length}</span>
+                            {selectable.length > 1 ? (
+                              <button
+                                type="button"
+                                className="ml-auto text-[11px] font-normal text-muted hover:text-text"
+                                onClick={() =>
+                                  setSelected((prev) => {
+                                    const next = new Set(prev);
+                                    for (const c of selectable) {
+                                      if (allSelected) next.delete(c.id);
+                                      else next.add(c.id);
+                                    }
+                                    return next;
+                                  })
+                                }
+                              >
+                                {allSelected ? "Clear" : "Select all"}
+                              </button>
+                            ) : null}
                           </h2>
                           <p className="text-[11px] leading-snug text-muted">{lane.hint}</p>
                         </div>
-                        <ul className="flex min-h-24 flex-col gap-2 rounded-md bg-surface-2/50 p-1.5">
+                        <ul
+                          className={`relative flex min-h-24 flex-col gap-2 rounded-md p-1.5 ${
+                            dragging && dragging.lane !== lane.id
+                              ? verdict?.allowed
+                                ? isOver
+                                  ? "bg-success/15 ring-2 ring-success/60"
+                                  : "bg-success/5 ring-1 ring-success/40"
+                                : isOver
+                                  ? "bg-danger/10 ring-2 ring-danger/50"
+                                  : "bg-surface-2/50 opacity-70"
+                              : "bg-surface-2/50"
+                          }`}
+                        >
+                          {isOver ? (
+                            <li
+                              role="status"
+                              className={`rounded px-2 py-1.5 text-[11px] leading-snug ${
+                                verdict?.allowed ? "bg-success/15 text-success" : "bg-danger/10 text-danger"
+                              }`}
+                            >
+                              {verdict?.allowed ? `Drop: ${verdict.label}` : `Can’t move here: ${verdict?.reason ?? "not possible."}`}
+                            </li>
+                          ) : null}
                           {inLane.length === 0 ? (
                             <li className="px-2 py-6 text-center text-xs text-muted">Nothing here</li>
                           ) : (
                             inLane.map((card) => (
-                              <Card key={card.id} card={card} busy={busy === card.id} onRun={run} />
+                              <Card
+                                key={card.id}
+                                card={card}
+                                busy={busy === card.id}
+                                onRun={run}
+                                selected={selected.has(card.id)}
+                                onSelect={select}
+                                lanes={board.lanes}
+                                onMove={move}
+                                onDragStart={setDragging}
+                                onDragEnd={() => {
+                                  setDragging(null);
+                                  setOverLane(null);
+                                }}
+                              />
                             ))
                           )}
                         </ul>

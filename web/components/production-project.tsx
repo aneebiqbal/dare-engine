@@ -6,6 +6,8 @@ import { api, type Clip, type Project } from "@/lib/api";
 import { errorMessage } from "@/lib/research-api";
 import { Badge, Button, Card, Notice, PageState, Skeleton } from "@/components/ui";
 import { StatusBadge, type WorkStatus } from "./work";
+import { ProductionPlan } from "./production-plan";
+import { ProductionPackage } from "./production-package";
 
 // The derived execution stage is real (recordings, analysis jobs, clips,
 // exports). The next action is a deterministic rule over that state, never an
@@ -20,17 +22,17 @@ const STAGE_LABEL: Record<string, string> = {
   exported: "Exported",
 };
 
-const NEXT: Record<string, { label: string; action: string }> = {
-  planned: { label: "Attach footage to begin", action: "recording" },
-  recording: { label: "Import the source recording", action: "recording" },
-  imported: { label: "Run analysis to find moments", action: "editing" },
-  analyzing: { label: "Analysis is running — watch it here", action: "editing" },
-  clips_ready: { label: "Review the qualified clips", action: "editing" },
-  reviewed: { label: "Approve a clip and export it", action: "publish" },
-  exported: { label: "Open the export package", action: "publish" },
+const NEXT: Record<string, { label: string; action: Tab }> = {
+  planned: { label: "Attach footage to begin", action: "Recording" },
+  recording: { label: "Import the source recording", action: "Recording" },
+  imported: { label: "Run analysis to find moments", action: "Editing" },
+  analyzing: { label: "Analysis is running — watch it here", action: "Editing" },
+  clips_ready: { label: "Review the qualified clips", action: "Editing" },
+  reviewed: { label: "Approve a clip and export it", action: "Publish" },
+  exported: { label: "Open the export package", action: "Publish" },
 };
 
-const TABS = ["Overview", "Recording", "Editing", "Shorts", "Publish"] as const;
+const TABS = ["Overview", "Plan", "Recording", "Editing", "Shorts", "Publish"] as const;
 type Tab = (typeof TABS)[number];
 
 function stageStatus(stage: string): WorkStatus {
@@ -83,6 +85,7 @@ export function ProductionProject({ projectId }: { projectId: string }) {
   }
 
   const next = NEXT[project.stage] ?? NEXT.planned;
+  const ideaId = (project as Project & { idea_id?: string | null }).idea_id ?? null;
   const ready = (clips ?? []).filter((c) => c.state === "ready" || c.state === "approved");
 
   return (
@@ -104,8 +107,16 @@ export function ProductionProject({ projectId }: { projectId: string }) {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <StatusBadge status={stageStatus(project.stage)} label={STAGE_LABEL[project.stage] ?? project.stage} />
-          <Button size="sm" onClick={() => setTab(next.action as Tab)}>
-            {next.label}
+          {ideaId && project.stage === "planned" ? (
+            <Link
+              href={`/production/teleprompter/${ideaId}`}
+              className="rounded-md px-3 py-2 text-sm ring-surface hover:bg-surface-2"
+            >
+              Teleprompter
+            </Link>
+          ) : null}
+          <Button size="sm" onClick={() => setTab(ideaId && project.stage === "planned" ? "Plan" : next.action)}>
+            {ideaId && project.stage === "planned" ? "Open the recording plan" : next.label}
           </Button>
         </div>
       </div>
@@ -165,6 +176,18 @@ export function ProductionProject({ projectId }: { projectId: string }) {
         </div>
       ) : null}
 
+      {tab === "Plan" ? (
+        ideaId ? (
+          <ProductionPlan ideaId={ideaId} />
+        ) : (
+          <Card>
+            <p className="text-sm text-muted">
+              This project was started from a recording, not from an idea, so there is no script to plan scenes from.
+            </p>
+          </Card>
+        )
+      ) : null}
+
       {tab === "Recording" ? (
         <Card>
           <h2 className="mb-2 text-sm font-semibold">Source footage</h2>
@@ -207,23 +230,26 @@ export function ProductionProject({ projectId }: { projectId: string }) {
       ) : null}
 
       {tab === "Publish" ? (
-        <Card>
-          <h2 className="mb-2 text-sm font-semibold">Publishing</h2>
-          {ready.length === 0 ? (
-            <p className="text-sm text-muted">Approve a clip first; its export package appears here.</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-border">
-              {ready.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-3 py-2">
-                  <span className="truncate text-sm">{c.export_title || c.title || "Untitled"}</span>
-                  <Link href={`/export/${c.id}`} className="text-sm text-accent hover:underline">
-                    Open package
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        <div className="flex flex-col gap-4">
+          {ideaId ? <ProductionPackage ideaId={ideaId} /> : null}
+          <Card>
+            <h2 className="mb-2 text-sm font-semibold">Clip export packages</h2>
+            {ready.length === 0 ? (
+              <p className="text-sm text-muted">Approve a clip first; its export package appears here.</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-border">
+                {ready.map((c) => (
+                  <li key={c.id} className="flex items-center justify-between gap-3 py-2">
+                    <span className="truncate text-sm">{c.export_title || c.title || "Untitled"}</span>
+                    <Link href={`/export/${c.id}`} className="text-sm text-accent hover:underline">
+                      Open package
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
       ) : null}
     </div>
   );

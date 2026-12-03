@@ -28,3 +28,70 @@ os.environ["MLX_WHISPER_URL"] = ""
 # model is cached; that turns a slow CPU test into a hung one.
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
+
+
+import pytest as _pytest
+
+
+@_pytest.fixture(autouse=True)
+def _no_shared_provider_state(monkeypatch):
+    """Provider status, the YouTube quota block and the paid-request reuse
+    cache persist in `global_settings`. The host config can point at a shared
+    database, so a unit test must never read or write that state: writes go
+    nowhere and reads find nothing. Tests that exercise persistence stub
+    these themselves (see test_provider_routing.py)."""
+    api = str(ROOT / "api")
+    if api not in sys.path:
+        sys.path.insert(0, api)
+    try:
+        from app import connectors
+    except Exception:  # noqa: BLE001 - a test that never imports the API
+        yield
+        return
+    monkeypatch.setattr(connectors, "BACKGROUND_SYNC", True)
+    monkeypatch.setattr(connectors, "_db_write", lambda sql, params: None)
+    monkeypatch.setattr(connectors, "bounded_read", lambda sql, params, timeout=0.8: None)
+    connectors._youtube_block_mem.clear()
+    connectors._read_cache.clear()
+    connectors._persist_memo.clear()
+    try:
+        from app import trending
+    except Exception:  # noqa: BLE001
+        trending = None
+    if trending is not None:  # each test fetches afresh with its own mocks
+        trending._fetch_cache.clear()
+        trending._spend.clear()
+        trending._user_last.clear()
+    yield
+    connectors._youtube_block_mem.clear()
+    connectors._read_cache.clear()
+    if trending is not None:
+        trending._fetch_cache.clear()
+
+
+
+_KEY_STORAGE_TESTS = ("test_keys", "test_worker_llm", "test_reddit_brave_connectors")
+
+
+@_pytest.fixture(autouse=True)
+def _no_shared_key_reads(request, monkeypatch):
+    """`keys.resolve` reads encrypted keys from the database first. Pointed at
+    a shared database, every unit test that asked "is a key configured?" made
+    a real network round trip (and timing tests failed on it). Stored keys
+    read as absent here; the environment fallback still applies. Modules that
+    test key storage itself keep the real readers."""
+    if request.module.__name__.rsplit(".", 1)[-1] in _KEY_STORAGE_TESTS:
+        yield
+        return
+    api = str(ROOT / "api")
+    if api not in sys.path:
+        sys.path.insert(0, api)
+    try:
+        from app import keys
+    except Exception:  # noqa: BLE001
+        yield
+        return
+    monkeypatch.setattr(keys, "_row", lambda name: None)
+    if hasattr(keys, "_rows"):
+        monkeypatch.setattr(keys, "_rows", lambda: {})
+    yield

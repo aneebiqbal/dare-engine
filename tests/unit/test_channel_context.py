@@ -424,29 +424,307 @@ class _FakeDB:
         return None
 
 
-def test_run_audit_writes_one_version_with_one_model_call(monkeypatch):
-    fake = _FakeDB()
-    monkeypatch.setattr(cc, "db", fake)
+class _AuditStore:
+    """The audit state as creator_channels.context_audit would hold it."""
+
+    def __init__(self, state):
+        self.state = json.loads(json.dumps(state))
+        self.versions = []
+
+    def load(self, channel_id):
+        return json.loads(json.dumps(self.state))
+
+    def store(self, channel_id, state, expect_job=None):
+        if expect_job and (self.state.get("job_id") != expect_job
+                           or self.state.get("state") in cc.AUDIT_FINAL):
+            return False
+        self.state = json.loads(json.dumps(state))
+        return True
+
+    def finish(self, user_id, channel_id, job_id, doc, final):
+        if self.state.get("job_id") != job_id or self.state.get("state") in cc.AUDIT_FINAL:
+            return None
+        self.versions.append(doc)
+        final["version"] = len(self.versions) + 3
+        self.state = json.loads(json.dumps(final))
+        return final["version"]
+
+    def cancelled(self, channel_id, job_id):
+        return (self.state.get("cancel_requested") is True or self.state.get("job_id") != job_id
+                or self.state.get("state") in cc.AUDIT_FINAL)
+
+
+def _audit_env(monkeypatch, state=None):
+    store = _AuditStore(state or {"state": "queued", "job_id": "j1", "trigger": "onboarding",
+                                  "started_at": NOW.isoformat(), "checkpoint": {}})
+    monkeypatch.setattr(cc, "_load_audit", store.load)
+    monkeypatch.setattr(cc, "_store_audit", store.store)
+    monkeypatch.setattr(cc, "_finish_audit", store.finish)
+    monkeypatch.setattr(cc, "_cancel_requested", store.cancelled)
     row = {"id": "c1", "persona": PERSONA, "strategy": STRATEGY, "context": {},
            "connection_method": "manual", "resolved_id": None}
     monkeypatch.setattr(cc, "_channel_row", lambda u, c: row)
-    monkeypatch.setattr(cc, "research_facts", lambda c: RESEARCH)
+    reads = {"facts": 0}
+
+    def facts(channel_id):
+        reads["facts"] += 1
+        return RESEARCH
+    monkeypatch.setattr(cc, "research_facts", facts)
+    monkeypatch.setattr(cc, "sync_memory", lambda c: 0)
+    monkeypatch.setattr(cc, "load_memory", lambda c: [])
     from app import channel_research
 
     monkeypatch.setattr(channel_research, "suggest_topics", lambda c, limit=6: [])
-    model_calls = []
-    monkeypatch.setattr(cc, "model_insights",
-                        lambda user, fields, unavailable: model_calls.append(1) or MODEL_OK)
-    saved = []
-    monkeypatch.setattr(cc, "save_context", lambda u, c, doc: saved.append(doc) or 4)
-    out = cc.run_audit({"id": "u1"}, "c1", "onboarding")
-    assert out["state"] == "done" and out["version"] == 4 and out["youtube"] == "not_connected"
-    assert model_calls == [1] and len(saved) == 1
-    assert out["timing"]["non_model_ms"] < cc.NON_MODEL_BUDGET_SECONDS * 1000
-    doc = saved[0]
+    return store, reads
+
+
+def test_audit_job_writes_one_version_with_one_model_call(monkeypatch):
+    store, reads = _audit_env(monkeypatch)
+    calls = []
+    monkeypatch.setattr(cc, "model_insights", lambda user, fields, unavailable, **kw:
+                        calls.append(kw) or MODEL_OK)
+    assert cc.execute_audit_job("j1", {"channel_id": "c1", "user_id": "u1"}) == "done"
+    assert len(calls) == 1 and calls[0]["durable"] is True and len(store.versions) == 1
+    assert store.state["state"] == "done" and store.state["version"] == 4
+    assert store.state["youtube"] == "not_connected" and store.state["model"] == "ok"
+    assert "checkpoint" not in store.state                # nothing internal leaks
+    assert store.state["timing"]["non_model_ms"] < cc.NON_MODEL_BUDGET_SECONDS * 1000
+    doc = store.versions[0]
     assert all(f["provenance"] in cc.PROVENANCES for f in doc["fields"].values())
-    assert cc.audit_state("c1", None)["state"] == "done"
-    assert any("context_audit" in sql for sql, _ in fake.sql)
+    # A late duplicate claim of the same job is a no-op: no second version.
+    assert cc.execute_audit_job("j1", {"channel_id": "c1", "user_id": "u1"}) == "done"
+    assert len(store.versions) == 1 and reads["facts"] == 1
+
+
+def test_audit_resumes_from_its_checkpoint_after_a_crash(monkeypatch):
+    store, reads = _audit_env(monkeypatch)
+
+    def crash(*a, **k):
+        raise RuntimeError("worker restarted")
+    monkeypatch.setattr(cc, "model_insights", crash)
+    with pytest.raises(RuntimeError):
+        cc.execute_audit_job("j1", {"channel_id": "c1", "user_id": "u1"})
+    assert "facts" in store.state["checkpoint"] and store.state["state"] == "running"
+    assert "RuntimeError" in store.state["error"]
+    # The retry (same job, re-claimed) does not read the facts again: no
+    # second YouTube spend, the prompt the model sees is the same.
+    seen = []
+    monkeypatch.setattr(cc, "model_insights", lambda user, fields, unavailable, **kw:
+                        seen.append(sorted(fields)) or MODEL_OK)
+    assert cc.execute_audit_job("j1", {"channel_id": "c1", "user_id": "u1"}) == "done"
+    assert reads["facts"] == 1 and len(seen) == 1 and len(store.versions) == 1
+    assert store.state["claims"] == 2
+
+
+def test_audit_parks_while_the_device_is_busy_then_gives_up_honestly(monkeypatch):
+    store, _ = _audit_env(monkeypatch)
+    prompts = []
+    monkeypatch.setattr(cc, "model_insights", lambda user, fields, unavailable, **kw:
+                        prompts.append(cc.model_prompt(fields, unavailable))
+                        or {"status": "pending", "output": {}})
+    assert cc.execute_audit_job("j1", {"channel_id": "c1", "user_id": "u1"}) == "park"
+    assert store.state["state"] == "waiting" and not store.versions
+    assert cc.execute_audit_job("j1", {"channel_id": "c1", "user_id": "u1"}) == "park"
+    # Each claim re-attaches to the SAME inference job: the prompt is identical.
+    assert len(set(prompts)) == 1
+    for _ in range(cc.MAX_MODEL_ATTEMPTS):
+        cc.execute_audit_job("j1", {"channel_id": "c1", "user_id": "u1"})
+    assert store.state["state"] == "done" and store.state["model"] == "timed_out"
+    assert len(prompts) == cc.MAX_MODEL_ATTEMPTS and len(store.versions) == 1
+    reason = next(u["reason"] for u in store.versions[0]["unavailable"]
+                  if u["field"] == "model_inference")
+    assert "without model suggestions" in reason
+
+
+def test_audit_cancel_and_a_superseded_job_write_nothing(monkeypatch):
+    store, reads = _audit_env(monkeypatch)
+    store.state["cancel_requested"] = True
+    assert cc.execute_audit_job("j1", {"channel_id": "c1", "user_id": "u1"}) == "done"
+    assert store.state["state"] == "cancelled" and not store.versions and reads["facts"] == 0
+
+    store, reads = _audit_env(monkeypatch, {"state": "queued", "job_id": "newer",
+                                            "checkpoint": {}})
+    assert cc.execute_audit_job("j1", {"channel_id": "c1", "user_id": "u1"}) == "done"
+    assert store.state["job_id"] == "newer" and reads["facts"] == 0
+
+    # Cancelled while the model call runs: the context is not saved.
+    store, _ = _audit_env(monkeypatch)
+
+    def cancel_during_call(user, fields, unavailable, **kw):
+        store.state["cancel_requested"] = True
+        return MODEL_OK
+    monkeypatch.setattr(cc, "model_insights", cancel_during_call)
+    assert cc.execute_audit_job("j1", {"channel_id": "c1", "user_id": "u1"}) == "done"
+    assert store.state["state"] == "cancelled" and not store.versions
+
+
+class _Cursor:
+    """Answers the statements start_audit issues, in order."""
+
+    def __init__(self, audit, job_state=None):
+        self.audit, self.job_state, self.sql, self.rowcount = audit, job_state, [], 1
+        self._next = None
+
+    @contextlib.contextmanager
+    def session(self):
+        yield self
+
+    @contextlib.contextmanager
+    def cursor(self):
+        yield self
+
+    def execute(self, sql, params=()):
+        self.sql.append((sql, params))
+        if "FROM creator_channels" in sql and "FOR UPDATE" in sql:
+            self._next = (json.dumps(self.audit),)
+        elif sql.startswith("SELECT state FROM jobs"):
+            self._next = (self.job_state,) if self.job_state else None
+        elif sql.startswith("INSERT INTO jobs"):
+            self._next = ("job-new",)
+        else:
+            self._next = None
+
+    def fetchone(self):
+        return self._next
+
+
+def test_start_audit_is_idempotent_per_channel_per_day(monkeypatch):
+    from app import research_worker
+
+    today = cc._today()
+    # An audit already queued is returned, not duplicated.
+    cur = _Cursor({"state": "queued", "job_id": "j0", "date": today}, job_state="queued")
+    monkeypatch.setattr(cc, "db", cur)
+    out = cc.start_audit({"id": "u1"}, "c1", "manual")
+    assert out["already_running"] and not any("INSERT INTO jobs" in s for s, _ in cur.sql)
+    # An automatic trigger reuses today's finished audit.
+    cur = _Cursor({"state": "done", "job_id": "j0", "date": today, "version": 3})
+    monkeypatch.setattr(cc, "db", cur)
+    out = cc.start_audit({"id": "u1"}, "c1", "daily")
+    assert out["reused"] and out["version"] == 3
+    assert not any("INSERT INTO jobs" in s for s, _ in cur.sql)
+    # A manual audit is queued on the research queue under the current contract.
+    out = cc.start_audit({"id": "u1"}, "c1", "manual")
+    insert = next(p for s, p in cur.sql if s.startswith("INSERT INTO jobs"))
+    assert insert[0] == research_worker.KIND_AUDIT == "channel_audit.v2"
+    body = json.loads(insert[2])
+    assert body["channel_id"] == "c1" and body["contract"] == 2 and body["deployment_id"]
+    assert out["state"] == "queued" and out["job_id"] == "job-new"
+    saved = json.loads(next(p for s, p in cur.sql if s.startswith("UPDATE creator_channels"))[0])
+    assert saved["counts"] == {"manual": 1} and saved["checkpoint"] == {}
+    # ...at most MAX_MANUAL_AUDITS_PER_DAY times a day.
+    cur = _Cursor({"state": "done", "date": today,
+                   "counts": {"manual": cc.MAX_MANUAL_AUDITS_PER_DAY}})
+    monkeypatch.setattr(cc, "db", cur)
+    assert cc.start_audit({"id": "u1"}, "c1", "manual")["limited"]
+
+
+def test_audit_state_follows_the_queue_job(monkeypatch):
+    row = {"context_audit": {"state": "running", "job_id": "j1", "stage": "x",
+                             "checkpoint": {"facts": {"youtube": {}}}}}
+    monkeypatch.setattr(cc, "_job_state", lambda j: ("running", None, True))
+    state = cc.audit_state("c1", row)
+    assert state["state"] == "running" and "checkpoint" not in state
+    monkeypatch.setattr(cc, "_job_state", lambda j: ("failed", "ValueError: boom", False))
+    assert cc.audit_state("c1", row)["state"] == "failed"
+    monkeypatch.setattr(cc, "_job_state", lambda j: ("missing", None, False))
+    assert cc.audit_state("c1", row)["state"] == "interrupted"
+    assert cc.audit_state("c1", {"context_audit": {}}) == {"state": "never_run"}
+
+
+def test_durable_model_call_reports_pending_instead_of_failing(monkeypatch):
+    from app import ai, execution
+
+    monkeypatch.setattr(execution, "can_infer", lambda: True)
+    monkeypatch.setattr(execution, "is_remote", lambda: False)
+    RemotePending = type("RemotePending", (Exception,), {})
+
+    def busy(*a, **k):
+        raise RemotePending("job-1")
+    monkeypatch.setattr(ai, "run_ai", busy)
+    assert cc.model_insights({"id": "u"}, {}, [], durable=True)["status"] == "pending"
+    assert cc.model_insights({"id": "u"}, {}, [])["status"] == "failed"
+
+
+# --- channel memory ----------------------------------------------------------------------
+
+RUN_TIME = datetime.datetime(2026, 12, 2, 9, 0, tzinfo=datetime.timezone.utc)
+
+
+def _memory_rows():
+    records = cc.memory_records(
+        runs=[("r1", "Index funds", "done", 2, RUN_TIME, None, ["Why index funds win", "Fees"]),
+              ("r2", "Crypto", "partially_completed", 0, RUN_TIME, "nothing new", [])],
+        rejected=[("i1", "Get rich with crypto", "too_generic", RUN_TIME),
+                  ("i2", "Top 10 apps", None, RUN_TIME)],
+        approved=[("i3", "ISA allowance explained", RUN_TIME)],
+        run_feedback=[("r1", "Index funds", {"codes": ["too_generic"], "note": "more UK"},
+                       RUN_TIME), ("r3", "x", {"codes": []}, RUN_TIME)],
+        outcomes=[("i3", "ISA allowance explained", "published", RUN_TIME)],
+        reviews=[("i3", "ISA allowance explained",
+                  {"platform": "youtube", "views": 1200, "notes": "  Good  comments ",
+                   "recorded_at": RUN_TIME.isoformat(), "ctr": None})])
+    return records
+
+
+def test_memory_records_are_dated_sourced_and_idempotent_keys():
+    records = _memory_rows()
+    kinds = [r["kind"] for r in records]
+    assert kinds.count("finding") == 2 and kinds.count("rejected_idea") == 2
+    assert kinds.count("feedback") == 2 and kinds.count("outcome") == 2   # empty feedback dropped
+    review = next(r for r in records if r["source_type"] == "production_feedback")
+    assert review["detail"]["views"] == 1200 and "ctr" not in review["detail"]   # blank stays out
+    assert review["detail"]["notes"] == "Good comments" and review["provenance"] == "production"
+    for r in records:
+        assert r["provenance"] == cc.MEMORY_PROVENANCE[r["kind"]]
+        assert r["observed_at"].startswith("2026-12-02") and r["source_id"]
+    assert len({(r["kind"], r["source_id"]) for r in records}) == len(records)
+    rejected = next(r for r in records if r["source_id"] == "i2")
+    assert rejected["detail"]["reason"] == "no reason given"
+
+
+def test_memory_slice_returns_only_what_the_task_needs():
+    rows = _memory_rows()
+    ideation = cc.select_memory(rows, "ideation")
+    assert ideation["text"].startswith("What this channel already learned")
+    assert "rejected \"Get rich with crypto\" (too generic, 2026-12-02)" in ideation["text"]
+    assert "approved \"ISA allowance explained\"" in ideation["text"]
+    assert len(ideation["text"]) <= cc.MEMORY_TEXT_CHARS
+    small = cc.select_memory(rows, "ideation", max_chars=150)
+    assert len(small["text"]) <= 150 and len(small["items"]) < len(ideation["items"])
+    topic = cc.select_memory(rows, "topic", topic="index funds for beginners")
+    subjects = {r["subject"] for r in topic["items"]}
+    assert "Index funds" in subjects and "Crypto" not in subjects        # unrelated finding
+    assert "Get rich with crypto" in subjects                              # rejections always apply
+    selection = cc.select_memory(rows, "selection")
+    assert set(selection["titles"]) >= {"Get rich with crypto", "Top 10 apps",
+                                        "ISA allowance explained"}
+    assert "Index funds" not in selection["titles"]   # a run's topic is not an idea title
+
+
+def test_memory_reaches_the_document_and_the_research_brief(monkeypatch):
+    summary = cc.memory_summary(_memory_rows())
+    assert summary["counts"] == {"finding": 2, "rejected_idea": 2, "feedback": 2, "outcome": 2}
+    doc = _doc(memory=summary)
+    assert doc["fields"]["recent_findings"]["provenance"] == "research"
+    assert doc["fields"]["creator_feedback"]["provenance"] == "creator_answer"
+    assert doc["fields"]["production_outcomes"]["items"][0]["observed_at"].startswith("2026-12-02")
+    assert doc["sources"]["research"]["memory"]["outcome"] == 2
+    assert any("1,200 views, youtube" in line
+               for line in doc["fields"]["production_outcomes"]["value"])
+    rows = _memory_rows()
+    monkeypatch.setattr(cc, "load_memory", lambda channel_id: rows)
+    out = cc.enrich_creator_context({"niche": "x"}, "c1", _doc())
+    assert "What this channel already learned" in out["channel_context_brief"]
+    assert out["channel_context_brief"].startswith("Channel context")
+    # Memory alone (no audited document yet) still reaches the prompt.
+    out = cc.enrich_creator_context({"niche": "x"}, "c1", {})
+    assert out["channel_context_brief"].startswith("What this channel already learned")
+
+    def broken(channel_id):
+        raise RuntimeError("relation channel_memory does not exist")
+    monkeypatch.setattr(cc, "load_memory", broken)
+    assert cc.memory_slice("c1")["text"] == ""      # before 0070: empty, never an error
 
 
 def test_creator_edits_win_and_observed_fields_are_not_editable(monkeypatch):

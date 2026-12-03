@@ -37,8 +37,14 @@ RESEARCH_WINDOW_DAYS = 14
 # tokens on the local 14B model, well inside its context.
 CREATIVE_EVIDENCE_LIMIT = 14
 MIN_QUALIFIED = 3            # below this, another bounded ideation pass runs
-MAX_IDEATION_ROUNDS = 3      # at most three model calls, twelve candidates
-MAX_SCRIPTS_PER_RUN = 4      # script generations in one run, whatever the mode
+MAX_IDEATION_ROUNDS = 3      # at most three model calls
+# Concepts asked for per ideation call (settings.ideation_candidates, 2-4).
+# Measured 2026-12-03: four developed concepts were 1,715 completion tokens,
+# 70.7 s of generation on the 27B; three are ~3/4 of that. The run still stops
+# after the first round that qualifies one, so fewer per call is not fewer
+# qualified ideas per run unless a round yields none.
+TARGET_CANDIDATES = max(2, min(4, int(getattr(settings, "ideation_candidates", 3) or 3)))
+MAX_SCRIPTS_PER_RUN = TARGET_CANDIDATES  # script generations in one run
 # Seconds that must remain before an optional competing-angles call starts
 # (measured ~30-50 s per call on the local 14B model, plus headroom).
 ANGLE_CALL_RESERVE = 75
@@ -160,8 +166,9 @@ CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]["properties"].pop
     "ratings", None
 )
 # Four developed concepts fit the local worker's bounded reply; a fifth does
-# not, and a truncated reply loses all of them.
-CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["maxItems"] = 4
+# not, and a truncated reply loses all of them. The run asks for
+# TARGET_CANDIDATES (three by default); the schema caps the reply at that.
+CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["maxItems"] = TARGET_CANDIDATES
 CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["minItems"] = 2
 # Schema-constrained decoding writes ONLY required fields (shortest valid
 # path). With just title/angle/source_ids required, the model omitted the hook
@@ -265,6 +272,23 @@ def _queries(topic: dict) -> list[str]:
         if term and term.lower() not in [q.lower() for q in seen]:
             seen.append(term)
     return seen[:MAX_QUERIES]
+
+
+def _youtube_block_reason() -> str | None:
+    """Why YouTube must not be asked right now (its daily quota was seen used
+    up), or None. Whether a key exists at all is `_youtube_configured`."""
+    try:
+        from .keys import resolve
+
+        key = resolve("youtube")
+    except Exception:  # noqa: BLE001
+        return None
+    if not key:
+        return None
+    try:
+        return connectors.youtube_skip_reason(key)
+    except Exception:  # noqa: BLE001 - quota state is advisory
+        return None
 
 
 def _youtube_configured() -> bool:
@@ -400,11 +424,16 @@ def source_plan(topic: dict, persona: dict | None = None,
     """
     sources: list[dict] = []
     skipped: list[dict] = []
-    if _youtube_configured():
+    # Quota-aware: a key whose daily quota is used up is skipped with the
+    # plain reason (until midnight Pacific), not planned and refused again.
+    youtube_reason = _youtube_block_reason() if _youtube_configured() else None
+    if _youtube_configured() and youtube_reason is None:
         sources.append({"source": "youtube",
                         "reason": "what viewers already watch and ask about "
                                   "this subject (audience questions, not facts)",
                         "role": "audience"})
+    elif youtube_reason:
+        skipped.append({"source": "youtube", "reason": youtube_reason})
     else:
         skipped.append({"source": "youtube",
                         "reason": "no YouTube Data API key configured"})
@@ -1059,18 +1088,21 @@ def collect_evidence(topic: dict, plan: dict | None = None,
 def record_usage(counters: dict) -> None:
     """Ledger every permitted request. YouTube search.list costs 100 units."""
     reqs = counters.get("requests_by_provider", {})
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            for provider, requests in reqs.items():
-                units = requests * 100 if provider == "youtube" else 0
-                cur.execute(
-                    "INSERT INTO provider_usage (provider, day, requests, units) "
-                    "VALUES (%s, current_date, %s, %s) "
-                    "ON CONFLICT (provider, day) DO UPDATE SET "
-                    "requests = provider_usage.requests + EXCLUDED.requests, "
-                    "units = provider_usage.units + EXCLUDED.units",
-                    (provider, requests, units),
-                )
+    rows = [{"provider": provider, "requests": requests,
+             "units": requests * 100 if provider == "youtube" else 0}
+            for provider, requests in reqs.items()]
+    if not rows:
+        return
+    # ONE statement for every provider (one INSERT each was a round trip each).
+    _one_trip(
+        "INSERT INTO provider_usage (provider, day, requests, units) "
+        "SELECT x.provider, current_date, x.requests, x.units "
+        "FROM jsonb_to_recordset(%s::jsonb) AS x(provider text, requests int, units int) "
+        "ON CONFLICT (provider, day) DO UPDATE SET "
+        "requests = provider_usage.requests + EXCLUDED.requests, "
+        "units = provider_usage.units + EXCLUDED.units",
+        (json.dumps(rows),),
+    )
 
 
 def store_evidence(cur, topic_id: str, records: list[dict]) -> int:
@@ -1211,18 +1243,37 @@ def _observations(topic_id: str) -> list[tuple[datetime.datetime, float]]:
 
 
 def qualify(topic_id: str) -> dict:
-    lifecycle = classify_lifecycle(_observations(topic_id))
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT count(*), count(DISTINCT provider) FROM evidence_items "
-                "WHERE topic_id = %s AND retrieved_at > now() - interval '14 days'",
-                (topic_id,),
-            )
-            total, providers = cur.fetchone()
+    """Lifecycle from past runs plus fresh-evidence counts, in ONE statement.
+
+    It was two sessions (six round trips, plus an unbounded history scan of
+    every earlier run's counters); one autocommit SELECT reads the same data."""
+    row = _one_trip(
+        "SELECT (SELECT count(*) FROM evidence_items WHERE topic_id = %(t)s "
+        "  AND retrieved_at > now() - interval '14 days'), "
+        "(SELECT count(DISTINCT provider) FROM evidence_items WHERE topic_id = %(t)s "
+        "  AND retrieved_at > now() - interval '14 days'), "
+        "(SELECT COALESCE(jsonb_agg(jsonb_build_array(d, n) ORDER BY at), '[]'::jsonb) "
+        "  FROM (SELECT created_at AS at, created_at::date::text AS d, "
+        "        counters->>'evidence' AS n FROM research_runs WHERE topic_id = %(t)s "
+        "        AND status IN ('done', 'partially_completed', 'budget_exhausted')) h)",
+        {"t": topic_id}, fetch="one",
+    ) or (0, 0, [])
+    observations = []
+    for day, count in (row[2] if isinstance(row[2], list) else []):
+        try:
+            moment = datetime.datetime.fromisoformat(str(day)).replace(
+                tzinfo=datetime.timezone.utc)
+        except ValueError:
+            continue
+        try:
+            value = float(count or 0)
+        except (TypeError, ValueError):
+            value = 0.0
+        observations.append((moment, value))
+    lifecycle = classify_lifecycle(observations)
     lifecycle.update({
-        "fresh_evidence": int(total or 0),
-        "fresh_providers": int(providers or 0),
+        "fresh_evidence": int(row[0] or 0),
+        "fresh_providers": int(row[1] or 0),
         "algorithm_version": ALGORITHM_VERSION,
     })
     return lifecycle
@@ -1362,7 +1413,6 @@ _FEEDBACK_STEER = {
 }
 MAX_STEER_TITLES = 25
 MAX_STEER_REJECTED = 10
-TARGET_CANDIDATES = 4
 
 
 def _rejected_ideas(user: dict, channel_id: str | None) -> list[dict]:
@@ -1436,22 +1486,24 @@ REJECTION_ADVICE = {
     "already_covered": "it repeats an idea the channel already has",
     "too_short": "the title or hook was too short to mean anything",
 }
+# The creative critic's own codes carry their retry advice; local entries win.
+REJECTION_ADVICE = {**creative.DEFECT_ADVICE, **REJECTION_ADVICE}
+REJECTION_ADVICE.setdefault(
+    "near_duplicate_premise",
+    "the premise repeats one of this channel's existing or rejected ideas; "
+    "find a different question, demonstration or audience problem",
+)
 
-# Read last, so it is what the model checks its answer against.
+# Read last, so it is what the model checks its answer against. The full word
+# lists are in creative.CONCEPT_INSTRUCTION; repeating them here cost ~150
+# prompt tokens on every ideation call.
 TITLE_CHECK = (
-    "Before you answer, check every candidate and rewrite any that fails:\n"
-    "- The title does NOT contain: guide, explained, step-by-step, tutorial, "
-    "understanding, exploring, the role of, overview, introduction, the truth "
-    "about, how to, what you need to know, deep dive.\n"
-    "- The title names the specific tool, feature, institution or document and "
-    "what happens to it on camera. Numbers, question marks and 'I tried' openers "
-    "are not specificity.\n"
-    "- The title does NOT state a result unless experiment_status says the "
-    "result really exists; a proposed experiment names what it will test.\n"
-    "- The promise does NOT contain: learn, understand, discover, explore, "
-    "unlock, gain. It states what the viewer walks away with.\n"
-    "- source_ids includes at least one evidence item whose authority is "
-    "official, authoritative or news."
+    "Before you answer, check every candidate and rewrite any that fails: the "
+    "title uses none of the banned words above and names the specific subject "
+    "and what happens to it on camera; it states no result unless "
+    "experiment_status says the result really exists; the promise avoids "
+    "learn, understand, discover, explore, unlock and gain; source_ids include "
+    "an official, authoritative or news item."
 )
 
 
@@ -1509,13 +1561,12 @@ def steer_prompt(steer: dict | None) -> str:
         )
     parts.append(TITLE_CHECK)
     parts.append(
-        f"Propose {wanted} candidates that are different videos, not rewordings "
-        "of one video: each answers a different question for the viewer and "
-        "shows a different demonstration (for example one follows a single "
-        "institution, one traces a mechanism step by step, one tests a common "
-        "belief against the evidence, one works a real example with figures). "
-        "If the evidence supports nothing genuinely new, return fewer or an "
-        "empty candidates list. Never pad with a variation."
+        f"Propose {wanted} candidates that are different videos, not rewordings: "
+        "each answers a different viewer question with a different "
+        "demonstration (e.g. follow one institution, trace a mechanism, test a "
+        "common belief against the evidence, work a real example with figures). "
+        "If the evidence supports nothing genuinely new, return fewer. Never "
+        "pad with a variation."
     )
     return "\n\n" + "\n\n".join(parts)
 
@@ -1536,6 +1587,105 @@ def drop_covered(candidates: list[dict],
     return kept, dropped
 
 
+# The ideation prompt reads at most this many evidence items, of which at most
+# IDEATION_AUDIENCE_ITEMS are videos or social posts (they show what audiences
+# watch; they are not sources). Measured 2026-12-03: ~3,300 prompt tokens cost
+# 29.5 s of prompt evaluation on the 27B before its first token.
+IDEATION_EVIDENCE_ITEMS = 10
+IDEATION_AUDIENCE_ITEMS = 3
+IDEATION_SUMMARY_CHARS = 180
+IDEATION_AUDIENCE_SUMMARY_CHARS = 80
+
+
+def ideation_evidence(records: list[dict], limit: int = CREATIVE_EVIDENCE_LIMIT) -> list[dict]:
+    """The ranked head of the evidence, capped, with stable ids.
+
+    Ids stay positional (``e{n}`` is ``records[n-1]``), exactly as the script
+    stage labels them, so a citation made here resolves to the same record
+    later. Primary and news items are kept first; video/social items are
+    capped at ``IDEATION_AUDIENCE_ITEMS``."""
+    out: list[dict] = []
+    audience = 0
+    for i, r in enumerate(records[:limit]):
+        authority = r.get("authority") or connectors.authority_class(
+            r.get("provider"), r.get("source_url"))
+        is_audience = authority in ("video", "social")
+        if is_audience and audience >= IDEATION_AUDIENCE_ITEMS:
+            continue
+        audience += int(is_audience)
+        out.append({
+            "id": f"e{i + 1}",
+            "authority": authority,
+            "provider": r["provider"],
+            "title": r["title"],
+            "url": r["source_url"],
+            "published_at": r.get("published_at"),
+            # A source earns room for what it says; a video description is
+            # mostly promotion and stays short.
+            "summary": " ".join(str(r.get("summary") or "").split())[
+                :IDEATION_AUDIENCE_SUMMARY_CHARS if is_audience else IDEATION_SUMMARY_CHARS],
+        })
+        if len(out) >= IDEATION_EVIDENCE_ITEMS:
+            break
+    return out
+
+
+def creator_brief(creator: dict | None, topic: dict) -> str:
+    """The creator lines of the ideation prompt, without repetition.
+
+    Unknown fields are left out rather than sent as "unspecified", and when the
+    persistent channel context (``channel_context_brief``) is present, a
+    persona line whose value it already states is not sent twice. Avoid-lists
+    and exclusions are filters and are always sent."""
+    if not creator:
+        return ""
+
+    def _text(key):
+        value = creator.get(key) or []
+        if isinstance(value, str):
+            value = [value]
+        if isinstance(value, dict):
+            value = [f"{k}: {v}" for k, v in value.items()]
+        return ", ".join(str(v) for v in value if str(v).strip())
+
+    strategy = creator.get("strategy") or {}
+    pillars = creator.get("content_pillars") or strategy.get("content_pillars") or []
+    if isinstance(pillars, str):
+        pillars = [pillars]
+    brief = str(creator.get("channel_context_brief") or "")
+    known = " ".join(brief.lower().split())
+    level = creator.get("audience_level")
+    lines = [
+        ("Channel niche", creator.get("niche") or topic.get("name"), False),
+        ("Audience", (creator.get("audience") or "")
+         + (f" ({level})" if level else ""), False),
+        ("Creator expertise", _text("expertise"), False),
+        ("Creator interests", _text("interests"), False),
+        ("Original point of view", creator.get("point_of_view"), False),
+        ("Equipment and format", ", ".join(x for x in (
+            str(creator.get("equipment") or ""), str(creator.get("format") or ""))
+            if x), False),
+        ("Time available", creator.get("time_availability"), False),
+        ("Content pillars", ", ".join(str(p) for p in pillars), False),
+        ("Goals", _text("goals"), False),
+        ("Strategy", strategy.get("positioning") if isinstance(strategy, dict) else "",
+         False),
+        ("Topics to avoid", _text("avoid_topics"), True),
+        ("Exclusions", _text("exclusions"), True),
+    ]
+    out = []
+    for label, value, always in lines:
+        value = " ".join(str(value or "").split())
+        if not value:
+            continue
+        if not always and known and value.lower()[:60] in known:
+            continue  # the channel context already says it
+        out.append(f"{label}: {value}")
+    if brief:
+        out.append(brief)
+    return ("\n".join(out) + "\n") if out else ""
+
+
 def generate_with_user(user: dict, topic: dict, records: list[dict],
                        creator: dict | None = None,
                        evidence_limit: int | None = None,
@@ -1551,62 +1701,24 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
         evidence_limit or settings.research_evidence_limit,
         CREATIVE_EVIDENCE_LIMIT,
     )
-    labelled = []
-    for i, r in enumerate(records[:limit]):
-        authority = r.get("authority") or connectors.authority_class(
-            r.get("provider"), r.get("source_url"))
-        labelled.append({
-            "id": f"e{i + 1}",
-            "authority": authority,
-            "provider": r["provider"],
-            "title": r["title"],
-            "url": r["source_url"],
-            "published_at": r.get("published_at"),
-            # A source earns room for what it says; a video description is
-            # mostly promotion and stays short.
-            "summary": (r.get("summary") or "")[
-                :100 if authority in ("video", "social") else 240],
-        })
-    context = ""
-    if creator:
-        def _list(key):
-            value = creator.get(key) or []
-            if isinstance(value, str):
-                value = [value]
-            return ", ".join(str(v) for v in value) or "unspecified"
-
-        strategy = creator.get("strategy") or {}
-        pillars = creator.get("content_pillars") or strategy.get("content_pillars") or []
-        if isinstance(pillars, str):
-            pillars = [pillars]
-        context = (
-            f"Channel niche: {creator.get('niche') or topic['name']}\n"
-            f"Audience: {creator.get('audience') or 'unspecified'}"
-            f"{' (' + creator['audience_level'] + ')' if creator.get('audience_level') else ''}\n"
-            f"Creator expertise: {_list('expertise')}\n"
-            f"Creator interests: {_list('interests')}\n"
-            f"Original point of view: {creator.get('point_of_view') or 'unspecified'}\n"
-            f"Equipment and format: {creator.get('equipment') or 'unspecified'}"
-            f"{', ' + creator['format'] if creator.get('format') else ''}\n"
-            f"Time available: {creator.get('time_availability') or 'unspecified'}\n"
-            f"Content pillars: {', '.join(str(p) for p in pillars) or 'unspecified'}\n"
-            f"Topics to avoid: {_list('avoid_topics')}\n"
-            f"Exclusions: {_list('exclusions')}\n"
-            f"Goals: {_list('goals')}\n"
-            + (
-                f"Strategy: {strategy.get('positioning') or 'unspecified'}\n"
-                if strategy
-                else ""
-            )
-            + (creator["channel_context_brief"] + "\n"
-               if creator.get("channel_context_brief") else "")
-        )
+    labelled = ideation_evidence(records, limit)
+    # What the model reads: no URL or provider (it cites ids, and a URL is
+    # ~25 tokens of nothing per item), the date without its clock.
+    shown = [
+        {"id": item["id"], "authority": item["authority"], "title": item["title"],
+         "date": str(item["published_at"] or "")[:10] or None,
+         "summary": item["summary"]}
+        for item in labelled
+    ]
     prompt = (
-        f"{context}"
+        f"{creator_brief(creator, topic)}"
         f"Topic: {topic['name']}\nRegion: {topic.get('region') or 'unspecified'}\n"
         f"Language: {topic.get('language') or 'unspecified'}\n\n"
         + "Evidence (cite ids exactly; do not copy these titles):\n"
-        + json.dumps(labelled, ensure_ascii=False)
+        + json.dumps(shown, ensure_ascii=False)
+        # Deterministic opportunity lenses (audience question, outdated
+        # tutorial, missing demonstration, …) the evidence actually supports.
+        + creative.lens_brief(labelled)
         + creative.CONCEPT_INSTRUCTION
         + steer_prompt(steer)
     )
@@ -1645,7 +1757,9 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
                 {"id": i, "title": known[i]["title"], "url": known[i]["url"],
                  "provider": known[i]["provider"],
                  "authority": known[i]["authority"],
-                 "published_at": known[i]["published_at"]}
+                 "published_at": known[i]["published_at"],
+                 # The mismatch and copied-concept checks read the summary.
+                 "summary": known[i].get("summary")}
                 for i in cited
             ],
         })
@@ -1854,13 +1968,10 @@ def _run_extras(run_id: str) -> dict:
     Read through ``to_jsonb`` so a database that has not applied the migration
     yet answers with nothing instead of failing the run."""
     try:
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT to_jsonb(r)->'feedback', to_jsonb(r)->>'interest_id' "
-                    "FROM research_runs r WHERE r.id = %s", (run_id,),
-                )
-                row = cur.fetchone()
+        row = _one_trip(
+            "SELECT to_jsonb(r)->'feedback', to_jsonb(r)->>'interest_id' "
+            "FROM research_runs r WHERE r.id = %s", (run_id,), fetch="one",
+        )
     except Exception:
         return {}
     if not row:
@@ -1871,38 +1982,200 @@ def _run_extras(run_id: str) -> dict:
 
 def _store_run_plan(run_id: str, plan: list[dict]) -> None:
     try:
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE research_runs SET source_plan = %s WHERE id = %s",
-                    (json.dumps(plan), run_id),
-                )
+        _one_trip(
+            "UPDATE research_runs SET source_plan = %s WHERE id = %s",
+            (json.dumps(plan), run_id),
+        )
     except Exception:
         pass  # pre-migration: the plan is still in counters and result
 
 
 DEMAND_QUERIES = ('"how do I" {topic}', "{topic} problem", "{topic} question")
+# Wall-clock bound on the demand searches and on the gap follow-ups. Both are
+# optional enrichment before ideation; measured 2026-12-03 they took 10-13 s and
+# 14-17 s, mostly waiting on a YouTube quota that had already failed retrieval.
+DEMAND_BUDGET_SECONDS = 8.0
+GAP_BUDGET_SECONDS = 8.0
+# A provider that failed retrieval this run for one of these reasons will fail
+# a follow-up the same way within seconds; asking it again only burns time.
+_HARD_FAILURES = ("unauthorized", "rate_limited", "budget_exhausted",
+                  "policy_restricted", "circuit_open", "deadline_exceeded",
+                  "network")
 
 
-def _demand_signals(topic: dict, timeout: int = 10) -> list[dict]:
+def failed_providers(counters: dict) -> set[str]:
+    """Providers that failed this run's retrieval and returned nothing.
+
+    Read from the retrieval counters: a provider is "failed" when a request to
+    it failed with a hard reason and none of its requests succeeded."""
+    failures = (counters or {}).get("failures") or {}
+    out: set[str] = set()
+    for key, info in failures.items():
+        provider = str(key).split(":", 1)[0]
+        if (info or {}).get("reason") in _HARD_FAILURES:
+            out.add(provider)
+    queried = {q.get("source"): q for q in (counters or {}).get("sources_queried") or []}
+    for provider in list(out):
+        row = queried.get(provider)
+        if row and row.get("successful"):
+            out.discard(provider)
+    return out
+
+
+def followup_skip_reason(counters: dict, sources: list[str] | None = None) -> str | None:
+    """Why follow-up searches to ``sources`` would be wasted, or None.
+
+    ``sources`` None means only the run-level reason (reused evidence) is
+    checked, which needs no lookup of the configured follow-up sources."""
+    counters = counters or {}
+    if counters.get("evidence_reused"):
+        return ("live sources returned nothing this run; the reused evidence "
+                "is not searched again")
+    if not sources:
+        return None
+    failed = failed_providers(counters)
+    if all(source in failed for source in sources):
+        failures = counters.get("failures") or {}
+        reasons = sorted({(failures.get(source) or {}).get("reason") or "failed"
+                          for source in sources})
+        return (f"{', '.join(sources)} already failed this run's retrieval "
+                f"({', '.join(reasons)})")
+    return None
+
+
+def _demand_signals(topic: dict, timeout: int = 10,
+                    skip_reason: str | None = None,
+                    budget_seconds: float = DEMAND_BUDGET_SECONDS) -> list[dict]:
     """Audience questions for the run, from YouTube only.
 
     Replaces ``demand.retrieve`` in channel research: that helper also asks
     Hacker News, which is no longer a permitted source. Bounded to three
-    searches; with no YouTube key nothing is asked and nothing is invented."""
-    if not _youtube_configured():
+    searches, asked side by side and bounded together by ``budget_seconds``;
+    with no YouTube key, or when YouTube already failed this run
+    (``skip_reason``), nothing is asked and nothing is invented."""
+    if skip_reason or not _youtube_configured() or _youtube_block_reason():
         return []
     name = " ".join(re.sub(r"[?!\"“”]", " ", topic.get("name") or "").split())
     if not name:
         return []
     found: list[dict] = []
-    for shape in DEMAND_QUERIES:
-        try:
-            found.extend(connectors.youtube_search(
-                shape.format(topic=name), timeout=timeout) or [])
-        except Exception:
-            continue
+    pool = ThreadPoolExecutor(max_workers=len(DEMAND_QUERIES))
+    try:
+        futures = [
+            pool.submit(connectors.youtube_search, shape.format(topic=name),
+                        timeout=min(timeout, int(budget_seconds) or 1))
+            for shape in DEMAND_QUERIES
+        ]
+        done, _late = wait(futures, timeout=budget_seconds)
+        for future in futures:
+            if future not in done:
+                continue
+            try:
+                found.extend(future.result() or [])
+            except Exception:
+                continue
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
     return demand.extract(found)
+
+
+def _store_signals(topic_id: str, channel_id: str | None,
+                   signals: list[dict]) -> list[str]:
+    """Upsert every demand signal in ONE statement; ids in input order.
+
+    ``demand.store`` writes one INSERT per signal (~250 ms each against the
+    managed database). Same columns, same conflict rule, one round trip."""
+    if not signals:
+        return []
+    rows = [
+        {
+            "provider": sg["provider"], "method": sg["method"],
+            "source_url": sg["source_url"], "subject": sg["subject"],
+            "question": sg.get("question"),
+            "audience_relevance": sg.get("audience_relevance"),
+            "classification": sg["classification"],
+            "evidence": sg.get("evidence") or {},
+            "limitations": sg.get("limitations"), "fingerprint": sg["fingerprint"],
+        }
+        for sg in signals
+    ]
+    try:
+        found = _one_trip(
+            "INSERT INTO demand_signals (topic_id, channel_id, provider, method, "
+            "source_url, subject, question, audience_relevance, classification, "
+            "evidence, limitations, fingerprint) "
+            "SELECT %s, %s, x.provider, x.method, x.source_url, x.subject, x.question, "
+            "x.audience_relevance, x.classification, COALESCE(x.evidence, '{}'::jsonb), "
+            "x.limitations, x.fingerprint "
+            "FROM jsonb_to_recordset(%s::jsonb) AS x(provider text, method text, "
+            "source_url text, subject text, question text, audience_relevance text, "
+            "classification text, evidence jsonb, limitations text, fingerprint text) "
+            "ON CONFLICT (fingerprint) DO UPDATE SET "
+            "classification = EXCLUDED.classification, "
+            "question = EXCLUDED.question RETURNING id, fingerprint",
+            (topic_id, channel_id, json.dumps(rows, default=str)), fetch="all",
+        ) or []
+    except Exception:  # noqa: BLE001 - the per-row writer is still correct
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                return demand.store(cur, topic_id, channel_id, signals)
+    by_fp = {str(r[1]): str(r[0]) for r in found}
+    return [by_fp[sg["fingerprint"]] for sg in signals if sg["fingerprint"] in by_fp]
+
+
+def _bounded_gap(topic: dict, records: list[dict], clusters: list[dict],
+                 run_id: str, user: dict, channel_id: str | None,
+                 counters: dict,
+                 budget_seconds: float = GAP_BUDGET_SECONDS) -> tuple[list[dict], list[dict]]:
+    """Gap follow-ups, skipped when they cannot help and bounded when they run.
+
+    Skipped (with the reason in the trace) when this run reused stored
+    evidence or every follow-up source already failed retrieval. Otherwise
+    ``gaps.run_rounds`` runs on a copy of the records and is waited for at most
+    ``budget_seconds``; a late answer is discarded and reported, never waited
+    on."""
+    sources: list[str] = []
+    reason = followup_skip_reason(counters)
+    if not reason:
+        sources = gaps.followup_sources()
+        reason = followup_skip_reason(counters, sources)
+    if reason:
+        return records, [{"round": 1, "gaps": [], "sources": list(sources),
+                          "added": 0, "skipped": reason}]
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        future = pool.submit(gaps.run_rounds, topic, list(records), clusters,
+                             run_id, user, channel_id)
+        try:
+            return future.result(timeout=budget_seconds)
+        except TimeoutError:
+            return records, [{"round": 1, "gaps": [], "sources": list(sources),
+                              "added": 0,
+                              "skipped": f"no answer within {budget_seconds:.0f}s"}]
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
+
+def _one_trip(sql: str, params=None, fetch: str | None = None):
+    """Run ONE statement in autocommit: one round trip to the database.
+
+    A pooled session is BEGIN + statement + COMMIT, three round trips (~750 ms
+    against the managed database). A single statement is atomic on its own, so
+    reads and self-contained writes on the run's path use this instead.
+    ``fetch`` is None (rowcount), "one" or "all"."""
+    with db.session() as conn:
+        conn.autocommit = True
+        try:
+            with conn.cursor() as cur:
+                cur.execute(sql, params)
+                if fetch == "one":
+                    return cur.fetchone()
+                if fetch == "all":
+                    return cur.fetchall()
+                return getattr(cur, "rowcount", 0)
+        finally:
+            if not getattr(conn, "closed", False):
+                conn.autocommit = False
 
 
 def _heartbeat(job_id: str | None, stage: str) -> None:
@@ -1910,53 +2183,117 @@ def _heartbeat(job_id: str | None, stage: str) -> None:
     if not job_id:
         return
     try:
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE jobs SET stage = %s, heartbeat_at = now(), "
-                    "updated_at = now() WHERE id = %s",
-                    (stage[:80], job_id),
-                )
+        _one_trip(
+            "UPDATE jobs SET stage = %s, heartbeat_at = now(), "
+            "updated_at = now() WHERE id = %s",
+            (stage[:80], job_id),
+        )
     except Exception:
         pass
 
 
-def _progress(run_id, *, stage=None, detail=None, counters=None,
-              checkpoint=None, result=None, job_id=None) -> None:
-    """Write progress in ONE statement, then log it durably.
+# A model wait polls every few seconds; the lease only needs refreshing well
+# inside research_worker.LIVE_SECONDS (90 s by default).
+WAIT_HEARTBEAT_SECONDS = 15.0
 
-    It used to read the row and write it back in a transaction (four round
-    trips to the managed database per update, ~1 s; a run makes ~30 of them).
+
+def _wait_heartbeat(job_id: str | None):
+    """The model-wait callback: one heartbeat per WAIT_HEARTBEAT_SECONDS."""
+    last = [0.0]
+
+    def beat(_elapsed) -> None:
+        now = time.monotonic()
+        if now - last[0] >= WAIT_HEARTBEAT_SECONDS:
+            last[0] = now
+            _heartbeat(job_id, "inference")
+    return beat
+
+
+# Progress, the lease heartbeat, the audit row and the live-timeline event in
+# ONE statement. They used to be four separate writes (UPDATE in autocommit,
+# audit INSERT, heartbeat session, event session): ~8 round trips, ~2 s per
+# progress call against the managed database, and a run makes ~30 of them.
+_PROGRESS_SQL = (
+    "WITH r AS ("
+    " UPDATE research_runs SET"
+    "  counters = COALESCE(%(counters)s::jsonb, counters),"
+    "  result = COALESCE(%(result)s::jsonb, result),"
+    "  checkpoints = CASE WHEN %(checkpoint)s::text IS NULL"
+    "   OR COALESCE(checkpoints, '[]'::jsonb) ? %(checkpoint)s::text"
+    "   THEN COALESCE(checkpoints, '[]'::jsonb)"
+    "   ELSE COALESCE(checkpoints, '[]'::jsonb) || to_jsonb(%(checkpoint)s::text) END,"
+    "  stage = COALESCE(%(stage)s::text, stage),"
+    "  detail = COALESCE(%(detail)s::text, detail),"
+    "  ideas_count = COALESCE(%(ideas_count)s::int, ideas_count)"
+    " WHERE id = %(run_id)s RETURNING id),"
+    " j AS (UPDATE jobs SET stage = %(job_stage)s::text, heartbeat_at = now(),"
+    "  updated_at = now() WHERE id = %(job_id)s::uuid AND EXISTS (SELECT 1 FROM r)"
+    "  RETURNING 1),"
+    " a AS (INSERT INTO audit_log (actor_id, action, target_type, target_id, meta)"
+    "  SELECT NULL, 'research.stage', 'research_run', r.id::text, %(audit_meta)s::jsonb"
+    "  FROM r WHERE %(checkpoint)s::text IS NOT NULL RETURNING 1),"
+    " e AS (INSERT INTO research_execution_events"
+    "  (run_id, stage, event_type, severity, message, counters)"
+    "  SELECT r.id, %(event_stage)s::text, %(event_type)s::text, 'info',"
+    "  %(message)s::text, %(counters)s::jsonb FROM r RETURNING 1)"
+    " SELECT (SELECT count(*) FROM r)"
+)
+
+
+def _progress(run_id, *, stage=None, detail=None, counters=None,
+              checkpoint=None, result=None, job_id=None,
+              ideas_count=None) -> None:
+    """Write progress, heartbeat, audit and the live event in ONE round trip.
+
     Unchanged fields are kept by COALESCE and the checkpoint is appended in
-    SQL, so one autocommit UPDATE does the same work.
+    SQL. If the combined statement cannot run (a database without the events
+    table yet), the separate writes are used instead, so progress is never
+    lost to an optimisation.
     """
-    with db.session() as conn:
-        conn.autocommit = True
-        try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE research_runs SET "
-                    "counters = COALESCE(%s::jsonb, counters), "
-                    "result = COALESCE(%s::jsonb, result), "
-                    "checkpoints = CASE WHEN %s::text IS NULL "
-                    "  OR COALESCE(checkpoints, '[]'::jsonb) ? %s::text "
-                    "  THEN COALESCE(checkpoints, '[]'::jsonb) "
-                    "  ELSE COALESCE(checkpoints, '[]'::jsonb) || to_jsonb(%s::text) END, "
-                    "stage = COALESCE(%s, stage), "
-                    "detail = COALESCE(%s, detail) "
-                    "WHERE id = %s",
-                    (
-                        json.dumps(counters) if counters is not None else None,
-                        json.dumps(result) if result is not None else None,
-                        checkpoint, checkpoint, checkpoint,
-                        stage, detail[:2000] if detail is not None else None,
-                        run_id,
-                    ),
-                )
-                if cur.rowcount == 0:
-                    return
-        finally:
-            conn.autocommit = False
+    from . import research_events
+
+    params = {
+        "counters": json.dumps(counters) if counters is not None else None,
+        "result": json.dumps(result) if result is not None else None,
+        "checkpoint": checkpoint,
+        "stage": stage,
+        "detail": detail[:2000] if detail is not None else None,
+        "ideas_count": ideas_count,
+        "run_id": run_id,
+        "job_stage": (stage or "")[:80],
+        "job_id": job_id,
+        "audit_meta": json.dumps({"stage": checkpoint}),
+        "event_stage": (stage or checkpoint) and str(stage or checkpoint)[:80],
+        "event_type": research_events.stage_event_type(stage or checkpoint),
+        "message": (detail or stage or checkpoint or "progress")[:500],
+    }
+    try:
+        _one_trip(_PROGRESS_SQL, params, fetch="one")
+        return
+    except Exception:  # noqa: BLE001 - fall back to the separate writes
+        pass
+    _progress_separately(run_id, params, counters, checkpoint, stage, job_id)
+
+
+def _progress_separately(run_id, params, counters, checkpoint, stage, job_id) -> None:
+    """The pre-optimisation path: the same four writes, one at a time."""
+    rows = _one_trip(
+        "UPDATE research_runs SET "
+        "counters = COALESCE(%s::jsonb, counters), "
+        "result = COALESCE(%s::jsonb, result), "
+        "checkpoints = CASE WHEN %s::text IS NULL "
+        "  OR COALESCE(checkpoints, '[]'::jsonb) ? %s::text "
+        "  THEN COALESCE(checkpoints, '[]'::jsonb) "
+        "  ELSE COALESCE(checkpoints, '[]'::jsonb) || to_jsonb(%s::text) END, "
+        "stage = COALESCE(%s, stage), "
+        "detail = COALESCE(%s, detail), "
+        "ideas_count = COALESCE(%s::int, ideas_count) "
+        "WHERE id = %s",
+        (params["counters"], params["result"], checkpoint, checkpoint, checkpoint,
+         stage, params["detail"], params["ideas_count"], run_id),
+    )
+    if not rows:
+        return
     if checkpoint:
         audit(None, "research.stage", "research_run", run_id, {"stage": checkpoint})
     _heartbeat(job_id, stage or "")
@@ -1964,9 +2301,7 @@ def _progress(run_id, *, stage=None, detail=None, counters=None,
         from . import research_events
 
         research_events.emit(
-            str(run_id),
-            research_events.stage_event_type(stage or checkpoint),
-            (detail or stage or checkpoint or "progress")[:500],
+            str(run_id), params["event_type"], params["message"],
             stage=stage or checkpoint,
             counters=counters if isinstance(counters, dict) else None,
         )
@@ -1975,12 +2310,10 @@ def _progress(run_id, *, stage=None, detail=None, counters=None,
 
 
 def _cancelled(run_id: str) -> bool:
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT cancel_requested FROM research_runs WHERE id = %s", (run_id,)
-            )
-            row = cur.fetchone()
+    row = _one_trip(
+        "SELECT cancel_requested FROM research_runs WHERE id = %s", (run_id,),
+        fetch="one",
+    )
     return bool(row and row[0])
 
 
@@ -2016,13 +2349,10 @@ def _check_control(run_id: str, deadline_epoch: float | None = None) -> None:
     already durably written, so stopping here loses no completed work."""
     if deadline_epoch is not None:
         _check_budget(deadline_epoch)
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT cancel_requested, pause_requested FROM research_runs "
-                "WHERE id = %s", (run_id,),
-            )
-            row = cur.fetchone()
+    row = _one_trip(
+        "SELECT cancel_requested, pause_requested FROM research_runs "
+        "WHERE id = %s", (run_id,), fetch="one",
+    )
     if row and row[0]:
         raise ResearchCancelled()
     if row and row[1]:
@@ -2032,14 +2362,11 @@ def _check_control(run_id: str, deadline_epoch: float | None = None) -> None:
 def _pending_instructions(run_id: str) -> list[dict]:
     """Creator guidance added while this run is live, oldest first."""
     try:
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT id, text, created_at FROM research_run_instructions "
-                    "WHERE run_id = %s ORDER BY created_at",
-                    (run_id,),
-                )
-                rows = cur.fetchall()
+        rows = _one_trip(
+            "SELECT id, text, created_at FROM research_run_instructions "
+            "WHERE run_id = %s ORDER BY created_at",
+            (run_id,), fetch="all",
+        ) or []
     except Exception:
         return []  # pre-migration: no instructions table yet
     return [{"id": str(r[0]), "text": r[1], "created_at": r[2].isoformat()}
@@ -2121,7 +2448,8 @@ def restore_pack(topic: dict, records: list[dict],
     return head + [r for r in records if r["fingerprint"] not in taken]
 
 
-def _publish_ideas(run_id: str, counters: dict, idea_rows: dict) -> None:
+def _publish_ideas(run_id: str, counters: dict, idea_rows: dict,
+                   persist: bool = True) -> None:
     """Make each idea visible to the activity poll the moment it changes.
 
     ``counters.ideas`` is the list the UI reads (id, title, script_state, words,
@@ -2135,6 +2463,8 @@ def _publish_ideas(run_id: str, counters: dict, idea_rows: dict) -> None:
         1 for r in rows if r.get("script_state") == "generating")
     counters["scripts_failed"] = sum(
         1 for r in rows if r.get("script_state") == "failed")
+    if not persist:
+        return  # the caller's next progress write carries ideas_count
     try:
         with db.session() as conn:
             with conn.cursor() as cur:
@@ -2164,7 +2494,8 @@ def recent_evidence(topic_id: str, topic_name: str, user_id: str,
     try:
         rows = db.read(
             "SELECT DISTINCT ON (e.fingerprint) e.provider, e.method, e.source_url, "
-            "e.external_id, e.title, e.summary, e.published_at, e.fingerprint "
+            "e.external_id, e.title, e.summary, e.published_at, e.fingerprint, "
+            "e.retrieved_at "
             "FROM evidence_items e JOIN topics t ON t.id = e.topic_id "
             "LEFT JOIN creator_channels c ON c.id = t.channel_id "
             "LEFT JOIN creator_profiles p ON p.id = c.profile_id "
@@ -2176,12 +2507,20 @@ def recent_evidence(topic_id: str, topic_name: str, user_id: str,
         )
     except Exception:  # noqa: BLE001 - a fallback never breaks the run
         return []
-    return [
+    records = [
         {"provider": r[0], "method": r[1], "source_url": r[2], "external_id": r[3],
          "title": r[4], "summary": r[5],
-         "published_at": r[6].isoformat() if r[6] else None, "fingerprint": r[7]}
+         "published_at": r[6].isoformat() if r[6] else None, "fingerprint": r[7],
+         # The ORIGINAL retrieval time: reused evidence is shown with its age,
+         # and freshness-sensitive claims from it are flagged for revalidation.
+         "retrieved_at": r[8].isoformat() if r[8] else None}
         for r in rows
     ]
+    try:
+        connectors.annotate_freshness(records, reused=True)
+    except Exception:  # noqa: BLE001 - annotation is advisory
+        pass
+    return records
 
 
 def _stored_records(topic_id: str) -> list[dict]:
@@ -2225,14 +2564,11 @@ _PERSONA_EXTRA = (
 def _channel_persona(user: dict, channel_id: str | None) -> dict:
     if not channel_id:
         return {}
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT persona FROM creator_channels WHERE id = %s AND profile_id IN "
-                "(SELECT id FROM creator_profiles WHERE user_id = %s)",
-                (channel_id, user["id"]),
-            )
-            row = cur.fetchone()
+    row = _one_trip(
+        "SELECT persona FROM creator_channels WHERE id = %s AND profile_id IN "
+        "(SELECT id FROM creator_profiles WHERE user_id = %s)",
+        (channel_id, user["id"]), fetch="one",
+    )
     return (row[0] if row else None) or {}
 
 
@@ -2257,41 +2593,41 @@ def _plain(value):
 
 
 def _creator_context(user: dict, channel_id: str | None = None) -> dict | None:
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT expertise, interests, audience, language, region, goals, "
-                "preferred_formats, production_resources, avoid_topics "
-                "FROM creator_profiles WHERE user_id = %s",
-                (user["id"],),
-            )
-            row = cur.fetchone()
+    """The creator's profile merged with the channel's answers and context.
+
+    Profile, channel persona and channel strategy are read in ONE statement
+    (they were three sessions, nine round trips); the audited channel context
+    is one more read. A run reads this once and reuses it for every stage."""
+    row = _one_trip(
+        "SELECT (SELECT to_jsonb(p) FROM (SELECT expertise, interests, audience, "
+        "language, region, goals, preferred_formats, production_resources, "
+        "avoid_topics FROM creator_profiles WHERE user_id = %(uid)s LIMIT 1) p), "
+        "(SELECT jsonb_build_object('persona', c.persona, 'strategy', c.strategy) "
+        "FROM creator_channels c WHERE c.id = %(cid)s::uuid AND c.profile_id IN "
+        "(SELECT id FROM creator_profiles WHERE user_id = %(uid)s))",
+        {"uid": user["id"], "cid": channel_id}, fetch="one",
+    ) or (None, None)
+    raw = row[0] if isinstance(row[0], dict) else None
     profile = {
-        "expertise": row[0] or [], "interests": row[1] or [],
-        "audience": row[2], "language": row[3], "region": row[4],
-        "goals": row[5] or [], "preferred_formats": row[6] or [],
-        "production_resources": row[7] or {}, "avoid_topics": row[8] or [],
-    } if row else {}
+        "expertise": raw.get("expertise") or [], "interests": raw.get("interests") or [],
+        "audience": raw.get("audience"), "language": raw.get("language"),
+        "region": raw.get("region"), "goals": raw.get("goals") or [],
+        "preferred_formats": raw.get("preferred_formats") or [],
+        "production_resources": raw.get("production_resources") or {},
+        "avoid_topics": raw.get("avoid_topics") or [],
+    } if raw else {}
+    channel = row[1] if channel_id and isinstance(row[1], dict) else {}
+    persona = channel.get("persona") if isinstance(channel.get("persona"), dict) else {}
     # The channel's own answers win over the user-level fallback; a blank
     # channel answer never erases a useful profile value.
-    persona = _channel_persona(user, channel_id)
     merged = dict(profile)
     for key, value in (persona or {}).items():
         value = _plain(value)
         if value in (None, [], {}, ""):
             continue
         merged[key] = value
-    if channel_id:
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT strategy FROM creator_channels WHERE id = %s AND profile_id IN "
-                    "(SELECT id FROM creator_profiles WHERE user_id = %s)",
-                    (channel_id, user["id"]),
-                )
-                row = cur.fetchone()
-        if row and row[0]:
-            merged["strategy"] = row[0]
+    if channel.get("strategy"):
+        merged["strategy"] = channel["strategy"]
     if channel_id:
         # The audited channel context fills only fields the creator or the
         # public channel actually answered (never model guesses into filters).
@@ -2405,13 +2741,10 @@ def generate_angles(user: dict, topic: dict, candidate: dict,
 
 
 def _creator_preferences(user_id: str) -> dict:
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT preferences FROM creator_profiles WHERE user_id = %s",
-                (user_id,),
-            )
-            row = cur.fetchone()
+    row = _one_trip(
+        "SELECT preferences FROM creator_profiles WHERE user_id = %s",
+        (user_id,), fetch="one",
+    )
     return (row[0] if row else None) or {}
 
 
@@ -2476,6 +2809,10 @@ def assess_candidates(generated: list[dict], records: list[dict],
     preferences = preferences or {}
     pack = connectors.coverage(records)
     factual_available = pack["authoritative"] + pack["news"] > 0
+    # The published rule versions are the same for every candidate: read them
+    # once and record every evaluation in one statement (``evaluate`` per
+    # candidate was a read session plus a write session each).
+    versions = platform_rules.applicable_versions() if record_rules and generated else []
     for candidate in generated:
         entry = dict(candidate)
         editorial, qualification_block = qualification.score(
@@ -2490,14 +2827,10 @@ def assess_candidates(generated: list[dict], records: list[dict],
             "learning_enabled": bool(preferences.get("learning_enabled", True)),
         }
         # Record the exact published rule versions actually applied.
-        applied = (
-            platform_rules.evaluate("topic_candidate", entry.get("title"))
-            if record_rules else []
-        )
         entry["rules_applied"] = [
-            {"slug": v["slug"], "version": v["version"]} for v in applied
+            {"slug": v["slug"], "version": v["version"]} for v in versions
         ]
-        entry["creative_defects"] = creative.merge_defects(entry, [])
+        entry["creative_defects"] = creative.merge_defects(entry, [], records)
         block = {
             "concept_score": creative.concept_score(entry),
             "defects": entry["creative_defects"],
@@ -2529,7 +2862,29 @@ def assess_candidates(generated: list[dict], records: list[dict],
                 ) + ["no_factual_source_retrieved"]
         entry["qualification"] = qualification_block
         out.append(entry)
+    if versions:
+        _record_rule_evaluations(versions, [e.get("title") for e in out])
     return out
+
+
+def _record_rule_evaluations(versions: list[dict], subjects: list) -> None:
+    """``platform_rules.evaluate`` for many candidates, in ONE statement."""
+    rows = [
+        {"rule_id": v["rule_id"], "rule_version": v["version"],
+         "subject_id": subject,
+         "detail": f"{v['slug']} v{v['version']} {v['enforcement_type']}"}
+        for subject in subjects for v in versions
+    ]
+    if not rows:
+        return
+    _one_trip(
+        "INSERT INTO platform_rule_evaluations "
+        "(rule_id, rule_version, subject_type, subject_id, decision, detail) "
+        "SELECT x.rule_id::uuid, x.rule_version, 'topic_candidate', x.subject_id, "
+        "'applied', x.detail FROM jsonb_to_recordset(%s::jsonb) AS "
+        "x(rule_id text, rule_version int, subject_id text, detail text)",
+        (json.dumps(rows, default=str),),
+    )
 
 
 def split_qualified(candidates: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -2688,6 +3043,82 @@ def write_script(user: dict, topic: dict, candidate: dict, records: list[dict],
         "words": scripts.word_count(script),
         "flagged": len(scripts.unsupported_claims(claim_list)),
     }
+
+
+_PATCH_SCRIPT_SQL = (
+    "WITH u AS ("
+    " UPDATE video_ideas SET script = script || %(patch)s::jsonb,"
+    "  claims = COALESCE((SELECT jsonb_agg(c || jsonb_build_object("
+    "   'script_fingerprint', %(fp)s::text)) FROM jsonb_array_elements(claims) c),"
+    "   claims),"
+    "  thumbnail_concept = COALESCE(%(thumb)s::text, thumbnail_concept),"
+    "  alternative_titles = COALESCE(%(titles)s::jsonb, alternative_titles),"
+    "  production_effort = COALESCE(%(effort)s::text, production_effort),"
+    "  updated_at = now()"
+    " WHERE id = %(id)s AND current_version = 1 AND approved_version IS NULL"
+    "  AND NOT (COALESCE(edited_fields, '{}'::text[]) && "
+    "   ARRAY['thumbnail_concept', 'alternative_titles', 'production_effort']::text[])"
+    " RETURNING id, claims),"
+    " v AS (UPDATE video_idea_versions w SET script = w.script || %(patch)s::jsonb,"
+    "  claims = u.claims FROM u WHERE w.idea_id = u.id AND w.version = 1 RETURNING 1)"
+    " SELECT (SELECT count(*) FROM u)"
+)
+
+
+def patch_saved_script(idea_id: str, script: dict, patch: dict) -> bool:
+    """Merge ``patch`` into a script the run already saved, in ONE statement.
+
+    Only while it is still the generated version 1, unapproved, and the
+    creator has not edited the packaging fields: a creator's edit or a
+    regeneration always wins. The idea row, its version-1 snapshot and the
+    claims' script fingerprint move together. Returns whether it applied."""
+    merged = {**script, **patch}
+    row = _one_trip(_PATCH_SCRIPT_SQL, {
+        "patch": json.dumps(patch, default=str),
+        "fp": ideas.script_fingerprint(merged),
+        "thumb": patch.get("thumbnail_concept"),
+        "titles": (json.dumps(patch["alternative_titles"])
+                   if patch.get("alternative_titles") else None),
+        "effort": patch.get("production_effort"),
+        "id": idea_id,
+    }, fetch="one")
+    applied = bool(row and row[0])
+    if applied:
+        script.update(patch)
+    return applied
+
+
+def fill_saved_package(user: dict, topic: dict, candidate: dict,
+                       idea_id: str | None, script: dict) -> dict:
+    """The progressive half of the production package, after the save.
+
+    ONE bounded model call (``scripts.fill_package``) for thumbnail, titles,
+    description and effort, merged into the saved script. A packaging call
+    never parks or fails a run whose script is saved: a worker that is away
+    or a run out of time leaves the fields pending with the reason, written on
+    the script. A cancel still stops the run."""
+    if not idea_id or not script.get("package_pending"):
+        return {"state": "ready" if script else "none", "error": None}
+    try:
+        fields, error = scripts.fill_package(user, topic, candidate, script)
+    except (RemotePending, RunBudgetSpent) as exc:
+        fields, error = None, (
+            "the packaging call could not run before the run's deadline "
+            f"({getattr(exc, 'message', None) or 'worker not available'}); "
+            "thumbnail, titles and description are still pending")
+    if fields:
+        patch = scripts.package_patch(script, fields)
+    else:
+        patch = {"package_error": error}
+    try:
+        applied = patch_saved_script(idea_id, script, patch)
+    except Exception as exc:  # noqa: BLE001 - the saved script is still complete
+        return {"state": "pending", "error": f"could not save the package: {str(exc)[:200]}"}
+    if fields and applied:
+        return {"state": "ready", "error": None}
+    if fields:
+        return {"state": "kept", "error": "the creator edited or replaced this script first"}
+    return {"state": "pending", "error": error}
 
 
 def _warm_model() -> None:
@@ -2944,12 +3375,28 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             counters["deadline_epoch"] = deadline_epoch + credit
         _progress(run_id, stage=stage, detail=detail, job_id=job_id, **kw)
 
+    def timed(name: str, since: float) -> None:
+        # Every stage reports its own wall time (seconds, this process).
+        counters.setdefault("stage_seconds", {})[name] = round(
+            time.monotonic() - since, 2)
+
+    creator_memo: dict = {}
+
+    def creator_ctx() -> dict | None:
+        # Read once per run (it was re-read at ideation, critique, the gate
+        # and before every script: ~10 round trips each time).
+        if "value" not in creator_memo:
+            creator_memo["value"] = _creator_context(user, run.get("channel_id"))
+        return creator_memo["value"]
+
     # A remote inference wait can outlast the research lease; heartbeat it.
     from .ai import (queue_credit, reset_queue_credit, set_research_deadline,
                      set_research_run_id, set_wait_callback)
 
     reset_queue_credit()
-    set_wait_callback(lambda elapsed: _heartbeat(job_id, "inference"))
+    set_wait_callback(_wait_heartbeat(job_id))
+    # Scripts are saved before their package fill call (see fill_saved_package).
+    package_token = scripts.set_package_deferred(True)
     set_research_run_id(str(run_id))
     # Every inference call in this run is bounded by the remaining wall clock.
     set_research_deadline(deadline_epoch)
@@ -2960,8 +3407,10 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         # here and inside the script loop as before.
         _check_control(run_id, deadline_epoch)
         if "plan" not in checkpoints:
+            stage_started = time.monotonic()
             progress("plan", f"Planning research for {topic['name']}…",
                      counters=counters, checkpoint="plan")
+            timed("plan", stage_started)
             checkpoints.append("plan")
             _check_control(run_id, deadline_epoch)
 
@@ -2984,30 +3433,25 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 topic, _channel_persona(user, run.get("channel_id")),
                 _channel_references(run.get("channel_id")),
             )
-            records, counters = collect_evidence(
+            records, fetched = collect_evidence(
                 topic, plan, deadline=max(0.0, deadline_epoch - time.time())
             )
+            # Merged, not replaced: the persisted deadline and budget must
+            # survive retrieval, or a resumed run would get a fresh ceiling.
+            counters.update(fetched)
             # Surface SocialCrawl credit spend in run counters for the live timeline.
             try:
-                from . import socialcrawl as sc
-
-                with db.session() as conn:
-                    with conn.cursor() as cur:
-                        cur.execute(
-                            "SELECT COALESCE(SUM(credits_used),0)::int, COUNT(*)::int "
-                            "FROM socialcrawl_requests WHERE research_run_id=%s AND status='ok'",
-                            (str(run_id),),
-                        )
-                        used, n = cur.fetchone()
+                used, n = _one_trip(
+                    "SELECT COALESCE(SUM(credits_used),0)::int, COUNT(*)::int "
+                    "FROM socialcrawl_requests WHERE research_run_id=%s AND status='ok'",
+                    (str(run_id),), fetch="one",
+                )
                 if n:
                     counters["socialcrawl_credits_used"] = used
                     counters["socialcrawl_requests"] = n
             except Exception:
                 pass
             _store_run_plan(run_id, plan["sources"])
-            counters.setdefault("stage_seconds", {})["retrieve"] = round(
-                time.monotonic() - stage_started, 2
-            )
             record_usage(counters)
             if not records:
                 # Live sources gave nothing (a used-up quota, a rate limit, an
@@ -3031,6 +3475,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             with db.session() as conn:
                 with conn.cursor() as cur:
                     counters["stored"] = store_evidence(cur, topic_id, records)
+            timed("retrieve", stage_started)
             progress(
                 "verify",
                 f"{counters['evidence']} record(s) from "
@@ -3044,7 +3489,14 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         if "demand" not in checkpoints:
             progress("demand", "Looking for audience questions and problems…",
                      counters=counters)
-            signals = _demand_signals(topic) + [
+            stage_started = time.monotonic()
+            # The questions come from YouTube search. When YouTube already
+            # failed this run (a spent quota answers 403 in milliseconds, a
+            # timeout takes 10 s each), or the run is on reused evidence,
+            # asking again only spends the run's time.
+            demand_skip = followup_skip_reason(counters, ["youtube"])
+            counters["demand_search_skipped"] = demand_skip
+            signals = ([] if demand_skip else _demand_signals(topic)) + [
                 s for s in demand.extract(records)
                 if s["classification"] != "INSUFFICIENT_EVIDENCE"
             ]
@@ -3053,11 +3505,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             for signal in signals:
                 unique.setdefault(signal["fingerprint"], signal)
             signals = list(unique.values())
-            with db.session() as conn:
-                with conn.cursor() as cur:
-                    signal_ids = demand.store(
-                        cur, topic_id, run.get("channel_id"), signals
-                    )
+            signal_ids = _store_signals(topic_id, run.get("channel_id"), signals)
+            timed("demand", stage_started)
             counters["demand_observed"] = sum(
                 1 for s in signals if s["classification"] == "OBSERVED_DEMAND"
             )
@@ -3096,13 +3545,13 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         if "gap" not in checkpoints:
             progress("gap", "Asking targeted follow-up questions…", counters=counters)
             stage_started = time.monotonic()
-            records, gap_trace = gaps.run_rounds(
-                topic, records, clusters, run_id, user, run.get("channel_id")
+            records, gap_trace = _bounded_gap(
+                topic, records, clusters, run_id, user, run.get("channel_id"),
+                counters,
             )
-            counters.setdefault("stage_seconds", {})["gap"] = round(
-                time.monotonic() - stage_started, 2
-            )
-            counters["gap_rounds"] = len(gap_trace)
+            counters["gap_skipped"] = next(
+                (r["skipped"] for r in gap_trace if r.get("skipped")), None)
+            counters["gap_rounds"] = sum(1 for r in gap_trace if not r.get("skipped"))
             counters["gap_added"] = sum(r.get("added", 0) for r in gap_trace)
             cache["gap_trace"] = gap_trace
             # Follow-up records are evidence too: store them, then fix the order
@@ -3120,10 +3569,13 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             freshness = classify_freshness(records)
             counters["freshness"] = freshness
             cache["freshness"] = freshness
+            timed("gap", stage_started)
             progress(
                 "gap",
-                f"{counters['gap_rounds']} follow-up round(s), "
-                f"{counters['gap_added']} new record(s)",
+                (f"Follow-up searches skipped: {counters['gap_skipped']}"
+                 if counters["gap_skipped"] else
+                 f"{counters['gap_rounds']} follow-up round(s), "
+                 f"{counters['gap_added']} new record(s)"),
                 counters=counters, checkpoint="gap", result=cache,
             )
             checkpoints.append("gap")
@@ -3133,7 +3585,9 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
 
         if "qualify" not in checkpoints:
             progress("qualify", "Qualifying opportunities…", counters=counters)
+            stage_started = time.monotonic()
             lifecycle = qualify(topic_id)
+            timed("qualify", stage_started)
             cache["lifecycle"] = lifecycle
             progress("qualify", f"Lifecycle: {lifecycle.get('lifecycle')}",
                      counters=counters, checkpoint="qualify", result=cache)
@@ -3148,17 +3602,35 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             stage_started = time.monotonic()
             # Explicit avoid/steer context: what the channel already has, what
             # the creator rejected and why, and any "research more" feedback.
-            prior = _existing_concepts(user, run.get("channel_id"))
+            # These reads are independent: they run side by side (each is a
+            # few round trips to the managed database; in a row they were
+            # ~25 round trips before the model was even asked).
+            channel = run.get("channel_id")
+            steer = cache.get("steer_ctx")
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                f_prior = pool.submit(_existing_concepts, user, channel)
+                f_creator = pool.submit(creator_ctx)
+                f_signals = pool.submit(_signals_for, topic_id, channel)
+                f_prefs = pool.submit(_creator_preferences, user["id"])
+                f_rejected = f_extras = None
+                if not isinstance(steer, dict):
+                    f_rejected = pool.submit(_rejected_ideas, user, channel)
+                    f_extras = pool.submit(_run_extras, run_id)
+                prior = f_prior.result()
+                creator_now = f_creator.result()
+                run_signals = f_signals.result()
+                preferences = f_prefs.result()
+                rejected_now = f_rejected.result() if f_rejected else None
+                extras = f_extras.result() if f_extras else None
             existing_titles = [p["title"] for p in prior]
             # Built once and checkpointed: a run that parks for a local worker
             # must resume with the identical prompt so the same inference job
             # is reused, even if another run saved ideas in the meantime.
-            steer = cache.get("steer_ctx")
             if not isinstance(steer, dict):
                 steer = build_steer(
                     existing_titles,
-                    _rejected_ideas(user, run.get("channel_id")),
-                    _run_extras(run_id).get("feedback"),
+                    rejected_now or [],
+                    (extras or {}).get("feedback"),
                     freshness_note=freshness_note(cache.get("freshness") or {}),
                     live_instructions=_take_instructions(run_id, cache),
                 )
@@ -3167,12 +3639,13 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 progress("ideate", "Asking the model for original angles…",
                          counters=counters, result=cache)
             prior = cache.get("prior_ctx") or prior
-            creator_ctx = _creator_context(user, run.get("channel_id"))
+            counters.setdefault("stage_seconds", {})["ideate_context"] = round(
+                time.monotonic() - stage_started, 2)
             outcome = ideate(
-                user, topic, records, creator=creator_ctx,
-                signals=_signals_for(topic_id, run.get("channel_id")),
+                user, topic, records, creator=creator_now,
+                signals=run_signals,
                 prior=prior, steer=steer,
-                preferences=_creator_preferences(user["id"]),
+                preferences=preferences,
                 evidence_limit=_mode_evidence_limit(mode, settings.research_evidence_limit),
             )
             ai_fallback = ai_fallback or outcome["fallback"]
@@ -3215,20 +3688,19 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         # reason to reject. The deterministic critic already ran in ``ideate``.
         if "critique" not in checkpoints:
             critique_fallback = True
+            stage_started = time.monotonic()
             if settings.creative_critique and candidates:
                 progress("critique", "Checking each concept is filmable…",
                          counters=counters)
-                stage_started = time.monotonic()
                 criticisms, critique_fallback = creative.critique(
-                    user, candidates, records,
-                    _creator_context(user, run.get("channel_id")),
+                    user, candidates, records, creator_ctx(),
                 )
                 by_index: dict[int, list[str]] = {}
                 for item in criticisms:
                     by_index.setdefault(item["index"], []).append(item["defect"])
                 for index, candidate in enumerate(candidates):
                     candidate["creative_defects"] = creative.merge_defects(
-                        candidate, by_index.get(index, [])
+                        candidate, by_index.get(index, []), records
                     )
                     block = dict(candidate.get("creative") or {})
                     block.update({
@@ -3238,9 +3710,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     })
                     candidate["creative"] = block
                     (candidate.setdefault("qualification", {}))["creative"] = block
-                counters.setdefault("stage_seconds", {})["critique"] = round(
-                    time.monotonic() - stage_started, 2
-                )
+            timed("critique", stage_started)
             counters["critique_fallback"] = critique_fallback
             cache["candidates"] = candidates
             progress("critique", "Concepts checked", counters=counters,
@@ -3254,18 +3724,21 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                             MAX_SCRIPTS_PER_RUN)
         idea_rows: dict = dict(cache.get("idea_rows") or {})
         if "gate" not in checkpoints:
+            stage_started = time.monotonic()
             qualified, late = split_qualified(candidates)
             rejected = list(cache.get("rejected") or []) + late
             counters["rejected_gates"] = counters.get("rejected_gates", 0) + len(late)
             counters["qualified"] = len(qualified)
             counters["rejected"] = len(rejected)
-            creator = _creator_context(user, run.get("channel_id"))
-            for index, candidate in enumerate(qualified):
-                # A concept beyond the script budget is still a real idea; it is
-                # saved at concept level and says so.
-                state = "generating" if index < script_budget else "none"
-                with db.session() as conn:
-                    with conn.cursor() as cur:
+            creator = creator_ctx()
+            # Every qualified concept is saved in ONE transaction (it was one
+            # session per concept: BEGIN, INSERT, state UPDATE, COMMIT each).
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    for index, candidate in enumerate(qualified):
+                        # A concept beyond the script budget is still a real
+                        # idea; it is saved at concept level and says so.
+                        state = "generating" if index < script_budget else "none"
                         idea_id, _created = ideas.save_concept(
                             cur, topic_id=topic_id, run_id=run_id,
                             candidate=candidate,
@@ -3276,22 +3749,26 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                             demand_signal_ids=signal_ids, gaps=gap_trace,
                             script_state=state,
                         )
-                if idea_id:
-                    idea_rows[str(index)] = {
-                        "idea_id": idea_id, "title": candidate.get("title"),
-                        "script_state": state, "words": 0, "error": None,
-                    }
-                    if idea_id not in saved_ids:
-                        saved_ids.append(idea_id)
+                        if idea_id:
+                            idea_rows[str(index)] = {
+                                "idea_id": idea_id, "title": candidate.get("title"),
+                                "script_state": state, "words": 0, "error": None,
+                            }
+                            if idea_id not in saved_ids:
+                                saved_ids.append(idea_id)
             cache["rejected"] = rejected
             cache["candidates"] = qualified
             cache["idea_rows"] = idea_rows
             cache["idea_ids"] = saved_ids
-            _publish_ideas(run_id, counters, idea_rows)
+            _publish_ideas(run_id, counters, idea_rows, persist=False)
+            timed("gate", stage_started)
+            if qualified and "first_idea_seconds" not in counters:
+                counters["first_idea_seconds"] = round(time.monotonic() - started, 2)
             progress(
                 "gate",
                 f"{len(qualified)} qualified and saved, {len(rejected)} rejected",
                 counters=counters, checkpoint="gate", result=cache,
+                ideas_count=len(idea_rows),
             )
             checkpoints.append("gate")
             _check_control(run_id, deadline_epoch)
@@ -3327,7 +3804,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                      f"{candidate.get('title', '')[:80]}",
                      counters=counters)
             stage_started = time.monotonic()
-            creator = _creator_context(user, run.get("channel_id"))
+            creator = creator_ctx()
             plan = plans.get(fingerprint)
             if plan is None:
                 plan, plan_fallback = claim_plan.plan_evidence(
@@ -3342,6 +3819,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 time.monotonic() - stage_started, 2
             )
             idea_id = row.get("idea_id")
+            attached = False
             if written["error"]:
                 ai_fallback = True
                 failures.append({
@@ -3359,20 +3837,45 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 if idea_id:
                     with db.session() as conn:
                         with conn.cursor() as cur:
-                            ideas.attach_script(
+                            attached = ideas.attach_script(
                                 cur, idea_id, written["script"], written["claims"],
                                 creator)
+                pending = list((written["script"] or {}).get("package_pending") or [])
                 row.update(script_state="ready", words=written["words"],
-                           flagged_claims=written["flagged"], error=None)
+                           flagged_claims=written["flagged"], error=None,
+                           package="pending" if pending else "ready")
                 detail = (f"Script {index + 1}/{total} written "
-                          f"({written['words']} words)")
+                          f"({written['words']} words)"
+                          + ("; packaging next" if pending else ""))
+                if "first_script_seconds" not in counters:
+                    # Active time to the first complete, saved spoken script:
+                    # what the creator is waiting for.
+                    counters["first_script_seconds"] = round(
+                        time.monotonic() - started, 2)
             idea_rows[str(index)] = row
             cache["idea_rows"] = idea_rows
             cache["idea_ids"] = saved_ids
-            _publish_ideas(run_id, counters, idea_rows)
+            _publish_ideas(run_id, counters, idea_rows, persist=False)
             progress("script", detail, counters=counters, checkpoint=key,
-                     result=cache)
+                     result=cache, ideas_count=len(idea_rows))
             checkpoints.append(key)
+            if attached and row.get("package") == "pending":
+                # Progressive packaging: the script is saved and checkpointed;
+                # a packaging call can neither delay it nor make it rewritten
+                # on resume.
+                fill_started = time.monotonic()
+                filled = fill_saved_package(user, topic, candidate, idea_id,
+                                            written["script"])
+                timed(f"package:{index}", fill_started)
+                row.update(package=filled["state"], package_error=filled["error"])
+                idea_rows[str(index)] = row
+                cache["idea_rows"] = idea_rows
+                _publish_ideas(run_id, counters, idea_rows, persist=False)
+                progress("script",
+                         f"Script {index + 1}/{total}: production package "
+                         + ("ready" if filled["state"] == "ready" else
+                            f"still pending ({filled['error']})"),
+                         counters=counters, result=cache)
 
         # Competing angles: optional enrichment shown beside each idea, so they
         # come after the scripts and only with time to spare. A call is started
@@ -3381,35 +3884,45 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         # run whose scripts are done into a budget failure.
         if "angle" not in checkpoints:
             if candidates and mode != "quick":
-                progress("angle", "Generating competing original angles…",
+                progress("angle", "Attaching competing original angles…",
                          counters=counters)
                 stage_started = time.monotonic()
-                creator_ctx = _creator_context(user, run.get("channel_id"))
                 modelled = 0
+                # Model angles cost ~25 s per concept on the 14B (measured
+                # 2026-12-03) and no script reads them, so a research run
+                # attaches deterministic angles unless the owner turned the
+                # model pass on (settings.research_model_angles).
+                use_model = bool(getattr(settings, "research_model_angles", False))
+                creator_now = creator_ctx() if use_model else None
+                updates: list[tuple[str, list]] = []
                 for index, candidate in enumerate(candidates):
                     if candidate.get("angles"):
                         continue
                     angles = None
-                    if _effective(deadline_epoch) - time.time() > ANGLE_CALL_RESERVE:
+                    if use_model and \
+                            _effective(deadline_epoch) - time.time() > ANGLE_CALL_RESERVE:
                         try:
                             angles = generate_angles(
-                                user, topic, candidate, records, creator_ctx)
+                                user, topic, candidate, records, creator_now)
                             modelled += 1
                         except (RemotePending, RunBudgetSpent):
                             angles = None
                     if angles is None:
-                        counters["angles_skipped_budget"] = True
+                        if use_model:
+                            counters["angles_skipped_budget"] = True
                         angles = deterministic_angles(candidate)
                     candidate["angles"] = angles
                     row = idea_rows.get(str(index))
                     if row:
-                        with db.session() as conn:
-                            with conn.cursor() as cur:
-                                ideas.set_idea_angles(cur, row["idea_id"], angles)
+                        updates.append((row["idea_id"], angles))
+                if updates:
+                    with db.session() as conn:
+                        with conn.cursor() as cur:
+                            for idea_id, angles in updates:
+                                ideas.set_idea_angles(cur, idea_id, angles)
                 counters["angles_modelled"] = modelled
-                counters.setdefault("stage_seconds", {})["angle"] = round(
-                    time.monotonic() - stage_started, 2
-                )
+                counters["angles_source"] = "model" if modelled else "deterministic"
+                timed("angle", stage_started)
             counters["angles"] = sum(len(c.get("angles") or []) for c in candidates)
             cache["candidates"] = candidates
             progress("angle", f"{counters['angles']} competing angle(s)",
@@ -3419,25 +3932,27 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             _check_control(run_id)
 
         if "validate" not in checkpoints:
+            stage_started = time.monotonic()
             flagged = 0
-            for idea_id in saved_ids:
-                with db.session() as conn:
-                    with conn.cursor() as cur:
-                        cur.execute(
-                            "SELECT claims FROM video_ideas WHERE id = %s", (idea_id,)
-                        )
-                        row = cur.fetchone()
+            # Every saved idea's claims in ONE read (it was a session per idea).
+            rows = _one_trip(
+                "SELECT claims FROM video_ideas WHERE id = ANY(%s::uuid[])",
+                ([str(i) for i in saved_ids],), fetch="all",
+            ) if saved_ids else []
+            for row in rows or []:
                 if row and row[0]:
                     flagged += sum(
                         1 for c in row[0]
                         if c.get("status") in ("UNSUPPORTED", "DISPUTED")
                     )
             counters["flagged_claims"] = flagged
+            timed("validate", stage_started)
             progress("validate", f"{flagged} unsupported or disputed claim(s) flagged",
                      counters=counters, checkpoint="validate")
             checkpoints.append("validate")
             _check_control(run_id, deadline_epoch)
 
+        save_started = time.monotonic()
         ideas_count = ideas.count_for_run(run_id)
         status = "done" if candidates and not failures else "partially_completed"
         counters["ideas"] = ideas_count
@@ -3511,6 +4026,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     ),
                 )
         ready = counters.get("scripts", 0)
+        timed("save", save_started)
         progress(
             "save",
             f"Saved {ideas_count} idea(s), {ready} with a complete script"
@@ -3709,6 +4225,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             run_id, f"the research run failed: {str(exc)[-300:]}")
         raise
     finally:
+        scripts.reset_package_deferred(package_token)
         set_research_run_id(None)
         set_research_deadline(None)
 

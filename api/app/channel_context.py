@@ -20,6 +20,17 @@ here, because the public API does not expose them.
 The document is stored with the existing append-only version mechanism
 (``creators._save_version`` kind ``context``). Creator edits are a new version;
 fields the creator edited are carried forward by later audits.
+
+The audit is a durable job on the research queue (kind ``channel_audit.v2``),
+not a thread in the API process: its checkpoint (facts, then the model answer)
+lives in ``creator_channels.context_audit``, so a retry, a reaped lease or an
+API restart resumes at the first missing stage. It is idempotent per channel
+per day for automatic triggers and cancellable at any stage.
+
+The context also accumulates ``channel_memory`` (migration 0070): research
+findings, rejected ideas with reasons, the creator's approvals and feedback,
+and production outcomes, each dated and sourced. ``memory_slice`` returns only
+the slice a task needs, so prompts stay small.
 """
 from __future__ import annotations
 
@@ -32,6 +43,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 
 from fastapi import HTTPException
 
@@ -642,10 +654,15 @@ def shape_model_output(raw, fact_keys) -> dict:
 
 
 def model_insights(user: dict, fields: dict, unavailable: list[dict],
-                   budget: float = MODEL_BUDGET_SECONDS) -> dict:
+                   budget: float = MODEL_BUDGET_SECONDS, *, durable: bool = False,
+                   on_wait=None) -> dict:
     """At most one model call with a hard deadline. Never raises.
 
     Returns {"status", "detail", "model", "output"}; ``output`` is shaped.
+    ``durable`` (the queued audit): a device that has not answered within the
+    budget yields ``status = "pending"`` instead of a failure, so the job can
+    park and re-attach to the SAME inference job (it is keyed on the prompt).
+    ``on_wait`` is called on every poll of a remote call.
     """
     from . import execution, onboarding
 
@@ -665,11 +682,16 @@ def model_insights(user: dict, fields: dict, unavailable: list[dict],
 
         try:
             ai.set_research_deadline(time.time() + budget)
+            if on_wait is not None:
+                ai.set_wait_callback(on_wait)
             holder["result"] = ai.run_ai(
                 user, "channels", "channel_context", MODEL_SYSTEM,
-                model_prompt(fields, unavailable), MODEL_SCHEMA, durable=False)
+                model_prompt(fields, unavailable), MODEL_SCHEMA, durable=durable)
         except Exception as exc:  # noqa: BLE001 - reported, never silent
-            holder["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+            if durable and type(exc).__name__ in ("RemotePending", "RunBudgetSpent"):
+                holder["pending"] = True
+            else:
+                holder["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
 
     worker = threading.Thread(target=call, name="channel-context-model", daemon=True)
     worker.start()
@@ -678,6 +700,9 @@ def model_insights(user: dict, fields: dict, unavailable: list[dict],
         return {"status": "timed_out",
                 "detail": f"the model did not answer within {int(budget)} seconds",
                 "output": {}}
+    if holder.get("pending"):
+        return {"status": "pending", "output": {},
+                "detail": "your computer has not answered the model call yet"}
     if holder.get("error"):
         return {"status": "failed", "detail": holder["error"], "output": {}}
     result, fallback = holder.get("result") or (None, True)
@@ -743,7 +768,7 @@ def build_document(*, persona: dict | None, strategy: dict | None,
                    youtube: dict, research: dict | None, model: dict,
                    previous: dict | None = None, mined: list[dict] | None = None,
                    trigger: str = "manual", now: datetime.datetime | None = None,
-                   timing: dict | None = None) -> dict:
+                   timing: dict | None = None, memory: dict | None = None) -> dict:
     """Assemble the context document. Pure: every input is already fetched.
 
     ``youtube`` = {"status", "detail", "channel": item|None, "videos": [...]}.
@@ -761,6 +786,7 @@ def build_document(*, persona: dict | None, strategy: dict | None,
                             "reason": youtube.get("detail") or youtube.get("status")})
     research = research or {}
     fields.update(research_fields(research))
+    fields.update(memory_fields(memory))
     m_fields, m_topics = model_fields((model or {}).get("output") or {})
     fields.update(m_fields)
     if (model or {}).get("status") != "ok":
@@ -792,7 +818,8 @@ def build_document(*, persona: dict | None, strategy: dict | None,
             "creator_answer": {"status": "ok" if persona or strategy else "empty"},
             "youtube_public": {"status": youtube.get("status"), "detail": youtube.get("detail"),
                                "units": youtube.get("units", 0)},
-            "research": {"status": "ok" if research else "empty"},
+            "research": {"status": "ok" if research else "empty",
+                         "memory": (memory or {}).get("counts")},
             "model_inference": {"status": (model or {}).get("status"),
                                 "detail": (model or {}).get("detail")},
         },
@@ -800,10 +827,340 @@ def build_document(*, persona: dict | None, strategy: dict | None,
     }
 
 
-# --- persistence and the job -------------------------------------------------
+# --- channel memory: what the channel has learned, dated and sourced -------------
+#
+# Four kinds of record accumulate in ``channel_memory`` (migration 0070), one
+# row per source record so a re-sync never duplicates anything:
+#
+# - ``finding``        a completed research run (topic, ideas it saved, why not);
+# - ``rejected_idea``  an idea the creator rejected, with the reason they gave;
+# - ``feedback``       an idea the creator approved, or "research more" feedback;
+# - ``outcome``        a production status the creator reached with an idea.
+#
+# Prompts never read the table whole: ``memory_slice`` returns only the slice a
+# task needs, capped in characters.
 
-_guard = threading.Lock()
-_running: dict[str, dict] = {}
+MEMORY_KINDS = ("finding", "rejected_idea", "feedback", "outcome")
+MEMORY_PROVENANCE = {"finding": "research", "rejected_idea": "creator_feedback",
+                     "feedback": "creator_feedback", "outcome": "production"}
+MEMORY_SYNC_LIMIT = 40
+MEMORY_WINDOW_DAYS = 180
+MEMORY_TEXT_CHARS = 700
+_FINISHED_RUN = ("done", "partially_completed", "budget_exhausted", "completed")
+_SLICES = {
+    # task -> how many of each kind it reads (newest first)
+    "ideation": {"rejected_idea": 6, "feedback": 4, "finding": 4, "outcome": 3},
+    "topic": {"rejected_idea": 4, "feedback": 3, "finding": 3, "outcome": 2},
+    "audit": {"rejected_idea": 5, "feedback": 5, "finding": 5, "outcome": 5},
+    "selection": {"rejected_idea": 60, "feedback": 60, "finding": 0, "outcome": 30},
+}
+
+
+def _day(value) -> str | None:
+    parsed = _parse_time(value) if not isinstance(value, datetime.datetime) else value
+    return parsed.date().isoformat() if parsed else None
+
+
+def memory_records(*, runs=(), rejected=(), approved=(), run_feedback=(),
+                   outcomes=(), reviews=()) -> list[dict]:
+    """Memory rows from already-read database tuples. Pure.
+
+    runs:         (run_id, topic_name, status, ideas_count, finished_at, no_new_reason, titles)
+    rejected:     (idea_id, title, rejection_reason, updated_at)
+    approved:     (idea_id, title, updated_at)
+    run_feedback: (run_id, topic_name, feedback_dict, created_at)
+    outcomes:     (idea_id, title, production_status, updated_at)
+    reviews:      (idea_id, title, entry) - a creator-entered outcome review
+                  (``video_ideas.production_feedback``, migration 0071)
+    """
+    out: list[dict] = []
+
+    def add(kind, subject, detail, source_type, source_id, observed):
+        subject = " ".join(str(subject or "").split())[:200]
+        when = _parse_time(observed) if not isinstance(observed, datetime.datetime) else observed
+        if not subject or not source_id or when is None:
+            return
+        out.append({"kind": kind, "subject": subject, "detail": detail,
+                    "provenance": MEMORY_PROVENANCE[kind], "source_type": source_type,
+                    "source_id": str(source_id), "observed_at": when.isoformat()})
+
+    for run_id, topic, status, count, finished, no_new, titles in runs:
+        titles = [t for t in (titles or []) if t][:5]
+        add("finding", topic or "channel research",
+            {"status": status, "ideas": int(count or 0), "titles": titles,
+             "no_new_reason": no_new or None}, "research_run", run_id, finished)
+    for idea_id, title, reason, updated in rejected:
+        add("rejected_idea", title, {"reason": reason or "no reason given"},
+            "video_idea", idea_id, updated)
+    for idea_id, title, updated in approved:
+        add("feedback", title, {"action": "approved"}, "video_idea", f"{idea_id}:approved",
+            updated)
+    for run_id, topic, feedback, created in run_feedback:
+        feedback = feedback if isinstance(feedback, dict) else {}
+        codes = [str(c) for c in feedback.get("codes") or [] if c][:8]
+        note = " ".join(str(feedback.get("note") or "").split())[:300] or None
+        if not codes and not note:
+            continue
+        add("feedback", topic or "channel research",
+            {"action": "research_more", "codes": codes, "note": note},
+            "research_run", f"{run_id}:feedback", created)
+    for idea_id, title, status, updated in outcomes:
+        add("outcome", title, {"production_status": status}, "video_idea",
+            f"{idea_id}:{status}", updated)
+    for idea_id, title, entry in reviews:
+        entry = entry if isinstance(entry, dict) else {}
+        when = entry.get("recorded_at") or entry.get("measured_at")
+        detail = {"production_status": "outcome reported", "creator_reported": True,
+                  "platform": entry.get("platform"), "url": entry.get("url"),
+                  "measured_at": entry.get("measured_at")}
+        for key, value in entry.items():   # only numbers the creator typed
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                detail[key] = value
+        notes = " ".join(str(entry.get("notes") or "").split())[:200]
+        if notes:
+            detail["notes"] = notes
+        add("outcome", title, detail, "production_feedback", f"{idea_id}:review:{when}", when)
+    return out
+
+
+def sync_memory(channel_id: str) -> int:
+    """Fold this channel's latest runs, rejections, approvals and production
+    states into ``channel_memory``. Idempotent; returns the rows offered."""
+    limit = MEMORY_SYNC_LIMIT
+    runs = db.read(
+        "SELECT r.id::text, coalesce(t.name, ''), r.status, coalesce(r.ideas_count, 0), "
+        "r.finished_at, r.result->>'no_new_reason', "
+        "ARRAY(SELECT v.title FROM video_ideas v WHERE v.run_id = r.id "
+        "      ORDER BY v.created_at LIMIT 5) "
+        "FROM research_runs r LEFT JOIN topics t ON t.id = r.topic_id "
+        "WHERE r.channel_id = %s AND r.status = ANY(%s) AND r.finished_at IS NOT NULL "
+        "ORDER BY r.finished_at DESC LIMIT %s",
+        (channel_id, list(_FINISHED_RUN), limit))
+    rejected = db.read(
+        "SELECT id::text, title, rejection_reason, updated_at FROM video_ideas "
+        "WHERE channel_id = %s AND status = 'rejected' ORDER BY updated_at DESC LIMIT %s",
+        (channel_id, limit))
+    approved = db.read(
+        "SELECT id::text, title, updated_at FROM video_ideas "
+        "WHERE channel_id = %s AND status = 'approved' ORDER BY updated_at DESC LIMIT %s",
+        (channel_id, limit))
+    feedback = db.read(
+        "SELECT r.id::text, coalesce(t.name, ''), to_jsonb(r)->'feedback', r.created_at "
+        "FROM research_runs r LEFT JOIN topics t ON t.id = r.topic_id "
+        "WHERE r.channel_id = %s AND jsonb_typeof(to_jsonb(r)->'feedback') = 'object' "
+        "ORDER BY r.created_at DESC LIMIT 20", (channel_id,))
+    outcomes = db.read(
+        "SELECT id::text, title, production_status, updated_at FROM video_ideas "
+        "WHERE channel_id = %s AND coalesce(production_status, 'idea') "
+        "NOT IN ('idea', 'approved') ORDER BY updated_at DESC LIMIT %s",
+        (channel_id, limit))
+    # Creator-entered outcome reviews (0071); read through to_jsonb so the
+    # sync works, without them, before that migration is applied.
+    reviews = db.read(
+        "SELECT v.id::text, v.title, f.item FROM video_ideas v, jsonb_array_elements("
+        "CASE WHEN jsonb_typeof(to_jsonb(v)->'production_feedback') = 'array' "
+        "THEN to_jsonb(v)->'production_feedback' ELSE '[]'::jsonb END) f(item) "
+        "WHERE v.channel_id = %s ORDER BY f.item->>'recorded_at' DESC NULLS LAST LIMIT %s",
+        (channel_id, limit))
+    records = memory_records(runs=runs, rejected=rejected, approved=approved,
+                             run_feedback=feedback, outcomes=outcomes, reviews=reviews)
+    if not records:
+        return 0
+    db.write_one(
+        "INSERT INTO channel_memory (channel_id, kind, subject, detail, provenance, "
+        "source_type, source_id, observed_at) "
+        "SELECT %s, x.kind, x.subject, x.detail, x.provenance, x.source_type, x.source_id, "
+        "x.observed_at FROM jsonb_to_recordset(%s::jsonb) AS x(kind text, subject text, "
+        "detail jsonb, provenance text, source_type text, source_id text, "
+        "observed_at timestamptz) "
+        "ON CONFLICT (channel_id, kind, source_id) DO UPDATE SET "
+        "subject = EXCLUDED.subject, detail = EXCLUDED.detail, "
+        "observed_at = EXCLUDED.observed_at, updated_at = now() "
+        "WHERE channel_memory.detail IS DISTINCT FROM EXCLUDED.detail "
+        "OR channel_memory.subject IS DISTINCT FROM EXCLUDED.subject",
+        (channel_id, json.dumps(records)))
+    return len(records)
+
+
+def load_memory(channel_id: str, days: int = MEMORY_WINDOW_DAYS, limit: int = 240) -> list[dict]:
+    rows = db.read(
+        "SELECT kind, subject, detail, provenance, source_type, source_id, observed_at "
+        "FROM channel_memory WHERE channel_id = %s "
+        "AND observed_at > now() - make_interval(days => %s) "
+        "ORDER BY observed_at DESC LIMIT %s", (channel_id, int(days), int(limit)))
+    out = []
+    for kind, subject, detail, provenance, source_type, source_id, observed in rows:
+        if isinstance(detail, str):
+            try:
+                detail = json.loads(detail)
+            except ValueError:
+                detail = {}
+        out.append({"kind": kind, "subject": subject, "detail": detail or {},
+                    "provenance": provenance, "source_type": source_type,
+                    "source_id": source_id, "observed_at": _iso(observed)})
+    return out
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", str(text or "").lower()) if len(w) > 3}
+
+
+def _memory_line(row: dict) -> str:
+    detail = row.get("detail") or {}
+    when = _day(row.get("observed_at")) or "?"
+    subject = row.get("subject") or ""
+    kind = row.get("kind")
+    if kind == "rejected_idea":
+        return f"rejected \"{subject}\" ({str(detail.get('reason') or 'no reason').replace('_', ' ')}, {when})"
+    if kind == "feedback" and detail.get("action") == "approved":
+        return f"approved \"{subject}\" ({when})"
+    if kind == "feedback":
+        bits = [c.replace("_", " ") for c in detail.get("codes") or []]
+        if detail.get("note"):
+            bits.append(f"note: {detail['note']}")
+        return f"asked for more on {subject}: {', '.join(bits)} ({when})"
+    if kind == "outcome" and detail.get("creator_reported"):
+        views = detail.get("views")
+        bits = [f"{views:,} views" if isinstance(views, int) else None, detail.get("platform"),
+                f"note: {detail['notes'][:80]}" if detail.get("notes") else None]
+        return (f"\"{subject}\" outcome reported by the creator: "
+                f"{', '.join(b for b in bits if b) or 'no numbers given'} ({when})")
+    if kind == "outcome":
+        return f"\"{subject}\" reached {str(detail.get('production_status') or '?').replace('_', ' ')} ({when})"
+    titles = detail.get("titles") or []
+    found = f"{detail.get('ideas', 0)} ideas" + (f", e.g. \"{titles[0]}\"" if titles else "")
+    if not detail.get("ideas") and detail.get("no_new_reason"):
+        found = f"no new ideas ({detail['no_new_reason']})"
+    return f"researched {subject}: {found} ({when})"
+
+
+def select_memory(rows: list[dict], task: str = "ideation", topic: str | None = None,
+                  max_chars: int = MEMORY_TEXT_CHARS) -> dict:
+    """The slice of channel memory a task needs. Pure.
+
+    ``ideation`` and ``audit`` take the newest records of each kind; ``topic``
+    keeps records that share words with the topic (plus the newest rejections,
+    which apply to every topic); ``selection`` returns the titles a new idea
+    must not repeat. ``text`` is capped at ``max_chars``.
+    """
+    quota = _SLICES.get(task, _SLICES["ideation"])
+    rows = sorted(rows or [], key=lambda r: str(r.get("observed_at") or ""), reverse=True)
+    if task == "topic" and topic:
+        words = _words(topic)
+
+        def related(row):
+            detail = row.get("detail") or {}
+            text = " ".join([row.get("subject") or "", *(detail.get("titles") or [])])
+            return bool(words & _words(text))
+        rows = [r for r in rows if related(r) or r.get("kind") == "rejected_idea"]
+    picked: list[dict] = []
+    for kind in MEMORY_KINDS:
+        picked += [r for r in rows if r.get("kind") == kind][:quota.get(kind, 0)]
+    picked.sort(key=lambda r: str(r.get("observed_at") or ""), reverse=True)
+    if task == "selection":
+        titles = [r["subject"] for r in picked if r.get("kind") in ("rejected_idea", "feedback",
+                                                                       "outcome")
+                  and (r.get("detail") or {}).get("action") != "research_more"]
+        return {"task": task, "items": picked, "titles": titles, "text": ""}
+    lines: list[str] = []
+    used = 0
+    header = "What this channel already learned (dated; creator decisions are binding):"
+    for row in picked:
+        line = "- " + _memory_line(row)
+        if used + len(line) + len(header) > max_chars:
+            break
+        lines.append(line)
+        used += len(line) + 1
+    text = (header + "\n" + "\n".join(lines)) if lines else ""
+    return {"task": task, "items": picked[:len(lines)] if lines else [], "text": text}
+
+
+def memory_slice(channel_id: str | None, task: str = "ideation", topic: str | None = None,
+                 max_chars: int = MEMORY_TEXT_CHARS) -> dict:
+    """Read the channel's memory and return the slice for ``task``. Never raises:
+    before migration 0070 (or on a read error) the slice is empty."""
+    empty = {"task": task, "items": [], "titles": [], "text": ""}
+    if not channel_id:
+        return empty
+    try:
+        rows = load_memory(str(channel_id))
+    except Exception:  # noqa: BLE001 - memory is an enrichment, never a blocker
+        return empty
+    return select_memory(rows, task, topic, max_chars)
+
+
+def memory_summary(rows: list[dict]) -> dict:
+    """Counts and the newest records per kind, for the context document."""
+    counts = {k: 0 for k in MEMORY_KINDS}
+    latest: dict[str, list[dict]] = {k: [] for k in MEMORY_KINDS}
+    for row in sorted(rows or [], key=lambda r: str(r.get("observed_at") or ""), reverse=True):
+        kind = row.get("kind")
+        if kind not in counts:
+            continue
+        counts[kind] += 1
+        if len(latest[kind]) < 6:
+            latest[kind].append({"subject": row.get("subject"), "detail": row.get("detail") or {},
+                                 "provenance": row.get("provenance"),
+                                 "source_type": row.get("source_type"),
+                                 "source_id": row.get("source_id"),
+                                 "observed_at": row.get("observed_at"),
+                                 "line": _memory_line(row)})
+    return {"counts": counts, "latest": latest, "window_days": MEMORY_WINDOW_DAYS}
+
+
+def memory_fields(summary: dict | None) -> dict:
+    """Document fields for the accumulated memory, each with its provenance."""
+    latest = (summary or {}).get("latest") or {}
+    out: dict[str, dict] = {}
+    findings = latest.get("finding") or []
+    if findings:
+        out["recent_findings"] = field(
+            "Recent research findings", [f["line"] for f in findings], "research",
+            source="completed research runs of this channel (channel memory)", items=findings)
+    feedback = (latest.get("rejected_idea") or []) + (latest.get("feedback") or [])
+    feedback.sort(key=lambda r: str(r.get("observed_at") or ""), reverse=True)
+    if feedback:
+        out["creator_feedback"] = field(
+            "Creator feedback", [f["line"] for f in feedback[:8]], "creator_answer",
+            source="the creator's approve and reject actions on ideas (channel memory)",
+            items=feedback[:8])
+    outcomes = latest.get("outcome") or []
+    if outcomes:
+        out["production_outcomes"] = field(
+            "Production outcomes", [f["line"] for f in outcomes], "creator_answer",
+            source="production status of this channel's ideas (channel memory)", items=outcomes)
+    return out
+
+
+# --- persistence and the durable audit job --------------------------------------
+#
+# The audit runs on the research queue as kind ``channel_audit.v2``. Its state
+# and checkpoint live in ``creator_channels.context_audit``:
+#
+#   facts  -> YouTube + research + memory, read once (YouTube quota is not spent twice)
+#   model  -> the one model call's shaped answer (the inference job is keyed on its
+#             prompt, so a retry re-attaches to the same device job, never a second)
+#   saved  -> the version and the "done" state are written in one transaction
+#
+# A retry, a reaped lease or an API restart resumes at the first missing stage.
+
+AUDIT_ACTIVE = ("queued", "running", "waiting")
+AUDIT_FINAL = ("done", "failed", "cancelled")
+MODEL_WINDOW_SECONDS = 15 * 60     # the one model call may wait this long in total
+MAX_MODEL_ATTEMPTS = 4             # claims that poll that one call before giving up
+MAX_MANUAL_AUDITS_PER_DAY = 6
+HEARTBEAT_EVERY_SECONDS = 10.0
+_PUBLIC_AUDIT_KEYS = ("state", "stage", "trigger", "version", "started_at", "finished_at",
+                      "error", "youtube", "model", "timing", "job_id", "model_job_id",
+                      "date", "claims", "cancel_requested", "detail")
+
+
+class AuditCancelled(Exception):
+    pass
+
+
+class _Superseded(Exception):
+    """Another audit (or a cancel) owns the channel's audit state now."""
 
 
 def _channel_row(user_id: str, channel_id: str) -> dict | None:
@@ -821,33 +1178,142 @@ def _channel_row(user_id: str, channel_id: str) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
-def _set_audit(channel_id: str, state: dict) -> None:
-    """Persist the audit state when the column exists; memory always has it."""
-    with _guard:
-        _running[channel_id] = dict(state)
-    try:
-        with db.session() as conn:
-            with conn.cursor() as cur:
+def _as_dict(value) -> dict:
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return {}
+    return value if isinstance(value, dict) else {}
+
+
+def public_audit(state: dict | None) -> dict:
+    """The audit state as the API shows it: never the raw checkpoint."""
+    state = state or {}
+    if not state.get("state"):
+        return {"state": "never_run"}
+    return {k: state[k] for k in _PUBLIC_AUDIT_KEYS if k in state}
+
+
+def _load_audit(channel_id: str) -> dict:
+    rows = db.read("SELECT context_audit FROM creator_channels WHERE id = %s", (channel_id,))
+    return _as_dict(rows[0][0]) if rows else {}
+
+
+def _store_audit(channel_id: str, state: dict, expect_job: str | None = None) -> bool:
+    """Persist the audit state; with ``expect_job`` only while that job owns it
+    and it is not final (a cancel or a newer audit wins)."""
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            if expect_job:
+                cur.execute(
+                    "UPDATE creator_channels SET context_audit = %s WHERE id = %s "
+                    "AND context_audit->>'job_id' = %s "
+                    "AND coalesce(context_audit->>'state', '') <> ALL(%s)",
+                    (json.dumps(state), channel_id, expect_job, list(AUDIT_FINAL)))
+            else:
                 cur.execute("UPDATE creator_channels SET context_audit = %s WHERE id = %s",
                             (json.dumps(state), channel_id))
-    except Exception:  # noqa: BLE001 - before migration 0069 only memory holds it
-        pass
+            return getattr(cur, "rowcount", 1) != 0
+
+
+def _job_state(job_id: str | None) -> tuple | None:
+    if not job_id:
+        return None
+    rows = db.read("SELECT state, error, coalesce(heartbeat_at, updated_at) > "
+                   "now() - interval '90 seconds' FROM jobs WHERE id = %s", (job_id,))
+    return tuple(rows[0]) if rows else ("missing", None, False)
 
 
 def audit_state(channel_id: str, row: dict | None) -> dict:
-    with _guard:
-        memory = dict(_running.get(channel_id) or {})
-    stored = (row or {}).get("context_audit") if isinstance((row or {}).get("context_audit"), dict) else {}
-    # This process's own record, or a newer one another process stored.
-    candidates = [s for s in (memory, stored) if s]
-    candidates.sort(key=lambda s: str(s.get("started_at") or ""), reverse=True)
-    state = candidates[0] if candidates else {"state": "never_run"}
-    if state.get("state") == "running":
-        started = _parse_time(state.get("started_at"))
-        if started and (_now() - started).total_seconds() > STALE_RUNNING_SECONDS and not memory:
+    """The latest audit as stored, reconciled with its queue job."""
+    stored = _as_dict((row or {}).get("context_audit"))
+    state = public_audit(stored)
+    if state.get("state") not in AUDIT_ACTIVE:
+        return state
+    if not stored.get("job_id"):
+        # Written by the retired in-process thread: only age can tell.
+        started = _parse_time(stored.get("started_at"))
+        if started and (_now() - started).total_seconds() > STALE_RUNNING_SECONDS:
             state = {**state, "state": "interrupted",
                      "error": "the audit stopped before finishing (the server restarted)"}
+        return state
+    try:
+        job = _job_state(stored.get("job_id"))
+    except Exception:  # noqa: BLE001 - unknown is shown as stored
+        return state
+    if job is None:
+        return state
+    if job[0] == "failed":
+        return {**state, "state": "failed",
+                "error": state.get("error") or job[1] or "the audit job failed"}
+    if job[0] in ("done", "missing"):
+        return {**state, "state": "interrupted",
+                "error": "the audit job ended before the audit finished"}
     return state
+
+
+def _today() -> str:
+    return _now().date().isoformat()
+
+
+def start_audit(user: dict, channel_id: str, trigger: str = "manual") -> dict:
+    """Queue the durable audit, idempotently.
+
+    - an audit already queued or running for the channel is returned as is;
+    - an automatic trigger (onboarding, daily pipeline) reuses today's finished
+      audit instead of spending YouTube quota and a model call again;
+    - a manual audit runs again, at most ``MAX_MANUAL_AUDITS_PER_DAY`` a day.
+    """
+    from . import research_worker
+
+    today = _today()
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",
+                            (f"channel_audit:{channel_id}",))
+                cur.execute("SELECT context_audit FROM creator_channels WHERE id = %s "
+                            "FOR UPDATE", (channel_id,))
+                row = cur.fetchone()
+                if row is None:
+                    raise HTTPException(404, "channel not found")
+                current = _as_dict(row[0])
+                if current.get("state") in AUDIT_ACTIVE and current.get("job_id"):
+                    cur.execute("SELECT state FROM jobs WHERE id = %s", (current["job_id"],))
+                    job = cur.fetchone()
+                    if job and job[0] in ("queued", "running"):
+                        return {**public_audit(current), "already_running": True}
+                same_day = current.get("date") == today
+                counts = dict(current.get("counts") or {}) if same_day else {}
+                if trigger != "manual" and same_day and current.get("state") == "done":
+                    return {**public_audit(current), "reused": True}
+                bucket = "manual" if trigger == "manual" else "automatic"
+                if bucket == "manual" and counts.get("manual", 0) >= MAX_MANUAL_AUDITS_PER_DAY:
+                    return {**public_audit(current), "limited": True,
+                            "detail": f"this channel was audited {MAX_MANUAL_AUDITS_PER_DAY} "
+                                      "times today; the next audit is available tomorrow"}
+                counts[bucket] = counts.get(bucket, 0) + 1
+                audit_id = str(uuid.uuid4())
+                job_id = research_worker.enqueue(
+                    cur, research_worker.KIND_AUDIT,
+                    {"channel_id": channel_id, "user_id": user["id"], "trigger": trigger,
+                     "audit_id": audit_id},
+                    f"channel_audit:{channel_id}:{audit_id}")
+                state = {"state": "queued", "stage": "waiting for the research queue",
+                         "trigger": trigger, "job_id": job_id, "audit_id": audit_id,
+                         "date": today, "counts": counts, "started_at": _now().isoformat(),
+                         "claims": 0, "checkpoint": {}}
+                cur.execute("UPDATE creator_channels SET context_audit = %s WHERE id = %s",
+                            (json.dumps(state), channel_id))
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 - the failure is the visible state
+        message = str(exc)
+        if "context_audit" in message:
+            message = "the channel-context migration (0069) is not applied yet"
+        return {"state": "failed", "error": f"{type(exc).__name__}: {message[:240]}"}
+    return public_audit(state)
 
 
 def _youtube_block(row: dict, trigger: str, deadline: float, http=None) -> dict:
@@ -908,96 +1374,238 @@ def save_context(user_id: str, channel_id: str, doc: dict) -> int:
             return creators._save_version(cur, channel_id, "context", doc, user_id)
 
 
-def run_audit(user: dict, channel_id: str, trigger: str = "manual", *, http=None) -> dict:
-    """Run the audit synchronously. Bounded: ``NON_MODEL_BUDGET_SECONDS`` of
-    reads plus one model call capped at ``MODEL_BUDGET_SECONDS``."""
+def gather_facts(row: dict, channel_id: str, trigger: str, *, http=None) -> dict:
+    """Stage 1: everything except the model, within ``NON_MODEL_BUDGET_SECONDS``."""
     started = time.monotonic()
     deadline = started + NON_MODEL_BUDGET_SECONDS
-    state = {"state": "running", "stage": "reading the channel", "trigger": trigger,
-             "started_at": _now().isoformat()}
-    _set_audit(channel_id, state)
+    youtube = _youtube_block(row, trigger, deadline, http=http)
+    if youtube["status"] == "ok" and youtube.get("channel"):
+        _store_public_metadata(channel_id, youtube["channel"])
+    research: dict = {}
+    mined: list[dict] = []
+    memory: dict = {}
+    if time.monotonic() < deadline:
+        try:
+            research = research_facts(channel_id)
+        except Exception:  # noqa: BLE001 - recorded as empty research below
+            research = {}
+        try:
+            from . import channel_research
+
+            mined = channel_research.suggest_topics(channel_id, limit=6)
+        except Exception:  # noqa: BLE001
+            mined = []
+    if time.monotonic() < deadline:
+        try:
+            sync_memory(channel_id)
+            memory = memory_summary(load_memory(channel_id))
+        except Exception:  # noqa: BLE001 - before migration 0070 there is no memory
+            memory = {}
+    return {"youtube": youtube, "research": research, "mined": mined, "memory": memory,
+            "non_model_ms": int((time.monotonic() - started) * 1000),
+            "at": _now().isoformat()}
+
+
+def _document(row: dict, facts: dict, model: dict, trigger: str,
+              timing: dict | None = None) -> dict:
+    return build_document(persona=row.get("persona"), strategy=row.get("strategy"),
+                          youtube=facts.get("youtube") or {}, research=facts.get("research"),
+                          model=model, previous=row.get("context"), mined=facts.get("mined"),
+                          memory=facts.get("memory"), trigger=trigger, timing=timing)
+
+
+def _heartbeat(job_id: str) -> None:
+    db.write_one("UPDATE jobs SET heartbeat_at = now() WHERE id = %s AND state = 'running'",
+                 (job_id,))
+
+
+def _cancel_requested(channel_id: str, job_id: str) -> bool:
+    rows = db.read("SELECT context_audit->>'cancel_requested', context_audit->>'job_id', "
+                   "context_audit->>'state' FROM creator_channels WHERE id = %s", (channel_id,))
+    if not rows:
+        return True
+    flag, owner, state = rows[0]
+    return flag == "true" or owner != job_id or state in AUDIT_FINAL
+
+
+def _waiter(user_id: str, channel_id: str, job_id: str, state: dict | None = None):
+    """on_wait for the one model call: keeps the research lease alive, records
+    the device job (so the page can show what the model writes) and stops the
+    wait when the creator cancels."""
+    seen = {"at": 0.0, "job": None}
+
+    def on_wait(_elapsed: int) -> None:
+        now = time.monotonic()
+        if now - seen["at"] < HEARTBEAT_EVERY_SECONDS:
+            return
+        seen["at"] = now
+        try:
+            _heartbeat(job_id)
+            if seen["job"] is None:
+                rows = db.read(
+                    "SELECT id::text FROM jobs WHERE user_id = %s "
+                    "AND kind IN ('TEXT_INFERENCE', 'CREATIVE_INFERENCE') "
+                    "AND payload->>'kind' = 'channel_context' "
+                    "AND state IN ('queued', 'running') ORDER BY updated_at DESC LIMIT 1",
+                    (user_id,))
+                if rows:
+                    seen["job"] = rows[0][0]
+                    if state is not None:     # the next full save keeps it too
+                        state["model_job_id"] = seen["job"]
+                    db.write_one(
+                        "UPDATE creator_channels SET context_audit = jsonb_set(context_audit, "
+                        "'{model_job_id}', to_jsonb(%s::text)) WHERE id = %s "
+                        "AND context_audit->>'job_id' = %s", (seen["job"], channel_id, job_id))
+        except Exception:  # noqa: BLE001 - bookkeeping never breaks the wait
+            pass
+        if _cancel_requested(channel_id, job_id):
+            raise AuditCancelled("cancelled by owner")
+
+    return on_wait
+
+
+def _finish_audit(user_id: str, channel_id: str, job_id: str, doc: dict,
+                  final: dict) -> int | None:
+    """Save the context version and the done state in ONE transaction, so a
+    retry can never write the same audit twice. None when superseded."""
+    from . import creators
+
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT context_audit->>'job_id', context_audit->>'state' "
+                        "FROM creator_channels WHERE id = %s FOR UPDATE", (channel_id,))
+            owner = cur.fetchone()
+            if not owner or owner[0] != job_id or owner[1] in AUDIT_FINAL:
+                return None
+            version = creators._save_version(cur, channel_id, "context", doc, user_id)
+            final["version"] = version
+            cur.execute("UPDATE creator_channels SET context_audit = %s WHERE id = %s",
+                        (json.dumps(final), channel_id))
+            return version
+
+
+def _cancelled_state(state: dict) -> dict:
+    return {**{k: v for k, v in state.items() if k != "checkpoint"}, "state": "cancelled",
+            "stage": None, "error": "cancelled by owner", "finished_at": _now().isoformat()}
+
+
+def execute_audit_job(job_id: str, payload: dict, *, http=None) -> str:
+    """One claim of a ``channel_audit.v2`` job. Returns "park" or "done".
+
+    Bounded: the facts stage reads for at most ``NON_MODEL_BUDGET_SECONDS``;
+    the one model call waits at most ``MODEL_BUDGET_SECONDS`` per claim and
+    ``MODEL_WINDOW_SECONDS`` in total, after which the context is saved without
+    model suggestions (and says so).
+    """
+    channel_id = str((payload or {}).get("channel_id") or "")
+    user = {"id": str((payload or {}).get("user_id") or "")}
+    state = _load_audit(channel_id) if channel_id else {}
+    if state.get("job_id") != job_id or state.get("state") in AUDIT_FINAL:
+        return "done"          # superseded by a newer audit, or already final
+    trigger = state.get("trigger") or (payload or {}).get("trigger") or "manual"
+    ck = state.setdefault("checkpoint", {})
+    state["claims"] = int(state.get("claims") or 0) + 1
+    if state.get("cancel_requested"):
+        _store_audit(channel_id, _cancelled_state(state), expect_job=job_id)
+        return "done"
+
+    def save(**changes) -> None:
+        state.update(changes)
+        if not _store_audit(channel_id, state, expect_job=job_id):
+            raise _Superseded()
+
     try:
         row = _channel_row(user["id"], channel_id)
         if row is None:
-            raise HTTPException(404, "channel not found")
-        _set_audit(channel_id, {**state, "stage": "reading public YouTube data"})
-        youtube = _youtube_block(row, trigger, deadline, http=http)
-        if youtube["status"] == "ok" and youtube.get("channel"):
-            _store_public_metadata(channel_id, youtube["channel"])
-        _set_audit(channel_id, {**state, "stage": "reading research history"})
-        research: dict = {}
-        mined: list[dict] = []
-        if time.monotonic() < deadline:
-            try:
-                research = research_facts(channel_id)
-            except Exception:  # noqa: BLE001 - recorded as unavailable below
-                research = {}
-            try:
-                from . import channel_research
-
-                mined = channel_research.suggest_topics(channel_id, limit=6)
-            except Exception:  # noqa: BLE001
-                mined = []
-        non_model_ms = int((time.monotonic() - started) * 1000)
-        # Facts first (no model), so the model sees exactly what is stored.
-        draft = build_document(persona=row.get("persona"), strategy=row.get("strategy"),
-                               youtube=youtube, research=research,
-                               model={"status": "pending", "output": {}},
-                               previous=row.get("context"), mined=mined, trigger=trigger)
-        _set_audit(channel_id, {**state, "stage": "asking the model for gaps (one call)"})
-        model_started = time.monotonic()
-        model = model_insights(user, {k: v for k, v in draft["fields"].items()},
-                               [u for u in draft["unavailable"] if u["field"] != "model_inference"])
-        timing = {"non_model_ms": non_model_ms,
-                  "model_ms": int((time.monotonic() - model_started) * 1000)}
-        doc = build_document(persona=row.get("persona"), strategy=row.get("strategy"),
-                             youtube=youtube, research=research, model=model,
-                             previous=row.get("context"), mined=mined, trigger=trigger,
-                             timing=timing)
-        _set_audit(channel_id, {**state, "stage": "saving"})
-        version = save_context(user["id"], channel_id, doc)
-    except HTTPException:
-        _set_audit(channel_id, {**state, "state": "failed", "error": "channel not found",
-                                "finished_at": _now().isoformat()})
-        raise
-    except Exception as exc:  # noqa: BLE001 - the failure is the visible state
+            save(state="failed", stage=None, error="channel not found",
+                 finished_at=_now().isoformat())
+            return "done"
+        if "facts" not in ck:
+            save(state="running", stage="reading the channel, public YouTube data and research",
+                 error=None)
+            ck["facts"] = gather_facts(row, channel_id, trigger, http=http)
+            save(stage="facts read")
+        if _cancel_requested(channel_id, job_id):
+            raise AuditCancelled()
+        facts = ck["facts"]
+        if "model" not in ck:
+            draft = _document(row, facts, {"status": "pending", "output": {}}, trigger)
+            first = _parse_time(ck.setdefault("model_started_at", _now().isoformat()))
+            waited = (_now() - first).total_seconds() if first else 0
+            if waited > MODEL_WINDOW_SECONDS or int(ck.get("model_attempts") or 0) >= MAX_MODEL_ATTEMPTS:
+                model = {"status": "timed_out", "output": {},
+                         "detail": f"no model answered within {MODEL_WINDOW_SECONDS // 60} "
+                                   "minutes; the context was saved without model suggestions"}
+            else:
+                ck["model_attempts"] = int(ck.get("model_attempts") or 0) + 1
+                save(state="running", stage="asking the model for gaps (one call)")
+                started = time.monotonic()
+                model = model_insights(
+                    user, draft["fields"],
+                    [u for u in draft["unavailable"] if u["field"] != "model_inference"],
+                    durable=True, on_wait=_waiter(user["id"], channel_id, job_id, state))
+                ck["model_ms"] = int(ck.get("model_ms") or 0) + int((time.monotonic() - started) * 1000)
+                if _cancel_requested(channel_id, job_id):
+                    raise AuditCancelled()
+                if model.get("status") == "pending":
+                    save(state="waiting",
+                         stage="waiting for your computer to answer the one model call")
+                    return "park"
+            ck["model"] = model
+            save(stage="saving")
+        timing = {"non_model_ms": int(facts.get("non_model_ms") or 0),
+                  "model_ms": int(ck.get("model_ms") or 0)}
+        doc = _document(row, facts, ck["model"], trigger, timing)
+        final = {k: v for k, v in state.items() if k != "checkpoint"}
+        final.update(state="done", stage=None, error=None, finished_at=_now().isoformat(),
+                     youtube=(facts.get("youtube") or {}).get("status"),
+                     model=ck["model"].get("status"), timing=timing)
+        _finish_audit(user["id"], channel_id, job_id, doc, final)
+        return "done"
+    except AuditCancelled:
+        _store_audit(channel_id, _cancelled_state(state), expect_job=job_id)
+        return "done"
+    except _Superseded:
+        return "done"
+    except Exception as exc:
         message = str(exc)
         if "context" in message and ("column" in message or "constraint" in message):
             message = "the channel-context migration (0069) is not applied yet"
-        _set_audit(channel_id, {**state, "state": "failed", "stage": None,
-                                "error": f"{type(exc).__name__}: {message[:240]}",
-                                "finished_at": _now().isoformat()})
-        return {"state": "failed", "error": message[:240]}
-    final = {"state": "done", "stage": None, "trigger": trigger, "version": version,
-             "started_at": state["started_at"], "finished_at": _now().isoformat(),
-             "youtube": youtube["status"], "model": model["status"], "timing": timing}
-    _set_audit(channel_id, final)
-    return final
+        try:
+            # Still active: the queue retries from this checkpoint. When the
+            # retries are spent the job fails and audit_state reports it.
+            save(stage="retrying after an error", error=f"{type(exc).__name__}: {message[:240]}")
+        except Exception:  # noqa: BLE001
+            pass
+        raise
 
 
-def start_audit(user: dict, channel_id: str, trigger: str = "manual") -> dict:
-    """Start the audit in the background unless one is already running."""
-    with _guard:
-        current = _running.get(channel_id)
-        if current and current.get("state") == "running":
-            return {**current, "already_running": True}
-        _running[channel_id] = {"state": "running", "stage": "queued", "trigger": trigger,
-                                "started_at": _now().isoformat()}
-    worker = threading.Thread(target=_safe_run, args=(user, channel_id, trigger),
-                              name=f"channel-context-{channel_id[:8]}", daemon=True)
-    worker.start()
-    return {"state": "running", "stage": "queued", "trigger": trigger}
-
-
-def _safe_run(user: dict, channel_id: str, trigger: str) -> None:
-    try:
-        run_audit(user, channel_id, trigger)
-    except Exception as exc:  # noqa: BLE001 - never leave a phantom "running"
-        with _guard:
-            current = _running.get(channel_id) or {}
-            if current.get("state") == "running":
-                _running[channel_id] = {**current, "state": "failed", "stage": None,
-                                        "error": f"{type(exc).__name__}: {str(exc)[:200]}"}
+def cancel_audit(user_id: str, channel_id: str) -> dict:
+    """Stop the channel's audit now. The previous context version is kept."""
+    row = _channel_row(user_id, channel_id)
+    if row is None:
+        raise HTTPException(404, "channel not found")
+    state = _as_dict(row.get("context_audit"))
+    if state.get("state") not in AUDIT_ACTIVE or not state.get("job_id"):
+        return {**audit_state(channel_id, row), "ok": False}
+    job_id = state["job_id"]
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE jobs SET state = 'failed', error = 'cancelled by owner', "
+                        "updated_at = now() WHERE id = %s AND state = 'queued'", (job_id,))
+            if state.get("model_job_id"):
+                cur.execute("UPDATE jobs SET state = 'failed', error = 'cancelled by owner', "
+                            "lease_expires_at = NULL, updated_at = now() "
+                            "WHERE id = %s AND state IN ('queued', 'running')",
+                            (state["model_job_id"],))
+            cur.execute("SELECT 1 FROM jobs WHERE id = %s AND state = 'running' "
+                        "AND coalesce(heartbeat_at, updated_at) > now() - interval '90 seconds'",
+                        (job_id,))
+            live = cur.fetchone() is not None
+            final = {**state, "cancel_requested": True} if live else _cancelled_state(state)
+            cur.execute("UPDATE creator_channels SET context_audit = %s WHERE id = %s "
+                        "AND context_audit->>'job_id' = %s", (json.dumps(final), channel_id, job_id))
+    return {**public_audit(final), "ok": True, "stopping": live}
 
 
 def get_context(user_id: str, channel_id: str) -> dict:
@@ -1125,7 +1733,9 @@ def enrich_creator_context(creator: dict | None, channel_id: str | None,
     """
     doc = doc if doc is not None else load_context(channel_id)
     fields = (doc or {}).get("fields") or {}
-    if not fields:
+    # Only the slice of the channel's memory that ideation needs, capped.
+    memory = memory_slice(channel_id, "ideation")["text"] if channel_id else ""
+    if not fields and not memory:
         return creator
     out = dict(creator or {})
     for key, target in _CREATOR_KEYS.items():
@@ -1142,7 +1752,7 @@ def enrich_creator_context(creator: dict | None, channel_id: str | None,
         merged = list(out.get("avoid_topics") or [])
         merged += [v for v in values if v not in merged]
         out["avoid_topics"] = merged
-    brief = brief_text(doc)
+    brief = "\n".join(part for part in (brief_text(doc), memory) if part)
     if brief:
         out["channel_context_brief"] = brief
     return out

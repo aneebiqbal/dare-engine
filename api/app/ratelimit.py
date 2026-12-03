@@ -7,11 +7,16 @@ script does the most damage. Admin reads share the general budget because the
 Models page polls them; the health check is never throttled (a load balancer
 must be able to probe a busy container).
 
-`X-Forwarded-For` is honoured because the app sits behind a proxy in
-production; the first hop is the client address.
+`X-Forwarded-For` is honoured only when the direct peer is a proxy on a
+loopback or private address (the Next.js same-origin proxy, a container
+network, a local Caddy). A caller that reaches the API port directly from a
+public address cannot pick its own rate-limit bucket by sending the header.
+Behind a trusted proxy the first hop is the client address, so the proxy must
+set the header itself rather than pass a browser-supplied one through.
 """
 from __future__ import annotations
 
+import ipaddress
 import threading
 import time
 
@@ -28,9 +33,18 @@ class SlidingWindow:
         self._hits: dict[str, list[float]] = {}
         self._lock = threading.Lock()
 
+    # Keys with no hit inside the window are dropped once the table grows past
+    # this, so many distinct clients cannot grow it without bound.
+    MAX_KEYS = 10_000
+
     def allow(self, key: str, now: float | None = None) -> bool:
         now = time.time() if now is None else now
         with self._lock:
+            if len(self._hits) > self.MAX_KEYS:
+                self._hits = {
+                    k: v for k, v in self._hits.items()
+                    if v and now - v[-1] < self.window_seconds
+                }
             hits = [t for t in self._hits.get(key, []) if now - t < self.window_seconds]
             if len(hits) >= self.limit:
                 self._hits[key] = hits
@@ -40,11 +54,29 @@ class SlidingWindow:
             return True
 
 
+def _trusted_proxy(peer: str | None) -> bool:
+    """A peer whose X-Forwarded-For may be believed.
+
+    No peer at all (a Unix socket behind a local proxy) counts as trusted;
+    any public address does not.
+    """
+    if peer is None:
+        return True
+    try:
+        ip = ipaddress.ip_address(peer)
+    except ValueError:
+        return False
+    return ip.is_loopback or ip.is_private
+
+
 def client_ip(request) -> str:
+    peer = request.client.host if request.client else None
     forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+    if forwarded and _trusted_proxy(peer):
+        first = forwarded.split(",")[0].strip()
+        if first:
+            return first
+    return peer or "unknown"
 
 
 POLL_PREFIXES = (
@@ -52,6 +84,21 @@ POLL_PREFIXES = (
     "/ideas/feed", "/settings", "/channels", "/projects", "/clips",
     "/creator/my-work", "/platforms", "/production/board",
 )
+
+
+# Status reads a page polls while work runs, matched as /ideas/{id}/<suffix>:
+# Script Studio polls /studio every 2 s and "Research more" polls /deepen
+# every 3 s. On the 60/min general budget the two together left one user
+# about 10 requests a minute for everything else.
+POLL_IDEA_SUFFIXES = ("/studio", "/deepen")
+
+
+def _is_poll(method: str, path: str) -> bool:
+    if method != "GET":
+        return False
+    if path.startswith(POLL_PREFIXES):
+        return True
+    return path.startswith("/ideas/") and path.endswith(POLL_IDEA_SUFFIXES)
 
 
 DEVICE_PREFIXES = ("/worker/jobs/", "/worker/heartbeat")
@@ -85,9 +132,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         strict = path.startswith("/auth/") or (
             path.startswith("/admin/") and request.method != "GET"
         )
-        if (request.method == "GET" and path.startswith(POLL_PREFIXES)) or (
-            path.startswith(DEVICE_PREFIXES)
-        ):
+        if _is_poll(request.method, path) or path.startswith(DEVICE_PREFIXES):
             # A paired device's job protocol (claim, renew, live output,
             # complete) is token-authenticated and chatty by design; sharing
             # the 60/min general budget would 429 a generating Mac. Pairing

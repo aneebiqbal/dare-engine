@@ -683,6 +683,15 @@ def start_scheduler() -> None:
             fail_stranded_studio()
         except Exception:
             pass
+        # Daily channel pipelines: the hard deadline holds even while the
+        # research queue is busy, and a pipeline whose job died is closed.
+        try:
+            from . import daily_pipeline
+
+            daily_pipeline.enforce_deadlines()
+            daily_pipeline.reconcile()
+        except Exception:
+            pass
 
     def sweeper():
         while True:
@@ -715,6 +724,15 @@ def start_scheduler() -> None:
                 from . import trend_radar
 
                 trend_radar.scan_due_channels()
+            except Exception:
+                pass
+            # Opt-in daily intelligence pipeline per channel: one bounded
+            # parent job per channel per local day, queued here, run by the
+            # research queue. Its own date gate is a unique index.
+            try:
+                from . import daily_pipeline
+
+                daily_pipeline.scan_due()
             except Exception:
                 pass
             time.sleep(300)

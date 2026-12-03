@@ -1,0 +1,714 @@
+"""Performance of the research run: round trips, bounded enrichment, the
+critical path to the first complete script, and section-level repair.
+
+Hermetic: no network, no database, no model. Database work is counted with a
+fake session that records every statement and whether it ran in autocommit
+(one round trip) or inside a transaction (BEGIN + statements + COMMIT)."""
+import json
+import pathlib
+import re
+import sys
+import threading
+import time
+import urllib.error
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "api"))
+sys.path.insert(0, str(ROOT / "shared"))
+
+from app import connectors, creative, gaps, ideas, intelligence, scripts  # noqa: E402
+from app.remote_inference import RemotePending  # noqa: E402
+
+
+# --- a counting database ------------------------------------------------------
+
+class _Cur:
+    def __init__(self, db):
+        self.db = db
+        self.rowcount = 1
+        self._one = None
+        self._all = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def execute(self, sql, params=None):
+        sql = " ".join(str(sql).split())
+        self.db.statements.append((sql, params, self.db.conn_autocommit))
+        if self.db.fail and self.db.fail in sql:
+            raise RuntimeError("relation does not exist")
+        answer = self.db.answer(sql, params) if self.db.answer else None
+        self._one = answer if not isinstance(answer, list) else (answer[0] if answer else None)
+        self._all = answer if isinstance(answer, list) else ([answer] if answer else [])
+
+    def fetchone(self):
+        return self._one
+
+    def fetchall(self):
+        return self._all
+
+
+class _Conn:
+    def __init__(self, db):
+        self.db = db
+        self._autocommit = False
+        self.closed = False
+
+    @property
+    def autocommit(self):
+        return self._autocommit
+
+    @autocommit.setter
+    def autocommit(self, value):
+        self._autocommit = value
+        self.db.conn_autocommit = value
+
+    def cursor(self):
+        return _Cur(self.db)
+
+    def __enter__(self):
+        self.db.sessions += 1
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class CountingDB:
+    def __init__(self, answer=None, fail=None):
+        self.statements: list[tuple] = []
+        self.sessions = 0
+        self.conn_autocommit = False
+        self.answer = answer
+        self.fail = fail
+
+    def session(self):
+        return _Conn(self)
+
+    def round_trips(self) -> int:
+        """Autocommit statements cost one trip; a transaction adds BEGIN+COMMIT."""
+        trips = 0
+        in_tx = False
+        for _sql, _params, autocommit in self.statements:
+            if autocommit:
+                trips += 1
+                in_tx = False
+            else:
+                trips += 1 if in_tx else 2
+                in_tx = True
+        return trips
+
+
+@pytest.fixture
+def counting(monkeypatch):
+    def make(answer=None, fail=None):
+        fake = CountingDB(answer, fail)
+        monkeypatch.setattr(intelligence.db, "session", fake.session)
+        return fake
+    return make
+
+
+# --- progress, heartbeat, control: one round trip each --------------------------
+
+def test_progress_is_one_autocommit_statement(counting):
+    db = counting(answer=lambda sql, p: (1,))
+    intelligence._progress("run-1", stage="gap", detail="2 follow-ups",
+                           counters={"evidence": 3}, checkpoint="gap",
+                           job_id="00000000-0000-0000-0000-000000000009",
+                           ideas_count=2)
+    assert len(db.statements) == 1 and db.round_trips() == 1
+    sql, params, autocommit = db.statements[0]
+    assert autocommit is True
+    # progress, lease heartbeat, audit row and timeline event move together
+    for table in ("UPDATE research_runs", "UPDATE jobs", "INSERT INTO audit_log",
+                  "INSERT INTO research_execution_events"):
+        assert table in sql
+    assert params["event_type"] == "evidence_verified"
+    assert params["ideas_count"] == 2 and json.loads(params["counters"]) == {"evidence": 3}
+
+
+def test_progress_falls_back_to_separate_writes_when_the_combined_one_fails(
+        counting, monkeypatch):
+    db = counting(answer=lambda sql, p: None, fail="WITH r AS")
+    audited, emitted = [], []
+    monkeypatch.setattr(intelligence, "audit", lambda *a, **k: audited.append(a))
+    from app import research_events
+    monkeypatch.setattr(research_events, "emit", lambda *a, **k: emitted.append(a))
+    intelligence._progress("run-1", stage="plan", detail="d", checkpoint="plan",
+                           job_id="j")
+    assert [s for s, _p, _a in db.statements if s.startswith("UPDATE research_runs")]
+    assert audited and emitted, "nothing is lost when the optimisation cannot run"
+
+
+def test_heartbeat_is_one_trip_and_the_wait_callback_is_throttled(counting, monkeypatch):
+    db = counting()
+    beat = intelligence._wait_heartbeat("job-1")
+    clock = [1000.0]
+    monkeypatch.setattr(intelligence.time, "monotonic", lambda: clock[0])
+    for _ in range(5):          # five polls inside one window
+        beat(3)
+        clock[0] += 3
+    assert db.round_trips() == 1
+    clock[0] += intelligence.WAIT_HEARTBEAT_SECONDS
+    beat(30)
+    assert db.round_trips() == 2
+    assert all(a for _s, _p, a in db.statements), "autocommit, one trip each"
+
+
+def test_control_check_and_reads_are_single_trips(counting):
+    db = counting(answer=lambda sql, p: None if "instructions" in sql else (False, False))
+    intelligence._check_control("run", time.time() + 60)
+    intelligence._cancelled("run")
+    intelligence._run_extras("run")
+    intelligence._creator_preferences("u")
+    intelligence._pending_instructions("run")
+    assert db.round_trips() == len(db.statements) == 5
+
+
+def test_creator_context_is_one_statement_plus_the_channel_context(counting, monkeypatch):
+    profile = {"expertise": ["colour grading"], "interests": [], "audience": "editors",
+               "language": "en", "region": None, "goals": [], "preferred_formats": [],
+               "production_resources": {}, "avoid_topics": ["crypto"]}
+    channel = {"persona": {"niche": {"value": "DaVinci Resolve",
+                                     "provenance": "USER_SELECTED"}},
+               "strategy": {"positioning": "fast, honest tests"}}
+    db = counting(answer=lambda sql, p: (profile, channel))
+    from app import channel_context
+    monkeypatch.setattr(channel_context, "enrich_creator_context",
+                        lambda merged, cid: {**merged, "channel_context_brief": "brief"})
+    out = intelligence._creator_context({"id": "u"}, "chan")
+    assert len(db.statements) == 1 and db.round_trips() == 1
+    assert out["niche"] == "DaVinci Resolve" and out["avoid_topics"] == ["crypto"]
+    assert out["strategy"]["positioning"] == "fast, honest tests"
+    assert out["channel_context_brief"] == "brief"
+
+
+def test_qualify_reads_history_and_fresh_counts_in_one_statement(counting):
+    db = counting(answer=lambda sql, p: (12, 3, [["2026-12-01", "30"], ["2026-12-02", "34"]]))
+    out = intelligence.qualify("topic")
+    assert db.round_trips() == 1
+    assert out["fresh_evidence"] == 12 and out["fresh_providers"] == 3
+    assert out["lifecycle"] != "INSUFFICIENT_EVIDENCE" or "missing_observations" in out
+
+
+# --- demand and gap: skipped when useless, bounded when they run ----------------
+
+YOUTUBE_QUOTA = {"failures": {"youtube": {"reason": "unauthorized", "count": 3,
+                                          "detail": "HTTP Error 403: quotaExceeded"}},
+                 "sources_queried": [{"source": "youtube", "successful": 0}]}
+
+
+def test_failed_providers_need_a_hard_failure_and_no_success():
+    assert intelligence.failed_providers(YOUTUBE_QUOTA) == {"youtube"}
+    partly = {**YOUTUBE_QUOTA, "sources_queried": [{"source": "youtube", "successful": 2}]}
+    assert intelligence.failed_providers(partly) == set()
+    assert intelligence.failed_providers({}) == set()
+
+
+def test_followups_are_skipped_on_reused_evidence_or_a_failed_source():
+    assert intelligence.followup_skip_reason({"evidence_reused": 40}) is not None
+    reason = intelligence.followup_skip_reason(YOUTUBE_QUOTA, ["youtube"])
+    assert "youtube" in reason and "unauthorized" in reason
+    assert intelligence.followup_skip_reason(YOUTUBE_QUOTA, ["gdelt"]) is None
+    assert intelligence.followup_skip_reason({}, ["youtube"]) is None
+
+
+def test_gap_is_not_searched_when_its_source_already_failed(monkeypatch):
+    monkeypatch.setattr(gaps, "followup_sources", lambda: ["youtube"])
+    monkeypatch.setattr(gaps, "run_rounds", lambda *a, **k: pytest.fail("searched"))
+    records = [{"source_url": "https://a/1"}]
+    out, trace = intelligence._bounded_gap({"name": "T"}, records, [], "run",
+                                           {"id": "u"}, None, YOUTUBE_QUOTA)
+    assert out is records and trace[0]["skipped"] and trace[0]["added"] == 0
+
+
+def test_gap_is_bounded_and_a_late_answer_is_discarded(monkeypatch):
+    monkeypatch.setattr(gaps, "followup_sources", lambda: ["youtube"])
+    release = threading.Event()
+
+    def slow(topic, records, *a, **k):
+        release.wait(5)
+        records.append({"source_url": "late"})
+        return records, [{"round": 1, "added": 1}]
+
+    monkeypatch.setattr(gaps, "run_rounds", slow)
+    records = [{"source_url": "https://a/1"}]
+    started = time.monotonic()
+    out, trace = intelligence._bounded_gap({"name": "T"}, records, [], "run",
+                                           {"id": "u"}, None, {}, budget_seconds=0.3)
+    release.set()
+    assert time.monotonic() - started < 1.5
+    assert out == [{"source_url": "https://a/1"}], "the caller's records are untouched"
+    assert "no answer within" in trace[0]["skipped"]
+
+
+def test_demand_searches_run_side_by_side_inside_their_budget(monkeypatch):
+    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: True)
+    asked = []
+
+    def search(query, timeout=10, **k):
+        asked.append(query)
+        time.sleep(0.4)
+        return []
+
+    monkeypatch.setattr(connectors, "youtube_search", search)
+    started = time.monotonic()
+    assert intelligence._demand_signals({"name": "DaVinci Resolve"}) == []
+    assert len(asked) == len(intelligence.DEMAND_QUERIES)
+    assert time.monotonic() - started < 1.0, "three searches, not three in a row"
+    # a hanging search does not hold the run past the budget
+    monkeypatch.setattr(connectors, "youtube_search",
+                        lambda q, timeout=10, **k: time.sleep(3) or [])
+    started = time.monotonic()
+    intelligence._demand_signals({"name": "DaVinci Resolve"}, budget_seconds=0.3)
+    assert time.monotonic() - started < 1.5
+    # a skip asks nothing
+    monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: pytest.fail("asked"))
+    assert intelligence._demand_signals({"name": "X"}, skip_reason="quota") == []
+
+
+def test_demand_signals_are_stored_in_one_statement_in_input_order(counting):
+    signals = [{"provider": "youtube", "method": "search", "source_url": f"https://y/{i}",
+                "subject": "s", "question": "q?", "classification": "OBSERVED_DEMAND",
+                "fingerprint": f"fp{i}"} for i in range(4)]
+    # the database may return rows in any order
+    db = counting(answer=lambda sql, p: [(f"id{i}", f"fp{i}") for i in (3, 1, 0, 2)])
+    ids = intelligence._store_signals("t", None, signals)
+    assert db.round_trips() == 1
+    assert ids == ["id0", "id1", "id2", "id3"]
+
+
+def test_rule_evaluations_for_every_candidate_are_one_insert(counting, monkeypatch):
+    from app import platform_rules
+    reads = []
+    monkeypatch.setattr(platform_rules, "applicable_versions", lambda **k: reads.append(1) or [
+        {"rule_id": "00000000-0000-0000-0000-000000000001", "version": 2,
+         "slug": "no-clickbait", "enforcement_type": "advisory"}])
+    monkeypatch.setattr(platform_rules, "evaluate", lambda *a, **k: pytest.fail("per-candidate"))
+    db = counting()
+    candidates = [{"title": f"Resolve 20 proxies test {i}", "angle": "a" * 30,
+                   "evidence_refs": [{"id": "e1", "authority": "official"}]}
+                  for i in range(3)]
+    out = intelligence.assess_candidates(candidates, [], [], None, [], record_rules=True)
+    assert reads == [1]
+    assert len(db.statements) == 1 and "platform_rule_evaluations" in db.statements[0][0]
+    rows = json.loads(db.statements[0][1][0])
+    assert len(rows) == 3
+    assert all(c["rules_applied"] == [{"slug": "no-clickbait", "version": 2}] for c in out)
+
+
+# --- the ideation prompt ----------------------------------------------------------
+
+def _rec(provider, url, title, summary="x" * 400, published="2026-11-28T00:00:00+00:00"):
+    return connectors._record(provider, "test", url, title, summary=summary,
+                              published_at=published)
+
+
+def _evidence():
+    official = [_rec("rss", f"https://www.blackmagicdesign.com/notes/{i}",
+                     f"DaVinci Resolve 20.{i} release notes") for i in range(6)]
+    videos = [_rec("youtube", f"https://www.youtube.com/watch?v={i}",
+                   f"Resolve 20 colour page tutorial {i}") for i in range(6)]
+    news = [_rec("gdelt", f"https://news{i}.example.com/a", f"Resolve update {i}")
+            for i in range(3)]
+    return intelligence.rank_evidence({"name": "DaVinci Resolve"},
+                                      official + videos + news)
+
+
+def test_ideation_evidence_is_capped_ranked_and_keeps_positional_ids():
+    records = _evidence()
+    shown = intelligence.ideation_evidence(records)
+    assert len(shown) <= intelligence.IDEATION_EVIDENCE_ITEMS
+    assert sum(1 for s in shown if s["authority"] in ("video", "social")) \
+        <= intelligence.IDEATION_AUDIENCE_ITEMS
+    for item in shown:
+        n = int(item["id"][1:])
+        assert records[n - 1]["source_url"] == item["url"], "e<n> is records[n-1]"
+        cap = (intelligence.IDEATION_AUDIENCE_SUMMARY_CHARS
+               if item["authority"] in ("video", "social")
+               else intelligence.IDEATION_SUMMARY_CHARS)
+        assert len(item["summary"]) <= cap
+    # the same ids the script stage uses
+    labelled = {i["id"]: i["url"] for i in scripts._labelled(records)}
+    assert all(labelled[i["id"]] == i["url"] for i in shown)
+
+
+def test_ideation_prompt_sends_no_urls_and_citations_still_resolve(monkeypatch):
+    records = _evidence()
+    seen = {}
+
+    def fake_run_ai(user, page, kind, system, prompt, schema, model=None, durable=False):
+        seen["prompt"], seen["schema"] = prompt, schema
+        return {"candidates": [{"title": "Resolve 20 proxy menu timed on one clip",
+                                "angle": "a" * 30, "source_ids": ["e1", "e99"]}]}, False
+
+    monkeypatch.setattr(intelligence, "run_ai", fake_run_ai)
+    out, fallback = intelligence.generate_with_user(
+        {"id": "u"}, {"name": "DaVinci Resolve"}, records, None)
+    assert fallback is False
+    assert "https://" not in seen["prompt"] and '"provider"' not in seen["prompt"]
+    assert out[0]["sources"] == [records[0]["source_url"]], "e99 was never shown"
+    assert seen["schema"]["properties"]["candidates"]["maxItems"] == intelligence.TARGET_CANDIDATES
+
+
+def test_ideation_instructions_are_compact_and_keep_every_rule():
+    text = creative.CONCEPT_INSTRUCTION + intelligence.steer_prompt({"wanted": 3})
+    # was ~4,820 characters (CONCEPT_INSTRUCTION 3,563 + TITLE_CHECK and the
+    # closing request 1,255) before 2026-12-03
+    assert len(text) < 3600, len(text)
+    for rule in ("PROPOSED_EXPERIMENT", "EXPECT", "Never present a proposed result",
+                 "version number", "I tried", "Do not copy an evidence title",
+                 "explained", "step-by-step", "the truth about", "Understanding",
+                 "you'll learn", "last 7 days", "never as the source of a fact",
+                 "shawarma", "Never pad"):
+        assert rule in text, rule
+
+
+def test_creator_brief_sends_known_fields_once_and_always_sends_filters():
+    creator = {
+        "niche": "DaVinci Resolve editing", "audience": "freelance editors",
+        "expertise": [], "interests": [], "point_of_view": None,
+        "avoid_topics": ["crypto"], "exclusions": ["sponsored reviews"],
+        "channel_context_brief": ("Channel context (source in brackets):\n"
+                                  "- Niche: DaVinci Resolve editing [creator]\n"
+                                  "- Avoid: crypto [creator]"),
+    }
+    text = intelligence.creator_brief(creator, {"name": "DaVinci Resolve"})
+    assert "unspecified" not in text
+    assert "Channel niche:" not in text, "the context already states the niche"
+    assert "Audience: freelance editors" in text
+    assert "Topics to avoid: crypto" in text and "Exclusions: sponsored reviews" in text
+    assert text.count("Channel context") == 1
+    assert intelligence.creator_brief(None, {"name": "x"}) == ""
+
+
+# --- the production package -------------------------------------------------------
+
+def _body(words=12):
+    sentence = " ".join(["proxy"] * (words - 1)) + "."
+    beats = [{"beat": f"Beat {i}", "point": f"Point {i}: the proxy menu moved in Resolve 20",
+              "visual": f"Screen recording of menu step {i}", "fact_ids": ["f1"] if i == 2 else [],
+              "narration": " ".join([sentence] * 10)} for i in range(6)]
+    return {"hook": "Resolve 20 moved the proxy button.", "payoff": "You can set proxies.",
+            "angle": "Time it on one real clip", "narrative": beats}
+
+
+def _cand():
+    return {"title": "Resolve 20 proxy generation timed against Resolve 19",
+            "hook": "The proxy button moved.", "promise": "A proxy checklist you can copy.",
+            "concept": {"demonstration": "Generate proxies for one 4K clip in both versions",
+                        "visible_result": "Two timers side by side on screen"}}
+
+
+def test_deterministic_package_comes_from_the_script_with_no_model_call(monkeypatch):
+    monkeypatch.setattr(scripts, "run_ai", lambda *a, **k: pytest.fail("model called"))
+    body = _body()
+    package = scripts.deterministic_package(body, _cand())
+    assert len(package["shot_list"]) == 6 and "menu step 0" in package["shot_list"][0]
+    assert package["broll_requirements"][0] == "Screen recording of menu step 0"
+    assert package["demo_requirements"] == ["Generate proxies for one 4K clip in both versions"]
+    assert any("Generate proxies" in p for p in package["recording_prep"])
+    spoken = " ".join(b["narration"] for b in body["narrative"])
+    assert package["shorts"] and all(s["script"] in spoken for s in package["shorts"])
+    assert all(scripts.SHORT_MIN_WORDS <= len(s["script"].split()) <= scripts.SHORT_MAX_WORDS
+               for s in package["shorts"])
+    assert package["shorts"][0]["from_beat"] == "Beat 2", "the fact-carrying beat leads"
+    assert set(package["package_pending"]) == set(scripts.PACKAGE_FILL_FIELDS)
+    assert set(scripts.PACKAGE_FILL_FIELDS) <= set(package["package_missing"])
+    assert len(package["alternative_titles"]) >= 2 and package["thumbnail_concept"]
+
+
+def test_fill_is_one_call_and_is_not_started_without_the_time(monkeypatch):
+    calls = []
+
+    def fake(user, page, kind, system, prompt, schema, model=None, durable=False):
+        calls.append((kind, len(prompt)))
+        return {"thumbnail_concept": "Two stopwatches over the Resolve 20 proxy menu",
+                "alternative_titles": ["Resolve 20 proxies against 19, timed",
+                                       "Where Resolve 20 put the proxy button"],
+                "publishing_description": "We time proxy generation on one 4K clip in "
+                                          "Resolve 19 and 20.",
+                "production_effort": "low"}, False
+
+    monkeypatch.setattr(scripts, "run_ai", fake)
+    script = {**_body(), **scripts.deterministic_package(_body(), _cand())}
+    fields, error = scripts.fill_package({"id": "u"}, {"name": "T"}, _cand(), script)
+    assert error is None and [c[0] for c in calls] == ["production_package_fill"]
+    assert calls[0][1] < 2500, "a small prompt: the beat points, not the narration"
+    patch = scripts.package_patch(script, fields)
+    assert patch["package_pending"] == [] and "thumbnail_concept" not in patch["package_missing"]
+    # less than PACKAGE_FILL_MIN_SECONDS left: no call, fields stay pending
+    from app import ai
+    calls.clear()
+    monkeypatch.setattr(ai, "current_research_deadline", lambda: time.time() + 10)
+    fields, error = scripts.fill_package({"id": "u"}, {"name": "T"}, _cand(), script)
+    assert fields is None and "pending" in error and calls == []
+
+
+# --- narration repair -------------------------------------------------------------
+
+def _outline():
+    return {"why_now": "w", "audience": "editors", "angle": "a", "hook": "The proxy button moved.",
+            "beats": [{"beat": f"Beat {i}", "point": "The proxy menu moved.",
+                       "visual": f"Menu step {i}", "duration_seconds": 40} for i in range(6)],
+            "payoff": "You can set proxies.", "estimated_minutes": 6, "used_fact_ids": []}
+
+
+def _writer(fail_first_part=0, drop_beat=None, always_fail=False):
+    calls = []
+
+    def fake(user, page, kind, system, prompt, schema, model=None, durable=False):
+        if kind == "video_script":
+            calls.append(kind)
+            return _outline(), False
+        if kind == "video_script_part":
+            asked = [int(n) for n in re.search(r"WRITE NOW beats ([0-9, ]+)\.", prompt)
+                     .group(1).split(",")]
+            calls.append(("part", tuple(asked)))
+            if always_fail or (asked[0] == 1 and fail_first_part > 0):
+                if not always_fail:
+                    _writer.failures += 1
+                if always_fail or _writer.failures <= fail_first_part:
+                    return None, True
+            count = int(re.search(r"exactly (\d+) sentences", prompt).group(1))
+            sentence = "The proxy menu in this release now sits under media pool options."
+            beats = [{"beat": f"Beat {n - 1}", "sentences": [sentence] * count}
+                     for n in asked if n - 1 != drop_beat or len(calls) > 3]
+            return {"beats": beats}, False
+        if kind == "production_package_fill":
+            calls.append(kind)
+            return None, True
+        raise AssertionError(kind)
+    _writer.failures = 0
+    return fake, calls
+
+
+def _write(monkeypatch, fake, defer=None):
+    monkeypatch.setattr(scripts, "run_ai", fake)
+    records = [_rec("rss", "https://www.blackmagicdesign.com/notes/1", "Resolve 20 notes")]
+    return scripts.generate_full_script({"id": "u"}, {"name": "T"}, _cand(), records,
+                                        None, {"facts": []}, defer_package=defer)
+
+
+def test_a_failed_narration_part_is_repaired_on_its_own(monkeypatch):
+    fake, calls = _writer(fail_first_part=1)
+    script, error = _write(monkeypatch, fake, defer=True)
+    assert error is None, error
+    assert calls == ["video_script", ("part", (1, 2, 3)), ("part", (4, 5, 6)),
+                     ("part", (1, 2, 3))], "only the failed part is written again"
+    assert script["repaired_beats"] == ["Beat 0", "Beat 1", "Beat 2"]
+    assert script["package_pending"], "deferred: the caller fills it after saving"
+
+
+def test_a_dropped_beat_is_repaired_without_rewriting_its_neighbours(monkeypatch):
+    fake, calls = _writer(drop_beat=5)
+    script, error = _write(monkeypatch, fake, defer=True)
+    assert error is None, error
+    assert calls[3] == ("part", (6,)), "just the missing beat"
+    assert script["repaired_beats"] == ["Beat 5"]
+    assert all(b["narration"] for b in script["narrative"])
+
+
+def test_repair_is_bounded_and_a_script_that_cannot_be_repaired_fails_with_why(monkeypatch):
+    fake, calls = _writer(always_fail=True)
+    script, error = _write(monkeypatch, fake, defer=True)
+    assert script is None and "after 2 repair call(s)" in error
+    parts = [c for c in calls if isinstance(c, tuple)]
+    assert len(parts) == 2 + scripts.MAX_EXTRA_NARRATION_CALLS
+
+
+def test_inline_fill_failure_keeps_the_script(monkeypatch):
+    fake, calls = _writer()
+    script, error = _write(monkeypatch, fake, defer=False)
+    assert error is None and calls[-1] == "production_package_fill"
+    assert script["package_error"] and "thumbnail_concept" in script["package_pending"]
+
+
+# --- the run: first script first, packaging after the save ----------------------
+
+class _Null:
+    rowcount = 0
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def cursor(self):
+        return self
+
+    def execute(self, *a, **k):
+        return None
+
+    def fetchone(self):
+        return None
+
+    def fetchall(self):
+        return []
+
+
+def _wire(monkeypatch, retrieval_counters=None, fill_raises=None):
+    events: list[tuple] = []
+    intel = intelligence
+    records = [_rec("rss", "https://www.blackmagicdesign.com/notes/1", "Resolve 20 notes")]
+    qualified = [dict(_cand(), title=f"Resolve 20 proxy test number {i}", angle="a" * 30,
+                      editorial={"score": 70 - i}, qualification={"gates": []},
+                      rules_applied=[], creative_defects=[]) for i in range(2)]
+    monkeypatch.setattr(intel.db, "session", lambda: _Null())
+    monkeypatch.setattr(intel, "audit", lambda *a, **k: None)
+    monkeypatch.setattr(intel, "get_topic", lambda tid: {"id": tid, "name": "DaVinci Resolve"})
+    monkeypatch.setattr(intel, "_run_row", lambda rid: {
+        "id": rid, "channel_id": "chan", "mode": "daily", "counters": {},
+        "result": {}, "checkpoints": []})
+    monkeypatch.setattr(intel, "source_plan", lambda *a, **k: {"sources": [], "skipped": []})
+    monkeypatch.setattr(intel, "collect_evidence", lambda topic, plan, **k: (
+        list(records), {"evidence": 1, "providers": {"rss": 1}, "duplicates_removed": 0,
+                        "requests_by_provider": {}, **(retrieval_counters or {})}))
+    monkeypatch.setattr(intel, "store_evidence", lambda cur, tid, recs: len(recs))
+    monkeypatch.setattr(intel, "_demand_signals",
+                        lambda topic: events.append(("demand_search",)) or [])
+    monkeypatch.setattr(gaps, "followup_sources", lambda: ["youtube"])
+    monkeypatch.setattr(intel.gaps, "run_rounds",
+                        lambda t, recs, *a, **k: events.append(("gap_search",)) or (recs, []))
+    monkeypatch.setattr(intel, "_existing_concepts", lambda *a: [])
+    monkeypatch.setattr(intel, "_rejected_ideas", lambda *a: [])
+    monkeypatch.setattr(intel, "_creator_context",
+                        lambda *a: events.append(("creator_read",)) or None)
+    monkeypatch.setattr(intel, "_signals_for", lambda *a: [])
+    monkeypatch.setattr(intel, "set_wait_callback", lambda cb: None, raising=False)
+    monkeypatch.setattr(intel, "_progress", lambda rid, **kw: events.append(
+        ("progress", kw.get("stage"), kw.get("checkpoint"))))
+    monkeypatch.setattr(intel, "ideate", lambda *a, **k: {
+        "candidates": [dict(c) for c in qualified], "rejected": [],
+        "stats": {"generated": 2, "rounds": 1, "rejected_generic": 0,
+                  "rejected_duplicate": 0, "rejected_already_covered": 0,
+                  "rejected_gates": 0}, "fallback": False})
+    monkeypatch.setattr(intel, "generate_angles", lambda *a, **k: pytest.fail("model angles"))
+    monkeypatch.setattr(intel.claim_plan, "plan_evidence", lambda *a, **k: ({"facts": []}, False))
+
+    def write(user, topic, candidate, recs, creator, plan, instructions=None):
+        events.append(("write_script", scripts._package_deferred.get()))
+        return {"script": {"hook": "h", "package_pending": ["thumbnail_concept"]},
+                "claims": [], "plan": {}, "plan_fallback": False, "error": None,
+                "words": 640, "flagged": 0}
+
+    monkeypatch.setattr(intel, "write_script", write)
+    monkeypatch.setattr(intel.ideas, "save_concept", lambda cur, **kw: (
+        events.append(("save_concept",)) or f"idea-{kw['candidate']['title'][-1]}", True))
+    monkeypatch.setattr(intel.ideas, "attach_script", lambda cur, iid, *a: events.append(
+        ("attach_script", iid)) or True)
+    monkeypatch.setattr(intel.ideas, "set_idea_angles", lambda cur, iid, a: events.append(
+        ("set_angles", iid)))
+    monkeypatch.setattr(intel.ideas, "fail_pending_scripts", lambda *a: 0)
+    monkeypatch.setattr(intel.ideas, "count_for_run", lambda rid: 2)
+
+    def fill(user, topic, candidate, script):
+        events.append(("fill", candidate["title"]))
+        if fill_raises:
+            raise fill_raises
+        return {"thumbnail_concept": "Two timers", "alternative_titles": ["a" * 12, "b" * 12],
+                "publishing_description": "d" * 50, "production_effort": "low"}, None
+
+    monkeypatch.setattr(intel.scripts, "fill_package", fill)
+    monkeypatch.setattr(intel, "patch_saved_script", lambda iid, script, patch: events.append(
+        ("patch", iid, tuple(sorted(patch)))) or True)
+    return events
+
+
+def test_the_first_script_is_saved_before_its_package_and_angles_are_deterministic(monkeypatch):
+    events = _wire(monkeypatch)
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    kinds = [e[0] for e in events]
+    first_attach = kinds.index("attach_script")
+    first_fill = kinds.index("fill")
+    assert first_attach < first_fill, "script ready before any packaging call"
+    # the script checkpoint is written between the save and the fill call, so a
+    # resumed run never rewrites a saved script because packaging was pending
+    assert ("progress", "script", "script:0") in events[first_attach:first_fill]
+    assert [e[1] for e in events if e[0] == "write_script"] == [True, True], \
+        "scripts inside a run defer their packaging"
+    assert scripts._package_deferred.get() is False, "reset after the run"
+    assert kinds.count("set_angles") == 2 and "creator_read" in kinds
+    assert kinds.count("creator_read") == 1, "creator context read once per run"
+    counters = result["counters"]
+    assert counters["angles_modelled"] == 0 and counters["angles_source"] == "deterministic"
+    assert counters["first_script_seconds"] >= 0 and counters["first_idea_seconds"] >= 0
+    for stage in ("plan", "retrieve", "demand", "cluster", "gap", "qualify", "ideate",
+                  "critique", "gate", "script:0", "package:0", "angle", "validate", "save"):
+        assert stage in counters["stage_seconds"], stage
+    assert [r["package"] for r in counters["idea_progress"]] == ["ready", "ready"]
+
+
+def test_a_packaging_call_that_cannot_run_never_parks_or_fails_the_run(monkeypatch):
+    events = _wire(monkeypatch, fill_raises=RemotePending("job-1"))
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    assert result["counters"]["scripts"] == 2 and not result.get("budget_exhausted")
+    rows = result["counters"]["idea_progress"]
+    assert [r["package"] for r in rows] == ["pending", "pending"]
+    assert "still pending" in rows[0]["package_error"]
+    patches = [e for e in events if e[0] == "patch"]
+    assert patches and all(p[2] == ("package_error",) for p in patches), \
+        "the reason is written on the saved script"
+
+
+def test_a_spent_youtube_quota_skips_demand_and_gap_searches(monkeypatch):
+    events = _wire(monkeypatch, retrieval_counters=YOUTUBE_QUOTA)
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    kinds = [e[0] for e in events]
+    assert "demand_search" not in kinds and "gap_search" not in kinds
+    counters = result["counters"]
+    assert "youtube" in counters["demand_search_skipped"]
+    assert "youtube" in counters["gap_skipped"] and counters["gap_rounds"] == 0
+
+
+def test_retrieval_counters_are_merged_so_the_deadline_survives(monkeypatch):
+    _wire(monkeypatch)
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    assert result["counters"]["deadline_epoch"] and result["counters"]["budget_seconds"]
+
+
+# --- the saved-script patch ---------------------------------------------------------
+
+def test_patch_saved_script_is_one_statement_with_the_new_fingerprint(counting):
+    db = counting(answer=lambda sql, p: (1,))
+    script = {"hook": "h", "package_pending": ["thumbnail_concept"]}
+    patch = {"thumbnail_concept": "Two timers", "package_pending": []}
+    assert intelligence.patch_saved_script("idea-1", script, patch) is True
+    assert db.round_trips() == 1
+    sql, params, _a = db.statements[0]
+    assert "video_idea_versions" in sql and "edited_fields" in sql
+    assert "approved_version IS NULL" in sql and "current_version = 1" in sql
+    assert params["fp"] == ideas.script_fingerprint(
+        {"hook": "h", "package_pending": [], "thumbnail_concept": "Two timers"})
+    assert script["thumbnail_concept"] == "Two timers", "the caller's copy is updated"
+    db2 = counting(answer=lambda sql, p: (0,))
+    assert intelligence.patch_saved_script("idea-1", {"hook": "h"}, patch) is False
+    assert db2.round_trips() == 1
+
+
+def test_fill_saved_package_reports_budget_and_worker_problems_as_pending(monkeypatch):
+    monkeypatch.setattr(intelligence.scripts, "fill_package", lambda *a: (_ for _ in ()).throw(
+        intelligence.RunBudgetSpent("the run's execution budget ran out")))
+    written = []
+    monkeypatch.setattr(intelligence, "patch_saved_script",
+                        lambda iid, s, p: written.append(p) or True)
+    out = intelligence.fill_saved_package({"id": "u"}, {"name": "T"}, _cand(), "idea-1",
+                                          {"package_pending": ["thumbnail_concept"]})
+    assert out["state"] == "pending" and "budget ran out" in out["error"]
+    assert written == [{"package_error": out["error"]}]
+    # nothing pending: nothing to call
+    out = intelligence.fill_saved_package({"id": "u"}, {"name": "T"}, _cand(), "idea-1",
+                                          {"hook": "h"})
+    assert out == {"state": "ready", "error": None}
+
+
+def test_quota_failure_detail_reads_as_a_hard_failure():
+    detail = intelligence._failure_detail(
+        urllib.error.HTTPError("https://youtube", 403, "quotaExceeded", None, None))
+    assert detail["reason"] in intelligence._HARD_FAILURES

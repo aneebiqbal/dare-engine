@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from . import db
 from .config import settings
+from .ratelimit import client_ip
 from .users import audit, current_user, hash_token
 
 router = APIRouter()
@@ -168,7 +169,12 @@ def sign_up(payload: SignUp, response: Response):
 @router.post("/auth/sign-in")
 def sign_in(request: Request, payload: SignIn, response: Response):
     email = payload.email.strip().lower()
-    ip = request.client.host if request.client else None
+    # The client address, not the proxy's: keyed on the peer, every browser
+    # behind the same-origin web proxy shared one failed-login budget, so
+    # anyone could lock every account out of sign-in (see ratelimit.client_ip).
+    ip = client_ip(request)
+    if ip == "unknown":
+        ip = None
     now = datetime.datetime.now(datetime.timezone.utc)
     token: str | None = None
     error: tuple[int, str] | None = None

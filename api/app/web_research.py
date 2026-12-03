@@ -25,14 +25,24 @@ connection at all), adjusted to the provider's reported charge when it reports
 one, and kept when the outcome is uncertain (a timeout mid-request). A
 reservation that would cross either cap raises ``BudgetExhausted`` and no
 request is sent.
+
+Duplicate paid requests are not sent: an identical request (same provider,
+same body) within ``REUSE_SECONDS`` reuses the stored result, which keeps its
+ORIGINAL ``retrieved_at``. Concurrent identical requests in one process wait
+for the first (single flight); across processes the stored result is shared
+through ``global_settings`` (``webcache:<sha256>``, pruned on write). A reused
+result spends no run budget and no daily units.
 """
 from __future__ import annotations
 
+import copy
 import datetime
 import email.utils
+import hashlib
 import http.client
 import io
 import json
+import os
 import re
 import threading
 import time
@@ -249,6 +259,80 @@ def _metered(provider: str, budget: RunBudget | None, call):
     return result
 
 
+# --- reuse of identical requests ---------------------------------------------------
+
+REUSE_SECONDS = max(0, int(os.environ.get("WEB_RESEARCH_REUSE_SECONDS", "1800") or 0))
+_CACHE_PREFIX = "webcache:"
+_flight_locks: dict[str, threading.Lock] = {}
+_flight_guard = threading.Lock()
+
+
+def reuse_key(provider: str, body: dict) -> str:
+    """Identity of one paid request. The credential is not part of it (it
+    travels in a header), so a key rotation does not defeat reuse."""
+    raw = json.dumps({"p": provider, "b": body}, sort_keys=True, default=str)
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def _cache_read(key: str) -> list[dict] | None:
+    """A stored result younger than ``REUSE_SECONDS``, or None. Bounded: a
+    slow database means "not cached", never a stalled research lane."""
+    rows = connectors.bounded_read(
+        "SELECT value FROM global_settings WHERE key = %s", (_CACHE_PREFIX + key,))
+    if not rows:
+        return None
+    try:
+        stored = json.loads(rows[0][0])
+    except (TypeError, ValueError):
+        return None
+    if float(stored.get("expires_at") or 0) < time.time():
+        return None
+    records = stored.get("records")
+    return records if isinstance(records, list) else None
+
+
+def _cache_write(key: str, records: list[dict]) -> None:
+    value = json.dumps({"expires_at": time.time() + REUSE_SECONDS,
+                        "stored_at": time.time(), "records": records}, default=str)
+    connectors.background_write(
+        "WITH pruned AS (DELETE FROM global_settings WHERE key LIKE 'webcache:%%' "
+        "AND (value::jsonb->>'expires_at')::float8 < extract(epoch from now())) "
+        "INSERT INTO global_settings (key, value) VALUES (%s, %s) "
+        "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+        (_CACHE_PREFIX + key, value),
+    )
+
+
+def _flight_lock(key: str) -> threading.Lock:
+    with _flight_guard:
+        lock = _flight_locks.get(key)
+        if lock is None:
+            if len(_flight_locks) > 2000:
+                _flight_locks.clear()
+            lock = _flight_locks[key] = threading.Lock()
+        return lock
+
+
+def _reused(provider: str, body: dict, fetch) -> list[dict]:
+    """Serve an identical recent request from storage, else ``fetch()`` once
+    and store its records. Returned records are copies (callers mutate them)."""
+    if REUSE_SECONDS <= 0:
+        return fetch()
+    key = reuse_key(provider, body)
+    with _flight_lock(key):
+        hit = _cache_read(key)
+        if hit is not None:
+            connectors._status(provider, True, f"{len(hit)} result(s), reused from an "
+                               f"identical request in the last {REUSE_SECONDS // 60} min")
+            out = copy.deepcopy(hit)
+            for record in out:
+                record["reused"] = True
+            return out
+        records = fetch()
+        _cache_write(key, records)
+        return copy.deepcopy(records)
+
+
 # --- transport ------------------------------------------------------------------
 
 def _post_json(url: str, body: dict, api_key: str, timeout: float,
@@ -386,7 +470,11 @@ def tavily_search(query: str, max_results: int = 5, timeout: float = 10,
         charged = (data.get("usage") or {}).get("credits")
         return data, (int(charged) if isinstance(charged, (int, float)) else None)
 
-    data = _metered("tavily", budget, call)
+    return _reused("tavily", body,
+                   lambda: _tavily_records(_metered("tavily", budget, call)))
+
+
+def _tavily_records(data: dict) -> list[dict]:
     results = data.get("results") or []
     connectors._status("tavily", True, f"{len(results)} result(s)")
     out = []
@@ -430,7 +518,10 @@ def exa_search(query: str, max_results: int = 5, timeout: float = 10,
     def call():
         return _post_json(EXA_SEARCH_URL, body, api_key, timeout, "exa"), None
 
-    data = _metered("exa", budget, call)
+    return _reused("exa", body, lambda: _exa_records(_metered("exa", budget, call)))
+
+
+def _exa_records(data: dict) -> list[dict]:
     results = data.get("results") or []
     connectors._status("exa", True, f"{len(results)} result(s)")
     out = []
@@ -476,7 +567,13 @@ def firecrawl_extract(url: str, timeout: float = 15, *,
     def call():
         return _post_json(FIRECRAWL_SCRAPE_URL, body, api_key, timeout, "firecrawl"), None
 
-    data = _metered("firecrawl", budget, call)
+    # The remote timeout is transport, not identity: the same page is the same request.
+    identity = {k: v for k, v in body.items() if k != "timeout"}
+    return _reused("firecrawl", identity,
+                   lambda: _firecrawl_records(_metered("firecrawl", budget, call), url))
+
+
+def _firecrawl_records(data: dict, url: str) -> list[dict]:
     if not data.get("success", True):
         raise ProviderRefused(f"firecrawl: {_clean(data.get('error'))[:150] or 'scrape failed'}")
     page = data.get("data") or {}

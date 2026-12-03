@@ -43,7 +43,14 @@ from . import db
 JOB_CONTRACT_VERSION = 2
 KIND_TOPIC = f"research_topic.v{JOB_CONTRACT_VERSION}"
 KIND_DEEPEN = f"research_deepen.v{JOB_CONTRACT_VERSION}"
-KINDS = (KIND_TOPIC, KIND_DEEPEN)
+# Channel intelligence (channel_context.py, daily_pipeline.py). Same queue,
+# same fences and the same concurrency cap: an audit holds a slot only for its
+# bounded reads and its one model call, and the daily pipeline holds one only
+# for a short step, then parks while its topic runs use the slots.
+KIND_AUDIT = f"channel_audit.v{JOB_CONTRACT_VERSION}"
+KIND_DAILY = f"channel_daily.v{JOB_CONTRACT_VERSION}"
+CHANNEL_KINDS = (KIND_AUDIT, KIND_DAILY)
+KINDS = (KIND_TOPIC, KIND_DEEPEN) + CHANNEL_KINDS
 # What every runner before this contract claims and reaps. Kept only so the
 # UI can still label historical rows and tests can prove the fence.
 LEGACY_KINDS = ("research_topic", "research_deepen")
@@ -269,6 +276,8 @@ def run_once(worker_id: str) -> bool:
     if not user_id:
         fail(job_id, "ResearchCancelled: no user on the job")
         return True
+    if kind in CHANNEL_KINDS:
+        return _run_channel_job(job_id, kind, payload)
     try:
         if kind == KIND_DEEPEN:
             intelligence.deepen_idea_job(
@@ -297,6 +306,34 @@ def run_once(worker_id: str) -> bool:
     except Exception as exc:
         traceback.print_exc()
         fail(job_id, f"{type(exc).__name__}: {exc}")
+    return True
+
+
+def _run_channel_job(job_id: str, kind: str, payload: dict) -> bool:
+    """One step of a channel audit or daily pipeline.
+
+    The executor returns ``"park"`` while it waits (for a device, or for the
+    topic runs it started) and ``"done"`` when the job is over. It persists
+    its own checkpoint before it returns or raises, so a retry, a reaped lease
+    or an API restart resumes from the last completed stage.
+    """
+    try:
+        if kind == KIND_AUDIT:
+            from . import channel_context
+
+            outcome = channel_context.execute_audit_job(job_id, payload)
+        else:
+            from . import daily_pipeline
+
+            outcome = daily_pipeline.execute_job(job_id, payload)
+    except Exception as exc:
+        traceback.print_exc()
+        fail(job_id, f"{type(exc).__name__}: {exc}")
+        return True
+    if outcome == "park":
+        park(job_id)
+    else:
+        finish(job_id)
     return True
 
 

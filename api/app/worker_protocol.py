@@ -24,7 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from . import db
 from .config import settings
 from .ratelimit import SlidingWindow, client_ip
-from .users import audit, current_user
+from .users import audit, current_user, require_admin
 
 def _research_kinds() -> tuple:
     # Imported lazily: the research runner imports modules that import this one.
@@ -513,11 +513,18 @@ def revoke_my_device(device_id: str, request: Request):
 
 @router.post("/me/worker-devices/{device_id}/share")
 def share_my_device(device_id: str, request: Request, payload: dict):
-    """Owner-only switch: let this device run other accounts' jobs, or stop."""
+    """Owner-only switch: let this device run other accounts' jobs, or stop.
+
+    Turning sharing ON is admin-only: a shared device claims every account's
+    queued inference, so any creator could otherwise read other accounts'
+    prompts and return output into their scripts. Turning it OFF is always
+    allowed for the owner."""
     user = current_user(request)
     shared = payload.get("shared")
     if not isinstance(shared, bool):
         raise HTTPException(422, "shared must be true or false")
+    if shared and user.get("role") != "admin":
+        raise HTTPException(403, "only an admin can share a device with other accounts")
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -685,8 +692,12 @@ def me(device: dict = Depends(current_device)):
 
 @router.post("/admin/local-jobs")
 def enqueue_local_job(request: Request, payload: dict):
-    """Queue a typed job for a local worker. Honest state: WAITING_FOR_WORKER."""
-    admin = current_user(request)
+    """Queue a typed job for a local worker. Honest state: WAITING_FOR_WORKER.
+
+    Admin-only: it accepts an arbitrary typed payload and, for an admin, a
+    target `user_id`. Open to every creator it let anyone run a prompt on a
+    victim's own computer and flood their queue."""
+    admin = require_admin(request)
     capability = payload.get("capability")
     if capability not in CAPABILITIES:
         raise HTTPException(422, f"capability must be one of: {', '.join(CAPABILITIES)}")

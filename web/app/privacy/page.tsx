@@ -14,7 +14,10 @@ export default function Privacy() {
           </p>
           <ul className="list-disc pl-5 text-sm text-muted">
             <li>We store your provider subject id, display name and channel id.</li>
-            <li>We do not store email addresses or payment details.</li>
+            <li>
+              We store the email address you sign in with, to identify your account. We do not
+              store payment details.
+            </li>
             <li>You can export or delete your data from Settings.</li>
           </ul>
         </div>

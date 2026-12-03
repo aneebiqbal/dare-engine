@@ -302,8 +302,9 @@ def test_a_user_cannot_see_revoke_or_share_another_users_device(store):
     alice = _pair(store, ALICE, "alice-mac")
     assert worker_protocol.list_my_devices(_Request(BOB))["items"] == []
     assert _status(lambda: worker_protocol.revoke_my_device(alice["id"], _Request(BOB))) == 404
+    # Turning sharing on is admin-only now; a creator is refused outright.
     assert _status(lambda: worker_protocol.share_my_device(
-        alice["id"], _Request(BOB), {"shared": True})) == 404
+        alice["id"], _Request(BOB), {"shared": True})) == 403
     assert _status(lambda: worker_protocol.revoke_my_device("not-a-uuid", _Request(BOB))) == 404
     assert store.devices[alice["id"]]["status"] == "paired"
     assert store.devices[alice["id"]]["shared"] is False
@@ -326,7 +327,7 @@ def test_a_private_device_never_claims_another_users_job(store):
     assert [j["id"] for j in claimed] == ["alice-job"]
 
 
-def test_sharing_is_an_explicit_owner_toggle_and_audited(store):
+def test_sharing_is_an_explicit_owner_toggle_and_audited(store, monkeypatch):
     alice = _pair(store, ALICE, "alice-mac")
     store.jobs = [
         {"id": "bob-job", "user_id": BOB, "capability": "TEXT_INFERENCE", "state": "queued"},
@@ -334,6 +335,10 @@ def test_sharing_is_an_explicit_owner_toggle_and_audited(store):
     ]
     assert _status(lambda: worker_protocol.share_my_device(
         alice["id"], _Request(ALICE), {"shared": "yes"})) == 422
+    assert _status(lambda: worker_protocol.share_my_device(
+        alice["id"], _Request(ALICE), {"shared": True})) == 403
+    monkeypatch.setattr(worker_protocol, "current_user",
+                        lambda request: {"id": request.user, "role": "admin"})
     worker_protocol.share_my_device(alice["id"], _Request(ALICE), {"shared": True})
     assert store.audits[-1][:2] == (ALICE, "worker.device.share")
     assert store.audits[-1][4] == {"shared": True}
