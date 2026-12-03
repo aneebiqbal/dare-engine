@@ -39,6 +39,9 @@ CREATIVE_EVIDENCE_LIMIT = 14
 MIN_QUALIFIED = 3            # below this, another bounded ideation pass runs
 MAX_IDEATION_ROUNDS = 3      # at most three model calls, twelve candidates
 MAX_SCRIPTS_PER_RUN = 4      # script generations in one run, whatever the mode
+# Seconds that must remain before an optional competing-angles call starts
+# (measured ~30-50 s per call on the local 14B model, plus headroom).
+ANGLE_CALL_RESERVE = 75
 # Active execution time one run may spend (parked time waiting for a worker is
 # not counted). A stage that would start after the ceiling is not started: the
 # run stops at its last checkpoint, keeps everything already persisted, and is
@@ -3078,37 +3081,11 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         # Competing angles, only for concepts that qualified. Quick discovery
         # skips them: it is a concept-level pass. They are also skipped when the
         # remaining budget is needed for the first complete script.
-        if "angle" not in checkpoints:
-            enough_for_script = (
-                deadline_epoch - time.time()
-                > float(getattr(settings, "min_script_budget_seconds", 150)) + 90
-            )
-            if candidates and mode != "quick" and enough_for_script:
-                progress("angle", "Generating competing original angles…",
-                         counters=counters)
-                stage_started = time.monotonic()
-                creator_ctx = _creator_context(user, run.get("channel_id"))
-                for index, candidate in enumerate(candidates):
-                    candidate["angles"] = generate_angles(
-                        user, topic, candidate, records, creator_ctx
-                    )
-                    row = idea_rows.get(str(index))
-                    if row:
-                        with db.session() as conn:
-                            with conn.cursor() as cur:
-                                ideas.set_idea_angles(
-                                    cur, row["idea_id"], candidate["angles"])
-                counters.setdefault("stage_seconds", {})["angle"] = round(
-                    time.monotonic() - stage_started, 2
-                )
-            counters["angles"] = sum(len(c.get("angles") or []) for c in candidates)
-            if candidates and mode != "quick" and not enough_for_script:
-                counters["angles_skipped_budget"] = True
-            cache["candidates"] = candidates
-            progress("angle", f"{counters['angles']} competing angle(s)",
-                     counters=counters, checkpoint="angle", result=cache)
-            checkpoints.append("angle")
-            _check_control(run_id, deadline_epoch)
+        # Competing angles used to run here, for every concept, before the first
+        # script: ~40 s each on the local model, so the first complete script
+        # waited ~160 s and later scripts ran out of budget. Scripts do not read
+        # them (they use the chosen angle and concept), so they now run after
+        # the scripts, with whatever time is left — see the "angle" stage below.
 
         total = min(len(candidates), script_budget)
         if settings.warm_model:
@@ -3177,6 +3154,50 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             progress("script", detail, counters=counters, checkpoint=key,
                      result=cache)
             checkpoints.append(key)
+
+        # Competing angles: optional enrichment shown beside each idea, so they
+        # come after the scripts and only with time to spare. A call is started
+        # only when ANGLE_CALL_RESERVE seconds remain; running short (or a slow
+        # device) falls back to deterministic angles. This stage never turns a
+        # run whose scripts are done into a budget failure.
+        if "angle" not in checkpoints:
+            if candidates and mode != "quick":
+                progress("angle", "Generating competing original angles…",
+                         counters=counters)
+                stage_started = time.monotonic()
+                creator_ctx = _creator_context(user, run.get("channel_id"))
+                modelled = 0
+                for index, candidate in enumerate(candidates):
+                    if candidate.get("angles"):
+                        continue
+                    angles = None
+                    if deadline_epoch - time.time() > ANGLE_CALL_RESERVE:
+                        try:
+                            angles = generate_angles(
+                                user, topic, candidate, records, creator_ctx)
+                            modelled += 1
+                        except (RemotePending, RunBudgetSpent):
+                            angles = None
+                    if angles is None:
+                        counters["angles_skipped_budget"] = True
+                        angles = deterministic_angles(candidate)
+                    candidate["angles"] = angles
+                    row = idea_rows.get(str(index))
+                    if row:
+                        with db.session() as conn:
+                            with conn.cursor() as cur:
+                                ideas.set_idea_angles(cur, row["idea_id"], angles)
+                counters["angles_modelled"] = modelled
+                counters.setdefault("stage_seconds", {})["angle"] = round(
+                    time.monotonic() - stage_started, 2
+                )
+            counters["angles"] = sum(len(c.get("angles") or []) for c in candidates)
+            cache["candidates"] = candidates
+            progress("angle", f"{counters['angles']} competing angle(s)",
+                     counters=counters, checkpoint="angle", result=cache)
+            checkpoints.append("angle")
+            # Owner controls still apply; the budget does not (see above).
+            _check_control(run_id)
 
         if "validate" not in checkpoints:
             flagged = 0

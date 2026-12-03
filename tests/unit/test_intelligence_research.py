@@ -879,7 +879,9 @@ def test_run_saves_each_concept_first_then_updates_it_as_its_script_lands(monkey
     # every concept is saved (script generating) before any script is written
     assert kinds[:3] == ["save_concept"] * 3
     assert all(e[2] == "generating" for e in events[:3])
-    assert kinds.index("write_script") > kinds.index("set_angles") > 2
+    # every script is written before any optional competing angle is generated
+    last_script = max(i for i, k in enumerate(kinds) if k == "write_script")
+    assert kinds.index("set_angles") > last_script
     assert kinds.count("write_script") == 3
     assert [e for e in events if e[0] == "attach_script"] == [
         ("attach_script", "idea-0"), ("attach_script", "idea-2")]
@@ -905,7 +907,8 @@ def test_run_saves_each_concept_first_then_updates_it_as_its_script_lands(monkey
     assert ["ready", "failed", "generating"] in seen
     assert seen[-1] == ["ready", "failed", "ready"]
     checkpoints = [p["checkpoint"] for p in progress if p.get("checkpoint")]
-    assert checkpoints.index("gate") < checkpoints.index("angle") < checkpoints.index("script:0")
+    assert (checkpoints.index("gate") < checkpoints.index("script:0")
+            < checkpoints.index("angle") < checkpoints.index("validate"))
     assert {"script:0", "script:1", "script:2", "validate", "save"} <= set(checkpoints)
 
 
@@ -925,11 +928,29 @@ def test_a_crashing_run_leaves_no_idea_claiming_a_script_is_coming(monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("worker vanished")
 
-    monkeypatch.setattr(intelligence, "generate_angles", boom)
+    # The crash happens while scripts are still pending.
+    monkeypatch.setattr(intelligence, "write_script", boom)
     with pytest.raises(RuntimeError):
         intelligence.execute_topic_run("run", "topic", {"id": "u"})
     assert [e[0] for e in events][:3] == ["save_concept"] * 3
     assert events[-1][0] == "fail_pending" and "worker vanished" in events[-1][1]
+
+
+def test_angles_that_cannot_fit_never_fail_a_run_whose_scripts_are_done(monkeypatch):
+    events, _ = _wire_run(monkeypatch, "daily", [_ok(), _ok(), _ok()])
+
+    def out_of_time(*a, **k):
+        raise intelligence.RunBudgetSpent("the run's execution budget ran out")
+
+    monkeypatch.setattr(intelligence, "generate_angles", out_of_time)
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    # a finished run, not a budget failure
+    assert not result.get("budget_exhausted")
+    assert result["counters"]["scripts"] == 3
+    assert result["counters"]["angles_skipped_budget"] is True
+    assert result["counters"]["angles_modelled"] == 0
+    # deterministic angles are still attached to every idea
+    assert [e[0] for e in events].count("set_angles") == 3
 
 
 def test_an_expired_budget_stops_the_run_and_reports_the_real_reason(monkeypatch):
