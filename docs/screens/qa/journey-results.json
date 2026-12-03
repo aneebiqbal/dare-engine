@@ -328,9 +328,9 @@
    ]
   }
  },
- "api": "http://127.0.0.1:18030",
+ "api": "http://127.0.0.1:18050",
  "web": "http://127.0.0.1:3220",
- "updated_at": "2026-12-03T16:45:54Z",
+ "updated_at": "2026-12-03T20:26:25Z",
  "a11y": {
   "pages": [
    {
@@ -638,9 +638,9 @@
     "n": 1,
     "key": "concurrent-duplicates",
     "label": "Concurrent research requests are de-duplicated",
-    "status": "FAIL",
-    "ms": 11734,
-    "note": "12 concurrent POSTs in 905 ms \u2192 codes [200]; distinct run ids returned 10; research_runs rows 10; research jobs 0",
+    "status": "PASS",
+    "ms": 302,
+    "note": "12 concurrent POSTs in 67 ms \u2192 codes [200]; distinct run ids returned 1; research_runs rows 1; research jobs 0",
     "screenshot": null
    },
    {
@@ -648,17 +648,17 @@
     "key": "youtube-quota",
     "label": "YouTube quota exhausted: honest trending + research skips YouTube",
     "status": "PASS",
-    "ms": 75712,
-    "note": "block until 2026-12-04T08:00:00+00:00; trending 200 in 21872 ms status=no_results detail=\"YouTube's daily search quota is used up (it resets at midnight Pacific time). No recent videos or news found for Home cooking on a budget, home cooking.\"; research start 200; run skipped youtube: True; events '[{\"reason\": \"YouTube\\'s daily quota is used up (HTTP 429); skipped until midnight Pacific (2026-12-04 08:00 UTC). Discovery uses SocialCrawl, Tavily, Exa and RSS meanwhile.\", \"source\": \"youtube\"}, {\"reason\": \"no credentials\", \"source\": \"socialcrawl\"}, {\"reason\": \"no credentials\", \"source\": \"reddit\"},'",
+    "ms": 55307,
+    "note": "block until 2026-12-04T08:00:00+00:00; trending 200 in 4528 ms status=no_results detail=\"YouTube's daily search quota is used up (it resets at midnight Pacific time). No recent videos or news found for Home cooking on a budget, home cooking.\"; research start 200; run skipped youtube: True; events '[{\"reason\": \"YouTube\\'s daily quota is used up (HTTP 429); skipped until midnight Pacific (2026-12-04 08:00 UTC). Discovery uses SocialCrawl, Tavily, Exa and RSS meanwhile.\", \"source\": \"youtube\"}, {\"reason\": \"no credentials\", \"source\": \"socialcrawl\"}, {\"reason\": \"no credentials\", \"source\": \"reddit\"},'",
     "screenshot": null
    },
    {
     "n": 3,
     "key": "daily-limit",
     "label": "Per-user daily research limit returns 429 (sequential and burst)",
-    "status": "FAIL",
-    "ms": 1630,
-    "note": "sequential: first 429 at request #41 ({'detail': 'daily limit of 40 research requests reached on your plan; it resets at midnight UTC', 'error': {'status': 429, 'message': 'daily limit of 40 research requests reached on your plan; it resets at midnight UTC'}}); concurrent burst of 50: 50 accepted, 0 refused (cap 40)",
+    "status": "PASS",
+    "ms": 627,
+    "note": "sequential: first 429 at request #41 ({'detail': 'daily limit of 40 research requests reached on your plan; it resets at midnight UTC', 'error': {'status': 429, 'message': 'daily limit of 40 research requests reached on your plan; it resets at midnight UTC'}}); concurrent burst of 50: 40 accepted, 10 refused (cap 40)",
     "screenshot": null
    },
    {
@@ -666,7 +666,7 @@
     "key": "deadline",
     "label": "Job past its deadline becomes terminal and is not re-queued/claimed",
     "status": "PASS",
-    "ms": 92665,
+    "ms": 117019,
     "note": "job deadline was 90s; after it: 'failed|its deadline passed before a device could start it'; status route 200 {\"status\": \"failed\", \"result\": null, \"error\": \"its deadline passed before a device could start it\", \"model\": null, \"stage\": null}; late device claimed it: False; final failed",
     "screenshot": null
    },
@@ -674,18 +674,18 @@
     "n": 5,
     "key": "fail-inside-deadline",
     "label": "Device failure near the deadline is terminal (not re-queued)",
-    "status": "FAIL",
-    "ms": 289,
-    "note": "job 55167aed-03f3-4811-82bd-fb965eafc783: after device /fail inside the margin \u2192 'queued|'; []",
+    "status": "PASS",
+    "ms": 7371,
+    "note": "job 44087368-cc28-4876-8569-8c7650e24450: after device /fail inside the margin \u2192 'failed|SIMULATED failure'; [{'id': '44087368-cc28-4876-8569-8c7650e24450', 'kind': 'warmup', 'result': 'fail 200'}]",
     "screenshot": null
    },
    {
     "n": 6,
     "key": "disconnect-reconnect",
     "label": "Worker disconnects mid-job, reconnects; run recovers",
-    "status": "FAIL",
-    "ms": 560694,
-    "note": "stalled job None (None); after 50 s offline: job state=None quiet=Nones; device online=False status=offline; run=('running', 'queued'); after reconnect: run running 470 s after the stall; stalled job attempts|state=; reconnect handled 0 job(s)",
+    "status": "PASS",
+    "ms": 73838,
+    "note": "stalled job 0186ee91-0934-4afb-8f3e-e0cf519bc0bf (warmup); after 50 s offline: job state=running quiet=51.0s; device online=False status=offline; run=('waiting', 'queued'); after reconnect: run done 71 s after the stall; stalled job attempts|state=2|done; reconnect handled 8 job(s)",
     "screenshot": null
    },
    {
@@ -693,13 +693,13 @@
     "key": "export-delete",
     "label": "Account export (own data only) and deletion",
     "status": "PASS",
-    "ms": 233,
-    "note": "export 200 6355 bytes in 14 ms, keys=['exported_at', 'format', 'user', 'profiles', 'channels', 'channel_versions', 'interests', 'ideas', 'research_runs', 'devices', 'organizations', 'sessions']; contains own channel True; contains another user's channel False; hash/token fields False; delete with wrong phrase 422; delete 200; /me after 401; rows left users|channels|interests=0|0|0",
+    "ms": 111,
+    "note": "export 200 6471 bytes in 7 ms, keys=['exported_at', 'format', 'user', 'profiles', 'channels', 'channel_versions', 'interests', 'ideas', 'research_runs', 'devices', 'organizations', 'sessions']; contains own channel True; contains another user's channel False; hash/token fields False; delete with wrong phrase 422; delete 200; /me after 401; rows left users|channels|interests=0|0|0",
     "screenshot": null
    }
   ],
   "ctx": {
-   "dupe_channel": "e9277375-d736-4f47-8572-4e64e0dd10d0",
+   "dupe_channel": "06d4b9ef-7fa9-4dbf-80f2-7fb9741cd45e",
    "quota": {
     "trending": {
      "items": [],
@@ -722,15 +722,16 @@
       },
       {
        "source": "gdelt",
-       "outcome": "empty",
-       "found": 0
+       "outcome": "failed",
+       "found": 0,
+       "detail": "GDELT could not be reached (ConnectFailed)."
       }
      ],
-     "fetched_at": "2026-12-03T16:25:12.362610+00:00",
+     "fetched_at": "2026-12-03T20:22:46.743036+00:00",
      "cached": false,
      "detail": "YouTube's daily search quota is used up (it resets at midnight Pacific time). No recent videos or news found for Home cooking on a budget, home cooking."
     },
-    "run_events": "[{\"reason\": \"YouTube's daily quota is used up (HTTP 429); skipped until midnight Pacific (2026-12-04 08:00 UTC). Discovery uses SocialCrawl, Tavily, Exa and RSS meanwhile.\", \"source\": \"youtube\"}, {\"reason\": \"no credentials\", \"source\": \"socialcrawl\"}, {\"reason\": \"no credentials\", \"source\": \"reddit\"}, {\"reason\": \"no credentials\", \"source\": \"web_search\"}, {\"reason\": \"no credentials (Quora has no official search API; this needs a Brave Search key)\", \"source\": \"quora\"}, {\"reason\": \"no credentials\", \"source\": \"tavily\"}, {\"reason\": \"no credentials\", \"source\": \"exa\"}, {\"reason\": \"no credentials\", \"sou"
+    "run_events": "[{\"reason\": \"YouTube's daily quota is used up (HTTP 429); skipped until midnight Pacific (2026-12-04 08:00 UTC). Discovery uses SocialCrawl, Tavily, Exa and RSS meanwhile.\", \"source\": \"youtube\"}, {\"reason\": \"no credentials\", \"source\": \"socialcrawl\"}, {\"reason\": \"no credentials\", \"source\": \"reddit\"}, {\"reason\": \"no credentials\", \"source\": \"web_search\"}, {\"reason\": \"no credentials (Quora has no official search API; this needs a Brave Search key)\", \"source\": \"quora\"}, {\"reason\": \"not a software / developer topic\", \"source\": \"github_issues\"}, {\"reason\": \"not a software / developer topic\", \"source\""
    },
    "daily_limit": {
     "first_429": [
@@ -743,9 +744,9 @@
       }
      }
     ],
-    "race_200": 50
+    "race_200": 40
    },
-   "disconnect_recovery_s": 470
+   "disconnect_recovery_s": 71
   }
  },
  "failures_rerun": {

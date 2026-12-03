@@ -251,6 +251,42 @@ def same_family(a: dict, b: dict, topic: str | None = None) -> str | None:
     return None
 
 
+def missing_fields(candidate: dict) -> list[str]:
+    """Required card fields the proposal does not actually contain.
+
+    The model schema marks them required, but an empty string still passes.
+    ``hook`` is the central question: the line that opens what the video asks.
+    """
+    concept = candidate.get("concept") if isinstance(candidate.get("concept"), dict) else {}
+    title = str(candidate.get("title") or "").strip()
+    question = str(candidate.get("hook") or concept.get("central_question") or "").strip()
+    why_now = str(candidate.get("why_now") or "").strip()
+    premise = str(concept.get("premise") or candidate.get("premise") or "").strip()
+    gaps = []
+    if len(title) < 8:
+        gaps.append("title")
+    if len(question) < 8:
+        gaps.append("central_question")
+    if len(why_now) < 4:
+        gaps.append("why_now")
+    if len(premise) < 8:
+        gaps.append("premise")
+    return gaps
+
+
+def slate_outcome(picked: int, assessed: int, reason_fewer: str | None) -> tuple[str, str]:
+    """(state, detail). Zero qualified cards is a failed day, not a finished one.
+
+    Fewer than five is still done when ``reason_fewer`` says why: the day aims
+    for 5-6 and does not pad.
+    """
+    if picked <= 0:
+        return "failed", reason_fewer or (
+            f"0 differentiated opportunities out of {assessed} proposed")
+    noun = "opportunity" if picked == 1 else "opportunities"
+    return "done", f"{picked} {noun} from {assessed} proposed"
+
+
 def _interest_of(candidate: dict, pack: dict) -> dict | None:
     letter = str(candidate.get("interest") or "").strip().lower()[:1]
     by_letter = {i["letter"]: i for i in pack["interests"]}
@@ -273,6 +309,20 @@ def assess(raw_cards: list[dict], pack: dict, creator: dict | None = None,
         cand = _as_candidate(raw, pack)
         interest = _interest_of(cand, pack)
         topic = interest["label"] if interest else None
+        gaps = missing_fields(cand)
+        if gaps:
+            out.append({
+                "index": index, "candidate": cand, "interest": interest,
+                "verdict": "REJECT", "codes": [f"missing_{g}" for g in gaps],
+                "gates": [], "fixes": [], "suggested_title": None,
+                "scores": {}, "score_reasons": {}, "score": 0,
+                "effort": {"effort": "moderate", "difficulty": "moderate",
+                           "recording": "", "reasons": [], "needs": []},
+                "archetype": raw.get("archetype"), "mix": None, "newest_days": None,
+                "lenses": [], "new_direction": True, "closest": None,
+                "reasons": [f"missing {', '.join(gaps)}"],
+            })
+            continue
         reasons: list[str] = []
         gates = [g for g in qualification.hard_gates(cand, creator, records)
                  if g not in ("missing_audience", "missing_audience_value")]
@@ -414,6 +464,7 @@ def card(entry: dict, pack: dict) -> dict:
         "original_title": cand.get("title") if title != cand.get("title") else None,
         "premise": concept.get("premise"),
         "hook": cand.get("hook"),
+        "central_question": cand.get("hook"),
         "why_now": cand.get("why_now"),
         "why_care": concept.get("audience_problem"),
         "why_keep_watching": concept.get("why_keep_watching"),
@@ -696,6 +747,7 @@ def _finish_slate(slate_id: str, output: dict | None, error: str | None) -> None
     prior = _prior(user, slate["channel_id"]) + _recent_cards(slate["channel_id"], slate_id)
     assessed = assess(output["opportunities"], pack, creator, prior)
     picked, dropped, reason = select(assessed)
+    state, detail = slate_outcome(len(picked), len(assessed), reason)
     by_letter = {i["letter"]: i for i in pack["interests"]}
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -710,11 +762,10 @@ def _finish_slate(slate_id: str, output: dict | None, error: str | None) -> None
                      interest.get("topic_id"), rank, entry["archetype"], entry["mix"],
                      json.dumps(c, default=str)))
             cur.execute(
-                "UPDATE opportunity_slates SET state = 'done', finished_at = now(), "
+                "UPDATE opportunity_slates SET state = %s, finished_at = now(), "
                 "updated_at = now(), reason_fewer = %s, detail = %s, stats = stats || %s "
                 "WHERE id = %s",
-                (reason, f"{len(picked)} opportunit{'y' if len(picked) == 1 else 'ies'} "
-                         f"from {len(assessed)} proposed",
+                (state, reason, detail,
                  json.dumps({"proposed": len(assessed), "picked": len(picked),
                              "dropped": [{"title": d["candidate"].get("title"),
                                           "archetype": d.get("archetype"),

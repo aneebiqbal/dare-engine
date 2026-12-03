@@ -1281,6 +1281,9 @@ def test_premise_tournament_shapes_and_ranks_before_develop(monkeypatch):
     }
     briefs = intelligence.shape_tournament_premises(raw, labelled)
     assert len(briefs) == 8
+    assert briefs[0]["evidence_refs"][0]["authority"] == "official"
+    assert briefs[0]["evidence_refs"][0]["id"] == "e1"
+    assert briefs[0]["sources"]
     assert intelligence.PREMISE_TOURNAMENT_MIN == 8
     assert intelligence.PREMISE_TOURNAMENT_MAX == 12
     assert intelligence.PREMISE_TOURNAMENT_SCHEMA["properties"]["candidates"]["minItems"] == 8
@@ -1288,6 +1291,8 @@ def test_premise_tournament_shapes_and_ranks_before_develop(monkeypatch):
     order = creative_mod.rank_premises(
         briefs, labelled, [], "Node.js security releases")
     assert order[0]["index"] in range(len(briefs))
+    assert {"audience_relevance", "curiosity", "originality", "feasibility", "evidence"} <= set(
+        order[0]["scores"])
     winners = [briefs[e["index"]] for e in order[:intelligence.TARGET_CANDIDATES]]
     prompt = intelligence.steer_prompt({
         "wanted": intelligence.TARGET_CANDIDATES,
@@ -1338,8 +1343,39 @@ def test_premise_tournament_shapes_and_ranks_before_develop(monkeypatch):
                 "published_at": r["published_at"], "authority": r["authority"]}
                for r in labelled]
     out = intelligence.ideate(
-        {"id": "u"}, {"name": "Node.js security releases"}, records)
+        {"id": "u"}, {"name": "Node.js security releases"}, records,
+        tournament=True)
     assert out["stats"]["tournament_premises"] == 8
     assert out["stats"]["tournament_winners"] >= 1
     assert "premise_tournament" in calls
+    assert out["candidates"]
+    assert "strongest" in prompt
+
+
+def test_premise_tournament_runs_only_when_the_budget_allows():
+    assert intelligence.premise_tournament_allowed("quick", 10_000) is False
+    assert intelligence.premise_tournament_allowed("daily", None) is True
+    assert intelligence.premise_tournament_allowed("deep", 10_000) is True
+    assert intelligence.premise_tournament_allowed("daily", 30) is False
+    assert intelligence.PREMISE_TOURNAMENT_MIN == 8
+    assert intelligence.PREMISE_TOURNAMENT_MAX == 12
+
+
+def test_ideate_skips_the_premise_tournament_when_the_budget_is_tight(monkeypatch):
+    def boom(*_a, **_k):
+        raise AssertionError("tournament should not run")
+
+    def fake_generate(*_a, **_k):
+        return [_candidate(
+            "The 12 Votes That Set the Price of Your Mortgage",
+            "Follow one Federal Reserve rate decision from the vote to a mortgage offer",
+        )], False
+
+    monkeypatch.setattr(intelligence, "run_premise_tournament", boom)
+    monkeypatch.setattr(intelligence, "generate_with_user", fake_generate)
+    out = intelligence.ideate(
+        {"id": "u"}, _topic(),
+        [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")],
+        record_rules=False, tournament=False)
+    assert out["stats"]["tournament_premises"] == 0
     assert out["candidates"]

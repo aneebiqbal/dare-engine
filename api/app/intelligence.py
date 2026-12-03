@@ -1700,14 +1700,40 @@ def concept_similarity(a: dict, b: dict) -> dict:
     }
 
 
+def _has_concept_body(item: dict | None) -> bool:
+    """True when the idea carries a premise or demonstration, not only a title."""
+    if not isinstance(item, dict):
+        return False
+    concept = item.get("concept") if isinstance(item.get("concept"), dict) else {}
+    return any(str(concept.get(k) or item.get(k) or "").strip()
+               for k in ("premise", "demonstration", "visible_result", "audience_problem"))
+
+
+def _same_video(candidate: dict, other: dict) -> bool:
+    """Title overlap, or the same premise and demonstration under a new title.
+
+    Archived and rejected ideas are compared the same way as live ones: a
+    reworded headline does not make an old concept new.
+    """
+    if concept_similarity(candidate, other)["duplicate"]:
+        return True
+    if not (_has_concept_body(candidate) and _has_concept_body(other)):
+        return False
+    try:
+        return bool(creative.concept_similarity(candidate, other).get("same_direction"))
+    except Exception:  # noqa: BLE001 - the title check already ran
+        return False
+
+
 def dedupe_concepts(candidates: list[dict], prior: list[dict] | None = None,
                     accepted: list[dict] | None = None) -> tuple[list[dict], list[dict]]:
     """Drop rewordings: of each other, and of what the channel already has.
 
-    ``prior`` are the channel's existing and rejected ideas (``title``, optional
-    ``angle``); ``accepted`` are concepts this run already accepted in an
-    earlier pass. Returns (kept, rejected); a rejection names what it repeats.
-    Nothing is added to replace a dropped concept.
+    ``prior`` are the channel's existing, rejected and archived ideas
+    (``title``, optional ``angle`` and ``concept``); ``accepted`` are concepts
+    this run already accepted in an earlier pass. Returns (kept, rejected); a
+    rejection names what it repeats. Nothing is added to replace a dropped
+    concept.
     """
     kept: list[dict] = []
     rejected: list[dict] = []
@@ -1715,12 +1741,12 @@ def dedupe_concepts(candidates: list[dict], prior: list[dict] | None = None,
     for candidate in candidates:
         clash = None
         for other in prior or []:
-            if concept_similarity(candidate, other)["duplicate"]:
+            if _same_video(candidate, other):
                 clash = ("already_covered", other.get("title"))
                 break
         if clash is None:
             for other in accepted + kept:
-                if concept_similarity(candidate, other)["duplicate"]:
+                if _same_video(candidate, other):
                     clash = ("near_duplicate", other.get("title"))
                     break
         if clash:
@@ -2334,8 +2360,10 @@ def early_qualified(shaped: list[dict], records: list[dict], signals: list[dict]
     survivors, _repeats = dedupe_concepts(survivors, prior or [], [])
     if not survivors:
         return None
+    # Full concepts, not titles: an archived idea with a new headline still
+    # matches on premise and demonstration.
     assessed = assess_candidates(survivors, records, signals or [], creator,
-                                 prior_titles, preferences, True, topic=topic)
+                                 list(prior or []), preferences, True, topic=topic)
     passed, _gated = split_qualified(assessed)
     passed, _sensational = curiosity_gate(passed)
     return passed[0] if passed else None
@@ -3472,6 +3500,37 @@ def classify_run_outcome(*, status: str, ideas_count: int, ready_scripts: int,
     return OUTCOME_PARTIAL
 
 
+def discovery_run_status(*, ideas_count: int, failures: bool) -> str:
+    """A run with no newly saved idea is never ``done``.
+
+    ``ideas_count`` is rows whose ``run_id`` is this run. A fingerprint that
+    already belonged to an earlier idea does not count, even when the model
+    proposed it again.
+    """
+    if ideas_count <= 0 or failures:
+        return "partially_completed"
+    return "done"
+
+
+def no_new_reason_for(*, ideas_count: int, records: int, ai_fallback: bool,
+                      generated: int, ideas_reused: int = 0,
+                      rejected_already_covered: int = 0) -> str | None:
+    """Why a run saved nothing new, or None when it did.
+
+    Reused ideas (an earlier fingerprint, including an archived concept) are
+    ``already_covered``, not a fresh completion.
+    """
+    if ideas_count > 0:
+        return None
+    if records <= 0:
+        return "no_evidence"
+    if ai_fallback and not generated:
+        return "ai_unavailable"
+    if ideas_reused or rejected_already_covered:
+        return "already_covered"
+    return "nothing_qualified"
+
+
 def existing_coverage(candidate: dict, records: list[dict], limit: int = 3,
                       topic: dict | None = None) -> list[dict]:
     """Videos already retrieved that sit closest to this concept.
@@ -3729,10 +3788,10 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
            record_rules: bool = True, tournament: bool | None = None) -> dict:
     """Propose, filter, de-duplicate and gate concepts. At most three develop calls.
 
-    When ``tournament`` is true (the default), the opening round first compares
-    8–12 concise premises and develops the winners, strongest first. Pass
-    ``tournament=False`` when the remaining budget cannot cover that pass and
-    a script. A later develop pass runs only when an earlier one left no
+    When ``tournament`` is true, the opening round first compares 8–12 concise
+    premises and develops the winners, strongest first. The research run turns
+    this on only when the remaining budget covers the pass and a script.
+    A later develop pass runs only when an earlier one left no
     qualifying concepts; it
     is told exactly what was rejected and why. When those passes still leave
     nothing rescue can keep, one of them — never a call past
@@ -3785,7 +3844,9 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
         # (mandate §8). Skip when the budget cannot cover it, the creator
         # already chose an opportunity, or the tournament call fails — full
         # generate still runs.
-        run_tournament = True if tournament is None else bool(tournament)
+        # None and False skip the extra model call. The research run passes
+        # True only when the clock still covers the pass and a script.
+        run_tournament = bool(tournament)
         if (run_tournament and round_no == 1 and not tournament_winners
                 and not (round_steer.get("opportunity") or (steer or {}).get("opportunity"))):
             try:
@@ -3852,7 +3913,7 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
         stats["rejected_duplicate"] += sum(
             1 for r in repeats if r["gates"] == ["near_duplicate"])
         assessed = assess_candidates(survivors, records, signals or [], creator,
-                                     prior_titles, preferences, record_rules,
+                                     prior, preferences, record_rules,
                                      topic=topic)
         assessed_pool.extend(assessed)
         passed, gated = split_qualified(assessed)
@@ -4547,7 +4608,7 @@ def _early_idea_reader(run_id, topic_id, user, channel_id, topic, records, signa
         script_state = "generating" if script_budget > 0 else "none"
         with db.session() as conn:
             with conn.cursor() as cur:
-                idea_id, _created = ideas.save_concept(
+                idea_id, created = ideas.save_concept(
                     cur, topic_id=topic_id, run_id=run_id, candidate=chosen,
                     editorial=chosen.get("editorial") or {},
                     rules_applied=chosen.get("rules_applied") or [],
@@ -4555,6 +4616,11 @@ def _early_idea_reader(run_id, topic_id, user, channel_id, topic, records, signa
                     demand_signal_ids=signal_ids, gaps=gap_trace,
                     script_state=script_state,
                 )
+                if idea_id and not created:
+                    owner = ideas.concept_run_id(cur, idea_id)
+                    if owner and str(owner) != str(run_id):
+                        counters["ideas_reused"] = int(counters.get("ideas_reused") or 0) + 1
+                        idea_id = None
         if not idea_id:
             return
         fingerprint = scripts.idea_fingerprint(
@@ -5183,7 +5249,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                             state = "none"
                         else:
                             state = "generating" if index < script_budget else "none"
-                        idea_id, _created = ideas.save_concept(
+                        idea_id, created = ideas.save_concept(
                             cur, topic_id=topic_id, run_id=run_id,
                             candidate=candidate,
                             editorial=candidate.get("editorial") or {},
@@ -5193,6 +5259,19 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                             demand_signal_ids=signal_ids, gaps=gap_trace,
                             script_state=state,
                         )
+                        if idea_id and not created:
+                            owner = ideas.concept_run_id(cur, idea_id)
+                            if owner and str(owner) != str(run_id):
+                                # An earlier idea, including one the creator
+                                # archived. Not a result of this run.
+                                counters["ideas_reused"] = int(
+                                    counters.get("ideas_reused") or 0) + 1
+                                rejected.append({
+                                    "title": candidate.get("title"),
+                                    "gates": ["already_covered"],
+                                    "stage": "dedupe",
+                                })
+                                idea_id = None
                         if idea_id:
                             idea_rows[str(index)] = {
                                 "idea_id": idea_id, "title": candidate.get("title"),
@@ -5262,6 +5341,16 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             # fail a script any more: it decides where the script is written.
             _check_control(run_id)
             row = idea_rows.get(str(index)) or {}
+            if not row.get("idea_id"):
+                progress(
+                    "script",
+                    f"Script {index + 1}/{total} skipped: the concept repeats "
+                    "an idea this channel already has",
+                    counters=counters, checkpoint=key, result=cache,
+                    ideas_count=len(idea_rows),
+                )
+                checkpoints.append(key)
+                continue
             if candidate.get("rescued"):
                 # Soft-gated rescue: the idea is on the Ideas tab; script on demand.
                 progress(
@@ -5473,7 +5562,9 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
 
         save_started = time.monotonic()
         ideas_count = ideas.count_for_run(run_id)
-        status = "done" if candidates and not failures else "partially_completed"
+        # Candidates the model repeated are not a completed discovery. Only
+        # rows saved for this run count.
+        status = discovery_run_status(ideas_count=ideas_count, failures=bool(failures))
         counters["ideas"] = ideas_count
         # Report the three times separately: queued (waiting for a worker),
         # active (really executing) and wall (user-visible end to end).
@@ -5517,21 +5608,20 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             "steer": cache.get("steer") or {},
         }
         # Say plainly when the run found nothing new. No padding, no reuse of
-        # an earlier idea to make the run look productive.
-        if not candidates:
-            result["no_new_opportunities"] = True
-            if not records:
-                result["no_new_reason"] = "no_evidence"
-            elif ai_fallback and not counters.get("generated"):
-                result["no_new_reason"] = "ai_unavailable"
-            elif counters.get("rejected_already_covered") and not (
-                counters.get("rejected_gates") or counters.get("rejected_generic")
-            ):
-                result["no_new_reason"] = "already_covered"
-            else:
-                result["no_new_reason"] = "nothing_qualified"
-        else:
-            result["no_new_opportunities"] = False
+        # an earlier idea to make the run look productive. A non-empty
+        # candidate list is not enough: those rows may already belong to an
+        # older run.
+        reason = no_new_reason_for(
+            ideas_count=ideas_count,
+            records=len(records) if records is not None else int(counters.get("evidence") or 0),
+            ai_fallback=ai_fallback,
+            generated=int(counters.get("generated") or 0),
+            ideas_reused=int(counters.get("ideas_reused") or 0),
+            rejected_already_covered=int(counters.get("rejected_already_covered") or 0),
+        )
+        result["no_new_opportunities"] = reason is not None
+        if reason:
+            result["no_new_reason"] = reason
         ready_scripts = int(counters.get("scripts") or 0)
         result["outcome"] = classify_run_outcome(
             status=status,

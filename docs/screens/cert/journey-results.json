@@ -1,0 +1,323 @@
+{
+ "journey": {
+  "steps": [
+   {
+    "n": 1,
+    "key": "signup",
+    "label": "Sign up with email and password (UI)",
+    "status": "PASS",
+    "ms": 1701,
+    "note": "/me 200, user fdccc469-94ae-4b7c-a908-b4ac1069aa2e",
+    "screenshot": "docs/screens/cert/journey-01-signup.png"
+   },
+   {
+    "n": 2,
+    "key": "signin",
+    "label": "Sign out, then sign in with email and password (UI)",
+    "status": "PASS",
+    "ms": 1465,
+    "note": "/me 200",
+    "screenshot": "docs/screens/cert/journey-02-signin.png"
+   },
+   {
+    "n": 3,
+    "key": "dev-signin",
+    "label": "Development sign-in button (Continue as Alice)",
+    "status": "PASS",
+    "ms": 751,
+    "note": "landed on /",
+    "screenshot": null
+   },
+   {
+    "n": 4,
+    "key": "wizard-niches",
+    "label": "Wizard: start, category, niches (no device: honest note)",
+    "status": "PASS",
+    "ms": 2519,
+    "note": "niches shown; no-device note: present",
+    "screenshot": "docs/screens/cert/journey-04-wizard-niches.png"
+   },
+   {
+    "n": 5,
+    "key": "wizard-questions",
+    "label": "Wizard: adaptive questions answered",
+    "status": "PASS",
+    "ms": 8680,
+    "note": "answered 4 question(s): ['What kind of food videos about Budget meals, Meal prep do you want to make?', 'What is your real experience with Budget meals, Meal prep?', 'How much time can you realistically give this each week?', 'What do you want this food channel to do?']",
+    "screenshot": "docs/screens/cert/journey-05-wizard-questions.png"
+   },
+   {
+    "n": 6,
+    "key": "wizard-save",
+    "label": "Wizard: direction, persona review, save channel",
+    "status": "PASS",
+    "ms": 1151,
+    "note": "channel 4d845c36-502b-4d33-8b6d-7fd661fa8864; persona shows raw JSON: False",
+    "screenshot": "docs/screens/cert/journey-06-wizard-save.png"
+   },
+   {
+    "n": 7,
+    "key": "wizard-interests",
+    "label": "Wizard: pick interests, finish (Later) to the channel page",
+    "status": "PASS",
+    "ms": 172,
+    "note": "interests: ['Budget meals', 'Meal prep']",
+    "screenshot": "docs/screens/cert/journey-07-wizard-interests.png"
+   },
+   {
+    "n": 8,
+    "key": "audit-no-device",
+    "label": "Channel audit without a device (honest model status)",
+    "status": "FAIL",
+    "ms": 48994,
+    "note": "TimeoutError: Locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"button\", name=re.compile(r\"^(Audit channel|Re-audit|Audit again)\")).first\n",
+    "screenshot": "docs/screens/cert/journey-08-audit-no-device.png"
+   },
+   {
+    "n": 9,
+    "key": "topics-trending",
+    "label": "Topics: find trending topics",
+    "status": "FAIL",
+    "ms": 61841,
+    "note": "UI result in 60194 ms: \"\\n\\nSource: YouTube (real view counts) \u00b7 last 14 days. No AI guesswork.\\n\\nCheck again\\n\\n25 recent videos scanned; the recurring phrases were not about this channel's subject (e.g. \u201cFood Challenge\u201d: off-topic for this channel (no shared word, no title names the niche)).\\n\\nSuggest interests\\nDaily discoveries\\n\\nNo daily discovery has audited the topics yet. Run one from the Research tab.\\n\\nActivity\\nUpdated \"",
+    "screenshot": "docs/screens/cert/journey-09-topics-trending.png"
+   },
+   {
+    "n": 10,
+    "key": "topics-suggest",
+    "label": "Topics: suggest interests",
+    "status": "PASS",
+    "ms": 2555,
+    "note": "UI 2555 ms; API 200 source=curated labels=[]; malformed: []",
+    "screenshot": "docs/screens/cert/journey-10-topics-suggest.png"
+   },
+   {
+    "n": 11,
+    "key": "research-one-waiting",
+    "label": "Research one topic, no device: honest 'waiting for your computer'",
+    "status": "PASS",
+    "ms": 6247,
+    "note": "click\u2192visible 3170 ms; run ba934b35-4dc8-493d-8761-6e218393421c ('running', 'retrieve', 'Fetching permitted sources\u2026'); queued jobs (state|cap|kind|seconds to deadline): ['running|API_RESEARCH||', 'queued|TEXT_INFERENCE|warmup|117']",
+    "screenshot": "docs/screens/cert/journey-11-research-one-waiting.png"
+   },
+   {
+    "n": 12,
+    "key": "live-controls",
+    "label": "Live controls: pause, resume, guide, cancel, retry",
+    "status": "FAIL",
+    "ms": 15371,
+    "note": "Pause \u2192 status failed, pause_requested=f, Cancel enabled=True; Resume: not offered (run never reached a checkpoint without a device); Guide \u2192 events=0, stored on run=n/a; Cancel \u2192 failed in 201 ms; parent job done; Retry \u2192 run ba934b35 now running",
+    "screenshot": "docs/screens/cert/journey-12-live-controls.png"
+   },
+   {
+    "n": 13,
+    "key": "pair-simulated",
+    "label": "Pair a SIMULATED device (canned output, isolated stack only)",
+    "status": "PASS",
+    "ms": 1445,
+    "note": "sign-in 200; device a3043c03-33b8-417b-b8bb-329ac0d64e17 (SIMULATED, canned output)",
+    "screenshot": "docs/screens/cert/journey-13-pair-simulated.png"
+   },
+   {
+    "n": 14,
+    "key": "research-selected",
+    "label": "Research selected (2 topics) with the simulated device",
+    "status": "PASS",
+    "ms": 28606,
+    "note": "runs {'e04b07b4-cfce-4375-a44b-ab0e6c1747e4': 'done', 'edae48db-b0c6-4421-88af-3a5785ff8b84': 'done'} in 25526 ms (click to terminal, SIMULATED device)",
+    "screenshot": "docs/screens/cert/journey-14-research-selected.png"
+   },
+   {
+    "n": 15,
+    "key": "research-all",
+    "label": "Research all",
+    "status": "PASS",
+    "ms": 28510,
+    "note": "1 new run(s) {'f95d966a-dc69-4211-8722-a68bb302b103': 'done'} in 25478 ms; notice: []",
+    "screenshot": "docs/screens/cert/journey-15-research-all.png"
+   },
+   {
+    "n": 16,
+    "key": "script-appears",
+    "label": "A script appears (SIMULATED device) and the idea page opens",
+    "status": "PASS",
+    "ms": 1453,
+    "note": "3 scripted idea(s) of 3; idea page 1381 ms",
+    "screenshot": "docs/screens/cert/journey-16-script-appears.png"
+   },
+   {
+    "n": 17,
+    "key": "research-again",
+    "label": "Research again from the idea page",
+    "status": "PASS",
+    "ms": 17270,
+    "note": "run 1c973dc1-4f9e-41c1-aa81-ca0872d6fb05 \u2192 partially_completed in 17207 ms",
+    "screenshot": "docs/screens/cert/journey-17-research-again.png"
+   },
+   {
+    "n": 18,
+    "key": "script-studio",
+    "label": "Script Studio: improve hook, rewrite beat, verify claims, apply hook",
+    "status": "PASS",
+    "ms": 13991,
+    "note": "improve hook: POST 200 \u2192 done  in 3055 ms; rewrite beat: POST 200 \u2192 done  in 3068 ms; verify claims: POST 200 \u2192 done  in 3053 ms; applied an alternative hook from the UI; versions: 4",
+    "screenshot": "docs/screens/cert/journey-18-script-studio.png"
+   },
+   {
+    "n": 19,
+    "key": "pdf",
+    "label": "Download the production PDF",
+    "status": "PASS",
+    "ms": 856,
+    "note": "200 application/pdf 37048 bytes in 856 ms \u2192 docs/screens/cert/journey-dossier.pdf",
+    "screenshot": "docs/screens/cert/journey-19-pdf.png"
+   },
+   {
+    "n": 20,
+    "key": "production-board",
+    "label": "Approve the idea; it appears on the production board",
+    "status": "FAIL",
+    "ms": 1407,
+    "note": "approve PATCH 409 {\"detail\": \"1 unsupported or disputed claim(s) must be corrected, removed, re-sourced, or marked personally verified / creator-supplied / opinion before approval\", \"error\": {\"status\": 409, \"message\": ; board 200 load 1400 ms; card lane=None",
+    "screenshot": "docs/screens/cert/journey-20-production-board.png"
+   },
+   {
+    "n": 21,
+    "key": "teleprompter",
+    "label": "Teleprompter opens; mirror and mark recorded",
+    "status": "PASS",
+    "ms": 2876,
+    "note": "teleprompter 2876 ms; mirror + recorded keys sent",
+    "screenshot": "docs/screens/cert/journey-21-teleprompter.png"
+   },
+   {
+    "n": 22,
+    "key": "outcome-learning",
+    "label": "Record publication and outcome; Learning tab shows memory",
+    "status": "FAIL",
+    "ms": 16423,
+    "note": "TimeoutError: Locator.wait_for: Timeout 15000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"button\", name=re.compile(r\"^Learning\\s*\\d*$\")).first to be visible\n",
+    "screenshot": "docs/screens/cert/journey-22-outcome-learning.png"
+   }
+  ],
+  "ctx": {
+   "email": "qa-journey-012644-797b35@example.test",
+   "user_id": "fdccc469-94ae-4b7c-a908-b4ac1069aa2e",
+   "questions": [
+    "What kind of food videos about Budget meals, Meal prep do you want to make?",
+    "What is your real experience with Budget meals, Meal prep?",
+    "How much time can you realistically give this each week?",
+    "What do you want this food channel to do?"
+   ],
+   "channel_id": "4d845c36-502b-4d33-8b6d-7fd661fa8864",
+   "interests": [
+    [
+     "0bb299f9-9b16-487f-a709-bf5a610687ef",
+     "Budget meals"
+    ],
+    [
+     "b4398708-456c-41d2-9ccc-8e6a813694ac",
+     "Meal prep"
+    ]
+   ],
+   "trending_ui": "\n\nSource: YouTube (real view counts) \u00b7 last 14 days. No AI guesswork.\n\nCheck again\n\n25 recent videos scanned; the recurring phrases were not about this channel's subject (e.g. \u201cFood Challenge\u201d: off-topic for this channel (no shared word, no title names the niche)).\n\nSuggest interests\nDaily discoveries\n\nNo daily discovery has audited the topics yet. Run one from the Research tab.\n\nActivity\nUpdated just now\n\u00bb\n\nNothing running. No computer connected.\n\nYOUR COMPUTER\nNo computer connected\n\nResearch and scripts run on your own computer. Nothing can start until one is paired.\n\nConnect your computer\nRUNNING NOW\n\nNothing is running. Your computer is not doing any Clipdesk work.\n\nNEXT STEP\nConnect you",
+   "run_wait": "ba934b35-4dc8-493d-8761-6e218393421c",
+   "wait_jobs": "running|API_RESEARCH||\nqueued|TEXT_INFERENCE|warmup|117",
+   "selected_runs": [
+    "e04b07b4-cfce-4375-a44b-ab0e6c1747e4",
+    "edae48db-b0c6-4421-88af-3a5785ff8b84"
+   ],
+   "t_first_script_ms": 25526,
+   "idea_id": "78d0cbee-d156-4ca1-8d59-29e13fb72513",
+   "approve": "409 {\"detail\": \"1 unsupported or disputed claim(s) must be corrected, removed, re-sourced, or marked personally verified / creator-supplied / opinion before approval\", \"error\": {\"status\": 409, \"message\": ",
+   "lane": null,
+   "a11y": [
+    {
+     "who": "journey",
+     "size": "desktop",
+     "violations": [],
+     "path": "/research/ideas/{idea}"
+    },
+    {
+     "who": "journey",
+     "size": "desktop",
+     "violations": [],
+     "path": "/production/teleprompter/{idea}"
+    },
+    {
+     "who": "journey",
+     "size": "desktop",
+     "violations": [],
+     "path": "/channels/{channel}"
+    },
+    {
+     "who": "journey",
+     "size": "desktop",
+     "violations": [],
+     "path": "/production"
+    },
+    {
+     "who": "journey",
+     "size": "phone",
+     "violations": [],
+     "path": "/research/ideas/{idea}"
+    },
+    {
+     "who": "journey",
+     "size": "phone",
+     "violations": [],
+     "path": "/production/teleprompter/{idea}"
+    },
+    {
+     "who": "journey",
+     "size": "phone",
+     "violations": [],
+     "path": "/channels/{channel}"
+    },
+    {
+     "who": "journey",
+     "size": "phone",
+     "violations": [],
+     "path": "/production"
+    }
+   ],
+   "simulated_jobs": 31,
+   "simulated_kinds": [
+    "claim_verify",
+    "evidence_plan",
+    "premise_tournament",
+    "production_package_fill",
+    "studio_beat",
+    "studio_hooks",
+    "topic_candidates",
+    "video_script",
+    "video_script_part",
+    "warmup"
+   ],
+   "console_errors": [],
+   "api_5xx": [],
+   "pages": [
+    "/signup",
+    "/signin",
+    "/channels/new",
+    "/channels/4d845c36-502b-4d33-8b6d-7fd661fa8864",
+    "/channels/4d845c36-502b-4d33-8b6d-7fd661fa8864",
+    "/channels/4d845c36-502b-4d33-8b6d-7fd661fa8864",
+    "/channels/4d845c36-502b-4d33-8b6d-7fd661fa8864",
+    "/channels/4d845c36-502b-4d33-8b6d-7fd661fa8864",
+    "/settings/devices",
+    "/channels/4d845c36-502b-4d33-8b6d-7fd661fa8864",
+    "/channels/4d845c36-502b-4d33-8b6d-7fd661fa8864",
+    "/research/ideas/78d0cbee-d156-4ca1-8d59-29e13fb72513",
+    "/research/ideas/78d0cbee-d156-4ca1-8d59-29e13fb72513",
+    "/research/ideas/78d0cbee-d156-4ca1-8d59-29e13fb72513",
+    "/production",
+    "/production/teleprompter/78d0cbee-d156-4ca1-8d59-29e13fb72513",
+    "/channels/4d845c36-502b-4d33-8b6d-7fd661fa8864"
+   ]
+  }
+ },
+ "api": "http://127.0.0.1:18050",
+ "web": "http://127.0.0.1:19050",
+ "updated_at": "2026-12-03T20:31:32Z"
+}

@@ -776,6 +776,30 @@ def _topic(item: dict, group: list[dict]) -> str:
     return _clean_title(item.get("title"))[:120]
 
 
+def repeats_known(topic: str, existing: set[str] | None) -> bool:
+    """Whether ``topic`` restates a title the channel already has.
+
+    Exact match, or most of the meaningful words of a longer title. The
+    caller's set includes archived idea titles so a hidden concept is not
+    suggested again under a reworded headline.
+    """
+    key = " ".join((topic or "").lower().split())
+    if not key or not existing:
+        return False
+    if key in existing:
+        return True
+    tokens = {w.lower() for w in content_words(topic)}
+    if len(tokens) < 4:
+        return False
+    for other in existing:
+        other_tokens = {w.lower() for w in content_words(other)}
+        if len(other_tokens) < 4:
+            continue
+        if len(tokens & other_tokens) / max(len(tokens), 1) >= 0.7:
+            return True
+    return False
+
+
 def build_suggestions(items: list[dict], context: dict, *, now: datetime.datetime, tz,
                       limit: int = MAX_SUGGESTIONS, existing: set[str] | None = None,
                       dismissed: set[str] | None = None) -> tuple[list[dict], list[dict]]:
@@ -855,7 +879,7 @@ def build_suggestions(items: list[dict], context: dict, *, now: datetime.datetim
         topic = _topic(lead, group)
         if key in dismissed:
             continue
-        if topic.lower() in existing:
+        if repeats_known(topic, existing):
             rejected.append({"topic": topic, "reason": "the channel already has this topic",
                              "source": lead.get("source_url")})
             continue
@@ -975,13 +999,23 @@ def scan(context: dict, *, tz, user_id: str | None = None, deadline: float = SCA
     suggestions, rejected = build_suggestions(items, context, now=now, tz=tz,
                                               existing=existing, dismissed=dismissed)
     failed = [c for c in coverage if c["outcome"] in ("failed", "deadline")]
+    # Zero suggestions is never a successful scan. "ok" used to cover the
+    # empty case (nothing failed, nothing found), so a day with no new topic
+    # looked finished.
+    if suggestions and not failed:
+        status = "ok"
+    elif suggestions:
+        status = "partial"
+    elif failed:
+        status = "failed"
+    else:
+        status = "empty"
     return {
         "local_day": now.astimezone(tz).date().isoformat(),
         "timezone": _tz_name(tz),
         "generated_at": now.isoformat(),
         "elapsed_seconds": round(time.monotonic() - started, 2),
-        "status": "ok" if suggestions and not failed else ("partial" if suggestions else
-                                                          ("failed" if failed else "ok")),
+        "status": status,
         "items": suggestions,
         "rejected": rejected,
         "coverage": coverage + skipped,
