@@ -109,7 +109,13 @@ _ASSERTS_OUTCOME = re.compile(
     r"compared|rebuilt|shipped|launched|migrated|removed|replaced|proved|"
     r"disproved|won|lost|saved|cut|doubled|halved)\b"
     r"|\b\d+\s*(%|percent|x\b|bugs?|errors?|seconds?|minutes?|hours?|rows?|"
-    r"tests?|times|days?)\b",
+    r"tests?|times|days?)\b"
+    # A third-person measured result ("the feature that cuts editing time in
+    # half", run 2aa4ac9b) is still a result nobody has produced yet.
+    r"|\b(cuts?|halves|halved|doubles?|doubled|triples?|slashes?|saves?|"
+    r"boosts?|speeds?\s+up)\b.{0,40}\b(in half|by half|by \d+|twice|"
+    r"\d+\s*(%|x|times))"
+    r"|\b(twice as (fast|quick)|\d+\s*x\s+faster|\d+\s+times\s+faster)\b",
     re.I,
 )
 

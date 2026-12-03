@@ -53,9 +53,19 @@ def wait_run(run_id: str, limit: float, cancel_after: float | None = None,
     last_stage = None
     cancelled_at = None
     while True:
-        rows = db.read(
-            "SELECT status, stage, detail, extract(epoch from now()-created_at) "
-            "FROM research_runs WHERE id = %s", (run_id,))
+        try:
+            rows = db.read(
+                "SELECT status, stage, detail, extract(epoch from now()-created_at) "
+                "FROM research_runs WHERE id = %s", (run_id,))
+            # Never leave an expired job at the head of the device queue (an
+            # older API re-queues them forever); harmless when nothing expired.
+            from app.worker_protocol import expire_overdue_jobs
+
+            expire_overdue_jobs()
+        except Exception as exc:  # noqa: BLE001 - a dropped DB connection is retried
+            log(f"  (database read failed: {type(exc).__name__}; retrying)")
+            time.sleep(5)
+            continue
         status, stage, detail, age = rows[0]
         if stage != last_stage:
             log(f"  run {run_id[:8]} · {status} · {stage} · {(detail or '')[:90]}")
@@ -136,12 +146,19 @@ def main() -> None:
     ap.add_argument("--niche", default="AI tools for content creators")
     ap.add_argument("--run-limit", type=float, default=900)
     ap.add_argument("--skip-cancel", action="store_true")
+    ap.add_argument("--start-worker", action="store_true",
+                    help="execute the research queue in this process (no API needed)")
     ap.add_argument("--interests", default="",
                     help="comma-separated interests to research when trending finds none")
     args = ap.parse_args()
 
     user = owner(args.owner)
     patch_user(user)
+    if args.start_worker:
+        from app import research_worker
+
+        research_worker.start()
+        log(f"research worker started for deployment {research_worker.deployment_id()}")
     out: dict = {"runs": []}
 
     # 1. A new channel, planned (no public channel needed), with a real niche.

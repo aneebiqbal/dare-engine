@@ -128,7 +128,21 @@ export type Question = {
   optional?: boolean;
   source?: "ai" | "curated";
 };
-export type QuestionsResult = AiJob & { questions: Question[]; done?: boolean; source?: "ai"; model?: string | null };
+/** What the creator already stated elsewhere, so it is not asked again. */
+export type KnownAnswer = { values: string[]; source: "profile" | "channel_persona" | "public_channel"; label: string };
+export type QuestionsResult = AiJob & {
+  questions: Question[];
+  done?: boolean;
+  source?: "ai";
+  model?: string | null;
+  /** core = the first five questions; followup = adaptive rounds built from the answers. */
+  round?: "core" | "followup" | "complete";
+  /** Question ids still unknown about this creator. */
+  unknown?: string[];
+  known?: Record<string, KnownAnswer>;
+  /** Hard deadline of the AI follow-up job, in seconds. */
+  ai_deadline_seconds?: number;
+};
 export type Answers = Record<string, string[]>;
 
 export type Scenario = {
@@ -201,6 +215,53 @@ export type OnboardingJob<T = unknown> = {
   /** The model the worker reported (requested model until it has run). */
   model?: string | null;
   stage?: string | null;
+};
+
+/* --------------------------------------------------------- channel context */
+
+/** Where a channel-context field comes from. Every field carries one. */
+export type ContextProvenance = "creator_answer" | "youtube_public" | "research" | "model_inference";
+export type ContextField = {
+  label: string;
+  value: string | string[];
+  provenance: ContextProvenance;
+  source: string;
+  detail?: string | null;
+  items?: Record<string, unknown>[];
+  editable: boolean;
+  edited?: boolean;
+  edited_at?: string;
+};
+export type ContextTopic = { label: string; question?: string | null; provenance: ContextProvenance; why?: string | null };
+export type ChannelContextDoc = {
+  schema: number;
+  generated_at: string;
+  trigger: string;
+  fields: Record<string, ContextField>;
+  unknown: string[];
+  unavailable: { field: string; reason: string }[];
+  suggested_topics: ContextTopic[];
+  edited_fields?: string[];
+  sources: Record<ContextProvenance, { status?: string | null; detail?: string | null; units?: number }>;
+  timing?: { non_model_ms?: number; model_ms?: number };
+};
+export type ContextAudit = {
+  state: "never_run" | "running" | "done" | "failed" | "interrupted";
+  stage?: string | null;
+  trigger?: string;
+  version?: number;
+  started_at?: string;
+  finished_at?: string;
+  error?: string | null;
+  youtube?: string;
+  model?: string;
+  already_running?: boolean;
+};
+export type ChannelContextResult = {
+  context: ChannelContextDoc | null;
+  version: number;
+  audit: ContextAudit;
+  migrated?: boolean;
 };
 
 export type OnboardingDraft = { state: Record<string, unknown> | null; updated_at: string | null; persisted?: boolean };
@@ -312,6 +373,10 @@ type Selection = {
   answers: Answers;
   followups?: Question[];
   channel_public?: ResolvedChannel | null;
+  /** Questions the creator skipped: never asked again in this interview. */
+  skipped?: string[];
+  /** An existing channel: its saved persona answers are not asked again. */
+  channel_id?: string | null;
 };
 
 export const channelApi = {
@@ -352,6 +417,11 @@ export const channelApi = {
   persona: (body: Selection & { scenarios: Scenario[]; channel_public?: ResolvedChannel | null }) =>
     post<PersonaResult>("/onboarding/persona", body),
   job: <T,>(jobId: string) => get<OnboardingJob<T>>(`/onboarding/jobs/${jobId}`),
+
+  context: (id: string) => get<ChannelContextResult>(`/me/channels/${id}/context`),
+  refreshContext: (id: string) => post<{ audit: ContextAudit }>(`/me/channels/${id}/context/refresh`),
+  editContext: (id: string, fields: Record<string, string | string[] | null>) =>
+    request<ChannelContextResult>("PUT", `/me/channels/${id}/context`, { fields }),
 
   interests: (id: string) => get<{ items: Interest[] }>(`/me/channels/${id}/interests`),
   addInterests: (id: string, items: { label: string; question?: string; source?: string }[]) =>

@@ -62,6 +62,24 @@ INTEGRATIONS: dict[str, dict[str, str]] = {
         "docs": "https://www.socialcrawl.dev/dashboard/api",
         "group": "Research sources",
     },
+    "tavily": {
+        "label": "Tavily (recent web search)",
+        "env": "tavily_api_key",
+        "docs": "https://app.tavily.com/home",
+        "group": "Research sources",
+    },
+    "exa": {
+        "label": "Exa (semantic web discovery)",
+        "env": "exa_api_key",
+        "docs": "https://dashboard.exa.ai/api-keys",
+        "group": "Research sources",
+    },
+    "firecrawl": {
+        "label": "Firecrawl (selective page extraction)",
+        "env": "firecrawl_api_key",
+        "docs": "https://www.firecrawl.dev/app/api-keys",
+        "group": "Research sources",
+    },
     "llm": {
         "label": "AI provider key",
         "env": "llm_api_key",
@@ -70,7 +88,8 @@ INTEGRATIONS: dict[str, dict[str, str]] = {
     },
 }
 
-RESEARCH_KEYS = ("youtube", "reddit_client", "reddit_secret", "brave", "socialcrawl")
+RESEARCH_KEYS = ("youtube", "reddit_client", "reddit_secret", "brave", "socialcrawl",
+                 "tavily", "exa", "firecrawl")
 
 
 # --- storage ---------------------------------------------------------------
@@ -307,6 +326,88 @@ def _test_socialcrawl(key: str) -> tuple[str, str]:
         return "unreachable", f"Could not reach SocialCrawl ({type(exc).__name__})."
 
 
+def _json_call(method: str, url: str, key: str, body: dict | None = None):
+    """(status, parsed body or None, error name). The key travels only in the
+    Authorization header, never in the URL, and is never logged."""
+    req = urllib.request.Request(
+        url, method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "User-Agent": "clipdesk-research/0.2",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return resp.status, json.loads(resp.read(200_000) or b"null"), ""
+    except urllib.error.HTTPError as exc:
+        return exc.code, None, ""
+    except Exception as exc:  # URLError, timeout, TLS, bad JSON
+        return None, None, type(exc).__name__
+
+
+def _test_tavily(key: str) -> tuple[str, str]:
+    """GET /usage: reads the key's usage, runs no search."""
+    if not key:
+        return "untested", "No Tavily API key saved."
+    code, data, err = _json_call("GET", "https://api.tavily.com/usage", key)
+    if code == 200:
+        account = (data or {}).get("account") or {}
+        used, limit = account.get("plan_usage"), account.get("plan_limit")
+        if used is not None and limit is not None:
+            return "connected", f"Tavily accepted the key ({used}/{limit} plan credits used)."
+        return "connected", "Tavily accepted the key."
+    if code in (401, 403):
+        return "invalid", f"Tavily rejected the key (HTTP {code})."
+    if code == 429:
+        return "connected", "Key accepted; Tavily rate-limited this test call."
+    if code is None:
+        return "unreachable", f"Could not reach Tavily ({err})."
+    return "unreachable", f"Tavily returned HTTP {code}."
+
+
+def _test_exa(key: str) -> tuple[str, str]:
+    """Exa publishes no free key check: this is one 1-result search, no contents."""
+    if not key:
+        return "untested", "No Exa API key saved."
+    code, _data, err = _json_call("POST", "https://api.exa.ai/search", key,
+                                  {"query": "test", "numResults": 1})
+    if code == 200:
+        return "connected", "Exa accepted the key (test used one 1-result search)."
+    if code in (401, 403):
+        return "invalid", f"Exa rejected the key (HTTP {code})."
+    if code == 402:
+        return "invalid", "Exa accepted the key but the account has no credits (HTTP 402)."
+    if code == 429:
+        return "connected", "Key accepted; Exa rate-limited this test call."
+    if code is None:
+        return "unreachable", f"Could not reach Exa ({err})."
+    return "unreachable", f"Exa returned HTTP {code}."
+
+
+def _test_firecrawl(key: str) -> tuple[str, str]:
+    """GET /v2/team/credit-usage: reads the balance, scrapes nothing."""
+    if not key:
+        return "untested", "No Firecrawl API key saved."
+    code, data, err = _json_call("GET", "https://api.firecrawl.dev/v2/team/credit-usage", key)
+    if code == 200:
+        remaining = ((data or {}).get("data") or {}).get("remainingCredits")
+        if remaining is not None:
+            return "connected", f"Connected. Remaining: {remaining} Firecrawl credits."
+        return "connected", "Firecrawl accepted the key."
+    if code in (401, 403):
+        return "invalid", f"Firecrawl rejected the key (HTTP {code})."
+    if code == 402:
+        return "invalid", "Firecrawl accepted the key but the plan has no credits (HTTP 402)."
+    if code == 429:
+        return "connected", "Key accepted; Firecrawl rate-limited this test call."
+    if code is None:
+        return "unreachable", f"Could not reach Firecrawl ({err})."
+    return "unreachable", f"Firecrawl returned HTTP {code}."
+
+
 def _test_llm(key: str) -> tuple[str, str]:
     provider = (stored("llm_provider") or settings.llm_provider or "").lower()
     if provider != "openai":
@@ -352,6 +453,12 @@ def run_test(name: str) -> tuple[str, str]:
         return _test_brave(resolve("brave"))
     if name == "socialcrawl":
         return _test_socialcrawl(resolve("socialcrawl"))
+    if name == "tavily":
+        return _test_tavily(resolve("tavily"))
+    if name == "exa":
+        return _test_exa(resolve("exa"))
+    if name == "firecrawl":
+        return _test_firecrawl(resolve("firecrawl"))
     if name == "llm":
         return _test_llm(resolve("llm"))
     raise HTTPException(404, "unknown integration")
@@ -410,6 +517,14 @@ def remove_key(request: Request, name: str):
 def _invalidate_source_cache(name: str) -> None:
     """A changed reddit/brave credential must be visible on the next research
     run, not after ``intelligence``'s own short cache window — never fatal."""
+    if name in ("tavily", "exa", "firecrawl"):
+        try:
+            from . import web_research
+
+            web_research.invalidate_cache()
+        except Exception:
+            pass
+        return
     if name not in ("reddit_client", "reddit_secret", "brave", "socialcrawl"):
         return
     try:

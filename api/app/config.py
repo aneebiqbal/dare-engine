@@ -140,6 +140,19 @@ class Settings(BaseSettings):
     reddit_user_agent: str = "clipdesk-research/0.1"
     brave_api_key: str = ""
     socialcrawl_api_key: str = ""
+    # Paid web research providers (env TAVILY_API_KEY, EXA_API_KEY,
+    # FIRECRAWL_API_KEY). Budgets are sized to stay inside each provider's
+    # free tier: a per-run cap on calls and a per-day cap on billed units,
+    # ledgered in provider_usage.units. A cap of 0 turns the provider off.
+    tavily_api_key: str = ""
+    exa_api_key: str = ""
+    firecrawl_api_key: str = ""
+    tavily_per_run: int = 2
+    exa_per_run: int = 2
+    firecrawl_per_run: int = 2
+    tavily_daily_credits: int = 30
+    exa_daily_requests: int = 20
+    firecrawl_daily_credits: int = 10
     research_enabled: bool = True
     research_hour: int = 5
     research_timezone: str = "UTC"
@@ -158,17 +171,19 @@ class Settings(BaseSettings):
     # by a retry. Parked time waiting for a worker is counted separately.
     # shortcut: deep is a single ceiling, not per-request 5/10/15 selection;
     # upgrade when the run API accepts an explicit budget.
-    # Owner directive (2026-12-03): one complete script within 5 minutes. The
-    # 600s ceiling dated from thinking-on ideation (296 s per call); with
-    # thinking off + schema output a call measures ~83 s, so plan + retrieval
-    # (<=25 s) + one ideation round + one script fit in 300 s. More scripts
-    # and angles come from Research again or "Write script" on the board.
-    run_budget_seconds: int = 300
+    # Measured 2026-12-03 on the owner's Mac (qwen3.8:27b-mlx ideas, qwen2.5-coder
+    # 14B scripts, device kept awake): first qualified idea at ~3.4 min, first
+    # complete script (943 words) at 8.5 min end to end. At 300 s every run ended
+    # with 0 ideas and 0 scripts, so the 5-minute target is reported as missed
+    # (see docs/research-engine-2026-12-03.md) instead of being enforced into
+    # empty runs. Time queued behind other work is credited back (capped).
+    run_budget_seconds: int = 600
     quick_run_budget_seconds: int = 90
     deep_run_budget_seconds: int = 1500
     # Do not start a full script unless this much of the run budget remains: a
     # script that cannot finish is marked incomplete, not started and abandoned.
-    min_script_budget_seconds: int = 90
+    # Outline + two narration parts measured ~2-2.5 min on the 14B model.
+    min_script_budget_seconds: int = 150
     # Nothing waits forever: a run parked for a computer longer than this (from
     # its creation) is stopped with its partial results and a Resume action.
     research_wait_limit_seconds: int = 900

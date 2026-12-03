@@ -8,6 +8,8 @@ import { Tour } from "./tour";
 import { ThemeToggle } from "./theme";
 import { Icon } from "./icons";
 import { Badge, Button } from "./ui";
+import { ActivityProvider } from "./activity-provider";
+import { ActivityButton, ContextRail } from "./context-rail";
 
 type NavItem = { href: string; label: string; icon: string };
 
@@ -163,112 +165,120 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
   );
 
   return (
-    <div className="flex min-h-[100dvh]">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-sm focus:border focus:border-border focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:text-accent-ink"
-      >
-        Skip to content
-      </a>
-      {/* Desktop sidebar */}
-      <aside
-        className={`hidden shrink-0 border-r border-border bg-surface transition-[width] duration-300 ease-out md:block ${
-          collapsed ? "w-16" : "w-64"
-        }`}
-      >
-        {sidebar}
-      </aside>
-
-      {/* Mobile sidebar */}
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-40 md:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menu"
+    <ActivityProvider>
+      <div className="flex min-h-[100dvh]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-sm focus:border focus:border-border focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:text-accent-ink"
         >
-          <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute left-0 top-0 h-full w-64 border-r border-border bg-surface">
-            {sidebar}
-          </aside>
-        </div>
-      )}
+          Skip to content
+        </a>
+        {/* Desktop sidebar */}
+        <aside
+          className={`hidden shrink-0 border-r border-border bg-surface transition-[width] duration-300 ease-out md:block ${
+            collapsed ? "w-16" : "w-64"
+          }`}
+        >
+          {sidebar}
+        </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-bg px-4 py-3">
-          <button
-            type="button"
-            className="rounded-md p-2 text-muted ring-surface md:hidden"
-            aria-label="Open menu"
-            onClick={() => setMobileOpen(true)}
+        {/* Mobile sidebar */}
+        {mobileOpen && (
+          <div
+            className="fixed inset-0 z-40 md:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
           >
-            <Icon name="menu" size={18} />
-          </button>
-          <div className="relative ml-auto" data-account-menu>
+            <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
+            <aside className="absolute left-0 top-0 h-full w-64 border-r border-border bg-surface">
+              {sidebar}
+            </aside>
+          </div>
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-bg px-4 py-3">
             <button
               type="button"
-              data-tour="account-menu"
-              onClick={() => setAccountOpen((v) => !v)}
-              aria-haspopup="menu"
-              aria-expanded={accountOpen}
-              className="flex items-center gap-2 rounded-md bg-surface px-3 py-1.5 text-sm ring-surface transition hover:bg-surface-2"
+              className="rounded-md p-2 text-muted ring-surface md:hidden"
+              aria-label="Open menu"
+              onClick={() => setMobileOpen(true)}
             >
-              <span
-                aria-hidden="true"
-                className="flex h-6 w-6 items-center justify-center rounded-full bg-accent-soft text-[10px] font-semibold text-accent"
-              >
-                {(user.display_name || user.email || "?").slice(0, 1).toUpperCase()}
-              </span>
-              <span className="truncate">{user.display_name || user.email}</span>
+              <Icon name="menu" size={18} />
             </button>
-            {accountOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 top-full mt-2 w-56 rounded-md bg-surface p-1.5 shadow-float ring-surface"
+            <div className="ml-auto">
+              <ActivityButton />
+            </div>
+            <div className="relative" data-account-menu>
+              <button
+                type="button"
+                data-tour="account-menu"
+                onClick={() => setAccountOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={accountOpen}
+                className="flex items-center gap-2 rounded-md bg-surface px-3 py-1.5 text-sm ring-surface transition hover:bg-surface-2"
               >
-                <Link
-                  href="/settings"
-                  role="menuitem"
-                  className="block rounded-md px-4 py-2.5 text-sm text-muted hover:bg-surface-2 hover:text-text"
+                <span
+                  aria-hidden="true"
+                  className="flex h-6 w-6 items-center justify-center rounded-full bg-accent-soft text-[10px] font-semibold text-accent"
                 >
-                  Account settings
-                </Link>
-                <Link
-                  href="/help"
-                  role="menuitem"
-                  className="block rounded-md px-4 py-2.5 text-sm text-muted hover:bg-surface-2 hover:text-text"
+                  {(user.display_name || user.email || "?").slice(0, 1).toUpperCase()}
+                </span>
+                <span className="truncate">{user.display_name || user.email}</span>
+              </button>
+              {accountOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full mt-2 w-56 rounded-md bg-surface p-1.5 shadow-float ring-surface"
                 >
-                  Help and tours
-                </Link>
-                <button
-                  role="menuitem"
-                  onClick={() => void api.signOutAll().then(() => router.push("/signin"))}
-                  className="block w-full rounded-md px-4 py-2.5 text-left text-sm text-muted hover:bg-surface-2 hover:text-text"
-                >
-                  Sign out everywhere
-                </button>
-                <button
-                  role="menuitem"
-                  onClick={signOut}
-                  className="block w-full rounded-md px-4 py-2.5 text-left text-sm text-danger hover:bg-surface-2"
-                >
-                  Sign out
-                </button>
-              </div>
-            )}
-          </div>
-        </header>
+                  <Link
+                    href="/settings"
+                    role="menuitem"
+                    className="block rounded-md px-4 py-2.5 text-sm text-muted hover:bg-surface-2 hover:text-text"
+                  >
+                    Account settings
+                  </Link>
+                  <Link
+                    href="/help"
+                    role="menuitem"
+                    className="block rounded-md px-4 py-2.5 text-sm text-muted hover:bg-surface-2 hover:text-text"
+                  >
+                    Help and tours
+                  </Link>
+                  <button
+                    role="menuitem"
+                    onClick={() => void api.signOutAll().then(() => router.push("/signin"))}
+                    className="block w-full rounded-md px-4 py-2.5 text-left text-sm text-muted hover:bg-surface-2 hover:text-text"
+                  >
+                    Sign out everywhere
+                  </button>
+                  <button
+                    role="menuitem"
+                    onClick={signOut}
+                    className="block w-full rounded-md px-4 py-2.5 text-left text-sm text-danger hover:bg-surface-2"
+                  >
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </div>
+          </header>
 
-        <main
-          id="main-content"
-          className="min-w-0 flex-1 animate-entry px-4 py-6 sm:px-8 sm:py-8"
-        >
-          {children}
-        </main>
+          <main
+            id="main-content"
+            className="min-w-0 flex-1 animate-entry px-4 py-6 sm:px-8 sm:py-8"
+          >
+            {children}
+          </main>
+        </div>
+
+        {/* Live visibility and control of what the AI is doing, on every page. */}
+        <ContextRail />
+
+        {tourOpen && <Tour tourId={user.role === "admin" ? "admin" : "creator"} onClose={() => setTourOpen(false)} />}
       </div>
-
-      {tourOpen && <Tour tourId={user.role === "admin" ? "admin" : "creator"} onClose={() => setTourOpen(false)} />}
-    </div>
+    </ActivityProvider>
   );
 }
 

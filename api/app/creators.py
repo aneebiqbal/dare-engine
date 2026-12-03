@@ -665,8 +665,11 @@ def refresh_channel(user_id: str, channel_id: str, *, force: bool = False) -> di
 
 def _save_version(cur, channel_id: str, kind: str, payload: dict,
                   user_id: str) -> int:
-    """Append one immutable persona/strategy version and point the channel at it."""
-    column = "persona" if kind == "persona" else "strategy"
+    """Append one immutable persona/strategy/context version and point the
+    channel at it. ``context`` needs migration 0069."""
+    column = {"persona": "persona", "strategy": "strategy", "context": "context"}.get(kind)
+    if column is None:
+        raise ValueError(f"unknown version kind {kind!r}")
     version_column = f"{column}_version"
     cur.execute(
         f"SELECT {version_column} FROM creator_channels WHERE id = %s", (channel_id,)
@@ -713,8 +716,8 @@ def save_channel_plan(user_id: str, channel_id: str, payload: dict) -> dict:
 
 
 def channel_versions(user_id: str, channel_id: str, kind: str) -> list[dict]:
-    if kind not in ("persona", "strategy"):
-        raise HTTPException(422, "kind must be persona or strategy")
+    if kind not in ("persona", "strategy", "context"):
+        raise HTTPException(422, "kind must be persona, strategy or context")
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -1059,9 +1062,35 @@ def channels(request: Request):
     return {"items": list_channels(user["id"]), "oauth_configured": oauth_configured()}
 
 
+def _audit_after_plan(user: dict, channel: dict, *, only_first: bool) -> None:
+    """Onboarding (or a first plan save) starts the bounded channel audit.
+
+    Background and best-effort: the save has already succeeded; the audit's
+    own state is visible on GET /me/channels/{id}/context.
+    """
+    channel_id = (channel or {}).get("id")
+    if not channel_id:
+        return
+    try:
+        from . import channel_context
+
+        if only_first and channel_context.get_context(user["id"], channel_id)["version"]:
+            return
+        channel_context.start_audit(user, channel_id, "onboarding")
+    except Exception:  # noqa: BLE001 - never fail the save because of the audit
+        pass
+
+
 @router.post("/me/channels")
 def attach_channel(request: Request, payload: dict):
     user = current_user(request)
+    channel = _attach(user, payload)
+    if payload.get("persona") is not None or payload.get("strategy") is not None:
+        _audit_after_plan(user, channel, only_first=False)
+    return channel
+
+
+def _attach(user: dict, payload: dict) -> dict:
     return add_channel(
         user["id"], payload.get("ref") or payload.get("channel_ref") or "",
         display_name=payload.get("display_name"),
@@ -1095,7 +1124,64 @@ def refresh_channel_route(channel_id: str, request: Request, payload: dict | Non
 @router.put("/me/channels/{channel_id}")
 def save_channel(request: Request, channel_id: str, payload: dict):
     user = current_user(request)
-    return save_channel_plan(user["id"], channel_id, payload)
+    channel = save_channel_plan(user["id"], channel_id, payload)
+    # A channel whose first plan lands here (wizard on an existing row) gets its
+    # first audit; later plan edits wait for an explicit refresh.
+    _audit_after_plan(user, channel, only_first=True)
+    return channel
+
+
+# --- channel context ---------------------------------------------------------
+
+@router.get("/me/channels/{channel_id}/context")
+def channel_context_get(channel_id: str, request: Request):
+    from . import channel_context
+
+    user = current_user(request)
+    return channel_context.get_context(user["id"], _owned_channel_id(user, channel_id))
+
+
+@router.post("/me/channels/{channel_id}/context/refresh")
+def channel_context_refresh(channel_id: str, request: Request):
+    """Run the bounded channel audit again ("Refresh channel context")."""
+    from . import channel_context
+
+    user = current_user(request)
+    channel_id = _owned_channel_id(user, channel_id)
+    audit(user["id"], "channel.context.refresh", "creator_channel", channel_id, {})
+    return {"audit": channel_context.start_audit(user, channel_id, "manual")}
+
+
+@router.put("/me/channels/{channel_id}/context")
+def channel_context_edit(channel_id: str, request: Request, payload: dict):
+    from . import channel_context
+
+    user = current_user(request)
+    channel_id = _owned_channel_id(user, channel_id)
+    fields = (payload or {}).get("fields")
+    out = channel_context.edit_context(user["id"], channel_id, fields)
+    audit(user["id"], "channel.context.edit", "creator_channel", channel_id,
+          {"fields": sorted(fields)[:20]})
+    return out
+
+
+def _owned_channel_id(user: dict, channel_id: str) -> str:
+    import uuid
+
+    try:
+        channel_id = str(uuid.UUID(str(channel_id)))
+    except (ValueError, TypeError):
+        raise HTTPException(404, "channel not found")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id FROM creator_channels WHERE id = %s AND profile_id IN "
+                "(SELECT id FROM creator_profiles WHERE user_id = %s)",
+                (channel_id, user["id"]),
+            )
+            if cur.fetchone() is None:
+                raise HTTPException(404, "channel not found")
+    return channel_id
 
 
 @router.get("/me/channels/{channel_id}/versions/{kind}")

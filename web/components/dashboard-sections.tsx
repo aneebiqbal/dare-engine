@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  effectiveStatus,
   elapsed,
   humanize,
+  isExecuting,
+  liveJobId,
   relativeTime,
   sourceReason,
   type ActionItem,
@@ -196,7 +199,7 @@ export function ActionRequired({ actions }: { actions: ActionItem[] }) {
 
 /* -------------------------------------------------------- D. live execution */
 
-const ACTIVITY_STATUS: Record<string, { label: string; tone: "accent" | "needs" | "danger" | "muted" }> = {
+export const ACTIVITY_STATUS: Record<string, { label: string; tone: "accent" | "needs" | "danger" | "muted" }> = {
   running: { label: "Running", tone: "accent" },
   queued: { label: "Queued", tone: "muted" },
   waiting_for_worker: { label: "Waiting for your computer", tone: "needs" },
@@ -435,14 +438,18 @@ export function LiveExecution({
 }) {
   const now = useNow(active.length > 0);
   return (
-    <Section title="Live execution" count={active.length || undefined} live={active.length > 0}>
+    <Section title="Live execution" count={active.length || undefined} live={active.some(isExecuting)}>
       {stale && <p className="text-xs text-muted">Live updates are not reaching this page right now — retrying.</p>}
       {active.length === 0 ? (
         <EmptyRow>Nothing is running.</EmptyRow>
       ) : (
         <Rows>
           {active.map((a) => {
-            const meta = ACTIVITY_STATUS[a.status] ?? { label: humanize(a.status), tone: "muted" as const };
+            // A run still waiting for its turn is shown as queued, not running.
+            const status = effectiveStatus(a);
+            const meta = ACTIVITY_STATUS[status] ?? { label: humanize(status), tone: "muted" as const };
+            const executing = status === "running";
+            const watchId = liveJobId(a);
             const pct = a.progress && a.progress.total > 0 ? (a.progress.done / a.progress.total) * 100 : null;
             const time = elapsed(a.started_at, now);
             const partialIdeas = a.partial?.ideas;
@@ -521,7 +528,8 @@ export function LiveExecution({
                       budgetPart(a.counters, now),
                       ...counterParts(a.counters),
                       typeof partialIdeas === "number" ? `${partialIdeas} ideas so far` : null,
-                      !a.child && a.worker_name ? `on ${a.worker_name}` : null,
+                      // "on <device>" only while it actually executes there.
+                      executing && !a.child && a.worker_name ? `on ${a.worker_name}` : null,
                       !a.child && a.model ? <span className="font-mono">{a.model}</span> : null,
                     ]}
                   />
@@ -534,9 +542,11 @@ export function LiveExecution({
                   <SourcesSummary sources={a.sources} className="mt-1.5" />
                   {isResearch && <RunEventTimeline runId={a.id} />}
                   {isResearch && <InstructionRow item={a} onInstruct={onInstruct} />}
-                  {(a.child?.id || (a.source === "job" && a.kind !== "render")) && (
+                  {/* Only jobs with model text to stream: a render, transcription
+                      or another user's job has none, so the toggle would be dead. */}
+                  {watchId && (
                     <div className="mt-2 border-l border-border pl-3">
-                      <WatchAI jobId={a.child?.id ?? a.id} defaultOpen={(a.child?.status ?? a.status) === "running"} />
+                      <WatchAI jobId={watchId} defaultOpen={(a.child?.status ?? status) === "running"} />
                     </div>
                   )}
                   {a.child && (
@@ -552,7 +562,7 @@ export function LiveExecution({
                           a.child.status ? (ACTIVITY_STATUS[a.child.status]?.label ?? humanize(a.child.status)) : null,
                           a.child.stage ? humanize(a.child.stage) : null,
                           a.child.model ? <span className="font-mono">{a.child.model}</span> : null,
-                          a.child.worker_name ? `on ${a.child.worker_name}` : null,
+                          a.child.status === "running" && a.child.worker_name ? `on ${a.child.worker_name}` : null,
                         ]}
                       />
                     </div>
@@ -792,7 +802,7 @@ const RECENT_KIND: Record<string, string> = {
   export: "Export",
 };
 
-const STOPPED_NOTE: Record<string, string> = {
+export const STOPPED_NOTE: Record<string, string> = {
   interrupted: "Stopped before it finished",
   failed: "Failed",
   budget_exhausted: "Ran out of time",

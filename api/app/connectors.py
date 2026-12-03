@@ -18,6 +18,7 @@ import email.utils
 import hashlib
 import html
 import http.client
+import io
 import ipaddress
 import json
 import re
@@ -180,6 +181,16 @@ def _raw_fetch(url: str, headers: dict, timeout: float) -> bytes:
             continue
         if len(body) > MAX_BYTES:
             raise ValueError("response too large")
+        if status >= 400:
+            # An error status is an error, never an empty answer. Before this,
+            # a YouTube 429 (daily quota used up) or a 403 read as "0 items,
+            # ok" and research silently found nothing. The body is kept on the
+            # exception for callers that read provider notices (GDELT). The
+            # URL is not included: it can carry a provider key.
+            raise urllib.error.HTTPError(
+                f"https://{parsed.hostname}{parsed.path}", status,
+                response.reason or "error", response.headers, io.BytesIO(body[:4000]),
+            )
         return body
     raise UnsafeDestination("too many redirects")
 
@@ -271,8 +282,11 @@ def youtube_search(query: str, published_after: str | None = None,
         params["publishedAfter"] = published_after
     url = "https://www.googleapis.com/youtube/v3/search?" + urllib.parse.urlencode(params)
     data = fetch_json(url, timeout=timeout, provider="youtube")
-    _status("youtube", data is not None,
-            f"{len((data or {}).get('items', []))} items" if data else "no response")
+    if data is None:
+        if (LAST_STATUS.get("youtube") or {}).get("ok") is not False:
+            _status("youtube", False, "no response")
+        return []
+    _status("youtube", True, f"{len(data.get('items', []))} items")
     out = []
     for item in (data or {}).get("items", []):
         video_id = (item.get("id") or {}).get("videoId")
@@ -399,6 +413,15 @@ def gdelt_articles(query: str, max_records: int = 60,
         url = "https://api.gdeltproject.org/api/v2/doc/doc?" + urllib.parse.urlencode(params)
         try:
             body = _fetch(url, timeout=timeout).decode("utf-8", "replace")
+        except urllib.error.HTTPError as exc:
+            _last_gdelt_call = time.monotonic()
+            notice = exc.read().decode("utf-8", "replace") if exc.fp else ""
+            if exc.code == 429 or "limit requests" in notice.lower():
+                _gdelt_blocked_until = time.monotonic() + GDELT_COOLDOWN
+                _status("gdelt", False, "rate limited (http 429)")
+                raise RateLimited("GDELT rate limit: " + " ".join(notice.split())[:120])
+            _status("gdelt", False, f"http {exc.code}")
+            return []
         except urllib.error.URLError:
             _last_gdelt_call = time.monotonic()
             _status("gdelt", False, "no response")
@@ -914,6 +937,9 @@ SOURCE_REGISTRY: tuple[dict, ...] = (
     {"id": "reddit", "label": "Reddit"},
     {"id": "x", "label": "X (Twitter)"},
     {"id": "web_search", "label": "Web search (Brave)"},
+    {"id": "tavily", "label": "Tavily web research"},
+    {"id": "exa", "label": "Exa semantic discovery"},
+    {"id": "firecrawl", "label": "Firecrawl page extraction (enriches top sources)"},
     {"id": "quora", "label": "Quora (indexed discovery only, not an official API)"},
     {"id": "instagram", "label": "Instagram"},
     {"id": "tiktok", "label": "TikTok"},
@@ -987,6 +1013,11 @@ def source_status() -> list[dict]:
             status = "available" if brave_ok else "unavailable"
             reason = ("Brave Search key configured" if brave_ok
                       else "no Brave Search key configured")
+        elif sid in ("tavily", "exa", "firecrawl"):
+            ok = bool(resolve(sid))
+            status = "available" if ok else "unavailable"
+            reason = (f"{entry['label']} key configured; capped per run and per day"
+                      if ok else f"no {sid.title()} API key configured")
         elif sid == "quora":
             brave_ok = bool(resolve("brave"))
             status = "available" if brave_ok else "unavailable"

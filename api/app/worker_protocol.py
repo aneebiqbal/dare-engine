@@ -763,6 +763,9 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
                   SELECT j.id
                     FROM jobs j
                    WHERE j.state = 'queued' AND j.available_at <= now()
+                     AND (j.payload->>'deadline_epoch' IS NULL
+                          OR (j.payload->>'deadline_epoch')::float8
+                             > extract(epoch from now()) + 15)
                      AND (j.user_id = %s::uuid OR %s) AND j.capability = ANY(%s)
                      AND NOT EXISTS (SELECT 1 FROM busy)
                    ORDER BY (j.user_id = %s::uuid) DESC,
@@ -1024,18 +1027,52 @@ def job_fail(job_id: str, payload: dict, device: dict = Depends(current_device))
     error = _text(payload.get("error"), 500) or "the device reported a failure"
     with db.session() as conn:
         with conn.cursor() as cur:
+            # A job whose deadline has passed (or that failed repeatedly) is
+            # finished, not re-queued: re-queuing an expired job made the device
+            # claim, refuse and re-queue it forever, and because the oldest
+            # run's jobs are claimed first it starved every other job.
             cur.execute(
-                "UPDATE jobs SET state = 'queued', error = %s, locked_by = NULL, "
+                "UPDATE jobs SET state = CASE WHEN "
+                "  (payload->>'deadline_epoch') IS NOT NULL "
+                "  AND (payload->>'deadline_epoch')::float8 <= extract(epoch from now()) + %s "
+                "  OR attempts >= %s THEN 'failed' ELSE 'queued' END, "
+                "error = %s, locked_by = NULL, "
                 "worker_device_id = NULL, lease_expires_at = NULL, "
                 "available_at = now() + make_interval(secs => "
                 "LEAST(%s, 15 * power(2, LEAST(attempts, 8)))), updated_at = now() "
                 "WHERE id = %s AND worker_device_id = %s "
-                "AND attempt_id = %s AND state = 'running'",
-                (error, FAIL_MAX_BACKOFF_SECONDS, job_id, device["id"], attempt_id),
+                "AND attempt_id = %s AND state = 'running' RETURNING state",
+                (EXPIRY_MARGIN_SECONDS, MAX_DEVICE_ATTEMPTS, error,
+                 FAIL_MAX_BACKOFF_SECONDS, job_id, device["id"], attempt_id),
             )
-            if cur.rowcount == 0:
+            row = cur.fetchone()
+            if row is None:
                 raise HTTPException(409, "this attempt no longer owns the job")
-    return {"id": job_id, "status": "queued", "error": error}
+    return {"id": job_id, "status": row[0], "error": error}
+
+
+# A queued job with less than this left cannot be started usefully (the device
+# refuses below 15 s). Such jobs are neither claimed nor re-queued.
+EXPIRY_MARGIN_SECONDS = 15
+MAX_DEVICE_ATTEMPTS = 3
+
+
+def expire_overdue_jobs() -> int:
+    """Fail queued inference jobs whose deadline has passed. Never raises."""
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE jobs SET state = 'failed', updated_at = now(), "
+                    "error = 'its deadline passed before a device could start it' "
+                    "WHERE state = 'queued' AND capability = ANY(%s) "
+                    "AND (payload->>'deadline_epoch') IS NOT NULL "
+                    "AND (payload->>'deadline_epoch')::float8 < extract(epoch from now())",
+                    (list(HEAVY_CAPABILITIES),),
+                )
+                return cur.rowcount
+    except Exception:  # noqa: BLE001 - a sweep is best effort
+        return 0
 
 
 @router.post("/worker/heartbeat")

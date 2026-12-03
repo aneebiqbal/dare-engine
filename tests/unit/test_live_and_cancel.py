@@ -350,3 +350,127 @@ def test_background_writer_never_leaves_an_idea_generating(monkeypatch):
     monkeypatch.setattr(ideas, "db", DB())
     ideas._write_in_background({"id": "u"}, {"id": "i1"}, {"id": "t"}, {}, False)
     assert failed and "device gone" in failed[0]
+
+
+# --- provider HTTP errors are errors, not empty answers ----------------------
+
+def test_pinned_fetch_raises_on_an_error_status_and_youtube_records_it(monkeypatch):
+    import urllib.error
+
+    from app import connectors
+
+    class Resp:
+        status, reason = 429, "Too Many Requests"
+        headers = {}
+
+        def read(self, n=None):
+            return b'{"error": {"errors": [{"reason": "rateLimitExceeded"}]}}'
+
+        def getheader(self, name):
+            return None
+
+    class Conn:
+        def __init__(self, *a, **k):
+            pass
+
+        def request(self, *a, **k):
+            pass
+
+        def getresponse(self):
+            return Resp()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(connectors, "validate_destination", lambda url: url)
+    monkeypatch.setattr(connectors, "_pin_connect", lambda parsed, timeout: None)
+    monkeypatch.setattr(connectors.http.client, "HTTPConnection", Conn)
+    with pytest.raises(urllib.error.HTTPError) as err:
+        connectors._fetch("https://www.googleapis.com/youtube/v3/search?key=SECRET")
+    assert err.value.code == 429 and "SECRET" not in err.value.filename
+    monkeypatch.setattr(connectors, "resolve", lambda name: "k")
+    monkeypatch.setattr(connectors, "LAST_STATUS", {})
+    assert connectors.youtube_search("anything") == []
+    assert connectors.LAST_STATUS["youtube"]["detail"] == "http 429"
+
+
+# --- the run budget counts this run's work, not waiting behind other work -----
+
+def test_queue_credit_extends_the_deadline_and_is_capped():
+    import contextvars
+
+    from app import ai
+
+    def scenario():
+        ai.set_research_deadline(1000.0)
+        ai.reset_queue_credit()
+        assert ai.current_research_deadline() == 1000.0
+        assert ai.add_queue_credit(70) == 70
+        assert ai.current_research_deadline() == 1070.0
+        ai.add_queue_credit(10_000)
+        assert ai.queue_credit() == ai.QUEUE_CREDIT_CAP_SECONDS  # never unbounded
+        assert intelligence._effective(1000.0) == 1000.0 + ai.QUEUE_CREDIT_CAP_SECONDS
+
+    contextvars.copy_context().run(scenario)
+
+
+def test_no_credit_outside_a_run():
+    import contextvars
+
+    from app import ai
+
+    def scenario():
+        assert ai.add_queue_credit(50) == 0.0
+        assert ai.queue_credit() == 0.0
+
+    contextvars.Context().run(scenario)  # a fresh context: no run active
+
+
+# --- an expired job is finished, never re-queued or claimed ------------------
+
+def test_expired_jobs_are_terminal_and_unclaimable():
+    import inspect
+
+    fail_src = inspect.getsource(worker_protocol.job_fail)
+    claim_src = inspect.getsource(worker_protocol.claim_jobs)
+    assert "deadline_epoch" in fail_src and "'failed'" in fail_src
+    assert "deadline_epoch" in claim_src
+    assert worker_protocol.MAX_DEVICE_ATTEMPTS == 3
+
+
+def test_worker_keeps_the_mac_awake_only_when_allowed(monkeypatch):
+    calls = []
+    monkeypatch.setattr(worker_client, "_which", lambda name: True)
+    monkeypatch.setattr(worker_client.subprocess, "Popen",
+                        lambda args, **k: calls.append(args) or object())
+    monkeypatch.setattr(worker_client.sys, "platform", "darwin")
+    monkeypatch.setattr(worker_client, "KEEP_AWAKE", True)
+    assert worker_client.keep_awake() is not None
+    assert calls[0][:3] == ["caffeinate", "-i", "-s"] and "-w" in calls[0]
+    monkeypatch.setattr(worker_client, "KEEP_AWAKE", False)
+    assert worker_client.keep_awake() is None
+
+
+def test_device_schema_requires_every_field_but_validation_uses_the_original():
+    from app import scripts
+
+    dec = remote_inference.decode_schema(scripts.OUTLINE_SCHEMA)
+    assert set(dec["required"]) == set(scripts.OUTLINE_SCHEMA["properties"])
+    assert "hook" in dec["required"] and "visual" in dec["properties"]["beats"]["items"]["required"]
+    assert scripts.OUTLINE_SCHEMA["required"] == ["beats"]  # original untouched
+    gen = remote_inference.decode_schema(intelligence.CANDIDATE_GENERATE_SCHEMA)
+    item = gen["properties"]["candidates"]["items"]
+    assert set(item["required"]) == set(item["properties"])
+
+
+@pytest.mark.parametrize("title,flagged", [
+    ("DaVinci Resolve 21.2.1 iPad: the new feature that cuts editing time in half", True),
+    ("This plugin makes renders twice as fast", True),
+    ("Proxy workflow speeds up exports by 40%", True),
+    ("DaVinci Resolve 21.2.1 iPad: timing the new trim tool against the old one", False),
+])
+def test_third_person_results_count_as_unproduced_outcomes(title, flagged):
+    from app import creative
+
+    candidate = {"title": title, "concept": {"experiment_status": "PROPOSED_EXPERIMENT"}}
+    assert creative.outcome_pending(candidate) is flagged

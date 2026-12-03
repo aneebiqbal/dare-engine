@@ -29,7 +29,7 @@ Read `docs/START_HERE.md`, `docs/BUILD_STATE.md`, `docs/architecture.md` and `gi
 - Ideas no longer stay on "Generating script" after their run stopped.
 - Queued runs show what is ahead of them, and the budget counts down live.
 - **Already shipped in the commit "production board + concurrent, bounded research"** (build on it, do not redo it):
-  - Research runs **2 at a time** per deployment (`RESEARCH_CONCURRENCY`, default 2). Claims are serialised by a Postgres advisory lock, so the cap is exact.
+  - Research runs **one at a time** per deployment by default (`RESEARCH_CONCURRENCY`, default 1). Raise it only when more than one device serves the queue: one Mac runs every model call one at a time, so a second run only interleaves with the first. Claims are serialised by a Postgres advisory lock, so the cap is exact.
   - The core research budget is **300 s** (one complete script within 5 minutes). Quick is 90 s and deep is 1500 s.
   - A run parked for a computer is stopped after **15 min** (`research_wait_limit_seconds`), with its partial results kept and a Resume action. Before this change the limit was 2 hours.
   - State-repair sweeps (stale waiting, orphaned waiting, stranded scripts) run **every 60 s**, not every 5 min.
@@ -50,6 +50,22 @@ Stack:
 - **Local worker:** `local/worker_client.py` talks to Ollama. Models: `qwen3.8:27b-mlx`, `qwen2.5-coder:14b`, `qwen2.5vl:7b`.
 - **Research engine:** a durable research queue with checkpoints (`research_worker` → `intelligence.execute_topic_run`).
 - **Remote inference:** goes through the `jobs` table (`remote_inference`).
+
+- **Also shipped on branch `feat/production-board-fast-research` (2026-12-03, commits `29ceb46`, `a9f7a0f`, `03d3c52`).** Read their messages first. They cover:
+  - empty idea lists from schema-constrained decoding (`minItems`, plus a retry when the answer is empty);
+  - cancel that stops at once, including an in-flight generation;
+  - API restarts no longer killing queued runs;
+  - Resume, Retry, Continue and Restart on stopped runs;
+  - live AI output (`/me/jobs/{id}/live`, the "Watch the AI write" panel);
+  - the device takes the oldest run's model calls first;
+  - a run with no evidence either reuses up to 14 days of stored evidence or fails with the cause for each source;
+  - trending topics (`/me/channels/{id}/interests/trending`);
+  - scripts written in the background under a 6-minute deadline.
+- **Operational facts found that day:**
+  - The YouTube Data API daily search quota ran out (429).
+  - GDELT refuses the owner's IP.
+  - Stored provider keys are encrypted with the deployment's `SESSION_SECRET`, so only the deployment that saved them can decrypt them.
+  - The worker LaunchAgent was pointed at a revoked token file; it now uses the keychain token for `http://localhost:8000`.
 
 Known user-facing problems you must close. Treat each as a bug with a regression test:
 

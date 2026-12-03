@@ -10,8 +10,12 @@ import {
   compact,
   connectionOf,
   errorText,
+  type ChannelContextResult,
   type ChannelFull,
   type ChannelRun,
+  type ContextField,
+  type ContextProvenance,
+  type ContextTopic,
   type Feedback,
   type IdeaFilter,
   type IdeaSummary,
@@ -31,7 +35,7 @@ import {
   scriptFailuresOf,
 } from "@/lib/research-live";
 import { SourcesSummary } from "./dashboard-sections";
-import { Badge, Button, Card, Input, Notice, PageState, Skeleton, useToast } from "@/components/ui";
+import { Badge, Button, Card, Input, Notice, PageState, Skeleton, Textarea, useToast } from "@/components/ui";
 import { Section, StatusBadge, type WorkStatus } from "./work";
 import { Avatar, Chip } from "./channel-chip";
 import { ChannelPersonaEditor, ReferenceChannels } from "./channels";
@@ -917,6 +921,353 @@ function Runs({
   );
 }
 
+/* --------------------------------------------------------- channel context */
+
+const PROVENANCE_LABEL: Record<ContextProvenance, string> = {
+  creator_answer: "Your answer",
+  youtube_public: "Public YouTube",
+  research: "Research",
+  model_inference: "Model inference",
+};
+const PROVENANCE_TONE: Record<ContextProvenance, "success" | "accent" | "muted" | "needs"> = {
+  creator_answer: "success",
+  youtube_public: "accent",
+  research: "muted",
+  model_inference: "needs",
+};
+const CONTEXT_GROUPS: { provenance: ContextProvenance; title: string }[] = [
+  { provenance: "creator_answer", title: "From you" },
+  { provenance: "youtube_public", title: "Observed on the public channel" },
+  { provenance: "research", title: "From this channel's research" },
+  { provenance: "model_inference", title: "Model suggestions (not facts)" },
+];
+const SOURCE_STATUS: Record<string, string> = {
+  ok: "read",
+  not_connected: "no public channel attached",
+  not_configured: "not configured",
+  quota_exhausted: "quota used up for today",
+  quota_budget_reached: "daily budget reached",
+  refused: "refused",
+  unreachable: "unreachable",
+  skipped: "skipped (time budget)",
+  not_found: "channel not found",
+  no_device: "no paired computer",
+  device_offline: "computer offline",
+  timed_out: "timed out",
+  failed: "failed",
+  empty: "nothing yet",
+  not_run: "not run",
+};
+const FIELD_HINT: Record<string, string> = {
+  audience: "Audience",
+  audience_level: "Audience level",
+  formats: "Formats",
+  weekly_time: "Weekly time",
+  publishing_cadence: "Planned cadence",
+  preferred_duration: "Video length",
+  tone: "Tone",
+  expertise: "Experience",
+  differentiation: "Differentiation",
+  avoid: "Avoid",
+  equipment: "Equipment",
+  languages: "Language",
+  goals: "Goals",
+};
+
+function ProvenanceBadge({ provenance }: { provenance: ContextProvenance }) {
+  return (
+    <Badge tone={PROVENANCE_TONE[provenance] ?? "muted"} title={`Source: ${PROVENANCE_LABEL[provenance] ?? provenance}`}>
+      {PROVENANCE_LABEL[provenance] ?? provenance}
+    </Badge>
+  );
+}
+
+function valueText(value: ContextField["value"]): string {
+  return Array.isArray(value) ? value.join("\n") : String(value ?? "");
+}
+
+function ContextRow({
+  id,
+  item,
+  label,
+  saving,
+  onSave,
+}: {
+  id: string;
+  item?: ContextField;
+  label: string;
+  saving: boolean;
+  onSave: (key: string, value: string | string[] | null) => Promise<boolean>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const list = Array.isArray(item?.value);
+
+  async function save() {
+    const lines = draft
+      .split("\n")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    const value = lines.length === 0 ? null : list || lines.length > 1 ? lines : lines[0];
+    if (await onSave(id, value)) setEditing(false);
+  }
+
+  return (
+    <li className="flex flex-col gap-1 border-b border-border py-2 last:border-b-0">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium">{label}</span>
+        {item ? <ProvenanceBadge provenance={item.provenance} /> : <Badge>Not known yet</Badge>}
+        {item?.edited ? <span className="text-[11px] text-muted">edited {ago(item.edited_at) ?? ""}</span> : null}
+        {(item ? item.editable : true) && !editing ? (
+          <button
+            type="button"
+            className="ml-auto text-xs text-accent hover:underline"
+            onClick={() => {
+              setDraft(item ? valueText(item.value) : "");
+              setEditing(true);
+            }}
+          >
+            {item ? "Edit" : "Add"}
+          </button>
+        ) : null}
+      </div>
+      {editing ? (
+        <div className="flex flex-col gap-2">
+          <Textarea
+            aria-label={`Edit ${label}`}
+            rows={Math.min(6, Math.max(2, draft.split("\n").length))}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="One item per line. Leave empty to clear."
+          />
+          <div className="flex gap-2">
+            <Button size="sm" onClick={() => void save()} disabled={saving}>
+              {saving ? "Saving…" : "Save as my answer"}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setEditing(false)} disabled={saving}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : item ? (
+        Array.isArray(item.value) ? (
+          <ul className="list-disc pl-5 text-sm">
+            {item.value.map((v) => (
+              <li key={v}>{v}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm">{item.value}</p>
+        )
+      ) : null}
+      {item?.detail && !editing ? <p className="text-[11px] text-muted">{item.detail}</p> : null}
+    </li>
+  );
+}
+
+function ChannelContextPanel({ channelId }: { channelId: string }) {
+  const toast = useToast();
+  const [data, setData] = useState<ChannelContextResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [saving, setSaving] = useState<string | null>(null);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [added, setAdded] = useState<string[]>([]);
+  const running = data?.audit?.state === "running";
+
+  const load = useCallback(async () => {
+    try {
+      setData(await channelApi.context(channelId));
+      setError(null);
+    } catch (e) {
+      setError(errorText(e, "Could not load the channel context"));
+    }
+  }, [channelId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // While the audit runs, follow it (it is bounded to about 3.5 minutes).
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => void load(), 3000);
+    return () => clearInterval(timer);
+  }, [running, load]);
+
+  async function refresh() {
+    setStarting(true);
+    setError(null);
+    try {
+      const res = await channelApi.refreshContext(channelId);
+      setData((prev) => ({ context: prev?.context ?? null, version: prev?.version ?? 0, ...prev, audit: res.audit }));
+      await load();
+    } catch (e) {
+      setError(errorText(e, "Could not start the channel audit"));
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  async function save(key: string, value: string | string[] | null): Promise<boolean> {
+    setSaving(key);
+    try {
+      setData(await channelApi.editContext(channelId, { [key]: value }));
+      toast("Saved as your answer", "success");
+      return true;
+    } catch (e) {
+      toast(errorText(e, "Could not save the change"), "danger");
+      return false;
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  async function addTopic(topic: ContextTopic) {
+    setAdding(topic.label);
+    try {
+      await channelApi.addInterests(channelId, [
+        { label: topic.label, question: topic.question || undefined, source: "context" },
+      ]);
+      setAdded((prev) => [...prev, topic.label.toLowerCase()]);
+      toast(`Added “${topic.label}” to Topics`, "success");
+    } catch (e) {
+      toast(errorText(e, "Could not add the topic"), "danger");
+    } finally {
+      setAdding(null);
+    }
+  }
+
+  const doc = data?.context;
+  const audit = data?.audit;
+  const fields = doc?.fields || {};
+  const sources = doc?.sources;
+
+  return (
+    <Card className="flex flex-col gap-4 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-base font-semibold">Channel context</h2>
+          <p className="text-xs text-muted">
+            What research prompts know about this channel. Every line shows where it came from; nothing unavailable is
+            filled in.
+          </p>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <Button size="sm" variant="outline" onClick={() => void refresh()} disabled={starting || running}>
+            {running ? "Auditing…" : starting ? "Starting…" : "Refresh channel context"}
+          </Button>
+          <span className="font-mono text-[11px] text-muted">
+            {data?.version ? `context v${data.version}` : "no context yet"}
+          </span>
+        </div>
+      </div>
+
+      {error ? <Notice tone="warn">{error}</Notice> : null}
+      {data && data.migrated === false ? (
+        <Notice tone="warn">The channel-context migration is not applied on this server yet; the audit cannot save.</Notice>
+      ) : null}
+      {running ? (
+        <p className="text-xs text-muted" role="status">
+          Auditing: {audit?.stage || "starting"}… (at most 90 s of reads plus one model call)
+        </p>
+      ) : audit?.state === "failed" || audit?.state === "interrupted" ? (
+        <Notice tone="warn">The last audit did not finish: {audit.error || audit.state}.</Notice>
+      ) : null}
+
+      {!data && !error ? <Skeleton className="h-32" /> : null}
+      {data && !doc && !running ? (
+        <Notice>No context yet. Refresh to audit the persona, the public channel and this channel&apos;s research.</Notice>
+      ) : null}
+
+      {doc ? (
+        <>
+          <p className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">
+            <span>Audited {ago(doc.generated_at) ?? "earlier"}</span>
+            {sources
+              ? (Object.keys(PROVENANCE_LABEL) as ContextProvenance[]).map((p) => {
+                  const src = sources[p];
+                  if (!src) return null;
+                  const status = src.status ? SOURCE_STATUS[src.status] ?? src.status : "—";
+                  return (
+                    <span key={p} title={src.detail || undefined}>
+                      {PROVENANCE_LABEL[p]}: {status}
+                    </span>
+                  );
+                })
+              : null}
+          </p>
+          {sources?.youtube_public?.status && !["ok", "not_connected"].includes(sources.youtube_public.status) &&
+          sources.youtube_public.detail ? (
+            <Notice>{sources.youtube_public.detail}</Notice>
+          ) : null}
+
+          {CONTEXT_GROUPS.map((group) => {
+            const entries = Object.entries(fields).filter(([, f]) => f.provenance === group.provenance);
+            const missing = group.provenance === "creator_answer" ? doc.unknown || [] : [];
+            if (!entries.length && !missing.length) return null;
+            return (
+              <section key={group.provenance} className="flex flex-col gap-1">
+                <h3 className="folio">{group.title}</h3>
+                <ul className="flex flex-col">
+                  {entries.map(([key, item]) => (
+                    <ContextRow key={key} id={key} item={item} label={item.label} saving={saving === key} onSave={save} />
+                  ))}
+                  {missing.map((key) => (
+                    <ContextRow key={key} id={key} label={FIELD_HINT[key] ?? key} saving={saving === key} onSave={save} />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+
+          {doc.unavailable?.filter((u) => u.reason !== "not answered yet").length ? (
+            <details className="text-xs text-muted">
+              <summary className="cursor-pointer">Not available</summary>
+              <ul className="mt-1 list-disc pl-5">
+                {doc.unavailable
+                  .filter((u) => u.reason !== "not answered yet")
+                  .map((u) => (
+                    <li key={`${u.field}-${u.reason}`}>
+                      {u.field.replace(/_/g, " ")}: {u.reason}
+                    </li>
+                  ))}
+              </ul>
+            </details>
+          ) : null}
+
+          {doc.suggested_topics?.length ? (
+            <section className="flex flex-col gap-2">
+              <h3 className="folio">Suggested topics</h3>
+              <ul className="flex flex-col gap-2">
+                {doc.suggested_topics.map((t) => {
+                  const done = added.includes(t.label.toLowerCase());
+                  return (
+                    <li key={t.label} className="flex flex-wrap items-center gap-2 text-sm">
+                      <span>{t.label}</span>
+                      <ProvenanceBadge provenance={t.provenance} />
+                      {t.why ? <span className="text-[11px] text-muted">{t.why}</span> : null}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="ml-auto"
+                        disabled={done || adding === t.label}
+                        onClick={() => void addTopic(t)}
+                      >
+                        {done ? "Added" : adding === t.label ? "Adding…" : "Add as topic"}
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ) : null}
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
 /* ------------------------------------------------------------------ detail */
 
 const TABS = [
@@ -1029,7 +1380,10 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
               <Card className="mb-6 flex flex-col gap-2 p-5">
                 <h2 className="text-base font-semibold">Channel health</h2>
                 <p className="text-sm text-muted">
-                  Persona v{channel.persona_version || 0} · Strategy v{channel.strategy_version || 0}
+                  Persona v{channel.persona_version || 0} · Strategy v{channel.strategy_version || 0} ·{" "}
+                  <button type="button" className="text-accent hover:underline" onClick={() => selectTab("strategy")}>
+                    Channel context
+                  </button>
                   {channel.category ? ` · ${channel.category}` : ""}
                   {channel.niches?.length ? ` · ${channel.niches.join(", ")}` : ""}
                 </p>
@@ -1061,6 +1415,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
 
           {tab === "strategy" ? (
             <div className="flex flex-col gap-6">
+              <ChannelContextPanel channelId={channelId} />
               <Card className="p-5">
                 <div className="mb-4 flex items-center justify-between gap-2">
                   <h2 className="text-base font-semibold">Persona and strategy</h2>

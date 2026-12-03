@@ -11,6 +11,7 @@ import {
   type ResearchFeedback,
 } from "@/lib/research-api";
 import { IdeaDialog } from "./create";
+import { ScriptStudio } from "./script-studio";
 import { Button, Card, Notice, Skeleton } from "./ui";
 
 /** "Research more": starts a NEW run for the idea's channel. Feedback chips are
@@ -153,6 +154,9 @@ export function ResearchIdea({ id }: { id: string }) {
             onClose={() => router.push("/research")}
             onChanged={() => void load()}
           />
+          {/* Stable key: a new version reloads the script above, not the studio's
+              last result. */}
+          <ScriptStudio key={idea.id} ideaId={idea.id} onChanged={() => void load()} />
           <ResearchMore channelId={idea.channel_id ?? null} />
         </>
       )}

@@ -95,6 +95,29 @@ def _key(user_id: str, kind: str, model: str, system: str, prompt: str,
     return "infer:" + hashlib.sha256(raw.encode()).hexdigest()[:24]
 
 
+def decode_schema(schema: dict | None) -> dict | None:
+    """The schema the device decodes against: every object property required.
+
+    Schema-constrained decoding writes only what the grammar forces, so each
+    optional field was silently skipped: the hook of every idea (12 of 12
+    concepts rejected, run 8b3251e9), the hook and beat visuals of every
+    outline (script failed "no hook", run fad5a8e1). Requiring every property
+    makes the model write each field — empty when it does not apply. The
+    answer is still validated against the original, looser ``schema``.
+    """
+    if not isinstance(schema, dict):
+        return schema
+    out = dict(schema)
+    props = out.get("properties")
+    if isinstance(props, dict) and props:
+        out["properties"] = {k: decode_schema(v) for k, v in props.items()}
+        out["required"] = list(props.keys())
+    items = out.get("items")
+    if isinstance(items, dict):
+        out["items"] = decode_schema(items)
+    return out
+
+
 def _run_state(run_id: str | None) -> tuple[bool, float | None]:
     """(cancel requested, run created epoch) for the call's research run."""
     if not run_id:
@@ -109,6 +132,21 @@ def _run_state(run_id: str | None) -> tuple[bool, float | None]:
     if not rows:
         return False, None
     return bool(rows[0][0]), (float(rows[0][1]) if rows[0][1] is not None else None)
+
+
+def _extend_job_deadline(job_id: str, seconds: float) -> None:
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE jobs SET payload = jsonb_set(payload, '{deadline_epoch}', "
+                    "to_jsonb(round((COALESCE((payload->>'deadline_epoch')::numeric, "
+                    "extract(epoch from now())::numeric) + %s)::numeric, 3))) "
+                    "WHERE id = %s AND state = 'queued'",
+                    (round(float(seconds), 3), job_id),
+                )
+    except Exception:  # noqa: BLE001 - best effort; the device also has its own cap
+        pass
 
 
 def _fail_cancelled(job_id: str) -> None:
@@ -205,13 +243,16 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     job; no HTTP request is held open.
     """
     capability = _capability(kind)
-    key = _key(user_id, kind, model, system, prompt, schema)
+    # Keyed on what the device is asked to produce, so an answer decoded
+    # under an older, looser contract is never replayed.
+    key = _key(user_id, kind, model, system, prompt, decode_schema(schema))
     wait = settings.remote_worker_wait_seconds if wait_seconds is None else wait_seconds
     cancelled, run_epoch = _run_state(run_id)
     if cancelled:
         raise RunCancelled(f"the run was cancelled before the '{kind}' call")
     body = {
-        "system": system, "prompt": prompt, "schema": schema,
+        "system": system, "prompt": prompt,
+        "schema": decode_schema(schema),
         "kind": kind, "model": worker_model(kind, model) or None,
         "deployment_id": settings.resolved_deployment_id,
         # The device takes the oldest run's calls first, so one run finishes
@@ -243,6 +284,8 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     started = time.monotonic()
     poll = max(1, settings.remote_worker_poll_seconds)
     saw_running = False
+    last_poll = time.monotonic()
+    pending_credit = 0.0
     while True:
         with db.session() as conn:
             with conn.cursor() as cur:
@@ -309,6 +352,20 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
         if run_id and _run_state(run_id)[0]:
             _fail_cancelled(job_id)
             raise RunCancelled(f"the run was cancelled during the '{kind}' call")
+        now = time.monotonic()
+        if job["state"] == "queued" and run_id:
+            # Waiting behind other work on the computer is not this run's
+            # execution: credit it back (capped) and keep the device-side
+            # deadline in step, so the job is not refused on arrival.
+            from .ai import add_queue_credit
+
+            applied = add_queue_credit(now - last_poll)
+            deadline += applied
+            pending_credit += applied
+            if pending_credit >= 10:
+                _extend_job_deadline(job_id, pending_credit)
+                pending_credit = 0.0
+        last_poll = now
         if time.monotonic() >= deadline:
             raise RemotePending(job_id, claimed=saw_running or job["state"] == "running")
         if on_wait is not None:

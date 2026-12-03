@@ -47,8 +47,39 @@ def current_research_run_id() -> str | None:
     return _research_run_id.get()
 
 
+# Seconds this run's model calls spent queued for the computer behind other
+# work (other runs, other users' jobs). The run budget measures this run's
+# own execution, so that time is credited back — capped, so a run still can
+# never wait without bound (see intelligence.waiting_limit_seconds).
+_queue_credit: contextvars.ContextVar = contextvars.ContextVar(
+    "clipdesk_queue_credit", default=None,
+)
+QUEUE_CREDIT_CAP_SECONDS = 900.0
+
+
+def reset_queue_credit(seconds: float = 0.0) -> None:
+    _queue_credit.set([max(0.0, float(seconds))])
+
+
+def add_queue_credit(seconds: float) -> float:
+    """Credit queued seconds to the active run; returns the credit applied."""
+    box = _queue_credit.get()
+    if box is None or seconds <= 0:
+        return 0.0
+    room = max(0.0, QUEUE_CREDIT_CAP_SECONDS - box[0])
+    applied = min(room, float(seconds))
+    box[0] += applied
+    return applied
+
+
+def queue_credit() -> float:
+    box = _queue_credit.get()
+    return box[0] if box else 0.0
+
+
 def current_research_deadline() -> float | None:
-    return _research_deadline.get()
+    deadline = _research_deadline.get()
+    return None if deadline is None else deadline + queue_credit()
 
 # Docker copies contracts next to the app package; the repo keeps them at the
 # root. Resolve whichever exists so the app also runs from a local checkout.
@@ -155,7 +186,7 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
         # (much larger) default worker timeout: one slow inference call must not
         # consume the whole run and leave every later stage unfunded.
         wait = settings.remote_worker_wait_seconds
-        run_deadline = _research_deadline.get()
+        run_deadline = current_research_deadline()
         clamped_by_run = False
         if run_deadline:
             remaining = int(run_deadline - time.time())
@@ -197,7 +228,7 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
             }
             fallback = False
         except RemotePending as pending:
-            if durable and clamped_by_run and time.time() >= run_deadline - 1:
+            if durable and clamped_by_run and time.time() >= (current_research_deadline() or 0) - 1:
                 # The wait ended because the run ran out of time. Say which way:
                 # a device still generating (it also stops at this deadline,
                 # which is stamped on the job), or no device ever picking it up.

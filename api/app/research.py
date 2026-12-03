@@ -671,6 +671,18 @@ def start_scheduler() -> None:
             fail_stranded_scripts()
         except Exception:
             pass
+        try:
+            from .worker_protocol import expire_overdue_jobs
+
+            expire_overdue_jobs()
+        except Exception:
+            pass
+        try:
+            from .script_studio import fail_stranded_studio
+
+            fail_stranded_studio()
+        except Exception:
+            pass
 
     def sweeper():
         while True:

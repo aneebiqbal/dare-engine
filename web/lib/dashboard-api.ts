@@ -641,6 +641,30 @@ export const sourceReason = (reason: string | null | undefined): string =>
 
 /* ---------------------------------------------------------------- display */
 
+/**
+ * What an active item is really doing. The server reports a research run as
+ * `running` from the moment it is (re)queued; while it still has a place in
+ * the lane (`queue_ahead` is set only before it starts executing) it is
+ * queued, and saying "running" would make an idle computer look busy.
+ */
+export function effectiveStatus(a: Pick<ActivityItem, "status" | "queue_ahead">): string {
+  if (a.status === "running" && a.queue_ahead != null) return "queued";
+  return a.status;
+}
+
+/** True only while work is actually executing (not queued, waiting or paused). */
+export const isExecuting = (a: Pick<ActivityItem, "status" | "queue_ahead">): boolean =>
+  effectiveStatus(a) === "running";
+
+/** The inference job whose live text can be watched, if the caller may see it. */
+export function liveJobId(a: Pick<ActivityItem, "source" | "id" | "child" | "cancel">): string | null {
+  if (a.child?.id) return a.child.id;
+  // A job row carries `cancel` only when it is the caller's own inference job,
+  // which is exactly when `/me/jobs/{id}/live` has text to stream.
+  if (a.source === "job" && a.cancel) return a.id;
+  return null;
+}
+
 export function relativeTime(iso: string | null | undefined, now: number = Date.now()): string | null {
   if (!iso) return null;
   const t = Date.parse(iso);

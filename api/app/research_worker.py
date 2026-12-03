@@ -79,7 +79,10 @@ def _connect():
 
     from .config import settings
 
-    return psycopg.connect(settings.direct_url, application_name="api-research")
+    from .db import KEEPALIVE
+
+    return psycopg.connect(settings.direct_url, application_name="api-research",
+                           **KEEPALIVE)
 
 
 def deployment_id() -> str:
@@ -225,6 +228,18 @@ def fail(job_id: str, error: str) -> None:
         conn.commit()
 
 
+def fail_now(job_id: str, error: str) -> None:
+    """Fail without a retry: the job's run will never execute again."""
+    with closing(_connect()) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE jobs SET state = 'failed', error = %s, locked_by = NULL, "
+                "updated_at = now() WHERE id = %s",
+                (error[-2000:], job_id),
+            )
+        conn.commit()
+
+
 def park(job_id: str) -> None:
     """Re-queue a run that is waiting for a local worker, without a retry count."""
     with closing(_connect()) as conn:
@@ -266,6 +281,14 @@ def run_once(worker_id: str) -> bool:
                 mode=(payload or {}).get("mode"),
             )
         finish(job_id)
+    except ValueError as exc:
+        if "will not run again" in str(exc) or "not found" in str(exc):
+            # A cancelled/interrupted (or deleted) run: retrying cannot help and
+            # only repeats the refusal four times. Close the job.
+            fail_now(job_id, f"ValueError: {exc}")
+        else:
+            traceback.print_exc()
+            fail(job_id, f"ValueError: {exc}")
     except intelligence.RemotePending:
         # The run is parked at a checkpoint waiting for a local worker. Re-queue
         # the research job without counting it as a failure; it resumes the same

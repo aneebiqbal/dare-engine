@@ -19,6 +19,7 @@ import {
   type PersonaField,
   type PersonaResult,
   type Provenance,
+  type KnownAnswer,
   type Question,
   type QuestionsResult,
   type ResolveResult,
@@ -824,6 +825,12 @@ function StepNiches({ s, update, next, back }: StepProps) {
 
 /* ------------------------------------------------------------------ step 3 */
 
+const KNOWN_SOURCE: Record<string, string> = {
+  profile: "from your profile",
+  channel_persona: "from this channel's persona",
+  public_channel: "from the public channel",
+};
+
 function StepQuestions({ s, update, next, back }: StepProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -832,11 +839,16 @@ function StepQuestions({ s, update, next, back }: StepProps) {
   const [jobStatus, setJobStatus] = useState<string | null>(null);
   const [jobError, setJobError] = useState<string | null>(null);
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
+  const [known, setKnown] = useState<Record<string, KnownAnswer>>({});
+  const [round, setRound] = useState<QuestionsResult["round"] | null>(null);
   const inflight = useRef(false);
   const advanceLock = useRef(false);
+  const aiAsked = useRef<string | null>(null);
   const live = useRef({ cancelled: false });
   const questionsRef = useRef(s.questions);
   questionsRef.current = s.questions;
+  const skippedRef = useRef(s.skipped);
+  skippedRef.current = s.skipped;
   const aiSig = JSON.stringify([s.category, labelsOf(s.niches)]);
 
   useEffect(() => {
@@ -862,6 +874,8 @@ function StepQuestions({ s, update, next, back }: StepProps) {
       const done = await pollJob<QuestionsResult>(res.job_id, {
         signal,
         onStatus: (st) => !signal.cancelled && setJobStatus(st),
+        // The server stops the job at its hard deadline; stop polling just after.
+        maxMs: ((res.ai_deadline_seconds ?? 90) + 15) * 1000,
       });
       if (signal.cancelled) return;
       setJobStatus(null);
@@ -886,20 +900,29 @@ function StepQuestions({ s, update, next, back }: StepProps) {
       inflight.current = true;
       setLoading(true);
       setError(null);
+      // One model call per selection, asked once the creator has answered
+      // something, so the follow-ups can build on those answers.
+      const askAi = withAi && aiAsked.current !== aiSig;
+      if (askAi) aiAsked.current = aiSig;
       try {
         const res = await channelApi.questions({
           category: s.category,
           niches: labelsOf(s.niches),
           answers,
-          ai: withAi || undefined,
+          ai: askAi || undefined,
+          followups: questionsRef.current.filter((q) => q.source === "ai"),
           channel_public: publicOf(s),
+          skipped: skippedRef.current,
+          channel_id: s.channelId,
         });
-        if (withAi) void followAi(res);
+        setKnown(res.known || {});
+        setRound(res.round ?? null);
+        if (askAi) void followAi(res);
         const incoming = res.questions || [];
         // AI follow-ups asked for an earlier selection no longer apply.
-        const prev = withAi ? questionsRef.current.filter((q) => q.source !== "ai") : questionsRef.current;
-        const known = new Set(prev.map((q) => q.id));
-        const fresh = incoming.filter((q) => !known.has(q.id));
+        const prev = askAi ? questionsRef.current.filter((q) => q.source !== "ai") : questionsRef.current;
+        const seenIds = new Set(prev.map((q) => q.id));
+        const fresh = incoming.filter((q) => !seenIds.has(q.id));
         // Deterministic questions first, AI follow-ups always after them.
         const kept = prev.map((q) => incoming.find((n) => n.id === q.id) ?? q);
         const merged = [...kept.filter((q) => q.source !== "ai"), ...fresh, ...kept.filter((q) => q.source === "ai")];
@@ -919,8 +942,9 @@ function StepQuestions({ s, update, next, back }: StepProps) {
   );
 
   useEffect(() => {
-    // Ask for the AI follow-ups once per category + niche selection.
-    void fetchQuestions(s.answers, s.questionsAiSig !== aiSig);
+    // AI follow-ups are asked once per category + niche selection, after the
+    // first answers exist (a resumed draft already has them).
+    void fetchQuestions(s.answers, s.questionsAiSig !== aiSig && Object.keys(s.answers).length > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -949,7 +973,7 @@ function StepQuestions({ s, update, next, back }: StepProps) {
       return;
     }
     const before = questionsRef.current.length;
-    const added = await fetchQuestions(answers);
+    const added = await fetchQuestions(answers, s.questionsAiSig !== aiSig);
     if (added && added > 0) {
       // New deterministic questions were inserted before any AI follow-up.
       const firstNew = questionsRef.current.findIndex((x, i) => i >= index + 1 && x.source !== "ai");
@@ -1027,6 +1051,18 @@ function StepQuestions({ s, update, next, back }: StepProps) {
             Try again
           </Button>
         </div>
+      ) : null}
+
+      {Object.keys(known).length ? (
+        <p className="text-xs text-muted" role="note">
+          <span className="font-medium text-text">Already known, not asked again:</span>{" "}
+          {Object.values(known)
+            .map((k) => `${k.label} (${k.values.slice(0, 3).join(", ")} · ${KNOWN_SOURCE[k.source] ?? k.source})`)
+            .join("; ")}
+        </p>
+      ) : null}
+      {round === "followup" && q && q.source !== "ai" ? (
+        <p className="text-xs text-muted">Follow-up questions, chosen from what is still unknown about you.</p>
       ) : null}
 
       {q ? (
@@ -1154,6 +1190,7 @@ function StepScenarios({ s, update, next, back }: StepProps) {
           answers: s.answers,
           followups: followupsOf(s),
           channel_public: publicOf(s),
+          channel_id: s.channelId,
           exclude: more ? s.scenarios.map((x) => x.id) : undefined,
           count: 4,
         });
@@ -1423,6 +1460,7 @@ function StepPersona({ s, update, next, back }: StepProps) {
         followups: followupsOf(s),
         scenarios: chosen,
         channel_public: publicChannel,
+        channel_id: s.channelId,
       });
       if (live.cancelled) return;
       apply({ ...res, source: res.source ?? "curated" });
@@ -1593,6 +1631,13 @@ function StepPersona({ s, update, next, back }: StepProps) {
 
 /* ------------------------------------------------------------------ step 6 */
 
+const CONTEXT_SOURCE: Record<string, string> = {
+  creator_answer: "your plan",
+  youtube_public: "public YouTube",
+  research: "research",
+  model_inference: "model",
+};
+
 function StepInterests({
   s,
   update,
@@ -1607,7 +1652,49 @@ function StepInterests({
   const [busy, setBusy] = useState<"research" | "later" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [suggestNote, setSuggestNote] = useState<string | null>(null);
+  const [auditLine, setAuditLine] = useState<string | null>(null);
   const saved = useRef(false);
+
+  // Saving the persona started the bounded channel audit on the server. Follow
+  // it here and offer its suggested topics, each labelled with its source.
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const deadline = Date.now() + 240_000;
+    const tick = async () => {
+      try {
+        const res = await channelApi.context(channelId);
+        if (cancelled) return;
+        const audit = res.audit;
+        if (audit?.state === "running" && Date.now() < deadline) {
+          setAuditLine(`Auditing your channel context: ${audit.stage || "starting"}…`);
+          timer = setTimeout(() => void tick(), 3000);
+          return;
+        }
+        const topics = res.context?.suggested_topics || [];
+        if (audit?.state === "failed") setAuditLine(`The channel audit did not finish (${audit.error || "failed"}).`);
+        else if (res.context) setAuditLine(`Channel context v${res.version} is ready${topics.length ? `: ${topics.length} topic suggestions added below` : ""}.`);
+        else setAuditLine(null);
+        if (topics.length) {
+          update((p) => {
+            const have = new Set(p.suggested.map((x) => x.label.toLowerCase()));
+            const extra = topics
+              .filter((t) => !have.has(t.label.toLowerCase()))
+              .map((t) => ({ label: t.label, question: t.question ?? null, source: `context:${t.provenance}` }));
+            return extra.length ? { suggested: [...p.suggested, ...extra] } : {};
+          });
+        }
+      } catch {
+        if (!cancelled) setAuditLine(null);
+      }
+    };
+    void tick();
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [channelId]);
 
   // Persona drafting normally returns suggestions; ask the channel if it did not.
   useEffect(() => {
@@ -1679,16 +1766,28 @@ function StepInterests({
         </>
       }
     >
+      {auditLine ? (
+        <p className="text-xs text-muted" role="status">
+          {auditLine}
+        </p>
+      ) : null}
       {s.suggested.length ? (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Suggested interests">
           {s.suggested.map((it) => (
             <Chip
               key={it.label}
               selected={has(it.label)}
-              title={it.question || undefined}
+              title={[it.question, it.source?.startsWith("context:") ? `Source: ${CONTEXT_SOURCE[it.source.slice(8)] ?? it.source.slice(8)}` : null]
+                .filter(Boolean)
+                .join(" · ") || undefined}
               onClick={() => toggle({ label: it.label, question: it.question || undefined, source: "suggested" })}
             >
               {it.label}
+              {it.source?.startsWith("context:") ? (
+                <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
+                  {CONTEXT_SOURCE[it.source.slice(8)] ?? it.source.slice(8)}
+                </span>
+              ) : null}
             </Chip>
           ))}
         </div>

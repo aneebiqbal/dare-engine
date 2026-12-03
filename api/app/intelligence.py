@@ -146,6 +146,10 @@ LEGACY_CANDIDATE_SCHEMA["properties"]["candidates"]["items"]["required"] = [
 # allows: with no minimum, qwen3.8:27b-mlx answered `{"candidates": []}` in
 # five tokens and whole runs saved 0 ideas (runs 0dccc051, 9d1ecd18).
 LEGACY_CANDIDATE_SCHEMA["properties"]["candidates"]["minItems"] = 1
+# The quality gate rejects a concept without a hook; ask for one.
+LEGACY_CANDIDATE_SCHEMA["properties"]["candidates"]["items"]["required"] = [
+    "title", "angle", "hook", "source_ids",
+]
 
 
 # Optional self-ratings are advisory-only and were costing ~2,800 completion
@@ -159,6 +163,15 @@ CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]["properties"].pop
 # not, and a truncated reply loses all of them.
 CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["maxItems"] = 4
 CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["minItems"] = 2
+# Schema-constrained decoding writes ONLY required fields (shortest valid
+# path). With just title/angle/source_ids required, the model omitted the hook
+# and every concept field, and all 12 concepts of a 3-round run (8b3251e9)
+# failed the `too_short` hook gate and the creative critic. Every field a gate
+# or the critic reads is therefore required in the generation contract.
+CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]["required"] = [
+    "title", "angle", "audience", "why_now", "hook", "promise",
+    *creative.CONCEPT_FIELDS, "source_ids",
+]
 
 
 # --- topics ---------------------------------------------------------------
@@ -502,6 +515,14 @@ def source_plan(topic: dict, persona: dict | None = None,
                             "reason": "SocialCrawl is primary; Brave kept as optional fallback"})
             skipped.append({"source": "quora",
                             "reason": "SocialCrawl is primary; Quora indexed discovery idle"})
+    # Tavily / Exa / Firecrawl: key-managed, budgeted web research, planned
+    # whenever a key exists so evidence still arrives when YouTube's quota or
+    # GDELT's rate limit is spent. Key check is bounded and cached there.
+    from . import web_research
+
+    web_sources, web_skipped = web_research.plan_sources()
+    sources += web_sources
+    skipped += web_skipped
     for provider in connectors.DISABLED_PROVIDERS:
         skipped.append({"source": provider, "reason": "disabled (owner decision)"})
     # Sources the product cannot use at all: say so instead of imitating them.
@@ -829,6 +850,21 @@ def collect_evidence(topic: dict, plan: dict | None = None,
             "quora", "quora",
             lambda q=primary_query: connectors.quora_discovery(q, timeout=timeout),
         ))
+    # Tavily (recent) and Exa (overlooked/adjacent): capped per run and per
+    # day by one shared budget; Firecrawl only enriches after the sweep.
+    web_research = None
+    web_budget = None
+    if planned & {"tavily", "exa", "firecrawl"}:
+        from . import web_research
+
+        web_budget = web_research.RunBudget()
+        tasks += web_research.lanes(topic, _queries(topic), timeout=timeout,
+                                    window_days=RESEARCH_WINDOW_DAYS,
+                                    budget=web_budget, planned=planned)
+
+    def failure_info(exc: BaseException) -> dict:
+        known = web_research.failure_detail(exc) if web_research else None
+        return known or _failure_detail(exc)
 
     raw: list[dict] = []
     failures: dict[str, dict] = {}
@@ -913,7 +949,7 @@ def collect_evidence(topic: dict, plan: dict | None = None,
                 try:
                     got = list(future.result() or [])
                 except Exception as exc:  # noqa: BLE001 - reported, never fatal
-                    note_failure(key, provider, _failure_detail(exc))
+                    note_failure(key, provider, failure_info(exc))
                     continue
                 results[index] = got
                 empty_failure = None if got else (
@@ -951,6 +987,24 @@ def collect_evidence(topic: dict, plan: dict | None = None,
 
     unique, duplicates = connectors.dedupe(raw)
     unique = rank_evidence(topic, unique)
+    enriched = 0
+    if web_research and "firecrawl" in planned and unique:
+        # Inside the same sweep deadline: whatever time the lanes left.
+        outcomes = web_research.enrich_top(
+            unique, timeout=timeout, remaining=deadline_at - time.monotonic(),
+            budget=web_budget)
+        for kind, value in outcomes:
+            attempts["firecrawl"] = attempts.get("firecrawl", 0) + 1
+            req_counts["firecrawl"] = req_counts.get("firecrawl", 0) + 1
+            if kind == "ok":
+                note_success("firecrawl")
+                enriched += int(value.get("enriched_by") == "firecrawl")
+            elif kind == "timeout":
+                note_failure("firecrawl", "firecrawl", {
+                    "reason": "deadline_exceeded",
+                    "detail": f"no answer within {deadline:.1f}s"})
+            else:
+                note_failure("firecrawl", "firecrawl", failure_info(value))
     counts: dict[str, int] = {}
     for record in unique:
         counts[record["provider"]] = counts.get(record["provider"], 0) + 1
@@ -992,6 +1046,7 @@ def collect_evidence(topic: dict, plan: dict | None = None,
         "sources_skipped": plan["skipped"],
         "sources_queried": queried,
         "evidence_by_source": {k: v for k, v in by_key.items() if v},
+        "enriched_by_firecrawl": enriched,
         "coverage": connectors.coverage(unique),
         "missing_credentials": [
             entry for entry in plan["skipped"]
@@ -1019,21 +1074,32 @@ def record_usage(counters: dict) -> None:
 
 
 def store_evidence(cur, topic_id: str, records: list[dict]) -> int:
-    stored = 0
-    for record in records:
-        cur.execute(
-            "INSERT INTO evidence_items (topic_id, provider, method, source_url, "
-            "external_id, title, summary, published_at, fingerprint) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
-            "ON CONFLICT (fingerprint) DO NOTHING",
-            (
-                topic_id, record["provider"], record["method"], record["source_url"],
-                record.get("external_id"), record["title"], record.get("summary"),
-                record.get("published_at"), record["fingerprint"],
-            ),
-        )
-        stored += cur.rowcount
-    return stored
+    """Insert all records in ONE statement. Measured against the managed
+    database, one INSERT per record cost ~250 ms each: 121 records held the
+    retrieve stage for ~30 s. Duplicates (same fingerprint) are skipped."""
+    if not records:
+        return 0
+    rows = [
+        {
+            "provider": r["provider"], "method": r["method"],
+            "source_url": r["source_url"], "external_id": r.get("external_id"),
+            "title": r["title"], "summary": r.get("summary"),
+            "published_at": r.get("published_at"), "fingerprint": r["fingerprint"],
+        }
+        for r in records
+    ]
+    cur.execute(
+        "INSERT INTO evidence_items (topic_id, provider, method, source_url, "
+        "external_id, title, summary, published_at, fingerprint) "
+        "SELECT %s, x.provider, x.method, x.source_url, x.external_id, x.title, "
+        "x.summary, x.published_at, x.fingerprint "
+        "FROM jsonb_to_recordset(%s::jsonb) AS x(provider text, method text, "
+        "source_url text, external_id text, title text, summary text, "
+        "published_at timestamptz, fingerprint text) "
+        "ON CONFLICT (fingerprint) DO NOTHING",
+        (topic_id, json.dumps(rows, default=str)),
+    )
+    return max(0, cur.rowcount)
 
 
 # --- deterministic interpretation ----------------------------------------
@@ -1532,6 +1598,8 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
                 if strategy
                 else ""
             )
+            + (creator["channel_context_brief"] + "\n"
+               if creator.get("channel_context_brief") else "")
         )
     prompt = (
         f"{context}"
@@ -1855,39 +1923,40 @@ def _heartbeat(job_id: str | None, stage: str) -> None:
 
 def _progress(run_id, *, stage=None, detail=None, counters=None,
               checkpoint=None, result=None, job_id=None) -> None:
-    """Write progress in one transaction, then log it durably."""
+    """Write progress in ONE statement, then log it durably.
+
+    It used to read the row and write it back in a transaction (four round
+    trips to the managed database per update, ~1 s; a run makes ~30 of them).
+    Unchanged fields are kept by COALESCE and the checkpoint is appended in
+    SQL, so one autocommit UPDATE does the same work.
+    """
     with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT counters, result, checkpoints FROM research_runs WHERE id = %s",
-                (run_id,),
-            )
-            row = cur.fetchone()
-            if row is None:
-                return
-            cur_counters = row[0] or {}
-            cur_result = row[1] or {}
-            checkpoints = list(row[2] or [])
-            if counters is not None:
-                cur_counters = counters
-            if result is not None:
-                cur_result = result
-            if checkpoint and checkpoint not in checkpoints:
-                checkpoints.append(checkpoint)
-            sets = ["counters = %s", "result = %s", "checkpoints = %s"]
-            params = [
-                json.dumps(cur_counters), json.dumps(cur_result), json.dumps(checkpoints)
-            ]
-            if stage is not None:
-                sets.append("stage = %s")
-                params.append(stage)
-            if detail is not None:
-                sets.append("detail = %s")
-                params.append(detail[:2000])
-            cur.execute(
-                f"UPDATE research_runs SET {', '.join(sets)} WHERE id = %s",
-                params + [run_id],
-            )
+        conn.autocommit = True
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE research_runs SET "
+                    "counters = COALESCE(%s::jsonb, counters), "
+                    "result = COALESCE(%s::jsonb, result), "
+                    "checkpoints = CASE WHEN %s::text IS NULL "
+                    "  OR COALESCE(checkpoints, '[]'::jsonb) ? %s::text "
+                    "  THEN COALESCE(checkpoints, '[]'::jsonb) "
+                    "  ELSE COALESCE(checkpoints, '[]'::jsonb) || to_jsonb(%s::text) END, "
+                    "stage = COALESCE(%s, stage), "
+                    "detail = COALESCE(%s, detail) "
+                    "WHERE id = %s",
+                    (
+                        json.dumps(counters) if counters is not None else None,
+                        json.dumps(result) if result is not None else None,
+                        checkpoint, checkpoint, checkpoint,
+                        stage, detail[:2000] if detail is not None else None,
+                        run_id,
+                    ),
+                )
+                if cur.rowcount == 0:
+                    return
+        finally:
+            conn.autocommit = False
     if checkpoint:
         audit(None, "research.stage", "research_run", run_id, {"stage": checkpoint})
     _heartbeat(job_id, stage or "")
@@ -1915,16 +1984,23 @@ def _cancelled(run_id: str) -> bool:
     return bool(row and row[0])
 
 
+def _effective(deadline_epoch: float) -> float:
+    """The run deadline plus the time its calls waited behind other work."""
+    from .ai import queue_credit
+
+    return deadline_epoch + queue_credit()
+
+
 def _check_budget(deadline_epoch: float) -> None:
     """Raise BudgetExhausted once the run's active-execution ceiling is spent."""
-    if time.time() >= deadline_epoch:
+    if time.time() >= _effective(deadline_epoch):
         raise BudgetExhausted()
 
 
 def _check_script_budget(deadline_epoch: float, budget_seconds: int) -> None:
     """Do not start a full script unless enough of the budget remains to finish
     it. A script that cannot finish is never started and abandoned."""
-    remaining = deadline_epoch - time.time()
+    remaining = _effective(deadline_epoch) - time.time()
     minimum = float(getattr(settings, "min_script_budget_seconds", 150))
     if remaining < minimum:
         raise BudgetExhausted(
@@ -2216,6 +2292,15 @@ def _creator_context(user: dict, channel_id: str | None = None) -> dict | None:
                 row = cur.fetchone()
         if row and row[0]:
             merged["strategy"] = row[0]
+    if channel_id:
+        # The audited channel context fills only fields the creator or the
+        # public channel actually answered (never model guesses into filters).
+        try:
+            from . import channel_context
+
+            merged = channel_context.enrich_creator_context(merged, channel_id) or merged
+        except Exception:  # noqa: BLE001 - context is an enrichment, never a blocker
+            pass
     return merged or None
 
 
@@ -2851,11 +2936,19 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
     lifecycle: dict = {}
 
     def progress(stage, detail, **kw):
+        # The live countdown shows the credited deadline; persisting it also
+        # carries the credit across an automatic park/resume.
+        credit = queue_credit()
+        if credit:
+            counters["queue_credit_seconds"] = round(credit, 1)
+            counters["deadline_epoch"] = deadline_epoch + credit
         _progress(run_id, stage=stage, detail=detail, job_id=job_id, **kw)
 
     # A remote inference wait can outlast the research lease; heartbeat it.
-    from .ai import set_research_deadline, set_research_run_id, set_wait_callback
+    from .ai import (queue_credit, reset_queue_credit, set_research_deadline,
+                     set_research_run_id, set_wait_callback)
 
+    reset_queue_credit()
     set_wait_callback(lambda elapsed: _heartbeat(job_id, "inference"))
     set_research_run_id(str(run_id))
     # Every inference call in this run is bounded by the remaining wall clock.
@@ -3297,7 +3390,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     if candidate.get("angles"):
                         continue
                     angles = None
-                    if deadline_epoch - time.time() > ANGLE_CALL_RESERVE:
+                    if _effective(deadline_epoch) - time.time() > ANGLE_CALL_RESERVE:
                         try:
                             angles = generate_angles(
                                 user, topic, candidate, records, creator_ctx)
@@ -3354,7 +3447,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         counters["active_seconds"] = active_seconds
         counters["budget_seconds"] = budget_seconds
         counters["budget_remaining_seconds"] = round(
-            max(0.0, deadline_epoch - time.time()), 2
+            max(0.0, _effective(deadline_epoch) - time.time()), 2
         )
         if run.get("created_at"):
             counters["queued_seconds"] = round(

@@ -41,6 +41,7 @@ from .rules import router as rules_router
 from .runtime_status import router as runtime_status_router
 from .socialcrawl import router as socialcrawl_router
 from .ratelimit import RateLimitMiddleware
+from .script_studio import router as script_studio_router
 from .ssd import router as ssd_router
 from .studio import router as studio_router
 from .system_status import router as system_status_router
@@ -166,6 +167,7 @@ for router in (
     engine_router,
     games_router,
     ideas_router,
+    script_studio_router,
     obs_router,
     keys_router,
     overview_router,

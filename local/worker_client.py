@@ -981,8 +981,35 @@ def _release_heavy_lock(handle) -> None:
         handle.close()
 
 
+# A paired Mac that idle-sleeps cannot take work: measured on 2026-12-03 the
+# owner's Mac (system sleep after 1 min) slept for ~15 min at a time and woke
+# for ~45 s, so queued research waited, runs hit their deadlines and the
+# managed database dropped every open connection. While the worker runs it
+# holds a macOS "prevent idle system sleep" assertion (on AC power; the
+# display may still sleep). It ends with the worker process. Opt out with
+# CLIPDESK_KEEP_AWAKE=0.
+KEEP_AWAKE = os.environ.get("CLIPDESK_KEEP_AWAKE", "1").strip() not in ("0", "false", "no")
+
+
+def keep_awake():
+    """Start `caffeinate` bound to this process; returns the Popen or None."""
+    if not KEEP_AWAKE or sys.platform != "darwin" or not _which("caffeinate"):
+        return None
+    try:
+        return subprocess.Popen(
+            ["caffeinate", "-i", "-s", "-w", str(os.getpid())],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return None
+
+
 def run(api: str, token: str, model: str | None, loop: bool = False,
         interval: float = 5.0) -> None:
+    awake = keep_awake() if loop else None
+    if awake is not None:
+        print("keeping this Mac awake while the worker runs "
+              "(CLIPDESK_KEEP_AWAKE=0 to allow sleep)", flush=True)
     beat = _Heartbeat(api, token, model) if loop else None
     if beat is not None:
         beat.start()

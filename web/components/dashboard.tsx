@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import {
   dashboardApi,
+  effectiveStatus,
+  isExecuting,
   mergeIdeas,
   researchOutcome,
   type ActivityItem,
@@ -26,6 +28,7 @@ import {
   Welcome,
 } from "./dashboard-sections";
 import { RuntimePanel } from "./dashboard-runtime";
+import { useActivityControl } from "./activity-provider";
 
 const POLL_ACTIVE_MS = 4_000;
 const POLL_IDLE_MS = 30_000;
@@ -218,12 +221,34 @@ export function Dashboard() {
     };
   }, [loadFull, pollOnce]);
 
+  // The shell's context rail shows this same state. While this page is open
+  // it polls for both: the rail's own loop stands down and its actions kick
+  // this loop, so nothing is fetched twice.
+  const feed = useActivityControl();
+  useEffect(() => {
+    if (!feed) return;
+    return feed.attach({ poll: () => kick.current(), full: () => void loadFull(true) });
+  }, [feed, loadFull]);
+  useEffect(() => {
+    if (feed && data) feed.publish(data, pollFailed);
+  }, [feed, data, pollFailed]);
+
   const cancel = async (item: ActivityItem) => {
     if (!item.cancel) return;
     setCancelling((prev) => new Set(prev).add(item.id));
     try {
-      await dashboardApi.cancel(item.cancel);
-      toast("Cancel requested");
+      const res = await dashboardApi.cancel(item.cancel);
+      if (res && res.ok === false) {
+        // The server did not stop anything: it had already finished.
+        setCancelling((prev) => {
+          const next = new Set(prev);
+          next.delete(item.id);
+          return next;
+        });
+        toast(`Nothing to stop — it is already ${(res.status ?? "finished").replace(/_/g, " ")}`);
+      } else {
+        toast(`Stopping ${item.label}. Anything already finished is kept.`);
+      }
       kick.current();
     } catch (e) {
       setCancelling((prev) => {
@@ -239,8 +264,9 @@ export function Dashboard() {
     if (!item.pause) return;
     setPausing((prev) => new Set(prev).add(item.id));
     try {
-      await dashboardApi.pause(item.pause);
-      toast("Pause requested — finishing the current step first");
+      const res = await dashboardApi.pause(item.pause);
+      if (res && res.ok === false) toast(`Cannot pause — it is ${(res.status ?? "not running").replace(/_/g, " ")}`);
+      else toast("Pausing at the next checkpoint — the current step finishes first");
       kick.current();
     } catch (e) {
       toast(e instanceof Error ? `Could not pause: ${e.message}` : "Could not pause", "danger");
@@ -359,6 +385,13 @@ export function Dashboard() {
 
   const channels = data?.channels ?? [];
   const active = data?.active ?? [];
+  // "Running" only while something actually executes; queued or paused work
+  // must not make an idle computer look busy.
+  const headerStatus = active.some(isExecuting)
+    ? "running"
+    : active.some((a) => effectiveStatus(a) === "waiting_for_worker")
+      ? "needs"
+      : undefined;
   // Welcome replaces the work sections only for a genuinely empty workspace.
   // A user with no channel of their own but visible ideas or history (an admin,
   // for instance) still sees that work.
@@ -367,7 +400,7 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-8">
-      <WorkHeader eyebrow="Clipdesk" title="Dashboard" status={active.length > 0 ? "running" : undefined} />
+      <WorkHeader eyebrow="Clipdesk" title="Dashboard" status={headerStatus} />
 
       <PrimaryActions
         hasChannels={channels.length > 0}
@@ -376,7 +409,9 @@ export function Dashboard() {
           setStartError(null);
           setPickerOpen(true);
         }}
-        recent={data?.recent.find((r) => r.href) ?? null}
+        // A stopped research run is continued with its Resume button (Recent
+        // work, Activity panel); a link labelled "Continue" would only navigate.
+        recent={data?.recent.find((r) => r.href && r.kind !== "research_run") ?? null}
       />
 
       {loadError && <InlineError message={loadError} onRetry={() => void loadFull(false)} />}
@@ -407,7 +442,8 @@ export function Dashboard() {
         </>
       ) : null}
 
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {/* Two columns only on 2xl: the Activity rail takes ~300 px on xl. */}
+      <div className="grid gap-8 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {data && !firstRun && (
           <div className="flex min-w-0 flex-col gap-8">
             <ChannelsSection channels={channels} />

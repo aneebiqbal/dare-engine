@@ -256,3 +256,122 @@ export function ago(iso: string | null | undefined): string {
   if (s < 86400 * 30) return `${Math.floor(s / 86400)} d ago`;
   return new Date(t).toLocaleDateString();
 }
+
+// --- Script Studio (/ideas/{id}/studio) ------------------------------------
+// Each action returns at once; the model work runs on the paired computer in
+// the background under a hard deadline. Poll `studio(id)` for how it ended and
+// for the device job id to stream with <WatchAI jobId=… />.
+
+export type StudioAction = "improve_hook" | "rewrite_beat" | "verify_claims";
+
+export type StudioHook = { text: string; approach?: string; fact_ids?: string[] };
+
+export type StudioDropped = { text: string; reason: string };
+
+export type StudioHookResult = {
+  version: number;
+  hooks: StudioHook[];
+  dropped: StudioDropped[];
+  current_hook: string | null;
+};
+
+export type StudioBeatResult = {
+  version: number;
+  beat_index: number;
+  beat: string | null;
+  instruction: string | null;
+  before: string;
+  after: string;
+  dropped: StudioDropped[];
+  words_before: number;
+  words_after: number;
+  script_complete: boolean;
+  incomplete_reason: string | null;
+};
+
+export type StudioVerifyResult = {
+  version: number;
+  total: number;
+  by_status: Record<string, number>;
+  blocking: number;
+  changed: number;
+  added: number;
+  removed: number;
+  model_check: "done" | "no_answer" | "not_needed" | string;
+  readiness: string;
+};
+
+export type StudioRun = {
+  action: StudioAction;
+  label: string;
+  state: "running" | "done" | "failed";
+  stage: string | null;
+  params: { beat_index?: number; instruction?: string } | null;
+  started_at: string | null;
+  finished_at: string | null;
+  deadline_epoch: number;
+  deadline_seconds: number;
+  seconds_left?: number;
+  base_version: number | null;
+  job_id: string | null;
+  error: string | null;
+  result: StudioHookResult | StudioBeatResult | StudioVerifyResult | null;
+};
+
+export type StudioChecklistItem = { id: "hook" | "beats" | "claims" | "package" | string; label: string; done: boolean; detail: string };
+
+export type StudioStatus = {
+  idea_id: string;
+  current_version: number;
+  deadline_seconds: number;
+  studio: StudioRun | null;
+  script_state: "none" | "generating" | "ready" | "failed" | string;
+  script_error: string | null;
+  script_job_id: string | null;
+  readiness: string;
+  approved_current: boolean;
+  checklist: StudioChecklistItem[];
+  hook: string | null;
+  alternative_hooks: string[];
+  alternative_hooks_grounding: StudioHook[];
+  beats: { index: number; beat: string | null; words: number }[];
+  claims: { total: number; by_status: Record<string, number>; blocking: number };
+  versions: { id: string; version: number; edit_note: string | null; created_at: string | null }[];
+};
+
+export type DeepenRun = {
+  id: string;
+  status: "queued" | "running" | "done" | "failed" | "cancelled" | string;
+  stage: string | null;
+  detail: string | null;
+  added: number | null;
+  revised: boolean | null;
+  version: number | null;
+  error: string | null;
+  job_id: string | null;
+  created_at: string | null;
+  finished_at: string | null;
+};
+
+export const studioApi = {
+  status: (ideaId: string) => request<StudioStatus>("GET", `/ideas/${ideaId}/studio`),
+  improveHook: (ideaId: string) =>
+    request<{ studio: StudioRun; accepted: boolean }>("POST", `/ideas/${ideaId}/studio/improve-hook`, {}),
+  rewriteBeat: (ideaId: string, beatIndex: number, instruction?: string) =>
+    request<{ studio: StudioRun; accepted: boolean }>("POST", `/ideas/${ideaId}/studio/rewrite-beat`, {
+      beat_index: beatIndex,
+      ...(instruction ? { instruction } : {}),
+    }),
+  verifyClaims: (ideaId: string) =>
+    request<{ studio: StudioRun; accepted: boolean }>("POST", `/ideas/${ideaId}/studio/verify-claims`, {}),
+  applyHook: (ideaId: string, hook: string) =>
+    request<{ version: number; hook: string }>("POST", `/ideas/${ideaId}/studio/apply-hook`, { hook }),
+  /** "Complete script" is the existing regenerate route; it writes in the background. */
+  completeScript: (ideaId: string) =>
+    request<{ script_state?: string; deadline_seconds?: number }>("POST", `/ideas/${ideaId}/regenerate`, {}),
+  /** "Research more" on this idea: the existing durable deepen run. */
+  deepen: (ideaId: string) => request<DeepenRun>("POST", `/ideas/${ideaId}/deepen`, {}),
+  deepenStatus: (ideaId: string) => request<{ run: DeepenRun | null }>("GET", `/ideas/${ideaId}/deepen`),
+  cancelDeepen: (ideaId: string, runId: string) =>
+    request<DeepenRun>("POST", `/ideas/${ideaId}/deepen/${runId}/cancel`, {}),
+};
