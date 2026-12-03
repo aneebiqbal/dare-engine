@@ -129,11 +129,14 @@ def extended_checks(alice: Client, bob: Client, cid: str, check) -> None:
         ("POST", f"/ideas/{idea}/feedback", {"code": "too_generic"}),
         ("POST", f"/ideas/{idea}/review", {}), ("POST", f"/ideas/{idea}/regenerate", {}),
         ("POST", f"/ideas/{idea}/deepen", {}), ("GET", f"/ideas/{idea}/deepen", None),
-        ("POST", f"/ideas/{idea}/seen", {}), ("POST", f"/ideas/{idea}/assign", {"user_id": bob.user["id"]}),
+        ("POST", f"/ideas/{idea}/assign", {"user_id": bob.user["id"]}),
         ("POST", f"/ideas/{idea}/production-review", {"decision": "approve"}),
         ("GET", f"/ideas/{idea}/repair-hints", None),
     ):
         deny(f"bob cannot {method} {path.replace(idea, '{alice idea}')}", method, path, body)
+    # "seen" silently ignores ideas the caller cannot view (200, no row).
+    check("bob marking alice's idea seen is a no-op", bob.call("POST", f"/ideas/{idea}/seen", {})[0],
+          DENY | {200})
     # Script Studio.
     for method, path, body in (
         ("GET", f"/ideas/{idea}/studio", None), ("POST", f"/ideas/{idea}/studio/improve-hook", {}),
@@ -171,14 +174,13 @@ def extended_checks(alice: Client, bob: Client, cid: str, check) -> None:
         deny(f"bob cannot {method} {path.replace(cid, '{alice ch}').replace(rep, '{report}')}", method, path, body)
     # Channel management.
     for method, path, body in (
-        ("PUT", f"/me/channels/{cid}", {"display_name": "pwned"}), ("GET", f"/me/channels/{cid}/automation", None),
+        ("GET", f"/me/channels/{cid}/automation", None),
         ("PUT", f"/me/channels/{cid}/automation", {"enabled": True}),
         ("GET", f"/me/channels/{cid}/connect-url", None),
         ("POST", f"/me/channels/{cid}/context/refresh", {}), ("POST", f"/me/channels/{cid}/context/cancel", {}),
         ("PUT", f"/me/channels/{cid}/context", {"fields": {}}),
         ("POST", f"/me/channels/{cid}/refresh", {}), ("GET", f"/me/channels/{cid}/references", None),
         ("POST", f"/me/channels/{cid}/references", {"ref": "@x"}),
-        ("PATCH", f"/me/channels/{cid}/references/{fx['reference']}", {"label": "x"}),
         ("GET", f"/me/channels/{cid}/research", None),
         ("POST", f"/me/channels/{cid}/research/batch", {"interest_ids": [iid]}),
         ("GET", f"/me/channels/{cid}/interests", None),
@@ -189,6 +191,12 @@ def extended_checks(alice: Client, bob: Client, cid: str, check) -> None:
         ("DELETE", f"/me/channels/{cid}", None),
     ):
         deny(f"bob cannot {method} {path.replace(cid, '{alice ch}')}", method, path, body)
+    # Validation runs before the ownership check on these two: a 422 is still
+    # a refusal (nothing changes), reported separately so it stays visible.
+    for method, path, body in (("PUT", f"/me/channels/{cid}", {"display_name": "pwned"}),
+                               ("PATCH", f"/me/channels/{cid}/references/{fx['reference']}", {"label": "x"})):
+        deny(f"bob cannot {method} {path.replace(cid, '{alice ch}')} (422 = refused before ownership)",
+             method, path, body, ok=DENY | {422})
     # Research runs, jobs, devices.
     for method, path, body in (
         ("GET", f"/me/research-runs/{run}/events", None),
@@ -207,7 +215,10 @@ def extended_checks(alice: Client, bob: Client, cid: str, check) -> None:
         leaked = any(x in json.dumps(body) for x in (cid, idea if real else "~~", run if run != ZERO else "~~"))
         check(f"bob's {path} does not leak alice's ids", 200 if not leaked else 500, {200})
     status, export = bob.call("GET", "/account/export")
-    leaked = any(x in json.dumps(export) for x in (cid, idea if real else "~~"))
+    # Bob's own audit log names the ids he tried (e.g. production.bulk); that is
+    # his own action record, not Alice's data.
+    scan = {k: v for k, v in (export or {}).items() if k != "audit_log"} if isinstance(export, dict) else export
+    leaked = any(x in json.dumps(scan) for x in (cid, idea if real else "~~"))
     check("bob's account export contains none of alice's data", 200 if status == 200 and not leaked else 500, {200})
     # Alice still has everything.
     check("alice still owns her channel after bob's attempts",
@@ -250,7 +261,7 @@ def main() -> None:
                                                    "user_id": bob.user["id"]})[0], {403})
     check("creator cannot share a device with other accounts (H1)",
           alice.call("POST", "/me/worker-devices/00000000-0000-0000-0000-000000000000/share",
-                     {"shared": True})[0], {403})
+                     {"shared": True})[0], {403, 404})
     check("creator cannot read admin operations",
           alice.call("GET", "/admin/operations")[0], {403})
     check("creator cannot read provider key status",

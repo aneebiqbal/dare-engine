@@ -5148,9 +5148,14 @@ def resume_topic_run(run_id: str, user: dict) -> dict:
                 "counters = counters - 'deadline_epoch' WHERE id = %s", (run_id,),
             )
             # Never run two jobs for one run at once: the second would repeat
-            # work the first already checkpointed.
+            # work the first already checkpointed. Only the run's RESEARCH job
+            # counts: its model-call jobs (TEXT/CREATIVE_INFERENCE) carry the
+            # same run_id, and matching a leftover queued one used to return
+            # "duplicate" without queuing research, leaving the run "running"
+            # forever.
             cur.execute(
                 "SELECT id, state FROM jobs WHERE payload->>'run_id' = %s "
+                "AND kind LIKE 'research_topic.%%' "
                 "AND state IN ('queued', 'running') ORDER BY created_at LIMIT 1",
                 (run_id,),
             )

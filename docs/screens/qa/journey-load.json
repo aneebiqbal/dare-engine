@@ -1,0 +1,384 @@
+{
+ "per_user_ip": [
+  {
+   "users": 10,
+   "seconds": 120,
+   "per_user_ip": true,
+   "requests_per_second": 15.3,
+   "endpoints": {
+    "dashboard/activity (4 s)": {
+     "n": 301,
+     "p50_ms": 11.9,
+     "p95_ms": 26.8,
+     "max_ms": 100.5,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 301
+     }
+    },
+    "ideas/{id}/studio (2 s)": {
+     "n": 606,
+     "p50_ms": 12.2,
+     "p95_ms": 22.0,
+     "max_ms": 100.2,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 606
+     }
+    },
+    "me/jobs/{id}/live (1.5 s)": {
+     "n": 805,
+     "p50_ms": 7.9,
+     "p95_ms": 16.4,
+     "max_ms": 103.8,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 805
+     }
+    },
+    "page /": {
+     "n": 61,
+     "p50_ms": 7.9,
+     "p95_ms": 56.9,
+     "max_ms": 102.6,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 61
+     }
+    },
+    "page /channels/{id}": {
+     "n": 61,
+     "p50_ms": 4.9,
+     "p95_ms": 19.6,
+     "max_ms": 151.2,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 61
+     }
+    },
+    "ALL": {
+     "n": 1834,
+     "p50_ms": 9.6,
+     "p95_ms": 21.8,
+     "max_ms": 151.2,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 1834
+     }
+    }
+   },
+   "api_log": {
+    "pool_timeouts": 0,
+    "pool_warnings": 0,
+    "tracebacks": 0,
+    "lines_500": 0,
+    "lines_429": 0
+   },
+   "db_connections_samples": [
+    "1 active / 3 total",
+    "1 active / 3 total",
+    "1 active / 5 total",
+    "1 active / 5 total",
+    "1 active / 5 total",
+    "1 active / 5 total",
+    "1 active / 5 total",
+    "1 active / 5 total",
+    "1 active / 5 total",
+    "1 active / 5 total",
+    "1 active / 5 total",
+    "1 active / 4 total"
+   ]
+  },
+  {
+   "users": 25,
+   "seconds": 120,
+   "per_user_ip": true,
+   "requests_per_second": 38.2,
+   "endpoints": {
+    "dashboard/activity (4 s)": {
+     "n": 754,
+     "p50_ms": 8.3,
+     "p95_ms": 17.2,
+     "max_ms": 120.9,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 754
+     }
+    },
+    "ideas/{id}/studio (2 s)": {
+     "n": 1513,
+     "p50_ms": 9.4,
+     "p95_ms": 15.8,
+     "max_ms": 67.9,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 1513
+     }
+    },
+    "me/jobs/{id}/live (1.5 s)": {
+     "n": 2012,
+     "p50_ms": 6.1,
+     "p95_ms": 11.6,
+     "max_ms": 115.7,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 2012
+     }
+    },
+    "page /": {
+     "n": 150,
+     "p50_ms": 6.1,
+     "p95_ms": 13.6,
+     "max_ms": 101.9,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 150
+     }
+    },
+    "page /channels/{id}": {
+     "n": 150,
+     "p50_ms": 4.1,
+     "p95_ms": 6.9,
+     "max_ms": 33.6,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 150
+     }
+    },
+    "ALL": {
+     "n": 4579,
+     "p50_ms": 7.6,
+     "p95_ms": 14.5,
+     "max_ms": 120.9,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 4579
+     }
+    }
+   },
+   "api_log": {
+    "pool_timeouts": 0,
+    "pool_warnings": 0,
+    "tracebacks": 0,
+    "lines_500": 0,
+    "lines_429": 0
+   },
+   "db_connections_samples": [
+    "1 active / 4 total",
+    "1 active / 5 total",
+    "1 active / 6 total",
+    "2 active / 7 total",
+    "1 active / 7 total",
+    "1 active / 7 total",
+    "1 active / 7 total",
+    "1 active / 7 total",
+    "2 active / 7 total",
+    "1 active / 7 total",
+    "1 active / 7 total",
+    "1 active / 6 total"
+   ]
+  },
+  {
+   "users": 50,
+   "seconds": 120,
+   "per_user_ip": true,
+   "requests_per_second": 76.4,
+   "endpoints": {
+    "dashboard/activity (4 s)": {
+     "n": 1514,
+     "p50_ms": 8.0,
+     "p95_ms": 14.0,
+     "max_ms": 113.5,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 1514
+     }
+    },
+    "ideas/{id}/studio (2 s)": {
+     "n": 3024,
+     "p50_ms": 9.9,
+     "p95_ms": 18.1,
+     "max_ms": 72.2,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 3024
+     }
+    },
+    "me/jobs/{id}/live (1.5 s)": {
+     "n": 4022,
+     "p50_ms": 6.4,
+     "p95_ms": 13.0,
+     "max_ms": 98.2,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 4022
+     }
+    },
+    "page /": {
+     "n": 302,
+     "p50_ms": 6.6,
+     "p95_ms": 13.2,
+     "max_ms": 91.2,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 302
+     }
+    },
+    "page /channels/{id}": {
+     "n": 302,
+     "p50_ms": 4.1,
+     "p95_ms": 7.3,
+     "max_ms": 99.2,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 302
+     }
+    },
+    "ALL": {
+     "n": 9164,
+     "p50_ms": 7.8,
+     "p95_ms": 15.5,
+     "max_ms": 113.5,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 9164
+     }
+    }
+   },
+   "api_log": {
+    "pool_timeouts": 0,
+    "pool_warnings": 0,
+    "tracebacks": 0,
+    "lines_500": 0,
+    "lines_429": 0
+   },
+   "db_connections_samples": [
+    "1 active / 7 total",
+    "1 active / 7 total",
+    "1 active / 7 total",
+    "1 active / 7 total",
+    "1 active / 7 total",
+    "1 active / 7 total",
+    "1 active / 7 total",
+    "1 active / 7 total",
+    "1 active / 8 total",
+    "1 active / 9 total",
+    "1 active / 9 total",
+    "1 active / 9 total"
+   ]
+  }
+ ],
+ "single_ip_10_users": [
+  {
+   "users": 10,
+   "seconds": 60,
+   "per_user_ip": false,
+   "requests_per_second": 15.3,
+   "endpoints": {
+    "dashboard/activity (4 s)": {
+     "n": 150,
+     "p50_ms": 7.7,
+     "p95_ms": 17.8,
+     "max_ms": 22.1,
+     "error_rate": 0.0,
+     "rate_429": 0.6467,
+     "codes": {
+      "200": 53,
+      "429": 97
+     }
+    },
+    "ideas/{id}/studio (2 s)": {
+     "n": 302,
+     "p50_ms": 8.2,
+     "p95_ms": 17.8,
+     "max_ms": 22.6,
+     "error_rate": 0.0,
+     "rate_429": 0.649,
+     "codes": {
+      "200": 106,
+      "429": 196
+     }
+    },
+    "me/jobs/{id}/live (1.5 s)": {
+     "n": 404,
+     "p50_ms": 7.7,
+     "p95_ms": 15.0,
+     "max_ms": 21.7,
+     "error_rate": 0.0,
+     "rate_429": 0.6361,
+     "codes": {
+      "200": 147,
+      "429": 257
+     }
+    },
+    "page /": {
+     "n": 30,
+     "p50_ms": 11.5,
+     "p95_ms": 19.2,
+     "max_ms": 19.3,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 30
+     }
+    },
+    "page /channels/{id}": {
+     "n": 30,
+     "p50_ms": 5.5,
+     "p95_ms": 7.4,
+     "max_ms": 7.5,
+     "error_rate": 0.0,
+     "rate_429": 0.0,
+     "codes": {
+      "200": 30
+     }
+    },
+    "ALL": {
+     "n": 916,
+     "p50_ms": 7.7,
+     "p95_ms": 16.9,
+     "max_ms": 22.6,
+     "error_rate": 0.0,
+     "rate_429": 0.6004,
+     "codes": {
+      "200": 366,
+      "429": 550
+     }
+    }
+   },
+   "api_log": {
+    "pool_timeouts": 0,
+    "pool_warnings": 0,
+    "tracebacks": 0,
+    "lines_500": 0,
+    "lines_429": 550
+   },
+   "db_connections_samples": [
+    "1 active / 9 total",
+    "1 active / 9 total",
+    "1 active / 9 total",
+    "1 active / 9 total",
+    "1 active / 9 total",
+    "1 active / 9 total"
+   ]
+  }
+ ]
+}
