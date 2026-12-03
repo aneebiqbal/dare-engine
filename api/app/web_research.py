@@ -121,21 +121,24 @@ def invalidate_cache() -> None:
 
 def configured_providers() -> dict[str, bool]:
     """Which of the three have a key: one ``resolve_many`` round trip, bounded
-    to 0.2 s and cached briefly, so a slow credential store cannot delay a
-    run's planning stage (same rule as ``intelligence``'s reddit/brave check)."""
+    and cached briefly, so a slow credential store cannot delay a run's
+    planning stage (same rule as ``intelligence``'s reddit/brave check).
+
+    Presence is checked environment-first (``keys.configured_many``): when the
+    keys are in the environment there is no database round trip at all, and a
+    slow managed database can no longer read as "no key"."""
     cached = _configured_cache.get("value")
     if cached and time.monotonic() - _configured_cache.get("at", 0.0) < _CONFIGURED_CACHE_SECONDS:
         return cached
 
     def _check() -> dict[str, bool]:
-        from .keys import resolve_many
+        from .keys import configured_many
 
-        values = resolve_many(PROVIDERS)
-        return {p: bool(values.get(p)) for p in PROVIDERS}
+        return configured_many(PROVIDERS)
 
     pool = ThreadPoolExecutor(max_workers=1)
     try:
-        result = pool.submit(_check).result(timeout=0.2)
+        result = pool.submit(_check).result(timeout=2.0)
     except Exception:
         result = {p: False for p in PROVIDERS}
     finally:

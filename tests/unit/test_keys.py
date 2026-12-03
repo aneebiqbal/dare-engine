@@ -94,3 +94,32 @@ def test_youtube_status_mapping(monkeypatch):
 
 def test_reddit_requires_both_parts(monkeypatch):
     assert keys._test_reddit("", "")[0] == "invalid"
+
+
+def test_configured_many_reads_the_environment_before_the_database(monkeypatch):
+    """A key in the environment is configured without a database round trip.
+
+    Regression: the planning stage used a 0.2 s timeout on the stored-key read;
+    on a managed database that read takes 1-3 s and every paid lane read as
+    "no credentials".
+    """
+    import types
+
+    monkeypatch.setattr(keys, "settings", types.SimpleNamespace(
+        exa_api_key="env-key", tavily_api_key="env-key", firecrawl_api_key="env-key"))
+    calls: list[int] = []
+    monkeypatch.setattr(keys, "_rows", lambda: calls.append(1) or {})
+    assert keys.configured_many(("exa", "tavily", "firecrawl")) == {
+        "exa": True, "tavily": True, "firecrawl": True}
+    assert calls == [], "an environment key must not require a database read"
+
+
+def test_configured_many_falls_back_to_stored_keys(monkeypatch):
+    import types
+
+    monkeypatch.setattr(keys, "settings", types.SimpleNamespace(
+        exa_api_key="", tavily_api_key=""))
+    monkeypatch.setattr(keys, "_rows",
+                        lambda: {"exa": ("exa", "blob", None, None, None)})
+    assert keys.configured_many(("exa", "tavily")) == {
+        "exa": True, "tavily": False}

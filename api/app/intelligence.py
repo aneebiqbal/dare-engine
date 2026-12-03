@@ -408,9 +408,9 @@ def _reddit_and_brave_configured() -> tuple[bool, bool]:
         return cached
 
     def _check() -> tuple[bool, bool]:
-        from .keys import resolve_many
+        from .keys import configured_many
 
-        values = resolve_many(("reddit_client", "reddit_secret", "brave"))
+        values = configured_many(("reddit_client", "reddit_secret", "brave"))
         return (bool(values.get("reddit_client") and values.get("reddit_secret")),
                 bool(values.get("brave")))
 
@@ -421,7 +421,7 @@ def _reddit_and_brave_configured() -> tuple[bool, bool]:
         # supposed to stop waiting for. `wait=False` (as `collect_evidence`
         # already does for its own pool) lets the slow call finish on its
         # own time without this function waiting for it.
-        result = pool.submit(_check).result(timeout=0.2)
+        result = pool.submit(_check).result(timeout=2.0)
     except Exception:
         result = (False, False)
     finally:
@@ -447,8 +447,9 @@ def _socialcrawl_settings_cached() -> dict:
 
     def _check() -> dict:
         from . import socialcrawl as sc
+        from .keys import configured_many
 
-        configured = sc.configured()
+        configured = configured_many(("socialcrawl",))["socialcrawl"]
         settings_row = sc.get_settings() if configured else None
         enabled = bool(configured and settings_row and settings_row.get("enabled"))
         return {
@@ -458,9 +459,11 @@ def _socialcrawl_settings_cached() -> dict:
 
     pool = ThreadPoolExecutor(max_workers=1)
     try:
-        result = pool.submit(_check).result(timeout=0.2)
+        result = pool.submit(_check).result(timeout=2.0)
     except Exception:
-        result = {"configured": False, "enabled": False, "disabled_platforms": []}
+        # A slow settings read is transient: do not cache the fallback, or a
+        # single timeout would disable SocialCrawl for the whole cache window.
+        return {"configured": False, "enabled": False, "disabled_platforms": []}
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
     _socialcrawl_cache["value"] = result

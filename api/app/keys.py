@@ -163,6 +163,34 @@ def resolve_many(names: tuple[str, ...]) -> dict[str, str]:
     return out
 
 
+def configured_many(names: tuple[str, ...]) -> dict[str, bool]:
+    """Presence check that reads the environment FIRST.
+
+    A stored key still wins for the actual value in ``resolve`` /
+    ``resolve_many``, but a provider whose key is already in the environment is
+    configured without a database round trip. This matters because the stored
+    keys live in Postgres: on a managed database one read is ~1-3 s, and the
+    planning stage's short timeout used to read that as "no key", silently
+    dropping Exa/Firecrawl/SocialCrawl from every run.
+    """
+    out: dict[str, bool] = {}
+    missing: list[str] = []
+    for name in names:
+        spec = INTEGRATIONS.get(name)
+        env_value = (getattr(settings, spec["env"], "") or "") if spec else ""
+        if env_value:
+            out[name] = True
+        else:
+            out[name] = False
+            missing.append(name)
+    if missing:
+        rows = _rows()
+        for name in missing:
+            row = rows.get(name)
+            out[name] = bool(row and row[1])
+    return out
+
+
 def _rows() -> dict:
     """Every stored key in one round trip; the admin overview polls this."""
     try:
