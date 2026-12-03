@@ -70,11 +70,28 @@ def _key(user_id: str, kind: str, model: str, system: str, prompt: str) -> str:
 
 
 def _enqueue(cur, user_id: str, capability: str, key: str, body: dict) -> str:
+    """Insert the job, or reuse the identical one (same user, kind, model and
+    prompt). A reused job carries the new caller's deadline: a still-queued job
+    has it refreshed, and a failed one — typically a device that refused or
+    abandoned it on an earlier, expired deadline — is re-queued with it instead
+    of failing every later retry of the same prompt forever. A running or done
+    job is left alone; its answer is what the caller wants."""
     cur.execute(
         "INSERT INTO jobs (kind, capability, payload, user_id, state, available_at, "
         "idempotency_key) VALUES (%s, %s, %s, %s, 'queued', now(), %s) "
         "ON CONFLICT (idempotency_key) DO NOTHING RETURNING id",
         (capability, capability, json.dumps(body), user_id, key),
+    )
+    row = cur.fetchone()
+    if row:
+        return str(row[0])
+    cur.execute(
+        "UPDATE jobs SET payload = %s, "
+        "state = 'queued', error = NULL, available_at = now(), updated_at = now(), "
+        "lease_expires_at = NULL, locked_by = NULL, worker_device_id = NULL "
+        "WHERE idempotency_key = %s AND user_id = %s AND state IN ('queued', 'failed') "
+        "RETURNING id",
+        (json.dumps(body), key, user_id),
     )
     row = cur.fetchone()
     if row:
@@ -137,10 +154,15 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     """
     capability = _capability(kind)
     key = _key(user_id, kind, model, system, prompt)
+    wait = settings.remote_worker_wait_seconds if wait_seconds is None else wait_seconds
     body = {
         "system": system, "prompt": prompt, "schema": schema,
         "kind": kind, "model": worker_model(kind, model) or None,
         "deployment_id": settings.resolved_deployment_id,
+        # Wall-clock end of this caller's wait. The device stops generating at
+        # it (and refuses to start past it), so an abandoned call cannot hold
+        # the Mac's single heavy slot after the cloud has stopped listening.
+        "deadline_epoch": round(time.time() + max(0, wait), 3),
     }
     if run_id:
         body["run_id"] = str(run_id)
@@ -159,9 +181,7 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     with db.session() as conn:
         with conn.cursor() as cur:
             job_id = _enqueue(cur, user_id, capability, key, body)
-    deadline = time.monotonic() + (
-        settings.remote_worker_wait_seconds if wait_seconds is None else wait_seconds
-    )
+    deadline = time.monotonic() + wait
     started = time.monotonic()
     poll = max(1, settings.remote_worker_poll_seconds)
     saw_running = False

@@ -510,30 +510,105 @@ def complete(api: str, token: str, job_id: str, attempt_id: str, key: str,
 
 # --- local execution --------------------------------------------------------
 
-def local_inference(model: str, system: str, prompt: str, schema: dict | None = None) -> str:
-    """Run the job locally. Only ever called for a typed inference contract.
+# Native Ollama chat, not the OpenAI-compatible route. The native route reports
+# real token counts (the compatible route does not carry `eval_count`, so every
+# usage figure used to read zero), and it accepts the controls that decide local
+# latency: thinking on/off, a schema-constrained output, the context window and
+# how long a model stays loaded between pipeline stages. Each control is an
+# environment setting, so a measured default can change without a code change.
+# Empty means "do not send it" — Ollama's own default applies.
+OLLAMA_THINK = os.environ.get("CLIPDESK_OLLAMA_THINK", "").strip().lower()     # true | false
+OLLAMA_FORMAT = os.environ.get("CLIPDESK_OLLAMA_FORMAT", "").strip().lower()   # schema | json
+OLLAMA_NUM_CTX = int(os.environ.get("CLIPDESK_OLLAMA_NUM_CTX", "0") or 0)
+OLLAMA_KEEP_ALIVE = os.environ.get("CLIPDESK_OLLAMA_KEEP_ALIVE", "").strip()
+# Absolute ceiling for one call. A job's own deadline (`deadline_epoch`, set by
+# the cloud from the run's remaining budget) is normally shorter and wins.
+INFERENCE_TIMEOUT = 900
+# A job with less time than this left is failed instead of started: the cloud
+# has already stopped waiting, and starting would hold the heavy lock for an
+# answer nobody reads.
+MIN_START_SECONDS = 15
 
-    The schema is included in the prompt so the model returns the exact shape on
-    the first attempt; the cloud validates the result against the same schema.
-    """
-    if schema:
-        prompt = f"{prompt}\n\nReturn JSON only. Schema: {json.dumps(schema)}"
-    body = {
+_THINK_BLOCK = re.compile(r"<think>.*?</think>", re.S | re.I)
+
+
+def _ollama_usage(data: dict) -> dict:
+    """Token counts and durations from a native `/api/chat` response."""
+    eval_ns = int(data.get("eval_duration") or 0)
+    completion = int(data.get("eval_count") or 0)
+    return {
+        "prompt_tokens": int(data.get("prompt_eval_count") or 0),
+        "completion_tokens": completion,
+        "latency_ms": int((data.get("total_duration") or 0) / 1_000_000),
+        "load_ms": int((data.get("load_duration") or 0) / 1_000_000),
+        "tokens_per_second": (round(completion / (eval_ns / 1e9), 1)
+                              if completion and eval_ns else None),
+    }
+
+
+def _chat_body(model: str, system: str, prompt: str, schema: dict | None) -> dict:
+    options: dict = {"temperature": 0}
+    if OLLAMA_NUM_CTX > 0:
+        options["num_ctx"] = OLLAMA_NUM_CTX
+    body: dict = {
         "model": model,
         "messages": [
             {"role": "system", "content": system or "You are a helpful assistant."},
             {"role": "user", "content": prompt},
         ],
         "stream": False,
-        "options": {"temperature": 0},
+        "options": options,
     }
+    if OLLAMA_THINK in ("true", "false"):
+        body["think"] = OLLAMA_THINK == "true"
+    if OLLAMA_KEEP_ALIVE:
+        body["keep_alive"] = OLLAMA_KEEP_ALIVE
+    if schema and OLLAMA_FORMAT == "schema":
+        body["format"] = schema
+    elif schema and OLLAMA_FORMAT == "json":
+        body["format"] = "json"
+    return body
+
+
+def _post_chat(body: dict, timeout: float) -> dict:
     req = urllib.request.Request(
-        f"{OLLAMA}/chat/completions", data=json.dumps(body).encode(),
+        f"{OLLAMA_API}/api/chat", data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"},
     )
-    with urllib.request.urlopen(req, timeout=900) as resp:
-        data = json.load(resp)
-    return data["choices"][0]["message"]["content"]
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.load(resp)
+
+
+def local_inference(model: str, system: str, prompt: str, schema: dict | None = None,
+                    timeout: float = INFERENCE_TIMEOUT) -> tuple[str, dict]:
+    """Run the job locally. Only ever called for a typed inference contract.
+
+    The schema is included in the prompt so the model returns the exact shape on
+    the first attempt, and — when `CLIPDESK_OLLAMA_FORMAT=schema` — also passed
+    as Ollama's `format`, which constrains generation to it. The cloud validates
+    the result against the same schema either way. Returns the text and the
+    real token/duration usage reported by Ollama.
+    """
+    if schema:
+        prompt = f"{prompt}\n\nReturn JSON only. Schema: {json.dumps(schema)}"
+    body = _chat_body(model, system, prompt, schema)
+    try:
+        data = _post_chat(body, timeout)
+    except urllib.error.HTTPError as exc:
+        # A model or Ollama build that rejects one of the optional controls
+        # gets one plain retry rather than a failed job.
+        if exc.code != 400 or not ({"format", "think"} & body.keys()):
+            raise
+        body.pop("format", None)
+        body.pop("think", None)
+        data = _post_chat(body, timeout)
+    message = data.get("message") or {}
+    # With `think` unset, some builds inline the reasoning in the content; the
+    # cloud's JSON parser takes the first "{", so never hand it a think block.
+    text = _THINK_BLOCK.sub("", message.get("content") or "").strip()
+    usage = _ollama_usage(data)
+    usage["thinking_chars"] = len(message.get("thinking") or "")
+    return text, usage
 
 
 class _Renewer(threading.Thread):
@@ -601,6 +676,24 @@ def _report_now(api: str, token: str, model: str | None) -> None:
     threading.Thread(target=send, daemon=True).start()
 
 
+def _job_timeout(payload: dict, now: float | None = None) -> float | None:
+    """Seconds this job may run, or None when its deadline has already passed.
+
+    The cloud stamps `deadline_epoch` from the run's remaining budget. Honouring
+    it here is what actually frees the Mac: the cloud stopping its own wait does
+    not stop a generation that is already running. Ollama aborts the generation
+    when the request's connection closes on timeout. An older cloud that sends
+    no deadline keeps the absolute ceiling.
+    """
+    deadline = payload.get("deadline_epoch")
+    if not isinstance(deadline, (int, float)):
+        return float(INFERENCE_TIMEOUT)
+    remaining = float(deadline) - (time.time() if now is None else now)
+    if remaining < MIN_START_SECONDS:
+        return None
+    return min(float(INFERENCE_TIMEOUT), remaining)
+
+
 def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
     job_id = job["id"]
     attempt_id = job.get("attempt_id") or ""
@@ -624,6 +717,12 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
     except NoLocalModel as exc:
         report_failure(str(exc))
         raise RuntimeError(str(exc)) from exc
+    timeout = _job_timeout(payload)
+    if timeout is None:
+        message = ("the run's deadline passed before this device could start the "
+                   "job; nothing was generated")
+        report_failure(message)
+        raise RuntimeError(message)
     stage = payload.get("stage") or payload.get("research_stage")
     _set_current_job({
         "id": job_id, "kind": capability, "model": use_model,
@@ -635,11 +734,12 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
     renewer.start()
     try:
         progress(api, token, job_id, attempt_id, f"running on {use_model}"[:80])
-        output = local_inference(
+        output, usage = local_inference(
             use_model,
             payload.get("system", ""),
             payload.get("prompt", ""),
             payload.get("schema"),
+            timeout=timeout,
         )
     except Exception as exc:  # noqa: BLE001 - reported, never silent
         report_failure(f"{type(exc).__name__}: {exc}")
@@ -653,6 +753,7 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
         "model": use_model,
         "requested_model": payload.get("model"),
         "output": output[:24000],
+        "usage": usage,
     })
     print(json.dumps({"id": out.get("id"), "status": out.get("status"),
                       "model": use_model, "chars": len(output)}), flush=True)

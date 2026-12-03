@@ -93,8 +93,8 @@ def _job_harness(monkeypatch, installed):
                         lambda api, token, job, attempt, error: calls.append(("fail", error)))
     monkeypatch.setattr(worker_client, "renew", lambda *a: {})
     monkeypatch.setattr(worker_client, "local_inference",
-                        lambda model, system, prompt, schema=None: calls.append(
-                            ("infer", model)) or "{}")
+                        lambda model, system, prompt, schema=None, timeout=None: calls.append(
+                            ("infer", model, timeout)) or ("{}", {}))
     monkeypatch.setattr(worker_client, "complete",
                         lambda api, token, job, attempt, key, result: calls.append(
                             ("complete", result)) or {"id": job, "status": "done"})
@@ -120,6 +120,116 @@ def test_job_runs_on_the_resolved_model_and_reports_it(monkeypatch):
     assert calls[3][1] == {}
     assert calls[4][1]["model"] == "qwen2.5-coder:14b"
     assert calls[4][1]["requested_model"] == "cloud-llm"
+    assert calls[4][1]["usage"] == {}
+
+
+def test_ollama_usage_maps_counts_and_duration():
+    usage = worker_client._ollama_usage({
+        "prompt_eval_count": 1200, "eval_count": 340, "total_duration": 2_500_000_000,
+        "load_duration": 400_000_000, "eval_duration": 2_000_000_000,
+    })
+    assert usage == {"prompt_tokens": 1200, "completion_tokens": 340,
+                     "latency_ms": 2500, "load_ms": 400, "tokens_per_second": 170.0}
+    assert worker_client._ollama_usage({}) == {
+        "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 0, "load_ms": 0,
+        "tokens_per_second": None}
+
+
+# --- native Ollama call: controls, think blocks, deadline --------------------
+
+def _capture_chat(monkeypatch, responses):
+    sent = []
+
+    def fake_post(body, timeout):
+        import copy
+
+        sent.append((copy.deepcopy(body), timeout))
+        reply = responses.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(worker_client, "_post_chat", fake_post)
+    return sent
+
+
+def _set_controls(monkeypatch, think="", fmt="", ctx=0, keep=""):
+    monkeypatch.setattr(worker_client, "OLLAMA_THINK", think)
+    monkeypatch.setattr(worker_client, "OLLAMA_FORMAT", fmt)
+    monkeypatch.setattr(worker_client, "OLLAMA_NUM_CTX", ctx)
+    monkeypatch.setattr(worker_client, "OLLAMA_KEEP_ALIVE", keep)
+
+
+def test_default_call_sends_no_optional_controls(monkeypatch):
+    _set_controls(monkeypatch)
+    sent = _capture_chat(monkeypatch, [{"message": {"content": '{"a": 1}'},
+                                        "eval_count": 5}])
+    text, usage = worker_client.local_inference("m", "s", "p", {"type": "object"}, timeout=42)
+    body, timeout = sent[0]
+    assert timeout == 42
+    assert "think" not in body and "format" not in body and "keep_alive" not in body
+    assert body["options"] == {"temperature": 0}
+    assert text == '{"a": 1}' and usage["completion_tokens"] == 5
+
+
+def test_configured_controls_are_sent(monkeypatch):
+    _set_controls(monkeypatch, think="false", fmt="schema", ctx=16384, keep="30m")
+    schema = {"type": "object", "properties": {"a": {"type": "integer"}}}
+    sent = _capture_chat(monkeypatch, [{"message": {"content": '{"a": 1}'}}])
+    worker_client.local_inference("m", "s", "p", schema)
+    body = sent[0][0]
+    assert body["think"] is False and body["format"] == schema
+    assert body["options"]["num_ctx"] == 16384 and body["keep_alive"] == "30m"
+
+
+def test_inline_think_block_is_never_handed_to_the_json_parser(monkeypatch):
+    _set_controls(monkeypatch)
+    _capture_chat(monkeypatch, [{"message": {
+        "content": '<think>maybe {"x": 0} first</think>\n{"a": 1}', "thinking": ""}}])
+    text, usage = worker_client.local_inference("m", "s", "p")
+    assert text == '{"a": 1}'
+    assert usage["thinking_chars"] == 0
+
+
+def test_rejected_optional_control_gets_one_plain_retry(monkeypatch):
+    import io
+    import urllib.error
+
+    _set_controls(monkeypatch, think="false", fmt="schema")
+    bad = urllib.error.HTTPError("u", 400, "does not support thinking", {}, io.BytesIO(b""))
+    sent = _capture_chat(monkeypatch, [bad, {"message": {"content": "{}"}}])
+    worker_client.local_inference("m", "s", "p", {"type": "object"})
+    assert "think" in sent[0][0] and "format" in sent[0][0]
+    assert "think" not in sent[1][0] and "format" not in sent[1][0]
+
+
+def test_job_timeout_honours_the_cloud_deadline():
+    t = worker_client._job_timeout
+    assert t({}) == worker_client.INFERENCE_TIMEOUT          # older cloud: ceiling
+    assert t({"deadline_epoch": 1000.0}, now=900.0) == 100.0
+    assert t({"deadline_epoch": 1000.0}, now=990.0) is None  # < MIN_START_SECONDS
+    assert t({"deadline_epoch": 99999.0}, now=0.0) == worker_client.INFERENCE_TIMEOUT
+
+
+def test_job_past_its_deadline_is_failed_not_started(monkeypatch):
+    calls = _job_harness(monkeypatch, INSTALLED)
+    job = {**JOB, "payload": {**JOB["payload"], "deadline_epoch": 1.0}}
+    import pytest
+
+    with pytest.raises(RuntimeError, match="deadline passed"):
+        worker_client._run_job("http://api", "tok", job, None)
+    kinds = [c[0] for c in calls]
+    assert "infer" not in kinds and kinds[-1] == "fail"
+
+
+def test_job_inference_is_bounded_by_its_deadline(monkeypatch):
+    import time as _time
+
+    calls = _job_harness(monkeypatch, INSTALLED)
+    job = {**JOB, "payload": {**JOB["payload"], "deadline_epoch": _time.time() + 120}}
+    worker_client._run_job("http://api", "tok", job, None)
+    infer = next(c for c in calls if c[0] == "infer")
+    assert 100 < infer[2] <= 120
 
 
 def test_job_without_a_usable_model_fails_with_an_actionable_error(monkeypatch):

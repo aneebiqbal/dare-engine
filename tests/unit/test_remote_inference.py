@@ -99,3 +99,91 @@ def test_local_endpoint_model_is_a_local_name_and_may_be_sent(_cloud, monkeypatc
     monkeypatch.setattr(_cloud, "llm_model", "qwen-local:14b")
     assert remote_inference.worker_model("topic_candidates") == "qwen-local:14b"
     assert remote_inference.worker_model("help", "qwen-local:14b") == "qwen-local:14b"
+
+
+# --- deadline propagation and job reuse ---------------------------------------
+
+class _QueueCur:
+    """A cursor over one jobs row, keyed by idempotency key."""
+
+    def __init__(self, existing_state=None):
+        self.state = existing_state
+        self.sql = []
+        self._next = None
+
+    def execute(self, sql, params=()):
+        self.sql.append((sql, params))
+        if sql.startswith("INSERT INTO jobs"):
+            self._next = None if self.state else ("new-id",)
+            if not self.state:
+                self.state = "queued"
+                self.payload = params[2]
+        elif sql.startswith("UPDATE jobs SET payload"):
+            if self.state in ("queued", "failed"):
+                self.state, self.payload = "queued", params[0]
+                self._next = ("old-id",)
+            else:
+                self._next = None
+        elif sql.startswith("SELECT id FROM jobs"):
+            self._next = ("old-id",)
+
+    def fetchone(self):
+        return self._next
+
+
+@pytest.mark.parametrize("state, revived", [("failed", True), ("queued", True),
+                                            ("running", False), ("done", False)])
+def test_reuse_revives_failed_and_refreshes_queued_only(state, revived):
+    cur = _QueueCur(existing_state=state)
+    job_id = remote_inference._enqueue(cur, "u1", "TEXT_INFERENCE", "k", {"deadline_epoch": 5})
+    assert job_id == "old-id"
+    assert (cur.state == "queued") is (revived or state == "queued")
+    updated = any(s.startswith("UPDATE jobs SET payload") for s, _ in cur.sql)
+    assert updated  # always attempted; the WHERE clause decides
+    if not revived:
+        assert cur.state == state
+
+
+def test_new_job_is_inserted_with_its_body():
+    cur = _QueueCur()
+    assert remote_inference._enqueue(cur, "u1", "TEXT_INFERENCE", "k", {"x": 1}) == "new-id"
+    assert '"x": 1' in cur.payload
+
+
+def test_job_body_carries_the_callers_deadline(monkeypatch):
+    import json as _json
+    import time as _time
+
+    captured = {}
+
+    def fake_enqueue(cur, user_id, capability, key, body):
+        captured["body"] = body
+        return "j1"
+
+    class _Sess:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def cursor(self):
+            return self
+
+        def fetchone(self):
+            return None
+
+    class _DB:
+        def session(self):
+            return _Sess()
+
+    monkeypatch.setattr(remote_inference, "db", _DB())
+    monkeypatch.setattr(remote_inference, "_enqueue", fake_enqueue)
+    monkeypatch.setattr(remote_inference, "_fetch",
+                        lambda cur, job_id: {"state": "done", "result": {"output": "{}"},
+                                             "usage": None})
+    before = _time.time()
+    remote_inference.complete_json("u1", "topic_candidates", "s", "p", wait_seconds=120)
+    deadline = captured["body"]["deadline_epoch"]
+    assert before + 119 <= deadline <= _time.time() + 121
+    _json.dumps(captured["body"])  # must stay JSON-serialisable for the queue
