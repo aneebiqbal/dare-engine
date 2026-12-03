@@ -16,6 +16,7 @@ import { Badge, Button, EmptyState, Skeleton, useToast } from "./ui";
 import { DirectorToday } from "./director";
 import { budgetPart, queuePart, useNow } from "./dashboard-sections";
 import { LiveDot } from "./work";
+import { WatchAI } from "./live-output";
 
 /** Poll fast only while something on this page is moving. */
 const FAST_MS = 6000;
@@ -181,6 +182,11 @@ function LiveStrip({ active }: { active: ActivityItem[] }) {
                   {a.channel_name ? <span className="text-muted"> · {a.channel_name}</span> : null}
                 </p>
                 <p className="text-xs text-muted">{parts.join(" · ")}</p>
+                {(a.child?.id || a.source === "job") && (
+                  <div className="mt-2">
+                    <WatchAI jobId={a.child?.id ?? a.id} defaultOpen={(a.child?.status ?? a.status) === "running"} />
+                  </div>
+                )}
               </div>
               <span className="font-mono text-xs tabular-nums text-muted">
                 {ago(a.started_at, now) ?? ""}

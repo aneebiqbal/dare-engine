@@ -501,6 +501,12 @@ def progress(api: str, token: str, job_id: str, attempt_id: str, stage: str) -> 
                     {"attempt_id": attempt_id, "stage": stage}, token=token)
 
 
+def stream_update(api: str, token: str, job_id: str, attempt_id: str,
+                  live: dict) -> dict:
+    return _request("POST", f"{api}/worker/jobs/{job_id}/stream",
+                    {"attempt_id": attempt_id, **live}, token=token, timeout=10)
+
+
 def complete(api: str, token: str, job_id: str, attempt_id: str, key: str,
              result: dict) -> dict:
     return _request("POST", f"{api}/worker/jobs/{job_id}/complete",
@@ -590,8 +596,155 @@ def _post_chat(body: dict, timeout: float) -> dict:
         return json.load(resp)
 
 
+class Cancelled(RuntimeError):
+    """The cloud no longer wants this answer (the owner cancelled the run, or
+    the lease moved). Generation stops at once instead of holding the Mac."""
+
+
+# How often the live output is sent while the model writes. Each post also
+# renews the lease, so the owner sees text appear within about two seconds.
+LIVE_POST_SECONDS = float(os.environ.get("CLIPDESK_LIVE_POST_SECONDS", "1.5") or 1.5)
+
+
+class LiveOutput:
+    """Shared state between the streaming reader and the poster thread.
+
+    The poster runs from the moment the request is sent, so the time spent
+    waiting for Ollama (another request ahead of it, a model loading) is
+    visible as "waiting for the model" instead of silence.
+    """
+
+    def __init__(self, post=None, model: str | None = None,
+                 interval: float = LIVE_POST_SECONDS):
+        self._post = post
+        self.model = model
+        self.interval = interval
+        self.parts: list[str] = []
+        self.tokens = 0
+        self.thinking_chars = 0
+        self.started = time.monotonic()
+        self.first_token: float | None = None
+        self.cancelled = False
+        self._response = None
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    # -- reader side
+    def add(self, piece: str, thinking: str = "") -> None:
+        with self._lock:
+            if (piece or thinking) and self.first_token is None:
+                self.first_token = time.monotonic()
+            if piece or thinking:
+                self.tokens += 1
+            if piece:
+                self.parts.append(piece)
+            self.thinking_chars += len(thinking or "")
+
+    def attach(self, response) -> None:
+        self._response = response
+        if self.cancelled:
+            self._abort()
+
+    def text(self) -> str:
+        with self._lock:
+            return "".join(self.parts)
+
+    def snapshot(self) -> dict:
+        now = time.monotonic()
+        with self._lock:
+            text = "".join(self.parts)
+            tokens = self.tokens
+            first = self.first_token
+        gen_seconds = (now - first) if first else 0
+        return {
+            "text": text[-6000:], "chars": len(text), "tokens": tokens,
+            "elapsed_ms": int((now - self.started) * 1000),
+            "first_token_ms": int((first - self.started) * 1000) if first else None,
+            "tokens_per_second": round(tokens / gen_seconds, 1) if gen_seconds > 1 else None,
+            "model": self.model,
+            "phase": "writing" if first else "waiting",
+        }
+
+    # -- poster side
+    def start(self) -> None:
+        if self._post is None:
+            return
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def _run(self) -> None:
+        while not self._stop.wait(self.interval):
+            self.post_now()
+
+    def post_now(self) -> None:
+        if self._post is None or self.cancelled:
+            return
+        try:
+            self._post(self.snapshot())
+        except WorkerHTTPError as exc:
+            if exc.code == 409:
+                self.cancelled = True
+                self._abort()
+            elif exc.code in (404, 405):
+                self._post = None  # an older cloud without live output
+        except Exception:  # noqa: BLE001 - live output is best effort
+            pass
+
+    def _abort(self) -> None:
+        response = self._response
+        if response is not None:
+            try:
+                response.close()  # Ollama stops generating when the socket closes
+            except Exception:  # noqa: BLE001
+                pass
+
+    def stop(self) -> None:
+        self._stop.set()
+
+
+def _stream_chat(body: dict, timeout: float, live: LiveOutput) -> dict:
+    """Native streaming chat. Returns the final chunk with the joined content,
+    so callers see the same shape as the non-streaming call."""
+    body = {**body, "stream": True}
+    req = urllib.request.Request(
+        f"{OLLAMA_API}/api/chat", data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    deadline = time.monotonic() + timeout
+    final: dict = {}
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        live.attach(resp)
+        try:
+            for raw in resp:
+                if live.cancelled:
+                    break
+                line = raw.strip()
+                if not line:
+                    continue
+                chunk = json.loads(line)
+                if chunk.get("error"):
+                    raise RuntimeError(str(chunk["error"])[:300])
+                message = chunk.get("message") or {}
+                live.add(message.get("content") or "", message.get("thinking") or "")
+                if chunk.get("done"):
+                    final = chunk
+                    break
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("the job's deadline passed while the model was writing")
+        except (ValueError, OSError):
+            if not live.cancelled:
+                raise
+    if live.cancelled:
+        raise Cancelled("the run was cancelled; generation stopped")
+    final = dict(final)
+    final["message"] = {"content": live.text()}
+    return final
+
+
 def local_inference(model: str, system: str, prompt: str, schema: dict | None = None,
-                    timeout: float = INFERENCE_TIMEOUT) -> tuple[str, dict]:
+                    timeout: float = INFERENCE_TIMEOUT,
+                    live: LiveOutput | None = None) -> tuple[str, dict]:
     """Run the job locally. Only ever called for a typed inference contract.
 
     The schema is included in the prompt so the model returns the exact shape on
@@ -603,9 +756,11 @@ def local_inference(model: str, system: str, prompt: str, schema: dict | None = 
     if schema:
         prompt = f"{prompt}\n\nReturn JSON only. Schema: {json.dumps(schema)}"
     body = _chat_body(model, system, prompt, schema)
+    started = time.monotonic()
     while True:
         try:
-            data = _post_chat(body, timeout)
+            data = _stream_chat(body, timeout, live) if live is not None \
+                else _post_chat(body, timeout)
             break
         except urllib.error.HTTPError as exc:
             # A model that rejects an optional control (a non-thinking model
@@ -626,7 +781,14 @@ def local_inference(model: str, system: str, prompt: str, schema: dict | None = 
     # cloud's JSON parser takes the first "{", so never hand it a think block.
     text = _THINK_BLOCK.sub("", message.get("content") or "").strip()
     usage = _ollama_usage(data)
-    usage["thinking_chars"] = len(message.get("thinking") or "")
+    usage["thinking_chars"] = (live.thinking_chars if live is not None
+                               else len(message.get("thinking") or ""))
+    # Ollama's total_duration excludes time the request waited inside Ollama
+    # (another request ahead, a model swap); the wall time is what the user
+    # waited, and the difference is the queue.
+    usage["wall_ms"] = int((time.monotonic() - started) * 1000)
+    if live is not None and live.first_token is not None:
+        usage["first_token_ms"] = int((live.first_token - live.started) * 1000)
     return text, usage
 
 
@@ -751,19 +913,30 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
     _report_now(api, token, model)
     renewer = _Renewer(api, token, job_id, attempt_id)
     renewer.start()
+    live = LiveOutput(
+        post=lambda snap: stream_update(api, token, job_id, attempt_id, snap),
+        model=use_model,
+    )
     try:
         progress(api, token, job_id, attempt_id, f"running on {use_model}"[:80])
+        live.start()
         output, usage = local_inference(
             use_model,
             payload.get("system", ""),
             payload.get("prompt", ""),
             payload.get("schema"),
             timeout=timeout,
+            live=live,
         )
+    except Cancelled as exc:
+        # The cloud already failed the job; nothing to report back.
+        print(f"job {job_id} stopped: {exc}", flush=True)
+        raise RuntimeError(str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 - reported, never silent
         report_failure(f"{type(exc).__name__}: {exc}")
         raise RuntimeError(f"{type(exc).__name__}: {exc}") from exc
     finally:
+        live.stop()
         renewer.stop()
         _set_current_job(None)
         _report_now(api, token, model)

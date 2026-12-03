@@ -54,6 +54,9 @@ POLL_PREFIXES = (
 )
 
 
+DEVICE_PREFIXES = ("/worker/jobs/", "/worker/heartbeat")
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
     def __init__(
         self,
@@ -82,7 +85,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         strict = path.startswith("/auth/") or (
             path.startswith("/admin/") and request.method != "GET"
         )
-        if request.method == "GET" and path.startswith(POLL_PREFIXES):
+        if (request.method == "GET" and path.startswith(POLL_PREFIXES)) or (
+            path.startswith(DEVICE_PREFIXES)
+        ):
+            # A paired device's job protocol (claim, renew, live output,
+            # complete) is token-authenticated and chatty by design; sharing
+            # the 60/min general budget would 429 a generating Mac. Pairing
+            # itself is not in DEVICE_PREFIXES and stays strict.
             allowed = self.poll.allow(key, self._clock())
         else:
             allowed = (self.auth if strict else self.general).allow(key, self._clock())

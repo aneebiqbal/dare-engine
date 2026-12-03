@@ -59,11 +59,13 @@ STALE_SECONDS = int(os.environ.get("RESEARCH_STALE_SECONDS", "600"))
 # queue is not blocked for the full STALE_SECONDS after an API restart.
 LIVE_SECONDS = max(30, int(os.environ.get("RESEARCH_LIVE_SECONDS", "90")))
 MAX_RETRIES = 4
-# Research runs that may execute at once per deployment. Two by default: one
-# run's retrieval, clustering and scoring overlap the other's inference, which
-# the device still serialises on its single heavy slot. With one, "research
-# all" on five topics ran strictly back to back (5 x the run budget).
-CONCURRENCY = max(1, int(os.environ.get("RESEARCH_CONCURRENCY", "2")))
+# Research runs that may execute at once per deployment. One by default:
+# measured on the owner's Mac (2026-12-03), every model call runs on the one
+# device, one at a time; a second concurrent run only interleaves its calls
+# with the first, so both finish later and each burns its own deadline while
+# queued behind the other. Raise it when more than one device serves the
+# queue: the cap below is exact either way.
+CONCURRENCY = max(1, int(os.environ.get("RESEARCH_CONCURRENCY", "1")))
 # Serialises claims across threads and replicas so the live-lease count below
 # is read after the previous claim committed: the cap is exact, not racy.
 CLAIM_LOCK_KEY = 0x52455345  # "RESE"

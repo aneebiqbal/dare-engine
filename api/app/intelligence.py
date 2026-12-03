@@ -26,7 +26,7 @@ from . import (connectors, creative, db, demand, gaps, ideas, personalization,
 from .ai import run_ai
 from .config import settings
 from .editorial import ALGORITHM_VERSION, DIMENSIONS, classify_lifecycle, score_opportunity
-from .remote_inference import RemotePending, RunBudgetSpent
+from .remote_inference import RemotePending, RunBudgetSpent, RunCancelled
 from .users import audit
 
 RESEARCH_WINDOW_DAYS = 14
@@ -141,6 +141,11 @@ _legacy_required = LEGACY_CANDIDATE_SCHEMA["properties"]["candidates"]["items"][
 LEGACY_CANDIDATE_SCHEMA["properties"]["candidates"]["items"]["required"] = [
     r for r in _legacy_required if r not in creative.CONCEPT_FIELDS
 ]
+# An ideation answer with no candidate is never valid. Schema-constrained
+# decoding (CLIPDESK_OLLAMA_FORMAT=schema) takes the shortest path the grammar
+# allows: with no minimum, qwen3.8:27b-mlx answered `{"candidates": []}` in
+# five tokens and whole runs saved 0 ideas (runs 0dccc051, 9d1ecd18).
+LEGACY_CANDIDATE_SCHEMA["properties"]["candidates"]["minItems"] = 1
 
 
 # Optional self-ratings are advisory-only and were costing ~2,800 completion
@@ -153,6 +158,7 @@ CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]["properties"].pop
 # Four developed concepts fit the local worker's bounded reply; a fifth does
 # not, and a truncated reply loses all of them.
 CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["maxItems"] = 4
+CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["minItems"] = 2
 
 
 # --- topics ---------------------------------------------------------------
@@ -1540,12 +1546,15 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
     # empty idea list presented as success. One bounded retry on the legacy
     # contract keeps a model that cannot fill the concept fields from losing the
     # whole brief; the deterministic critic still rejects an undeveloped concept.
-    if fallback or not result or "candidates" not in result:
+    if fallback or not result or not result.get("candidates"):
+        # Empty counts as a failure too: "no idea" from a model that was asked
+        # for ideas is a decoding fault, not a finding about the topic.
         result, fallback = run_ai(
-            user, "topics", "topic_candidates_legacy", SYSTEM, prompt,
+            user, "topics", "topic_candidates_legacy", SYSTEM,
+            prompt + "\n\nReturn at least two candidates.",
             LEGACY_CANDIDATE_SCHEMA, model=model, durable=True,
         )
-    if fallback or not result or "candidates" not in result:
+    if fallback or not result or not result.get("candidates"):
         return [], True
     known = {item["id"]: item for item in labelled}
     out = []
@@ -3430,7 +3439,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         # let the worker mark the job done, which orphaned every parked run:
         # nothing was ever left to resume it.
         raise
-    except ResearchCancelled:
+    except (ResearchCancelled, RunCancelled):
         with db.session() as conn:
             with conn.cursor() as cur:
                 cur.execute(
@@ -3987,13 +3996,13 @@ def resume_topic_run(run_id: str, user: dict) -> dict:
         raise ValueError("run not found")
     if run["status"] in ("running", "done", "partially_completed"):
         raise ValueError("this run cannot be resumed")
-    if not run["checkpoints"]:
-        raise ValueError("no completed checkpoint to resume from")
+    # A run stopped before its first checkpoint (interrupted while queued)
+    # simply starts from the beginning: there is nothing to repeat.
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 "UPDATE research_runs SET cancel_requested = false, "
-                "pause_requested = false, error = NULL, "
+                "pause_requested = false, error = NULL, finished_at = NULL, "
                 "status = 'running', stage = 'queued', "
                 "counters = counters - 'deadline_epoch' WHERE id = %s", (run_id,),
             )
@@ -4011,11 +4020,12 @@ def resume_topic_run(run_id: str, user: dict) -> dict:
             "stage": run["stage"] or "queued", "duplicate": True,
         }
     job_id = _enqueue(run_id, run["topic_id"], user["id"], resume=True)
+    resumed_from = run["checkpoints"][-1] if run["checkpoints"] else None
     audit(user["id"], "research.resume", "research_run", run_id,
-          {"from": run["checkpoints"][-1]})
+          {"from": resumed_from})
     return {
         "run_id": run_id, "job_id": job_id, "status": "running",
-        "stage": run["stage"] or "queued", "resumed_from": run["checkpoints"][-1],
+        "stage": run["stage"] or "queued", "resumed_from": resumed_from,
     }
 
 
@@ -4027,14 +4037,74 @@ def cancel_topic_run(run_id: str, user: dict) -> dict:
     # and stops at its next pickup once the flag is set.
     if run["status"] not in ("running", "waiting"):
         raise ValueError("only a running run can be cancelled")
+    finalized = _stop_now(run_id)
+    audit(user["id"], "research.cancel", "research_run", run_id,
+          {"finalized": finalized})
+    return {"run_id": run_id, "cancel_requested": True, "stopped": finalized}
+
+
+CANCEL_ERROR = "cancelled by owner"
+
+
+def _stop_now(run_id: str) -> bool:
+    """Cancel immediately. Returns True when the run is already final.
+
+    1. The flag is set, so a live executor stops at its next check.
+    2. Every queued or running inference job of the run is failed: the device
+       aborts a generation in progress at its next live-output post (it gets
+       409), and the executor's wait on that job ends within one poll.
+    3. Queued research jobs of the run are failed, so nothing restarts it.
+    4. When no executor holds a live lease on the run (it was queued, parked
+       or orphaned), the run is finalized here; there is nobody else to do it.
+    """
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 "UPDATE research_runs SET cancel_requested = true WHERE id = %s",
                 (run_id,),
             )
-    audit(user["id"], "research.cancel", "research_run", run_id, {})
-    return {"run_id": run_id, "cancel_requested": True}
+            cur.execute(
+                "UPDATE jobs SET state = 'failed', error = %s, "
+                "lease_expires_at = NULL, updated_at = now() "
+                "WHERE state IN ('queued', 'running') "
+                "AND kind IN ('TEXT_INFERENCE', 'CREATIVE_INFERENCE') "
+                "AND payload->>'run_id' = %s",
+                (CANCEL_ERROR, str(run_id)),
+            )
+            cur.execute(
+                "UPDATE jobs SET state = 'failed', error = %s, updated_at = now() "
+                "WHERE state = 'queued' AND kind = ANY(%s) "
+                "AND payload->>'run_id' = %s",
+                (CANCEL_ERROR, _current_research_kinds(), str(run_id)),
+            )
+            cur.execute(
+                "SELECT 1 FROM jobs WHERE state = 'running' AND kind = ANY(%s) "
+                "AND payload->>'run_id' = %s "
+                "AND coalesce(heartbeat_at, updated_at) > now() - interval '90 seconds' "
+                "LIMIT 1",
+                (_current_research_kinds(), str(run_id)),
+            )
+            live = cur.fetchone() is not None
+            if live:
+                return False
+            cur.execute(
+                "UPDATE research_runs SET status = 'cancelled', error = %s, "
+                "detail = 'Cancelled. Everything finished before the cancel is kept.', "
+                "finished_at = now() "
+                "WHERE id = %s AND status IN ('running', 'waiting', 'paused')",
+                (CANCEL_ERROR, run_id),
+            )
+            done = cur.rowcount > 0
+    if done:
+        ideas.fail_pending_scripts(run_id, "the research run was cancelled")
+        try:
+            from . import research_events
+
+            research_events.emit(str(run_id), "pipeline_failed", "Cancelled by you",
+                                 severity="warn")
+        except Exception:  # noqa: BLE001
+            pass
+    return True
 
 
 def pause_topic_run(run_id: str, user: dict) -> dict:
@@ -4249,14 +4319,20 @@ def recover_interrupted() -> int:
     """
     with db.session() as conn:
         with conn.cursor() as cur:
+            # Only a run nothing will continue: its job is gone or finished, or
+            # it is `running` with a dead lease. A run whose job is still
+            # `queued` is waiting its turn and is left alone — before this,
+            # every API restart (any deployment on the shared database) marked
+            # every queued run "interrupted" a few minutes after it was started.
             cur.execute(
                 "UPDATE research_runs r SET status = 'interrupted', "
                 "error = 'interrupted before completion', finished_at = now() "
                 "WHERE r.status = 'running' AND r.topic_id IS NOT NULL "
                 "AND NOT EXISTS ("
-                "  SELECT 1 FROM jobs j WHERE j.id = r.job_id AND j.state = 'running' "
-                "  AND (j.heartbeat_at IS NULL "
-                "       OR j.heartbeat_at > now() - interval '15 minutes')"
+                "  SELECT 1 FROM jobs j WHERE j.id = r.job_id AND ("
+                "    j.state = 'queued' OR (j.state = 'running' "
+                "    AND (j.heartbeat_at IS NULL "
+                "         OR j.heartbeat_at > now() - interval '15 minutes')))"
                 ")"
             )
             interrupted = cur.rowcount

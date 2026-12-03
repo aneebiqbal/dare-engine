@@ -72,8 +72,9 @@ def test_every_lane_id_is_reachable_and_ordered():
     assert production.LANE_IDS == ("script", "fact_check", "ready", "editing", "done")
 
 
-def test_research_queue_runs_more_than_one_job_and_caps_with_a_lock():
-    assert research_worker.CONCURRENCY >= 2
+def test_research_queue_cap_is_a_configurable_count_under_a_lock():
+    # One by default: a single device serialises every model call.
+    assert research_worker.CONCURRENCY == 1
     sql = research_worker.CLAIM_SQL
     assert "count(*)" in sql and "< %s" in sql
     assert sql.count("%s") == 9

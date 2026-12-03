@@ -7,6 +7,7 @@ import {
   mergeIdeas,
   researchOutcome,
   type ActivityItem,
+  type RecentItem,
   type DashboardChannel,
   type DashboardData,
   type IdeaSummary,
@@ -270,6 +271,26 @@ export function Dashboard() {
     }
   };
 
+  const [resumingRecent, setResumingRecent] = useState<Set<string>>(new Set());
+  const resumeRecent = async (item: RecentItem) => {
+    if (!item.resume) return;
+    setResumingRecent((prev) => new Set(prev).add(item.id));
+    try {
+      const res = await dashboardApi.resume(item.resume);
+      toast(res.duplicate ? "Already running" : `${item.resume.label === "Restart" ? "Restarted" : "Continuing"} — it shows under Live execution`, "success");
+      kick.current();
+      void loadFull(true);
+    } catch (e) {
+      toast(e instanceof Error ? `Could not ${item.resume.label.toLowerCase()}: ${e.message}` : "Could not resume", "danger");
+    } finally {
+      setResumingRecent((prev) => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
+    }
+  };
+
   const addInstruction = async (item: ActivityItem, text: string): Promise<boolean> => {
     if (!item.instruct) return false;
     try {
@@ -395,7 +416,7 @@ export function Dashboard() {
         )}
         <div className="flex min-w-0 flex-col gap-8">
           <RuntimePanel jobActive={active.length > 0} />
-          {data && !firstRun && <RecentSection recent={data.recent} />}
+          {data && !firstRun && <RecentSection recent={data.recent} onResume={resumeRecent} resuming={resumingRecent} />}
         </div>
       </div>
 

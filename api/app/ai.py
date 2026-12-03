@@ -148,7 +148,8 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
     from .execution import is_remote
 
     if is_remote():
-        from .remote_inference import RemotePending, RunBudgetSpent, complete_json
+        from .remote_inference import (RemotePending, RunBudgetSpent, RunCancelled,
+                                       complete_json)
 
         # Bound the wait by the run's remaining budget, never only by the
         # (much larger) default worker timeout: one slow inference call must not
@@ -210,6 +211,11 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
             if durable:
                 raise
             result, fallback, usage = None, True, {"provider": "remote_worker"}
+        except RunCancelled:
+            # A cancel is the owner's decision, not a model failure: it must
+            # reach the run (which records it as cancelled), never be turned
+            # into a fallback that lets the pipeline queue its next call.
+            raise
         except Exception as exc:  # noqa: BLE001 - reported, never silent
             result, fallback = None, True
             usage = {"provider": "remote_worker", "error": str(exc)[:300]}

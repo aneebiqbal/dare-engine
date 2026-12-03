@@ -495,11 +495,12 @@ def _job_item(row: dict) -> dict:
     inference = row.get("kind") in INFERENCE_JOB_KINDS
     onboarding = str(row.get("ikind") or "").startswith("onboarding_")
     channel_id = row.get("channel_id")
-    # Only the owner's own inference job that no device has claimed yet can be
-    # cancelled here; a claimed one is already running on the device.
+    # The owner's own inference job can be cancelled queued or running: a
+    # running device stops generating at its next live-output post (409).
     cancel = (
         {"method": "POST", "path": f"/dashboard/jobs/{row['id']}/cancel"}
-        if inference and row.get("mine") and row.get("state") == "queued" else None
+        if inference and row.get("mine") and row.get("state") in ("queued", "running")
+        else None
     )
     return {
         "id": row["id"],
@@ -918,7 +919,8 @@ _RECENT = (
     "  NULL::uuid AS ref "
     "  FROM research_runs r LEFT JOIN jobs rj ON rj.id = r.job_id "
     "  LEFT JOIN topics t ON t.id = r.topic_id "
-    "  WHERE r.status IN ('done', 'partially_completed', 'budget_exhausted', 'failed', 'cancelled') "
+    "  WHERE r.status IN ('done', 'partially_completed', 'budget_exhausted', 'failed', "
+    "  'cancelled', 'interrupted') "
     f"  AND r.topic_id IS NOT NULL AND {_RUN_VISIBLE} "
     "  ORDER BY COALESCE(r.finished_at, r.created_at) DESC LIMIT %(recent)s) "
     " UNION ALL "
@@ -1153,8 +1155,24 @@ def _recent(rows: list[dict]) -> list[dict]:
             "channel_name": row.get("channel_name"),
             "status": row.get("status"), "at": row.get("at"),
             "href": href(row) if href else f"/research/ideas/{row.get('ref') or row['id']}",
+            # A run that stopped before it finished can always be continued
+            # from its last checkpoint (or started over if it never began).
+            "resume": (
+                {"method": "POST", "path": f"/me/research-runs/{row['id']}/resume",
+                 "label": RESUME_LABEL.get(row.get("status"), "Resume")}
+                if row["kind"] == "research_run" and row.get("status") in RESUME_LABEL
+                else None
+            ),
         })
     return out
+
+
+RESUME_LABEL = {
+    "interrupted": "Resume",
+    "failed": "Retry",
+    "budget_exhausted": "Continue",
+    "cancelled": "Restart",
+}
 
 
 def _channels(rows: list[dict]) -> list[dict]:
@@ -1322,11 +1340,11 @@ def dashboard_activity(request: Request, cursor: str | None = None):
 def cancel_job(job_id: str, request: Request):
     """Cancel the caller's OWN queued inference job.
 
-    Owner-scoped: another user's job does not exist here, admin or not. Only a
-    job no device has claimed can be cancelled; a claimed one is already
-    running on the device and finishes or fails there. A run that was waiting
-    on the job sees it as a failed inference, exactly as if the model had
-    failed; nothing is fabricated in its place.
+    Owner-scoped: another user's job does not exist here, admin or not. A
+    queued job is never started; a running one is stopped on the device at its
+    next live-output post (the device gets 409 and closes the model stream).
+    A run that was waiting on the job sees it as a failed inference, exactly
+    as if the model had failed; nothing is fabricated in its place.
     """
     user = current_user(request)
     try:
@@ -1337,8 +1355,8 @@ def cancel_job(job_id: str, request: Request):
         with conn.cursor() as cur:
             cur.execute(
                 "UPDATE jobs SET state = 'failed', error = 'cancelled by the user', "
-                "updated_at = now() WHERE id = %s AND user_id = %s "
-                "AND kind = ANY(%s) AND state = 'queued' RETURNING id",
+                "lease_expires_at = NULL, updated_at = now() WHERE id = %s AND user_id = %s "
+                "AND kind = ANY(%s) AND state IN ('queued', 'running') RETURNING id",
                 (job_id, user["id"], list(INFERENCE_JOB_KINDS)),
             )
             done = cur.fetchone() is not None

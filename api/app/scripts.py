@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 import re
 import datetime
 
@@ -716,6 +717,11 @@ def _beats_outline(script: dict, limit: int = 260) -> str:
     )
 
 
+# Measured: one package call on the local 14B model is ~35 s (900 tokens at
+# ~28 tok/s). Below this much remaining run time it is derived instead.
+PACKAGE_MIN_SECONDS = 75
+
+
 def derived_package(script: dict, candidate: dict) -> dict:
     """The production fields the script itself already determines.
 
@@ -747,7 +753,18 @@ def derived_package(script: dict, candidate: dict) -> dict:
 
 def generate_package(user: dict, topic: dict, candidate: dict,
                      script: dict) -> tuple[dict, str | None]:
-    """Return (package, error). On failure the package is the derived one."""
+    """Return (package, error). On failure the package is the derived one.
+
+    Inside a research run whose deadline leaves less than
+    ``PACKAGE_MIN_SECONDS``, the package is derived from the script instead of
+    asking the model: the complete spoken script is what the creator waits
+    for, and a ~35 s packaging call must not push it past the run's ceiling.
+    """
+    from .ai import current_research_deadline
+
+    deadline = current_research_deadline()
+    if deadline is not None and deadline - time.time() < PACKAGE_MIN_SECONDS:
+        return derived_package(script, candidate), None
     concept = candidate.get("concept") or {}
     prompt = (
         f"Topic: {topic.get('name')}\nTitle: {candidate.get('title')}\n"

@@ -514,6 +514,25 @@ def suggest_interests(channel_id: str, request: Request):
     return {"source": "curated", "job_id": None, "items": items}
 
 
+@router.post("/me/channels/{channel_id}/interests/trending")
+def trending_interests(channel_id: str, request: Request):
+    """Topics trending in this channel's niche right now, from real YouTube
+    views and upload dates over the last two weeks. No model call: seconds,
+    not minutes. Each item carries its evidence and a plain "why now"."""
+    from . import trending
+
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    brief = _channel_brief(channel_id)
+    interests = [i["label"] for i in _list(channel_id, only_active=True)]
+    seeds = trending.seeds_for(brief, interests)
+    result = trending.trending_for(seeds, _existing_topics(channel_id))
+    audit(user["id"], "channel.interests.trending", "creator_channel", channel_id,
+          {"seeds": result.get("seeds"), "status": result.get("status"),
+           "items": len(result.get("items") or [])})
+    return result
+
+
 # --- research ----------------------------------------------------------------
 
 def _active_runs(channel_id: str) -> int:

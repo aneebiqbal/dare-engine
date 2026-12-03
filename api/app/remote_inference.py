@@ -41,6 +41,12 @@ class RemoteUnavailable(Exception):
     pass
 
 
+class RunCancelled(Exception):
+    """The owner cancelled the research run this call belongs to. Raised at
+    enqueue and within one poll of the cancel, so a cancel never waits for a
+    generation to finish."""
+
+
 class RunBudgetSpent(Exception):
     """The research run's own deadline passed before or while an inference
     call ran. Not a worker problem — the run is out of time — so it must not
@@ -79,9 +85,40 @@ def worker_model(kind: str, requested: str | None = None) -> str:
     return name
 
 
-def _key(user_id: str, kind: str, model: str, system: str, prompt: str) -> str:
-    raw = json.dumps([user_id, kind, model or "", system, prompt], ensure_ascii=False)
+def _key(user_id: str, kind: str, model: str, system: str, prompt: str,
+         schema: dict | None = None) -> str:
+    # The schema is part of the question: a stored answer that satisfied an
+    # older, looser schema (an empty candidate list) must not be replayed
+    # against a stricter one forever.
+    raw = json.dumps([user_id, kind, model or "", system, prompt,
+                      schema or None], ensure_ascii=False, sort_keys=True)
     return "infer:" + hashlib.sha256(raw.encode()).hexdigest()[:24]
+
+
+def _run_state(run_id: str | None) -> tuple[bool, float | None]:
+    """(cancel requested, run created epoch) for the call's research run."""
+    if not run_id:
+        return False, None
+    try:
+        rows = db.read(
+            "SELECT cancel_requested, extract(epoch from created_at) "
+            "FROM research_runs WHERE id = %s", (str(run_id),),
+        )
+    except Exception:  # noqa: BLE001 - a missing row is not a cancel
+        return False, None
+    if not rows:
+        return False, None
+    return bool(rows[0][0]), (float(rows[0][1]) if rows[0][1] is not None else None)
+
+
+def _fail_cancelled(job_id: str) -> None:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE jobs SET state = 'failed', error = 'cancelled by owner', "
+                "lease_expires_at = NULL, updated_at = now() "
+                "WHERE id = %s AND state IN ('queued', 'running')", (job_id,),
+            )
 
 
 def _enqueue(cur, user_id: str, capability: str, key: str, body: dict) -> str:
@@ -168,12 +205,18 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     job; no HTTP request is held open.
     """
     capability = _capability(kind)
-    key = _key(user_id, kind, model, system, prompt)
+    key = _key(user_id, kind, model, system, prompt, schema)
     wait = settings.remote_worker_wait_seconds if wait_seconds is None else wait_seconds
+    cancelled, run_epoch = _run_state(run_id)
+    if cancelled:
+        raise RunCancelled(f"the run was cancelled before the '{kind}' call")
     body = {
         "system": system, "prompt": prompt, "schema": schema,
         "kind": kind, "model": worker_model(kind, model) or None,
         "deployment_id": settings.resolved_deployment_id,
+        # The device takes the oldest run's calls first, so one run finishes
+        # instead of every queued run advancing one slow step at a time.
+        "order_epoch": round(run_epoch if run_epoch is not None else time.time(), 3),
         # Wall-clock end of this caller's wait. The device stops generating at
         # it (and refuses to start past it), so an abandoned call cannot hold
         # the Mac's single heavy slot after the cloud has stopped listening.
@@ -260,7 +303,12 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
                 jsonschema.validate(parsed, schema)
             return parsed, job.get("usage")
         if job["state"] == "failed":
+            if (job["error"] or "").startswith("cancelled by owner"):
+                raise RunCancelled(job["error"])
             raise RemoteUnavailable(job["error"] or "the inference job failed")
+        if run_id and _run_state(run_id)[0]:
+            _fail_cancelled(job_id)
+            raise RunCancelled(f"the run was cancelled during the '{kind}' call")
         if time.monotonic() >= deadline:
             raise RemotePending(job_id, claimed=saw_running or job["state"] == "running")
         if on_wait is not None:

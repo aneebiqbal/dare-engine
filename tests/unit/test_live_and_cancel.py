@@ -1,0 +1,226 @@
+"""Live AI output, immediate cancel, trend detection and resumable runs.
+
+Each test pins a fault observed in the owner's production data on 2026-12-03:
+empty idea lists from schema-constrained decoding, cancels that never
+stopped, interrupted runs with no way to continue, and silence while the model
+was working.
+"""
+import datetime
+import io
+import json
+import pathlib
+import sys
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "api"))
+sys.path.insert(0, str(ROOT / "shared"))
+sys.path.insert(0, str(ROOT / "local"))
+
+from app import dashboard, intelligence, ratelimit, remote_inference, trending, worker_protocol  # noqa: E402
+import worker_client  # noqa: E402
+
+
+# --- ideation never accepts an empty answer ---------------------------------
+
+def test_candidate_schemas_require_at_least_one_candidate():
+    gen = intelligence.CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]
+    legacy = intelligence.LEGACY_CANDIDATE_SCHEMA["properties"]["candidates"]
+    assert gen["minItems"] == 2 and gen["maxItems"] == 4
+    assert legacy["minItems"] == 1
+
+
+def test_cache_key_changes_with_the_schema():
+    a = remote_inference._key("u", "k", "m", "s", "p", {"minItems": 0})
+    b = remote_inference._key("u", "k", "m", "s", "p", {"minItems": 2})
+    assert a != b
+    assert a == remote_inference._key("u", "k", "m", "s", "p", {"minItems": 0})
+
+
+# --- cancel ------------------------------------------------------------------
+
+def test_a_cancelled_run_never_enqueues_another_call(monkeypatch):
+    monkeypatch.setattr(remote_inference, "_run_state", lambda run_id: (True, 1.0))
+    enqueued = []
+    monkeypatch.setattr(remote_inference, "_enqueue", lambda *a: enqueued.append(a))
+    with pytest.raises(remote_inference.RunCancelled):
+        remote_inference.complete_json("u", "ideate", "s", "p", run_id="r1")
+    assert enqueued == []
+
+
+def test_run_ai_lets_a_cancel_through_instead_of_falling_back(monkeypatch):
+    from app import ai
+
+    monkeypatch.setattr("app.execution.is_remote", lambda: True)
+
+    def boom(*a, **k):
+        raise remote_inference.RunCancelled("cancelled")
+
+    monkeypatch.setattr(remote_inference, "complete_json", boom)
+    with pytest.raises(remote_inference.RunCancelled):
+        ai.run_ai({"id": "u"}, "topics", "topic_candidates", "s", "p", {}, durable=True)
+
+
+def test_claim_takes_the_oldest_run_first():
+    import inspect
+
+    src = inspect.getsource(worker_protocol.claim_jobs)
+    assert "order_epoch" in src
+
+
+def test_device_protocol_has_its_own_rate_budget():
+    assert "/worker/jobs/" in ratelimit.DEVICE_PREFIXES
+    assert not any(p.startswith("/worker/pair") for p in ratelimit.DEVICE_PREFIXES)
+
+
+def test_running_inference_jobs_offer_cancel():
+    item = dashboard._job_item({
+        "id": "j", "kind": "TEXT_INFERENCE", "ikind": "video_script", "state": "running",
+        "capability": "TEXT_INFERENCE", "mine": True, "device_online": True,
+    })
+    assert item["cancel"]["path"] == "/dashboard/jobs/j/cancel"
+
+
+# --- stopped runs can always be continued --------------------------------------
+
+@pytest.mark.parametrize("status,label", [
+    ("interrupted", "Resume"), ("failed", "Retry"),
+    ("budget_exhausted", "Continue"), ("cancelled", "Restart"),
+])
+def test_recent_stopped_runs_carry_a_resume_action(status, label):
+    out = dashboard._recent([{"kind": "research_run", "id": "r1", "status": status,
+                              "title": "T", "channel_id": "c1"}])
+    assert out[0]["resume"] == {"method": "POST", "path": "/me/research-runs/r1/resume",
+                                "label": label}
+
+
+def test_finished_runs_do_not_offer_resume():
+    out = dashboard._recent([{"kind": "research_run", "id": "r1", "status": "done",
+                              "title": "T", "channel_id": "c1"}])
+    assert out[0]["resume"] is None
+
+
+def test_recent_includes_interrupted_runs():
+    assert "'interrupted'" in dashboard._RECENT
+
+
+# --- trending ----------------------------------------------------------------
+
+NOW = datetime.datetime(2026, 12, 3, tzinfo=datetime.timezone.utc)
+
+
+def _video(title, channel, views, days_ago):
+    return {"title": title, "url": f"https://y.test/{abs(hash(title))}", "channel": channel,
+            "views": views, "published_at": (NOW - datetime.timedelta(days=days_ago)).isoformat()}
+
+
+def test_trend_needs_two_channels_and_ranks_by_view_velocity():
+    videos = [
+        _video("Bamboo toothbrush test after 30 days", "A", 400_000, 2),
+        _video("I switched to a bamboo toothbrush", "B", 120_000, 4),
+        _video("Compost bin mistakes beginners make", "C", 900_000, 3),  # one channel only
+        _video("Zero waste haul: bamboo toothbrush and more", "D", 50_000, 1),
+    ]
+    out = trending.rank(videos, ["sustainable living"], set(), now=NOW)
+    labels = [t["label"].lower() for t in out]
+    assert labels[0] == "bamboo toothbrush"
+    assert all("compost bin" not in label for label in labels)
+    top = out[0]
+    assert top["videos"] == 3 and top["channels"] == 3
+    assert "3 videos from 3 channels" in top["why_now"]
+    assert top["evidence"][0]["views"] == 400_000
+
+
+def test_trend_drops_what_the_channel_already_has_and_seed_restatements():
+    videos = [
+        _video("Sustainable living on a budget", "A", 10_000, 2),
+        _video("Sustainable living hacks", "B", 10_000, 2),
+        _video("Bamboo toothbrush review", "A", 10_000, 2),
+        _video("Bamboo toothbrush worth it", "B", 10_000, 2),
+    ]
+    out = trending.rank(videos, ["sustainable living"], {"bamboo toothbrush"}, now=NOW)
+    assert out == []
+
+
+def test_trending_without_a_youtube_key_says_so(monkeypatch):
+    from app import connectors
+
+    monkeypatch.setattr(connectors, "resolve", lambda name: None)
+    out = trending.trending_for(["cooking"], set())
+    assert out["status"] == "no_youtube_key" and out["items"] == []
+
+
+def test_seeds_come_from_the_channel_not_invented():
+    brief = {"persona": {"niche": "Home cooking", "content_pillars": ["Air fryer"]},
+             "strategy": {}, "niches": [], "category": "Food"}
+    assert trending.seeds_for(brief, ["Meal prep"]) == ["Home cooking", "Air fryer", "Meal prep"]
+
+
+# --- worker streaming ----------------------------------------------------------
+
+class _FakeResponse(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.close()
+
+
+def _ollama_lines(pieces):
+    lines = [json.dumps({"message": {"content": p}, "done": False}) for p in pieces]
+    lines.append(json.dumps({"message": {"content": ""}, "done": True, "eval_count": len(pieces),
+                             "prompt_eval_count": 7, "eval_duration": 2_000_000_000,
+                             "total_duration": 3_000_000_000}))
+    return ("\n".join(lines) + "\n").encode()
+
+
+def test_streaming_joins_the_text_and_reports_first_token_and_wall_time(monkeypatch):
+    monkeypatch.setattr(worker_client.urllib.request, "urlopen",
+                        lambda req, timeout=None: _FakeResponse(_ollama_lines(['{"a"', ': 1}'])))
+    live = worker_client.LiveOutput(post=None, model="m")
+    text, usage = worker_client.local_inference("m", "s", "p", None, timeout=30, live=live)
+    assert text == '{"a": 1}'
+    assert usage["completion_tokens"] == 2 and usage["prompt_tokens"] == 7
+    assert "wall_ms" in usage and usage["first_token_ms"] is not None
+    snap = live.snapshot()
+    assert snap["text"] == '{"a": 1}' and snap["phase"] == "writing"
+
+
+def test_a_409_from_the_cloud_stops_generation():
+    posts = []
+
+    def post(snapshot):
+        posts.append(snapshot)
+        raise worker_client.WorkerHTTPError(409, "this attempt no longer owns the job")
+
+    live = worker_client.LiveOutput(post=post, model="m")
+    closed = []
+
+    class Resp:
+        def close(self):
+            closed.append(True)
+
+    live.attach(Resp())
+    live.post_now()
+    assert live.cancelled and closed == [True]
+    live.post_now()  # no second post once cancelled
+    assert len(posts) == 1
+
+
+def test_an_older_cloud_without_live_output_is_not_fatal():
+    def post(snapshot):
+        raise worker_client.WorkerHTTPError(404, "not found")
+
+    live = worker_client.LiveOutput(post=post, model="m")
+    live.post_now()
+    assert not live.cancelled and live._post is None
+
+
+def test_a_cancelled_stream_raises_cancelled(monkeypatch):
+    live = worker_client.LiveOutput(post=None, model="m")
+    live.cancelled = True
+    monkeypatch.setattr(worker_client.urllib.request, "urlopen",
+                        lambda req, timeout=None: _FakeResponse(_ollama_lines(["x"])))
+    with pytest.raises(worker_client.Cancelled):
+        worker_client.local_inference("m", "s", "p", None, timeout=30, live=live)

@@ -19,6 +19,7 @@ import { researchApi, type ResearchExecutionEvent } from "@/lib/research-api";
 import { Badge, Button, Progress } from "./ui";
 import { Icon } from "./icons";
 import { LiveDot, Section } from "./work";
+import { WatchAI } from "./live-output";
 
 /* ------------------------------------------------------------- primitives */
 
@@ -246,7 +247,7 @@ export function budgetPart(counters: Record<string, unknown> | null, now: number
 export function queuePart(ahead: number | null | undefined): string | null {
   if (ahead == null) return null;
   if (ahead === 0) return "next in line — starts when the worker picks it up";
-  return `${ahead} ${ahead === 1 ? "run" : "runs"} ahead — up to two research runs execute at once`;
+  return `${ahead} ${ahead === 1 ? "run" : "runs"} ahead — research runs one at a time so each finishes fast`;
 }
 
 /**
@@ -533,6 +534,11 @@ export function LiveExecution({
                   <SourcesSummary sources={a.sources} className="mt-1.5" />
                   {isResearch && <RunEventTimeline runId={a.id} />}
                   {isResearch && <InstructionRow item={a} onInstruct={onInstruct} />}
+                  {(a.child?.id || (a.source === "job" && a.kind !== "render")) && (
+                    <div className="mt-2 border-l border-border pl-3">
+                      <WatchAI jobId={a.child?.id ?? a.id} defaultOpen={(a.child?.status ?? a.status) === "running"} />
+                    </div>
+                  )}
                   {a.child && (
                     <div className="mt-2 flex items-center gap-2 border-l border-border pl-3 text-xs text-muted">
                       <span aria-hidden className="text-border">
@@ -786,7 +792,22 @@ const RECENT_KIND: Record<string, string> = {
   export: "Export",
 };
 
-export function RecentSection({ recent }: { recent: RecentItem[] }) {
+const STOPPED_NOTE: Record<string, string> = {
+  interrupted: "Stopped before it finished",
+  failed: "Failed",
+  budget_exhausted: "Ran out of time",
+  cancelled: "Cancelled",
+};
+
+export function RecentSection({
+  recent,
+  onResume,
+  resuming,
+}: {
+  recent: RecentItem[];
+  onResume?: (item: RecentItem) => void;
+  resuming?: Set<string>;
+}) {
   const now = useNow(true, 60_000);
   return (
     <Section title="Recent work">
@@ -804,19 +825,37 @@ export function RecentSection({ recent }: { recent: RecentItem[] }) {
                 </span>
                 <div className="min-w-0 flex-1 overflow-hidden">
                   <span className="block truncate text-sm">{r.title}</span>
-                  <Meta parts={[r.channel_name, r.status ? humanize(r.status) : null]} />
+                  <Meta
+                    parts={[
+                      r.channel_name,
+                      r.status ? (STOPPED_NOTE[r.status] ?? humanize(r.status)) : null,
+                    ]}
+                  />
                 </div>
                 <span className="shrink-0 whitespace-nowrap pt-0.5 text-xs text-muted">{relativeTime(r.at, now)}</span>
               </div>
             );
             return (
-              <li key={`${r.kind}:${r.id}`}>
-                {r.href ? (
-                  <Link href={r.href} className="block transition hover:bg-surface-2/60">
-                    {body}
-                  </Link>
-                ) : (
-                  body
+              <li key={`${r.kind}:${r.id}`} className="flex items-center">
+                <div className="min-w-0 flex-1">
+                  {r.href ? (
+                    <Link href={r.href} className="block transition hover:bg-surface-2/60">
+                      {body}
+                    </Link>
+                  ) : (
+                    body
+                  )}
+                </div>
+                {r.resume && onResume && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mr-3 shrink-0 !px-2.5 !py-1 !text-xs"
+                    disabled={resuming?.has(r.id)}
+                    onClick={() => onResume(r)}
+                  >
+                    {resuming?.has(r.id) ? "Starting…" : r.resume.label}
+                  </Button>
                 )}
               </li>
             );

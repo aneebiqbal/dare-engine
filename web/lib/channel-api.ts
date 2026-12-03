@@ -162,6 +162,25 @@ export type Provenance =
   | "UNVERIFIED_HYPOTHESIS";
 export type PersonaField = { value: unknown; provenance: Provenance | null };
 export type SuggestedInterest = { label: string; question?: string | null; source?: string | null };
+
+/** A topic observed trending in the channel's niche (real views, real dates). */
+export type TrendingTopic = SuggestedInterest & {
+  score: number;
+  videos: number;
+  channels: number;
+  views: number;
+  why_now: string;
+  evidence: { title: string; url: string; channel: string | null; views: number | null; published_at: string | null }[];
+};
+
+export type TrendingResult = {
+  items: TrendingTopic[];
+  seeds: string[];
+  status: "ok" | "no_seed" | "no_youtube_key" | "no_results" | "no_trend" | string;
+  detail: string | null;
+  videos_scanned?: number;
+  window_days?: number;
+};
 export type PersonaResult = Partial<AiJob> & {
   persona: Record<string, unknown>;
   strategy: Record<string, unknown>;
@@ -343,6 +362,8 @@ export const channelApi = {
     body: Partial<Pick<Interest, "label" | "question" | "priority" | "status">>,
   ) => patch<unknown>(`/me/channels/${id}/interests/${iid}`, body),
   deleteInterest: (id: string, iid: string) => del<unknown>(`/me/channels/${id}/interests/${iid}`),
+  trendingInterests: (id: string) =>
+    post<TrendingResult>(`/me/channels/${id}/interests/trending`),
   suggestInterests: (id: string) =>
     post<{ source?: string; job_id: string | null; items: SuggestedInterest[] }>(
       `/me/channels/${id}/interests/suggest`,

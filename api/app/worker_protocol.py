@@ -765,7 +765,10 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
                    WHERE j.state = 'queued' AND j.available_at <= now()
                      AND (j.user_id = %s::uuid OR %s) AND j.capability = ANY(%s)
                      AND NOT EXISTS (SELECT 1 FROM busy)
-                   ORDER BY (j.user_id = %s::uuid) DESC, j.available_at, j.id
+                   ORDER BY (j.user_id = %s::uuid) DESC,
+                            COALESCE((j.payload->>'order_epoch')::float8,
+                                     extract(epoch from j.created_at)),
+                            j.available_at, j.id
                    LIMIT %s
                    FOR UPDATE SKIP LOCKED
                 )
@@ -848,6 +851,98 @@ def job_progress(job_id: str, payload: dict, device: dict = Depends(current_devi
         with conn.cursor() as cur:
             _renew(cur, job_id, device["id"], attempt_id, stage)
     return {"ok": True}
+
+
+# Live output: the device posts what the model has written so far, every
+# second or two, while it generates. Stored on the job's `result` (unused until
+# the job completes, when the final result replaces it), so no schema change.
+LIVE_MAX_CHARS = 6000
+
+
+@router.post("/worker/jobs/{job_id}/stream")
+def job_stream(job_id: str, payload: dict, device: dict = Depends(current_device)):
+    """Renew the lease and record the partial output.
+
+    A 409 tells the device its attempt no longer owns the job — the owner
+    cancelled the run, or the lease moved — and it must stop generating now.
+    """
+    attempt_id = (payload.get("attempt_id") or "").strip()
+    if not attempt_id:
+        raise HTTPException(422, "attempt_id is required")
+    text = str(payload.get("text") or "")[-LIVE_MAX_CHARS:]
+
+    def num(key):
+        value = payload.get(key)
+        return value if isinstance(value, (int, float)) else None
+
+    live = {
+        "text": text,
+        "chars": num("chars") or len(text),
+        "tokens": num("tokens"),
+        "elapsed_ms": num("elapsed_ms"),
+        "first_token_ms": num("first_token_ms"),
+        "tokens_per_second": num("tokens_per_second"),
+        "model": str(payload.get("model") or "")[:80] or None,
+        "phase": str(payload.get("phase") or "generating")[:20],
+        "at": time.time(),
+    }
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            _renew(cur, job_id, device["id"], attempt_id,
+                   "writing" if text else "waiting for the model")
+            cur.execute(
+                "UPDATE jobs SET result = %s WHERE id = %s AND state = 'running'",
+                (json.dumps({"live": live}), job_id),
+            )
+    return {"ok": True}
+
+
+@router.get("/me/jobs/{job_id}/live")
+def job_live(job_id: str, request: Request):
+    """What the model is writing for one of the caller's jobs, right now."""
+    user = current_user(request)
+    try:
+        job_id = str(uuid.UUID(job_id))
+    except ValueError:
+        raise HTTPException(404, "job not found")
+    rows = db.read(
+        "SELECT state, stage, result, error, payload->>'kind', payload->>'model', "
+        "capability IN ('TEXT_INFERENCE', 'CREATIVE_INFERENCE'), "
+        "extract(epoch from now() - created_at), "
+        "extract(epoch from now() - coalesce(heartbeat_at, updated_at)), "
+        "(SELECT count(*) FROM jobs q WHERE q.state = 'queued' "
+        "  AND q.capability = j.capability AND q.user_id = j.user_id "
+        "  AND q.created_at < j.created_at) "
+        "FROM jobs j WHERE id = %s AND user_id = %s",
+        (job_id, user["id"]),
+    )
+    if not rows:
+        raise HTTPException(404, "job not found")
+    state, stage, result, error, task, model, inference, age, quiet, ahead = rows[0]
+    result = result if isinstance(result, dict) else {}
+    live = result.get("live") if isinstance(result.get("live"), dict) else None
+    text = None
+    if state == "done":
+        output = result.get("output")
+        text = output[-LIVE_MAX_CHARS:] if isinstance(output, str) else None
+        usage = result.get("usage") if isinstance(result.get("usage"), dict) else {}
+        live = {
+            "text": text, "tokens": usage.get("completion_tokens"),
+            "elapsed_ms": usage.get("wall_ms") or usage.get("latency_ms"),
+            "first_token_ms": usage.get("first_token_ms"),
+            "tokens_per_second": usage.get("tokens_per_second"),
+            "model": result.get("model"), "phase": "done",
+        }
+    return {
+        "id": job_id, "state": state, "stage": stage, "task": task,
+        "inference": bool(inference),
+        "model": (live or {}).get("model") or model,
+        "error": error if state == "failed" else None,
+        "age_seconds": round(float(age or 0), 1),
+        "quiet_seconds": round(float(quiet or 0), 1),
+        "queue_ahead": int(ahead or 0) if state == "queued" else None,
+        "live": live,
+    }
 
 
 @router.post("/worker/jobs/{job_id}/renew")

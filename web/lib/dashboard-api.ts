@@ -129,6 +129,8 @@ export type RecentItem = {
   status: string | null;
   at: string | null;
   href: string | null;
+  /** Present on a research run that stopped before finishing. */
+  resume?: { method: string; path: string; label: string } | null;
 };
 
 export type ActionItem = {
@@ -464,6 +466,11 @@ function normDashboard(v: unknown): DashboardData {
       status: str(x.status),
       at: str(x.at),
       href: str(x.href),
+      resume: (() => {
+        const a = obj(x.resume);
+        const path = a ? str(a.path) : null;
+        return a && path ? { method: str(a.method) ?? "POST", path, label: str(a.label) ?? "Resume" } : null;
+      })(),
     })),
     actions: arr(r.actions).map((x) => ({
       id: str(x.id) ?? `${str(x.kind) ?? "action"}:${str(x.title) ?? ""}`,

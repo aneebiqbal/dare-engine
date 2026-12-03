@@ -93,7 +93,7 @@ def _job_harness(monkeypatch, installed):
                         lambda api, token, job, attempt, error: calls.append(("fail", error)))
     monkeypatch.setattr(worker_client, "renew", lambda *a: {})
     monkeypatch.setattr(worker_client, "local_inference",
-                        lambda model, system, prompt, schema=None, timeout=None: calls.append(
+                        lambda model, system, prompt, schema=None, timeout=None, live=None: calls.append(
                             ("infer", model, timeout)) or ("{}", {}))
     monkeypatch.setattr(worker_client, "complete",
                         lambda api, token, job, attempt, key, result: calls.append(

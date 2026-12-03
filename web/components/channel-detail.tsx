@@ -17,6 +17,8 @@ import {
   type IdeaSummary,
   type Interest,
   type SuggestedInterest,
+  type TrendingResult,
+  type TrendingTopic,
 } from "@/lib/channel-api";
 import { mergeIdeas } from "@/lib/dashboard-api";
 import {
@@ -414,6 +416,20 @@ function Interests({
         )}
         {notice ? <Notice tone="warn">{notice}</Notice> : null}
 
+        <TrendingPanel
+          channelId={channelId}
+          busy={!!busy}
+          have={have}
+          onAdded={async (label, andResearch) => {
+            await load();
+            if (!andResearch) return;
+            const fresh = (await channelApi.interests(channelId)).items || [];
+            setItems(fresh);
+            const hit = fresh.find((x) => x.label.toLowerCase() === label.toLowerCase());
+            if (hit) await research(hit);
+          }}
+        />
+
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
           <button type="button" onClick={() => void suggest()} className="text-sm text-accent hover:underline">
             Suggest interests
@@ -427,6 +443,120 @@ function Interests({
         </div>
       </Card>
     </Section>
+  );
+}
+
+/* ---------------------------------------------------------- trending now */
+
+function compactViews(n: number | null | undefined): string {
+  if (!n) return "0";
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
+  return String(n);
+}
+
+function TrendingPanel({
+  channelId,
+  busy,
+  have,
+  onAdded,
+}: {
+  channelId: string;
+  busy: boolean;
+  have: Set<string>;
+  onAdded: (label: string, andResearch: boolean) => Promise<void>;
+}) {
+  const toast = useToast();
+  const [result, setResult] = useState<TrendingResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function scan() {
+    setLoading(true);
+    setError(null);
+    try {
+      setResult(await channelApi.trendingInterests(channelId));
+    } catch (e) {
+      setError(errorText(e, "Could not check what is trending"));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function add(topic: TrendingTopic, andResearch: boolean) {
+    setAdding(topic.label);
+    try {
+      await channelApi.addInterests(channelId, [
+        { label: topic.label, question: topic.question || undefined, source: "trending" },
+      ]);
+      await onAdded(topic.label, andResearch);
+      if (!andResearch) toast(`Added “${topic.label}”`, "success");
+    } catch (e) {
+      toast(errorText(e, "Could not add the topic"), "danger");
+    } finally {
+      setAdding(null);
+    }
+  }
+
+  const items = (result?.items ?? []).filter((t) => !have.has(t.label.toLowerCase()));
+
+  return (
+    <div className="flex flex-col gap-2 rounded-md bg-surface-2/60 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-sm font-medium">Trending in your niche</p>
+          <p className="text-xs text-muted">
+            From real YouTube uploads and views in the last {result?.window_days ?? 14} days. No AI guesswork.
+          </p>
+        </div>
+        <Button size="sm" variant="outline" onClick={() => void scan()} disabled={loading}>
+          {loading ? "Checking…" : result ? "Check again" : "Find trending topics"}
+        </Button>
+      </div>
+      {error && <Notice tone="warn">{error}</Notice>}
+      {result && items.length === 0 && !error && (
+        <p className="text-xs text-muted" role="status">
+          {result.detail ?? "Every trending topic found is already on this channel."}
+        </p>
+      )}
+      {items.length > 0 && (
+        <ul className="flex flex-col gap-2">
+          {items.map((t) => (
+            <li key={t.label} className="flex flex-col gap-1.5 rounded-md bg-surface p-3 ring-surface">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{t.label}</p>
+                  <p className="text-xs text-muted">
+                    {t.videos} videos · {t.channels} channels · {compactViews(t.views)} views
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-1.5">
+                  <Button size="sm" className="!px-3 !py-1.5 !text-xs" disabled={busy || adding !== null} onClick={() => void add(t, true)}>
+                    {adding === t.label ? "Starting…" : "Research this"}
+                  </Button>
+                  <Button size="sm" variant="ghost" className="!px-2 !py-1.5 !text-xs" disabled={busy || adding !== null} onClick={() => void add(t, false)}>
+                    Add
+                  </Button>
+                </div>
+              </div>
+              <p className="text-xs leading-relaxed">{t.why_now}</p>
+              <ul className="flex flex-col gap-0.5">
+                {t.evidence.map((e) => (
+                  <li key={e.url} className="truncate text-[11px] text-muted">
+                    <a href={e.url} target="_blank" rel="noreferrer" className="hover:text-accent">
+                      {e.title}
+                    </a>
+                    {e.views ? ` · ${compactViews(e.views)} views` : ""}
+                    {e.channel ? ` · ${e.channel}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
