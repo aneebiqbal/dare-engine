@@ -85,6 +85,15 @@ def test_unnamed_new_features_title_is_generic():
     assert "GENERIC_TOPIC" in creative.defects(c)
 
 
+def test_unfilled_template_placeholder_is_not_a_title():
+    # Real saved idea, run 0dd7d417 (AI tools explained): the model left its
+    # template slot in the title.
+    c = cand("The Hidden Feature: What Most Users Miss in [Tool Name]")
+    assert "GENERIC_TOPIC" in creative.defects(c)
+    # A version number or a normal bracketed word is not a placeholder.
+    assert "GENERIC_TOPIC" not in creative.defects(cand("DaVinci Resolve [21.2.1]"))
+
+
 def test_a_test_wrapper_around_an_existing_video_is_a_copy():
     # job 953c6fd7, run 4adbf106 (saved by the old gates)
     c = cand("DaVinci Resolve node tree: testing the correct order on a real short-form video",

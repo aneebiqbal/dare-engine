@@ -222,6 +222,8 @@ def test_repeated_provider_failure_opens_a_circuit(monkeypatch):
         _record("https://fast.test/ok", provider="gdelt")
     ])
     monkeypatch.setattr(connectors, "curated_for", lambda cats: [])
+    monkeypatch.setattr(connectors, "github_issues_search", lambda *a, **k: [])
+    monkeypatch.setattr(connectors, "stackexchange_search", lambda *a, **k: [])
     records, counters = intelligence.collect_evidence({
         "name": "Artificial intelligence", "keywords": ["LLM", "agents", "tools"],
         "categories": [], "region": None, "language": None,

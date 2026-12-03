@@ -651,6 +651,14 @@ _UNNAMED_FEATURE = re.compile(
     r"updates?|changes|capabilit(?:y|ies)|options?)\b(?!\s+(?:called|named|['\"]))",
     re.I,
 )
+# A template placeholder the model left unfilled ("[Tool Name]", "[X]"). Real
+# titles do not carry brackets; a leaked placeholder is a defect, not a title.
+_PLACEHOLDER = re.compile(
+    r"\[[^\]\n]{0,40}\b(?:tool|feature|name|insert|replace|your|the|a|an|x|n|"
+    r"number|here|something|whatever|todo|tbd)\b[^\]\n]{0,40}\]"
+    r"|\b(?:TODO|TBD|Lorem ipsum)\b",
+    re.I,
+)
 
 # --- fabrication: results, experiences, versions -----------------------------
 
@@ -1135,6 +1143,10 @@ def quality_findings(candidate: dict,
     if unnamed:
         add("GENERIC_TOPIC", f"'{unnamed.group(0)}' does not say which feature; "
             "name it")
+    placeholder = _PLACEHOLDER.search(title)
+    if placeholder:
+        add("GENERIC_TOPIC", f"'{placeholder.group(0)}' is an unfilled template "
+            "placeholder, not a title")
 
     # Fabrication.
     for field, phrase in invented_experiences(candidate):

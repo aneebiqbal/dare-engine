@@ -34,6 +34,8 @@ def test_no_hackernews_task_is_planned_or_run(monkeypatch):
     monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: [])
     monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: [])
     monkeypatch.setattr(connectors, "feed_items", lambda *a, **k: [])
+    monkeypatch.setattr(connectors, "github_issues_search", lambda *a, **k: [])
+    monkeypatch.setattr(connectors, "stackexchange_search", lambda *a, **k: [])
     topic = _topic("Artificial intelligence", ["technology", "programming"], ["LLM"])
     plan = intelligence.source_plan(topic)
     assert "hackernews" not in {s["source"] for s in plan["sources"]}
