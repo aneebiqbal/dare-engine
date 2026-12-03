@@ -439,7 +439,7 @@ export function ResearchFeed({ initialChannel = "" }: { initialChannel?: string 
           )}
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-3 lg:w-96 lg:shrink-0">
+        <aside aria-label="Research runs" className="flex min-w-0 flex-col gap-3 lg:w-96 lg:shrink-0">
           <Section title="Research runs">
             {channels === null || (runsLoading && groups.length === 0) ? (
               <Skeleton className="h-24" />

@@ -415,12 +415,31 @@ def build(admin_id: str) -> dict:
             "detail": None, "href": "/admin/setup",
         })
     if failed_runs:
-        issues.append({
-            "id": "failed-runs", "severity": "warning",
-            "title": f"{len(failed_runs)} research run{'s' if len(failed_runs) != 1 else ''} "
-                     f"stopped in the last {RUN_PROBLEM_DAYS} days",
-            "detail": None, "href": None,
-        })
+        # One issue per cause (repeated failures are one incident with its fix),
+        # not one line for every stopped run.
+        from .dashboard import classify_failure
+
+        by_cause: dict[str, dict] = {}
+        for r in failed_runs:
+            c = classify_failure(r.get("error")) if r.get("status") == "failed" else {
+                "key": "stopped", "cause": "Stopped before finishing (cancelled, interrupted "
+                "or out of budget).", "fix": {"label": "Resume", "href": None}}
+            g = by_cause.setdefault(c["key"], {**c, "runs": []})
+            g["runs"].append(r)
+        for key, g in by_cause.items():
+            n = len(g["runs"])
+            channels = sorted({r.get("channel") or "no channel" for r in g["runs"]})
+            issues.append({
+                "id": f"failed-runs:{key}", "severity": "warning",
+                "title": f"{n} research run{'s' if n != 1 else ''} "
+                         f"{'stopped' if key == 'stopped' else 'failed'} in the last "
+                         f"{RUN_PROBLEM_DAYS} days: {g['cause'].rstrip('.')}",
+                "detail": (f"Channels: {', '.join(channels[:4])}"
+                           + (f" +{len(channels) - 4}" if len(channels) > 4 else "")
+                           + (f". Fix: {g['fix']['label']}." if g["fix"].get("label") else "")),
+                "href": g["fix"].get("href"),
+                "cause": key, "count": n,
+            })
 
     return {
         "generated_at": _iso(now),

@@ -10,6 +10,7 @@ a fallback.
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import hashlib
 import json
 import time
@@ -18,6 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import db
 from .config import settings
+from .scheduler import current_park_policy, job_priority
 
 # Bookkeeping writes that nothing on the run's path reads back (live-timeline
 # events, usage rows) go through ONE background thread, in order. Each was a
@@ -77,16 +79,55 @@ CREATIVE_KINDS = {
 }
 
 
+# The model call a run was waiting on when it parked (Agent A, scheduler). On
+# the resumed segment the first call with the same request is answered from
+# that job, done or still running, instead of being asked again: the device
+# overwrites a job's idempotency key on completion, so without this a call
+# that finished while its run was parked was generated a second time.
+_resume_job: contextvars.ContextVar = contextvars.ContextVar(
+    "clipdesk_resume_job", default=None)
+
+
+def set_resume_job(job_id: str | None) -> None:
+    _resume_job.set(str(job_id) if job_id else None)
+
+
+def _resumed_job(user_id: str, key: str) -> str | None:
+    """The parked call's job when this call asks the same thing (one read)."""
+    job_id = _resume_job.get()
+    if not job_id:
+        return None
+    try:
+        with _trip() as cur:
+            cur.execute(
+                "SELECT state FROM jobs WHERE id = %s AND user_id = %s "
+                "AND payload->>'request_key' = %s",
+                (job_id, user_id, key),
+            )
+            row = cur.fetchone()
+    except Exception:  # noqa: BLE001 - fall back to a normal enqueue
+        return None
+    if row is None:
+        return None
+    _resume_job.set(None)  # matched once; a later identical ask is a new call
+    return job_id if row[0] in ("running", "done") else None
+
+
 class RemotePending(Exception):
     """The job is still waiting for a worker; safe to resume later.
 
     ``claimed`` says whether a device had started the job when the wait ended,
     so a caller can tell "no device picked it up" from "still generating"."""
 
-    def __init__(self, job_id: str, claimed: bool = False):
+    def __init__(self, job_id: str, claimed: bool = False, reason: str | None = None):
         super().__init__(job_id)
         self.job_id = job_id
         self.claimed = claimed
+        # Why the wait ended early (scheduler.ParkPolicy): "no_device" (no
+        # paired computer online) or "device_busy" (the computer is working on
+        # other jobs and another run needs this slot). None: the wait budget
+        # itself ran out, as before.
+        self.reason = reason
 
 
 class RemoteUnavailable(Exception):
@@ -192,15 +233,14 @@ def _run_state(run_id: str | None) -> tuple[bool, float | None]:
 
 def _extend_job_deadline(job_id: str, seconds: float) -> None:
     try:
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE jobs SET payload = jsonb_set(payload, '{deadline_epoch}', "
-                    "to_jsonb(round((COALESCE((payload->>'deadline_epoch')::numeric, "
-                    "extract(epoch from now())::numeric) + %s)::numeric, 3))) "
-                    "WHERE id = %s AND state = 'queued'",
-                    (round(float(seconds), 3), job_id),
-                )
+        with _trip() as cur:  # one autocommit statement
+            cur.execute(
+                "UPDATE jobs SET payload = jsonb_set(payload, '{deadline_epoch}', "
+                "to_jsonb(round((COALESCE((payload->>'deadline_epoch')::numeric, "
+                "extract(epoch from now())::numeric) + %s)::numeric, 3))) "
+                "WHERE id = %s AND state = 'queued'",
+                (round(float(seconds), 3), job_id),
+            )
     except Exception:  # noqa: BLE001 - best effort; the device also has its own cap
         pass
 
@@ -303,7 +343,7 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
                   schema: dict | None = None, model: str | None = None,
                   wait_seconds: int | None = None,
                   on_wait=None, run_id: str | None = None,
-                  on_partial=None) -> dict:
+                  on_partial=None, parkable: bool = False) -> dict:
     """Run one inference job remotely and return ``(result, usage)``.
 
     ``usage`` carries the device-reported model, token counts and latency, or
@@ -327,6 +367,11 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
         "schema": decode_schema(schema),
         "kind": kind, "model": worker_model(kind, model) or None,
         "deployment_id": settings.resolved_deployment_id,
+        # Claim class: an interactive call (hook rewrite, Studio beat, claim
+        # check, suggestions) is claimed before queued bulk research and
+        # script calls (scheduler.priority_sql also derives it from `kind`
+        # for jobs older code creates without this stamp).
+        "priority": job_priority(kind),
         # The device takes the oldest run's calls first, so one run finishes
         # instead of every queued run advancing one slow step at a time.
         "order_epoch": round(run_epoch if run_epoch is not None else time.time(), 3),
@@ -337,13 +382,24 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     }
     if run_id:
         body["run_id"] = str(run_id)
-    _event(run_id, "model_loading", f"Queued {capability} for local worker",
-           stage="inference", model=body.get("model"))
-    with _trip() as cur:
-        job_id = _enqueue(cur, user_id, capability, key, body)
+    # Stable request identity (the idempotency key is replaced on completion).
+    body["request_key"] = key
+    job_id = _resumed_job(user_id, key) if run_id else None
+    if job_id is None:
+        _event(run_id, "model_loading", f"Queued {capability} for local worker",
+               stage="inference", model=body.get("model"))
+        with _trip() as cur:
+            job_id = _enqueue(cur, user_id, capability, key, body)
     deadline = time.monotonic() + wait
     started = time.monotonic()
     poll = max(0.25, float(settings.remote_worker_poll_seconds))
+    # Cooperative parking (scheduler.ParkPolicy, bound only while a research
+    # runner executes a topic run): a call no device has picked up after
+    # `after_seconds` ends the wait when no device is online or another run is
+    # waiting for this run's slot, so the run frees its slot at a checkpoint
+    # instead of holding it for the whole wait (D1).
+    policy = current_park_policy() if (run_id and parkable) else None
+    next_park_check = started + (policy.after_seconds if policy else 0)
     saw_running = False
     last_poll = time.monotonic()
     pending_credit = 0.0
@@ -417,6 +473,15 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
                 _extend_job_deadline(job_id, pending_credit)
                 pending_credit = 0.0
         last_poll = now
+        if (policy is not None and job["state"] == "queued" and not saw_running
+                and now >= next_park_check):
+            next_park_check = now + policy.check_every
+            reason = policy.verdict(user_id)
+            if reason:
+                if pending_credit:
+                    _extend_job_deadline(job_id, pending_credit)
+                # The run records the park (status, detail, timeline event).
+                raise RemotePending(job_id, claimed=False, reason=reason)
         if time.monotonic() >= deadline:
             raise RemotePending(job_id, claimed=saw_running or job["state"] == "running")
         if on_wait is not None:

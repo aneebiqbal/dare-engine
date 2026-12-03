@@ -140,6 +140,10 @@ export type ActionItem = {
   title: string;
   detail: string | null;
   href: string | null;
+  /** Grouped incidents: how many runs share this cause, and the fix. */
+  count?: number;
+  cause?: string | null;
+  fix?: { label: string; href: string | null; run_ids?: string[]; idea_ids?: string[]; daily?: boolean } | null;
 };
 
 export type WorkerSummary = {
@@ -479,6 +483,13 @@ function normDashboard(v: unknown): DashboardData {
       title: str(x.title) ?? "Action required",
       detail: str(x.detail),
       href: str(x.href),
+      count: num(x.count) ?? 1,
+      cause: str(x.cause),
+      fix: (() => {
+        const f = obj(x.fix);
+        const label = f ? str(f.label) : null;
+        return f && label ? { label, href: str(f.href), run_ids: strs(f.run_ids), idea_ids: strs(f.idea_ids), daily: f.daily === true } : null;
+      })(),
     })),
     worker: normWorker(r.worker),
   };

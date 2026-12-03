@@ -46,7 +46,11 @@ class Settings(BaseSettings):
     rate_limit_window: int = 60
     rate_limit_auth: int = 10
     # Separate, larger budget for frequent read-only dashboard/inspector polls.
+    # Keyed per signed-in session (D13: ~4 creators behind one office/NAT IP
+    # exhausted a per-IP budget), with a per-IP ceiling that bounds a client
+    # minting fake session cookies, and per IP for unauthenticated polls.
     rate_limit_poll: int = 300
+    rate_limit_poll_ip: int = 1500
 
     app_env: str = "development"
     web_origin: str = "http://localhost:3100"
@@ -198,6 +202,20 @@ class Settings(BaseSettings):
     # Nothing waits forever: a run parked for a computer longer than this (from
     # its creation) is stopped with its partial results and a Resume action.
     research_wait_limit_seconds: int = 900
+    # --- Execution scheduling (api/app/scheduler.py, docs/execution-scheduling-2026-12-03.md)
+    # API-side research slots per deployment (retrieval, metadata, validation:
+    # LIGHTWEIGHT work). Device model calls do not hold these slots while the
+    # device is absent or busy: the run parks and frees its slot. Env
+    # RESEARCH_CONCURRENCY still overrides (bounded 1..8).
+    research_concurrency: int = 4
+    # Channel audits get their own pool so a burst of new channels cannot
+    # queue ahead of research (D1: 150 audits ahead of one run).
+    audit_concurrency: int = 1
+    # A run whose model call no device has picked up for this long parks at
+    # its checkpoint (releasing its slot) when no device is online or another
+    # run is waiting for a slot. 0 disables early parking.
+    research_park_after_seconds: float = 15.0
+
     # After this many consecutive failures a provider is skipped for the rest of
     # the sweep instead of repeating an identical request into a rate limiter.
     retrieval_circuit_threshold: int = 2

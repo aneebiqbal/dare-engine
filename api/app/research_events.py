@@ -124,21 +124,97 @@ def list_events(
                     (run_id, limit),
                 )
             rows = cur.fetchall()
-    return [
-        {
-            "id": r[0],
-            "stage": r[1],
-            "event_type": r[2],
-            "severity": r[3],
-            "message": r[4],
-            "counters": r[5],
-            "model": r[6],
-            "worker_id": r[7],
-            "duration_ms": r[8],
-            "created_at": r[9].isoformat() if r[9] else None,
-        }
-        for r in rows
-    ]
+    return [_shape(r) for r in rows]
+
+
+def relabel(event_type: str | None, message: str | None) -> tuple[str, str]:
+    """Correct a misleading stored label at read time.
+
+    remote_inference (current and older deployments) records every *queued*
+    model call as ``model_loading`` ("Queued TEXT_INFERENCE for local
+    worker"). Measured on 2026-12-03, 9 of 12 such calls in one run loaded in
+    under 20 ms: the model was already resident. Showing "loading" for each
+    call made the computer look like it reloaded the model every step. The
+    real load time comes from the device (usage.load_ms), not from this row.
+    """
+    event_type = event_type or "stage_changed"
+    message = message or ""
+    if event_type == "model_loading" and message.startswith("Queued "):
+        return "model_queued", "Queued for your computer"
+    if event_type == "model_idle" and message.startswith("Inference finished"):
+        return "model_idle", "Model call finished"
+    return event_type, message
+
+
+def _shape(r) -> dict[str, Any]:
+    event_type, message = relabel(r[2], r[4])
+    return {
+        "id": r[0],
+        "stage": r[1],
+        "event_type": event_type,
+        "severity": r[3],
+        "message": message,
+        "counters": r[5],
+        "model": r[6],
+        "worker_id": r[7],
+        "duration_ms": r[8],
+        "created_at": r[9].isoformat() if r[9] else None,
+        **({"run_id": r[10]} if len(r) > 10 else {}),
+    }
+
+
+def encode_cursor(created_at: str | None, event_id: str | None) -> str | None:
+    """A cross-run SSE id: ``<iso time>|<event uuid>`` (orders globally)."""
+    if not created_at or not event_id:
+        return None
+    return f"{created_at}|{event_id}"
+
+
+def decode_cursor(raw: str | None) -> tuple[str, str] | None:
+    if not raw or "|" not in raw:
+        return None
+    at, _, event_id = raw.rpartition("|")
+    try:
+        import datetime as _dt
+        import uuid as _uuid
+
+        _dt.datetime.fromisoformat(at)
+        _uuid.UUID(event_id)
+    except ValueError:
+        return None
+    return at, event_id
+
+
+def list_events_for_runs(
+    run_ids: list[str], *, after: str | None = None, limit: int = 200,
+    tail: int = 60,
+) -> list[dict[str, Any]]:
+    """Events of several runs in one global order, for the Execution Center.
+
+    With a cursor (``encode_cursor``) every later event is returned, oldest
+    first, so a reconnecting stream replays exactly what it missed. Without
+    one, the newest ``tail`` events are returned (oldest first)."""
+    if not run_ids:
+        return []
+    limit = max(1, min(int(limit), 500))
+    cursor = decode_cursor(after)
+    cols = ("SELECT id::text, stage, event_type, severity, message, counters, "
+            "model, worker_id::text, duration_ms, created_at, run_id::text "
+            "FROM research_execution_events ")
+    if cursor:
+        rows = db.read(
+            cols + "WHERE run_id = ANY(%s::uuid[]) "
+            "AND (created_at, id) > (%s::timestamptz, %s::uuid) "
+            "ORDER BY created_at, id LIMIT %s",
+            (run_ids, cursor[0], cursor[1], limit),
+        )
+    else:
+        rows = db.read(
+            "SELECT * FROM (" + cols + "WHERE run_id = ANY(%s::uuid[]) "
+            "ORDER BY created_at DESC, id DESC LIMIT %s) x ORDER BY created_at, id",
+            (run_ids, max(1, min(int(tail), 200))),
+        )
+    return [_shape(r) for r in rows]
 
 
 def stage_event_type(stage: str | None) -> str:

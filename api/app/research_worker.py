@@ -34,9 +34,9 @@ import os
 import threading
 import time
 import traceback
-from contextlib import closing
 
 from . import db
+from . import scheduler as _scheduler
 
 # Single source of truth for the queue contract. Every producer and matcher
 # of a research kind must import these; never spell the string again.
@@ -66,18 +66,33 @@ STALE_SECONDS = int(os.environ.get("RESEARCH_STALE_SECONDS", "600"))
 # queue is not blocked for the full STALE_SECONDS after an API restart.
 LIVE_SECONDS = max(30, int(os.environ.get("RESEARCH_LIVE_SECONDS", "90")))
 MAX_RETRIES = 4
-# Research runs that may execute at once per deployment. One by default:
-# measured on the owner's Mac (2026-12-03), every model call runs on the one
-# device, one at a time; a second concurrent run only interleaves its calls
-# with the first, so both finish later and each burns its own deadline while
-# queued behind the other. Raise it when more than one device serves the
-# queue: the cap below is exact either way.
-CONCURRENCY = max(1, int(os.environ.get("RESEARCH_CONCURRENCY", "1")))
+# Slot pools (see scheduler.py and docs/execution-scheduling-2026-12-03.md).
+# D1: one slot per deployment let a run waiting 13+ minutes for an absent
+# device block every other account's research, and 150 queued channel audits
+# sat ahead of a research run. Research (topic, deepen, daily steps) now has
+# `research_concurrency` slots (default 4) and channel audits their own pool;
+# a run whose model call no device picks up parks and frees its slot. The
+# device itself still runs one model call at a time (one heavy slot per
+# device), so concurrent runs share it in claim order without ever stacking
+# requests inside Ollama. Each pool's cap is exact (claim under a lock).
+RESEARCH_POOL_KINDS = (KIND_TOPIC, KIND_DEEPEN, KIND_DAILY)
+AUDIT_POOL_KINDS = (KIND_AUDIT,)
+CONCURRENCY = _scheduler.research_concurrency()
+AUDIT_CONCURRENCY = _scheduler.audit_concurrency()
 # Serialises claims across threads and replicas so the live-lease count below
 # is read after the previous claim committed: the cap is exact, not racy.
 CLAIM_LOCK_KEY = 0x52455345  # "RESE"
+AUDIT_CLAIM_LOCK_KEY = 0x52455341  # "RESA"
 POLL_SECONDS = max(0.05, float(os.environ.get("RESEARCH_POLL_SECONDS", "1")))
+POOLS = {
+    "research": (RESEARCH_POOL_KINDS, CONCURRENCY, CLAIM_LOCK_KEY),
+    "audit": (AUDIT_POOL_KINDS, AUDIT_CONCURRENCY, AUDIT_CLAIM_LOCK_KEY),
+}
 _started = False
+# One direct connection per runner thread, reused: a fresh TLS connection to
+# the managed database measured 2.34 s (2026-12-03), and every claim poll,
+# finish, fail and park used to open one.
+_local = threading.local()
 
 
 def _connect():
@@ -90,6 +105,52 @@ def _connect():
 
     return psycopg.connect(settings.direct_url, application_name="api-research",
                            **KEEPALIVE)
+
+
+class _Reused:
+    """``with _session() as conn`` hands out the thread's connection without
+    closing it; a broken connection is dropped so the next call reconnects."""
+
+    def __init__(self, conn):
+        self._conn = conn
+
+    def __enter__(self):
+        return self._conn
+
+    def __exit__(self, exc_type, exc, tb):
+        if exc_type is not None:
+            try:
+                self._conn.rollback()
+            except Exception:  # noqa: BLE001
+                pass
+            if getattr(self._conn, "closed", True) or exc_type.__module__.startswith("psycopg"):
+                try:
+                    self._conn.close()
+                except Exception:  # noqa: BLE001
+                    pass
+                _local.conn = None
+        return False
+
+
+def _session():
+    conn = getattr(_local, "conn", None)
+    if conn is None or getattr(conn, "closed", True):
+        conn = _connect()
+        _local.conn = conn
+    return _Reused(conn)
+
+
+def _retrying(fn):
+    """Run ``fn()`` once more on a fresh connection when the reused one turns
+    out dead (the managed database or a NAT closed it while a long run held
+    the thread). A failed statement on a dead connection never committed, so
+    the retry cannot apply anything twice."""
+    import psycopg
+
+    try:
+        return fn()
+    except psycopg.OperationalError:
+        return fn()
 
 
 def deployment_id() -> str:
@@ -178,92 +239,108 @@ def _scope() -> tuple:
     return (list(KINDS), deployment_id(), str(JOB_CONTRACT_VERSION))
 
 
-def claim(worker_id: str):
-    kinds, deployment, contract = _scope()
-    with closing(_connect()) as conn:
-        with conn.cursor() as cur:
-            cur.execute("SELECT pg_advisory_xact_lock(%s)", (CLAIM_LOCK_KEY,))
-            cur.execute(
-                CLAIM_SQL,
-                (worker_id, kinds, deployment, contract,
-                 kinds, deployment, contract, LIVE_SECONDS, CONCURRENCY),
-            )
-            row = cur.fetchone()
+def claim(worker_id: str, pool: str | None = None):
+    """Claim one job of ``pool`` ("research" or "audit") under its exact cap.
+
+    Without ``pool`` every current kind is claimable under the research cap
+    (the contract before pools existed; kept for callers and tests)."""
+    _, deployment, contract = _scope()
+    if pool is None:
+        kinds, cap, lock = list(KINDS), CONCURRENCY, CLAIM_LOCK_KEY
+    else:
+        pool_kinds, cap, lock = POOLS[pool]
+        kinds = list(pool_kinds)
+    def attempt():
+        with _session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT pg_advisory_xact_lock(%s)", (lock,))
+                cur.execute(
+                    CLAIM_SQL,
+                    (worker_id, kinds, deployment, contract,
+                     kinds, deployment, contract, LIVE_SECONDS, cap),
+                )
+                row = cur.fetchone()
+                conn.commit()
+                return row
+    return _retrying(attempt)
+
+
+def _write(sql: str, params: tuple) -> None:
+    def attempt():
+        with _session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(sql, params)
             conn.commit()
-            return row
+    _retrying(attempt)
 
 
 def release(job_id: str) -> None:
     """Hand back a job that is not ours, exactly as it was found."""
-    with closing(_connect()) as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "UPDATE jobs SET state = 'queued', locked_by = NULL, "
-                "attempts = GREATEST(attempts - 1, 0) WHERE id = %s",
-                (job_id,),
-            )
-        conn.commit()
+    _write(
+        "UPDATE jobs SET state = 'queued', locked_by = NULL, "
+        "attempts = GREATEST(attempts - 1, 0) WHERE id = %s",
+        (job_id,),
+    )
 
 
 def finish(job_id: str) -> None:
-    with closing(_connect()) as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "UPDATE jobs SET state = 'done', locked_by = NULL, "
-                "heartbeat_at = now(), updated_at = now() WHERE id = %s",
-                (job_id,),
-            )
-        conn.commit()
+    _write(
+        "UPDATE jobs SET state = 'done', locked_by = NULL, "
+        "heartbeat_at = now(), updated_at = now() WHERE id = %s",
+        (job_id,),
+    )
 
 
 def fail(job_id: str, error: str) -> None:
     """Retry with backoff; after the budget the job fails and the run is resumed
     deliberately from its checkpoints rather than silently redone."""
-    with closing(_connect()) as conn:
-        with conn.cursor() as cur:
-            cur.execute("SELECT retry_count FROM jobs WHERE id = %s", (job_id,))
-            row = cur.fetchone()
-            retry_count = int(row[0]) if row and row[0] else 0
-            delay = min(300, 5 * (2 ** retry_count))
-            state = "queued" if retry_count < MAX_RETRIES - 1 else "failed"
-            cur.execute(
-                "UPDATE jobs SET state = %s, error = %s, retry_count = %s, "
-                "available_at = now() + make_interval(secs => %s), "
-                "locked_by = NULL, updated_at = now() WHERE id = %s",
-                (state, error[-2000:], retry_count + 1, delay, job_id),
-            )
-        conn.commit()
+    def attempt():
+        with _session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT retry_count FROM jobs WHERE id = %s", (job_id,))
+                row = cur.fetchone()
+                retry_count = int(row[0]) if row and row[0] else 0
+                delay = min(300, 5 * (2 ** retry_count))
+                state = "queued" if retry_count < MAX_RETRIES - 1 else "failed"
+                cur.execute(
+                    "UPDATE jobs SET state = %s, error = %s, retry_count = %s, "
+                    "available_at = now() + make_interval(secs => %s), "
+                    "locked_by = NULL, updated_at = now() WHERE id = %s",
+                    (state, error[-2000:], retry_count + 1, delay, job_id),
+                )
+            conn.commit()
+    _retrying(attempt)
 
 
 def fail_now(job_id: str, error: str) -> None:
     """Fail without a retry: the job's run will never execute again."""
-    with closing(_connect()) as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "UPDATE jobs SET state = 'failed', error = %s, locked_by = NULL, "
-                "updated_at = now() WHERE id = %s",
-                (error[-2000:], job_id),
-            )
-        conn.commit()
+    _write(
+        "UPDATE jobs SET state = 'failed', error = %s, locked_by = NULL, "
+        "updated_at = now() WHERE id = %s",
+        (error[-2000:], job_id),
+    )
 
 
-def park(job_id: str) -> None:
-    """Re-queue a run that is waiting for a local worker, without a retry count."""
-    with closing(_connect()) as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "UPDATE jobs SET state = 'queued', locked_by = NULL, "
-                "available_at = now() + interval '20 seconds', updated_at = now() "
-                "WHERE id = %s",
-                (job_id,),
-            )
-        conn.commit()
+def park(job_id: str, delay_seconds: int | None = None) -> None:
+    """Re-queue a run that is waiting for a local worker, without a retry count.
+
+    The slot is free as soon as this commits. ``delay_seconds`` is only the
+    fallback: a device claiming or finishing the run's model call wakes the
+    job at once (scheduler.wake_run), as does the device coming back online."""
+    delay = _scheduler.LEGACY_PARK_DELAY_SECONDS if delay_seconds is None \
+        else max(1, int(delay_seconds))
+    _write(
+        "UPDATE jobs SET state = 'queued', locked_by = NULL, "
+        "available_at = now() + make_interval(secs => %s), updated_at = now() "
+        "WHERE id = %s",
+        (delay, job_id),
+    )
 
 
-def run_once(worker_id: str) -> bool:
+def run_once(worker_id: str, pool: str | None = None) -> bool:
     from . import intelligence
 
-    row = claim(worker_id)
+    row = claim(worker_id) if pool is None else claim(worker_id, pool)
     if row is None:
         return False
     job_id, kind, payload = str(row[0]), row[1], row[2]
@@ -278,6 +355,16 @@ def run_once(worker_id: str) -> bool:
         return True
     if kind in CHANNEL_KINDS:
         return _run_channel_job(job_id, kind, payload)
+    # A topic run may park cooperatively when its model call is not picked up
+    # (no device online, or another run is waiting for this slot): see
+    # scheduler.ParkPolicy. Deepen jobs keep the plain wait.
+    policy_token = None
+    if kind == KIND_TOPIC and _scheduler.park_after_seconds() > 0:
+        _, deployment, contract = _scope()
+        policy_token = _scheduler.set_park_policy(_scheduler.ParkPolicy(
+            job_id=job_id, kinds=RESEARCH_POOL_KINDS, deployment_id=deployment,
+            contract=contract, after_seconds=_scheduler.park_after_seconds(),
+        ))
     try:
         if kind == KIND_DEEPEN:
             intelligence.deepen_idea_job(
@@ -298,14 +385,18 @@ def run_once(worker_id: str) -> bool:
         else:
             traceback.print_exc()
             fail(job_id, f"ValueError: {exc}")
-    except intelligence.RemotePending:
+    except intelligence.RemotePending as exc:
         # The run is parked at a checkpoint waiting for a local worker. Re-queue
         # the research job without counting it as a failure; it resumes the same
-        # inference job when a device is available.
-        park(job_id)
+        # inference job when a device is available (woken at once when a device
+        # claims or finishes that job, see scheduler.wake_run).
+        park(job_id, _scheduler.park_delay(getattr(exc, "reason", None)))
     except Exception as exc:
         traceback.print_exc()
         fail(job_id, f"{type(exc).__name__}: {exc}")
+    finally:
+        if policy_token is not None:
+            _scheduler.reset_park_policy(policy_token)
     return True
 
 
@@ -340,35 +431,38 @@ def _run_channel_job(job_id: str, kind: str, payload: dict) -> bool:
 def reap() -> None:
     """Return a dead worker's lease to the queue so the run can resume."""
     try:
-        with closing(_connect()) as conn:
-            with conn.cursor() as cur:
-                kinds, deployment, contract = _scope()
-                cur.execute(REAP_SQL, (kinds, deployment, contract, STALE_SECONDS))
-            conn.commit()
+        kinds, deployment, contract = _scope()
+        _write(REAP_SQL, (kinds, deployment, contract, STALE_SECONDS))
     except Exception:
         traceback.print_exc()
 
 
-def _loop(worker_id: str) -> None:
+def _loop(worker_id: str, pool: str | None = None) -> None:
     while True:
+        ran = False
         try:
-            run_once(worker_id)
+            ran = run_once(worker_id, pool) if pool else run_once(worker_id)
         except Exception:
             traceback.print_exc()
-        time.sleep(POLL_SECONDS)
+        if not ran:
+            # Idle: poll. After a job, claim again at once so a queue drains
+            # without a poll interval between runs.
+            time.sleep(POLL_SECONDS)
 
 
 def start() -> None:
-    """Start the durable runner once per process."""
+    """Start the durable runner once per process: one thread per slot."""
     global _started
     if _started:
         return
     _started = True
-    for i in range(CONCURRENCY):
-        threading.Thread(
-            target=_loop, args=(f"api-research-{i}",), name=f"research-worker-{i}",
-            daemon=True,
-        ).start()
+    for pool, (_, size, _) in POOLS.items():
+        for i in range(size):
+            name = f"api-research-{i}" if pool == "research" else f"api-{pool}-{i}"
+            threading.Thread(
+                target=_loop, args=(name, pool), name=f"research-worker-{pool}-{i}",
+                daemon=True,
+            ).start()
     threading.Thread(target=_reaper_loop, name="research-reaper", daemon=True).start()
 
 

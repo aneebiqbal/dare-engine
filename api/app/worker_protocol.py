@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from . import db, user_limits
 from .config import settings
 from .ratelimit import SlidingWindow, client_ip
+from .scheduler import priority_sql as _priority_sql
 from .users import audit, current_user, require_admin
 
 def _research_kinds() -> tuple:
@@ -47,7 +48,9 @@ SELF_SERVICE_CAPABILITIES = (
 CONNECT_CODE_BYTES = 24            # 192 bits: the code is a lookup key
 CONNECT_RATE_PER_MINUTE = 10       # redemption attempts per IP
 MAX_PENDING_PER_USER = 5
-LEASE_SECONDS = 300
+# Renewed by every sign of life (live output every 1.5 s while generating,
+# progress, the client's 60 s renewer); see the D14 note above REAP_SQL.
+LEASE_SECONDS = 90
 TOKEN_DAYS = max(1, min(90, settings.worker_token_days))
 PAIRING_MINUTES = 10
 PAIR_MAX_ATTEMPTS = 5
@@ -240,16 +243,15 @@ def share_scope(device_id: str) -> dict:
     """
     private = {"organization_id": None, "platform": False}
     try:
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT d.shared, d.organization_id, u.role, EXISTS ("
-                    "SELECT 1 FROM organization_members m WHERE m.organization_id = "
-                    "d.organization_id AND m.user_id = d.user_id) "
-                    "FROM worker_devices d JOIN users u ON u.id = d.user_id WHERE d.id = %s",
-                    (device_id,),
-                )
-                row = cur.fetchone()
+        # One autocommit read (was a pooled session on every claim).
+        rows = _one_trip(
+            "SELECT d.shared, d.organization_id, u.role, EXISTS ("
+            "SELECT 1 FROM organization_members m WHERE m.organization_id = "
+            "d.organization_id AND m.user_id = d.user_id) "
+            "FROM worker_devices d JOIN users u ON u.id = d.user_id WHERE d.id = %s",
+            (device_id,),
+        )
+        row = rows[0] if rows else None
     except Exception:  # noqa: BLE001 - unknown means private
         return private
     if not row or not row[0]:
@@ -279,19 +281,69 @@ def _issue_token(cur, device_id: str, days: int = TOKEN_DAYS) -> tuple[str, date
     return token, expires
 
 
+def _one_trip(sql: str, params=()) -> list:
+    """Run ONE statement in autocommit and return its rows (one round trip).
+
+    A pooled session is BEGIN + statement(s) + COMMIT: ~0.89 s against the
+    managed database where one autocommit statement is ~0.30 s (measured
+    2026-12-03). Every statement passed here is atomic on its own."""
+    with db.session() as conn:
+        try:
+            conn.autocommit = True
+        except Exception:  # noqa: BLE001 - a test stand-in may not support it
+            pass
+        try:
+            with conn.cursor() as cur:
+                cur.execute(sql, params)
+                if getattr(cur, "description", "unknown") is None:
+                    return []
+                return cur.fetchall()
+        finally:
+            if not getattr(conn, "closed", False):
+                try:
+                    conn.autocommit = False
+                except Exception:  # noqa: BLE001
+                    pass
+
+
+# The token lookup and both "seen" touches in ONE statement (Agent A,
+# scheduling): every device request (claim, stream, progress, renew,
+# completion, heartbeat) paid a pooled session for the lookup plus an
+# autocommit statement for the touch (~1.2 s per request against the managed
+# database); now one round trip. All CTEs share one snapshot, so the row
+# returned carries the PREVIOUS last_seen_at (_was_offline needs it), and an
+# invalid, expired or revoked token touches nothing.
+DEVICE_AUTH_SQL = """
+    WITH found AS (
+      SELECT d.id, d.user_id, d.name, d.fingerprint, d.capabilities, d.status,
+             d.last_seen_at, t.id AS token_id, t.expires_at, t.revoked_at
+        FROM worker_tokens t JOIN worker_devices d ON d.id = t.device_id
+       WHERE t.token_hash = %s
+    ),
+    ok AS (
+      SELECT id, token_id FROM found
+       WHERE revoked_at IS NULL AND expires_at >= now() AND status = 'paired'
+    ),
+    seen AS (
+      UPDATE worker_devices SET last_seen_at = now()
+       WHERE id IN (SELECT id FROM ok) RETURNING 1
+    ),
+    used AS (
+      UPDATE worker_tokens SET last_used_at = now()
+       WHERE id IN (SELECT token_id FROM ok) RETURNING 1
+    )
+    SELECT id, user_id, name, fingerprint, capabilities, status, last_seen_at,
+           token_id, expires_at, revoked_at,
+           (SELECT count(*) FROM seen) + (SELECT count(*) FROM used)
+      FROM found
+"""
+
+
 def _device_from_token(token: str) -> dict | None:
     if not token:
         return None
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT d.id, d.user_id, d.name, d.fingerprint, d.capabilities, "
-                "d.status, d.last_seen_at, t.id, t.expires_at, t.revoked_at "
-                "FROM worker_tokens t JOIN worker_devices d ON d.id = t.device_id "
-                "WHERE t.token_hash = %s",
-                (_hash(token),),
-            )
-            row = cur.fetchone()
+    rows = _one_trip(DEVICE_AUTH_SQL, (_hash(token),))
+    row = rows[0] if rows else None
     if row is None:
         return None
     if row[9] is not None or row[8] < datetime.datetime.now(datetime.timezone.utc):
@@ -308,18 +360,10 @@ def _device_from_token(token: str) -> dict | None:
 def current_device(request: Request) -> dict:
     header = request.headers.get("authorization") or ""
     token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+    # Lookup and touches are one statement (DEVICE_AUTH_SQL).
     device = _device_from_token(token)
     if device is None:
         raise HTTPException(401, "a valid worker token is required")
-    # Every device request (claim, progress, stream, completion, heartbeat)
-    # passes here, so both touches are ONE autocommit statement: one round
-    # trip to the managed database instead of BEGIN, two UPDATEs and COMMIT
-    # (measured 0.31 s against 0.95 s per request).
-    db.write_one(
-        "WITH seen AS (UPDATE worker_devices SET last_seen_at = now() WHERE id = %s) "
-        "UPDATE worker_tokens SET last_used_at = now() WHERE id = %s",
-        (device["id"], device["token_id"]),
-    )
     return device
 
 
@@ -773,12 +817,62 @@ def enqueue_local_job(request: Request, payload: dict):
     return {"job_id": job_id, "state": "WAITING_FOR_WORKER", "capability": capability}
 
 
-def _reap_expired_leases(cur) -> None:
-    cur.execute(
-        "UPDATE jobs SET state = 'queued', locked_by = NULL, worker_device_id = NULL, "
-        "lease_expires_at = NULL WHERE state = 'running' AND lease_expires_at < now() "
-        "AND worker_device_id IS NOT NULL"
-    )
+# D14 (Agent A): a device that stopped mid-job held its job, and through the
+# machine-wide heavy lease every later job, for the whole 300 s lease. Now:
+#  * the lease is LEASE_SECONDS (90 s) and every sign of life renews it: live
+#    output (every 1.5 s while generating), progress, renew (every 60 s from
+#    the client's renewer); a silent device loses the job within 90 s;
+#  * when a device claims, it is idle by construction (its loop claims only
+#    between jobs, under its local heavy lock), so its OWN running jobs that
+#    have shown no sign of life for STALE_ATTEMPT_SECONDS are leftovers of a
+#    crashed process: they are released at once, and the restarted worker
+#    takes them back on the same claim instead of answering device_heavy_busy;
+#  * a released job counts its attempt; after MAX_DEVICE_ATTEMPTS it fails
+#    with a truthful error instead of bouncing between devices forever.
+# The model call itself has stopped in every released case: a crashed client
+# closed its socket (Ollama stops on close) and a live client gets 409 on its
+# next post and aborts the stream.
+STALE_ATTEMPT_SECONDS = 20
+REAP_SQL = """
+    UPDATE jobs SET
+        state = CASE WHEN attempts >= %s THEN 'failed' ELSE 'queued' END,
+        error = CASE WHEN attempts >= %s
+                     THEN 'the device stopped responding during this job ' || attempts || ' times'
+                     ELSE error END,
+        locked_by = NULL, worker_device_id = NULL, lease_expires_at = NULL,
+        updated_at = now()
+     WHERE state = 'running' AND worker_device_id IS NOT NULL
+       AND (lease_expires_at < now()
+            OR (worker_device_id = %s::uuid
+                AND coalesce(heartbeat_at, updated_at)
+                    < now() - make_interval(secs => %s)))
+    RETURNING id
+"""
+
+
+def _reap_expired_leases(device_id: str | None = None) -> int:
+    """Release expired leases, and the claiming device's stale attempts."""
+    try:
+        rows = _one_trip(REAP_SQL, (MAX_DEVICE_ATTEMPTS, MAX_DEVICE_ATTEMPTS,
+                                    device_id, STALE_ATTEMPT_SECONDS))
+    except Exception:  # noqa: BLE001 - a sweep never blocks a claim
+        return 0
+    return len(rows)
+
+
+def _wake_runs_of(rows) -> None:
+    """A device took (or finished) a research run's model call: if that run
+    parked to free its slot, make its research job claimable now. Off the
+    request path, on the ordered background writer."""
+    run_ids = {str((payload or {}).get("run_id")) for payload in rows
+               if isinstance(payload, dict) and (payload or {}).get("run_id")}
+    if not run_ids:
+        return
+    from .remote_inference import later
+    from .scheduler import wake_run
+
+    for run_id in run_ids:
+        later(wake_run, run_id)
 
 
 @router.post("/worker/jobs/claim")
@@ -800,120 +894,127 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
     scope = share_scope(device["id"])
     share_org, platform = scope["organization_id"], scope["platform"]
     fingerprint = device.get("fingerprint")
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            _reap_expired_leases(cur)
-            # Atomic machine-wide heavy lease: one UPDATE that refuses to pick
-            # a row when this device OR any other device with the same
-            # fingerprint already holds a running heavy job. Two concurrent
-            # claims cannot both pass a separate busy SELECT.
-            lease = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
-                seconds=LEASE_SECONDS
-            )
-            attempt_id = str(uuid.uuid4())
-            cur.execute(
-                """
-                WITH busy AS (
-                  SELECT 1
-                    FROM jobs j
-                    JOIN worker_devices d ON d.id = j.worker_device_id
-                   WHERE j.state = 'running'
-                     AND j.capability = ANY(%s)
-                     AND (j.lease_expires_at IS NULL OR j.lease_expires_at > now())
-                     AND (
-                       j.worker_device_id = %s::uuid
-                       OR (%s::text IS NOT NULL AND d.fingerprint IS NOT NULL
-                           AND d.fingerprint = %s::text)
-                     )
-                   LIMIT 1
-                ),
-                pick AS (
-                  SELECT j.id
-                    FROM jobs j
-                   WHERE j.state = 'queued' AND j.available_at <= now()
-                     AND (j.payload->>'deadline_epoch' IS NULL
-                          OR (j.payload->>'deadline_epoch')::float8
-                             > extract(epoch from now()) + 15)
-                     AND (j.user_id = %s::uuid
-                          OR (%s::uuid IS NOT NULL AND j.user_id IN (
-                                SELECT m.user_id FROM organization_members m
-                                 WHERE m.organization_id = %s::uuid))
-                          OR (%s AND j.user_id IS NULL))
-                     AND j.capability = ANY(%s)
-                     AND NOT EXISTS (SELECT 1 FROM busy)
-                   ORDER BY (j.user_id = %s::uuid) DESC,
-                            COALESCE((j.payload->>'order_epoch')::float8,
-                                     extract(epoch from j.created_at)),
-                            j.available_at, j.id
-                   LIMIT %s
-                   FOR UPDATE SKIP LOCKED
-                )
-                UPDATE jobs j SET
-                    state = 'running',
-                    locked_by = %s::uuid,
-                    worker_device_id = %s::uuid,
-                    lease_expires_at = %s,
-                    heartbeat_at = now(),
-                    attempts = attempts + 1,
-                    attempt = attempt + 1,
-                    attempt_id = %s::uuid,
-                    updated_at = now()
-                FROM pick
-                WHERE j.id = pick.id
-                RETURNING j.id, j.kind, j.capability, j.payload, j.attempts, j.attempt_id
-                """,
-                (
-                    heavy_caps, device["id"], fingerprint, fingerprint,
-                    device["user_id"], share_org, share_org, platform,
-                    heavy_caps, device["user_id"], limit,
-                    device["id"], device["id"], lease, attempt_id,
-                ),
-            )
-            rows = cur.fetchall()
-            if not rows:
-                # Distinguish empty queue from busy machine for the client.
-                cur.execute(
-                    """
-                    SELECT 1 FROM jobs j
-                    JOIN worker_devices d ON d.id = j.worker_device_id
-                    WHERE j.state = 'running' AND j.capability = ANY(%s)
-                      AND (j.lease_expires_at IS NULL OR j.lease_expires_at > now())
-                      AND (j.worker_device_id = %s::uuid
-                           OR (%s::text IS NOT NULL AND d.fingerprint IS NOT NULL
-                               AND d.fingerprint = %s::text))
-                    LIMIT 1
-                    """,
-                    (heavy_caps, device["id"], fingerprint, fingerprint),
-                )
-                if cur.fetchone():
-                    return {
-                        "items": [],
-                        "deferred": True,
-                        "reason": "device_heavy_busy",
-                    }
-                return {"items": []}
-            jobs = [{
-                "id": str(row[0]), "kind": row[1], "capability": row[2],
-                "payload": row[3], "attempts": row[4],
-                "attempt_id": str(row[5]), "lease_seconds": LEASE_SECONDS,
-            } for row in rows]
-    return {"items": jobs}
-
-
-def _renew(cur, job_id: str, device_id: str, attempt_id: str, stage: str | None) -> None:
+    # Each statement below is atomic on its own and runs in autocommit: one
+    # round trip each (the claim used to be a pooled session of BEGIN, reap,
+    # claim, COMMIT plus a separate share-scope session: ~3.3 s per claim
+    # against the managed database; now ~4 trips, ~1.2 s).
+    _reap_expired_leases(device["id"])
+    # Atomic machine-wide heavy lease: one UPDATE that refuses to pick
+    # a row when this device OR any other device with the same
+    # fingerprint already holds a running heavy job. Two concurrent
+    # claims cannot both pass a separate busy SELECT.
     lease = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
         seconds=LEASE_SECONDS
     )
-    cur.execute(
-        "UPDATE jobs SET heartbeat_at = now(), lease_expires_at = %s, "
-        "updated_at = now() WHERE id = %s AND worker_device_id = %s "
-        "AND attempt_id = %s AND state = 'running'",
-        (lease, job_id, device_id, attempt_id),
+    attempt_id = str(uuid.uuid4())
+    # Claim order: interactive model calls first (scheduler.priority_sql:
+    # a hook rewrite never waits behind queued bulk research), then the
+    # device owner's own work, then the oldest run's calls (order_epoch) so
+    # one run finishes instead of every run advancing one slow step.
+    rows = _one_trip(
+        f"""
+        WITH busy AS (
+          SELECT 1
+            FROM jobs j
+            JOIN worker_devices d ON d.id = j.worker_device_id
+           WHERE j.state = 'running'
+             AND j.capability = ANY(%s)
+             AND (j.lease_expires_at IS NULL OR j.lease_expires_at > now())
+             AND (
+               j.worker_device_id = %s::uuid
+               OR (%s::text IS NOT NULL AND d.fingerprint IS NOT NULL
+                   AND d.fingerprint = %s::text)
+             )
+           LIMIT 1
+        ),
+        pick AS (
+          SELECT j.id
+            FROM jobs j
+           WHERE j.state = 'queued' AND j.available_at <= now()
+             AND (j.payload->>'deadline_epoch' IS NULL
+                  OR (j.payload->>'deadline_epoch')::float8
+                     > extract(epoch from now()) + 15)
+             AND (j.user_id = %s::uuid
+                  OR (%s::uuid IS NOT NULL AND j.user_id IN (
+                        SELECT m.user_id FROM organization_members m
+                         WHERE m.organization_id = %s::uuid))
+                  OR (%s AND j.user_id IS NULL))
+             AND j.capability = ANY(%s)
+             AND NOT EXISTS (SELECT 1 FROM busy)
+           ORDER BY {_priority_sql('j')},
+                    (j.user_id = %s::uuid) DESC,
+                    COALESCE((j.payload->>'order_epoch')::float8,
+                             extract(epoch from j.created_at)),
+                    j.available_at, j.id
+           LIMIT %s
+           FOR UPDATE SKIP LOCKED
+        )
+        UPDATE jobs j SET
+            state = 'running',
+            locked_by = %s::uuid,
+            worker_device_id = %s::uuid,
+            lease_expires_at = %s,
+            heartbeat_at = now(),
+            attempts = attempts + 1,
+            attempt = attempt + 1,
+            attempt_id = %s::uuid,
+            updated_at = now()
+        FROM pick
+        WHERE j.id = pick.id
+        RETURNING j.id, j.kind, j.capability, j.payload, j.attempts, j.attempt_id
+        """,
+        (
+            heavy_caps, device["id"], fingerprint, fingerprint,
+            device["user_id"], share_org, share_org, platform,
+            heavy_caps, device["user_id"], limit,
+            device["id"], device["id"], lease, attempt_id,
+        ),
     )
-    if cur.rowcount == 0:
+    if not rows:
+        # Distinguish empty queue from busy machine for the client.
+        busy = _one_trip(
+            """
+            SELECT 1 FROM jobs j
+            JOIN worker_devices d ON d.id = j.worker_device_id
+            WHERE j.state = 'running' AND j.capability = ANY(%s)
+              AND (j.lease_expires_at IS NULL OR j.lease_expires_at > now())
+              AND (j.worker_device_id = %s::uuid
+                   OR (%s::text IS NOT NULL AND d.fingerprint IS NOT NULL
+                       AND d.fingerprint = %s::text))
+            LIMIT 1
+            """,
+            (heavy_caps, device["id"], fingerprint, fingerprint),
+        )
+        if busy:
+            return {
+                "items": [],
+                "deferred": True,
+                "reason": "device_heavy_busy",
+            }
+        return {"items": []}
+    jobs = [{
+        "id": str(row[0]), "kind": row[1], "capability": row[2],
+        "payload": row[3], "attempts": row[4],
+        "attempt_id": str(row[5]), "lease_seconds": LEASE_SECONDS,
+    } for row in rows]
+    _wake_runs_of([row[3] for row in rows])
+    return {"items": jobs}
+
+
+def _renew(job_id: str, device_id: str, attempt_id: str, stage: str | None) -> None:
+    """Lease, heartbeat and (optionally) stage in ONE autocommit statement."""
+    lease = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
+        seconds=LEASE_SECONDS
+    )
+    rows = _one_trip(
+        "UPDATE jobs SET heartbeat_at = now(), lease_expires_at = %s, "
+        "updated_at = now(), stage = COALESCE(%s, stage) WHERE id = %s "
+        "AND worker_device_id = %s AND attempt_id = %s AND state = 'running' "
+        "RETURNING id",
+        (lease, (stage or None) and stage[:80], job_id, device_id, attempt_id),
+    )
+    if not rows:
         raise HTTPException(409, "the lease is no longer held by this attempt")
-    if stage:
-        cur.execute("UPDATE jobs SET stage = %s WHERE id = %s", (stage[:80], job_id))
 
 
 @router.post("/worker/jobs/{job_id}/progress")
@@ -924,9 +1025,7 @@ def job_progress(job_id: str, payload: dict, device: dict = Depends(current_devi
     attempt_id = (payload.get("attempt_id") or "").strip()
     if not attempt_id:
         raise HTTPException(422, "attempt_id is required")
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            _renew(cur, job_id, device["id"], attempt_id, stage)
+    _renew(job_id, device["id"], attempt_id, stage)
     return {"ok": True}
 
 
@@ -1043,9 +1142,7 @@ def job_renew(job_id: str, payload: dict, device: dict = Depends(current_device)
     attempt_id = (payload.get("attempt_id") or "").strip()
     if not attempt_id:
         raise HTTPException(422, "attempt_id is required")
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            _renew(cur, job_id, device["id"], attempt_id, None)
+    _renew(job_id, device["id"], attempt_id, None)
     return {"ok": True, "lease_seconds": LEASE_SECONDS}
 
 
@@ -1056,6 +1153,26 @@ def job_complete(job_id: str, payload: dict, device: dict = Depends(current_devi
     result = payload.get("result")
     if not key or not attempt_id or not isinstance(result, dict):
         raise HTTPException(422, "idempotency_key, attempt_id and a result object are required")
+    # The common case is ONE autocommit statement (Agent A): the winning
+    # attempt completes its running job. Only when that does not match (a
+    # replay, a stale attempt, a foreign job) does the slower checked path
+    # below decide between the idempotent answer, 409 and 404.
+    try:
+        uuid.UUID(attempt_id)
+        done = _one_trip(
+            "UPDATE jobs SET state = 'done', result = %s, idempotency_key = %s, "
+            "completed_attempt = %s, lease_expires_at = NULL, locked_by = NULL, "
+            "error = NULL, heartbeat_at = now(), updated_at = now() "
+            "WHERE id = %s AND (user_id = %s OR worker_device_id = %s) "
+            "AND state = 'running' AND attempt_id = %s::uuid RETURNING payload",
+            (json.dumps(result), key, attempt_id, job_id, device["user_id"],
+             device["id"], attempt_id),
+        )
+    except ValueError:
+        done = []
+    if done:
+        _wake_runs_of([done[0][0]])
+        return {"id": job_id, "status": "done", "result": result, "duplicate": False}
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -1165,3 +1282,14 @@ def heartbeat(device: dict = Depends(current_device), payload: dict | None = Non
     if _was_offline(device):
         out["resumed_runs"] = _wake_waiting_runs(device)
     return out
+
+
+# --- Agent B: live hardware telemetry and the Execution Center --------------
+# Their routes live in their own modules and are mounted on this router, so
+# main.py needs no change. Imported last: telemetry resolves current_device
+# from this module lazily.
+from .execution_center import router as _execution_router  # noqa: E402
+from .telemetry import router as _telemetry_router  # noqa: E402
+
+router.include_router(_telemetry_router)
+router.include_router(_execution_router)

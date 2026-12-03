@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DAILY_ACTIVE, channelApi, errorText, forgetBatch, type DailyReport } from "@/lib/channel-api";
 import { humanize, pipelinesApi, relativeTime, type ActivityItem, type MyPipelines, type PipelineRun } from "@/lib/dashboard-api";
 import { LiveOutput } from "./live-output";
-import { LIVE_RUN, RunControls } from "./run-controls";
+import { LIVE_RUN, RunControls, useStickyId, useStickyOpen } from "./run-controls";
 import { useStoredBatches } from "./channel-workspace";
 import { Badge, useToast } from "./ui";
 import { LiveDot } from "./work";
@@ -150,12 +150,13 @@ function ChildRow({
   item: ActivityItem | undefined;
   onChanged: () => void;
 }) {
-  const [watch, setWatch] = useState(false);
+  const [watch, setWatch] = useStickyOpen(`pipe:${child.key}`);
   const status = item?.status === "paused" ? "paused" : (run?.status ?? child.status);
   const live = LIVE_RUN.has(status);
   const stage = run?.stage ?? item?.stage ?? null;
   const evidence = run?.counters?.evidence ?? (item?.counters?.evidence as number | undefined);
-  const watchId = item?.child?.id ?? null;
+  // Sticky across the gap between two model calls (see useStickyId).
+  const watchId = useStickyId(`pipe:${child.key}`, item?.child?.id);
   const facts = [
     live && stage ? STAGE[stage] ?? humanize(stage).toLowerCase() : null,
     typeof evidence === "number" ? `${evidence} evidence` : null,

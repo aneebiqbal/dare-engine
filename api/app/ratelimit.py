@@ -1,4 +1,4 @@
-"""Per-IP rate limiting.
+"""Per-IP rate limiting (polls: per session, with a per-IP ceiling).
 
 Login already counts failures per email and per IP; this adds a general ceiling
 so one client cannot hold a worker or scrape the public pages. The budget is
@@ -16,6 +16,7 @@ set the header itself rather than pass a browser-supplied one through.
 """
 from __future__ import annotations
 
+import hashlib
 import ipaddress
 import threading
 import time
@@ -129,6 +130,31 @@ def _is_poll(method: str, path: str) -> bool:
 DEVICE_PREFIXES = ("/worker/jobs/", "/worker/heartbeat")
 
 
+def poll_identity(request) -> str | None:
+    """Who a poll belongs to, for its budget: the session cookie, or a bearer
+    token (API token, device token), hashed. None = unauthenticated.
+
+    No database lookup: the identity is only a bucket name. A forged or
+    expired credential gets its own bucket but is refused by the route, and
+    every bucket of one address shares that address's ceiling, so minting
+    cookies buys nothing."""
+    try:
+        from .config import settings
+
+        cookie_name = settings.session_cookie
+    except Exception:  # noqa: BLE001
+        cookie_name = "clipdesk_session"
+    cookies = getattr(request, "cookies", None) or {}
+    token = cookies.get(cookie_name) if hasattr(cookies, "get") else None
+    if not token:
+        header = (getattr(request, "headers", None) or {}).get("authorization") or ""
+        if header.lower().startswith("bearer "):
+            token = header[7:].strip()
+    if not token:
+        return None
+    return "id:" + hashlib.sha256(token.encode("utf-8", "replace")).hexdigest()[:32]
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
     def __init__(
         self,
@@ -138,6 +164,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         auth_limit: int = 10,
         poll_limit: int = 300,
         clock=time.time,
+        poll_ip_limit: int | None = None,
     ):
         super().__init__(app)
         self.window_seconds = window_seconds
@@ -145,9 +172,22 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # Read-only dashboard/inspector polling is legitimate and frequent; it
         # gets its own budget so a live page is never throttled into "device
         # status could not be refreshed". Mutating and auth routes stay strict.
+        # D13 (Agent A): the budget is per signed-in session (or bearer
+        # token), so several creators behind one office/NAT address no longer
+        # share 300 polls a minute (at ~85 polls a minute per open app, the
+        # 4th creator on one IP was refused 60 % of polls). Unauthenticated
+        # polls keep the per-IP budget, and every address has a ceiling.
         self.poll = SlidingWindow(poll_limit, window_seconds)
+        ceiling = poll_ip_limit if poll_ip_limit is not None else poll_limit * 5
+        self.poll_ip = SlidingWindow(max(poll_limit, int(ceiling)), window_seconds)
         self.auth = SlidingWindow(auth_limit, window_seconds)
         self._clock = clock
+
+    def _allow_poll(self, request, ip: str, now: float) -> bool:
+        identity = poll_identity(request)
+        if identity is None:
+            return self.poll.allow(ip, now)
+        return self.poll.allow(identity, now) and self.poll_ip.allow(ip, now)
 
     async def dispatch(self, request, call_next):
         path = request.url.path
@@ -162,7 +202,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             # complete) is token-authenticated and chatty by design; sharing
             # the 60/min general budget would 429 a generating Mac. Pairing
             # itself is not in DEVICE_PREFIXES and stays strict.
-            allowed = self.poll.allow(key, self._clock())
+            allowed = self._allow_poll(request, key, self._clock())
         else:
             allowed = (self.auth if strict else self.general).allow(key, self._clock())
         if not allowed:

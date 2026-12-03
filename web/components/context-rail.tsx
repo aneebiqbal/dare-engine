@@ -17,10 +17,12 @@ import {
 import { useActivityControl, useActivityFeed, type ActivitySnapshot } from "./activity-provider";
 import { ACTIVITY_STATUS, STOPPED_NOTE, budgetPart, queuePart, useNow } from "./dashboard-sections";
 import { LiveOutput } from "./live-output";
+import { useStickyId, useStickyOpen } from "./run-controls";
 import { RailPipelines, groupedIds, usePipelines, visiblePipelines } from "./rail-pipelines";
 import { Icon } from "./icons";
 import { Badge, Progress, useToast } from "./ui";
 import { LiveDot } from "./work";
+import { RailPageContext } from "./right-rail";
 
 /* ------------------------------------------------------------------ setup */
 
@@ -95,7 +97,8 @@ function useRailActions(snap: ActivitySnapshot | null) {
   const errText = (e: unknown) => (e instanceof Error && e.message ? e.message : "request failed");
 
   const cancel = async (a: ActivityItem) => {
-    if (!a.cancel || pending.has(a.id)) return;
+    // D4: a pause that has not landed yet never blocks Cancel.
+    if (!a.cancel || (pending.has(a.id) && pending.get(a.id) !== "pause")) return;
     mark(a.id, "cancel");
     try {
       const res = await dashboardApi.cancel(a.cancel);
@@ -120,6 +123,8 @@ function useRailActions(snap: ActivitySnapshot | null) {
       if (res && res.ok === false) {
         mark(a.id, null);
         toast(`Cannot pause — it is ${humanize(res.status ?? "not running").toLowerCase()}`);
+      } else if (res && (res as { status?: string }).status === "paused") {
+        toast("Paused. Resume continues from the last checkpoint.", "success");
       } else {
         toast("Pausing at the next checkpoint — the current step finishes first");
       }
@@ -309,8 +314,10 @@ function ComputerStatus({ snap, now }: { snap: ActivitySnapshot | null; now: num
 
 /* --------------------------------------------------------- b. running now */
 
-function WatchToggle({ jobId, label }: { jobId: string; label: string }) {
-  const [open, setOpen] = useState(false);
+function WatchToggle({ jobId, label, ownerId }: { jobId: string; label: string; ownerId: string }) {
+  // Open state belongs to the run, not to one model call: it survives the
+  // run moving on to its next call and a remount between polls.
+  const [open, setOpen] = useStickyOpen(`rail:${ownerId}`);
   const panelId = useId();
   return (
     <div className="flex flex-col gap-1.5">
@@ -341,7 +348,13 @@ function GuideForm({ a, onDone }: { a: ActivityItem; onDone: () => void }) {
     if (!a.instruct || !text.trim()) return;
     setBusy(true);
     try {
-      await dashboardApi.addInstruction(a.instruct, text.trim());
+      const res = (await dashboardApi.addInstruction(a.instruct, text.trim())) as { ok?: boolean; status?: string } | null;
+      if (res && res.ok === false) {
+        // D10: the run ended before the guidance arrived; not an error.
+        toast(`Not added — the run is already ${humanize(res.status ?? "finished").toLowerCase()}`);
+        onDone();
+        return;
+      }
       toast("Guidance added — applied at the next checkpoint", "success");
       setText("");
       onDone();
@@ -378,7 +391,9 @@ function RunningItem({ a, now, actions }: { a: ActivityItem; now: number; action
   const time = elapsed(a.started_at, now);
   const status = effectiveStatus(a);
   const pct = a.progress && a.progress.total > 0 ? (a.progress.done / a.progress.total) * 100 : null;
-  const jobId = liveJobId(a);
+  // A run's current model call is null for the 7-8 s between two calls; keep
+  // showing the last one instead of unmounting the panel (it used to vanish).
+  const jobId = useStickyId(`rail:${a.id}`, liveJobId(a));
   const facts = [
     a.detail ?? (a.stage ? humanize(a.stage) : null),
     status === "queued" ? queuePart(a.queue_ahead) : null,
@@ -475,7 +490,7 @@ function RunningItem({ a, now, actions }: { a: ActivityItem; now: number; action
               <button
                 type="button"
                 className={BTN.danger}
-                disabled={!!p}
+                disabled={!!p && p !== "pause"}
                 onClick={() => void actions.cancel(a)}
               >
                 {p === "cancel" ? "Stopping…" : "Cancel"}
@@ -490,7 +505,7 @@ function RunningItem({ a, now, actions }: { a: ActivityItem; now: number; action
           </div>
         )}
         {guiding && a.instruct ? <GuideForm a={a} onDone={() => setGuiding(false)} /> : null}
-        {jobId && p !== "cancel" && <WatchToggle jobId={jobId} label={a.label} />}
+        {jobId && p !== "cancel" && <WatchToggle jobId={jobId} label={a.label} ownerId={a.id} />}
       </div>
     </li>
   );
@@ -773,6 +788,9 @@ function RailBody({ headerAction, titleId }: { headerAction: ReactNode; titleId:
         <RailSection title="Next step">
           {snap ? <NextStepCard step={step} /> : <Muted>{feed?.error ? "Unavailable." : "Loading…"}</Muted>}
         </RailSection>
+
+        {/* Page context and model status: layout owned by right-rail.tsx (workstream G). */}
+        <RailPageContext />
 
         <RailSection title="Recently stopped" count={stopped.length}>
           {snap ? <StoppedList items={stopped} now={now} actions={actions} /> : <Muted>{feed?.error ? "Unavailable." : "Loading…"}</Muted>}

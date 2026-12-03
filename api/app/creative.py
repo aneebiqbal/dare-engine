@@ -100,6 +100,8 @@ DEFECTS = (
     # Added by the creative-quality pass (docs/creative-quality-review-2026-12-03.md).
     "GENERIC_TUTORIAL", "LISTICLE", "RESTATED_SOURCE", "INVENTED_EXPERIENCE",
     "NEAR_DUPLICATE_PREMISE",
+    # Creative Playbook (api/app/playbook.py, docs/creative-playbook.md).
+    "SPOILED_HOOK", "FORCED_COMPARISON", "NEWS_AS_TITLE",
 )
 
 # A concept is a proposal until the creator has actually run it. The model must
@@ -207,13 +209,6 @@ def _concept(candidate: dict) -> dict:
     # Accept flat fields too, so an older caller or a hand-written candidate
     # still gets checked.
     return {k: candidate.get(k) for k in CONCEPT_FIELDS if candidate.get(k)}
-
-
-CONCEPT_FIELDS = (
-    "audience_problem", "premise", "demonstration",
-    "visible_result", "viewer_transformation", "unique_contribution",
-    "experiment_status",
-)
 
 
 def _filled(text: str, min_len: int) -> bool:
@@ -374,62 +369,73 @@ def diversity(candidates: list[dict]) -> dict:
 
 # --- concept-first generation ----------------------------------------------
 
-# A worked example is not decoration: measured on the local 14B model, a rule
-# list alone still produced the evidence title verbatim, while one concrete
-# example moved the larger model to a filmable concept.
-CONCEPT_INSTRUCTION = (
-    # Compacted 2026-12-03 (~3,560 -> ~2,300 characters): the 27B paid ~9 ms of
-    # prompt evaluation per token before its first token. Every rule is kept;
-    # the duplicated banned-word lists are merged into one.
-    "\n\nA broad subject is NOT a video. Develop each candidate as a production "
-    "concept, one or two sentences per field:\n"
-    "  audience_problem: the exact person and the friction they hit\n"
-    "  premise: the one-sentence idea a viewer remembers\n"
-    "  demonstration: the concrete thing built, run, compared or broken on "
-    "camera (on an explainer channel: a chart built step by step, a real "
-    "document read on screen, a worked example with figures from the "
-    "evidence, a map or a timeline)\n"
-    "  visible_result: what the viewer literally sees at the end\n"
-    "  viewer_transformation: what the viewer can now do\n"
-    "  unique_contribution: what only this creator could make\n"
-    "  experiment_status: PROPOSED_EXPERIMENT (not run yet), "
-    "CREATOR_SUPPLIED_EXPERIENCE, VERIFIED_COMPLETED_EXPERIMENT, "
-    "OBSERVED_EXTERNAL_RESULT or HYPOTHETICAL_OUTCOME\n"
-    "Rules:\n"
-    "- Never present a proposed result as a completed fact: if it has not "
-    "been run, use PROPOSED_EXPERIMENT and describe the outcome you EXPECT. A "
-    "title states an outcome ONLY for VERIFIED_COMPLETED_EXPERIMENT, "
-    "CREATOR_SUPPLIED_EXPERIENCE or OBSERVED_EXTERNAL_RESULT; otherwise it "
-    "names what the video will test.\n"
-    "- Never invent a source, statistic, quote, version number or personal "
-    "experience.\n"
-    "- The title names the specific tool, feature, document or situation and "
-    "what happens to it on camera. A number, a question mark or an 'I tried' "
-    "opener is not specificity. Do not copy an evidence title.\n"
-    "- Titles never use: for beginners, guide, tutorial, explained, "
-    "step-by-step, complete, ultimate, comprehensive, deep dive, overview, "
-    "introduction to, crash course, best practices, tips, review, showcase, "
-    "questions, top N, the future of, the truth about, what you need to know, "
-    "why X matters, the impact of, the evolution of, how to "
-    "build/make/create/start/use/learn; and never open with Understanding, "
-    "Exploring, Discovering, Learning or Mastering.\n"
-    "- The promise names the concrete thing the viewer walks away with; never "
-    "'you'll learn', 'you'll understand', discover, explore, unlock or 'gain a "
-    "deeper understanding'.\n"
-    "- why_now says why this audience needs it now; 'this week', 'latest', "
-    "'recently' or 'breaking' ONLY when you cite an evidence item from the "
-    "last 7 days.\n"
-    "- Build on official, authoritative and news items and cite them; a "
-    "`video` item only shows what audiences already watch: cite it to show the "
-    "gap you fill, never as the source of a fact.\n"
-    "Example of the standard (another niche, shape only): Bad: 'How to make "
-    "shawarma at home'. Good: 'Home shawarma without the hard-to-find spice, "
-    "cooked side by side against the takeaway' (PROPOSED_EXPERIMENT): premise, "
-    "home cooks assume they need ingredients they cannot get; demonstration, "
-    "cook the plate twice, with and without the ingredient, weigh and taste "
-    "both; visible result, a two-row cost/weight/taste table filled in on "
-    "camera. The title says what will be tested, never what was found.\n"
+# Rewritten 2026-12-03 from the Creative Playbook (api/app/playbook.py). The
+# old instruction defined the demonstration as "the concrete thing built, run,
+# compared or broken", and its only worked example was a side-by-side cook-off;
+# the model answered with a test or a comparison for nearly every concept (the
+# owner's "forced, expensive experiments"). Each candidate now picks one of
+# twelve premise archetypes, and a test is one archetype among them.
+CONCEPT_FIELDS = (
+    "audience_problem", "premise", "demonstration",
+    "visible_result", "viewer_transformation", "unique_contribution",
+    "experiment_status",
+    # Creative Playbook: the kind of video, what keeps a viewer to the end,
+    # and the creator's realistic effort (quick | moderate | heavy).
+    "archetype", "why_keep_watching", "effort",
 )
+
+
+def _concept_instruction() -> str:
+    from . import playbook
+
+    return (
+        "\n\nA broad subject is NOT a video. Give each candidate a DIFFERENT "
+        "archetype:\n" + playbook.archetype_brief() + "\n"
+        "Fields, one or two sentences each:\n"
+        "  archetype: one code above\n"
+        "  audience_problem: the exact person and what they want or hit\n"
+        "  premise: the one-sentence idea a viewer remembers (why they click)\n"
+        "  why_keep_watching: what unfolds that keeps them to the end\n"
+        "  demonstration: the genuinely interesting thing that happens on screen\n"
+        "  visible_result: the payoff the viewer literally sees at the end\n"
+        "  unique_contribution: what this creator adds that existing videos lack\n"
+        "  effort: quick (one session), moderate or heavy, for THIS creator\n"
+        "  experiment_status: PROPOSED_EXPERIMENT (not run yet), "
+        "CREATOR_SUPPLIED_EXPERIENCE, VERIFIED_COMPLETED_EXPERIMENT, "
+        "OBSERVED_EXTERNAL_RESULT or HYPOTHETICAL_OUTCOME\n"
+        "Rules:\n"
+        "- Prefer quick ideas. Use a test or comparison only when its result is "
+        "unknown and is the point; never do a long task twice to compare.\n"
+        "- Never present a proposed result as a completed fact: if it has not "
+        "been run, use PROPOSED_EXPERIMENT and describe what you EXPECT. A title "
+        "states an outcome ONLY for VERIFIED_COMPLETED_EXPERIMENT, "
+        "CREATOR_SUPPLIED_EXPERIENCE or OBSERVED_EXTERNAL_RESULT.\n"
+        "- The hook opens the question; it never states the conclusion.\n"
+        "- News is the why_now, not the title: the title carries the question or "
+        "discovery, never '<release>: I try it'.\n"
+        "- Never invent a source, statistic, quote, version number or personal "
+        "experience.\n"
+        "- The title names the specific tool, feature, document or situation. A "
+        "number, a question mark or an 'I tried' opener is not specificity. Do not "
+        "copy an evidence title.\n"
+        "- Titles never use: for beginners, guide, tutorial, explained, "
+        "step-by-step, complete, ultimate, comprehensive, deep dive, overview, "
+        "introduction to, crash course, best practices, tips, review, top N, the "
+        "future of, the truth about, what you need to know, why X matters, the "
+        "impact of, the evolution of, how to build/make/create/start/use/learn; "
+        "never open with Understanding, Exploring, Discovering, Learning or "
+        "Mastering.\n"
+        "- The promise names what the viewer walks away with; never 'you'll "
+        "learn', 'you'll understand', discover, explore or unlock.\n"
+        "- why_now: 'this week', 'latest', 'recently' or 'breaking' ONLY with an "
+        "evidence item from the last 7 days.\n"
+        "- Cite official, authoritative or news items for facts; a `video` item "
+        "shows what already exists (the gap you fill), never as the source of a "
+        "fact. A craft fix may rest on a viewer's question.\n"
+    )
+
+
+CONCEPT_INSTRUCTION = _concept_instruction()
 
 
 # --- bounded model critique ------------------------------------------------
@@ -551,6 +557,15 @@ DEFECT_ADVICE = {
     "COPIED_CONCEPT": "it repeats an existing title or an evidence video's "
                       "concept",
     "IMPLAUSIBLE_PRODUCTION": "the creator cannot film this as described",
+    "SPOILED_HOOK": "the hook states the conclusion the video sets out to find; "
+                    "open the question instead (playbook P11)",
+    "FORCED_COMPARISON": "it forces a comparison or experiment the idea does not "
+                         "need (a long task done twice, or a broad question timed "
+                         "with a stopwatch); keep the question and show the one "
+                         "decisive moment, or pick another archetype (playbook P20)",
+    "NEWS_AS_TITLE": "the title is a news item plus a generic act; the news is the "
+                     "why_now, the title carries the question or discovery it "
+                     "raises (playbook P21)",
 }
 
 _NUM_WORD = (r"(?:(?<![.\d])\d+|one|two|three|four|five|six|seven|eight|nine|"
@@ -979,6 +994,67 @@ def _authority(ref: dict) -> str:
     return (ref.get("authority") or "").lower()
 
 
+# --- payoff devices (Creative Playbook) -----------------------------------------
+#
+# A test is one way to pay a viewer off, not the only one. The old gates treated
+# "no timer, no side-by-side" as "nothing happens", which pushed every concept
+# into an experiment or comparison (the owner's "forced, expensive" complaint).
+# A named problem made to go away, a hidden thing revealed, a cause traced, a
+# reusable reference built or a before turned into an after is also something
+# the viewer watches happen.
+
+_SYMPTOM = re.compile(
+    r"\b(?:muddy|blank|crash\w*|freez\w*|stutter\w*|lag\w*|flicker\w*|banding|noisy|"
+    r"noise|out of sync|desync\w*|washed[- ]out|blown[- ]out|clipping|overexpos\w*|"
+    r"underexpos\w*|grain\w*|blur\w*|jitter\w*|choppy|dropp\w* frames|won['’]?t|"
+    r"doesn['’]?t|can['’]?t|fails?|failing|error\w*|stuck|missing|broken|"
+    r"(?:too |runs? |painfully )slow|slow (?:render|export|playback|preview)\w*|"
+    r"overheat\w*|too (?:loud|quiet|dark|bright|hot)|wrong|mismatch\w*|greyed[- ]out)\b",
+    re.I,
+)
+_REVEAL = re.compile(
+    r"\b(?:reveal\w*|uncover\w*|trac(?:e|es|ed|ing)|follow(?:s|ed|ing)? (?:one|the|a)|"
+    r"map(?:s|ped|ping)? (?:out|every|each|the)|annotat\w*|highlight\w* (?:where|the)|"
+    r"zoom\w* (?:in|into)|open(?:s|ed|ing)? (?:the|its) (?:file|log|settings?|code|menu)|"
+    r"read(?:s|ing)? (?:the|a) (?:log|document|changelog|source|filing)|"
+    r"worked example|walk(?:s|ing)? through (?:one|a single|the real)|"
+    r"diagram|animat\w*|analogy|step by step on|built up)\b",
+    re.I,
+)
+_AFTER = re.compile(
+    r"\b(?:before[- ](?:and|&|/)[- ]after|after\b.{0,40}\bbefore|the fixed|now (?:looks|"
+    r"plays|runs|reads|works|sounds)|no longer|gone|clean(?:ed)? up|restored|working)\b",
+    re.I,
+)
+_RESOURCE = re.compile(
+    r"\b(?:cheat ?sheet|preset|template|checklist|reference (?:chart|card|sheet|table)|"
+    r"one[- ]page|lut|map|chart|diagram|downloadable|flow ?chart)\b",
+    re.I,
+)
+
+
+def payoff_device(candidate: dict) -> str | None:
+    """How the concept pays the viewer off on screen: ``test``, ``fix``,
+    ``reveal``, ``resource`` or ``transformation``; None when nothing
+    happens that the viewer could watch. A labelled heuristic."""
+    concept = _concept(candidate)
+    demo = _AUDIENCE_METRIC.sub(" ", concept.get("demonstration") or "")
+    visible = concept.get("visible_result") or ""
+    problem = " ".join(str(x) for x in (candidate.get("title"),
+                                        concept.get("audience_problem")) if x)
+    if _STRONG_TEST.search(demo) or _CHECK_TEST.search(demo):
+        return "test"
+    if _SYMPTOM.search(problem) and _filled(demo, 15) and _filled(visible, 12):
+        return "fix"
+    if _RESOURCE.search(visible) and _filled(demo, 15):
+        return "resource"
+    if _AFTER.search(f"{demo} {visible}") and _filled(visible, 12):
+        return "transformation"
+    if _REVEAL.search(demo) and _filled(visible, 12):
+        return "reveal"
+    return None
+
+
 # --- format and evidence rules -----------------------------------------------
 
 def quality_findings(candidate: dict,
@@ -999,15 +1075,18 @@ def quality_findings(candidate: dict,
     body = [(f, t) for f, t in _fields(candidate, ("promise", "demonstration",
                                                    "visible_result"))]
 
-    # Generic tutorial: a how-to shape with nothing tested on camera.
+    # Generic tutorial: a how-to shape where nothing happens on camera. A
+    # named problem made to go away, a reveal or a built reference is a
+    # payoff too (playbook: a test is not the only one).
     tutorial_title = _TUTORIAL_TITLE.search(title)
     tutorial_body = [f for f, t in body if _TUTORIAL_BODY.search(t)]
-    if not tests and (tutorial_title or len(tutorial_body) >= 2):
+    device = payoff_device(candidate)
+    if not device and (tutorial_title or len(tutorial_body) >= 2):
         what = (f"title opens as a how-to ('{tutorial_title.group(0)}')"
                 if tutorial_title else
                 f"{' and '.join(tutorial_body)} describe a walkthrough")
-        add("GENERIC_TUTORIAL", f"{what} and the demonstration tests nothing "
-            "(no timing, measurement, side-by-side run or failure)",
+        add("GENERIC_TUTORIAL", f"{what} and nothing happens on screen (no "
+            "problem made to go away, reveal, reference built or test)",
             "title" if tutorial_title else tutorial_body[0])
 
     # Listicle: "top N" or "N mistakes/tips…". A list of features or tools is
@@ -1019,6 +1098,21 @@ def quality_findings(candidate: dict,
         if pure or not (tests and _PER_ITEM.search(demo)):
             add("LISTICLE", f"list packaging ('{(_TOP_N.search(title) or head).group(0).strip()}')"
                 + ("" if pure else " and the demonstration does not test each item"))
+
+    # Creative Playbook findings (api/app/playbook.py).
+    from . import playbook as _playbook
+
+    spoiler = _playbook.spoiled_hook(candidate)
+    if spoiler:
+        add("SPOILED_HOOK", f"the hook states the verdict the video is meant to "
+            f"find ('{spoiler}'); a hook opens the question", "hook")
+    forced = _playbook.forced_comparison(candidate)
+    if forced:
+        add("FORCED_COMPARISON", forced, "demonstration")
+    news = _playbook.news_as_title(candidate)
+    if news:
+        add("NEWS_AS_TITLE", f"the title is the news item ('{news}') plus a generic "
+            "act; the news belongs in why_now")
 
     # Restated release notes / article summary.
     restate = _RESTATE_TITLE.search(title)
@@ -1639,9 +1733,10 @@ def quality_scores(candidate: dict, records: list[dict] | None = None,
     if _TAKEAWAY.search(promise):
         value += 1
         reasons.append(f"promise names a reusable takeaway ('{_TAKEAWAY.search(promise).group(0)}')")
-    if _STRONG_TEST.search(demo):
+    device = payoff_device(candidate)
+    if device:
         value += 1
-        reasons.append("the payoff is produced by a test on camera")
+        reasons.append(f"the payoff happens on camera ({device})")
     if not (codes & {"WEAK_VIEWER_PROMISE", "NO_DEMONSTRABLE_PAYOFF", "GENERIC_TUTORIAL"}):
         value += 1
         reasons.append("no vague-promise or walkthrough defect")
@@ -1696,6 +1791,17 @@ def quality_scores(candidate: dict, records: list[dict] | None = None,
     if not _filled(demo, 25):
         value -= 1
         reasons.append("the demonstration is too thin to plan a shoot")
+    if "FORCED_COMPARISON" in codes:
+        value -= 1
+        reasons.append("the work is done twice for a comparison the idea does not need")
+    from . import playbook as _playbook
+
+    effort = _playbook.estimate_effort(candidate, creator)
+    if effort["effort"] == "heavy" and not heavy:
+        value -= 1
+        reasons.append("heavy to produce: " + "; ".join(effort["reasons"][1:3]))
+    elif effort["effort"] == "quick" and value >= 4:
+        reasons.append("quick to produce: " + effort["reasons"][0])
     if not reasons:
         reasons.append("a single-session screen or camera recording")
     score("feasibility", value, reasons)
@@ -2168,7 +2274,10 @@ def research_again_prompt(steer: dict) -> str:
 
 # Defects that are about wording, not the idea: a retry can repair them
 # without changing the concept.
-WORDING_DEFECTS = ("UNVERIFIED_OUTCOME_CLAIM", "INVENTED_EXPERIENCE")
+WORDING_DEFECTS = ("UNVERIFIED_OUTCOME_CLAIM", "INVENTED_EXPERIENCE",
+                   # Playbook: a spoiled hook or a news-headline title is
+                   # packaging; the idea under it may be sound.
+                   "SPOILED_HOOK", "NEWS_AS_TITLE")
 # Gates (qualification / intelligence) a rewrite or a citation can fix.
 FIXABLE_GATES = ("video_only_evidence", "unsupported_urgency",
                  "missing_audience", "missing_audience_value", "too_short")
@@ -2316,10 +2425,10 @@ _CHECK_TEST = re.compile(
 def concept_is_sound(candidate: dict, records: list[dict] | None = None) -> bool:
     """The idea under the packaging: a demonstration the viewer watches happen
     and at least one opportunity lens."""
-    # An audience metric ("compare view counts") is not a test on camera.
-    demo = _AUDIENCE_METRIC.sub(" ", _concept(candidate).get("demonstration") or "")
-    tested = bool(_STRONG_TEST.search(demo) or _CHECK_TEST.search(demo))
-    return tested and bool(opportunity_lenses(candidate, records))
+    # An audience metric ("compare view counts") is not a test on camera; a
+    # fix, reveal, reference or transformation is a payoff without a test
+    # (Creative Playbook).
+    return bool(payoff_device(candidate)) and bool(opportunity_lenses(candidate, records))
 
 
 def triage(candidate: dict, records: list[dict] | None = None,
@@ -2351,9 +2460,10 @@ def triage(candidate: dict, records: list[dict] | None = None,
     else:
         core = [f for f in findings if not f.get("fixable")]
         if not sound and not core:
-            fixes.append("demonstration: no test the viewer watches happen (timed, "
-                         "counted, run twice, side by side) or no opportunity lens "
-                         "in the evidence; this needs a new concept, not a rewrite")
+            fixes.append("demonstration: nothing the viewer watches happen (a problem "
+                         "made to go away, a reveal, a reference built, a before and "
+                         "after, or a test) or no opportunity lens in the evidence; "
+                         "this needs a new concept, not a rewrite")
         fixes += [_fix_for(f, candidate, records) for f in core[:3]]
     return {
         "verdict": verdict,

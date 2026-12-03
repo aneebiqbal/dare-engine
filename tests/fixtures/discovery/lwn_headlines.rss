@@ -1,0 +1,148 @@
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"
+    		xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <channel>
+        <title>LWN.net</title>
+        <link>https://lwn.net</link>
+        <description> LWN.net is a comprehensive source of news and opinions from
+        and about the Linux community.  This is the main LWN.net feed,
+        listing all articles which are posted to the site front page.
+</description>
+        <language>en-us</language>
+        <pubDate>Thu, 03 Dec 2026 17:02:30 +0000</pubDate>
+        <lastBuildDate>Thu, 03 Dec 2026 17:02:30 +0000</lastBuildDate>
+        <docs>https://www.rssboard.org/rss-specification</docs>
+        <webMaster>lwn@lwn.net</webMaster>
+        <atom:link href="https://lwn.net/headlines/rss2"
+    		rel="self" type="application/rss+xml"/>
+    <item>
+        <title>[$] Publii: a headless CMS for static web sites</title>
+        <link>https://lwn.net/Articles/1109473/</link>
+        <guid>https://lwn.net/Articles/1109473/</guid>
+        <dc:creator>jzb</dc:creator>
+        <description>&lt;p&gt;&lt;a href=&quot;https://en.wikipedia.org/wiki/Static_site_generator&quot;&gt;Static-site
+generators&lt;/a&gt; have long been popular with some bloggers and web-site
+administrators&amp;mdash;but some non-technical users have tended to prefer &lt;a
+href=&quot;https://wordpress.org/&quot;&gt;WordPress&lt;/a&gt; and other content-management systems
+that offer WYSIWYG editors and push-button publishing. However, the constant
+stream of LLM-discovered security flaws makes static sites more attractive than
+ever. &lt;a href=&quot;https://getpublii.com/&quot;&gt;Publii&lt;/a&gt;, a cross-platform desktop
+application that serves as a &lt;a
+href=&quot;https://en.wikipedia.org/wiki/Headless_content_management_system&quot;&gt;headless
+content-management system&lt;/a&gt; (CMS), offers a compromise: a simple way to manage
+and publish sites without needing to secure a publicly accessible CMS. The &lt;a
+href=&quot;https://getpublii.com/blog/release-048.html&quot;&gt;most recent feature
+release&lt;/a&gt; introduced live site previews, an improved WordPress importer, and
+the ability to work on multiple sites at once.&lt;/p&gt;
+</description>
+        <pubDate>Thu, 03 Dec 2026 14:06:59 +0000</pubDate>
+        </item>
+        <item>
+        <title>Security updates for Thursday</title>
+        <link>https://lwn.net/Articles/1111407/</link>
+        <guid>https://lwn.net/Articles/1111407/</guid>
+        <dc:creator>daroc</dc:creator>
+        <description>Security updates have been issued by &lt;b&gt;AlmaLinux&lt;/b&gt; (awscli2, edk2, emacs, freerdp, frr, frr10, gimp, git-lfs, kernel, kernel-rt, libfontenc, mstflint, nodejs:26, oci-seccomp-bpf-hook, postgresql, postgresql-odbc, postgresql:12, postgresql:15, postgresql:16, python-markdown, python-pyasn1, rsyslog, thunderbird, and xorg-x11-server-Xwayland), &lt;b&gt;Debian&lt;/b&gt; (cups, linux-6.12, nginx, prosody, and wireless-regdb), &lt;b&gt;Fedora&lt;/b&gt; (asymptote, cjose, composer, freerdp, java-25-openjdk, mysql8.4, python-virtualenv, roundcubemail, rust-rpm-sequoia, and tpm2-tss), &lt;b&gt;Mageia&lt;/b&gt; (mongo-c-driver, ruby, and vim), &lt;b&gt;Oracle&lt;/b&gt; (edk2, emacs, fence-agents, firefox, freerdp, frr, frr10, gimp, git, git-lfs, grafana, grafana-pcp, json-glib, kernel, libfontenc, libgsf, libmodulemd, libreswan, mariadb11.8, mariadb:10.11, maven:3.9, nodejs24, nodejs26, nodejs:22, nodejs:24, nodejs:26, oci-seccomp-bpf-hook, oVirt 4.5 ovirt-engine-keycloak, postgresql16, postgresql:15, postgresql:16, postgresql:18, python-markdown, python-pyasn1, python-urwid, python3.9, qt6-qt5compat, rsyslog, ruby, thunderbird, tomcat, and xorg-x11-server-Xwayland), &lt;b&gt;Slackware&lt;/b&gt; (wpa_supplicant), &lt;b&gt;SUSE&lt;/b&gt; (argocd-cli, dolphin, gleam, golang-github-prometheus-alertmanager, google-extension-manager, guava, hivex, java-1_8_0-openj9, kdeconnect-kde, and libaec-devel), and &lt;b&gt;Ubuntu&lt;/b&gt; (adminer, alsa-lib, ark, atop, botan3, c-icap, checkstyle, cjose, cockpit, commons-io, couchdb, csync2, cyrus-sasl2, datatables.js, discount, djangorestframework, dlt-daemon, dom4j, emacs, evince, evolution, filezilla, firewalld, freeipa, freerdp3, fusiondirectory, gegl, giflib, gpgme1.0, gst-libav1.0, ikiwiki, imagemagick, ircii, jpeg-xl, kdepim-runtime, ksh, ldb, libdata-entropy-perl, libeot, libjdom2-java, libmatio, libmicrohttpd, librest, libsdl2-image, libstb, libusrsctp, libyang, lldpd, lucene-solr, mbedtls, mercurial, mgetty, milkytracker, mistral-dashboard, mkvtoolnix, mpv, mruby, nasm, netatalk, nghttp2, node-log4js, node-postcss, node-tmp, node-xml2js, ntp, opendkim, openexr, openssl, osslsigncode, pdfcrack, pgbouncer, pidgin, puma, pymongo, python-h2, python-jwcrypto, python-treq, r-cran-gh, r-cran-readxl, radare2, rapidjson, ruby-httparty, ruby-i18n, ruby-rails-html-sanitizer, ruby-yajl, sddm, sendmail, sentry-python, simplesamlphp, slirp, slurm-wlm, spice-gtk, sqlite3, teeworlds, tinc, trapperkeeper-authorization-clojure, tryton-sao, undertow, unrar-nonfree, util-linux, vtk9, xawtv, xfig, xfpt, xterm, xymon, and zoneminder).
+</description>
+        <pubDate>Thu, 03 Dec 2026 13:52:30 +0000</pubDate>
+        </item>
+        <item>
+        <title>[$] LWN.net Weekly Edition for December 3, 2026</title>
+        <link>https://lwn.net/Articles/1108400/</link>
+        <guid>https://lwn.net/Articles/1108400/</guid>
+        <dc:creator>jzb</dc:creator>
+        <description>Inside this week's LWN.net Weekly Edition:
+        &lt;p&gt;
+        &lt;ul&gt;
+&lt;li&gt; &lt;a href=&quot;https://lwn.net/Articles/1108400/&quot;&gt;Front&lt;/a&gt;: Assymetric cryptography; System-call dispatch; Tainting manual driver binding; DNF4 going away; Larger BPF programs; Agama and Tumbleweed.
+            &lt;li&gt; &lt;a href=&quot;https://lwn.net/Articles/1108402/&quot;&gt;Briefs&lt;/a&gt;: PHP fixes; Last 5.x kernls; CachyOS release; openSUSE election; Pop!_OS 26.04; Firefox 161.0; LLVM relicencing; Quotes; ...
+            &lt;li&gt; &lt;a href=&quot;https://lwn.net/Articles/1108403/&quot;&gt;Announcements&lt;/a&gt;: Newsletters, conferences, security updates, patches, and more.
+            &lt;/ul&gt;
+
+        </description>
+        <pubDate>Thu, 03 Dec 2026 00:07:35 +0000</pubDate>
+        </item>
+        <item>
+        <title>Mastodon 5.0 released</title>
+        <link>https://lwn.net/Articles/1111126/</link>
+        <guid>https://lwn.net/Articles/1111126/</guid>
+        <dc:creator>jzb</dc:creator>
+        <description>&lt;p&gt;&lt;a href=&quot;https://blog.joinmastodon.org/2026/12/mastodon-5.0/&quot;&gt;Version 5.0&lt;/a&gt;
+of the Mastodon fediverse platform has been released. Notable changes in this
+release include a number of user-interface changes, moving moderation tools into
+a single page, a performance fix that reduces the number of notifications sent
+to other servers when accounts are deleted, and more.&lt;/p&gt;
+
+&lt;p&gt;&lt;/p&gt;</description>
+        <pubDate>Wed, 02 Dec 2026 17:57:49 +0000</pubDate>
+        </item>
+        <item>
+        <title>[$] Hardening system-call dispatch</title>
+        <link>https://lwn.net/Articles/1110591/</link>
+        <guid>https://lwn.net/Articles/1110591/</guid>
+        <dc:creator>corbet</dc:creator>
+        <description>Much of the work the kernel does is in response to system calls, each of
+which is identified by a unique number.  When the kernel receives a
+system-call request, it must map that number to a specific function to call
+within the kernel.  This dispatch operation, clearly, must be carefully
+done; if dispatch goes off the rails, the integrity and security of the
+system will be lost in the ensuing wreckage.  So it is not surprising that
+attackers often focus on system-call dispatch as a way to compromise a
+system.  Much work has been done to harden this part of the kernel over the
+years; &lt;a href=&quot;https://lwn.net/ml/all/20261102112549.714541309@infradead.org&quot;&gt;this
+early-November patch series&lt;/a&gt; from Peter Zijlstra is a set of small
+changes that aims to increase the security of this crucial kernel
+operation.
+</description>
+        <pubDate>Wed, 02 Dec 2026 15:45:19 +0000</pubDate>
+        </item>
+        <item>
+        <title>Security updates for Wednesday</title>
+        <link>https://lwn.net/Articles/1111100/</link>
+        <guid>https://lwn.net/Articles/1111100/</guid>
+        <dc:creator>jzb</dc:creator>
+        <description>Security updates have been issued by &lt;b&gt;AlmaLinux&lt;/b&gt; (emacs, fence-agents, frr, gimp, gimp:2.8, git, grafana, grafana-pcp, json-glib, kernel, kernel-rt, krb5, libfontenc, libgsf, libmodulemd, maven:3.9, nodejs:22, nodejs:24, nodejs:26, perl-Net-DNS, postgresql16, postgresql:18, python-markdown, python-pyasn1, python3.9, qt6-qt5compat, resource-agents, rsyslog, sqlite, tomcat, xorg-x11-server, and xorg-x11-server-Xwayland), &lt;b&gt;Debian&lt;/b&gt; (libheif and okular), &lt;b&gt;Fedora&lt;/b&gt; (chromium, copyparty, coturn, flatpak, fluidsynth, fontconfig, java-25-openjdk, krb5, libfontenc, libgsf, libXfont2, mariadb-connector-c, mediawiki, mod_auth_openidc, nodejs-pnpm12, p11-kit, perl-Cpanel-JSON-XS, perl-Net-DNS, python-pillow, rust-crypto-primes, rust-pkcs1, rust-pkcs1_0.7, rust-rsa, rust-rsa0.9, tcpreplay, and thunderbird), &lt;b&gt;Red Hat&lt;/b&gt; (golang-github-openprinting-ipp-usb, grafana, and oci-seccomp-bpf-hook), &lt;b&gt;SUSE&lt;/b&gt; (alloy, ansible-14, ansible-core, libQt6Core5Compat6, open-vm-tools, poppler, python, python-grpcio, rsync, scribus, tpm2.0-tools, and xrdp), and &lt;b&gt;Ubuntu&lt;/b&gt; (admesh, axis, bacula, boost1.83, burp, ca-certificates, cfitsio, chicken, commons-io, commons-vfs, condor, dropbear, duktape, expat, fort-validator, freeplane, g810-led, gajim, geographiclib, git, golang-github-gorilla-csrf, gst-plugins-good1.0, gunicorn, hdf5, hsqldb, imagemagick, ioquake3, jq, junit4, kildclient, knot, libapreq2, libetpan, libgit2, libjettison-java, libofx, libpam-tacplus, libpdfbox-java, libsmpp34, libspreadsheet-xlsx-perl, libtext-csv-xs-perl, libtorrent-rasterbar, lightdm-gtk-greeter, log4cxx, mactelnet, miniupnpd, mosquitto, network-manager-l2tp, node-bl, node-cached-path-relative, node-ini, node-send, novnc, openexr, partclone, pgagent, pgpdump, pgpool2, php-horde-mime-viewer, php-nesbot-carbon, phpunit, poco, python-bottle, python-scciclient, qbittorrent, rtpengine, ruby-excon, ruby-gon, ruby-haml, ruby-json-jwt, ruby-kaminari, ruby-nokogiri, ruby-rack-cors, ruby-tzinfo, ruby-zip, sleuthkit, sphinxsearch, sqlite3, tnef, tryton-proteus, usbguard, xmedcon, xmltooling, xtrlock, and zvbi).
+</description>
+        <pubDate>Wed, 02 Dec 2026 14:05:07 +0000</pubDate>
+        </item>
+        <item>
+        <title>[$] Asymmetric cryptography is feeling the squeeze</title>
+        <link>https://lwn.net/Articles/1110270/</link>
+        <guid>https://lwn.net/Articles/1110270/</guid>
+        <dc:creator>daroc</dc:creator>
+        <description>&lt;p&gt;
+Asymmetric cryptography depends on having problems that are easy to solve if some
+private information is known, and hard to solve otherwise. What exactly &quot;easy&quot; and
+&quot;hard&quot; mean in this context may need some rethinking, however, following recent
+mathematical discoveries.
+Integer factorization (which
+&lt;a href=&quot;https://en.wikipedia.org/wiki/RSA_cryptosystem&quot;&gt;
+RSA&lt;/a&gt; encryption relies on)
+&lt;a href=&quot;https://palomar-registry.org/entry.html?id=PALOMAR-2026-10-28-000015&amp;version=1&quot;&gt;
+has been discovered to be easier&lt;/a&gt; than previously thought.
+Researchers from
+the Max Planck Institute for Security and Privacy and Ruhr University Bochum
+may have also figured out how to
+&lt;a href=&quot;https://raw.githubusercontent.com/bochum-crypto/subexponential-ecdl/refs/heads/main/subexponential-ecdl.pdf&quot;&gt;
+solve the discrete-logarithm problem&lt;/a&gt; (which
+&lt;a href=&quot;https://en.wikipedia.org/wiki/Elliptic-curve_cryptography&quot;&gt;
+elliptic-curve cryptography&lt;/a&gt; relies on)
+in sub-exponential time on a classical computer.
+Researchers from
+&lt;a href=&quot;https://www.zju.edu.cn/english/&quot;&gt;
+Zhejiang University&lt;/a&gt; then refined that algorithm to
+&lt;a href=&quot;https://eprint.iacr.org/2026/3020.pdf&quot;&gt;operate deterministically&lt;/a&gt;.
+Finally, a
+&lt;a href=&quot;https://github.com/anthropics/formal-math/blob/main/lattices/papers/01-quasi-polynomial-quantum-algorithms.pdf&quot;&gt;
+separate advance&lt;/a&gt; may
+&lt;a href=&quot;https://cirg.org/statements/1/&quot;&gt;
+expose theoretical flaws&lt;/a&gt; in the most common &lt;a href=&quot;https://lwn.net/Articles/973231/&quot;&gt;post-quantum
+lattice-based encryption&lt;/a&gt;.
+None of these discoveries pose
+practical risks to existing cryptosystems, but they do show that simply
+increasing key sizes will not be enough to keep cryptography safe in the long term.
+&lt;/p&gt;
+</description>
+        <pubDate>Tue, 01 Dec 2026 14:03:14 +0000</pubDate>
+        </item>
+</channel>
+</rss>

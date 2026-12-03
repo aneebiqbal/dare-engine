@@ -16,6 +16,37 @@ const BTN =
 type Pending = "pause" | "resume" | "cancel" | "again" | null;
 
 /**
+ * Keep the last non-null id of something that blinks between polls — a
+ * research run's current model call is null for the 7-8 s between two calls,
+ * which used to unmount the "Watch the AI write" panel every few polls.
+ * `key` is the stable owner (the run id); the id survives up to `holdMs`.
+ */
+const sticky = new Map<string, { id: string; at: number }>();
+export function useStickyId(key: string, id: string | null | undefined, holdMs = 120_000): string | null {
+  const now = Date.now();
+  if (id) {
+    sticky.set(key, { id, at: now });
+    return id;
+  }
+  const kept = sticky.get(key);
+  if (kept && now - kept.at < holdMs) return kept.id;
+  return null;
+}
+
+/** Open/closed state that survives a remount (keyed by the run, not the job). */
+const openState = new Map<string, boolean>();
+export function useStickyOpen(key: string, initial = false): [boolean, (v: boolean | ((o: boolean) => boolean)) => void] {
+  const [open, setOpenState] = useState<boolean>(() => openState.get(key) ?? initial);
+  const setOpen = (v: boolean | ((o: boolean) => boolean)) =>
+    setOpenState((prev) => {
+      const next = typeof v === "function" ? v(prev) : v;
+      openState.set(key, next);
+      return next;
+    });
+  return [open, setOpen];
+}
+
+/**
  * Pause / Resume / Cancel / Retry / Guide for one research run, each wired
  * to its real route (`/me/research-runs/{id}/…`). "Research again" appears on
  * a finished run only when the caller passes `onAgain` (a new batch pass for
@@ -28,9 +59,12 @@ export function RunControls({
   label,
   onChanged,
   onAgain,
+  pauseRequested = false,
 }: {
   runId: string;
   status: string;
+  /** Server-side `pause_requested`: survives a refresh (Execution Center passes it). */
+  pauseRequested?: boolean;
   /** For screen readers: what the buttons act on. */
   label?: string;
   onChanged?: () => void;
@@ -59,13 +93,17 @@ export function RunControls({
       if (kind === "pause") {
         const r = await channelApi.pauseRun(runId);
         if (r.ok === false) toast(`Cannot pause — it is ${r.status.replace(/_/g, " ")}`);
-        else {
+        else if (r.status === "paused") {
+          // It was waiting for the computer: paused at once (D4).
+          toast("Paused. Resume continues from the last checkpoint.", "success");
+        } else {
           setRequested("Pause requested — the current stage finishes first");
           toast("Pausing at the next checkpoint");
         }
       } else if (kind === "cancel") {
         const r = await channelApi.cancelRun(runId);
         if (r.ok === false) toast(`Nothing to stop — it is ${r.status.replace(/_/g, " ")}`);
+        else if (r.status === "cancelled") toast("Cancelled. Anything already finished is kept.");
         else {
           setRequested("Stopping — finished ideas are kept");
           toast("Stopping the run. Anything already finished is kept.");
@@ -90,7 +128,14 @@ export function RunControls({
     if (!text) return;
     setSending(true);
     try {
-      await channelApi.instructRun(runId, text);
+      const r = await channelApi.instructRun(runId, text);
+      if (r.ok === false) {
+        // D10: the run ended before the guidance arrived; not an error.
+        toast(`Not added — the run is already ${(r.status ?? "finished").replace(/_/g, " ")}`);
+        setGuideOpen(false);
+        onChanged?.();
+        return;
+      }
       toast("Guidance added — applied at the next checkpoint", "success");
       setGuide("");
       setGuideOpen(false);
@@ -107,8 +152,13 @@ export function RunControls({
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-1">
         {live ? (
-          <button type="button" className={`${BTN} text-muted hover:text-text`} disabled={!!pending || !!requested} onClick={() => void act("pause")}>
-            {pending === "pause" ? "Pausing…" : "Pause"}
+          <button
+            type="button"
+            className={`${BTN} text-muted hover:text-text`}
+            disabled={!!pending || !!requested || pauseRequested}
+            onClick={() => void act("pause")}
+          >
+            {pending === "pause" ? "Pausing…" : pauseRequested ? "Pause requested" : "Pause"}
             {sr}
           </button>
         ) : null}
@@ -125,7 +175,13 @@ export function RunControls({
           </button>
         ) : null}
         {live || paused ? (
-          <button type="button" className={`${BTN} text-muted hover:text-danger`} disabled={!!pending || !!requested} onClick={() => void act("cancel")}>
+          // D4: a pending pause never blocks Cancel (it used to, until reload).
+          <button
+            type="button"
+            className={`${BTN} text-muted hover:text-danger`}
+            disabled={!!pending || requested?.startsWith("Stopping") === true}
+            onClick={() => void act("cancel")}
+          >
             {pending === "cancel" ? "Stopping…" : "Cancel"}
             {sr}
           </button>

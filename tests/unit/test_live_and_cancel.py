@@ -257,9 +257,13 @@ def test_a_cancelled_stream_raises_cancelled(monkeypatch):
 def test_no_evidence_reason_names_every_source(monkeypatch):
     from app import connectors
 
-    monkeypatch.setattr(connectors, "LAST_STATUS", {"youtube": {"ok": False, "detail": "http 429"}})
+    # The process-wide status (other concurrent runs) is never read (QA D9):
+    # only this run's own counters say what happened.
+    monkeypatch.setattr(connectors, "LAST_STATUS", {"rss": {"ok": False, "detail": "no response"}})
     plan = {"sources": [{"source": "youtube"}, {"source": "gdelt"}, {"source": "rss"}]}
-    counters = {"failures": {"gdelt": {"reason": "network", "detail": "timed out"}},
+    counters = {"failures": {"gdelt": {"reason": "network", "detail": "timed out"},
+                             "youtube": {"reason": "rate_limited", "kind": "quota_exhausted",
+                                         "detail": "http 403"}},
                 "sources_skipped": [{"source": "socialcrawl", "reason": "no credentials"}]}
     text = intelligence.no_evidence_reason(plan, counters)
     assert "youtube: its daily search quota is used up" in text

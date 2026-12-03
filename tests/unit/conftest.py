@@ -54,6 +54,9 @@ def _no_shared_provider_state(monkeypatch):
     connectors._youtube_block_mem.clear()
     connectors._read_cache.clear()
     connectors._persist_memo.clear()
+    # Cross-run provider circuits (Agent C) are process state too.
+    getattr(connectors, "_circuits", {}).clear()
+    getattr(connectors, "_circuit_strikes", {}).clear()
     try:
         from app import trending
     except Exception:  # noqa: BLE001
@@ -65,6 +68,8 @@ def _no_shared_provider_state(monkeypatch):
     yield
     connectors._youtube_block_mem.clear()
     connectors._read_cache.clear()
+    getattr(connectors, "_circuits", {}).clear()
+    getattr(connectors, "_circuit_strikes", {}).clear()
     if trending is not None:
         trending._fetch_cache.clear()
 

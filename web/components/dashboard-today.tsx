@@ -197,11 +197,13 @@ export function ProductionNext({
   loading,
   error,
   onChanged,
+  title = "Scripts ready to record",
 }: {
   cards: BoardCard[] | null;
   loading: boolean;
   error: string | null;
   onChanged: () => void;
+  title?: string;
 }) {
   const toast = useToast();
   const router = useRouter();
@@ -235,7 +237,7 @@ export function ProductionNext({
   return (
     <>
       <Section
-        title="Scripts ready to record"
+        title={title}
         count={ready.length || undefined}
         action={
           <Link href="/production" className="text-xs text-muted hover:text-text">

@@ -1173,6 +1173,135 @@ def channel_context_edit(channel_id: str, request: Request, payload: dict):
     return out
 
 
+# --- channel profile questionnaire, strategy proposals and health --------------
+# (channel_profile.py; the strategy job is the channel audit, channel_audit.v2,
+# so cancelling uses POST /me/channels/{id}/context/cancel.)
+
+@router.get("/me/channels/{channel_id}/profile")
+def channel_profile_get(channel_id: str, request: Request):
+    from . import channel_profile
+
+    user = current_user(request)
+    return channel_profile.refresh_followups(_owned_channel_id(user, channel_id))
+
+
+@router.put("/me/channels/{channel_id}/profile")
+def channel_profile_answer(channel_id: str, request: Request, payload: dict):
+    """Body: {"answers": {question_id: [values]}, "skip": [question_id]}. An
+    empty list clears an answer; values that are not option ids are the
+    creator's own words."""
+    from . import channel_profile
+
+    user = current_user(request)
+    return channel_profile.save_answers(user["id"], _owned_channel_id(user, channel_id),
+                                        payload or {})
+
+
+@router.post("/me/channels/{channel_id}/profile/followups")
+def channel_profile_followups(channel_id: str, request: Request):
+    """The one optional model call: up to two interest-specific questions."""
+    from . import channel_profile
+
+    user = current_user(request)
+    return channel_profile.request_followups(user, _owned_channel_id(user, channel_id))
+
+
+@router.post("/me/channels/{channel_id}/profile/complete")
+def channel_profile_complete(channel_id: str, request: Request):
+    """Answers -> persona version, then the intelligence job proposes a strategy."""
+    from . import channel_profile
+    from .user_limits import enforce
+
+    user = current_user(request)
+    channel_id = _owned_channel_id(user, channel_id)
+    enforce(user, "audit")
+    audit(user["id"], "channel.context.refresh", "creator_channel", channel_id,
+          {"trigger": "strategy", "via": "questionnaire"})
+    out = channel_profile.complete(user, channel_id)
+    dashboard.invalidate(user["id"])
+    return out
+
+
+@router.get("/me/channels/{channel_id}/strategy")
+def channel_strategy_get(channel_id: str, request: Request):
+    from . import channel_profile
+
+    user = current_user(request)
+    return channel_profile.strategy_view(user["id"], _owned_channel_id(user, channel_id))
+
+
+@router.post("/me/channels/{channel_id}/strategy/generate")
+def channel_strategy_generate(channel_id: str, request: Request):
+    """Run the channel intelligence job; its proposal lands as a draft."""
+    from . import channel_context
+    from .user_limits import enforce
+
+    user = current_user(request)
+    channel_id = _owned_channel_id(user, channel_id)
+    enforce(user, "audit")
+    audit(user["id"], "channel.context.refresh", "creator_channel", channel_id,
+          {"trigger": "strategy"})
+    return {"audit": channel_context.start_audit(user, channel_id, "strategy")}
+
+
+@router.put("/me/channels/{channel_id}/strategy/sections/{key}")
+def channel_strategy_edit(channel_id: str, key: str, request: Request, payload: dict):
+    """Body: {"value": text | [labels or {label, detail}]}. Edits the draft, or
+    starts one from the approved strategy; never edits the approved row."""
+    from . import channel_profile
+
+    user = current_user(request)
+    channel_id = _owned_channel_id(user, channel_id)
+    out = channel_profile.edit_section(user["id"], channel_id, key, (payload or {}).get("value"))
+    audit(user["id"], "channel.strategy.edit", "creator_channel", channel_id, {"section": key})
+    return out
+
+
+@router.post("/me/channels/{channel_id}/strategy/approve")
+def channel_strategy_approve(channel_id: str, request: Request, payload: dict | None = None):
+    from . import channel_profile
+
+    user = current_user(request)
+    channel_id = _owned_channel_id(user, channel_id)
+    out = channel_profile.approve(user["id"], channel_id, (payload or {}).get("proposal_id"))
+    audit(user["id"], "channel.strategy.approve", "creator_channel", channel_id,
+          {"version": (out.get("approved") or {}).get("version")})
+    dashboard.invalidate(user["id"])
+    return out
+
+
+@router.post("/me/channels/{channel_id}/strategy/discard")
+def channel_strategy_discard(channel_id: str, request: Request, payload: dict | None = None):
+    from . import channel_profile
+
+    user = current_user(request)
+    channel_id = _owned_channel_id(user, channel_id)
+    out = channel_profile.discard(user["id"], channel_id, (payload or {}).get("proposal_id"))
+    audit(user["id"], "channel.strategy.discard", "creator_channel", channel_id, {})
+    return out
+
+
+@router.get("/me/channels/{channel_id}/health")
+def channel_health_get(channel_id: str, request: Request):
+    from . import channel_profile
+
+    user = current_user(request)
+    return channel_profile.health(user["id"], _owned_channel_id(user, channel_id))
+
+
+@router.post("/me/channels/{channel_id}/health/pause-topics")
+def channel_health_pause(channel_id: str, request: Request, payload: dict):
+    """The health action for research topics outside the approved strategy."""
+    from . import channel_profile
+
+    user = current_user(request)
+    channel_id = _owned_channel_id(user, channel_id)
+    out = channel_profile.pause_topics(user["id"], channel_id,
+                                       (payload or {}).get("interest_ids") or [])
+    audit(user["id"], "channel.interests.pause", "creator_channel", channel_id, out)
+    return out
+
+
 def _owned_channel_id(user: dict, channel_id: str) -> str:
     import uuid
 

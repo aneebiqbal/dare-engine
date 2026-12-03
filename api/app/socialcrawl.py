@@ -322,15 +322,68 @@ def fingerprint(query: str, platforms: list[str], purpose: str,
 REUSE_TTL_SECONDS = max(60, int(os.environ.get("SOCIALCRAWL_REUSE_TTL", "3600")))
 
 
+def reuse_bucket(now: float | None = None) -> int:
+    """The reuse window of one identical request: the calendar day (one paid
+    search per query per day, across runs and trending clicks), unless
+    ``SOCIALCRAWL_REUSE_TTL`` sets a window explicitly."""
+    if os.environ.get("SOCIALCRAWL_REUSE_TTL"):
+        return int((now or time.time()) // REUSE_TTL_SECONDS)
+    return datetime.date.fromtimestamp(now or time.time()).toordinal()
+
+
+# Credits charged today PLUS credits reserved by requests still in flight.
+# Counting only finished charges let two concurrent requests both pass the
+# check and overspend the cap. A reservation older than this is a crashed
+# request and stops counting.
+_IN_FLIGHT_MINUTES = 15
+_USED_SQL = (
+    "SELECT COALESCE((SELECT credits_used FROM socialcrawl_daily WHERE day = %s), 0) "
+    "+ COALESCE((SELECT sum(credits_reserved) FROM socialcrawl_requests "
+    "WHERE status IN ('reserved', 'running') "
+    f"AND created_at > now() - interval '{_IN_FLIGHT_MINUTES} minutes'), 0)"
+)
+
+
 def _today_used() -> int:
     today = datetime.date.today()
     with db.session() as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                "SELECT credits_used FROM socialcrawl_daily WHERE day = %s", (today,)
-            )
+            cur.execute(_USED_SQL, (today,))
             row = cur.fetchone()
-    return int(row[0]) if row else 0
+    return int(row[0]) if row and row[0] is not None else 0
+
+
+def next_reset(now: datetime.datetime | None = None) -> datetime.datetime:
+    """When the daily budget resets: the ledger's next local midnight, in UTC."""
+    local = (now or datetime.datetime.now(datetime.timezone.utc)).astimezone()
+    midnight = datetime.datetime.combine(local.date() + datetime.timedelta(days=1),
+                                         datetime.time(0), tzinfo=local.tzinfo)
+    return midnight.astimezone(datetime.timezone.utc)
+
+
+def unavailable(min_credits: int | None = None) -> dict | None:
+    """Why SocialCrawl must be skipped now, without any request, or None.
+
+    Disabled, no key, or today's budget cannot cover the smallest request
+    (default: the default multi search). Read from the ledger and the current
+    settings on every call, so an owner who raises the cap is honoured at
+    once; the cap itself is never changed here."""
+    try:
+        settings = get_settings()
+    except Exception:  # noqa: BLE001 - settings unreadable: not usable
+        return None
+    if not settings.get("enabled") or not configured():
+        return None  # not planned at all; the plan reports it as not configured
+    need = int(min_credits or estimate_multi_credits(list(DEFAULT_MULTI)))
+    used = _today_used()
+    cap = int(settings.get("daily_budget") or 0)
+    if used + need <= cap:
+        return None
+    resets = next_reset()
+    reason = f"daily budget spent ({used} of {cap} credits used; a search needs {need})"
+    return {"provider": "socialcrawl", "kind": "budget_exhausted", "reason": reason,
+            "resets_at": resets.isoformat(),
+            "detail": f"unavailable: {reason}, resets {resets.strftime('%Y-%m-%d %H:%M UTC')}"}
 
 
 def _add_daily(credits: int) -> None:
@@ -362,24 +415,36 @@ def _reserve(purpose: str, endpoint: str, query: str, platforms: list[str],
             # A duplicate is free to reuse: look it up before spending budget
             # headroom, so an exhausted day never blocks an already-paid result.
             cur.execute(
-                "SELECT id::text FROM socialcrawl_requests WHERE idempotency_key = %s",
+                "SELECT id::text, status FROM socialcrawl_requests "
+                "WHERE idempotency_key = %s",
                 (idempotency_key,),
             )
             existing = cur.fetchone()
-            if existing:
+            retry_failed = bool(existing) and len(existing) > 1 and existing[1] == "failed"
+            if existing and not retry_failed:
                 return existing[0]
-            cur.execute(
-                "SELECT credits_used FROM socialcrawl_daily WHERE day = %s",
-                (datetime.date.today(),),
-            )
+            # Charged today plus every reservation still in flight: inside the
+            # lock, so concurrent requests can never both fit under the cap.
+            cur.execute(_USED_SQL, (datetime.date.today(),))
             row = cur.fetchone()
-            used = int(row[0]) if row else 0
+            used = int(row[0]) if row and row[0] is not None else 0
             if used + reserved > int(daily_budget):
                 raise SocialCrawlError(
                     f"Daily SocialCrawl budget would be exceeded "
                     f"({used}+{reserved} > {daily_budget})",
                     code="DAILY_BUDGET",
                 )
+            if retry_failed:
+                # The same request failed earlier today: reserve it again so
+                # the retry's charge is counted (a finished "failed" row was
+                # never finalized again, so its retry used to go uncounted).
+                cur.execute(
+                    "UPDATE socialcrawl_requests SET status = 'reserved', "
+                    "credits_reserved = %s, credits_used = 0, error = NULL "
+                    "WHERE id = %s RETURNING id::text",
+                    (reserved, existing[0]),
+                )
+                return cur.fetchone()[0]
             cur.execute(
                 "INSERT INTO socialcrawl_requests "
                 "(channel_id, research_run_id, purpose, endpoint, query, platforms, "
@@ -400,6 +465,9 @@ def _finish(request_id: str, *, status: str, credits_used: int,
     # identical requests must not both count their charge against the budget.
     with db.session() as conn:
         with conn.cursor() as cur:
+            # The same lock as `_reserve`: the row leaves "in flight" and its
+            # charge enters the daily ledger before any reservation can look.
+            cur.execute("SELECT pg_advisory_xact_lock(%s)", (_BUDGET_LOCK_KEY,))
             cur.execute(
                 "UPDATE socialcrawl_requests SET status=%s, credits_used=%s, "
                 "credits_remaining=%s, remote_request_id=%s, remote_run_id=%s, "
@@ -411,10 +479,11 @@ def _finish(request_id: str, *, status: str, credits_used: int,
                  json.dumps(summary), request_id),
             )
             finalized = cur.fetchone()
-    if finalized and credits_used:
-        # Count every charged request, including one the provider reported as
-        # failed: an uncertain outcome must not silently bypass the daily budget.
-        _add_daily(credits_used)
+            if finalized and credits_used:
+                # Count every charged request, including one the provider
+                # reported as failed: an uncertain outcome must not silently
+                # bypass the daily budget. Committed while the lock is held.
+                _add_daily(credits_used)
 
 
 def assert_budget(reserved: int, *, purpose: str) -> None:
@@ -423,6 +492,15 @@ def assert_budget(reserved: int, *, purpose: str) -> None:
         raise SocialCrawlError("SocialCrawl is disabled in admin settings", code="DISABLED")
     if purpose == "connection_test":
         return
+    # Local ledger first: a spent day is refused without asking SocialCrawl
+    # anything (the balance check is a network round trip on every search).
+    today = _today_used()
+    if today + reserved > int(settings["daily_budget"]):
+        raise SocialCrawlError(
+            f"Daily SocialCrawl budget would be exceeded "
+            f"({today}+{reserved} > {settings['daily_budget']})",
+            code="DAILY_BUDGET",
+        )
     balance = credits_balance()
     available = balance.get("balance")
     if available is not None and int(available) < reserved:
@@ -430,13 +508,6 @@ def assert_budget(reserved: int, *, purpose: str) -> None:
             f"Insufficient SocialCrawl credits ({available} < {reserved})",
             code="INSUFFICIENT_CREDITS",
             details={"checkout_url": balance.get("checkout_url")},
-        )
-    today = _today_used()
-    if today + reserved > int(settings["daily_budget"]):
-        raise SocialCrawlError(
-            f"Daily SocialCrawl budget would be exceeded "
-            f"({today}+{reserved} > {settings['daily_budget']})",
-            code="DAILY_BUDGET",
         )
     if purpose == "live_test" and reserved > int(settings["live_test_budget"]):
         raise SocialCrawlError(
@@ -477,7 +548,7 @@ def search_multi(
     except SocialCrawlError as exc:
         _note_failure(exc)
         raise
-    idem = fingerprint(query, plats, purpose, bucket=int(time.time() // REUSE_TTL_SECONDS))
+    idem = fingerprint(query, plats, purpose, bucket=reuse_bucket())
     local_id = _reserve(
         purpose, "/search/multi", query, plats, reserved,
         channel_id=channel_id, run_id=run_id, idempotency_key=idem,

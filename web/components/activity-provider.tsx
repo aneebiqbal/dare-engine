@@ -95,6 +95,27 @@ const store: {
   announced: new Set(),
 };
 
+/**
+ * A model-call row that drops out of one poll and is back in the next was the
+ * "indicator appears and vanishes" flicker: between two calls of a run (7-8 s
+ * apart) a call is briefly neither the run's child nor a standalone job. Such
+ * a row is kept for LINGER_MS after it was last seen; a run (`research_run`)
+ * is never kept, it is reported in `finished` when it ends.
+ */
+const LINGER_MS = 6_000;
+const lastSeen = new Map<string, number>();
+export function withLinger(prev: ActivityItem[], next: ActivityItem[], now = Date.now()): ActivityItem[] {
+  const ids = new Set(next.map((a) => a.id));
+  for (const a of next) lastSeen.set(a.id, now);
+  const kept = prev.filter((a) => {
+    if (ids.has(a.id) || a.source !== "job") return false;
+    const seen = lastSeen.get(a.id);
+    return seen != null && now - seen < LINGER_MS;
+  });
+  for (const [id, at] of lastSeen) if (now - at > 10 * LINGER_MS) lastSeen.delete(id);
+  return kept.length ? [...next, ...kept] : next;
+}
+
 function fromDashboard(d: DashboardData): ActivitySnapshot {
   return {
     active: d.active,
@@ -172,7 +193,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
         commit({
           ...before,
           cursor: res.cursor ?? before.cursor,
-          active: res.active ?? before.active,
+          active: res.active ? withLinger(before.active, res.active) : before.active,
           ideas: mergeIdeas(before.ideas, changed, IDEAS_KEPT),
           worker: res.worker ?? before.worker,
         });

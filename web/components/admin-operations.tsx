@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   adminOpsApi,
+  dashboardRequest,
   humanize,
   relativeTime,
   type AdminOps,
@@ -17,6 +18,7 @@ import { LiveDot, Section, WorkHeader } from "./work";
 import { EmptyRow, InlineError, Rows, useNow } from "./dashboard-sections";
 import { Icon } from "./icons";
 import { AdminPipelinesSection } from "./admin-pipelines";
+import { ExecutionSummarySlot } from "./integration-slots";
 
 const POLL_ACTIVE_MS = 10_000;
 const POLL_IDLE_MS = 30_000;
@@ -381,6 +383,89 @@ function Meter({ used, cap, label }: { used: number; cap: number; label: string 
  * and not at all while the tab is hidden. Every row action is the endpoint the
  * server listed for that row; rows without a safe action show none.
  */
+type AdminCompleted = {
+  runs: { id: string; channel_id: string | null; channel_name: string | null; topic: string | null; status: string; ideas: number; finished_at: string | null }[];
+  counts: { runs: number; ideas: number; scripts: number; daily: number | null };
+};
+
+/** What finished across the product in the last 24 h (`GET /admin/ui/completed`). */
+function AdminCompletedPanel({ now, tick }: { now: number; tick: number }) {
+  const [data, setData] = useState<AdminCompleted | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    dashboardRequest<AdminCompleted>("GET", "/admin/ui/completed")
+      .then((d) => live && (setData(d), setError(null)))
+      .catch((e) => live && setError(e instanceof Error ? e.message : "unavailable"));
+    return () => {
+      live = false;
+    };
+  }, [tick]);
+  return (
+    <Section title="What has completed" count={data?.counts.runs || undefined}>
+      {error ? (
+        <EmptyRow>Completions did not load: {error}</EmptyRow>
+      ) : !data ? (
+        <Skeleton className="h-24" />
+      ) : (
+        <div className="flex flex-col gap-3 rounded-md bg-surface px-4 py-3 ring-surface">
+          <Meta
+            parts={[
+              `${data.counts.runs} research run${data.counts.runs === 1 ? "" : "s"}`,
+              `${data.counts.ideas} new idea${data.counts.ideas === 1 ? "" : "s"}`,
+              `${data.counts.scripts} script${data.counts.scripts === 1 ? "" : "s"} ready`,
+              data.counts.daily != null ? `${data.counts.daily} daily discover${data.counts.daily === 1 ? "y" : "ies"}` : null,
+              "last 24 h",
+            ]}
+          />
+          {data.runs.length === 0 ? (
+            <p className="text-sm text-muted">Nothing finished in the last 24 hours.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border">
+              {data.runs.slice(0, 6).map((r) => (
+                <li key={r.id} className="flex items-center gap-2 py-1.5 text-sm">
+                  <span aria-hidden className="text-success">
+                    <Icon name="check" size={12} />
+                  </span>
+                  {r.channel_id ? (
+                    <Link href={`/channels/${r.channel_id}#research`} className="min-w-0 flex-1 truncate hover:text-accent">
+                      {r.topic || "Channel research"}
+                    </Link>
+                  ) : (
+                    <span className="min-w-0 flex-1 truncate">{r.topic || "Research"}</span>
+                  )}
+                  <span className="shrink-0 font-mono text-[11px] text-muted">
+                    {[r.channel_name, `${r.ideas} idea${r.ideas === 1 ? "" : "s"}`, relativeTime(r.finished_at, now)].filter(Boolean).join(" · ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </Section>
+  );
+}
+
+/** The next things an operator should do, from the state on screen. */
+function adminNextSteps(d: AdminOps): { id: string; title: string; detail: string | null; href: string; label: string }[] {
+  const out: { id: string; title: string; detail: string | null; href: string; label: string }[] = [];
+  if (d.workers.online === 0) {
+    out.push({ id: "pair", title: "Bring a worker online", detail: "Local AI work waits until a computer is connected.", href: "/admin/local-workers", label: "Workers" });
+  }
+  if (d.jobs.stuck) {
+    out.push({ id: "stuck", title: `Unstick ${d.jobs.stuck} job${d.jobs.stuck === 1 ? "" : "s"}`, detail: "Requeue jobs whose worker is gone; cancel ones nobody can run.", href: "/admin/jobs", label: "Job queue" });
+  }
+  const badKeys = d.integrations.keys.filter((k) => k.configured && (k.status === "invalid" || k.status === "unreachable"));
+  if (badKeys.length) {
+    out.push({ id: "keys", title: `Fix ${badKeys.length} provider key${badKeys.length === 1 ? "" : "s"}`, detail: badKeys.map((k) => k.label).join(", "), href: "/admin/setup", label: "Keys" });
+  }
+  if (d.research.failed.length) {
+    out.push({ id: "runs", title: "Review stopped research", detail: `${d.research.failed.length} run${d.research.failed.length === 1 ? "" : "s"} grouped by cause under What needs you.`, href: "#research-runs", label: "Research runs" });
+  }
+  return out.slice(0, 4);
+}
+
 export function AdminOperations() {
   const toast = useToast();
   const [data, setData] = useState<AdminOps | null>(null);
@@ -392,6 +477,7 @@ export function AdminOperations() {
   const inFlight = useRef(false);
   const kick = useRef<() => void>(() => {});
   const now = useNow(true, 15_000);
+  const [completedTick, setCompletedTick] = useState(0);
 
   const load = useCallback(async () => {
     if (inFlight.current) return;
@@ -442,6 +528,7 @@ export function AdminOperations() {
   const refresh = async () => {
     setRefreshing(true);
     await load();
+    setCompletedTick((n) => n + 1);
     setRefreshing(false);
   };
 
@@ -565,41 +652,82 @@ export function AdminOperations() {
             />
           </div>
 
-          {d.issues.length > 0 ? (
-            <Section title="Needs attention" count={d.issues.length}>
-              <Rows>
-                {d.issues.map((i) => {
-                  const body = (
-                    <div className="flex items-center gap-3 px-4 py-2.5">
-                      <Badge tone={i.severity === "blocker" ? "danger" : "needs"} className="shrink-0 self-center">
-                        {i.severity === "blocker" ? "Blocker" : "Warning"}
-                      </Badge>
-                      <div className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium">{i.title}</span>
-                        {i.detail && <span className="block break-words text-xs text-muted">{i.detail}</span>}
-                      </div>
-                      {i.href && <Icon name="arrow" className="shrink-0 text-muted" aria-hidden />}
-                    </div>
-                  );
-                  return (
-                    <li key={i.id}>
-                      {i.href ? (
-                        <Link href={i.href} className="block transition hover:bg-surface-2/60">
-                          {body}
-                        </Link>
-                      ) : (
-                        body
-                      )}
-                    </li>
-                  );
-                })}
-              </Rows>
+          <div className="grid items-start gap-8 xl:grid-cols-2">
+            <Section title="What is running" live={live}>
+              <ExecutionSummarySlot
+                compact
+                fallback={
+                  <div className="rounded-md bg-surface px-4 py-3 text-sm ring-surface">
+                    <Meta
+                      parts={[
+                        `${d.jobs.running} job${d.jobs.running === 1 ? "" : "s"} running`,
+                        `${d.jobs.queued} queued`,
+                        `${d.research.active.length} research run${d.research.active.length === 1 ? "" : "s"} live`,
+                        `${d.workers.online}/${d.workers.total} workers online`,
+                      ]}
+                    />
+                  </div>
+                }
+              />
             </Section>
-          ) : (
-            <p className="flex items-center gap-2 text-sm text-muted">
-              <LiveDot tone="success" label="Healthy" /> Nothing needs attention.
-            </p>
-          )}
+            {d.issues.length > 0 ? (
+              <Section title="What needs you" count={d.issues.length}>
+                <Rows>
+                  {d.issues.map((i) => {
+                    const body = (
+                      <div className="flex items-center gap-3 px-4 py-2.5">
+                        <Badge tone={i.severity === "blocker" ? "danger" : "needs"} className="shrink-0 self-center">
+                          {i.severity === "blocker" ? "Blocker" : "Warning"}
+                        </Badge>
+                        <div className="min-w-0 flex-1">
+                          <span className="block text-sm font-medium">{i.title}</span>
+                          {i.detail && <span className="block break-words text-xs text-muted">{i.detail}</span>}
+                        </div>
+                        {i.href && <Icon name="arrow" className="shrink-0 text-muted" aria-hidden />}
+                      </div>
+                    );
+                    return (
+                      <li key={i.id}>
+                        {i.href ? (
+                          <Link href={i.href} className="block transition hover:bg-surface-2/60">
+                            {body}
+                          </Link>
+                        ) : (
+                          body
+                        )}
+                      </li>
+                    );
+                  })}
+                </Rows>
+              </Section>
+            ) : (
+              <Section title="What needs you">
+                <p className="flex items-center gap-2 text-sm text-muted">
+                  <LiveDot tone="success" label="Healthy" /> Nothing needs attention.
+                </p>
+              </Section>
+            )}
+            <AdminCompletedPanel now={now} tick={completedTick} />
+            <Section title="What to do next">
+              {adminNextSteps(d).length === 0 ? (
+                <EmptyRow>All clear. Nothing is blocked.</EmptyRow>
+              ) : (
+                <Rows>
+                  {adminNextSteps(d).map((n) => (
+                    <li key={n.id} className="flex items-center gap-3 px-4 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium">{n.title}</span>
+                        {n.detail ? <span className="block truncate text-xs text-muted">{n.detail}</span> : null}
+                      </div>
+                      <Link href={n.href} className="shrink-0 text-xs font-medium text-accent hover:underline">
+                        {n.label}
+                      </Link>
+                    </li>
+                  ))}
+                </Rows>
+              )}
+            </Section>
+          </div>
 
           <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
             <div className="flex min-w-0 flex-col gap-8">
@@ -642,6 +770,7 @@ export function AdminOperations() {
                 </details>
               </Section>
 
+              <div id="research-runs" className="scroll-mt-20" />
               <Section title="Research runs" count={d.research.active.length + d.research.failed.length || undefined} live={live}>
                 {d.research.active.length + d.research.failed.length === 0 ? (
                   <EmptyRow>No research is running, and none stopped in the last 7 days.</EmptyRow>

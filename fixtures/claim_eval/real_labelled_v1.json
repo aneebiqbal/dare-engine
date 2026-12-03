@@ -1,0 +1,5088 @@
+{
+ "version": "real-labelled-1",
+ "provenance": "Real claims stored on video_ideas in the managed database, read from the local snapshot backups/clipdesk-20261203T130835Z.sql.gz (17 ideas with scripts, 209 stored claims). Evidence per item is the idea's own cited evidence_refs, enriched with the stored summary by URL. Labels written by hand by the script-reliability workstream, each with a reason. NOT_A_CLAIM means the sentence is a question, opinion, creative direction, planned test or framing and must not be listed as a claim.",
+ "policy": {
+  "NOT_A_CLAIM": "question, opinion, creative direction (promise, instruction, on-screen cue), proposed experiment, general framing",
+  "UNSUPPORTED": "a checkable fact no relevant stored source states; any invented outcome of a test not yet run; a fabricated interview",
+  "PARTIALLY_SUPPORTED": "a relevant stored source supports part; a detail (not a figure) is not stored, or only a video says it. A figure, date, version or comparison no relevant source states is UNSUPPORTED",
+  "SUPPORTED": "a relevant, non-video stored source states it",
+  "DISPUTED": "a relevant stored source states otherwise",
+  "CREATOR_VERIFICATION_REQUIRED": "the creator's own practice, which only they can confirm",
+  "blocking": [
+   "UNSUPPORTED",
+   "DISPUTED"
+  ]
+ },
+ "items": [
+  {
+   "id": "real-f0f371d9-0",
+   "idea": "f0f371d9",
+   "topic": "AI agents and automation",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Reddit discussions indicate a shift from manual code writing to managing AI agents.",
+   "before": {
+    "status": "PARTIALLY_SUPPORTED",
+    "reason": "citation only partially covers the claim",
+    "source_ids": [
+     "e1",
+     "e9"
+    ]
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "the cited r/AgentsOfAI thread is about the evolution of programming; the shift to managing agents is not stored"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/AgentsOfAI/comments/1y8jc4x/the_evolution_of_programming_since_i_started/",
+     "url": "https://www.reddit.com/r/AgentsOfAI/comments/1y8jc4x/the_evolution_of_programming_since_i_started/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T16:53:32.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "https://www.youtube.com/watch?v=3VMOZK0uzzg",
+     "url": "https://www.youtube.com/watch?v=3VMOZK0uzzg",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T07:50:44.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f0f371d9-1",
+   "idea": "f0f371d9",
+   "topic": "AI agents and automation",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "AI agents are valued for their ability to perform tasks autonomously.",
+   "before": {
+    "status": "PARTIALLY_SUPPORTED",
+    "reason": "citation only partially covers the claim",
+    "source_ids": [
+     "e9"
+    ]
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "framing",
+    "reason": "general framing with no checkable specific"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/AgentsOfAI/comments/1y8jc4x/the_evolution_of_programming_since_i_started/",
+     "url": "https://www.reddit.com/r/AgentsOfAI/comments/1y8jc4x/the_evolution_of_programming_since_i_started/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T16:53:32.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "https://www.youtube.com/watch?v=3VMOZK0uzzg",
+     "url": "https://www.youtube.com/watch?v=3VMOZK0uzzg",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T07:50:44.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f0f371d9-3",
+   "idea": "f0f371d9",
+   "topic": "AI agents and automation",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "AI agents are being used in a variety of industries to automate tasks and improve efficiency.",
+   "before": {
+    "status": "PARTIALLY_SUPPORTED",
+    "reason": "citation only partially covers the claim",
+    "source_ids": [
+     "e1",
+     "e9"
+    ]
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "framing",
+    "reason": "general framing with no checkable specific"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/AgentsOfAI/comments/1y8jc4x/the_evolution_of_programming_since_i_started/",
+     "url": "https://www.reddit.com/r/AgentsOfAI/comments/1y8jc4x/the_evolution_of_programming_since_i_started/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T16:53:32.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "https://www.youtube.com/watch?v=3VMOZK0uzzg",
+     "url": "https://www.youtube.com/watch?v=3VMOZK0uzzg",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T07:50:44.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f0f371d9-4",
+   "idea": "f0f371d9",
+   "topic": "AI agents and automation",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "AI agents improve customer service with 24/7 support.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "a capability with a figure (24/7) no stored source states"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/AgentsOfAI/comments/1y8jc4x/the_evolution_of_programming_since_i_started/",
+     "url": "https://www.reddit.com/r/AgentsOfAI/comments/1y8jc4x/the_evolution_of_programming_since_i_started/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T16:53:32.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "https://www.youtube.com/watch?v=3VMOZK0uzzg",
+     "url": "https://www.youtube.com/watch?v=3VMOZK0uzzg",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T07:50:44.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f286dd35-0",
+   "idea": "f286dd35",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "DaVinci Resolve 21.2.1 iPad includes a new feature that cuts editing time in half.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "the claim contains a statistic the citation does not contain",
+    "source_ids": [
+     "e1"
+    ]
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "a measured result ('in half') no source states"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "DaVinci Resolve iPad UPDATE: Studio vs Free? I got you :)",
+     "url": "https://www.youtube.com/watch?v=U6A0cipLHP8",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-02T16:03:54+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f286dd35-1",
+   "idea": "f286dd35",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "DaVinci Resolve 21.2.1 just dropped, and the iPad version is the one that actually matters for solo creators on the go.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "the 21.2.1 release-notes thread is dated the day before; 'the one that matters' is opinion"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "DaVinci Resolve iPad UPDATE: Studio vs Free? I got you :)",
+     "url": "https://www.youtube.com/watch?v=U6A0cipLHP8",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-02T16:03:54+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f286dd35-2",
+   "idea": "f286dd35",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "DaVinci Resolve 21.2.1 was released this week, making this a timely test of the latest features.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "the release-notes thread dated this week supports the release, not officially"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "DaVinci Resolve iPad UPDATE: Studio vs Free? I got you :)",
+     "url": "https://www.youtube.com/watch?v=U6A0cipLHP8",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-02T16:03:54+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f286dd35-3",
+   "idea": "f286dd35",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Viewers will know if the new DaVinci Resolve 21.2.1 iPad feature is worth the upgrade and how much time it saves.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "a promise about what the viewer will learn"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "DaVinci Resolve iPad UPDATE: Studio vs Free? I got you :)",
+     "url": "https://www.youtube.com/watch?v=U6A0cipLHP8",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-02T16:03:54+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f286dd35-4",
+   "idea": "f286dd35",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "That's why the latest update to DaVinci Resolve is so exciting for us.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "opinion",
+    "reason": "the creator's enthusiasm"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "DaVinci Resolve iPad UPDATE: Studio vs Free? I got you :)",
+     "url": "https://www.youtube.com/watch?v=U6A0cipLHP8",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-02T16:03:54+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f286dd35-10",
+   "idea": "f286dd35",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The new feature is designed to work seamlessly with the rest of DaVinci Resolve, providing a cohesive editing experience.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "a design property of an unnamed feature with no source"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "DaVinci Resolve iPad UPDATE: Studio vs Free? I got you :)",
+     "url": "https://www.youtube.com/watch?v=U6A0cipLHP8",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-02T16:03:54+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f286dd35-11",
+   "idea": "f286dd35",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The new feature is a testament to the ongoing development and improvement of DaVinci Resolve.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "opinion",
+    "reason": "evaluation"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "DaVinci Resolve iPad UPDATE: Studio vs Free? I got you :)",
+     "url": "https://www.youtube.com/watch?v=U6A0cipLHP8",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-02T16:03:54+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f286dd35-12",
+   "idea": "f286dd35",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The creator will edit a short-form video using the new DaVinci Resolve 21.2.1 iPad feature.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "proposed_experiment",
+    "reason": "describes what the creator will do"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "DaVinci Resolve iPad UPDATE: Studio vs Free? I got you :)",
+     "url": "https://www.youtube.com/watch?v=U6A0cipLHP8",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-02T16:03:54+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f286dd35-13",
+   "idea": "f286dd35",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "I'll start by importing the footage into DaVinci Resolve 21.2.1.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "proposed_experiment",
+    "reason": "describes what the creator will do"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "DaVinci Resolve iPad UPDATE: Studio vs Free? I got you :)",
+     "url": "https://www.youtube.com/watch?v=U6A0cipLHP8",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-02T16:03:54+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f286dd35-14",
+   "idea": "f286dd35",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The old workflow took me 15 minutes to complete.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "a timing from a test that was never run"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "DaVinci Resolve iPad UPDATE: Studio vs Free? I got you :)",
+     "url": "https://www.youtube.com/watch?v=U6A0cipLHP8",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-02T16:03:54+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f286dd35-15",
+   "idea": "f286dd35",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The new workflow took me only 7 minutes to complete.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "a timing from a test that was never run"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "DaVinci Resolve iPad UPDATE: Studio vs Free? I got you :)",
+     "url": "https://www.youtube.com/watch?v=U6A0cipLHP8",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-02T16:03:54+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-f286dd35-16",
+   "idea": "f286dd35",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "That's a significant time savings of 8 minutes.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "a saving computed from invented timings"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "DaVinci Resolve iPad UPDATE: Studio vs Free? I got you :)",
+     "url": "https://www.youtube.com/watch?v=U6A0cipLHP8",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-02T16:03:54+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-48a2d410-0",
+   "idea": "48a2d410",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Sustainable living is being discussed on social media platforms.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "cited evidence does not support this claim",
+    "source_ids": [
+     "e2",
+     "e8",
+     "e10"
+    ]
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "framing",
+    "reason": "trivially general framing"
+   },
+   "evidence": [
+    {
+     "id": "e6",
+     "title": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "url": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-08-08T05:01:45+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-48a2d410-3",
+   "idea": "48a2d410",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "From Instagram to Twitter, people are sharing their eco-friendly tips and tricks.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "names platforms where this happens; no stored source"
+   },
+   "evidence": [
+    {
+     "id": "e6",
+     "title": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "url": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-08-08T05:01:45+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-48a2d410-4",
+   "idea": "48a2d410",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "We're going to test a $0 editing workflow to see if it's possible for solo creators to save time and money.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "proposed_experiment",
+    "reason": "what the video will test"
+   },
+   "evidence": [
+    {
+     "id": "e6",
+     "title": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "url": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-08-08T05:01:45+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-48a2d410-6",
+   "idea": "48a2d410",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "We're going to demonstrate how you can edit a 10-minute vlog using only free tools.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "proposed_experiment",
+    "reason": "what the video will demonstrate"
+   },
+   "evidence": [
+    {
+     "id": "e6",
+     "title": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "url": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-08-08T05:01:45+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-48a2d410-7",
+   "idea": "48a2d410",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "A $0 editing workflow is not just a possibility; it's a reality.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "opinion",
+    "reason": "rhetoric; '$0 workflow' is the concept's name, not a figure"
+   },
+   "evidence": [
+    {
+     "id": "e6",
+     "title": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "url": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-08-08T05:01:45+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-48a2d410-8",
+   "idea": "48a2d410",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "We're going to use free software like DaVinci Resolve and Canva to edit our vlog.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "proposed_experiment",
+    "reason": "what the video will use"
+   },
+   "evidence": [
+    {
+     "id": "e6",
+     "title": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "url": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-08-08T05:01:45+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-48a2d410-10",
+   "idea": "48a2d410",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "A paid editing software like Adobe Premiere Pro might cost around $20 per month.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "a price with no source"
+   },
+   "evidence": [
+    {
+     "id": "e6",
+     "title": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "url": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-08-08T05:01:45+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-48a2d410-11",
+   "idea": "48a2d410",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Professional sound effects and music libraries can add another $100 per month.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "a price with no source"
+   },
+   "evidence": [
+    {
+     "id": "e6",
+     "title": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "url": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-08-08T05:01:45+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-48a2d410-12",
+   "idea": "48a2d410",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Hiring a professional editor could cost $100 per hour, depending on the complexity.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "a rate with no source"
+   },
+   "evidence": [
+    {
+     "id": "e6",
+     "title": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "url": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-08-08T05:01:45+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-48a2d410-13",
+   "idea": "48a2d410",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "So, a paid workflow could easily cost $500 or more for a 10-minute video.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "a cost estimate with no source"
+   },
+   "evidence": [
+    {
+     "id": "e6",
+     "title": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "url": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-08-08T05:01:45+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-48a2d410-16",
+   "idea": "48a2d410",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "For time, the $0 workflow takes about two hours, while a paid workflow might take one hour.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "timings of a workflow test not yet run"
+   },
+   "evidence": [
+    {
+     "id": "e6",
+     "title": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "url": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-08-08T05:01:45+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-48a2d410-18",
+   "idea": "48a2d410",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "This means you save at least $500 on software and other expenses.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "a saving figure with no source"
+   },
+   "evidence": [
+    {
+     "id": "e6",
+     "title": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "url": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-08-08T05:01:45+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-48a2d410-20",
+   "idea": "48a2d410",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "In conclusion, this $0 editing workflow is a practical and affordable solution for solo creators with limited budgets.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "opinion",
+    "reason": "evaluation of the concept"
+   },
+   "evidence": [
+    {
+     "id": "e6",
+     "title": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "url": "https://www.reddit.com/r/Sustainable/comments/1emxhlg/is_sustainable_living_only_accessible_to_those/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-08-08T05:01:45+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-cbec8625-0",
+   "idea": "cbec8625",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The 21.2.1 release notes claim a clean fix list, but three users on X posted issues that do not appear anywhere in that list.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "the release-notes thread exists; the X posts' issues are not stored"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e14",
+     "title": "https://www.youtube.com/watch?v=UwbSn_YSi1k",
+     "url": "https://www.youtube.com/watch?v=UwbSn_YSi1k",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T13:00:13+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-cbec8625-1",
+   "idea": "cbec8625",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Both the changelog thread and the three X posts are dated 2026-12-02, making this a same-week audit that no video has performed yet.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "the stored publication dates are 2026-12-02; 'no video has performed' is unsupported"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e14",
+     "title": "https://www.youtube.com/watch?v=UwbSn_YSi1k",
+     "url": "https://www.youtube.com/watch?v=UwbSn_YSi1k",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T13:00:13+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-cbec8625-2",
+   "idea": "cbec8625",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "You walk away with a two-column mapping—left: the 3 X complaints verbatim, right: the matching (or missing) changelog entry—so you know which issues are officially patched and which you must work around yourself.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "viewer promise"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e14",
+     "title": "https://www.youtube.com/watch?v=UwbSn_YSi1k",
+     "url": "https://www.youtube.com/watch?v=UwbSn_YSi1k",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T13:00:13+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-cbec8625-3",
+   "idea": "cbec8625",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Three users on X reported issues that are not listed in the 21.2.1 changelog.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "no stored text shows what the X posts reported"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e14",
+     "title": "https://www.youtube.com/watch?v=UwbSn_YSi1k",
+     "url": "https://www.youtube.com/watch?v=UwbSn_YSi1k",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T13:00:13+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-cbec8625-4",
+   "idea": "cbec8625",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "This means that according to the changelog, this problem has not been addressed in the 21.2.1 update.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "no stored changelog text"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e14",
+     "title": "https://www.youtube.com/watch?v=UwbSn_YSi1k",
+     "url": "https://www.youtube.com/watch?v=UwbSn_YSi1k",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T13:00:13+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-cbec8625-5",
+   "idea": "cbec8625",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "This gap audit provides a comprehensive view of the issues you might be facing with the 21.2.1 update.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "opinion",
+    "reason": "describes the video's value"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e14",
+     "title": "https://www.youtube.com/watch?v=UwbSn_YSi1k",
+     "url": "https://www.youtube.com/watch?v=UwbSn_YSi1k",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T13:00:13+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-9a45c0bb-0",
+   "idea": "9a45c0bb",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Multiple users reported a crash in DaVinci Resolve 21.2.1.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "the claim's number does not appear in the cited evidence",
+    "source_ids": [
+     "e1",
+     "e2",
+     "e3"
+    ]
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "no stored source mentions a crash"
+   },
+   "evidence": [
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-9a45c0bb-1",
+   "idea": "9a45c0bb",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The crash was reproducible on a 16 GB laptop.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "the claim contains a statistic the citation does not contain",
+    "source_ids": [
+     "e4",
+     "e5",
+     "e6"
+    ]
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "the creator's reproduction has not been run"
+   },
+   "evidence": [
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-9a45c0bb-2",
+   "idea": "9a45c0bb",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The crash occurred at the 4:12 mark.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "the claim's number does not appear in the cited evidence",
+    "source_ids": [
+     "e7",
+     "e8",
+     "e9"
+    ]
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "a timecode from a test not yet run"
+   },
+   "evidence": [
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-9a45c0bb-3",
+   "idea": "9a45c0bb",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Three strangers on X reported a Resolve 21.2.1 crash within the same two-hour window, and none of them posted a screen recording.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "no stored text shows crashes or a two-hour window"
+   },
+   "evidence": [
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-9a45c0bb-4",
+   "idea": "9a45c0bb",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "All three X posts (e7, e9, e11) and the 21.2.1 thread (e1) landed on 2026-12-02, making this a same-day community signal no one has tested yet.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "the stored publication dates match; 'no one has tested' is unsupported"
+   },
+   "evidence": [
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-9a45c0bb-5",
+   "idea": "9a45c0bb",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "You walk away with a 3-row table—user, machine spec, crash timecode—and a single 'reproduced / not reproduced' column, so you know whether to wait for a patch or keep working.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "viewer promise"
+   },
+   "evidence": [
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-9a45c0bb-8",
+   "idea": "9a45c0bb",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "This issue affects mid-tier laptop users who just updated to 21.2.1.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "who is affected is not stated by any source"
+   },
+   "evidence": [
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-9a45c0bb-10",
+   "idea": "9a45c0bb",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Using a 16 GB laptop simulates the conditions of many users.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "a claim about many users' hardware with no source"
+   },
+   "evidence": [
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-9a45c0bb-14",
+   "idea": "9a45c0bb",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "By sharing this information, we're all working together to improve DaVinci Resolve.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "opinion",
+    "reason": "rhetoric"
+   },
+   "evidence": [
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e9",
+     "title": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "url": "https://x.com/TelfordMK5/status/2128264050345914740",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:04:25+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e11",
+     "title": "https://x.com/realsaskman/status/2128262585602699686",
+     "url": "https://x.com/realsaskman/status/2128262585602699686",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T22:58:36+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-fed1df9a-0",
+   "idea": "fed1df9a",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "A Reddit thread discussed a problem with needing 7 layers for a green-screen effect.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "the claim contains a statistic the citation does not contain",
+    "source_ids": [
+     "e3"
+    ]
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "the thread is about putting an image on green screen, but no source states the 7-layer figure"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "Viral Guitar VFX Explained: Tracking, Masking & Texture | DaVinci Resolve Tutorial",
+     "url": "https://www.youtube.com/watch?v=ggVPZEquSAM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T04:00:16Z",
+     "summary": "Learn how to place a scenery image on a guitar fretboard in DaVinci Resolve, track it, and add texture and details to bring the ..."
+    },
+    {
+     "id": "e14",
+     "title": "Channel Booleans Node Explained [DaVinci Resolve Fusion]",
+     "url": "https://www.youtube.com/watch?v=8ciI3fZKBnk",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-20T14:57:50Z",
+     "summary": "Quick rundown of the Channel Booleans node in Davinci Resolve Fusion Chapters: 0:00 Channel Booleans? 0:31 An infrared ..."
+    }
+   ]
+  },
+  {
+   "id": "real-fed1df9a-2",
+   "idea": "fed1df9a",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "This Reddit thread highlights a common frustration among new DaVinci Resolve users.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "opinion",
+    "reason": "characterisation"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "Viral Guitar VFX Explained: Tracking, Masking & Texture | DaVinci Resolve Tutorial",
+     "url": "https://www.youtube.com/watch?v=ggVPZEquSAM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T04:00:16Z",
+     "summary": "Learn how to place a scenery image on a guitar fretboard in DaVinci Resolve, track it, and add texture and details to bring the ..."
+    },
+    {
+     "id": "e14",
+     "title": "Channel Booleans Node Explained [DaVinci Resolve Fusion]",
+     "url": "https://www.youtube.com/watch?v=8ciI3fZKBnk",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-20T14:57:50Z",
+     "summary": "Quick rundown of the Channel Booleans node in Davinci Resolve Fusion Chapters: 0:00 Channel Booleans? 0:31 An infrared ..."
+    }
+   ]
+  },
+  {
+   "id": "real-fed1df9a-4",
+   "idea": "fed1df9a",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The Reddit user (e3) could not place an image on a green screen and resorted to stacking layers.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "the thread title supports the attempt; stacking layers is not stored"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "Viral Guitar VFX Explained: Tracking, Masking & Texture | DaVinci Resolve Tutorial",
+     "url": "https://www.youtube.com/watch?v=ggVPZEquSAM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T04:00:16Z",
+     "summary": "Learn how to place a scenery image on a guitar fretboard in DaVinci Resolve, track it, and add texture and details to bring the ..."
+    },
+    {
+     "id": "e14",
+     "title": "Channel Booleans Node Explained [DaVinci Resolve Fusion]",
+     "url": "https://www.youtube.com/watch?v=8ciI3fZKBnk",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-20T14:57:50Z",
+     "summary": "Quick rundown of the Channel Booleans node in Davinci Resolve Fusion Chapters: 0:00 Channel Booleans? 0:31 An infrared ..."
+    }
+   ]
+  },
+  {
+   "id": "real-fed1df9a-7",
+   "idea": "fed1df9a",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Enter the Channel Booleans node, a powerful tool in DaVinci Resolve Fusion.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "the node exists per a tutorial video only; 'powerful' is opinion"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "Viral Guitar VFX Explained: Tracking, Masking & Texture | DaVinci Resolve Tutorial",
+     "url": "https://www.youtube.com/watch?v=ggVPZEquSAM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T04:00:16Z",
+     "summary": "Learn how to place a scenery image on a guitar fretboard in DaVinci Resolve, track it, and add texture and details to bring the ..."
+    },
+    {
+     "id": "e14",
+     "title": "Channel Booleans Node Explained [DaVinci Resolve Fusion]",
+     "url": "https://www.youtube.com/watch?v=8ciI3fZKBnk",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-20T14:57:50Z",
+     "summary": "Quick rundown of the Channel Booleans node in Davinci Resolve Fusion Chapters: 0:00 Channel Booleans? 0:31 An infrared ..."
+    }
+   ]
+  },
+  {
+   "id": "real-fed1df9a-8",
+   "idea": "fed1df9a",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Imagine reducing a complex 7-layer graph to just one node.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "'Imagine' framing"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "Viral Guitar VFX Explained: Tracking, Masking & Texture | DaVinci Resolve Tutorial",
+     "url": "https://www.youtube.com/watch?v=ggVPZEquSAM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T04:00:16Z",
+     "summary": "Learn how to place a scenery image on a guitar fretboard in DaVinci Resolve, track it, and add texture and details to bring the ..."
+    },
+    {
+     "id": "e14",
+     "title": "Channel Booleans Node Explained [DaVinci Resolve Fusion]",
+     "url": "https://www.youtube.com/watch?v=8ciI3fZKBnk",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-20T14:57:50Z",
+     "summary": "Quick rundown of the Channel Booleans node in Davinci Resolve Fusion Chapters: 0:00 Channel Booleans? 0:31 An infrared ..."
+    }
+   ]
+  },
+  {
+   "id": "real-fed1df9a-9",
+   "idea": "fed1df9a",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Are you ready to see the magic of the Channel Booleans node in action?",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "question",
+    "reason": "a question"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "Viral Guitar VFX Explained: Tracking, Masking & Texture | DaVinci Resolve Tutorial",
+     "url": "https://www.youtube.com/watch?v=ggVPZEquSAM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T04:00:16Z",
+     "summary": "Learn how to place a scenery image on a guitar fretboard in DaVinci Resolve, track it, and add texture and details to bring the ..."
+    },
+    {
+     "id": "e14",
+     "title": "Channel Booleans Node Explained [DaVinci Resolve Fusion]",
+     "url": "https://www.youtube.com/watch?v=8ciI3fZKBnk",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-20T14:57:50Z",
+     "summary": "Quick rundown of the Channel Booleans node in Davinci Resolve Fusion Chapters: 0:00 Channel Booleans? 0:31 An infrared ..."
+    }
+   ]
+  },
+  {
+   "id": "real-fed1df9a-10",
+   "idea": "fed1df9a",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The original graph had 7 layers, each with its own specific function.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "the 7-layer figure is not in any stored source"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "Viral Guitar VFX Explained: Tracking, Masking & Texture | DaVinci Resolve Tutorial",
+     "url": "https://www.youtube.com/watch?v=ggVPZEquSAM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T04:00:16Z",
+     "summary": "Learn how to place a scenery image on a guitar fretboard in DaVinci Resolve, track it, and add texture and details to bring the ..."
+    },
+    {
+     "id": "e14",
+     "title": "Channel Booleans Node Explained [DaVinci Resolve Fusion]",
+     "url": "https://www.youtube.com/watch?v=8ciI3fZKBnk",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-20T14:57:50Z",
+     "summary": "Quick rundown of the Channel Booleans node in Davinci Resolve Fusion Chapters: 0:00 Channel Booleans? 0:31 An infrared ..."
+    }
+   ]
+  },
+  {
+   "id": "real-fed1df9a-11",
+   "idea": "fed1df9a",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Simply replace it with a single Channel Booleans node.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "an instruction"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "Viral Guitar VFX Explained: Tracking, Masking & Texture | DaVinci Resolve Tutorial",
+     "url": "https://www.youtube.com/watch?v=ggVPZEquSAM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T04:00:16Z",
+     "summary": "Learn how to place a scenery image on a guitar fretboard in DaVinci Resolve, track it, and add texture and details to bring the ..."
+    },
+    {
+     "id": "e14",
+     "title": "Channel Booleans Node Explained [DaVinci Resolve Fusion]",
+     "url": "https://www.youtube.com/watch?v=8ciI3fZKBnk",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-20T14:57:50Z",
+     "summary": "Quick rundown of the Channel Booleans node in Davinci Resolve Fusion Chapters: 0:00 Channel Booleans? 0:31 An infrared ..."
+    }
+   ]
+  },
+  {
+   "id": "real-fed1df9a-12",
+   "idea": "fed1df9a",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The Channel Booleans node is a game-changer for beginners and pros alike.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "opinion",
+    "reason": "evaluation"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "Viral Guitar VFX Explained: Tracking, Masking & Texture | DaVinci Resolve Tutorial",
+     "url": "https://www.youtube.com/watch?v=ggVPZEquSAM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T04:00:16Z",
+     "summary": "Learn how to place a scenery image on a guitar fretboard in DaVinci Resolve, track it, and add texture and details to bring the ..."
+    },
+    {
+     "id": "e14",
+     "title": "Channel Booleans Node Explained [DaVinci Resolve Fusion]",
+     "url": "https://www.youtube.com/watch?v=8ciI3fZKBnk",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-20T14:57:50Z",
+     "summary": "Quick rundown of the Channel Booleans node in Davinci Resolve Fusion Chapters: 0:00 Channel Booleans? 0:31 An infrared ..."
+    }
+   ]
+  },
+  {
+   "id": "real-8cf877be-0",
+   "idea": "8cf877be",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "A creator rebuilt three MotionVFX transitions in pure Fusion 89 days before the deadline.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "the claim's number does not appear in the cited evidence",
+    "source_ids": [
+     "e7"
+    ]
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "the rebuild has not been done"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "MotionVFX Officially Ends It With DaVinci Resolve",
+     "url": "https://www.youtube.com/watch?v=OngUA9rh0gc",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T18:23:23Z",
+     "summary": "MotionVFX is ending support for all of their DaVinci Resolve Products in 90 days. Let us discuss. DaVinci Resolve Plugins and ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-8cf877be-1",
+   "idea": "8cf877be",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The creator timed each of the three rebuilt transitions to show viewers the effort's worth.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "cited evidence does not support this claim",
+    "source_ids": [
+     "e7"
+    ]
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "the timing has not been done"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "MotionVFX Officially Ends It With DaVinci Resolve",
+     "url": "https://www.youtube.com/watch?v=OngUA9rh0gc",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T18:23:23Z",
+     "summary": "MotionVFX is ending support for all of their DaVinci Resolve Products in 90 days. Let us discuss. DaVinci Resolve Plugins and ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-8cf877be-2",
+   "idea": "8cf877be",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "DaVinci Resolve 21.2.1 release notes were announced on December 2, 2026.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "the claim contains a statistic the citation does not contain",
+    "source_ids": [
+     "e1"
+    ]
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "a community thread dated 2026-12-02 about the release notes; no official note stored"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "MotionVFX Officially Ends It With DaVinci Resolve",
+     "url": "https://www.youtube.com/watch?v=OngUA9rh0gc",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T18:23:23Z",
+     "summary": "MotionVFX is ending support for all of their DaVinci Resolve Products in 90 days. Let us discuss. DaVinci Resolve Plugins and ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-8cf877be-3",
+   "idea": "8cf877be",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "A video that went viral this week shows MotionVFX ending support for DaVinci Resolve products in 90 days, and the community is already panicking about what breaks.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "the video states the 90-day end of support; 'viral' and 'panicking' are not supported"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "MotionVFX Officially Ends It With DaVinci Resolve",
+     "url": "https://www.youtube.com/watch?v=OngUA9rh0gc",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T18:23:23Z",
+     "summary": "MotionVFX is ending support for all of their DaVinci Resolve Products in 90 days. Let us discuss. DaVinci Resolve Plugins and ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-8cf877be-4",
+   "idea": "8cf877be",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The MotionVFX sunset video dropped yesterday, and the 2121 release notes posted the same day, so the community is actively searching for alternatives this week.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "the stored dates (video 2026-12-01, thread 2026-12-02) support part; 'searching this week' is not"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "MotionVFX Officially Ends It With DaVinci Resolve",
+     "url": "https://www.youtube.com/watch?v=OngUA9rh0gc",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T18:23:23Z",
+     "summary": "MotionVFX is ending support for all of their DaVinci Resolve Products in 90 days. Let us discuss. DaVinci Resolve Plugins and ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-8cf877be-6",
+   "idea": "8cf877be",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The MotionVFX sunset is approaching, and editors are scrambling to find alternatives before it's too late.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "the sunset is in the video; 'scrambling' is not supported"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "MotionVFX Officially Ends It With DaVinci Resolve",
+     "url": "https://www.youtube.com/watch?v=OngUA9rh0gc",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T18:23:23Z",
+     "summary": "MotionVFX is ending support for all of their DaVinci Resolve Products in 90 days. Let us discuss. DaVinci Resolve Plugins and ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-8cf877be-7",
+   "idea": "8cf877be",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "So, if you're one of the many DaVinci Resolve editors who purchased MotionVFX products and face a 90-day migration window, this video is for you.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "addresses the target viewer"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "MotionVFX Officially Ends It With DaVinci Resolve",
+     "url": "https://www.youtube.com/watch?v=OngUA9rh0gc",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T18:23:23Z",
+     "summary": "MotionVFX is ending support for all of their DaVinci Resolve Products in 90 days. Let us discuss. DaVinci Resolve Plugins and ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-8cf877be-8",
+   "idea": "8cf877be",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The creator treats the 90-day window as a stress test: pick three of the most-used MotionVFX transitions, rebuild each in native Fusion, and time the rebuild so viewers can see whether the effort is worth it.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "proposed_experiment",
+    "reason": "describes the planned test"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "MotionVFX Officially Ends It With DaVinci Resolve",
+     "url": "https://www.youtube.com/watch?v=OngUA9rh0gc",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T18:23:23Z",
+     "summary": "MotionVFX is ending support for all of their DaVinci Resolve Products in 90 days. Let us discuss. DaVinci Resolve Plugins and ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-8cf877be-12",
+   "idea": "8cf877be",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "This is where the 90-day window becomes a critical stress test for the entire community.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "opinion",
+    "reason": "rhetoric"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "MotionVFX Officially Ends It With DaVinci Resolve",
+     "url": "https://www.youtube.com/watch?v=OngUA9rh0gc",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T18:23:23Z",
+     "summary": "MotionVFX is ending support for all of their DaVinci Resolve Products in 90 days. Let us discuss. DaVinci Resolve Plugins and ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-8cf877be-13",
+   "idea": "8cf877be",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "By the end of the 89-day period, I had three fully functional Fusion transition nodes, each with a recorded rebuild time.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "a first-hand result nobody produced"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "MotionVFX Officially Ends It With DaVinci Resolve",
+     "url": "https://www.youtube.com/watch?v=OngUA9rh0gc",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T18:23:23Z",
+     "summary": "MotionVFX is ending support for all of their DaVinci Resolve Products in 90 days. Let us discuss. DaVinci Resolve Plugins and ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-0b206dd8-0",
+   "idea": "0b206dd8",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Then, we'll compare their search rankings over 7 days to see which one performs better.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "proposed_experiment",
+    "reason": "what the video will compare"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "Princeton scientists build a computer with living brain cells that could transform AI",
+     "url": "https://www.sciencedaily.com/releases/2026/11/261128193125.htm",
+     "provider": "rss",
+     "authority": "authoritative",
+     "published_at": "2026-12-01T00:06:49+00:00",
+     "summary": "Princeton scientists have fused tens of thousands of living brain cells with microscopic electronics to create a new kind of biological computing device. The innovative 3D system successfully learned to distinguish different patterns of electrical signals, demonstrating the computing potential of living neurons. The technology could help researchers harness the brain’s remarkable energy efficiency to develop more sustainable AI systems."
+    }
+   ]
+  },
+  {
+   "id": "real-0b206dd8-1",
+   "idea": "0b206dd8",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The table will display the rankings for each day over the 7-day period.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "on-screen direction"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "Princeton scientists build a computer with living brain cells that could transform AI",
+     "url": "https://www.sciencedaily.com/releases/2026/11/261128193125.htm",
+     "provider": "rss",
+     "authority": "authoritative",
+     "published_at": "2026-12-01T00:06:49+00:00",
+     "summary": "Princeton scientists have fused tens of thousands of living brain cells with microscopic electronics to create a new kind of biological computing device. The innovative 3D system successfully learned to distinguish different patterns of electrical signals, demonstrating the computing potential of living neurons. The technology could help researchers harness the brain’s remarkable energy efficiency to develop more sustainable AI systems."
+    }
+   ]
+  },
+  {
+   "id": "real-0b206dd8-2",
+   "idea": "0b206dd8",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Do AI titles actually improve search rankings or not?",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "question",
+    "reason": "a question"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "Princeton scientists build a computer with living brain cells that could transform AI",
+     "url": "https://www.sciencedaily.com/releases/2026/11/261128193125.htm",
+     "provider": "rss",
+     "authority": "authoritative",
+     "published_at": "2026-12-01T00:06:49+00:00",
+     "summary": "Princeton scientists have fused tens of thousands of living brain cells with microscopic electronics to create a new kind of biological computing device. The innovative 3D system successfully learned to distinguish different patterns of electrical signals, demonstrating the computing potential of living neurons. The technology could help researchers harness the brain’s remarkable energy efficiency to develop more sustainable AI systems."
+    }
+   ]
+  },
+  {
+   "id": "real-0b206dd8-4",
+   "idea": "0b206dd8",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The AI title consistently ranks higher than the hand-written title.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "the ranking result of a test not yet run; the only source is an unrelated article"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "Princeton scientists build a computer with living brain cells that could transform AI",
+     "url": "https://www.sciencedaily.com/releases/2026/11/261128193125.htm",
+     "provider": "rss",
+     "authority": "authoritative",
+     "published_at": "2026-12-01T00:06:49+00:00",
+     "summary": "Princeton scientists have fused tens of thousands of living brain cells with microscopic electronics to create a new kind of biological computing device. The innovative 3D system successfully learned to distinguish different patterns of electrical signals, demonstrating the computing potential of living neurons. The technology could help researchers harness the brain’s remarkable energy efficiency to develop more sustainable AI systems."
+    }
+   ]
+  },
+  {
+   "id": "real-0b206dd8-5",
+   "idea": "0b206dd8",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The AI title performed better in this specific test, but your mileage may vary.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "result of a test not yet run"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "Princeton scientists build a computer with living brain cells that could transform AI",
+     "url": "https://www.sciencedaily.com/releases/2026/11/261128193125.htm",
+     "provider": "rss",
+     "authority": "authoritative",
+     "published_at": "2026-12-01T00:06:49+00:00",
+     "summary": "Princeton scientists have fused tens of thousands of living brain cells with microscopic electronics to create a new kind of biological computing device. The innovative 3D system successfully learned to distinguish different patterns of electrical signals, demonstrating the computing potential of living neurons. The technology could help researchers harness the brain’s remarkable energy efficiency to develop more sustainable AI systems."
+    }
+   ]
+  },
+  {
+   "id": "real-0b206dd8-6",
+   "idea": "0b206dd8",
+   "topic": "Sustainable living",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The AI-generated title video received more views and engagement.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "result of a test not yet run"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "Princeton scientists build a computer with living brain cells that could transform AI",
+     "url": "https://www.sciencedaily.com/releases/2026/11/261128193125.htm",
+     "provider": "rss",
+     "authority": "authoritative",
+     "published_at": "2026-12-01T00:06:49+00:00",
+     "summary": "Princeton scientists have fused tens of thousands of living brain cells with microscopic electronics to create a new kind of biological computing device. The innovative 3D system successfully learned to distinguish different patterns of electrical signals, demonstrating the computing potential of living neurons. The technology could help researchers harness the brain’s remarkable energy efficiency to develop more sustainable AI systems."
+    }
+   ]
+  },
+  {
+   "id": "real-022120d7-0",
+   "idea": "022120d7",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "DaVinci Resolve 21.2.1 was released on 2026-12-02.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "the claim contains a statistic the citation does not contain",
+    "source_ids": [
+     "e1"
+    ]
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "a community thread dated 2026-12-02 about the 21.2.1 release notes"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "url": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T22:08:32+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-022120d7-1",
+   "idea": "022120d7",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "You updated to 21.2.1, your timeline still opens, but you have no idea whether those 12 nodes are still doing the same maths.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "a viewer scenario"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "url": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T22:08:32+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-022120d7-2",
+   "idea": "022120d7",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The 21.2.1 release-notes thread (e1) and a same-day X post (e7) went up this week, meaning users are updating right now and have no side-by-side reference.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "the thread and X post dates are stored; 'users updating right now' is not"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "url": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T22:08:32+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-022120d7-8",
+   "idea": "022120d7",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "A video editor who keeps complex Fusion comps in their project folder updates to 21.2.1, sees no error, but cannot tell whether a subtle node output shifted and is now degrading their grade.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "a persona scenario"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "url": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T22:08:32+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-022120d7-10",
+   "idea": "022120d7",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The only way to know what actually shifted is to run the same 12-node comp on both versions and diff the outputs.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "opinion",
+    "reason": "a method recommendation"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "url": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T22:08:32+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-022120d7-11",
+   "idea": "022120d7",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Open a saved 12-node Fusion comp built in 21.2, update the app to 21.2.1, reload the comp, and record each node's output frame.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "an instruction"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "url": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T22:08:32+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-022120d7-13",
+   "idea": "022120d7",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "You walk away with a 12-row screenshot table marking which 3 nodes produced a different image after the update.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "'which 3 nodes produced a different image' is the result of a test not yet run"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "url": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T22:08:32+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-022120d7-14",
+   "idea": "022120d7",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "In conclusion, by running the same 12-node comp on both versions and diffing the outputs, you can identify any changes caused by the update.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "method summary"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e7",
+     "title": "https://x.com/nenekomv/status/2128265247534506363",
+     "url": "https://x.com/nenekomv/status/2128265247534506363",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T23:09:10+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e2",
+     "title": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "url": "https://www.youtube.com/watch?v=9-K68gck9fI",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T22:08:32+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-9d6b6384-0",
+   "idea": "9d6b6384",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Cyber Monday deals include a variety of items such as holiday gifts, TV streaming, winter gear, household supplies, and plastic-free kitchen gear.",
+   "before": {
+    "status": "SUPPORTED",
+    "reason": "cited evidence covers 76% of the claim terms",
+    "source_ids": [
+     "e1"
+    ]
+   },
+   "label": {
+    "status": "SUPPORTED",
+    "kind": "factual",
+    "reason": "the Guardian deals article lists these categories"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-9d6b6384-2",
+   "idea": "9d6b6384",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "You'll get a side-by-side comparison of three AI editing tools, showing which one cuts your editing time the most on a real GTA 6 edit.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "viewer promise"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-9d6b6384-4",
+   "idea": "9d6b6384",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "I'll be using a real GTA 6 edit to put these tools to the test.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "proposed_experiment",
+    "reason": "what the creator will use"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-9d6b6384-5",
+   "idea": "9d6b6384",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The Guardian's list includes a variety of items such as holiday gifts, TV streaming, winter gear, household supplies, and plastic-free kitchen gear.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "SUPPORTED",
+    "kind": "factual",
+    "reason": "the Guardian article lists these categories"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-9d6b6384-6",
+   "idea": "9d6b6384",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "With Cyber Monday deals, you can get these tools at a discounted price, which is a great opportunity for solo creators.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "nothing stored says AI editing tools are discounted"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-9d6b6384-10",
+   "idea": "9d6b6384",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "I'll start by importing the raw GTA 6 clip into each tool.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "proposed_experiment",
+    "reason": "what the creator will do"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-e006c065-3",
+   "idea": "e006c065",
+   "topic": "Edit Love",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The AI tool then generates the edited version based on our input.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "narrates the demo"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "​🌸⚡🔱 True Love, Devotion & Romance | Soulful Tamil Edit [4K] #TamilReels #LoveFeelings #Shorts",
+     "url": "https://www.youtube.com/watch?v=S3iJUbqxmbA",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T02:00:17Z",
+     "summary": "\"அது சிவனும் பார்வதியும் சார்... சிவன் விஷத்தை குடிச்சப்ப அத ..."
+    },
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    }
+   ]
+  },
+  {
+   "id": "real-e006c065-4",
+   "idea": "e006c065",
+   "topic": "Edit Love",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The AI tool did a decent job of cutting the video, but it failed to capture the emotional pacing of the original.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "the AI tool's result before the test was run"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "​🌸⚡🔱 True Love, Devotion & Romance | Soulful Tamil Edit [4K] #TamilReels #LoveFeelings #Shorts",
+     "url": "https://www.youtube.com/watch?v=S3iJUbqxmbA",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T02:00:17Z",
+     "summary": "\"அது சிவனும் பார்வதியும் சார்... சிவன் விஷத்தை குடிச்சப்ப அத ..."
+    },
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    }
+   ]
+  },
+  {
+   "id": "real-e006c065-5",
+   "idea": "e006c065",
+   "topic": "Edit Love",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The AI tool struggled to maintain the visual rhythm, which is crucial for the emotional impact of the video.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "the AI tool's result before the test was run"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "​🌸⚡🔱 True Love, Devotion & Romance | Soulful Tamil Edit [4K] #TamilReels #LoveFeelings #Shorts",
+     "url": "https://www.youtube.com/watch?v=S3iJUbqxmbA",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T02:00:17Z",
+     "summary": "\"அது சிவனும் பார்வதியும் சார்... சிவன் விஷத்தை குடிச்சப்ப அத ..."
+    },
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    }
+   ]
+  },
+  {
+   "id": "real-e006c065-6",
+   "idea": "e006c065",
+   "topic": "Edit Love",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The AI-generated version lacks the subtlety and nuance that manual editing can provide.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "the result before the test was run"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "​🌸⚡🔱 True Love, Devotion & Romance | Soulful Tamil Edit [4K] #TamilReels #LoveFeelings #Shorts",
+     "url": "https://www.youtube.com/watch?v=S3iJUbqxmbA",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T02:00:17Z",
+     "summary": "\"அது சிவனும் பார்வதியும் சார்... சிவன் விஷத்தை குடிச்சப்ப அத ..."
+    },
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    }
+   ]
+  },
+  {
+   "id": "real-e006c065-7",
+   "idea": "e006c065",
+   "topic": "Edit Love",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The AI tool couldn't replicate the emotional depth and authenticity of the original edit.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "the result before the test was run"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "​🌸⚡🔱 True Love, Devotion & Romance | Soulful Tamil Edit [4K] #TamilReels #LoveFeelings #Shorts",
+     "url": "https://www.youtube.com/watch?v=S3iJUbqxmbA",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T02:00:17Z",
+     "summary": "\"அது சிவனும் பார்வதியும் சார்... சிவன் விஷத்தை குடிச்சப்ப அத ..."
+    },
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    }
+   ]
+  },
+  {
+   "id": "real-e006c065-8",
+   "idea": "e006c065",
+   "topic": "Edit Love",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The AI-generated version feels more like a rough draft than a finished product.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "the result before the test was run"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "​🌸⚡🔱 True Love, Devotion & Romance | Soulful Tamil Edit [4K] #TamilReels #LoveFeelings #Shorts",
+     "url": "https://www.youtube.com/watch?v=S3iJUbqxmbA",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T02:00:17Z",
+     "summary": "\"அது சிவனும் பார்வதியும் சார்... சிவன் விஷத்தை குடிச்சப்ப அத ..."
+    },
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    }
+   ]
+  },
+  {
+   "id": "real-e006c065-10",
+   "idea": "e006c065",
+   "topic": "Edit Love",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The AI-generated version has a lot of unnecessary cuts, which can be distracting to the viewer.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "the result before the test was run"
+   },
+   "evidence": [
+    {
+     "id": "e2",
+     "title": "​🌸⚡🔱 True Love, Devotion & Romance | Soulful Tamil Edit [4K] #TamilReels #LoveFeelings #Shorts",
+     "url": "https://www.youtube.com/watch?v=S3iJUbqxmbA",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-12-01T02:00:17Z",
+     "summary": "\"அது சிவனும் பார்வதியும் சார்... சிவன் விஷத்தை குடிச்சப்ப அத ..."
+    },
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    }
+   ]
+  },
+  {
+   "id": "real-abacfaf3-0",
+   "idea": "abacfaf3",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "A static PNG on green screen skipped all 4 keyer nodes.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "the claim contains a statistic the citation does not contain",
+    "source_ids": [
+     "e3"
+    ]
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "a result of the creator's demonstration, not yet run"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "url": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T21:44:52+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-abacfaf3-1",
+   "idea": "abacfaf3",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The 1-threshold fix was shown at 4× zoom.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "the claim contains a statistic the citation does not contain",
+    "source_ids": [
+     "e3"
+    ]
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "describes a demonstration that has not happened"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "url": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T21:44:52+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-abacfaf3-2",
+   "idea": "abacfaf3",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "A user on Reddit tried to put an image on a green screen still.",
+   "before": {
+    "status": "SUPPORTED",
+    "reason": "cited evidence covers 71% of the claim terms",
+    "source_ids": [
+     "e3"
+    ]
+   },
+   "label": {
+    "status": "SUPPORTED",
+    "kind": "factual",
+    "reason": "the Reddit thread is exactly this attempt"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "url": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T21:44:52+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-abacfaf3-3",
+   "idea": "abacfaf3",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The Reddit thread is full of people stacking layers for a still image on green, but a still has no temporal data for the keyer to track.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "the thread exists; 'full of people stacking layers' is not stored"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "url": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T21:44:52+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-abacfaf3-7",
+   "idea": "abacfaf3",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Users often apply a 4-node video keyer to a static PNG, but this approach is unnecessary and can lead to poor results.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "a generalisation about users with no source"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "url": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T21:44:52+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-abacfaf3-9",
+   "idea": "abacfaf3",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "This tutorial will show you a simpler, more effective way to composite static images onto green screens using DaVinci Resolve.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "viewer promise"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "url": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T21:44:52+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-abacfaf3-10",
+   "idea": "abacfaf3",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Why do users apply a 4-node video keyer to a static PNG when a single threshold is enough?",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "question",
+    "reason": "a question"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "url": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T21:44:52+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-abacfaf3-11",
+   "idea": "abacfaf3",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "A 4-node video keyer is designed to handle the temporal changes in video, such as motion and lighting shifts.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "a technical capability with no source"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "url": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T21:44:52+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-abacfaf3-17",
+   "idea": "abacfaf3",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "You'll notice the 4-node keyer output has visible jagged pixels.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "the visible result of a test not yet run"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "url": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T21:44:52+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-abacfaf3-18",
+   "idea": "abacfaf3",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "This example shows how the single threshold method outperforms the 4-node keyer for static images.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "a comparison result not yet produced"
+   },
+   "evidence": [
+    {
+     "id": "e3",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1y83tj1/trying_to_put_image_on_the_green_screen_still/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-11-29T02:55:38+00:00",
+     "summary": ""
+    },
+    {
+     "id": "e4",
+     "title": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "url": "https://www.youtube.com/watch?v=mDY0iHdl0SA",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-12-02T21:44:52+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-7a899ca9-0",
+   "idea": "7a899ca9",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "DaVinci Resolve's node tree is the biggest time sink for solo creators—here's how to fix it without a colorist.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "a superlative ('the biggest time sink') with no source"
+   },
+   "evidence": [
+    {
+     "id": "e8",
+     "title": "Stop Color Grading in the WRONG Order! | Correct DaVinci Resolve Node Tree (Tamil)",
+     "url": "https://www.youtube.com/watch?v=IfT9CTJcGbA",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T12:43:02+00:00",
+     "summary": "Confused about where to start and end your color grading in DaVinci Resolve? Should you adjust Exposure first or White Balance ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-7a899ca9-1",
+   "idea": "7a899ca9",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Recent YouTube videos show creators still struggling with the node tree, making this a timely topic.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "one stored tutorial video shows node-order confusion; video only"
+   },
+   "evidence": [
+    {
+     "id": "e8",
+     "title": "Stop Color Grading in the WRONG Order! | Correct DaVinci Resolve Node Tree (Tamil)",
+     "url": "https://www.youtube.com/watch?v=IfT9CTJcGbA",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T12:43:02+00:00",
+     "summary": "Confused about where to start and end your color grading in DaVinci Resolve? Should you adjust Exposure first or White Balance ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-7a899ca9-3",
+   "idea": "7a899ca9",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Many solo creators struggle with DaVinci Resolve's node tree.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "framing",
+    "reason": "general framing"
+   },
+   "evidence": [
+    {
+     "id": "e8",
+     "title": "Stop Color Grading in the WRONG Order! | Correct DaVinci Resolve Node Tree (Tamil)",
+     "url": "https://www.youtube.com/watch?v=IfT9CTJcGbA",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T12:43:02+00:00",
+     "summary": "Confused about where to start and end your color grading in DaVinci Resolve? Should you adjust Exposure first or White Balance ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-7a899ca9-4",
+   "idea": "7a899ca9",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "I'm going to edit a 60-second short-form video using the correct node tree order.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "proposed_experiment",
+    "reason": "what the creator will do"
+   },
+   "evidence": [
+    {
+     "id": "e8",
+     "title": "Stop Color Grading in the WRONG Order! | Correct DaVinci Resolve Node Tree (Tamil)",
+     "url": "https://www.youtube.com/watch?v=IfT9CTJcGbA",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T12:43:02+00:00",
+     "summary": "Confused about where to start and end your color grading in DaVinci Resolve? Should you adjust Exposure first or White Balance ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-7a899ca9-5",
+   "idea": "7a899ca9",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "In the correct order, we spent 15 minutes on primary color correction, 5 minutes on secondary corrections, 10 minutes on color grading, and 2 minutes on effects.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "timings of a test not yet run"
+   },
+   "evidence": [
+    {
+     "id": "e8",
+     "title": "Stop Color Grading in the WRONG Order! | Correct DaVinci Resolve Node Tree (Tamil)",
+     "url": "https://www.youtube.com/watch?v=IfT9CTJcGbA",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T12:43:02+00:00",
+     "summary": "Confused about where to start and end your color grading in DaVinci Resolve? Should you adjust Exposure first or White Balance ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-7a899ca9-6",
+   "idea": "7a899ca9",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "In the wrong order, we spent 20 minutes on primary color correction, 10 minutes on secondary corrections, 8 minutes on color grading, and 3 minutes on effects.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "timings of a test not yet run"
+   },
+   "evidence": [
+    {
+     "id": "e8",
+     "title": "Stop Color Grading in the WRONG Order! | Correct DaVinci Resolve Node Tree (Tamil)",
+     "url": "https://www.youtube.com/watch?v=IfT9CTJcGbA",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T12:43:02+00:00",
+     "summary": "Confused about where to start and end your color grading in DaVinci Resolve? Should you adjust Exposure first or White Balance ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-7a899ca9-7",
+   "idea": "7a899ca9",
+   "topic": "DaVinci Resolve",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "As you can see, the correct order saved us 5 minutes in total.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "a saving from a test not yet run"
+   },
+   "evidence": [
+    {
+     "id": "e8",
+     "title": "Stop Color Grading in the WRONG Order! | Correct DaVinci Resolve Node Tree (Tamil)",
+     "url": "https://www.youtube.com/watch?v=IfT9CTJcGbA",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T12:43:02+00:00",
+     "summary": "Confused about where to start and end your color grading in DaVinci Resolve? Should you adjust Exposure first or White Balance ..."
+    },
+    {
+     "id": "e1",
+     "title": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "url": "https://www.reddit.com/r/davinciresolve/comments/1yanw3m/davinci_resolve_2121_release_notes/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2026-12-02T03:28:02+00:00",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-e1e560ec-0",
+   "idea": "e1e560ec",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Solo YouTubers are evaluating whether their recent AI editing tool purchases are worth the cost.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "framing",
+    "reason": "audience framing"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-e1e560ec-2",
+   "idea": "e1e560ec",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The first AI editing tool processes the GTA 6 clip, showing its output quality and time taken.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "narrates the demo"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-e1e560ec-4",
+   "idea": "e1e560ec",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The tool is now analyzing the GTA 6 clip, applying its algorithms to improve the video.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "narrates the demo"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-e1e560ec-5",
+   "idea": "e1e560ec",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Are you curious to see how Tool 1 transforms the GTA 6 clip?",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "question",
+    "reason": "a question"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-e1e560ec-6",
+   "idea": "e1e560ec",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Tool 2 seems to have a smoother transition between shots, which is a positive aspect.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "a tool result before the test"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-e1e560ec-7",
+   "idea": "e1e560ec",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The processing time for Tool 2 was slightly longer than Tool 1, adding a bit more to the cost.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "a timing result before the test"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-e1e560ec-9",
+   "idea": "e1e560ec",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Tool 1 offers the fastest processing time but has a lower quality score.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "a comparison result before the test"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-e1e560ec-11",
+   "idea": "e1e560ec",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Tool 3 offers the highest quality but at the cost of the longest processing time.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "a comparison result before the test"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-e1e560ec-12",
+   "idea": "e1e560ec",
+   "topic": "Edit Gta",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Based on the comparison, Tool 2 seems to be the best value for most creators.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "a verdict before the test"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    },
+    {
+     "id": "e2",
+     "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+     "url": "https://www.youtube.com/watch?v=F4A--SFvrKM",
+     "provider": "youtube",
+     "authority": "video",
+     "published_at": "2026-11-29T13:10:34Z",
+     "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae Copyright Disclaimer: Under Section 107 of ..."
+    }
+   ]
+  },
+  {
+   "id": "real-dbe2075e-0",
+   "idea": "dbe2075e",
+   "topic": "How do I use the NitroSense software RTX 4050",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Users have reported issues with the NitroSense app crashing on startup.",
+   "before": {
+    "status": "PARTIALLY_SUPPORTED",
+    "reason": "citation only partially covers the claim",
+    "source_ids": [
+     "e1",
+     "e5"
+    ]
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "an r/AcerNitro thread about the NitroSense app; 'crashing on startup' is not stored"
+   },
+   "evidence": [
+    {
+     "id": "e5",
+     "title": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "url": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-07-17T05:36:49.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e12",
+     "title": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "url": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-08-27T12:30:33.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-dbe2075e-1",
+   "idea": "dbe2075e",
+   "topic": "How do I use the NitroSense software RTX 4050",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "NitroSense app users have reported various issues with the software.",
+   "before": {
+    "status": "PARTIALLY_SUPPORTED",
+    "reason": "citation only partially covers the claim",
+    "source_ids": [
+     "e1",
+     "e3",
+     "e5"
+    ]
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "a NitroSense app thread exists; the issues are not stored"
+   },
+   "evidence": [
+    {
+     "id": "e5",
+     "title": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "url": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-07-17T05:36:49.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e12",
+     "title": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "url": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-08-27T12:30:33.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-dbe2075e-2",
+   "idea": "dbe2075e",
+   "topic": "How do I use the NitroSense software RTX 4050",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "A third-party tool is recommended for monitoring the RTX 4050 instead of using the NitroSense app.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "the claim contains a statistic the citation does not contain",
+    "source_ids": [
+     "e1",
+     "e5"
+    ]
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "no stored source recommends a third-party tool"
+   },
+   "evidence": [
+    {
+     "id": "e5",
+     "title": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "url": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-07-17T05:36:49.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e12",
+     "title": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "url": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-08-27T12:30:33.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-dbe2075e-4",
+   "idea": "dbe2075e",
+   "topic": "How do I use the NitroSense software RTX 4050",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Recent discussions in 2024 and 2026 highlight ongoing issues with the NitroSense app's stability.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "kind": "factual",
+    "reason": "a 2024 thread and a 2026 video exist; 'ongoing stability issues' is not stored"
+   },
+   "evidence": [
+    {
+     "id": "e5",
+     "title": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "url": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-07-17T05:36:49.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e12",
+     "title": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "url": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-08-27T12:30:33.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-dbe2075e-5",
+   "idea": "dbe2075e",
+   "topic": "How do I use the NitroSense software RTX 4050",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "You will have a reliable alternative to NitroSense for monitoring your RTX 4050 performance.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "viewer promise"
+   },
+   "evidence": [
+    {
+     "id": "e5",
+     "title": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "url": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-07-17T05:36:49.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e12",
+     "title": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "url": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-08-27T12:30:33.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-dbe2075e-9",
+   "idea": "dbe2075e",
+   "topic": "How do I use the NitroSense software RTX 4050",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "One popular choice is MSI Afterburner, which is free and easy to use.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "factual",
+    "reason": "names a product and its price/ease with no source"
+   },
+   "evidence": [
+    {
+     "id": "e5",
+     "title": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "url": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-07-17T05:36:49.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e12",
+     "title": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "url": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-08-27T12:30:33.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-dbe2075e-11",
+   "idea": "dbe2075e",
+   "topic": "How do I use the NitroSense software RTX 4050",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "To monitor your RTX 4050, go to the 'Sensors' tab and select your GPU from the list.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "an instruction"
+   },
+   "evidence": [
+    {
+     "id": "e5",
+     "title": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "url": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-07-17T05:36:49.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e12",
+     "title": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "url": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-08-27T12:30:33.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-dbe2075e-12",
+   "idea": "dbe2075e",
+   "topic": "How do I use the NitroSense software RTX 4050",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "This setup ensures that you have a reliable alternative to NitroSense for your RTX 4050.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "opinion",
+    "reason": "evaluation"
+   },
+   "evidence": [
+    {
+     "id": "e5",
+     "title": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "url": "https://www.reddit.com/r/AcerNitro/comments/1e5afk3/nitrosense_app/",
+     "provider": "socialcrawl",
+     "authority": "news",
+     "published_at": "2024-07-17T05:36:49.000Z",
+     "summary": ""
+    },
+    {
+     "id": "e12",
+     "title": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "url": "https://www.youtube.com/watch?v=l_p-O5MQY7M",
+     "provider": "socialcrawl",
+     "authority": "video",
+     "published_at": "2026-08-27T12:30:33.000Z",
+     "summary": ""
+    }
+   ]
+  },
+  {
+   "id": "real-50026556-0",
+   "idea": "50026556",
+   "topic": "Edit Love",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Cyber Monday deals are still available, including deals on holiday gifts, TV streaming, winter gear, household supplies, and plastic-free kitchen gear.",
+   "before": {
+    "status": "SUPPORTED",
+    "reason": "cited evidence covers 88% of the claim terms",
+    "source_ids": [
+     "e1"
+    ]
+   },
+   "label": {
+    "status": "SUPPORTED",
+    "kind": "factual",
+    "reason": "the Guardian update says deals can still be snagged and lists these categories"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    }
+   ]
+  },
+  {
+   "id": "real-50026556-1",
+   "idea": "50026556",
+   "topic": "Edit Love",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The viewer can now quickly identify which remaining Cyber Monday AI editing deals are worth grabbing and which ones to skip.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "no stored evidence cited",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "creative_direction",
+    "reason": "viewer promise"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    }
+   ]
+  },
+  {
+   "id": "real-50026556-2",
+   "idea": "50026556",
+   "topic": "Edit Love",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "We’ll test each remaining Cyber Monday AI editing deal on a real edit.",
+   "before": {
+    "status": "CREATOR_VERIFICATION_REQUIRED",
+    "reason": "asserts a personal experience; the model may not invent one",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "proposed_experiment",
+    "reason": "what the creator will test"
+   },
+   "evidence": [
+    {
+     "id": "e1",
+     "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+     "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+     "provider": "rss",
+     "authority": "news",
+     "published_at": "2026-11-30T23:04:44+00:00",
+     "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you can still snag for the best remaining deals Over Black Friday weekend, our editors and product reviewers vetted an endless sea of deals to help you save on holiday gifts , TV streaming , winter gear , household supplies , plastic-free kitchen gear and much more . Cyber Monday brings its own raft of sales, and while some will inevitably get extended (like Black Friday, it is more of a vibe than a date), others expire at midnig"
+    }
+   ]
+  },
+  {
+   "id": "owner-1",
+   "idea": null,
+   "topic": "",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "Is video editing still worth pursuing as a career in 2026?",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "reported flagged by the owner",
+    "source_ids": []
+   },
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "kind": "question",
+    "reason": "a hook question asserts nothing"
+   },
+   "evidence": []
+  },
+  {
+   "id": "owner-2",
+   "idea": null,
+   "topic": "",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "sentence": "The AI-graded version shows improved contrast and saturation.",
+   "before": {
+    "status": "UNSUPPORTED",
+    "reason": "reported flagged by the owner",
+    "source_ids": []
+   },
+   "label": {
+    "status": "UNSUPPORTED",
+    "kind": "invented_outcome",
+    "reason": "the outcome of a proposed experiment, stated before it was run"
+   },
+   "evidence": []
+  }
+ ]
+}

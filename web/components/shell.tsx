@@ -10,6 +10,7 @@ import { Icon } from "./icons";
 import { Badge, Button } from "./ui";
 import { ActivityProvider } from "./activity-provider";
 import { ActivityButton, ContextRail } from "./context-rail";
+import { RailContextProvider } from "./right-rail";
 
 type NavItem = { href: string; label: string; icon: string };
 
@@ -175,6 +176,7 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
 
   return (
     <ActivityProvider>
+      <RailContextProvider>
       <div className="flex min-h-[100dvh]">
         <a
           href="#main-content"
@@ -184,6 +186,7 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
         </a>
         {/* Desktop sidebar */}
         <aside
+          aria-label="Sidebar"
           className={`hidden shrink-0 border-r border-border bg-surface transition-[width] duration-300 ease-out md:block ${
             collapsed ? "w-16" : "w-64"
           }`}
@@ -200,7 +203,7 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
             aria-label="Menu"
           >
             <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-            <aside className="absolute left-0 top-0 h-full w-64 border-r border-border bg-surface">
+            <aside aria-label="Sidebar menu" className="absolute left-0 top-0 h-full w-64 border-r border-border bg-surface">
               {sidebar}
             </aside>
           </div>
@@ -287,6 +290,7 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
 
         {tourOpen && <Tour tourId={user.role === "admin" ? "admin" : "creator"} onClose={() => setTourOpen(false)} />}
       </div>
+      </RailContextProvider>
     </ActivityProvider>
   );
 }

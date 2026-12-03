@@ -278,6 +278,23 @@ class Sim:
     @staticmethod
     def channel_context(prompt: str) -> dict:
         keys = re.findall(r'"(\w+)": \{"value"', prompt)[:2] or []
+        if "STRATEGY REFRESH" in prompt:
+            # Agent D: channel_profile.model_request (strategy refresh). SIMULATED
+            # answer citing the keys the prompt lists.
+            cite = re.findall(r"\b((?:answer|demand|video|competitor)\.\w+)", prompt.split(
+                "Keys you may cite:")[-1])[:2]
+            return {
+                "positioning_summary": "SIMULATED: short, honest answers to the questions viewers ask.",
+                "creative_approach": [{"text": "SIMULATED: open on the viewer's own words.",
+                                       "based_on": cite}],
+                "audience_segments": [{"name": "SIMULATED segment: weekend learners",
+                                       "need": "quick wins they can repeat", "based_on": cite}],
+                "topics": [{"label": "SIMULATED topic from the strategy refresh",
+                            "question": "What would a viewer try first?", "based_on": cite}],
+                "gaps": [{"text": "SIMULATED gap: no pillar answers beginner questions.",
+                          "based_on": cite}],
+                "avoid": [],
+            }
         return {
             "positioning_summary": "SIMULATED: a channel that compares methods on camera for budget cooks.",
             "gaps": [{"text": "No pillar compares two methods on the same plate.", "based_on": keys}],
@@ -365,6 +382,10 @@ class Sim:
             return cls.package_fill(prompt)
         if kind == "channel_context":
             return cls.channel_context(prompt)
+        if kind == "channel_profile_followups":  # Agent D: questionnaire follow-ups
+            return {"questions": [{"prompt": "SIMULATED: which part of your subject do you know best?",
+                                   "multi": True, "options": ["The basics", "Advanced tricks",
+                                                              "Fixing common mistakes"]}]}
         if kind.startswith("onboarding_"):
             return cls.onboarding(kind, prompt)
         if kind == "studio_hooks":

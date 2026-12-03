@@ -240,6 +240,10 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
         partial = _on_partial.get()
         if partial is not None:
             extra["on_partial"] = lambda text, _kind=kind: partial(_kind, text)
+        if durable:
+            # Agent A (scheduler): only a durable call may end its wait early to
+            # park the run (its caller resumes it); optional calls keep waiting.
+            extra["parkable"] = True
         try:
             result, device_usage = complete_json(
                 user["id"], kind, system, prompt, schema, model=model,

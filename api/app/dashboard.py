@@ -464,10 +464,8 @@ def _run_item(row: dict) -> dict:
         # Only a run truly running/waiting can be cancelled or paused; only a
         # paused one can be resumed here (a failed/interrupted run is resumed
         # from Recent work instead, once it has left this active list).
-        "cancel": (
-            {"method": "POST", "path": f"/me/research-runs/{row['id']}/cancel"}
-            if status != "paused" else None
-        ),
+        # Agent B (D5): the cancel route now accepts a paused run too.
+        "cancel": {"method": "POST", "path": f"/me/research-runs/{row['id']}/cancel"},
         "pause": (
             {"method": "POST", "path": f"/me/research-runs/{row['id']}/pause"}
             if status != "paused" else None
@@ -605,6 +603,89 @@ def _count_action(kind: str, agg: dict | None, title_one: str, title_many: str,
     }
 
 
+# --------------------------------------------------------------- incidents
+
+# Recorded error text -> one cause a creator can act on. Ordered: the first
+# pattern that matches wins. Nothing is guessed beyond the recorded text; an
+# error that matches nothing is shown as recorded ("other").
+_MODEL_CAUSE = "The local AI model failed or returned output that could not be used."
+_MODEL_FIX = {"label": "Check models", "href": "/settings/devices"}
+_FAILURE_CAUSES: tuple[tuple[str, tuple[str, ...], str, dict], ...] = (
+    ("provider_credentials", ("credential", "api key", "api_key", "not configured",
+                              "unauthorized", "forbidden", " 401", " 403"),
+     "A research source rejected its key or is not configured.",
+     {"label": "Review sources", "href": "/settings"}),
+    ("provider_limits", ("rate limit", "rate-limit", "429", "quota", "credits",
+                         "too many requests", "daily budget"),
+     "A source's rate limit, quota or daily budget was reached.",
+     {"label": "Retry later", "href": None}),
+    ("model", ("json", "parse", "ollama", "context length", "out of memory", " oom"),
+     _MODEL_CAUSE, _MODEL_FIX),
+    ("device", ("worker", "device", "offline", "lease", "heartbeat", "no computer"),
+     "Your computer stopped or went offline while the run needed it.",
+     {"label": "Check your computer", "href": "/settings/devices"}),
+    ("timeout", ("timeout", "timed out", "deadline", "took too long"),
+     "The run ran out of time before it finished.",
+     {"label": "Retry", "href": None}),
+    ("model", ("model", "inference", "llm", "generation"), _MODEL_CAUSE, _MODEL_FIX),
+    ("no_evidence", ("no evidence", "no sources", "nothing found", "no results",
+                     "no usable"),
+     "No source returned usable evidence for the topic.",
+     {"label": "Refine the topic", "href": None}),
+)
+
+
+def classify_failure(error: str | None) -> dict:
+    """The cause of a recorded failure and the fix a creator can take."""
+    text = f" {(error or '').lower()}"
+    for key, words, cause, fix in _FAILURE_CAUSES:
+        if any(w in text for w in words):
+            return {"key": key, "cause": cause, "fix": dict(fix)}
+    first = (error or "").strip().splitlines()[0][:200] if (error or "").strip() else ""
+    return {"key": "other",
+            "cause": first or "The run ended without a recorded error.",
+            "fix": {"label": "Retry", "href": None}}
+
+
+def group_failures(failed: list[dict]) -> list[dict]:
+    """Failed runs grouped by cause: one incident per cause with every run it
+    covers, so ten runs that failed for the same reason are one line with one
+    fix, not ten warnings."""
+    groups: dict[str, dict] = {}
+    for run in failed or []:
+        c = classify_failure(run.get("error"))
+        g = groups.setdefault(c["key"], {**c, "runs": []})
+        g["runs"].append(run)
+    out = []
+    for key, g in groups.items():
+        runs = g["runs"]
+        names = list(dict.fromkeys(
+            r.get("topic_name") or r.get("channel_name") or "a topic" for r in runs))
+        channels = {r.get("channel_id") for r in runs if r.get("channel_id")}
+        channel_id = next(iter(channels)) if len(channels) == 1 else None
+        n = len(runs)
+        fix = dict(g["fix"])
+        # Retry, Retry later and Refine all act on the runs themselves.
+        fix["run_ids"] = [r["id"] for r in runs if r.get("id")]
+        if fix.get("href") is None and key == "no_evidence" and channel_id:
+            fix["href"] = f"/channels/{channel_id}#topics"
+        latest = runs[0].get("error")
+        out.append({
+            "id": f"research_failed:{key}" if n > 1 else f"research_failed:{runs[0]['id']}",
+            "kind": "research_failed",
+            "severity": "blocker",
+            "title": (f"Research failed: {names[0]}" if n == 1
+                      else f"{n} research runs failed: {', '.join(names[:3])}"
+                      + (f" +{len(names) - 3}" if len(names) > 3 else "")),
+            "detail": g["cause"] if key != "other" else (latest or g["cause"]),
+            "cause": key,
+            "count": n,
+            "fix": fix,
+            "href": f"/channels/{channel_id}#research" if channel_id else "/research",
+        })
+    return out
+
+
 def build_actions(waiting: list[dict], worker: dict, failed: list[dict],
                   aggregates: dict) -> list[dict]:
     """Real blockers only; anything that cannot be determined is omitted
@@ -631,16 +712,7 @@ def build_actions(waiting: list[dict], worker: dict, failed: list[dict],
                 "detail": waiting[0]["reason"],
                 "href": "/settings",
             })
-    for run in failed or []:
-        name = run.get("topic_name") or run.get("channel_name") or "a topic"
-        channel_id = run.get("channel_id")
-        actions.append({
-            "id": f"research_failed:{run['id']}", "kind": "research_failed",
-            "severity": "blocker",
-            "title": f"Research failed: {name}",
-            "detail": run.get("error") or "The run ended without a recorded error.",
-            "href": f"/channels/{channel_id}" if channel_id else "/research",
-        })
+    actions.extend(group_failures(failed))
     for action in (
         _count_action(
             "claims_need_verification", aggregates.get("claims"),
@@ -1037,7 +1109,7 @@ _DASHBOARD_SQL = (
     "  AND n.status IN ('done', 'partially_completed', 'budget_exhausted', 'running', 'waiting') "
     "  AND (n.channel_id = r.channel_id "
     "       OR (r.channel_id IS NULL AND n.topic_id = r.topic_id))) "
-    " ORDER BY r.created_at DESC, r.id DESC LIMIT 3) x) AS failed, "
+    " ORDER BY r.created_at DESC, r.id DESC LIMIT 25) x) AS failed, "
     "(SELECT json_build_object("
     " 'claims', json_build_object("
     "  'n', count(*) FILTER (WHERE c1), "

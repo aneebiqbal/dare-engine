@@ -18,6 +18,7 @@ import {
   type ContextField,
   type ContextProvenance,
   type ContextTopic,
+  type DailyReport,
   type Feedback,
   type IdeaFilter,
   type IdeaSummary,
@@ -45,6 +46,12 @@ import { DailyPanel } from "./channel-daily";
 import { BatchList, ChannelMemoryPanel } from "./channel-workspace";
 import { RunControls } from "./run-controls";
 import { WatchAI } from "./live-output";
+import { ChannelOverview, liveRunCount, useWorkspace } from "./channel-overview";
+import { ChannelResearchTab } from "./channel-research-tab";
+import { ChannelIdeasTab, ChannelScriptsTab } from "./channel-ideas-tab";
+import { ChannelOperationsTab } from "./channel-operations";
+import { ChannelHealthSlot, ChannelStrategySlot, TopicSuggestionsSlot } from "./integration-slots";
+import { useRailContext } from "./right-rail";
 
 const FILTERS: { id: IdeaFilter; label: string }[] = [
   { id: "latest", label: "Latest" },
@@ -215,6 +222,23 @@ function batchToast(res: BatchResult): { text: string; ok: boolean } {
   };
 }
 
+type TopicView = "all" | "active" | "new" | "failed" | "paused";
+const TOPIC_VIEWS: { id: TopicView; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "active", label: "Researched or running" },
+  { id: "new", label: "Not researched" },
+  { id: "failed", label: "Last run failed" },
+  { id: "paused", label: "Paused" },
+];
+
+function topicView(it: Interest, runs: ChannelRun[] | null): TopicView {
+  if (it.status === "paused") return "paused";
+  const line = researchedLine(it, runs);
+  if (/failed|cancelled/.test(line)) return "failed";
+  if (line === "Not researched yet") return "new";
+  return "active";
+}
+
 function Interests({
   channelId,
   channelName,
@@ -235,6 +259,8 @@ function Interests({
   const [text, setText] = useState("");
   const [suggested, setSuggested] = useState<SuggestedInterest[]>([]);
   const [suggestState, setSuggestState] = useState<string | null>(null);
+  const [view, setView] = useState<TopicView>("all");
+  const [query, setQuery] = useState("");
   const alive = useRef({ cancelled: false });
 
   useEffect(() => {
@@ -377,6 +403,15 @@ function Interests({
     });
   const have = new Set((items || []).map((i) => i.label.toLowerCase()));
   const open = suggested.filter((x) => !have.has(x.label.toLowerCase()));
+  const needle = query.trim().toLowerCase();
+  const shown = (items || []).filter((it) => {
+    if (needle && !`${it.label} ${it.question ?? ""}`.toLowerCase().includes(needle)) return false;
+    return view === "all" || topicView(it, runs) === view;
+  });
+  const filtered = shown.length !== (items || []).length;
+  const shownActive = shown.filter((i) => i.status === "active");
+  const allShownSelected = shownActive.length > 0 && shownActive.every((i) => selected.has(i.id));
+  const viewCount = (v: TopicView) => (items || []).filter((it) => v === "all" || topicView(it, runs) === v).length;
 
   return (
     <Section
@@ -427,8 +462,47 @@ function Interests({
         ) : items.length === 0 ? (
           <p className="text-sm text-muted">No interests yet. Add a topic or a question to research.</p>
         ) : (
+          <>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-xs text-muted">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[var(--accent)]"
+                checked={allShownSelected}
+                disabled={shownActive.length === 0}
+                onChange={() =>
+                  setSelected((prev) => {
+                    const next = new Set(prev);
+                    for (const it of shownActive) {
+                      if (allShownSelected) next.delete(it.id);
+                      else next.add(it.id);
+                    }
+                    return next;
+                  })
+                }
+              />
+              Select {filtered ? "shown" : "all"}
+            </label>
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Topic filter">
+              {TOPIC_VIEWS.map((v) => (
+                <Chip key={v.id} selected={view === v.id} onClick={() => setView(v.id)}>
+                  {v.label} <span className="font-mono text-[10px] opacity-70">{viewCount(v.id)}</span>
+                </Chip>
+              ))}
+            </div>
+            <Input
+              aria-label="Search topics"
+              placeholder="Search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="!w-40 !px-3 !py-1.5 !text-xs sm:ml-auto"
+            />
+          </div>
+          {shown.length === 0 ? <p className="text-sm text-muted">No topic matches.</p> : null}
           <ul className="flex flex-col">
-            {items.map((it, i) => (
+            {shown.map((it) => {
+              const i = items.indexOf(it);
+              return (
               <li key={it.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border py-2 first:border-t-0">
                 <input
                   type="checkbox"
@@ -451,10 +525,10 @@ function Interests({
                   </p>
                 </div>
                 <div className="flex items-center gap-1 text-xs">
-                  <button type="button" aria-label={`Move ${it.label} up`} disabled={i === 0 || !!busy} onClick={() => move(i, -1)} className="rounded px-2 py-1 text-muted hover:bg-surface-2 hover:text-text disabled:opacity-30">
+                  <button type="button" aria-label={`Move ${it.label} up`} disabled={filtered || i === 0 || !!busy} onClick={() => move(i, -1)} className="rounded px-2 py-1 text-muted hover:bg-surface-2 hover:text-text disabled:opacity-30">
                     ↑
                   </button>
-                  <button type="button" aria-label={`Move ${it.label} down`} disabled={i === items.length - 1 || !!busy} onClick={() => move(i, 1)} className="rounded px-2 py-1 text-muted hover:bg-surface-2 hover:text-text disabled:opacity-30">
+                  <button type="button" aria-label={`Move ${it.label} down`} disabled={filtered || i === items.length - 1 || !!busy} onClick={() => move(i, 1)} className="rounded px-2 py-1 text-muted hover:bg-surface-2 hover:text-text disabled:opacity-30">
                     ↓
                   </button>
                   <button
@@ -495,8 +569,10 @@ function Interests({
                   </button>
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ul>
+          </>
         )}
         {notice ? <Notice tone="warn">{notice}</Notice> : null}
 
@@ -1421,23 +1497,68 @@ function ChannelContextPanel({ channelId }: { channelId: string }) {
 
 /* ------------------------------------------------------------------ detail */
 
+// One route per job: Learning lives in Strategy (what the channel has learned
+// is part of its strategy), and old links keep working through TAB_ALIAS.
 const TABS = [
   { id: "overview", label: "Overview" },
+  { id: "health", label: "Health" },
   { id: "strategy", label: "Strategy" },
   { id: "topics", label: "Topics" },
   { id: "research", label: "Research" },
   { id: "ideas", label: "Ideas" },
   { id: "scripts", label: "Scripts" },
   { id: "production", label: "Production" },
-  { id: "learning", label: "Learning" },
+  { id: "operations", label: "Operations" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
 
+const TAB_ALIAS: Record<string, TabId> = { learning: "strategy", context: "strategy", memory: "strategy", ops: "operations" };
+
 function tabFromHash(): TabId {
   if (typeof window === "undefined") return "overview";
   const raw = window.location.hash.replace(/^#/, "");
-  return (TABS.find((t) => t.id === raw)?.id ?? "overview") as TabId;
+  return (TABS.find((t) => t.id === raw)?.id ?? TAB_ALIAS[raw] ?? "overview") as TabId;
+}
+
+/** Topic verdicts of the latest daily discovery: which topics it researched, reused or skipped, and why. */
+function DailyDiscoveries({ channelId, bump }: { channelId: string; bump: number }) {
+  const [report, setReport] = useState<DailyReport | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    channelApi
+      .daily(channelId)
+      .then((d) => live && setReport(d.active ?? d.reports?.[0] ?? null))
+      .catch(() => live && setReport(null));
+    return () => {
+      live = false;
+    };
+  }, [channelId, bump]);
+  if (report === undefined) return <Skeleton className="h-16" />;
+  const verdicts = report ? (report.report?.interests?.length ? report.report.interests : report.progress?.interests) ?? [] : [];
+  if (!report || verdicts.length === 0) {
+    return <p className="text-sm text-muted">No daily discovery has audited the topics yet. Run one from the Research tab.</p>;
+  }
+  const tone = (v: string) => (v === "research" ? "accent" : v === "reuse" ? "success" : "muted");
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-xs text-muted">
+        {report.trigger === "scheduled" ? "Scheduled" : "Manual"} discovery, {ago(report.created_at) ?? "earlier"} ·{" "}
+        {report.state.replace(/_/g, " ")}
+      </p>
+      <ul className="flex flex-col divide-y divide-border">
+        {verdicts.map((v) => (
+          <li key={v.interest_id} className="flex flex-col gap-0.5 py-2 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:gap-3">
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">{v.label}</span>
+            <Badge tone={tone(v.verdict)}>{v.verdict}</Badge>
+            <span className="text-xs text-muted sm:max-w-[50%] sm:truncate" title={v.reason}>
+              {v.reason}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 export function ChannelDetail({ channelId }: { channelId: string }) {
@@ -1449,6 +1570,8 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
   const [liveTick, setLiveTick] = useState(0);
   const [runs, setRuns] = useState<ChannelRun[] | null>(null);
   const [tab, setTab] = useState<TabId>("overview");
+  const [dailyOpen, setDailyOpen] = useState(false);
+  const ws = useWorkspace(channelId, runBump + ideaBump);
 
   const load = useCallback(async () => {
     try {
@@ -1473,16 +1596,20 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
     return () => window.removeEventListener("hashchange", onHash);
   }, [channelId]);
 
-  const selectTab = useCallback((id: TabId) => {
-    setTab(id);
+  const selectTab = useCallback((id: TabId | string) => {
+    const next = (TABS.find((t) => t.id === id)?.id ?? TAB_ALIAS[id] ?? "overview") as TabId;
+    setTab(next);
     if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", `#${id}`);
+      window.history.replaceState(null, "", `#${next}`);
     }
   }, []);
 
   const onResearch = useCallback(() => setRunBump((n) => n + 1), []);
   // A finished run is merged like any other tick: the list never blanks.
-  const onSettled = useCallback(() => setLiveTick((n) => n + 1), []);
+  const onSettled = useCallback(() => {
+    setLiveTick((n) => n + 1);
+    setIdeaBump((n) => n + 1);
+  }, []);
   const onTick = useCallback(() => setLiveTick((n) => n + 1), []);
   // The daily pipeline started, moved or finished: re-read runs and ideas.
   const onDaily = useCallback(() => {
@@ -1490,9 +1617,71 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
     setIdeaBump((n) => n + 1);
   }, []);
 
-  const activeRuns = (runs || []).filter((r) => ACTIVE.has(r.status)).length;
-  const latestRun = runs?.[0];
+  const data = ws.data;
   const name = channel ? channel.display_name || channel.handle || channel.channel_ref : null;
+  const live = liveRunCount(data);
+  const badge: Partial<Record<TabId, { n: number; tone: string }>> = {
+    overview: data?.incidents.length ? { n: data.incidents.length, tone: "text-danger" } : undefined,
+    research: live ? { n: live, tone: "text-accent" } : undefined,
+    ideas: data?.ideas.counts.recommended ? { n: data.ideas.counts.recommended, tone: "text-success" } : undefined,
+    scripts: data?.scripts.counts.failed ? { n: data.scripts.counts.failed, tone: "text-danger" } : undefined,
+  };
+  // The rail's "This page" block: the channel's next steps, what just
+  // finished and the two controls used most.
+  const toast = useToast();
+  const [railBusy, setRailBusy] = useState(false);
+  useRailContext(
+    channel && data
+      ? {
+          title: name || "Channel",
+          controls: [
+            {
+              id: "discover",
+              label: "Discover today's ideas",
+              busy: railBusy,
+              onClick: () => {
+                setRailBusy(true);
+                channelApi
+                  .runDaily(channelId)
+                  .then((r) => toast(r.report?.already_running ? "Today's discovery is already running" : "Discovering today's best ideas", "success"))
+                  .catch((e) => toast(errorText(e, "Could not start the discovery"), "danger"))
+                  .finally(() => {
+                    setRailBusy(false);
+                    onDaily();
+                  });
+              },
+            },
+            { id: "research", label: "Research a topic", onClick: () => selectTab("research") },
+          ],
+          next: data.next.map((n) => ({
+            id: n.id,
+            label: n.title,
+            detail: n.detail,
+            href: n.href,
+            onClick: n.tab ? () => selectTab(n.tab!) : undefined,
+          })).filter((n) => n.href || n.onClick),
+          completed: data.completed.map((c) => ({
+            id: c.id,
+            title: c.title,
+            at: c.at,
+            href: c.kind === "script" ? `/research/ideas/${c.ref}` : null,
+          })),
+        }
+      : null,
+  );
+  const dailyPanel = (compact: boolean) => (
+    <DailyPanel
+      channelId={channelId}
+      runs={runs}
+      onChanged={onDaily}
+      onProgress={onResearch}
+      compact={compact}
+      onOpenFull={() => {
+        setDailyOpen(true);
+        selectTab("research");
+      }}
+    />
+  );
 
   return (
     <PageState
@@ -1511,126 +1700,107 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
         <div className="flex flex-col gap-6">
           <Header channel={channel} onChannel={setChannel} />
 
-          <nav className="flex flex-wrap gap-1 rounded-md bg-surface p-1 ring-surface" aria-label="Channel workspace">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                aria-current={tab === t.id ? "page" : undefined}
-                onClick={() => selectTab(t.id)}
-                className={
-                  tab === t.id
-                    ? "rounded-md bg-surface-2 px-3 py-1.5 text-xs font-medium text-text"
-                    : "rounded-md px-3 py-1.5 text-xs text-muted transition hover:bg-surface-2 hover:text-text"
-                }
-              >
-                {t.label}
-                {t.id === "research" && activeRuns ? (
-                  <span className="ml-1 font-mono text-[10px] text-accent">{activeRuns}</span>
-                ) : null}
-              </button>
-            ))}
+          <nav aria-label="Channel workspace" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <ul className="flex w-max min-w-full gap-0.5 border-b border-border">
+              {TABS.map((t) => {
+                const b = badge[t.id];
+                const on = tab === t.id;
+                return (
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      aria-current={on ? "page" : undefined}
+                      onClick={() => selectTab(t.id)}
+                      className={`-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13px] transition ${
+                        on ? "border-accent font-medium text-text" : "border-transparent text-muted hover:text-text"
+                      }`}
+                    >
+                      {t.label}
+                      {b ? (
+                        <span className={`font-mono text-[10px] tabular-nums ${b.tone}`}>
+                          {b.n}
+                          <span className="sr-only"> {t.id === "overview" ? "need you" : t.id === "research" ? "running" : t.id === "scripts" ? "failed" : "ready"}</span>
+                        </span>
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </nav>
 
           {tab === "overview" ? (
-            <div className="flex flex-col gap-6">
-              <DailyPanel channelId={channelId} runs={runs} onChanged={onDaily} onProgress={onResearch} compact onOpenFull={() => selectTab("research")} />
-              <Card className="flex flex-col gap-2 p-5">
-                <h2 className="text-base font-semibold">Channel health</h2>
-                <p className="text-sm text-muted">
-                  Persona v{channel.persona_version || 0} · Strategy v{channel.strategy_version || 0} ·{" "}
-                  <button type="button" className="text-accent hover:underline" onClick={() => selectTab("strategy")}>
-                    Channel context and audit
-                  </button>
-                  {channel.category ? ` · ${channel.category}` : ""}
-                  {channel.niches?.length ? ` · ${channel.niches.join(", ")}` : ""}
-                </p>
-                <p className="text-sm text-muted">
-                  {activeRuns
-                    ? `${activeRuns} research run${activeRuns === 1 ? "" : "s"} active`
-                    : latestRun
-                      ? `Last research: ${latestRun.status.replace(/_/g, " ")}${latestRun.stage ? ` · ${latestRun.stage}` : ""}`
-                      : "No research runs yet"}
-                </p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <Button size="sm" onClick={() => selectTab("topics")}>
-                    Topics
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => selectTab("research")}>
-                    Research runs
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => selectTab("ideas")}>
-                    Review ideas
-                  </Button>
-                </div>
-              </Card>
-              <IdeasFeed channelId={channelId} bump={ideaBump} live={liveTick} onResearch={onResearch} />
-            </div>
+            <ChannelOverview
+              channelId={channelId}
+              data={data}
+              error={ws.error}
+              reload={ws.reload}
+              onTab={selectTab}
+              daily={dailyPanel(true)}
+            />
           ) : null}
 
+          {tab === "health" ? <ChannelHealthSlot channelId={channelId} /> : null}
+
           {tab === "research" ? (
-            <div className="flex flex-col gap-6">
-              <DailyPanel channelId={channelId} runs={runs} onChanged={onDaily} onProgress={onResearch} />
-              <BatchList channelId={channelId} runs={runs} onChanged={onResearch} />
-            </div>
+            <ChannelResearchTab
+              channelId={channelId}
+              data={data}
+              reload={ws.reload}
+              daily={dailyPanel(false)}
+              dailyOpen={dailyOpen}
+              onDailyOpen={setDailyOpen}
+            />
           ) : null}
-          {/* Runs stay mounted on every tab so Topics/Overview keep live research status. */}
-          <div className={tab === "research" ? "contents" : "hidden"} aria-hidden={tab !== "research"}>
+          {/* Keeps the topic list's "Researching…" lines and the finish toasts live on every tab. */}
+          <div className="hidden" aria-hidden>
             <Runs channelId={channelId} bump={runBump} onSettled={onSettled} onRuns={setRuns} onTick={onTick} />
           </div>
 
           {tab === "strategy" ? (
             <div className="flex flex-col gap-6">
-              <ChannelContextPanel channelId={channelId} />
-              <Card className="p-5">
-                <div className="mb-4 flex items-center justify-between gap-2">
-                  <h2 className="text-base font-semibold">Persona and strategy</h2>
-                  <span className="font-mono text-[11px] text-muted">
-                    persona v{channel.persona_version || 0} · strategy v{channel.strategy_version || 0}
-                  </span>
-                </div>
-                <ChannelPersonaEditor channelId={channelId} embedded onSaved={() => void load()} />
-              </Card>
-              <Card className="p-5">
-                <h2 className="mb-3 text-base font-semibold">Reference channels</h2>
-                <ReferenceChannels channelId={channelId} />
-              </Card>
+              <ChannelStrategySlot
+                channelId={channelId}
+                onSaved={() => void load()}
+                fallback={
+                  <div className="flex flex-col gap-6">
+                    <ChannelContextPanel channelId={channelId} />
+                    <Card className="p-5">
+                      <div className="mb-4 flex items-center justify-between gap-2">
+                        <h2 className="text-base font-semibold">Persona and strategy</h2>
+                        <span className="font-mono text-[11px] text-muted">
+                          persona v{channel.persona_version || 0} · strategy v{channel.strategy_version || 0}
+                        </span>
+                      </div>
+                      <ChannelPersonaEditor channelId={channelId} embedded onSaved={() => void load()} />
+                    </Card>
+                    <Card className="p-5">
+                      <h2 className="mb-3 text-base font-semibold">Reference channels</h2>
+                      <ReferenceChannels channelId={channelId} />
+                    </Card>
+                  </div>
+                }
+              />
+              <ChannelMemoryPanel channelId={channelId} />
             </div>
           ) : null}
 
           {tab === "topics" ? (
             <div className="flex flex-col gap-6">
+              <TopicSuggestionsSlot channelId={channelId} onAdded={onResearch} />
               <Interests channelId={channelId} channelName={name} onResearch={onResearch} runs={runs} />
+              <section className="flex flex-col gap-3 rounded-md bg-surface p-5 ring-surface" aria-labelledby="daily-topics-title">
+                <h2 id="daily-topics-title" className="text-base font-semibold">
+                  Daily discoveries
+                </h2>
+                <DailyDiscoveries channelId={channelId} bump={runBump} />
+              </section>
               <BatchList channelId={channelId} runs={runs} onChanged={onResearch} />
             </div>
           ) : null}
 
-          {tab === "ideas" || tab === "scripts" ? (
-            <div className="flex flex-col gap-4">
-              {tab === "scripts" ? (
-                <Card className="flex flex-col gap-2 p-5">
-                  <h2 className="text-base font-semibold">Scripts</h2>
-                  <p className="text-sm text-muted">
-                    Every idea carries its own complete spoken script. Use “Complete script” on an idea without one,
-                    “Rebuild” for a new version from the stored evidence, or open the idea for Script Studio (hook,
-                    beats, claims) and the teleprompter.
-                  </p>
-                  <Link href={`/research?channel=${channelId}`} className="text-sm text-accent hover:underline">
-                    All research ideas for this channel
-                  </Link>
-                </Card>
-              ) : null}
-              <IdeasFeed
-                key={tab}
-                channelId={channelId}
-                bump={ideaBump}
-                live={liveTick}
-                onResearch={onResearch}
-                initialFilter={tab === "scripts" ? "recommended" : "latest"}
-                title={tab === "scripts" ? "Scripts" : "Ideas"}
-              />
-            </div>
-          ) : null}
+          {tab === "ideas" ? <ChannelIdeasTab channelId={channelId} data={data} reload={ws.reload} /> : null}
+          {tab === "scripts" ? <ChannelScriptsTab channelId={channelId} data={data} reload={ws.reload} /> : null}
 
           {tab === "production" ? (
             <div className="flex flex-col gap-4">
@@ -1657,24 +1827,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
             </div>
           ) : null}
 
-          {tab === "learning" ? (
-            <div className="flex flex-col gap-4">
-              <ChannelMemoryPanel channelId={channelId} />
-              <Card className="flex flex-col gap-2 p-5">
-                <h2 className="text-base font-semibold">How the channel learns</h2>
-                <p className="text-sm text-muted">
-                  Rejecting an idea with a reason, approving one, “Research more” feedback and production outcomes are
-                  recorded in the memory above and given to the next audit, research and selection. Strategy changes
-                  are never automatic.
-                </p>
-                <div>
-                  <Button size="sm" variant="outline" onClick={() => selectTab("ideas")}>
-                    Review ideas
-                  </Button>
-                </div>
-              </Card>
-            </div>
-          ) : null}
+          {tab === "operations" ? <ChannelOperationsTab channelId={channelId} live={live > 0} /> : null}
         </div>
       ) : null}
     </PageState>

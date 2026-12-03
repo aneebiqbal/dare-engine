@@ -334,3 +334,726 @@ def verify_claims_batch(user: dict, claims: list[dict], records: list[dict]) -> 
             entry["reason"] = f"model verdict: {verdict.get('rationale')}"
         out.append(entry)
     return out
+
+
+# --- claim-level review -----------------------------------------------------
+#
+# What the creator reads before recording is one row per factual assertion of
+# the CURRENT script: the exact sentence, the claim normalised, the source that
+# supports or contradicts it with the excerpt that does, a status, why, and a
+# correction. Sentences that are not factual assertions (a question, an
+# opinion, a promise about the video, an instruction, a planned test, general
+# framing) are classified and left out: the previous extractor flagged the hook
+# question "Is video editing still worth pursuing as a career in 2026?" and
+# every "You walk away with..." payoff as uncited facts, while a planned
+# test's invented result ("The AI-graded version shows improved contrast")
+# passed as a mere creator check. Measured on 129 real, hand-labelled claims:
+# docs/claim-validation-evaluation.md (fixtures/claim_eval/real_labelled_v1.json,
+# scripts/evaluate_claim_review.py).
+#
+# Deterministic; a heuristic, labelled as such. Figures, dates, versions and
+# comparisons a relevant source does not state are UNSUPPORTED; a relevant
+# source that confirms only part of a claim makes it PARTIALLY_SUPPORTED; a
+# source that shares only the topic's name is never a support.
+
+import hashlib as _hashlib
+import re as _re
+
+REVIEW_VERSION = "clipdesk-claim-review-1"
+REVIEW_STATUSES = (
+    "SUPPORTED", "PARTIALLY_SUPPORTED", "DISPUTED", "UNSUPPORTED",
+    "CREATOR_VERIFICATION_REQUIRED", "NOT_YET_CHECKED",
+)
+BLOCKING_STATUSES = ("UNSUPPORTED", "DISPUTED")
+# Sentence kinds. Only FACTUAL_KINDS become claims.
+FACTUAL_KINDS = ("factual", "invented_outcome", "fabricated_interview",
+                 "creator_experience")
+NON_CLAIM_KINDS = ("question", "opinion", "creative_direction",
+                   "proposed_experiment", "framing")
+# Experiment statuses whose results may honestly be stated (creative.py).
+_OUTCOME_OK = ("CREATOR_SUPPLIED_EXPERIENCE", "VERIFIED_COMPLETED_EXPERIMENT",
+               "OBSERVED_EXTERNAL_RESULT")
+
+_SPLIT = _re.compile(r"(?<=[.!?])[\"”’)]?\s+(?=[\"“'(]?[A-Z0-9¿¡])")
+_EIDS = _re.compile(r"\s*\((?:e\d+(?:,\s*|\s+and\s+)?)+\)|\be\d+\b")
+_LEAD = _re.compile(
+    r"^(?:(?:so|and|but|now|then|next|first|second|third|finally|also|plus|"
+    r"well|okay|ok|remember|in fact|in short|in conclusion|to sum up|"
+    r"as a result|that's why|this is why|that is why|after all|"
+    r"for example|for instance|meanwhile|however|today|here's the thing)"
+    r"[,:]?\s+)+", _re.I)
+_HEDGE = _re.compile(
+    r"\b(?:whether|if it|if they|if the|might|may|could|would|expect|predict|"
+    r"hypothes\w+|let'?s see|we'?ll see|find out|to see|we'?ll find|"
+    r"is supposed to|promises? to|claims? to)\b", _re.I)
+_FUTURE_ACT = _re.compile(
+    r"^(?:i|we|the creator|the host|this test|this experiment|we're|i'm)\b.{0,30}?"
+    r"(?:'ll|\swill|\s(?:am|are|is)\s+going\s+to|'m\s+going\s+to|'re\s+going\s+to|"
+    r"\splan\s+to|\sare\s+about\s+to|'m\s+about\s+to)\b"
+    r"|^the creator (?:treats|uses|frames|approaches|sets up|picks|will)\b", _re.I)
+_TESTING_NOW = _re.compile(
+    r"^(?:i|we)(?:'m|'re| am| are)\s+(?:here\s+to\s+)?(?:testing|test|comparing|"
+    r"trying|putting|running|timing|measuring|benchmarking|rebuilding|"
+    r"recreating|editing|using)\b|^(?:that's why|this is why)\s+(?:i|we)(?:'m|'re| am| are)\s+"
+    r"(?:here\s+to\s+)?(?:test|testing|compar)", _re.I)
+_LETS = _re.compile(r"^(?:let'?s|let us|time to|here'?s how|here is how)\b", _re.I)
+_VIEWER_PROMISE = _re.compile(
+    r"^(?:you(?:'ll| will)?\s+(?:walk away|get|leave|learn|see|know|find out|"
+    r"have|be able|end up|discover)|by the end|viewers? (?:will|can|get)|"
+    r"the viewer (?:will|can|walks|gets|now)|in this (?:video|tutorial|episode)|"
+    r"this (?:video|tutorial|episode|guide) (?:will|is for|shows|walks)|"
+    r"this (?:gap )?(?:audit|setup|test|comparison|method|approach|workflow|"
+    r"breakdown|walkthrough) (?:provides|gives|ensures|shows|helps|lets|means)|"
+    r"here'?s (?:what|a|an|the|how|why)|here is (?:what|a|an|the)|"
+    r"imagine\b|picture this|are you (?:ready|curious)|stay tuned|"
+    r"don'?t forget|if you(?:'re| are) one of|so,? if you(?:'re| are)|"
+    r"if you(?:'re| are) (?:looking|struggling|tired)|"
+    r"the table (?:will )?display|on screen|as you can see,? (?:the|this) "
+    r"(?:table|chart|screen)|by (?:running|using|doing|following|comparing|"
+    r"diffing)\b.{0,120}\byou can)", _re.I)
+# A hypothetical viewer or persona the script imagines.
+_SCENARIO = _re.compile(
+    r"^(?:you (?:updated|upgraded|opened|open|installed|bought|spent|tried|"
+    r"finally|just|have no idea|know the feeling|hit|drop)|"
+    r"(?:a|an|say a|picture a) (?:[\w-]+ ){0,3}(?:editor|creator|artist|user|"
+    r"youtuber|viewer|beginner|streamer|colou?rist|filmmaker|designer) "
+    r"(?:who|drops|opens|updates|copies|tries|has|wants|needs))", _re.I)
+_IMPERATIVE_STEP = _re.compile(
+    r"^(?:(?:open|click|select|go to|drag|drop|add|set|type|choose|press|"
+    r"import|export|connect|enable|disable|turn|pick|record|overlay|copy|"
+    r"paste|apply|simply|just|start by|begin by|make sure|remember to|try|"
+    r"use)\b|to (?:monitor|fix|do|get|set|start|open|use|make|avoid|check)\b"
+    r".{0,60},)", _re.I)
+_DEMO = _re.compile(
+    r"\b(?:is|are) now (?:\w+ing)\b|\bwe start with\b|"
+    r"^the (?:\w+ ){0,3}(?:tool|app|software|model|plugin) "
+    r"(?:then )?(?:processes|generates|applies|renders|exports|analy[sz]es|"
+    r"imports|loads|runs|creates)\b", _re.I)
+_OPINION = _re.compile(
+    r"\b(?:game[- ]?changer|exciting|impressive|amazing|incredible|great|"
+    r"awesome|powerful|magic|revolutioni[sz]e|testament|seamless(?:ly)?|"
+    r"overkill|frustrat\w+|worth (?:it|trying|the|grabbing)|"
+    r"(?:a |the )?(?:great|good|better|best) (?:option|choice|way|value|"
+    r"opportunity|solution)|prime example|clear example|critical|crucial|"
+    r"essential|the key is|i think|i believe|in my (?:opinion|view)|"
+    r"arguably|your mileage may vary|every minute counts|is everything|"
+    r"matters? (?:most|more)|significant|practical|affordable|effortless|"
+    r"rejoice|struggle|struggling|reality|possibility|comprehensive|reliable)\b",
+    _re.I)
+_COPULAR_OPINION = _re.compile(
+    r"^(?:the |this |that |it )?[\w' -]{0,40}\b(?:is|are|was|feels|seems)\s+"
+    r"(?:a |an |so |really |truly |just |not just |absolutely )?(?:game[- ]?changer|"
+    r"exciting|impressive|amazing|powerful|magic|testament|overkill|reality)",
+    _re.I)
+_FRAMING = _re.compile(
+    r"^(?:this|that|it|here) is (?:where|why|how|what|when)\b|"
+    r"^the (?:only|best|easiest|simplest|real) way to (?:know|tell|fix|do|find|see|check)\b",
+    _re.I)
+_COMPARISON = _re.compile(
+    r"\b(?:\w+er than|more \w+ than|less \w+ than|fewer \w+ than|"
+    r"faster|slower|cheaper|quicker|outperform\w*|"
+    r"(?:the )?(?:most|least|fastest|slowest|cheapest|best|worst|highest|"
+    r"lowest|biggest|largest|smallest)\b|twice as|in half|by half|"
+    r"(?:\d+(?:\.\d+)?\s?x)\b|compared (?:to|with)|versus|vs\.?)", _re.I)
+_CAPABILITY = _re.compile(
+    r"\b(?:can now|can|cannot|can't|lets you|allows?|supports?|includes?|"
+    r"offers?|provides?|features?|is designed to|handles?|works with|"
+    r"is compatible|requires?|costs?|is free|are free|free to)\b", _re.I)
+_EVENT = _re.compile(
+    r"\b(?:released|launched|announced|dropped|shipped|posted|reported|"
+    r"published|ended|ending|discontinued|acquired|updated|patched|fixed in|"
+    r"went viral|deprecated|raised|banned|added|removed|introduced|"
+    r"confirmed|revealed|leaked|sunset|tried|asked|said|wrote|shared|"
+    r"complained|indicates?|suggests?|mentioned|landed|went up|shows?|"
+    r"recommended|is recommended)\b", _re.I)
+_DATE_WORDS = _re.compile(
+    r"\b(?:yesterday|today|this (?:week|month|year)|last (?:week|month|year)|"
+    r"just (?:dropped|released|launched|announced)|(?:jan|feb|mar|apr|may|jun|"
+    r"jul|aug|sep|sept|oct|nov|dec)[a-z]*\.? \d{1,2}|\d{4}-\d{2}-\d{2})\b", _re.I)
+_VERSION = _re.compile(r"\b(?:v\.?\s?)?\d+(?:\.\d+){1,3}\b")
+_MONEY_PCT = _re.compile(r"[$€£¥₹]\s?(?!0\b)\d|\b\d[\d,.]*\s?(?:%|percent|dollars|usd|euros?)\b",
+                         _re.I)
+_NUM_TOKEN = _re.compile(r"(?<![$\w])\d+(?:[.,]\d+)*|(?<=\$)(?!0\b)\d+(?:[.,]\d+)*")
+_MONTHS = ("january", "february", "march", "april", "may", "june", "july",
+           "august", "september", "october", "november", "december")
+_FIRST_PERSON_HABIT = _re.compile(
+    r"^(?:i|we)(?:'ve| have)?\s+(?:use|used|been using|rely on|switched|own|"
+    r"prefer|always|usually|normally|personally)\b|\bmy (?:setup|rig|workflow|"
+    r"channel|audience|editor|laptop|machine)\b", _re.I)
+# A fabricated interview, survey or conversation the evidence cannot contain.
+_INTERVIEW = _re.compile(
+    r"\b(?:i|we)\s+(?:interviewed|surveyed|polled|spoke\s+(?:to|with)|"
+    r"talked\s+(?:to|with)|asked\s+(?:\d+|a\s+few|several|dozens)|emailed|"
+    r"called|reached out to|sat down with|chatted with)\b"
+    r"|\b(?:told|wrote to|messaged|emailed)\s+(?:me|us)\b"
+    r"|\baccording to (?:an?|one|my|our) (?:editor|creator|colleague|friend|"
+    r"viewer|subscriber|client|expert|insider|engineer|source)\b"
+    r"|\b(?:an?|one) (?:editor|creator|colleague|engineer|insider|expert|"
+    r"developer|viewer|subscriber)\s+(?:i|we)\s+(?:spoke|talked|interviewed)",
+    _re.I)
+# The result of the video's own test, stated as already found.
+_ARM = _re.compile(
+    r"\b(?:tool\s*\d|(?:the|this|our|my)\s+(?:ai|manual|new|old|first|second|"
+    r"third|original|edited|graded|hand[- ]written|human[- ]made|free|paid|"
+    r"\$?0|correct|wrong|single|one|\d+)[- ]?[\w-]*\s+(?:version|tool|title|"
+    r"thumbnail|workflow|edit|cut|output|result|method|order|setup|approach|"
+    r"render|grade|keyer|comp|video)|the [\w-]+-(?:graded|generated|edited|"
+    r"made|written) (?:version|title|thumbnail|video|edit|cut|output)|"
+    r"(?:the|this|our) (?:results?|test|comparison|experiment|side[- ]by[- ]side)|"
+    r"this example|both (?:versions|tools|workflows|edits)|the (?:correct|wrong) order|"
+    r"(?:the )?(?:old|new) workflow|the ai (?:tool|title|version|edit)|"
+    r"the processing time|the (?:[\w-]+ )?method)\b", _re.I)
+_RESULT = _re.compile(
+    r"\b(?:shows?|showed|looks?|looked|produced|produces|received|receives|"
+    r"ranks?|ranked|performed|performs|outperform\w*|beats?|beat|wins?|won|"
+    r"took|takes|saved|saves|cut|cuts|failed|fails|struggled|struggles|"
+    r"couldn'?t|could not|lacks?|has a lot of|has (?:visible|noticeable|more|"
+    r"fewer|less|no|a smoother|smoother)|offers the|is faster|was faster|"
+    r"was (?:slightly |much )?(?:longer|shorter|slower|faster)|"
+    r"is better|was better|improved|improves|reduced|reduces|seems to|feels|"
+    r"did a|does a|came out|ended up|resulted|delivered|delivers|captured|"
+    r"halved|doubled|spent|had (?:three|two|\d+)|got|skipped)\b", _re.I)
+_PERSONAL_MEASURE = _re.compile(
+    r"\b(?:took|take|takes)\s+(?:me|us)\b|\b(?:i|we)\s+(?:spent|saved|cut|"
+    r"measured|timed|clocked|got|had|ended up|found|discovered|noticed)\b|"
+    r"\bsaved\s+(?:me|us)\b|\bby the end of\b.{0,40}\b(?:i|we)\s+had\b|"
+    r"\b(?:a|the) creator (?:timed|measured|rebuilt|tested|ran|compared|found|"
+    r"reproduced|clocked)\b|\bwas (?:shown|reproducible|reproduced|measured|"
+    r"timed) (?:at|on|in)\b|\b(?:occurred|happened|crashed) "
+    r"(?:consistently )?at the \d", _re.I)
+_PROMISED_RESULT = _re.compile(
+    r"\bwhich \d+ [\w-]+(?: [\w-]+)? (?:produced|changed|broke|failed|"
+    r"differ\w*|shifted|crashed|passed)\b", _re.I)
+_NOTICE = _re.compile(r"^you(?:'ll| will)? (?:notice|see|find)\b(?! (?:how|whether|if|what|why))",
+                      _re.I)
+_WORD = _re.compile(r"[^\W_]+", _re.UNICODE)
+_CLAUSE = _re.compile(r",\s+(?:but|while|whereas|and|so)\s+|;\s+|\s+[—–]\s+|,\s+(?=while\b)")
+_ASSERTS = _re.compile(
+    r"\b(?:is|are|was|were|has|have|had|shows?|says?|reports?|\w{3,}ed)\b|"
+    r", an? (?:[\w-]+ ){0,2}(?:tool|feature|node|app|plugin|setting|effect|option) "
+    r"(?:in|from|for|of)\b", _re.I)
+_SCOPE = _re.compile(r"\b(?:all|every|always|never|none|no one|only)\b(?! (?:way|thing|you need|takes))",
+                    _re.I)
+_TECH_CAPABILITY = _re.compile(
+    r"\b(?:ai|model|models|tool|tools|app|apps|software|feature|plugin|node|"
+    r"update|version|agent|agents|chatbots?)\b.{0,30}\b(?:enables?|lets|allows?|"
+    r"can|cannot|makes? [\w ]{0,20}(?:more|less|faster|easier|cheaper)|"
+    r"(?:is|are) making|replaces?|automates?|improves?)\b", _re.I)
+_DESIGNED = _re.compile(r"\b(?:is|are|was) designed to|\b(?:lets you|allows you to)\b", _re.I)
+# Same event, different words: a source titled "release notes" supports
+# "just dropped"; "changelog" is the release notes.
+_SYNONYMS = {"dropped": "releas", "launch": "releas", "launched": "releas",
+             "shipped": "releas", "changelog": "releas", "notes": "releas",
+             "ending": "end", "ends": "end", "ended": "end", "sunset": "end"}
+_SOCIAL_HOSTS = ("reddit.com", "x.com", "twitter.com", "facebook.com", "tiktok.com",
+                 "instagram.com", "threads.net", "bsky.app")
+_PLATFORM_NAMES = {"reddit": "reddit.com", "x": "x.com", "twitter": "x.com",
+                   "youtube": "youtube.com", "tiktok": "tiktok.com"}
+_STOP_REVIEW = scripts._STOP | {
+    "just", "really", "very", "also", "still", "even", "only", "some", "more",
+    "most", "many", "much", "each", "every", "your", "you", "our", "we", "now",
+    "can", "will", "like", "make", "making", "new", "one", "two", "three",
+    "here", "there", "these", "those", "same", "such", "into", "out", "get",
+}
+
+
+def _stems(text: str) -> set[str]:
+    """Content words, cut to a 6-letter stem: 'released'/'release' match."""
+    return {_SYNONYMS.get(w, w[:6]) for w in _WORD.findall((text or "").lower())
+            if len(w) >= 3 and w not in _STOP_REVIEW}
+
+
+def split_sentences(text: str) -> list[str]:
+    clean = " ".join(str(text or "").split())
+    return [s.strip() for s in _SPLIT.split(clean) if s.strip()]
+
+
+def normalize_claim(sentence: str) -> str:
+    """The assertion without its spoken framing: leading connectives, evidence
+    ids, a trailing ``, making this ...`` aside."""
+    text = _EIDS.sub("", sentence.strip())
+    text = _LEAD.sub("", text)
+    text = _re.sub(r",\s+(?:making|which makes|so) (?:this|it) .*$", ".", text, flags=_re.I)
+    text = " ".join(text.split()).strip()
+    if text and text[0].islower():
+        text = text[0].upper() + text[1:]
+    if text and text[-1] not in ".!?":
+        text += "."
+    return text
+
+
+_COMMON_CAPS = {
+    "i", "i'm", "i'll", "i've", "you", "we", "the", "a", "an", "this", "that",
+    "it", "its", "and", "but", "or", "so", "if", "in", "on", "at", "to", "for",
+    "ai", "ok", "okay", "tool", "step", "beat", "part", "version", "imagine",
+    "enter", "with", "by", "from", "after", "before", "when", "while", "both",
+    "all", "users", "many", "recent", "multiple", "one", "two", "three",
+    "youtubers", "creators", "editors", "viewers", "solo", "most", "some",
+}
+
+
+def _proper_nouns(sentence: str) -> list[str]:
+    words = _LEAD.sub("", _EIDS.sub("", sentence)).split()
+    out = []
+    for i, word in enumerate(words):
+        token = word.strip("“”\"'(),.:;!?").removesuffix("'s").removesuffix("’s")
+        if not token or token.lower() in _COMMON_CAPS or token.lower() in _MONTHS:
+            continue
+        acronym = bool(_re.search(r"[a-z][A-Z]|[A-Z]{2,}|\d[A-Za-z]|[A-Za-z]\d", token))
+        if i == 0 and not acronym:
+            continue  # a sentence-initial capital is grammar, not a name
+        if token[0].isupper() or acronym:
+            out.append(token)
+    return out
+
+
+def _numbers_in(text: str) -> set[str]:
+    return {n.replace(",", "").replace(".", "") for n in _NUM_TOKEN.findall(text or "")}
+
+
+def _specifics(sentence: str) -> dict:
+    clean = _EIDS.sub("", sentence)
+    return {
+        "numbers": _numbers_in(clean),
+        "versions": {v.lstrip("vV. ").replace(".", "") for v in _VERSION.findall(clean)},
+        "years": set(scripts._YEAR.findall(clean)),
+        "money_pct": bool(_MONEY_PCT.search(clean)),
+        "dates": bool(_DATE_WORDS.search(clean)),
+        "names": _proper_nouns(clean),
+        "comparison": bool(_COMPARISON.search(clean)),
+        "capability": bool(_CAPABILITY.search(clean)),
+        "event": bool(_EVENT.search(clean)),
+    }
+
+
+def classify_sentence(sentence: str, outcome_supported: bool = False,
+                      topic_name: str = "") -> tuple[str, str]:
+    """(kind, why) for one spoken sentence. Kinds: question, opinion,
+    creative_direction, proposed_experiment, framing (not claims) and factual,
+    invented_outcome, fabricated_interview, creator_experience (claims)."""
+    raw = _EIDS.sub("", sentence.strip())
+    body = _LEAD.sub("", raw)
+    if raw.rstrip("\"”'’) ").endswith("?"):
+        return "question", "a question asks; it asserts nothing"
+    if _INTERVIEW.search(raw):
+        return "fabricated_interview", ("reports an interview, survey or "
+                                        "conversation no source or creator supplied")
+    hedged = bool(_HEDGE.search(body))
+    # A hedge covers its own clause only: "X performed better, but your
+    # mileage may vary" still states X's result.
+    firm = [c for c in _CLAUSE.split(body) if c.strip() and not _HEDGE.search(c)]
+    if not outcome_supported and not hedged:
+        if _NOTICE.search(body) and _RESULT.search(body):
+            return "invented_outcome", ("tells the viewer what the test shows "
+                                        "before it has been run")
+        if _PROMISED_RESULT.search(body):
+            return "invented_outcome", ("promises a specific result of a test "
+                                        "that has not been run")
+    planned = bool(_FUTURE_ACT.search(body) or _TESTING_NOW.search(body)
+                   or _TESTING_NOW.search(raw) or _LETS.search(body))
+    if planned:
+        return "proposed_experiment", "describes what the video will do, not a result"
+    if not outcome_supported and firm:
+        if any(_PERSONAL_MEASURE.search(c) for c in firm):
+            return "invented_outcome", ("states a measurement or result of a "
+                                        "test that has not been run")
+        if any(_ARM.search(c) and _RESULT.search(c) for c in firm):
+            return "invented_outcome", ("states the result of the video's own "
+                                        "test before it has been run")
+    if not outcome_supported and not hedged:
+        ratio = _RATIO_OUTCOME.search(raw)
+        if ratio and (_ARM.search(raw) or _re.search(r"\b(?:i|we|my|our|us)\b", raw, _re.I)):
+            return "invented_outcome", (f"states a measured result ('{ratio.group(0)}') "
+                                        "of a test that has not been run")
+    if _VIEWER_PROMISE.search(body) or _VIEWER_PROMISE.search(raw):
+        return "creative_direction", "a promise about the video or a cue to the viewer"
+    if _SCENARIO.search(body):
+        return "creative_direction", "an imagined viewer scenario"
+    if _IMPERATIVE_STEP.search(body):
+        return "creative_direction", "an instruction the creator demonstrates on screen"
+    if _DEMO.search(body):
+        return "creative_direction", "narrates what is on screen during the demonstration"
+    if _FRAMING.search(body):
+        return "opinion", "framing or a method recommendation, not a checkable fact"
+    spec = _specifics(body)
+    concrete = (spec["numbers"] or spec["versions"] or spec["years"]
+                or spec["money_pct"] or spec["dates"])
+    if len(_re.findall(r"[A-Za-z]", body)) < len(body) * 0.4:
+        # Not English: the sentence patterns above cannot read it, so it is
+        # checked against the sources like any other assertion.
+        return "factual", "checked against the sources (non-English sentence)"
+    if _FIRST_PERSON_HABIT.search(body) and not concrete:
+        return "creator_experience", "the creator's own practice; only they can confirm it"
+    topic = _stems(topic_name)
+    names = [n for n in spec["names"] if not (_stems(n) and _stems(n) <= topic)]
+    if _re.match(r"^(?:i|we|my|our)\b", body, _re.I) and not concrete and not names:
+        return "opinion", "the creator's own view or framing"
+    if _COPULAR_OPINION.search(body) and not concrete:
+        return "opinion", "an evaluation, not a checkable fact"
+    if (_OPINION.search(body) and not concrete and not spec["comparison"]
+            and not spec["event"] and not names
+            and not (spec["names"] and _DESIGNED.search(body))):
+        return "opinion", "an evaluation, not a checkable fact"
+    if _SCOPE.search(body) and _ASSERTS.search(body):
+        return "factual", "a claim about scope ('all', 'only', 'every') a source must support"
+    if _TECH_CAPABILITY.search(body):
+        return "factual", "a capability a source must confirm"
+    if concrete or spec["event"] or spec["comparison"] or (
+            names and (spec["capability"] or _ASSERTS.search(body))) or (
+            spec["names"] and _DESIGNED.search(body)):
+        return "factual", "asserts something a source can confirm or contradict"
+    return "framing", "general framing without a checkable specific"
+
+
+def _record_text(record: dict) -> str:
+    url = str(record.get("url") or record.get("source_url") or "")
+    title = str(record.get("title") or "")
+    slug = ""
+    if url:
+        # A thread whose title was stored as its URL still says what it is
+        # about in its slug ("davinci_resolve_2121_release_notes").
+        slug = " ".join(_re.split(r"[/_\-?=&.:]+", url.split("://", 1)[-1]))
+    if title.startswith("http"):
+        title = ""
+    published = str(record.get("published_at") or "")[:10]
+    dated = ""
+    if _re.match(r"\d{4}-\d{2}-\d{2}", published):
+        year, month, day = published.split("-")
+        dated = f"{published} {_MONTHS[int(month) - 1]} {int(day)} {year}"
+    return f"{title} {record.get('summary') or ''} {slug} {dated}".strip()
+
+
+def _excerpt(stems: set[str], text: str) -> str:
+    best, score = "", -1.0
+    for part in split_sentences(text) or [text]:
+        s = len(_stems(part) & stems) / (len(stems) or 1)
+        if s > score:
+            best, score = part, s
+    return best[:300]
+
+
+def _authority(record: dict) -> str:
+    """The stored authority class, except that a forum or social post is a
+    social source whatever the collector labelled it."""
+    url = str(record.get("url") or record.get("source_url") or "").lower()
+    host = url.split("://", 1)[-1].split("/", 1)[0].removeprefix("www.").removeprefix("old.")
+    if any(host == h or host.endswith("." + h) for h in _SOCIAL_HOSTS):
+        return "social"
+    return scripts._authority(record)
+
+
+def _names_platform(sentence: str, record: dict) -> bool:
+    """The claim is ABOUT a post on this platform ("a user on Reddit tried"),
+    so the post itself is its primary source."""
+    url = str(record.get("url") or record.get("source_url") or "").lower()
+    words = set(_WORD.findall(sentence.lower()))
+    return any(name in words and host in url for name, host in _PLATFORM_NAMES.items()
+               if name != "x" or _re.search(r"\bon X\b|\bX posts?\b", sentence))
+
+
+def _source_view(record: dict) -> dict:
+    return {
+        "id": record.get("id"), "title": (record.get("title") or "")[:200],
+        "url": record.get("url") or record.get("source_url"),
+        "authority": _authority(record),
+        "published_at": record.get("published_at"),
+    }
+
+
+def _match(sentence: str, text: str, topic: set[str]) -> dict:
+    """How a source text relates to one claim: shared content (beyond the
+    topic's own name), which specifics it confirms, and contradictions."""
+    clean = _EIDS.sub("", sentence)
+    spec = _specifics(clean)
+    claim_all = _stems(normalize_claim(clean))
+    claim = claim_all - topic
+    src = _stems(text)
+    src_words = set(_WORD.findall(text.lower()))
+    shared = claim & src
+    src_nums = _numbers_in(text)
+    claim_nums = spec["numbers"]
+    small = {n for n in claim_nums if len(n) == 1}
+    nums_ok = claim_nums & src_nums
+    nums_missing = claim_nums - src_nums - (small if spec["versions"] else set())
+    versions_ok = spec["versions"] & src_nums
+    src_versions = {v.replace(".", "") for v in _VERSION.findall(text)}
+    version_conflict = bool(spec["versions"]) and bool(src_versions) and not versions_ok
+    src_years = set(scripts._YEAR.findall(text))
+    year_conflict = bool(spec["years"]) and bool(src_years) and not (spec["years"] & src_years)
+    names = spec["names"]
+    found = [n for n in names
+             if set(_WORD.findall(n.lower())) <= src_words
+             or n.lower().replace(" ", "") in text.lower().replace(" ", "")]
+    negated = bool(scripts._CLAIM_NEGATION.search(clean)) != bool(
+        scripts._NEGATION.search(text))
+    clauses = [c for c in _CLAUSE.split(normalize_claim(clean)) if c.strip()]
+    clause_overlap = max(
+        (len((_stems(c) - topic) & src) / (len(_stems(c) - topic) or 1) for c in clauses),
+        default=0.0)
+    return {
+        "overlap": round(len(shared) / (len(claim) or 1), 3), "shared": len(shared),
+        "clause_overlap": round(clause_overlap, 3),
+        "shared_all": len(claim_all & src), "nums_ok": nums_ok,
+        "nums_missing": nums_missing, "versions_ok": versions_ok,
+        "version_conflict": version_conflict, "year_conflict": year_conflict,
+        "names": names, "names_found": found,
+        "names_specific": [n for n in found if not (_stems(n) and _stems(n) <= topic)],
+        "negated": negated,
+    }
+
+
+def _relevant(m: dict) -> bool:
+    """A source is about this claim only when it shares the claim's own
+    content (not just the topic's name) or confirms one of its specifics."""
+    return ((m["shared"] >= 2 and m["overlap"] >= 0.3)
+            or bool(m["versions_ok"])
+            or (bool(m["nums_ok"] - {n for n in m["nums_ok"] if len(n) == 1})
+                and m["shared_all"] >= 1)
+            or (bool(m["names_specific"]) and m["shared_all"] >= 1)
+            or (bool(m["names_found"]) and m["shared_all"] >= 2))
+
+
+def _correction(status: str, kind: str, sentence: str, excerpt: str) -> str:
+    claim = normalize_claim(sentence)
+    lowered = claim[0].lower() + claim[1:] if claim else claim
+    if kind == "invented_outcome":
+        return ("Say what the test will check instead of its result, e.g. "
+                f"\"We'll see whether {lowered.rstrip('.')}.\" Once you have run "
+                "it, record the real outcome.")
+    if kind == "fabricated_interview":
+        return ("Remove the interview, or replace it with a quote from a stored "
+                "source; if you really spoke to this person, mark it creator-supplied.")
+    if kind == "creator_experience":
+        return "Confirm this is true for you, then mark it personally verified."
+    if status == "SUPPORTED":
+        return ""
+    if status == "DISPUTED" and excerpt:
+        return f"Match what the source says: \"{excerpt[:200]}\""
+    if status == "PARTIALLY_SUPPORTED" and excerpt:
+        return f"Keep to what the source states: \"{excerpt[:200]}\""
+    if status == "CREATOR_VERIFICATION_REQUIRED":
+        return "Check it while recording and mark it personally verified, or attach a source."
+    return ("Attach a source that states this, say it as your own view "
+            "(\"In my experience…\"), or remove it.")
+
+
+def claim_id(sentence: str, location: str = "") -> str:
+    return "c" + _hashlib.sha1(f"{location}|{' '.join(sentence.split())}".encode()).hexdigest()[:10]
+
+
+_AUTHORITY_RANK = {"official": 0, "authoritative": 1, "news": 2, "video": 3, "social": 4}
+
+
+def review_sentence(sentence: str, records: list[dict], *, kind: str | None = None,
+                    why: str = "", cited_ids: list[str] | None = None,
+                    topic_name: str = "", outcome_supported: bool = False,
+                    location: str = "") -> dict | None:
+    """One claim row for ``sentence``, or None when it is not a claim."""
+    if kind is None:
+        kind, why = classify_sentence(sentence, outcome_supported, topic_name)
+    if kind not in FACTUAL_KINDS:
+        return None
+    topic = _stems(topic_name)
+    labelled = [r for r in records or [] if r.get("id")]
+    cited = set(cited_ids or [])
+    scored = []
+    for record in labelled:
+        text = _record_text(record)
+        m = _match(sentence, text, topic)
+        if _relevant(m):
+            scored.append((record, text, m))
+    scored.sort(key=lambda x: (
+        -(len(x[2]["nums_ok"]) + len(x[2]["names_specific"]) + len(x[2]["versions_ok"])),
+        -x[2]["overlap"], x[0]["id"] not in cited,
+        _AUTHORITY_RANK.get(_authority(x[0]), 5)))
+    spec = _specifics(sentence)
+    status, explanation, best = "UNSUPPORTED", "", None
+    if kind in ("invented_outcome", "fabricated_interview"):
+        explanation = why
+        scored = []
+    elif kind == "creator_experience":
+        status, explanation = "CREATOR_VERIFICATION_REQUIRED", why
+    elif not scored:
+        explanation = "no stored source states this"
+        if spec["numbers"] or spec["money_pct"]:
+            explanation = "no stored source states this figure"
+        elif spec["versions"] or spec["years"] or spec["dates"]:
+            explanation = "no stored source states this date or version"
+        elif spec["comparison"]:
+            explanation = "no stored source supports this comparison"
+        elif spec["capability"]:
+            explanation = "no stored source confirms this capability"
+    else:
+        best = scored[0]
+        # Several sources may each confirm part: judge the claim against what
+        # they say together, show the strongest one.
+        union = " ".join(t for _r, t, _m in scored)
+        m = _match(sentence, union, topic)
+        authorities = {"news" if _names_platform(sentence, r) else _authority(r)
+                       for r, _t, _m in scored}
+        if m["negated"] and m["overlap"] >= 0.5:
+            status, explanation = "DISPUTED", "the source states the opposite"
+        elif m["version_conflict"] and m["shared"] >= 1:
+            status, explanation = "DISPUTED", "the source names a different version"
+        elif m["year_conflict"] and m["overlap"] >= 0.5:
+            status, explanation = "DISPUTED", "the source gives a different year"
+        elif m["nums_missing"] or (spec["money_pct"] and not m["nums_ok"]):
+            status = "UNSUPPORTED"
+            explanation = ("a source is about this, but none states "
+                           f"{', '.join(sorted(m['nums_missing'])) or 'the figure'}")
+        elif spec["comparison"] and m["overlap"] < 0.5:
+            status, explanation = "UNSUPPORTED", "no source makes this comparison"
+        elif m["clause_overlap"] < 0.25:
+            # Only the name or the version matches: the source is about the
+            # subject, not about what this sentence says of it.
+            status = "UNSUPPORTED"
+            explanation = ("a source mentions "
+                           + (", ".join((m["names_found"] or sorted(m["versions_ok"]))[:2]) or "the subject")
+                           + ", but not what this sentence says about it")
+        elif [n for n in m["names"] if n not in m["names_found"]
+              and not (_stems(n) and _stems(n) <= topic)]:
+            missing = [n for n in m["names"] if n not in m["names_found"]]
+            status = "UNSUPPORTED"
+            explanation = f"no source names {', '.join(missing[:2])}"
+        elif _SCOPE.search(sentence) and m["overlap"] < 0.8:
+            status = "UNSUPPORTED"
+            explanation = ("a claim about all/every/only needs a source that says "
+                           f"so; the sources cover {m['overlap']:.0%} of it")
+        elif m["overlap"] >= 0.6:
+            status, explanation = "SUPPORTED", f"the source states this ({m['overlap']:.0%} of its terms)"
+        else:
+            status = "PARTIALLY_SUPPORTED"
+            missing = [n for n in m["names"] if n not in m["names_found"]]
+            explanation = (f"a source confirms part of it ({m['overlap']:.0%} of its terms"
+                           + (f"; it does not name {', '.join(missing[:2])}" if missing else "")
+                           + ")")
+        if status == "SUPPORTED" and authorities <= {"video", "social"}:
+            status = "PARTIALLY_SUPPORTED"
+            explanation = ("only a video or social post says this; confirm it "
+                           "against an official or news source")
+        if status == "SUPPORTED" and scripts._CURRENT.search(sentence):
+            age = scripts._age_days(scripts._parse_time(best[0].get("published_at")))
+            if age is not None and age > scripts.FRESHNESS_DAYS:
+                status = "UNSUPPORTED"
+                explanation = f"the source is {age} days old; the claim says it is current"
+    view, excerpt, others = None, "", []
+    if best is not None:
+        excerpt = _excerpt(_stems(sentence), best[1])
+        view = {**_source_view(best[0]),
+                "relation": "contradicts" if status == "DISPUTED" else "supports"}
+        others = [r["id"] for r, _t, _m in scored[1:4]]
+    row = {
+        "id": claim_id(sentence, location),
+        "text": sentence, "sentence": sentence,
+        "normalized": normalize_claim(sentence),
+        "kind": kind, "location": location,
+        "status": status, "reason": explanation, "explanation": explanation,
+        "source": view, "excerpt": excerpt, "related_source_ids": others,
+        "source_ids": ([view["id"]] + others) if view else [],
+        "evidence_overlap": best[2]["overlap"] if best else 0.0,
+        "validator": REVIEW_VERSION,
+    }
+    row["correction"] = _correction(status, kind, sentence, excerpt)
+    return row
+
+
+def script_sentences(script: dict) -> list[tuple[str, str]]:
+    """(location, sentence) for every spoken or stated sentence of a script."""
+    out: list[tuple[str, str]] = []
+    for field in ("hook", "why_now"):
+        for s in split_sentences((script or {}).get(field) or ""):
+            out.append((field, s))
+    for i, beat in enumerate((script or {}).get("narrative") or []):
+        for s in split_sentences((beat or {}).get("narration") or ""):
+            out.append((f"beat:{i}", s))
+    for s in split_sentences((script or {}).get("payoff") or ""):
+        out.append(("payoff", s))
+    return out
+
+
+def _as_labelled(records: list[dict]) -> list[dict]:
+    if records and all(r.get("id") for r in records):
+        return records
+    return scripts._labelled(records or [])
+
+
+def review_script(script: dict, records: list[dict], *, topic_name: str = "",
+                  concept: dict | None = None, plan: dict | None = None,
+                  previous: list[dict] | None = None) -> dict:
+    """Claim-level review of the whole current script.
+
+    Returns ``{"claims": [...], "excluded": {kind: n}, "version"}``. A sentence
+    reviewed before with the same text keeps its row (and the creator's
+    decision on it); identical sentences are reviewed once. Plan facts a beat
+    used are tried first as its sources."""
+    concept = concept or {}
+    outcome_ok = concept.get("experiment_status") in _OUTCOME_OK
+    labelled = _as_labelled(records)
+    keep = {(c.get("sentence") or c.get("text") or "").strip(): c
+            for c in previous or [] if c.get("validator") == REVIEW_VERSION}
+    beat_facts: dict[str, list[str]] = {}
+    facts = (plan or {}).get("facts") or []
+    for i, beat in enumerate((script or {}).get("structure") or []):
+        ids: list[str] = []
+        for fid in (beat or {}).get("fact_ids") or []:
+            try:
+                ids += facts[int(str(fid).lstrip("f")) - 1].get("source_ids") or []
+            except (ValueError, IndexError):
+                continue
+        beat_facts[f"beat:{i}"] = ids
+    claims: list[dict] = []
+    excluded: dict[str, int] = {}
+    seen: set[str] = set()
+    for location, sentence in script_sentences(script):
+        if sentence in seen:
+            continue
+        seen.add(sentence)
+        if sentence in keep:
+            claims.append({**keep[sentence], "location": location})
+            continue
+        kind, why = classify_sentence(sentence, outcome_ok, topic_name)
+        if kind == "framing":
+            sourced = review_sentence(sentence, labelled, kind="factual", why=why,
+                                      cited_ids=beat_facts.get(location),
+                                      topic_name=topic_name, location=location)
+            if sourced and sourced["status"] == "SUPPORTED":
+                claims.append(sourced)
+                continue
+        if kind not in FACTUAL_KINDS:
+            excluded[kind] = excluded.get(kind, 0) + 1
+            continue
+        row = review_sentence(sentence, labelled, kind=kind, why=why,
+                              cited_ids=beat_facts.get(location),
+                              topic_name=topic_name, outcome_supported=outcome_ok,
+                              location=location)
+        if row:
+            claims.append(row)
+    return {"claims": claims, "excluded": excluded, "version": REVIEW_VERSION}
+
+
+def revalidate_claim(claim: dict, records: list[dict], *, text: str | None = None,
+                     evidence_ids: list[str] | None = None, topic_name: str = "",
+                     concept: dict | None = None) -> dict:
+    """Review ONE claim again, optionally with corrected text or extra cited
+    evidence. A corrected sentence that is no longer a factual assertion
+    comes back with ``not_a_claim: True`` so the caller can drop it."""
+    sentence = (text or claim.get("sentence") or claim.get("text") or "").strip()
+    outcome_ok = (concept or {}).get("experiment_status") in _OUTCOME_OK
+    labelled = _as_labelled(records)
+    cited = list(evidence_ids or []) + list(claim.get("source_ids") or [])
+    kind, why = classify_sentence(sentence, outcome_ok, topic_name)
+    if kind not in FACTUAL_KINDS:
+        return {**claim, "id": claim.get("id") or claim_id(sentence),
+                "text": sentence, "sentence": sentence,
+                "normalized": normalize_claim(sentence), "kind": kind,
+                "not_a_claim": True, "explanation": why, "reason": why,
+                "validator": REVIEW_VERSION}
+    if evidence_ids:
+        # Attached evidence is checked like any other source; it is only
+        # tried first, never trusted.
+        labelled = sorted(labelled, key=lambda r: r.get("id") not in evidence_ids)
+    row = review_sentence(sentence, labelled, kind=kind, why=why, cited_ids=cited,
+                          topic_name=topic_name, outcome_supported=outcome_ok,
+                          location=claim.get("location") or "")
+    row["id"] = claim.get("id") or row["id"]
+    return row

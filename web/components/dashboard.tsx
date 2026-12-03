@@ -11,7 +11,6 @@ import {
   mergeIdeas,
   researchOutcome,
   type ActivityItem,
-  type RecentItem,
   type DashboardChannel,
   type DashboardData,
   type IdeaSummary,
@@ -21,16 +20,17 @@ import { Button, Dialog, Skeleton, useToast } from "./ui";
 import { Icon } from "./icons";
 import { WorkHeader } from "./work";
 import {
-  ActionRequired,
+  AttentionSection,
   ChannelAvatar,
   ChannelsSection,
+  CompletedSection,
   IdeasSection,
   InlineError,
   LinkButton,
   LiveExecution,
-  RecentSection,
   Welcome,
 } from "./dashboard-sections";
+import { ExecutionSummarySlot, TodaysOpportunitiesSlot } from "./integration-slots";
 import { BestOpportunity, DailySummary, ProductionNext, SuggestedTopics } from "./dashboard-today";
 import { RuntimePanel } from "./dashboard-runtime";
 import { useActivityControl } from "./activity-provider";
@@ -48,7 +48,6 @@ const FULL_RESYNC_MS = 45_000;
 // after the dashboard paints and refreshed with it, at most this often.
 const EXTRAS_MIN_MS = 15_000;
 const LATEST_SHOWN = 5;
-const RECENT_SHOWN = 4;
 
 function describe(e: unknown, what: string): string {
   if (e instanceof ApiError) {
@@ -335,26 +334,6 @@ export function Dashboard() {
     }
   };
 
-  const [resumingRecent, setResumingRecent] = useState<Set<string>>(new Set());
-  const resumeRecent = async (item: RecentItem) => {
-    if (!item.resume) return;
-    setResumingRecent((prev) => new Set(prev).add(item.id));
-    try {
-      const res = await dashboardApi.resume(item.resume);
-      toast(res.duplicate ? "Already running" : `${item.resume.label === "Restart" ? "Restarted" : "Continuing"} — it shows under Live execution`, "success");
-      kick.current();
-      void loadFull(true);
-    } catch (e) {
-      toast(e instanceof Error ? `Could not ${item.resume.label.toLowerCase()}: ${e.message}` : "Could not resume", "danger");
-    } finally {
-      setResumingRecent((prev) => {
-        const next = new Set(prev);
-        next.delete(item.id);
-        return next;
-      });
-    }
-  };
-
   const addInstruction = async (item: ActivityItem, text: string): Promise<boolean> => {
     if (!item.instruct) return false;
     try {
@@ -471,51 +450,76 @@ export function Dashboard() {
       {loading && !data ? (
         <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-label="Loading dashboard">
           <Skeleton className="h-36" />
-          <div className="grid gap-3 2xl:grid-cols-2">
+          <div className="grid gap-3 xl:grid-cols-2">
             <Skeleton className="h-40" />
             <Skeleton className="h-40" />
           </div>
         </div>
       ) : data ? (
-        <>
-          <ActionRequired actions={data.actions} />
-          {firstRun ? (
-            <Welcome worker={data.worker} />
-          ) : (
-            <BestOpportunity
-              idea={best}
-              loading={extrasLoading}
-              hasChannels={channels.length > 0}
-              onRunResearch={openPicker}
-              onOpen={openIdea}
-            />
-          )}
-          {active.length > 0 && (
-            <LiveExecution
-              active={active}
-              cancelling={cancelling}
-              onCancel={cancel}
-              pausing={pausing}
-              onPause={pause}
-              resuming={resuming}
-              onResume={resume}
-              onInstruct={addInstruction}
-              stale={pollFailed}
-            />
-          )}
-        </>
+        firstRun ? (
+          <Welcome worker={data.worker} />
+        ) : (
+          <TodaysOpportunitiesSlot
+            fallback={
+              <BestOpportunity
+                idea={best}
+                loading={extrasLoading}
+                hasChannels={channels.length > 0}
+                onRunResearch={openPicker}
+                onOpen={openIdea}
+              />
+            }
+          />
+        )
       ) : null}
 
-      {/* Two columns only on 2xl: the Activity rail takes ~300 px on xl. */}
-      <div className="grid gap-8 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {data && !firstRun && (
+      {/* The five questions, in reading order: what to create (above), what is
+          running, what needs you, what has completed, what to do next. */}
+      {data && !firstRun && (
+        <div className="grid items-start gap-8 xl:grid-cols-2">
+          <ExecutionSummarySlot
+            compact
+            fallback={
+              <LiveExecution
+                title="What is running"
+                active={active}
+                cancelling={cancelling}
+                onCancel={cancel}
+                pausing={pausing}
+                onPause={pause}
+                resuming={resuming}
+                onResume={resume}
+                onInstruct={addInstruction}
+                stale={pollFailed}
+              />
+            }
+          />
+          <AttentionSection
+            actions={data.actions}
+            recent={data.recent}
+            onChanged={() => {
+              kick.current();
+              void loadFull(true);
+            }}
+          />
+          <CompletedSection recent={data.recent} />
           <div className="flex min-w-0 flex-col gap-8">
             <ProductionNext
+              title="What to do next"
               cards={board}
               loading={extrasLoading}
               error={boardError}
               onChanged={() => void loadExtras(true)}
             />
+          </div>
+        </div>
+      )}
+
+      {/* Everything else: two columns only on 2xl, the Activity rail takes ~300 px on xl. */}
+      <div className="grid gap-8 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        {data && !firstRun && (
+          <div className="flex min-w-0 flex-col gap-8">
+            <DailySummary channels={channels} onStarted={() => kick.current()} />
             <IdeasSection
               ideas={data.ideas.slice(0, LATEST_SHOWN)}
               onOpen={openIdea}
@@ -527,14 +531,8 @@ export function Dashboard() {
         <div className="flex min-w-0 flex-col gap-8">
           {data && !firstRun && (
             <>
-              <DailySummary channels={channels} onStarted={() => kick.current()} />
               <SuggestedTopics channels={channels} onStarted={() => kick.current()} />
               {channels.length > 0 && <ChannelsSection channels={channels} />}
-              <RecentSection
-                recent={data.recent.slice(0, RECENT_SHOWN)}
-                onResume={resumeRecent}
-                resuming={resumingRecent}
-              />
             </>
           )}
           <RuntimePanel jobActive={active.length > 0} />

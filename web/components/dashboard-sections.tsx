@@ -23,6 +23,8 @@ import { Badge, Button, Progress } from "./ui";
 import { Icon } from "./icons";
 import { LiveDot, Section } from "./work";
 import { WatchAI } from "./live-output";
+import { IncidentList, useFixes } from "./channel-overview";
+import type { Incident } from "@/lib/workspace-api";
 
 /* ------------------------------------------------------------- primitives */
 
@@ -313,7 +315,7 @@ export function SourcesSummary({ sources, className = "" }: { sources: RunSource
  * never reach the browser and would hold an upstream connection open. The
  * cursor poll is used until the proxy streams.
  */
-function RunEventTimeline({ runId, executing }: { runId: string; executing: boolean }) {
+export function RunEventTimeline({ runId, executing }: { runId: string; executing: boolean }) {
   const [events, setEvents] = useState<ResearchExecutionEvent[]>([]);
   const afterRef = useRef<string | null>(null);
   const runIdRef = useRef(runId);
@@ -501,6 +503,7 @@ export function LiveExecution({
   onResume,
   onInstruct,
   stale,
+  title = "Live execution",
 }: {
   active: ActivityItem[];
   cancelling: Set<string>;
@@ -512,13 +515,14 @@ export function LiveExecution({
   onInstruct: (item: ActivityItem, text: string) => Promise<boolean>;
   /** The last activity poll failed; what is shown may be out of date. */
   stale: boolean;
+  title?: string;
 }) {
   const now = useNow(active.length > 0);
   return (
-    <Section title="Live execution" count={active.length || undefined} live={active.some(isExecuting)}>
+    <Section title={title} count={active.length || undefined} live={active.some(isExecuting)}>
       {stale && <p className="text-xs text-muted">Live updates are not reaching this page right now — retrying.</p>}
       {active.length === 0 ? (
-        <EmptyRow>Nothing is running.</EmptyRow>
+        <EmptyRow>Nothing is running. Your computer is not doing any Clipdesk work.</EmptyRow>
       ) : (
         <Rows>
           {active.map((a) => {
@@ -1023,5 +1027,110 @@ export function Welcome({ worker }: { worker: WorkerSummary | null }) {
         </LinkButton>
       </div>
     </section>
+  );
+}
+
+/* ------------------------------------------- the five questions: attention */
+
+/**
+ * What needs the creator: the server's actions, where failures are already
+ * grouped by cause (one line, one fix, not one warning per run), plus the runs
+ * that stopped before finishing, as one group with Resume all.
+ */
+export function AttentionSection({
+  actions,
+  recent,
+  onChanged,
+}: {
+  actions: ActionItem[];
+  recent: RecentItem[];
+  onChanged: () => void;
+}) {
+  const covered = new Set(actions.flatMap((a) => a.fix?.run_ids ?? []));
+  const stopped = recent.filter((r) => r.resume && !covered.has(r.id.replace(/^research_run:/, "")));
+  const incidents: Incident[] = actions.map((a) => ({
+    id: a.id,
+    kind: a.kind,
+    severity: a.severity,
+    title: a.title,
+    detail: a.detail,
+    cause: a.cause ?? null,
+    count: a.count ?? 1,
+    // Count actions (claims, approvals, recordings) fix by opening their list.
+    fix: a.fix ?? (a.href ? { label: a.kind === "worker_offline" || a.kind === "waiting_for_worker" ? "Check your computer" : "Open", href: a.href } : null),
+    href: a.href,
+  }));
+  if (stopped.length) {
+    const names = stopped.map((r) => r.title).filter(Boolean);
+    incidents.push({
+      id: "stopped_runs",
+      kind: "stopped_runs",
+      severity: "warning",
+      title:
+        stopped.length === 1
+          ? `Stopped before it finished: ${names[0] ?? "a research run"}`
+          : `${stopped.length} research runs stopped before they finished`,
+      detail: stopped.length === 1 ? (stopped[0].status ? STOPPED_NOTE[stopped[0].status] ?? null : null) : names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3}` : ""),
+      cause: "stopped",
+      count: stopped.length,
+      fix: { label: stopped.length === 1 ? stopped[0].resume!.label : "Resume all", href: null, run_ids: stopped.map((r) => r.id.replace(/^research_run:/, "")) },
+      href: null,
+    });
+  }
+  return <AttentionList incidents={incidents} onChanged={onChanged} />;
+}
+
+function AttentionList({ incidents, onChanged }: { incidents: Incident[]; onChanged: () => void }) {
+  const fixes = useFixes("", onChanged, () => undefined);
+  return (
+    <Section title="What needs you" count={incidents.length || undefined}>
+      <div className="rounded-md bg-surface px-4 py-3 ring-surface">
+        <IncidentList incidents={incidents} fixes={fixes} />
+      </div>
+    </Section>
+  );
+}
+
+/* ------------------------------------------- the five questions: completed */
+
+const DONE_STATUS = new Set(["done", "completed", "partially_completed", "ready", "approved", "exported", "rendered", "uploaded"]);
+
+export function CompletedSection({ recent }: { recent: RecentItem[] }) {
+  const now = useNow(true, 60_000);
+  const done = recent.filter((r) => !r.resume && (!r.status || DONE_STATUS.has(r.status) || r.kind !== "research_run")).slice(0, 6);
+  return (
+    <Section title="What has completed" count={done.length || undefined}>
+      {done.length === 0 ? (
+        <EmptyRow>Nothing has finished recently.</EmptyRow>
+      ) : (
+        <Rows>
+          {done.map((r) => {
+            const body = (
+              <div className="flex min-w-0 items-start gap-3 px-4 py-2">
+                <span aria-hidden className="mt-0.5 text-success">
+                  <Icon name="check" size={13} />
+                </span>
+                <div className="min-w-0 flex-1 overflow-hidden">
+                  <span className="block truncate text-sm">{r.title}</span>
+                  <Meta parts={[RECENT_KIND[r.kind] ?? humanize(r.kind), r.channel_name, r.status ? humanize(r.status) : null]} />
+                </div>
+                <span className="shrink-0 whitespace-nowrap pt-0.5 text-xs text-muted">{relativeTime(r.at, now)}</span>
+              </div>
+            );
+            return (
+              <li key={`${r.kind}:${r.id}`}>
+                {r.href ? (
+                  <Link href={r.href} className="block transition hover:bg-surface-2/60">
+                    {body}
+                  </Link>
+                ) : (
+                  body
+                )}
+              </li>
+            );
+          })}
+        </Rows>
+      )}
+    </Section>
   );
 }

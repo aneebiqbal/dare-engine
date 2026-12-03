@@ -351,6 +351,331 @@ def collect_runtime(default_model: str | None = None) -> dict:
     }
 
 
+# --- live hardware telemetry (root-free probes; unknown stays None) ----------
+#
+# Evaluated 2026-12-03:
+# - asitop (MIT) reads `sudo powermetrics`: it needs root, so it is not used.
+# - macmon (MIT, Apple silicon) reads the same sensors through private IOKit
+#   APIs WITHOUT root. When it is on PATH its CPU temperature is used; it is
+#   not installed by this client (`brew install macmon` is the owner's call).
+# - Everything else comes from built-ins: Mach host_statistics (CPU), vm_stat
+#   (memory), sysctl (pressure, swap), ioreg IOAccelerator (GPU utilisation and
+#   GPU memory, no root on Apple silicon), netstat -ib (network), ps (ClipDesk's
+#   own processes), shutil.disk_usage, Ollama /api/ps (model memory).
+# One sample costs a few subprocess calls (~30-60 ms) every TELEMETRY_SECONDS.
+# Whole-computer figures ("system") and ClipDesk's own processes ("clipdesk")
+# are reported separately.
+
+TELEMETRY_SECONDS = float(os.environ.get("CLIPDESK_TELEMETRY_SECONDS", "3") or 3)
+TELEMETRY_POST_SECONDS = float(os.environ.get("CLIPDESK_TELEMETRY_POST_SECONDS", "5") or 5)
+TELEMETRY_ENABLED = os.environ.get("CLIPDESK_TELEMETRY", "1").strip() not in ("0", "false", "no")
+_PRESSURE_LEVEL = {1: "normal", 2: "warning", 4: "critical"}
+_OLLAMA_PROCS = ("ollama", "llama-server", "ollama_llama_server")
+_current_live: "LiveOutput | None" = None
+_last_tps: float | None = None
+
+
+def _run_text(cmd: list[str], timeout: float = 3) -> str | None:
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout if out.returncode == 0 else None
+
+
+def _sysctl(name: str) -> str | None:
+    out = _run_text(["sysctl", "-n", name])
+    return out.strip() if out else None
+
+
+_MB = {"K": 1024, "M": 1024**2, "G": 1024**3, "T": 1024**4}
+
+
+def parse_swapusage(text: str | None) -> tuple[int | None, int | None]:
+    """`total = 16384.00M  used = 15613.88M  free = ...` -> bytes."""
+    if not text:
+        return None, None
+    found = {}
+    for key, num, unit in re.findall(r"(total|used)\s*=\s*([\d.]+)([KMGT])", text):
+        found[key] = int(float(num) * _MB[unit])
+    return found.get("used"), found.get("total")
+
+
+def parse_ioreg_gpu(text: str | None) -> tuple[float | None, int | None]:
+    """GPU 'Device Utilization %' and 'In use system memory' from ioreg."""
+    if not text:
+        return None, None
+    util = re.search(r'"Device Utilization %"\s*=\s*(\d+)', text)
+    mem = re.search(r'"In use system memory"\s*=\s*(\d+)', text)
+    return (float(util.group(1)) if util else None,
+            int(mem.group(1)) if mem else None)
+
+
+def parse_netstat(text: str | None) -> tuple[int, int] | None:
+    """Total (rx, tx) bytes over physical interfaces' link rows."""
+    if not text:
+        return None
+    rx = tx = 0
+    seen = False
+    for line in text.splitlines()[1:]:
+        cols = line.split()
+        if len(cols) < 11 or not cols[2].startswith("<Link#"):
+            continue
+        if not re.match(r"(en|eth|wl)\d", cols[0]):
+            continue
+        try:
+            rx += int(cols[6])
+            tx += int(cols[9])
+            seen = True
+        except ValueError:
+            continue
+    return (rx, tx) if seen else None
+
+
+def parse_ps(text: str | None, own_pid: int) -> dict:
+    """ClipDesk's own processes: this worker and the Ollama runtime."""
+    out = {"worker_cpu_pct": None, "worker_rss_bytes": None,
+           "ollama_cpu_pct": None, "ollama_rss_bytes": None}
+    if not text:
+        return out
+    o_cpu = o_rss = 0.0
+    found = False
+    for line in text.splitlines():
+        cols = line.split(None, 3)
+        if len(cols) < 4:
+            continue
+        try:
+            pid, cpu, rss = int(cols[0]), float(cols[1]), int(cols[2]) * 1024
+        except ValueError:
+            continue
+        name = os.path.basename(cols[3].strip()).lower()
+        if pid == own_pid:
+            out["worker_cpu_pct"], out["worker_rss_bytes"] = cpu, rss
+        elif name in _OLLAMA_PROCS:
+            o_cpu += cpu
+            o_rss += rss
+            found = True
+    if found:
+        out["ollama_cpu_pct"], out["ollama_rss_bytes"] = round(o_cpu, 1), int(o_rss)
+    return out
+
+
+class _CpuTicks:
+    """Whole-machine CPU % from Mach host_statistics (no subprocess)."""
+
+    def __init__(self) -> None:
+        self._prev: tuple[int, ...] | None = None
+        self._fn = None
+        if sys.platform == "darwin":
+            try:
+                import ctypes
+                import ctypes.util
+
+                lib = ctypes.CDLL(ctypes.util.find_library("System") or "/usr/lib/libSystem.B.dylib")
+                self._host = lib.mach_host_self()
+                self._ctypes = ctypes
+                self._fn = lib.host_statistics
+            except Exception:  # noqa: BLE001 - CPU stays Unavailable
+                self._fn = None
+
+    def ticks(self) -> tuple[int, ...] | None:
+        if self._fn is None:
+            return None
+        c = self._ctypes
+        arr = (c.c_uint * 4)()
+        count = c.c_uint(4)
+        if self._fn(self._host, 3, c.cast(arr, c.POINTER(c.c_int)), c.byref(count)) != 0:
+            return None
+        return tuple(arr)  # user, system, idle, nice
+
+    def percent(self) -> float | None:
+        now = self.ticks()
+        prev, self._prev = self._prev, now
+        if now is None or prev is None:
+            return None
+        busy = (now[0] - prev[0]) + (now[1] - prev[1]) + (now[3] - prev[3])
+        total = busy + (now[2] - prev[2])
+        return round(100.0 * busy / total, 1) if total > 0 else None
+
+
+class TelemetrySampler:
+    """Cheap periodic samples of this computer and of ClipDesk's processes."""
+
+    def __init__(self) -> None:
+        self._cpu = _CpuTicks()
+        self._cpu.percent()  # prime
+        self._net: tuple[float, int, int] | None = None
+        self._total_mem: int | None = None
+        self._macmon = _which("macmon")
+
+    def _memory(self) -> tuple[int | None, int | None]:
+        mem = _memory_runtime()
+        if not mem:
+            return None, None
+        return mem.get("used_bytes"), mem.get("total_bytes")
+
+    def _network(self) -> tuple[float | None, float | None]:
+        totals = parse_netstat(_run_text(["netstat", "-ib"]))
+        now = time.monotonic()
+        prev, self._net = self._net, ((now, *totals) if totals else None)
+        if not totals or not prev or now - prev[0] <= 0:
+            return None, None
+        dt = now - prev[0]
+        return (round(max(0, totals[0] - prev[1]) / dt, 1),
+                round(max(0, totals[1] - prev[2]) / dt, 1))
+
+    def _temperature(self) -> float | None:
+        if not self._macmon:
+            return None
+        out = _run_text(["macmon", "pipe", "-s", "1", "-i", "200"], timeout=4)
+        try:
+            temp = json.loads((out or "").strip().splitlines()[-1]).get("temp") or {}
+            value = temp.get("cpu_temp_avg")
+            return round(float(value), 1) if isinstance(value, (int, float)) and value > 0 else None
+        except (ValueError, IndexError, AttributeError):
+            return None
+
+    def sample(self) -> dict:
+        darwin = sys.platform == "darwin"
+        used, total = self._memory()
+        pressure = None
+        swap_used = swap_total = None
+        gpu_pct = gpu_mem = None
+        thermal = None
+        if darwin:
+            level = _sysctl("kern.memorystatus_vm_pressure_level")
+            pressure = _PRESSURE_LEVEL.get(int(level)) if level and level.isdigit() else None
+            swap_used, swap_total = parse_swapusage(_sysctl("vm.swapusage"))
+            gpu_pct, gpu_mem = parse_ioreg_gpu(
+                _run_text(["ioreg", "-r", "-d", "1", "-c", "IOAccelerator"]))
+            therm = _run_text(["pmset", "-g", "therm"]) or ""
+            if "No thermal warning level has been recorded" in therm:
+                thermal = "nominal"
+            elif re.search(r"thermal warning level", therm, re.I):
+                thermal = "serious"
+        try:
+            disk = shutil_disk_usage(str(pathlib.Path.home()))
+            disk_free, disk_total = disk.free, disk.total
+        except OSError:
+            disk_free = disk_total = None
+        rx, tx = self._network()
+        own = parse_ps(_run_text(["ps", "-A", "-o", "pid=,%cpu=,rss=,comm="]), os.getpid())
+        loaded = _ollama_runtime_loaded()
+        model_mem = sum(int(m.get("vram_bytes") or m.get("size_bytes") or 0) for m in loaded) if loaded is not None else None
+        live = _current_live
+        tps = None
+        if live is not None:
+            try:
+                tps = live.snapshot().get("tokens_per_second")
+            except Exception:  # noqa: BLE001
+                tps = None
+        with _job_lock:
+            job = dict(_current_job) if _current_job else None
+        try:
+            load_1m = round(os.getloadavg()[0], 2)
+        except OSError:
+            load_1m = None
+        return {
+            "at": time.time(),
+            "system": {
+                "cpu_pct": self._cpu.percent(), "gpu_pct": gpu_pct,
+                "mem_used_bytes": used, "mem_total_bytes": total,
+                "mem_pressure": pressure,
+                "swap_used_bytes": swap_used, "swap_total_bytes": swap_total,
+                "disk_free_bytes": disk_free, "disk_total_bytes": disk_total,
+                "gpu_mem_bytes": gpu_mem, "temp_c": self._temperature(),
+                "thermal": thermal, "net_rx_bps": rx, "net_tx_bps": tx,
+                "load_1m": load_1m,
+            },
+            "clipdesk": {
+                **own,
+                "model_mem_bytes": model_mem,
+                "models_loaded": loaded or [],
+                "tokens_per_second": tps,
+                "last_tokens_per_second": _last_tps,
+                "active_slots": 1 if job else 0,
+                "slots_total": 1,
+                "job": ({"id": job.get("id"), "task": job.get("task"), "model": job.get("model")}
+                        if job else None),
+            },
+            "sources": {
+                "cpu": "host_statistics" if self._cpu._fn else None,
+                "gpu": "ioreg" if gpu_pct is not None else None,
+                "temp": "macmon" if self._macmon else None,
+                "memory": "vm_stat", "swap": "sysctl" if swap_total is not None else None,
+                "network": "netstat" if rx is not None else None,
+                "processes": "ps",
+            },
+        }
+
+
+def shutil_disk_usage(path: str):
+    import shutil
+
+    return shutil.disk_usage(path)
+
+
+def _ollama_runtime_loaded() -> list[dict] | None:
+    """Loaded models with their memory; None when Ollama does not answer."""
+    try:
+        ps = _get_json(f"{OLLAMA_API}/api/ps", timeout=2)
+    except Exception:  # noqa: BLE001
+        return None
+    return [
+        {"name": m.get("name", ""), "size_bytes": int(m.get("size", 0) or 0),
+         "vram_bytes": int(m.get("size_vram", 0) or 0)}
+        for m in ps.get("models", []) if m.get("name")
+    ]
+
+
+def post_telemetry(api: str, token: str, samples: list[dict]) -> dict:
+    return _request("POST", f"{api}/worker/heartbeat/telemetry",
+                    {"samples": samples, "sent_at": time.time()}, token=token, timeout=10)
+
+
+class _Telemetry(threading.Thread):
+    """Sample every TELEMETRY_SECONDS, post every TELEMETRY_POST_SECONDS.
+
+    Never blocks the job loop. A control plane without the endpoint (404/405,
+    an older deployment) is retried after ten minutes; a failed post keeps at
+    most the last 20 samples."""
+
+    def __init__(self, api: str, token: str) -> None:
+        super().__init__(daemon=True)
+        self._api, self._token = api, token
+        self._stop = threading.Event()
+        self._pending: list[dict] = []
+        self._muted_until = 0.0
+        self.sent = 0
+
+    def run(self) -> None:
+        sampler = TelemetrySampler()
+        last_post = 0.0
+        while not self._stop.wait(TELEMETRY_SECONDS):
+            try:
+                self._pending.append(sampler.sample())
+            except Exception as exc:  # noqa: BLE001 - a probe must never kill the worker
+                print(f"telemetry sample failed: {type(exc).__name__}: {exc}", flush=True)
+            self._pending = self._pending[-20:]
+            now = time.monotonic()
+            if now - last_post < TELEMETRY_POST_SECONDS or now < self._muted_until:
+                continue
+            last_post = now
+            try:
+                post_telemetry(self._api, self._token, self._pending)
+                self.sent += len(self._pending)
+                self._pending = []
+            except WorkerHTTPError as exc:
+                if exc.code in (404, 405):
+                    self._muted_until = now + 600
+                    self._pending = []
+            except Exception:  # noqa: BLE001 - network blips are expected
+                pass
+
+    def stop(self) -> None:
+        self._stop.set()
+
+
 # --- credential storage -----------------------------------------------------
 #
 # One token per API origin ("profile"). The pre-profile single keychain item /
@@ -542,6 +867,7 @@ INFERENCE_TIMEOUT = 900
 MIN_START_SECONDS = 15
 
 _THINK_BLOCK = re.compile(r"<think>.*?</think>", re.S | re.I)
+_THINK_OPEN = re.compile(r"<think>.*?(</think>|$)", re.S | re.I)
 # Models that rejected a control once; it is not sent to them again in this
 # process, so a non-thinking model pays the rejected round trip only once.
 _NO_THINK: set[str] = set()
@@ -661,6 +987,10 @@ class LiveOutput:
             tokens = self.tokens
             first = self.first_token
         gen_seconds = (now - first) if first else 0
+        # Only generated content leaves this computer: a model that inlines
+        # its reasoning writes "<think>…</think>" first; it is never posted,
+        # finished or not (an unterminated block is cut to the end).
+        text = _THINK_OPEN.sub("", text)
         return {
             "text": text[-6000:], "chars": len(text), "tokens": tokens,
             "elapsed_ms": int((now - self.started) * 1000),
@@ -928,6 +1258,8 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
         post=lambda snap: stream_update(api, token, job_id, attempt_id, snap),
         model=use_model,
     )
+    global _current_live, _last_tps
+    _current_live = live
     try:
         live.start()
         output, usage = local_inference(
@@ -946,10 +1278,13 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
         report_failure(f"{type(exc).__name__}: {exc}")
         raise RuntimeError(f"{type(exc).__name__}: {exc}") from exc
     finally:
+        _current_live = None
         live.stop()
         renewer.stop()
         _set_current_job(None)
         _report_now(api, token, model)
+    if isinstance(usage.get("tokens_per_second"), (int, float)):
+        _last_tps = usage["tokens_per_second"]
     out = complete(api, token, job_id, attempt_id, f"{job_id}:{attempt_id}", {
         "kind": capability.lower(),
         "model": use_model,
@@ -1112,6 +1447,9 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
         print("keeping this Mac awake while the worker runs "
               "(CLIPDESK_KEEP_AWAKE=0 to allow sleep)", flush=True)
     beat = _Heartbeat(api, token, model) if loop else None
+    telemetry = _Telemetry(api, token) if loop and TELEMETRY_ENABLED else None
+    if telemetry is not None:
+        telemetry.start()
     if beat is not None:
         beat.start()
         print(f"worker online: polling {api} every {interval:g}s, "
@@ -1180,7 +1518,7 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["connect", "pair", "heartbeat", "run", "rotate",
-                                           "capabilities", "runtime"])
+                                           "capabilities", "runtime", "telemetry"])
     parser.add_argument("--api", default="http://localhost:8000")
     parser.add_argument("--device")
     parser.add_argument("--code")
@@ -1194,6 +1532,8 @@ def main() -> None:
     parser.add_argument("--no-run", action="store_true",
                         help="connect only; do not start the worker loop")
     parser.add_argument("--interval", type=float, default=5.0)
+    parser.add_argument("--once", action="store_true",
+                        help="telemetry: print one sample and exit (nothing is sent)")
     args = parser.parse_args()
     args.api = args.api.rstrip("/")
     try:
@@ -1214,6 +1554,13 @@ def _dispatch(args) -> None:
         return
     if args.action == "capabilities":
         print(json.dumps(detect_capabilities(), indent=2))
+        return
+    if args.action == "telemetry" and args.once:
+        sampler = TelemetrySampler()
+        time.sleep(1.0)  # CPU and network are rates: two readings
+        sampler._network()
+        time.sleep(1.0)
+        print(json.dumps(sampler.sample(), indent=2))
         return
     if args.action == "connect":
         code = args.code or os.environ.get("CLIPDESK_CONNECT_CODE")
@@ -1243,6 +1590,15 @@ def _dispatch(args) -> None:
     if args.action == "heartbeat":
         print(json.dumps(
             heartbeat(args.api, token, collect_runtime(args.model)), indent=2))
+    elif args.action == "telemetry":
+        # Telemetry only: samples and posts, never claims a job, never takes
+        # the heavy-execution lock and never keeps the Mac awake.
+        t = _Telemetry(args.api, token)
+        t.start()
+        print(f"sending telemetry to {args.api} every {TELEMETRY_POST_SECONDS:g}s "
+              f"(sampled every {TELEMETRY_SECONDS:g}s)", flush=True)
+        while t.is_alive():
+            t.join(60)
     elif args.action == "rotate":
         out = rotate(args.api, token)
         save_token(out["token"], args.api, args.token_file)

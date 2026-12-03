@@ -73,8 +73,12 @@ def test_every_lane_id_is_reachable_and_ordered():
 
 
 def test_research_queue_cap_is_a_configurable_count_under_a_lock():
-    # One by default: a single device serialises every model call.
-    assert research_worker.CONCURRENCY == 1
+    # Agent A (scheduler): research has a bounded pool of slots (default 4,
+    # 1..8) and channel audits their own; a run waiting for a device parks
+    # and frees its slot, so the device's one-at-a-time model calls no longer
+    # need a single global slot (D1).
+    assert 1 <= research_worker.CONCURRENCY <= 8
+    assert 1 <= research_worker.AUDIT_CONCURRENCY <= 4
     sql = research_worker.CLAIM_SQL
     assert "count(*)" in sql and "< %s" in sql
     assert sql.count("%s") == 9

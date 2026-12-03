@@ -360,12 +360,16 @@ def test_ideation_instructions_are_compact_and_keep_every_rule():
     text = creative.CONCEPT_INSTRUCTION + intelligence.steer_prompt({"wanted": 3})
     # was ~4,820 characters (CONCEPT_INSTRUCTION 3,563 + TITLE_CHECK and the
     # closing request 1,255) before 2026-12-03
-    assert len(text) < 3600, len(text)
+    # 2026-12-03 (Creative Playbook): the twelve archetypes replace the
+    # side-by-side worked example; ~3,800 characters, ~60 tokens more than
+    # before. The bound keeps it from growing unnoticed.
+    assert len(text) < 3900, len(text)
     for rule in ("PROPOSED_EXPERIMENT", "EXPECT", "Never present a proposed result",
                  "version number", "I tried", "Do not copy an evidence title",
                  "explained", "step-by-step", "the truth about", "Understanding",
                  "you'll learn", "last 7 days", "never as the source of a fact",
-                 "shawarma", "Never pad"):
+                 "PRACTICAL_SOLUTION", "never do a long task twice",
+                 "never states the conclusion", "Never pad"):
         assert rule in text, rule
 
 

@@ -530,7 +530,16 @@ def release(ticket: Ticket, delta: int) -> None:
 
 # --- reuse of identical requests ---------------------------------------------------
 
-REUSE_SECONDS = max(0, int(os.environ.get("WEB_RESEARCH_REUSE_SECONDS", "1800") or 0))
+# An identical paid request is answered from storage for the rest of the UTC
+# day (one paid search per query per day, across runs), never longer than this.
+REUSE_SECONDS = max(0, int(os.environ.get("WEB_RESEARCH_REUSE_SECONDS", "86400") or 0))
+
+
+def _reuse_expiry(now: float | None = None) -> float:
+    """Expiry of a cached result: the next UTC midnight, capped at REUSE_SECONDS."""
+    now = time.time() if now is None else now
+    day_end = (int(now // 86400) + 1) * 86400
+    return min(now + REUSE_SECONDS, float(day_end))
 _CACHE_PREFIX = "webcache:"
 _flight_locks: dict[str, threading.Lock] = {}
 _flight_guard = threading.Lock()
@@ -561,7 +570,7 @@ def _cache_read(key: str) -> list[dict] | None:
 
 
 def _cache_write(key: str, records: list[dict]) -> None:
-    value = json.dumps({"expires_at": time.time() + REUSE_SECONDS,
+    value = json.dumps({"expires_at": _reuse_expiry(),
                         "stored_at": time.time(), "records": records}, default=str)
     connectors.background_write(
         "WITH pruned AS (DELETE FROM global_settings WHERE key LIKE 'webcache:%%' "
@@ -592,7 +601,7 @@ def _reused(provider: str, body: dict, fetch) -> list[dict]:
         hit = _cache_read(key)
         if hit is not None:
             connectors._status(provider, True, f"{len(hit)} result(s), reused from an "
-                               f"identical request in the last {REUSE_SECONDS // 60} min")
+                               "identical request earlier today (no credits)")
             out = copy.deepcopy(hit)
             for record in out:
                 record["reused"] = True

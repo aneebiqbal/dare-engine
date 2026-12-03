@@ -535,6 +535,7 @@ def attach_script(cur, idea_id: str, script: dict, claims: list,
         (idea_id, json.dumps(script), json.dumps(claims), "generated"),
     )
     _set_script_state(cur, idea_id, "ready")
+    save_script_progress(cur, idea_id, None)
     return True
 
 
@@ -545,19 +546,85 @@ def fail_script(cur, idea_id: str, error: str) -> None:
 
 
 def fail_pending_scripts(run_id: str, error: str) -> int:
-    """A run that stops leaves no idea claiming its script is still coming."""
+    """A run that stops leaves no idea claiming its script is still coming,
+    except the scripts a bounded background continuation is writing now."""
+    continuing = continuing_ids()
     try:
         with db.session() as conn:
             with conn.cursor() as cur:
                 cur.execute(
                     "UPDATE video_ideas SET script_state = 'failed', "
                     "script_error = %s, script_updated_at = now() "
-                    "WHERE run_id = %s AND script_state = 'generating'",
-                    (str(error)[:500], run_id),
+                    "WHERE run_id = %s AND script_state = 'generating' "
+                    "AND NOT (id::text = ANY(%s))",
+                    (str(error)[:500], run_id, continuing),
                 )
                 return cur.rowcount
     except Exception:  # noqa: BLE001 - pre-0060: nothing was stored to correct
         return 0
+
+
+# --- script continuation ----------------------------------------------------
+# A research run that runs out of time before or during a script no longer
+# fails it: the script is handed to ONE bounded background continuation
+# (intelligence.continue_scripts) that writes the run's remaining scripts one
+# at a time, each under SCRIPT_DEADLINE_SECONDS. The idea stays "generating"
+# while it does. The registry is per process (the continuation runs in the
+# process that ran the research); a process that dies leaves the marker to
+# fail_stranded_scripts, and Regenerate then resumes from script_progress.
+
+_CONTINUING: set[str] = set()
+_CONTINUING_LOCK = threading.Lock()
+
+
+def continuing_ids() -> list[str]:
+    with _CONTINUING_LOCK:
+        return sorted(_CONTINUING)
+
+
+def mark_continuing(idea_ids, on: bool = True) -> None:
+    with _CONTINUING_LOCK:
+        for idea_id in idea_ids:
+            if on:
+                _CONTINUING.add(str(idea_id))
+            else:
+                _CONTINUING.discard(str(idea_id))
+
+
+def save_script_progress(cur, idea_id: str, progress: dict | None) -> bool:
+    """Store the parts of a script written so far (migration 0086). False
+    when the column does not exist yet: the writer then starts over."""
+    cur.execute("SAVEPOINT script_progress")
+    try:
+        cur.execute(
+            "UPDATE video_ideas SET script_progress = %s, "
+            "script_updated_at = now() WHERE id = %s",
+            (json.dumps(progress, default=str) if progress else None, idea_id),
+        )
+        cur.execute("RELEASE SAVEPOINT script_progress")
+        return True
+    except Exception:  # noqa: BLE001 - pre-0086
+        cur.execute("ROLLBACK TO SAVEPOINT script_progress")
+        return False
+
+
+def load_script_progress(idea_id: str) -> dict | None:
+    try:
+        rows = db.read("SELECT script_progress FROM video_ideas WHERE id = %s", (idea_id,))
+    except Exception:  # noqa: BLE001 - pre-0086
+        return None
+    value = rows[0][0] if rows else None
+    return value if isinstance(value, dict) else None
+
+
+def restamp_generating(cur, idea_id: str) -> None:
+    """Keep a continuing script visibly alive (and out of the stranded sweep)."""
+    cur.execute(
+        "UPDATE video_ideas SET script_state = 'generating', script_error = NULL, "
+        "script_updated_at = now() WHERE id = %s AND script_state IN "
+        "('generating', 'failed') AND (script IS NULL OR script = '{}'::jsonb)",
+        (idea_id,),
+    )
 
 
 # A regeneration runs inside one request; well past this, a "generating" marker
@@ -609,7 +676,9 @@ def _records_for_topic(topic_id: str) -> list[dict]:
             "provider": r[0], "method": r[1], "source_url": r[2],
             "external_id": r[3], "title": r[4], "summary": r[5],
             "published_at": r[6].isoformat() if r[6] else None,
-            "fingerprint": r[7],
+            # (Agent C, QA D8) stored per topic as "<fp>@<topic>"; the source's
+            # own fingerprint is the part before "@".
+            "fingerprint": str(r[7] or "").split("@", 1)[0],
             # When it was actually retrieved, so reused evidence shows its age.
             "retrieved_at": r[8].isoformat() if len(r) > 8 and r[8] else None,
         }
@@ -1426,7 +1495,8 @@ SELECT
        FROM creator_profiles p WHERE p.user_id = %(user)s::uuid LIMIT 1) AS profile,
     (SELECT coalesce(jsonb_agg(to_jsonb(e) ORDER BY e.retrieved_at DESC), '[]'::jsonb)
        FROM (SELECT provider, method, source_url, external_id, title, summary,
-                    published_at, fingerprint, retrieved_at
+                    published_at, split_part(fingerprint, '@', 1) AS fingerprint,
+                    retrieved_at  -- (Agent C, QA D8) topic-scoped fingerprint
                FROM evidence_items WHERE topic_id = %(topic)s::uuid
               ORDER BY retrieved_at DESC LIMIT 200) e) AS records
 """

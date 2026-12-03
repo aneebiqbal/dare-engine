@@ -31,10 +31,13 @@ verified is refused every metered action (403).
 """
 from __future__ import annotations
 
+import contextvars
 import json
 import os
 
 from fastapi import APIRouter, HTTPException, Request
+from starlette.concurrency import run_in_threadpool
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from . import db
 from .config import settings
@@ -161,8 +164,80 @@ def used_today(user_id: str, kind: str) -> int:
     return int(rows[0][0]) if rows else 0
 
 
+# D7 (Agent A): enforce() used to count today's audit rows and let the action
+# proceed; the audit row is written at the end of the request, so a burst of
+# 50 concurrent requests all read the same count and all passed a cap of 40.
+# A unit is now RESERVED before the action, in one transaction under a
+# transaction-scoped advisory lock per (user, kind), in `user_daily_usage`
+# (migration 0076). The count is the larger of that ledger and the audit rows,
+# so actions taken by older code on the same database (which writes only the
+# audit row) still count. A request that then fails (status >= 400 or an
+# exception) gives its unit back (LimitRefundMiddleware), matching the old
+# rule that only completed actions count.
+RESERVE_SQL = """
+    WITH used AS (
+      SELECT count(*)::int AS n FROM audit_log
+       WHERE actor_id = %s AND created_at >= date_trunc('day', now())
+         AND action LIKE ANY(%s)
+    )
+    INSERT INTO user_daily_usage AS u (user_id, day, kind, units)
+    SELECT %s, current_date, %s, (SELECT n FROM used) + 1
+     WHERE (SELECT n FROM used) < %s
+    ON CONFLICT (user_id, day, kind) DO UPDATE
+       SET units = GREATEST(u.units, (SELECT n FROM used)) + 1, updated_at = now()
+     WHERE GREATEST(u.units, (SELECT n FROM used)) < %s
+    RETURNING units
+"""
+REFUND_SQL = (
+    "UPDATE user_daily_usage SET units = GREATEST(0, units - 1), updated_at = now() "
+    "WHERE user_id = %s AND day = current_date AND kind = %s"
+)
+
+
+USED_SQL = """
+    SELECT GREATEST(
+      COALESCE((SELECT units FROM user_daily_usage
+                 WHERE user_id = %s AND day = current_date AND kind = %s), 0),
+      (SELECT count(*)::int FROM audit_log
+        WHERE actor_id = %s AND created_at >= date_trunc('day', now())
+          AND action LIKE ANY(%s)))
+"""
+
+
+def reserve(user_id: str, kind: str, limit: int) -> bool:
+    """Atomically take one unit of today's ``kind`` allowance. False = cap.
+
+    A refusal is only returned when the same transaction proves the cap is
+    used up; anything it cannot prove raises (and enforce falls back)."""
+    patterns = list(LIMITS[kind][0])
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                        (f"user-limit:{user_id}:{kind}",))
+            cur.execute(RESERVE_SQL, (user_id, patterns, user_id, kind, limit, limit))
+            if cur.fetchone() is not None:
+                return True
+            cur.execute(USED_SQL, (user_id, kind, user_id, patterns))
+            row = cur.fetchone()
+    if not row or not isinstance(row[0], int) or row[0] < limit:
+        raise LookupError("the usage ledger did not answer consistently")
+    return False
+
+
+def refund(user_id: str, kind: str) -> None:
+    try:
+        db.write_one(REFUND_SQL, (user_id, kind))
+    except Exception:  # noqa: BLE001 - a refund never fails a response
+        pass
+
+
+_reservations: contextvars.ContextVar = contextvars.ContextVar(
+    "clipdesk_limit_reservations", default=None)
+
+
 def enforce(user: dict, kind: str) -> None:
-    """Raise 429 when the user has used today's allowance of ``kind``."""
+    """Raise 429 when the user has used today's allowance of ``kind``;
+    otherwise reserve one unit of it (atomic, see RESERVE_SQL)."""
     if (user or {}).get("role") == "admin":
         return
     _, key, field, label = LIMITS[kind]
@@ -177,13 +252,44 @@ def enforce(user: dict, kind: str) -> None:
     if limit is None:
         return
     try:
-        used = used_today(user["id"], kind) if limit > 0 else 0
-    except Exception:  # noqa: BLE001
-        return
-    if used >= limit:
+        allowed = reserve(user["id"], kind, limit) if limit > 0 else False
+    except Exception:  # noqa: BLE001 - no ledger yet (migration 0076): the old count
+        try:
+            allowed = (used_today(user["id"], kind) if limit > 0 else 0) < limit
+        except Exception:  # noqa: BLE001
+            return
+    else:
+        box = _reservations.get()
+        if allowed and box is not None:
+            box.append((user["id"], kind))
+    if not allowed:
         raise HTTPException(
             429, f"daily limit of {limit} {label} reached on your plan; "
                  "it resets at midnight UTC")
+
+
+class LimitRefundMiddleware(BaseHTTPMiddleware):
+    """Give back the units reserved by a request that did not succeed."""
+
+    async def dispatch(self, request, call_next):
+        box: list = []
+        token = _reservations.set(box)
+        try:
+            response = await call_next(request)
+        except Exception:
+            await run_in_threadpool(_refund_all, box)
+            raise
+        finally:
+            _reservations.reset(token)
+        if box and response.status_code >= 400:
+            await run_in_threadpool(_refund_all, box)
+        return response
+
+
+def _refund_all(box: list) -> None:
+    for user_id, kind in box:
+        refund(user_id, kind)
+    box.clear()
 
 
 def _count_limit(user_id: str, key: str, role: str | None = None) -> tuple[int | None, dict]:

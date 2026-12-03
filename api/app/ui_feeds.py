@@ -256,3 +256,720 @@ def my_recordings(request: Request):
     return {"items": [{"id": rid, "filename": name,
                        "duration_seconds": float(dur) if dur is not None else 0.0,
                        "created_at": _iso(created)} for rid, name, dur, created in rows]}
+
+
+# --- channel workspace: one read for the channel page -------------------------
+#
+# `GET /me/ui/channels/{id}/workspace` answers the channel page's five
+# questions in one round trip (no waterfall of runs, feed and daily reads):
+# what to create (complete recommendations), what is running, what needs
+# attention (failures grouped by cause, never one warning per run), what has
+# completed, and what to do next. Runs come back grouped into investigations
+# (a daily discovery, topics started together, or one topic) with their retry
+# lineage folded in. Cached per (user, channel) for a few seconds; every value
+# is read from stored rows.
+
+import threading
+import time
+
+WORKSPACE_TTL = 3.0
+WORKSPACE_RUNS = 80
+WORKSPACE_IDEAS = 240
+BUCKET_SHOWN = 40
+TOGETHER_SECONDS = 20
+LIVE_RUN = ("queued", "running", "waiting")
+DONE_RUN = ("done", "partially_completed", "completed", "budget_exhausted")
+_WS_CACHE: dict[tuple, tuple[float, dict]] = {}
+_WS_LOCK = threading.Lock()
+
+
+def _owned_channel(channel_id: str, user_id: str) -> tuple[str, str | None]:
+    from fastapi import HTTPException
+
+    try:
+        cid = str(uuid.UUID(channel_id))
+    except ValueError:
+        raise HTTPException(404, "channel not found")
+    rows = db.read(
+        "SELECT c.id::text, c.display_name FROM creator_channels c "
+        "JOIN creator_profiles p ON p.id = c.profile_id WHERE c.id = %s AND p.user_id = %s",
+        (cid, user_id))
+    if not rows:
+        raise HTTPException(404, "channel not found")
+    return rows[0][0], rows[0][1]
+
+
+def _ws_cached(key: tuple, build):
+    hit = _WS_CACHE.get(key)
+    if hit and time.monotonic() - hit[0] < WORKSPACE_TTL:
+        return hit[1]
+    data = build()
+    with _WS_LOCK:
+        if len(_WS_CACHE) > 256:
+            _WS_CACHE.clear()
+        _WS_CACHE[key] = (time.monotonic(), data)
+    return data
+
+
+def _evidence(counters: dict, source_counts) -> int | None:
+    n = counters.get("evidence")
+    if isinstance(n, (int, float)) and not isinstance(n, bool):
+        return int(n)
+    sc = _json(source_counts, {}) or {}
+    if isinstance(sc, dict) and sc:
+        return int(sum(v for v in sc.values() if isinstance(v, (int, float))))
+    return None
+
+
+def _channel_runs(channel_id: str) -> list[dict]:
+    from . import dashboard
+
+    rows = db.read(
+        "SELECT r.id::text, r.status, r.stage, left(r.detail, 240), r.mode, r.created_at, "
+        "r.finished_at, left(r.error, 300), r.counters, r.source_counts, "
+        "r.resumed_from::text, to_jsonb(r)->>'interest_id', t.name, ci.label, "
+        "to_jsonb(r)->'source_plan', "
+        "(SELECT count(*) FROM video_ideas vi WHERE vi.run_id = r.id), "
+        "r.result->>'no_new_opportunities' "
+        "FROM research_runs r LEFT JOIN topics t ON t.id = r.topic_id "
+        "LEFT JOIN channel_interests ci ON ci.id::text = to_jsonb(r)->>'interest_id' "
+        "WHERE r.channel_id = %s ORDER BY r.created_at DESC LIMIT %s",
+        (channel_id, WORKSPACE_RUNS))
+    out = []
+    for (rid, status, stage, detail, mode, created, finished, error, counters, sc,
+         resumed_from, interest_id, topic, label, plan, ideas, no_new) in rows:
+        counters = _json(counters, {}) or {}
+        out.append({
+            "id": rid, "status": status, "stage": stage, "detail": detail, "mode": mode,
+            "created_at": _iso(created), "finished_at": _iso(finished), "error": error,
+            "resumed_from": resumed_from, "interest_id": interest_id,
+            "label": label or topic or "Channel research", "topic_name": topic,
+            "ideas": int(ideas or 0), "evidence": _evidence(counters, sc),
+            "sources": dashboard.run_sources(counters, _json(plan, None)),
+            "no_new": str(no_new).lower() == "true",
+            "_created": created,
+        })
+    return out
+
+
+def _daily_reports(channel_id: str) -> list[dict]:
+    try:
+        rows = db.read(
+            "SELECT d.id::text, d.state, d.stage, d.trigger, d.created_at, d.finished_at, "
+            "left(d.error, 300), d.checkpoint, "
+            "CASE WHEN jsonb_typeof(d.report->'ideas') = 'array' "
+            " THEN jsonb_array_length(d.report->'ideas') END "
+            "FROM channel_daily_reports d WHERE d.channel_id = %s "
+            "ORDER BY d.created_at DESC LIMIT 12", (channel_id,))
+    except Exception:  # noqa: BLE001 - before migration 0070
+        return []
+    out = []
+    for rid, state, stage, trigger, created, finished, error, ck, picked in rows:
+        ck = _json(ck, {}) or {}
+        slots = [r for r in ck.get("runs") or [] if isinstance(r, dict) and r.get("run_id")]
+        # Only runs the pipeline started belong to it; a topic it reused
+        # (already researched today) stays with the investigation that ran it.
+        run_ids = [str(r["run_id"]) for r in slots if r.get("started_by_pipeline") is not False]
+        reused = [str(r["run_id"]) for r in slots if r.get("started_by_pipeline") is False]
+        out.append({"id": rid, "state": state, "stage": stage, "trigger": trigger,
+                    "created_at": _iso(created), "finished_at": _iso(finished),
+                    "error": error, "run_ids": run_ids, "reused": len(reused),
+                    "picked": None if picked is None else int(picked)})
+    return out
+
+
+def _state_of(statuses: list[str]) -> str:
+    if any(s in LIVE_RUN for s in statuses):
+        return "running"
+    if statuses and all(s == "failed" for s in statuses):
+        return "failed"
+    if any(s == "failed" for s in statuses):
+        return "partial"
+    if statuses and all(s in ("cancelled", "interrupted") for s in statuses):
+        return "stopped"
+    return "done"
+
+
+def group_investigations(runs: list[dict], daily: list[dict]) -> list[dict]:
+    """Runs -> investigations. A retry (`resumed_from`) is folded into the run
+    it continues: one topic line with its attempts. A run whose lineage the
+    daily pipeline started belongs to that daily report; other runs created
+    within TOGETHER_SECONDS of each other were started together (Research
+    selected / all); a run on its own is a single-topic investigation."""
+    by_id = {r["id"]: r for r in runs}
+
+    def root(r: dict) -> str:
+        seen = set()
+        while r.get("resumed_from") and r["resumed_from"] in by_id and r["id"] not in seen:
+            seen.add(r["id"])
+            r = by_id[r["resumed_from"]]
+        return r["id"]
+
+    lines: dict[str, dict] = {}
+    for r in runs:  # newest first: the first one met is the latest attempt
+        key = root(r)
+        line = lines.get(key)
+        if line is None:
+            lines[key] = {"root": key, "latest": r, "attempts": [r]}
+        else:
+            line["attempts"].append(r)
+    daily_of = {rid: d for d in daily for rid in d["run_ids"]}
+    groups: list[dict] = []
+    by_daily: dict[str, dict] = {}
+    loose: list[dict] = []
+    for line in lines.values():
+        d = next((daily_of[a["id"]] for a in line["attempts"] if a["id"] in daily_of), None)
+        if d:
+            g = by_daily.get(d["id"])
+            if g is None:
+                g = by_daily[d["id"]] = {"kind": "daily", "id": f"daily:{d['id']}",
+                                        "report_id": d["id"], "daily": d, "lines": []}
+                groups.append(g)
+            g["lines"].append(line)
+        else:
+            loose.append(line)
+    # Loose lines, oldest attempt order, clustered by creation time.
+    loose.sort(key=lambda ln: ln["attempts"][-1]["_created"])
+    cluster: list[dict] = []
+    for line in loose:
+        first = line["attempts"][-1]["_created"]
+        if cluster and (first - cluster[-1]["attempts"][-1]["_created"]).total_seconds() \
+                <= TOGETHER_SECONDS:
+            cluster.append(line)
+            continue
+        if cluster:
+            groups.append({"kind": "batch" if len(cluster) > 1 else "single",
+                           "id": f"run:{cluster[0]['root']}", "lines": cluster})
+        cluster = [line]
+    if cluster:
+        groups.append({"kind": "batch" if len(cluster) > 1 else "single",
+                       "id": f"run:{cluster[0]['root']}", "lines": cluster})
+
+    out = []
+    for g in groups:
+        lines_ = g["lines"]
+        latest = [ln["latest"] for ln in lines_]
+        created = min(ln["attempts"][-1]["created_at"] or "" for ln in lines_)
+        finished = [r["finished_at"] for r in latest if r.get("finished_at")]
+        statuses = [r["status"] for r in latest]
+        topics = [{
+            "run_id": ln["latest"]["id"], "label": ln["latest"]["label"],
+            "interest_id": ln["latest"]["interest_id"], "status": ln["latest"]["status"],
+            "stage": ln["latest"]["stage"], "detail": ln["latest"]["detail"],
+            "error": ln["latest"]["error"], "ideas": sum(a["ideas"] for a in ln["attempts"]),
+            "evidence": ln["latest"]["evidence"], "sources": ln["latest"]["sources"],
+            "no_new": ln["latest"]["no_new"], "created_at": ln["latest"]["created_at"],
+            "finished_at": ln["latest"]["finished_at"],
+            "attempts": [{"run_id": a["id"], "status": a["status"],
+                          "created_at": a["created_at"], "error": a["error"]}
+                         for a in ln["attempts"]],
+        } for ln in lines_]
+        topics.sort(key=lambda t: (t["status"] not in LIVE_RUN, t["status"] != "failed",
+                                   t["label"].lower()))
+        state = _state_of(statuses)
+        if g["kind"] == "daily":
+            d = g["daily"]
+            label = "Daily discovery" + (" (scheduled)" if d.get("trigger") == "schedule" else "")
+            if d["state"] in LIVE_RUN:
+                state = "running"
+            elif d["state"] == "failed" and state == "done":
+                state = "failed"
+            created = d["created_at"] or created
+        elif g["kind"] == "batch":
+            label = f"{len(lines_)} topics researched together"
+        else:
+            label = lines_[0]["latest"]["label"]
+        evid = [t["evidence"] for t in topics if t["evidence"] is not None]
+        out.append({
+            "id": g["id"], "kind": g["kind"], "label": label, "state": state,
+            "report_id": g.get("report_id"),
+            "daily_state": g["daily"]["state"] if g["kind"] == "daily" else None,
+            "daily_stage": g["daily"]["stage"] if g["kind"] == "daily" else None,
+            "picked": g["daily"]["picked"] if g["kind"] == "daily" else None,
+            "reused": g["daily"]["reused"] if g["kind"] == "daily" else 0,
+            "created_at": created,
+            "finished_at": max(finished) if finished and state != "running" else None,
+            "topics": topics,
+            "counts": {
+                "topics": len(topics),
+                "running": sum(1 for s in statuses if s in LIVE_RUN),
+                "failed": sum(1 for s in statuses if s == "failed"),
+                "done": sum(1 for s in statuses if s in DONE_RUN),
+                "ideas": sum(t["ideas"] for t in topics),
+                "evidence": sum(evid) if evid else None,
+                "retries": sum(len(t["attempts"]) - 1 for t in topics),
+            },
+        })
+    # Daily reports with no run yet (still auditing) are investigations too.
+    present = {g.get("report_id") for g in groups}
+    for d in daily:
+        if d["id"] not in present:
+            out.append({"id": f"daily:{d['id']}", "kind": "daily", "label": "Daily discovery",
+                        "state": ("running" if d["state"] in LIVE_RUN else "failed"
+                                  if d["state"] == "failed" else "stopped"
+                                  if d["state"] == "cancelled" else "done"),
+                        "report_id": d["id"], "daily_state": d["state"],
+                        "daily_stage": d["stage"], "picked": d["picked"],
+                        "reused": d["reused"], "created_at": d["created_at"],
+                        "finished_at": d["finished_at"],
+                        "topics": [], "error": d["error"],
+                        "counts": {"topics": 0, "running": 0, "failed": 0, "done": 0,
+                                   "ideas": 0, "evidence": None, "retries": 0}})
+    out.sort(key=lambda g: (g["state"] != "running", -_epoch(g["created_at"])))
+    return out
+
+
+def _epoch(value) -> float:
+    import datetime
+
+    if not value:
+        return 0.0
+    try:
+        return datetime.datetime.fromisoformat(str(value)).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def _channel_ideas(user: dict, channel_id: str) -> tuple[list[dict], list[dict]]:
+    from . import dashboard as dash
+
+    rows = dash._read(
+        "SELECT now(), " + dash._agg(
+            dash._IDEA_COLS,
+            f"{dash._IDEA_SELECT} WHERE {dash._IDEA_VISIBLE} AND i.status <> 'archived' "
+            "AND i.channel_id = %(channel)s::uuid "
+            "ORDER BY i.created_at DESC, i.id DESC LIMIT %(limit)s"),
+        dash._params(user, channel=channel_id, limit=WORKSPACE_IDEAS))
+    now, raw = rows[0]
+    raw = dash._rows(dash._IDEA_COLS, raw)
+    summaries = []
+    for r in raw:
+        s = dash._summary(r, now)
+        s["production_status"] = r.get("production_status")
+        s["in_production"] = (
+            (r.get("production_status") or "idea") not in ("idea", "archived")
+            or bool(r.get("assigned")) or bool(r.get("has_recording")))
+        s["open_claims"] = int(r.get("open_claims") or 0)
+        summaries.append(s)
+    failed = [s["id"] for s in summaries if s["script_state"] == "failed"]
+    if failed:
+        # The recorded reason a script failed, for the Scripts tab's recovery.
+        why = dict(db.read("SELECT id::text, left(to_jsonb(i)->>'script_error', 300) "
+                           "FROM video_ideas i WHERE i.id::text = ANY(%s)", (failed,)))
+        for s in summaries:
+            if s["id"] in why:
+                s["script_error"] = why[s["id"]]
+    return summaries, raw
+
+
+def bucket_ideas(ideas: list[dict]) -> dict:
+    """Complete recommendations first, then the other candidates, script
+    failures and approved ideas. Each idea is in exactly one bucket."""
+    out: dict[str, list[dict]] = {"recommended": [], "candidates": [], "failed": [],
+                                  "approved": [], "rejected": []}
+    for i in ideas:
+        status = i.get("status")
+        if status == "rejected":
+            out["rejected"].append(i)
+        elif i.get("script_state") == "failed":
+            out["failed"].append(i)
+        elif status == "approved":
+            out["approved"].append(i)
+        elif i.get("recommended") and i.get("script_state") == "ready":
+            out["recommended"].append(i)
+        else:
+            out["candidates"].append(i)
+    # Recommendations by editorial score, then newest.
+    out["recommended"].sort(key=lambda i: (-(i.get("score") or 0), -_epoch(i.get("created_at"))))
+    return out
+
+
+def _script_buckets(ideas: list[dict]) -> dict:
+    live = [i for i in ideas if i.get("status") not in ("rejected", "archived")]
+    return {
+        "ready": [i for i in live if i.get("script_state") == "ready"],
+        "writing": [i for i in live if i.get("script_state") == "generating"],
+        "failed": [i for i in live if i.get("script_state") == "failed"],
+        "missing": [i for i in live if i.get("script_state") == "none"],
+    }
+
+
+def _channel_incidents(channel_id: str, runs: list[dict], ideas: dict,
+                       daily: list[dict], worker: dict) -> list[dict]:
+    from . import dashboard
+
+    # Failures still standing: within 72 h and not superseded by a later run of
+    # the same topic that finished or is in flight. A failure that was retried
+    # successfully is not a warning any more.
+    import datetime
+
+    cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=72)
+    later_ok: dict[str, object] = {}
+    for r in runs:
+        if r["status"] in DONE_RUN + LIVE_RUN:
+            key = r.get("interest_id") or r.get("topic_name") or r["label"]
+            if key not in later_ok or r["_created"] > later_ok[key]:
+                later_ok[key] = r["_created"]
+    failed = []
+    for r in runs:
+        if r["status"] != "failed" or r["_created"] < cutoff:
+            continue
+        key = r.get("interest_id") or r.get("topic_name") or r["label"]
+        if key in later_ok and later_ok[key] > r["_created"]:
+            continue
+        failed.append({"id": r["id"], "error": r["error"], "topic_name": r["label"],
+                       "channel_id": channel_id})
+    out = dashboard.group_failures(failed)
+    waiting = [r for r in runs if r["status"] == "waiting"]
+    if waiting and worker.get("paired") and not worker.get("online"):
+        out.insert(0, {
+            "id": "worker_offline", "kind": "worker_offline", "severity": "blocker",
+            "title": f"{worker.get('device_name') or 'Your computer'} is offline",
+            "detail": f"{len(waiting)} research {'run is' if len(waiting) == 1 else 'runs are'} "
+                      "waiting for it. Start the Clipdesk worker to continue.",
+            "cause": "device", "count": len(waiting),
+            "fix": {"label": "Check your computer", "href": "/settings/devices", "run_ids": []},
+            "href": "/settings/devices"})
+    elif waiting and not worker.get("paired"):
+        out.insert(0, {
+            "id": "no_worker", "kind": "waiting_for_worker", "severity": "blocker",
+            "title": "No computer is connected",
+            "detail": f"{len(waiting)} research {'run waits' if len(waiting) == 1 else 'runs wait'} "
+                      "for a computer to run the AI models.",
+            "cause": "device", "count": len(waiting),
+            "fix": {"label": "Connect your computer", "href": "/settings/devices", "run_ids": []},
+            "href": "/settings/devices"})
+    if ideas["failed"]:
+        n = len(ideas["failed"])
+        out.append({
+            "id": "scripts_failed", "kind": "scripts_failed", "severity": "warning",
+            "title": f"{n} script{' failed' if n == 1 else 's failed'} to write",
+            "detail": ", ".join(i["title"] or "Untitled" for i in ideas["failed"][:3])
+                      + (f" +{n - 3}" if n > 3 else ""),
+            "cause": "script", "count": n,
+            "fix": {"label": "Retry " + ("the script" if n == 1 else f"all {n} scripts"),
+                    "href": None, "idea_ids": [i["id"] for i in ideas["failed"]]},
+            "href": None})
+    latest_daily = daily[0] if daily else None
+    if latest_daily and latest_daily["state"] == "failed" and _epoch(latest_daily["created_at"]) \
+            > cutoff.timestamp():
+        out.append({
+            "id": f"daily_failed:{latest_daily['id']}", "kind": "daily_failed",
+            "severity": "warning", "title": "The last daily discovery failed",
+            "detail": latest_daily["error"] or "It stopped without a recorded error.",
+            "cause": dashboard.classify_failure(latest_daily["error"])["key"], "count": 1,
+            "fix": {"label": "Run discovery again", "href": None, "daily": True},
+            "href": None})
+    return out
+
+
+def _completions(runs: list[dict], ideas: list[dict], daily: list[dict]) -> list[dict]:
+    import datetime
+
+    since = (datetime.datetime.now(datetime.timezone.utc)
+             - datetime.timedelta(hours=72)).timestamp()
+    out = []
+    for d in daily:
+        if d["state"] == "done" and _epoch(d["finished_at"]) > since:
+            out.append({"id": f"daily:{d['id']}", "kind": "daily", "at": d["finished_at"],
+                        "title": "Daily discovery finished",
+                        "detail": (f"{d['picked']} opportunities picked" if d["picked"] is not None
+                                   else None), "ref": d["id"]})
+    for r in runs:
+        if r["status"] in DONE_RUN and _epoch(r["finished_at"]) > since:
+            out.append({"id": f"run:{r['id']}", "kind": "run", "at": r["finished_at"],
+                        "title": f"Researched {r['label']}",
+                        "detail": (f"{r['ideas']} idea{'s' if r['ideas'] != 1 else ''}"
+                                   if r["ideas"] else "No new qualified ideas"),
+                        "ref": r["id"]})
+    for i in ideas:
+        if i.get("script_state") == "ready" and _epoch(i.get("updated_at")) > since \
+                and i.get("status") not in ("rejected", "archived"):
+            out.append({"id": f"script:{i['id']}", "kind": "script", "at": i.get("updated_at"),
+                        "title": i["title"] or "Untitled idea",
+                        "detail": "Script ready" + (" · recommended" if i.get("recommended") else ""),
+                        "ref": i["id"]})
+    out.sort(key=lambda c: -_epoch(c["at"]))
+    return out[:10]
+
+
+def _next_steps(ideas: dict, scripts: dict, incidents: list[dict], runs: list[dict],
+                interests: int, daily: list[dict]) -> list[dict]:
+    steps: list[dict] = []
+    if interests == 0:
+        steps.append({"id": "add_topics", "title": "Add the topics this channel covers",
+                      "detail": "Research needs at least one saved topic.",
+                      "tab": "topics", "label": "Add topics"})
+    review = [i for i in ideas["recommended"] if i.get("status") == "candidate"]
+    if review:
+        steps.append({"id": "review", "title": f"Review {len(review)} complete recommendation"
+                      + ("s" if len(review) != 1 else ""),
+                      "detail": review[0]["title"], "href": f"/research/ideas/{review[0]['id']}",
+                      "label": "Review the best one"})
+    ready_to_produce = [i for i in ideas["approved"] if not i.get("in_production")]
+    if ready_to_produce:
+        steps.append({"id": "produce", "title": f"Start production on {len(ready_to_produce)} "
+                      "approved idea" + ("s" if len(ready_to_produce) != 1 else ""),
+                      "detail": ready_to_produce[0]["title"], "href": "/production",
+                      "label": "Open production"})
+    if scripts["failed"]:
+        steps.append({"id": "retry_scripts", "title": "Recover failed scripts",
+                      "detail": f"{len(scripts['failed'])} waiting for a retry.",
+                      "tab": "scripts", "label": "Open scripts"})
+    live = any(r["status"] in LIVE_RUN for r in runs)
+    recent = any(_epoch(r["created_at"]) > time.time() - 36 * 3600 for r in runs)
+    daily_live = any(d["state"] in LIVE_RUN for d in daily)
+    if interests and not live and not daily_live and not recent:
+        steps.append({"id": "discover", "title": "Run today's discovery",
+                      "detail": "Nothing was researched in the last 36 hours.",
+                      "daily": True, "label": "Discover today's ideas"})
+    if not steps and interests and not review:
+        steps.append({"id": "research_more", "title": "Research a topic in more depth",
+                      "detail": "Every recommendation is handled.", "tab": "research",
+                      "label": "Open research"})
+    return steps[:4]
+
+
+def _worker_for(user_id: str) -> dict:
+    from .worker_protocol import ONLINE_WINDOW_SECONDS
+
+    try:
+        rows = db.read(
+            "SELECT name, last_seen_at, (last_seen_at > now() - make_interval(secs => %s)) "
+            "FROM worker_devices WHERE user_id = %s AND status = 'paired' "
+            "ORDER BY last_seen_at DESC NULLS LAST LIMIT 1",
+            (ONLINE_WINDOW_SECONDS, user_id))
+    except Exception:  # noqa: BLE001 - table shape differs on old servers
+        return {"paired": None, "online": None, "device_name": None}
+    if not rows:
+        return {"paired": False, "online": False, "device_name": None}
+    name, seen, online = rows[0]
+    return {"paired": True, "online": bool(online), "device_name": name,
+            "last_seen_at": _iso(seen)}
+
+
+def build_workspace(user: dict, channel_id: str, channel_name: str | None) -> dict:
+    runs = _channel_runs(channel_id)
+    daily = _daily_reports(channel_id)
+    ideas, _raw = _channel_ideas(user, channel_id)
+    buckets = bucket_ideas(ideas)
+    scripts = _script_buckets(ideas)
+    worker = _worker_for(user["id"])
+    incidents = _channel_incidents(channel_id, runs, buckets, daily, worker)
+    interests = db.read("SELECT count(*) FILTER (WHERE status = 'active'), count(*) "
+                        "FROM channel_interests WHERE channel_id = %s", (channel_id,))[0]
+    investigations = group_investigations(runs, daily)
+    live = [r for r in runs if r["status"] in LIVE_RUN]
+
+    def trim(items: list[dict]) -> list[dict]:
+        return items[:BUCKET_SHOWN]
+
+    return {
+        "channel_id": channel_id, "channel_name": channel_name,
+        "generated_at": _iso(__import__("datetime").datetime.now(
+            __import__("datetime").timezone.utc)),
+        "worker": worker,
+        "interests": {"active": int(interests[0] or 0), "total": int(interests[1] or 0)},
+        "running": {
+            "runs": [{k: v for k, v in r.items() if not k.startswith("_")} for r in live],
+            "daily": next((d for d in daily if d["state"] in LIVE_RUN), None),
+        },
+        "investigations": investigations,
+        "ideas": {"counts": {k: len(v) for k, v in buckets.items()},
+                  **{k: trim(v) for k, v in buckets.items()}},
+        "scripts": {"counts": {k: len(v) for k, v in scripts.items()},
+                    **{k: trim(v) for k, v in scripts.items()}},
+        "incidents": incidents,
+        "completed": _completions(runs, ideas, daily),
+        "next": _next_steps(buckets, scripts, incidents, runs, int(interests[0] or 0), daily),
+    }
+
+
+@router.get("/me/ui/channels/{channel_id}/workspace")
+def channel_workspace(channel_id: str, request: Request, fresh: bool = False):
+    user = current_user(request)
+    cid, name = _owned_channel(channel_id, user["id"])
+    key = (user["id"], cid)
+    if fresh:
+        with _WS_LOCK:
+            _WS_CACHE.pop(key, None)
+    return _ws_cached(key, lambda: build_workspace(user, cid, name))
+
+
+# --- channel operations: provider, queue and execution health ------------------
+
+def provider_health(runs: list[dict]) -> list[dict]:
+    """Per source, over the channel's recent runs: requests made, evidence
+    returned, failures and their recorded reasons, missing credentials."""
+    stats: dict[str, dict] = {}
+
+    def row(name: str) -> dict:
+        return stats.setdefault(name, {"source": name, "runs": 0, "queried": 0, "evidence": 0,
+                                       "failures": 0, "last_failure": None,
+                                       "missing_credentials": False, "skipped": 0,
+                                       "skip_reason": None})
+
+    for r in runs:
+        s = r.get("sources") or {}
+        for name in s.get("selected") or []:
+            row(name)["runs"] += 1
+        for name in s.get("queried") or []:
+            row(name)["queried"] += 1
+        for f in s.get("failed") or []:
+            x = row(f.get("source") or "unknown")
+            x["failures"] += int(f.get("count") or 1)
+            if x["last_failure"] is None:
+                x["last_failure"] = f.get("reason") or f.get("detail")
+        for f in s.get("skipped") or []:
+            x = row(f.get("source") or "unknown")
+            x["skipped"] += 1
+            if x["skip_reason"] is None:
+                x["skip_reason"] = f.get("reason")
+        for name in s.get("missing_credentials") or []:
+            row(name)["missing_credentials"] = True
+        ebs = r.get("_evidence_by_source") or {}
+        for name, n in ebs.items():
+            if isinstance(n, (int, float)):
+                row(name)["evidence"] += int(n)
+    out = []
+    for x in stats.values():
+        if x["missing_credentials"]:
+            status = "missing_credentials"
+        elif x["failures"] and x["failures"] >= max(1, x["queried"]):
+            status = "failing"
+        elif x["failures"]:
+            status = "degraded"
+        elif x["queried"] == 0 and x["skipped"]:
+            status = "skipped"
+        else:
+            status = "ok"
+        x["status"] = status
+        out.append(x)
+    order = {"missing_credentials": 0, "failing": 1, "degraded": 2, "skipped": 3, "ok": 4}
+    out.sort(key=lambda x: (order[x["status"]], x["source"]))
+    return out
+
+
+@router.get("/me/ui/channels/{channel_id}/operations")
+def channel_operations(channel_id: str, request: Request):
+    import statistics
+
+    from . import dashboard
+
+    user = current_user(request)
+    cid, _name = _owned_channel(channel_id, user["id"])
+    runs = _channel_runs(cid)[:30]
+    ebs_rows = dict(db.read(
+        "SELECT r.id::text, r.counters->'evidence_by_source' FROM research_runs r "
+        "WHERE r.id::text = ANY(%s)", ([r["id"] for r in runs],))) if runs else {}
+    for r in runs:
+        r["_evidence_by_source"] = _json(ebs_rows.get(r["id"]), {}) or {}
+    finished = [r for r in runs if r["status"] in DONE_RUN + ("failed",)]
+    durations = [(_epoch(r["finished_at"]) - _epoch(r["created_at"])) for r in finished
+                 if r.get("finished_at") and r.get("created_at")]
+    durations = [d for d in durations if d > 0]
+    causes: dict[str, dict] = {}
+    for r in runs:
+        if r["status"] == "failed":
+            c = dashboard.classify_failure(r["error"])
+            e = causes.setdefault(c["key"], {"key": c["key"], "cause": c["cause"],
+                                             "fix": c["fix"], "count": 0, "run_ids": []})
+            e["count"] += 1
+            e["run_ids"].append(r["id"])
+    live = [r for r in runs if r["status"] in LIVE_RUN]
+    try:
+        queue = db.read(
+            "SELECT count(*) FILTER (WHERE state = 'queued'), "
+            "count(*) FILTER (WHERE state IN ('running', 'leased', 'claimed')), "
+            "min(created_at) FILTER (WHERE state = 'queued') "
+            "FROM jobs WHERE COALESCE(user_id::text, payload->>'user_id') = %s "
+            "AND kind = ANY(%s) AND created_at > now() - interval '2 days'",
+            (user["id"], list(dashboard.INFERENCE_JOB_KINDS)))[0]
+        queue_info = {"queued": int(queue[0] or 0), "running": int(queue[1] or 0),
+                      "oldest_queued_at": _iso(queue[2])}
+    except Exception:  # noqa: BLE001 - jobs table shape differs on old servers
+        queue_info = {"queued": None, "running": None, "oldest_queued_at": None}
+    providers = provider_health(runs)
+    diagnostics = []
+    worker = _worker_for(user["id"])
+    if live and worker.get("paired") is False:
+        diagnostics.append({"id": "no_worker", "severity": "blocker",
+                            "title": "No computer is connected",
+                            "detail": "Research waits for a computer to run the AI models.",
+                            "fix": {"label": "Connect your computer", "href": "/settings/devices"}})
+    elif live and worker.get("paired") and not worker.get("online"):
+        diagnostics.append({"id": "worker_offline", "severity": "blocker",
+                            "title": f"{worker.get('device_name') or 'Your computer'} is offline",
+                            "detail": f"{len(live)} run(s) cannot continue until it is back.",
+                            "fix": {"label": "Check your computer", "href": "/settings/devices"}})
+    for p in providers:
+        if p["status"] == "missing_credentials":
+            diagnostics.append({
+                "id": f"creds:{p['source']}", "severity": "warning",
+                "title": f"{p['source']} has no working key",
+                "detail": "Research skips this source until a key is added.",
+                "fix": {"label": "Open settings",
+                        "href": "/admin/setup" if user.get("role") == "admin" else "/settings"}})
+        elif p["status"] == "failing":
+            diagnostics.append({
+                "id": f"failing:{p['source']}", "severity": "warning",
+                "title": f"{p['source']} failed on every recent request",
+                "detail": p["last_failure"] or "No reason was recorded.",
+                "fix": {"label": "Retry the last failed run", "href": None,
+                        "run_ids": [r["id"] for r in runs if r["status"] == "failed"][:1]}})
+    for c in causes.values():
+        diagnostics.append({"id": f"cause:{c['key']}", "severity": "warning",
+                            "title": f"{c['count']} recent run{'s' if c['count'] != 1 else ''} "
+                                     f"failed: {c['cause']}",
+                            "detail": None, "fix": {**c["fix"], "run_ids": c["run_ids"]}})
+    ok = sum(1 for r in finished if r["status"] in DONE_RUN)
+    return {
+        "worker": worker,
+        "queue": {**queue_info, "channel_live": len(live),
+                  "channel_waiting": sum(1 for r in live if r["status"] == "waiting")},
+        "execution": {
+            "runs": len(runs), "finished": len(finished), "succeeded": ok,
+            "failed": len(finished) - ok,
+            "success_rate": round(ok / len(finished), 3) if finished else None,
+            "median_seconds": round(statistics.median(durations)) if durations else None,
+            "causes": list(causes.values()),
+        },
+        "providers": providers,
+        "diagnostics": diagnostics,
+    }
+
+
+# --- admin: what has completed -------------------------------------------------
+
+@router.get("/admin/ui/completed", dependencies=[Depends(require_admin)])
+def admin_completed(request: Request):
+    """What finished in the last 24 h across every channel: research runs (with
+    the ideas each saved), scripts that became ready, daily pipelines. Channel
+    names only: no user identity leaves this route."""
+    runs = [{
+        "id": rid, "channel_id": cid, "channel_name": name, "topic": topic,
+        "status": status, "ideas": int(ideas or 0), "finished_at": _iso(finished),
+    } for rid, cid, name, topic, status, ideas, finished in db.read(
+        "SELECT r.id::text, r.channel_id::text, cc.display_name, t.name, r.status, "
+        "(SELECT count(*) FROM video_ideas vi WHERE vi.run_id = r.id), r.finished_at "
+        "FROM research_runs r LEFT JOIN topics t ON t.id = r.topic_id "
+        "LEFT JOIN creator_channels cc ON cc.id = r.channel_id "
+        "WHERE r.status IN ('done', 'partially_completed', 'completed') "
+        "AND r.finished_at > now() - interval '24 hours' "
+        "ORDER BY r.finished_at DESC LIMIT 12")]
+    counts = db.read(
+        "SELECT (SELECT count(*) FROM research_runs WHERE status IN "
+        " ('done', 'partially_completed', 'completed') AND finished_at > now() - interval '24 hours'), "
+        "(SELECT count(*) FROM video_ideas WHERE created_at > now() - interval '24 hours' "
+        " AND status <> 'archived'), "
+        "(SELECT count(*) FROM video_ideas WHERE lower(COALESCE(to_jsonb(video_ideas)->>'script_state', '')) "
+        " = 'ready' AND COALESCE((to_jsonb(video_ideas)->>'script_updated_at')::timestamptz, updated_at) "
+        " > now() - interval '24 hours')")[0]
+    try:
+        daily_done = int(db.read(
+            "SELECT count(*) FROM channel_daily_reports WHERE state = 'done' "
+            "AND finished_at > now() - interval '24 hours'")[0][0] or 0)
+    except Exception:  # noqa: BLE001 - before migration 0070
+        daily_done = None
+    return {"runs": runs, "counts": {"runs": int(counts[0] or 0), "ideas": int(counts[1] or 0),
+                                     "scripts": int(counts[2] or 0), "daily": daily_done}}

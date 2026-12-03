@@ -550,6 +550,229 @@ def trending_interests(channel_id: str, request: Request):
     return result
 
 
+# --- daily topic discovery: today's topics for this channel (Agent C) ---------------
+# Contract (web/components/topic-suggestions.tsx):
+#   GET  /me/channels/{id}/topic-suggestions?tz=Area/City
+#        -> today's stored suggestions at once (<1 s); a background refresh starts
+#           when there are none for the channel's local day or they are stale.
+#   POST /me/channels/{id}/topic-suggestions/refresh {tz?, wait?}
+#        -> wait=true runs one scan now (hard deadline 25 s) and returns it.
+#   POST /me/channels/{id}/topic-suggestions/actions
+#        {action: research|save|dismiss|customize|explore, ids?: [...], all?: bool,
+#         label?, question?, mode?}
+#        research with ids = "Research selected", with all = "Research all".
+
+SUGGESTION_ACTIONS = ("research", "save", "dismiss", "customize", "explore")
+
+
+def _discovery_inputs(channel_id: str, tz_name: str | None):
+    from . import topic_discovery as td
+
+    brief = _channel_brief(channel_id)
+    interests = [i["label"] for i in _list(channel_id, only_active=True)]
+    context = td.channel_context(brief, interests)
+    tz = td.resolve_timezone(tz_name or context.get("timezone"))
+    return td, context, tz
+
+
+def _with_actions(view: dict) -> dict:
+    view["actions"] = list(SUGGESTION_ACTIONS)
+    view["max_research_per_request"] = MAX_RUNS_PER_REQUEST
+    return view
+
+
+@router.get("/me/channels/{channel_id}/topic-suggestions")
+def topic_suggestions(channel_id: str, request: Request, tz: str | None = None):
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    td, context, zone = _discovery_inputs(channel_id, tz)
+    view = td.cached_view(channel_id, context, tz=zone, user_id=user["id"],
+                          existing=_existing_topics(channel_id))
+    return _with_actions(view)
+
+
+@router.post("/me/channels/{channel_id}/topic-suggestions/refresh")
+def refresh_topic_suggestions(channel_id: str, request: Request, payload: dict | None = None):
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    payload = payload or {}
+    allowed, wait_s = _refresh_allowed(user["id"])
+    if not allowed:
+        raise HTTPException(429, f"refreshed moments ago; try again in {int(wait_s) + 1}s")
+    td, context, zone = _discovery_inputs(channel_id, payload.get("tz"))
+    existing = _existing_topics(channel_id)
+    if payload.get("wait"):
+        result = td.refresh(channel_id, context, tz=zone, user_id=user["id"],
+                            existing=existing, background=False)
+        if result is None:
+            view = td.cached_view(channel_id, context, tz=zone, user_id=user["id"],
+                                  existing=existing)
+            view["status"] = "refreshing"
+            return _with_actions(view)
+        audit(user["id"], "channel.topic_suggestions.scan", "creator_channel", channel_id,
+              {"items": len(result.get("items") or []), "status": result.get("status"),
+               "elapsed": result.get("elapsed_seconds")})
+        return _with_actions({**result, "refreshing": False})
+    td.refresh(channel_id, context, tz=zone, user_id=user["id"], existing=existing)
+    view = td.cached_view(channel_id, context, tz=zone, user_id=user["id"], existing=existing)
+    view["refreshing"] = True
+    return _with_actions(view)
+
+
+_refresh_last: dict[str, float] = {}
+REFRESH_COOLDOWN_SECONDS = 15
+
+
+def _refresh_allowed(user_id: str) -> tuple[bool, float]:
+    import time as _time
+
+    now = _time.monotonic()
+    last = _refresh_last.get(user_id)
+    if last is not None and now - last < REFRESH_COOLDOWN_SECONDS:
+        return False, REFRESH_COOLDOWN_SECONDS - (now - last)
+    if len(_refresh_last) > 5000:
+        _refresh_last.clear()
+    _refresh_last[user_id] = now
+    return True, 0.0
+
+
+def _suggestion_rows(channel_id: str, ids: list[str] | None, all_new: bool) -> list[dict]:
+    if all_new:
+        rows = db.read(
+            "SELECT id, key, payload, state, interest_id FROM topic_suggestions "
+            "WHERE channel_id = %s AND state IN ('new', 'saved') "
+            "AND local_day >= current_date - 1 "
+            "ORDER BY (payload->>'score')::float DESC NULLS LAST LIMIT %s",
+            (channel_id, MAX_RUNS_PER_REQUEST),
+        )
+    else:
+        clean = [_uuid(i, "suggestion") for i in dict.fromkeys(str(i) for i in ids or [])]
+        if not clean:
+            raise HTTPException(422, "select at least one suggestion, or pass all")
+        rows = db.read(
+            "SELECT id, key, payload, state, interest_id FROM topic_suggestions "
+            "WHERE channel_id = %s AND id = ANY(%s::uuid[])",
+            (channel_id, clean),
+        )
+        if len(rows) != len(clean):
+            raise HTTPException(404, "suggestion not found")
+    return [{"id": str(r[0]), "key": r[1], "payload": r[2] or {}, "state": r[3],
+             "interest_id": str(r[4]) if r[4] else None} for r in rows]
+
+
+def _set_state(ids: list[str], state: str, interest_ids: dict[str, str] | None = None) -> None:
+    interest_ids = interest_ids or {}
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            for sid in ids:
+                cur.execute(
+                    "UPDATE topic_suggestions SET state = %s, updated_at = now(), "
+                    "interest_id = COALESCE(%s::uuid, interest_id) WHERE id = %s",
+                    (state, interest_ids.get(sid), sid),
+                )
+
+
+def _interest_for(channel_id: str, label: str, question: str | None) -> dict:
+    """The channel interest for a suggestion: created (source
+    'daily_discovery') or the existing one with the same label."""
+    label = _text(label, MAX_LABEL)
+    if not label:
+        raise HTTPException(422, "label required")
+    existing = {i["label"].lower(): i for i in _list(channel_id)}
+    if label.lower() not in existing and len(existing) >= MAX_INTERESTS:
+        raise HTTPException(422, f"a channel can hold at most {MAX_INTERESTS} interests")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO channel_interests (channel_id, label, question, "
+                "research_questions, source) VALUES (%s, %s, %s, %s, 'daily_discovery') "
+                "ON CONFLICT (channel_id, lower(label)) DO UPDATE SET "
+                "question = COALESCE(EXCLUDED.question, channel_interests.question), "
+                "updated_at = now() RETURNING id",
+                (channel_id, label, _text(question, MAX_QUESTION) or None, json.dumps([])),
+            )
+            interest_id = str(cur.fetchone()[0])
+    return _get(channel_id, interest_id)
+
+
+@router.post("/me/channels/{channel_id}/topic-suggestions/actions")
+def topic_suggestion_actions(channel_id: str, request: Request, payload: dict | None = None):
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    payload = payload or {}
+    action = payload.get("action")
+    if action not in SUGGESTION_ACTIONS:
+        raise HTTPException(422, f"action must be one of {', '.join(SUGGESTION_ACTIONS)}")
+    ids = payload.get("ids") if isinstance(payload.get("ids"), list) else None
+    all_new = bool(payload.get("all")) and action == "research"
+    if ids and len(ids) > MAX_RUNS_PER_REQUEST and action == "research":
+        raise HTTPException(422, f"select at most {MAX_RUNS_PER_REQUEST} suggestions at once")
+    if ids and len(ids) > MAX_ITEMS_PER_POST:
+        raise HTTPException(422, f"at most {MAX_ITEMS_PER_POST} suggestions per request")
+    rows = _suggestion_rows(channel_id, ids, all_new)
+    if not rows:
+        raise HTTPException(422, "no suggestion is waiting to be researched")
+    if action == "dismiss":
+        _set_state([r["id"] for r in rows], "dismissed")
+        audit(user["id"], "channel.topic_suggestions.dismiss", "creator_channel", channel_id,
+              {"count": len(rows)})
+        return {"action": action, "items": [{"id": r["id"], "state": "dismissed"} for r in rows]}
+    if action == "explore":
+        from . import topic_discovery as td
+
+        target = rows[0]["payload"]
+        pool = db.read(
+            "SELECT id, payload FROM topic_suggestions WHERE channel_id = %s "
+            "AND state <> 'dismissed' AND local_day >= current_date - 2", (channel_id,))
+        candidates = [{**(p or {}), "id": str(i)} for i, p in pool]
+        return {"action": action, "id": rows[0]["id"],
+                "related": td.related(target, candidates),
+                "queries": [target.get("topic"), *(target.get("angles") or [])][:4]}
+    if action == "customize":
+        if len(rows) != 1:
+            raise HTTPException(422, "customize one suggestion at a time")
+        label = payload.get("label") or rows[0]["payload"].get("topic")
+        question = payload.get("question") or rows[0]["payload"].get("research_question")
+        interest = _interest_for(channel_id, label, question)
+        _set_state([rows[0]["id"]], "saved", {rows[0]["id"]: interest["id"]})
+        return {"action": action, "items": [{"id": rows[0]["id"], "state": "saved",
+                                             "interest": interest}]}
+    interests: dict[str, dict] = {}
+    for r in rows:
+        p = r["payload"]
+        interests[r["id"]] = _interest_for(channel_id, p.get("topic") or "",
+                                           p.get("research_question"))
+    if action == "save":
+        _set_state(list(interests), "saved", {k: v["id"] for k, v in interests.items()})
+        audit(user["id"], "channel.topic_suggestions.save", "creator_channel", channel_id,
+              {"count": len(rows)})
+        return {"action": action, "items": [{"id": k, "state": "saved", "interest": v}
+                                            for k, v in interests.items()]}
+    # research: "Research" (one), "Research selected" (ids) or "Research all" (all)
+    from .user_limits import enforce
+
+    enforce(user, "research")
+    mode = payload.get("mode") or "daily"
+    if mode not in MODES:
+        raise HTTPException(422, "mode must be quick, daily or deep")
+    active = _active_runs(channel_id)
+    runs, started_ids = [], {}
+    for sid, interest in interests.items():
+        result = _queue_interest(user, channel_id, interest, mode, False, active)
+        if result.get("run_id") and not result.get("duplicate"):
+            active += 1
+        if result.get("run_id"):
+            started_ids[sid] = interest["id"]
+        runs.append({**result, "suggestion_id": sid})
+    if started_ids:
+        _set_state(list(started_ids), "researched", started_ids)
+    audit(user["id"], "channel.topic_suggestions.research", "creator_channel", channel_id,
+          {"requested": len(rows), "started": len(started_ids), "all": all_new})
+    return {"action": action, "runs": runs,
+            "started": sum(1 for r in runs if r.get("run_id") and not r.get("duplicate")),
+            "waiting_for_worker": _waiting_for_worker(user["id"])}
+
+
 # --- research ----------------------------------------------------------------
 
 def _active_runs(channel_id: str) -> int:
@@ -792,27 +1015,54 @@ async def research_run_events_stream(run_id: str, request: Request):
     )
 
 
+def _controls_changed(user: dict) -> None:
+    """A run control changed state: drop cached views so the next read shows it."""
+    try:
+        from . import dashboard, execution_center
+
+        execution_center.invalidate(user["id"])
+        dashboard.invalidate(user["id"])
+    except Exception:  # noqa: BLE001 - caches expire within seconds anyway
+        pass
+
+
 @router.post("/me/research-runs/{run_id}/cancel")
 def cancel_run(run_id: str, request: Request):
+    """Stop a running, waiting or paused run. Everything already finished is
+    kept. D5: a paused run used to be refused ("Nothing to stop") and lingered;
+    nothing executes a paused run, so it is finalized at once."""
+    from . import execution_center
+
     user = current_user(request)
     run = _owned_run(run_id, user)
+    if run["status"] == "paused":
+        execution_center.cancel_paused(run["id"], user)
+        _controls_changed(user)
+        return {"ok": True, "status": "cancelled"}
     if run["status"] not in ("running", "waiting"):
         return {"ok": False, "status": run["status"]}
-    intelligence.cancel_topic_run(run["id"], user)
-    return {"ok": True, "status": "cancelling"}
+    result = intelligence.cancel_topic_run(run["id"], user)
+    _controls_changed(user)
+    return {"ok": True, "status": "cancelled" if result.get("stopped") else "cancelling"}
 
 
 @router.post("/me/research-runs/{run_id}/pause")
 def pause_run(run_id: str, request: Request):
-    """Request a safe-checkpoint pause. The pipeline finishes whatever stage
-    it is already in, then stops before the next one — it does not kill an
-    in-flight model call."""
+    """Pause at a safe checkpoint. The pipeline finishes whatever stage it is
+    already in, then stops before the next one; it does not kill an in-flight
+    model call. D4: a run parked waiting for a device never reaches a
+    checkpoint, so it is paused at once (status ``paused``); the queued model
+    call is kept for Resume."""
+    from . import execution_center
+
     user = current_user(request)
     run = _owned_run(run_id, user)
     if run["status"] not in ("running", "waiting"):
         return {"ok": False, "status": run["status"]}
     intelligence.pause_topic_run(run["id"], user)
-    return {"ok": True, "status": "pause_requested"}
+    landed = execution_center.pause_parked([run["id"]]) if run["status"] == "waiting" else []
+    _controls_changed(user)
+    return {"ok": True, "status": "paused" if landed else "pause_requested"}
 
 
 @router.post("/me/research-runs/{run_id}/resume")
@@ -827,20 +1077,32 @@ def resume_run(run_id: str, request: Request):
         if "not found" in str(exc):
             raise HTTPException(404, str(exc))
         raise HTTPException(409, str(exc))
+    _controls_changed(user)
     return result
 
 
 @router.post("/me/research-runs/{run_id}/instructions")
 def add_instruction(run_id: str, request: Request, payload: dict | None = None):
     """Live guidance for a running pipeline — a preference applied at the
-    next safe checkpoint, never an override of the hard rules."""
+    next safe checkpoint, never an override of the hard rules.
+
+    D10: guidance for a run that already ended is not an input error. It
+    answers ``{"ok": false, "status": ...}`` like pause and cancel do (it used
+    to be a 422 that surfaced as a console error)."""
     user = current_user(request)
     run = _owned_run(run_id, user)
     text = ((payload or {}).get("text") or "").strip()
+    if not text:
+        raise HTTPException(422, "instruction text is required")
+    if run["status"] not in ("running", "waiting", "paused"):
+        return {"ok": False, "status": run["status"]}
     try:
-        return intelligence.add_run_instruction(run["id"], user["id"], text)
+        out = intelligence.add_run_instruction(run["id"], user["id"], text)
     except ValueError as exc:
+        if "live run" in str(exc):  # it ended between the two reads
+            return {"ok": False, "status": (intelligence.get_run(run["id"]) or {}).get("status")}
         raise HTTPException(422, str(exc))
+    return {"ok": True, **out}
 
 
 @router.get("/research/sources")

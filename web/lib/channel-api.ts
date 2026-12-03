@@ -671,7 +671,8 @@ export const channelApi = {
     post<{ run_id: string; job_id?: string; status: string; duplicate?: boolean }>(`/me/research-runs/${runId}/resume`),
   /** Live guidance applied at the run's next safe checkpoint. */
   instructRun: (runId: string, text: string) =>
-    post<{ id: string; text: string; created_at: string }>(`/me/research-runs/${runId}/instructions`, { text }),
+    // `ok: false` (with the run's status) when the run already ended (D10).
+    post<{ ok?: boolean; status?: string; id?: string; text?: string; created_at?: string }>(`/me/research-runs/${runId}/instructions`, { text }),
   /** "Research selected" / "Research all" / "Research again". */
   researchBatch: (
     id: string,

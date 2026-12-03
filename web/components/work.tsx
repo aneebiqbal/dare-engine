@@ -105,9 +105,9 @@ export function Section({
   );
 }
 
-export function Rail({ children }: { children: ReactNode }) {
+export function Rail({ children, label = "Details" }: { children: ReactNode; label?: string }) {
   return (
-    <aside className="flex min-w-0 flex-col gap-4 lg:w-80 lg:shrink-0">{children}</aside>
+    <aside aria-label={label} className="flex min-w-0 flex-col gap-4 lg:w-80 lg:shrink-0">{children}</aside>
   );
 }
 

@@ -209,12 +209,30 @@ def looks_educational(text: str) -> bool:
     return bool(_EDUCATIONAL.search(text or ""))
 
 
+def _unwrap(value):
+    """Wizard-saved fields carry provenance ({"value": ..., "provenance": ...});
+    reading them as plain strings silently dropped the channel's own niche."""
+    if isinstance(value, dict) and "value" in value:
+        return value.get("value")
+    return value
+
+
+def _plain_brief(brief: dict) -> tuple[dict, dict]:
+    persona = {k: _unwrap(v) for k, v in (brief.get("persona") or {}).items()}
+    strategy = {k: _unwrap(v) for k, v in (brief.get("strategy") or {}).items()}
+    # The strategy wizard stores "primary_niche" and "pillars".
+    if not persona.get("niche") and isinstance(strategy.get("primary_niche"), str):
+        persona["niche"] = strategy["primary_niche"]
+    if not strategy.get("content_pillars") and isinstance(strategy.get("pillars"), list):
+        strategy["content_pillars"] = strategy["pillars"]
+    return persona, strategy
+
+
 def context_for(brief: dict, interests: list[str]) -> dict:
     """What the channel is about, for relevance: stemmed subject words of its
     niche, pillars and active interests, and whether it is educational (its
     niche, format, audience or point of view teach, test or explain)."""
-    persona = brief.get("persona") or {}
-    strategy = brief.get("strategy") or {}
+    persona, strategy = _plain_brief(brief)
     subject: list[str] = []
     for value in (persona.get("niche"), *(brief.get("niches") or []),
                   *(persona.get("content_pillars") or []),
@@ -549,8 +567,7 @@ def _youtube_views(videos: list[dict]) -> None:
 
 
 def seeds_for(brief: dict, interests: list[str]) -> list[str]:
-    persona = brief.get("persona") or {}
-    strategy = brief.get("strategy") or {}
+    persona, strategy = _plain_brief(brief)
     pools: list = [persona.get("niche"), *(brief.get("niches") or []),
                    *(persona.get("content_pillars") or []),
                    *(strategy.get("content_pillars") or []), *interests,
@@ -613,7 +630,13 @@ def _web_window(seed: str, provider: str) -> list[dict]:
     } for r in records]
 
 
+_sc_blocked = __import__("threading").local()
+
+
 def _socialcrawl_enabled() -> bool:
+    """SocialCrawl may be asked now: a key, enabled, and today's budget can
+    cover a search (``socialcrawl.unavailable``; the reason is kept in
+    ``_sc_blocked.info`` for the chain)."""
     from . import connectors
 
     if not connectors.resolve("socialcrawl"):
@@ -621,7 +644,10 @@ def _socialcrawl_enabled() -> bool:
     try:
         from . import socialcrawl as sc
 
-        return bool(sc.get_settings().get("enabled"))
+        if not sc.get_settings().get("enabled"):
+            return False
+        _sc_blocked.info = sc.unavailable()
+        return _sc_blocked.info is None
     except Exception:  # noqa: BLE001 - settings unreadable: not enabled
         return False
 
@@ -814,7 +840,20 @@ def trending_for(seeds: list[str], existing: set[str], limit: int = MAX_TOPICS, 
     return _rank_window(window, seeds, existing, limit, cached=cached, context=context)
 
 
+FETCH_DEADLINE = 20.0  # the whole trending fallback chain, seconds
+
+
 def _fetch_window(seeds: list[str], user_id: str | None = None) -> dict:
+    """The fallback chain under one hard deadline: no step may outlive it."""
+    import time as _time
+
+    from . import connectors
+
+    with connectors.call_scope(deadline=_time.monotonic() + FETCH_DEADLINE):
+        return _fetch_window_inner(seeds, user_id)
+
+
+def _fetch_window_inner(seeds: list[str], user_id: str | None = None) -> dict:
     from . import connectors
 
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -853,7 +892,14 @@ def _fetch_window(seeds: list[str], user_id: str | None = None) -> dict:
         chain.append({"source": "youtube", "outcome": "skipped",
                       "detail": "no YouTube Data API key configured"})
 
-    if not videos and _socialcrawl_enabled():
+    _sc_blocked.info = None
+    if not videos and not _socialcrawl_enabled() and getattr(_sc_blocked, "info", None):
+        # Budget spent: skipped without a request until it resets or the
+        # owner raises the cap.
+        info = _sc_blocked.info
+        chain.append({"source": "socialcrawl", "outcome": "unavailable",
+                      "detail": info["detail"], "resets_at": info["resets_at"]})
+    elif not videos and _socialcrawl_enabled():
         source = "social"
         for seed in seeds[:2]:
             try:
@@ -885,12 +931,22 @@ def _fetch_window(seeds: list[str], user_id: str | None = None) -> dict:
 
     if not videos:
         # Same question, asked of the news: what is being written about now.
+        # ONE query for the seeds (GDELT allows one request every 5 s), and
+        # none at all while its circuit is open.
         source = "news"
-        for seed in seeds[:2]:
-            for v in _news_window(seed):
+        blocked = connectors.unavailable("gdelt")
+        if blocked:
+            chain.append({"source": "gdelt", "outcome": "unavailable",
+                          "detail": blocked["detail"], "resets_at": blocked["resets_at"]})
+        else:
+            query = connectors.gdelt_query(seeds[:3])
+            for v in _news_window(query) if query else []:
                 videos.setdefault(v["id"], v)
-        chain.append({"source": "gdelt", "outcome": "ok" if videos else "empty",
-                      "found": len(videos)})
+            seen = connectors.LAST_STATUS.get("gdelt") or {}
+            chain.append({"source": "gdelt", "outcome": "ok" if videos else (
+                "failed" if seen.get("ok") is False else "empty"),
+                "found": len(videos),
+                "detail": None if videos or seen.get("ok") is not False else seen.get("reason")})
     return {"videos": list(videos.values()), "notes": notes, "chain": chain,
             "source": source, "fetched_at": now.isoformat(), "user_limited": user_limited}
 
@@ -913,6 +969,19 @@ def _rank_window(window: dict, seeds: list[str], existing: set[str], limit: int,
     diagnostics: dict = {}
     items = rank([dict(v) for v in videos.values()], seeds, existing, now=now, limit=limit,
                  context=context, diagnostics=diagnostics)
+    # Vague phrases ("Edit Gta", "Kaise Banaye") are never offered: moved to
+    # `filtered` with the reason.
+    from .topic_discovery import vague_reason
+
+    kept = []
+    for item in items:
+        reason = vague_reason(item.get("label") or "")
+        if reason:
+            diagnostics.setdefault("filtered", []).append(
+                {"phrase": item.get("label"), "reason": reason})
+        else:
+            kept.append(item)
+    items = kept
     label = {"youtube": "videos", "social": "social posts", "web": "web pages",
              "news": "news articles"}[source]
     where = {"social": "From SocialCrawl", "web": "From recent web coverage",

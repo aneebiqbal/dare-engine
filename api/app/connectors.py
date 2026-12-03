@@ -13,6 +13,7 @@ multicast range. Custom feeds go through the same check.
 from __future__ import annotations
 
 import base64
+import contextlib
 import datetime
 import email.utils
 import hashlib
@@ -61,7 +62,180 @@ def _status(provider: str, ok: bool, detail: str, *, http_status: int | None = N
         "reason": (reason or detail)[:300],
     }
     LAST_STATUS[provider] = entry
+    # The run (or scan) that made this call sees its OWN outcome: concurrent
+    # runs no longer read each other's status (QA D9).
+    sink = getattr(_ctx, "sink", None)
+    if sink is not None:
+        sink[provider] = entry
     _persist_status(provider, entry)
+
+
+# --- per-call context: provider, run deadline and a run-scoped status sink -------
+# A research run (or a topic scan) sets this around each provider call. The
+# HTTP layer reads it to pick the provider's own connect/read timeouts and to
+# never outlive the caller's deadline; `_status` also records into ``sink`` so
+# the caller classifies an empty answer from its own requests only.
+
+_ctx = threading.local()
+
+# (connect, read) seconds per provider. A TLS handshake counts as "connect":
+# GDELT's handshake hanging for the whole read timeout was the slow failure.
+PROVIDER_TIMEOUTS: dict[str, tuple[float, float]] = {
+    "gdelt": (4.0, 8.0), "rss": (4.0, 8.0), "references": (4.0, 8.0),
+    "github_issues": (4.0, 8.0), "github_releases": (4.0, 8.0),
+    "changelog": (4.0, 8.0), "youtube": (4.0, 10.0), "reddit": (4.0, 10.0),
+    "brave": (4.0, 10.0), "quora": (4.0, 10.0),
+}
+DEFAULT_CONNECT_TIMEOUT = 5.0
+# Free, idempotent GETs may be retried once on a connect failure or a 502-504,
+# only while the deadline allows. Rate-limited and paid providers never are.
+RETRY_PROVIDERS = frozenset({"rss", "references", "github_releases", "changelog"})
+MAX_RETRIES = 1
+_RETRY_STATUSES = (502, 503, 504)
+
+
+class DeadlineExceeded(TimeoutError):
+    """The caller's deadline passed before (or while) a provider was asked."""
+
+
+@contextlib.contextmanager
+def call_scope(provider: str | None = None, *, deadline: float | None = None,
+               sink: dict | None = None):
+    """Run provider calls under a provider name, a monotonic ``deadline`` (the
+    earlier of this and any outer deadline wins) and a status ``sink``."""
+    prev = (getattr(_ctx, "provider", None), getattr(_ctx, "deadline", None),
+            getattr(_ctx, "sink", None))
+    _ctx.provider = provider or prev[0]
+    if deadline is not None and prev[1] is not None:
+        _ctx.deadline = min(deadline, prev[1])
+    else:
+        _ctx.deadline = deadline if deadline is not None else prev[1]
+    _ctx.sink = sink if sink is not None else prev[2]
+    try:
+        yield
+    finally:
+        _ctx.provider, _ctx.deadline, _ctx.sink = prev
+
+
+def remaining_time() -> float | None:
+    """Seconds left before the current call scope's deadline, or None."""
+    deadline = getattr(_ctx, "deadline", None)
+    return None if deadline is None else deadline - time.monotonic()
+
+
+def _timeouts(provider: str | None, requested: float) -> tuple[float, float]:
+    """(connect, read) for one attempt, clamped to the caller's deadline."""
+    connect, read = PROVIDER_TIMEOUTS.get(provider or "", (DEFAULT_CONNECT_TIMEOUT, requested))
+    read = min(read, requested)
+    connect = min(connect, read)
+    left = remaining_time()
+    if left is not None:
+        if left < 0.5:
+            raise DeadlineExceeded(
+                f"the run's deadline was reached before {provider or 'the provider'} was asked")
+        read, connect = min(read, left), min(connect, left)
+    return max(0.5, connect), max(0.5, read)
+
+
+# --- cross-run circuit: a provider that is down is skipped instantly ------------
+# One TLS handshake timeout from GDELT used to cost every run (and every
+# trending click) its full timeout again. After a network failure the provider
+# is not asked by any run in any process until the circuit's reset time; the
+# run's coverage says "unavailable: <reason>, resets <time>".
+
+_CIRCUIT_PREFIX = "provider_circuit:"
+CIRCUIT_SECONDS = {"gdelt": 600.0}
+DEFAULT_CIRCUIT_SECONDS = 300.0
+# Network failures in a row (across runs) before the circuit opens.
+CIRCUIT_THRESHOLD = {"gdelt": 1}
+DEFAULT_CIRCUIT_THRESHOLD = 2
+_circuits: dict[str, dict] = {}
+_circuit_strikes: dict[str, int] = {}
+_circuit_lock = threading.Lock()
+
+
+def note_network_failure(provider: str, reason: str,
+                         now: datetime.datetime | None = None) -> dict | None:
+    """Count a network-level failure; open the provider's circuit at the
+    threshold. Returns the open circuit, if it opened."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    with _circuit_lock:
+        strikes = _circuit_strikes.get(provider, 0) + 1
+        _circuit_strikes[provider] = strikes
+        if strikes < CIRCUIT_THRESHOLD.get(provider, DEFAULT_CIRCUIT_THRESHOLD):
+            return None
+        seconds = CIRCUIT_SECONDS.get(provider, DEFAULT_CIRCUIT_SECONDS)
+        entry = {
+            "provider": provider, "kind": "network",
+            "reason": " ".join(str(reason).split())[:200],
+            "opened_at": now.isoformat(),
+            "until": (now + datetime.timedelta(seconds=seconds)).isoformat(),
+        }
+        _circuits[provider] = entry
+    _upsert_setting(_CIRCUIT_PREFIX + provider, entry)
+    _read_cache.pop("value", None)
+    return entry
+
+
+def note_provider_ok(provider: str) -> None:
+    """A provider answered: close its circuit and reset its strikes."""
+    with _circuit_lock:
+        _circuit_strikes.pop(provider, None)
+        was_open = _circuits.pop(provider, None)
+    if was_open is not None:
+        _upsert_setting(_CIRCUIT_PREFIX + provider, {"provider": provider, "closed": True})
+        _read_cache.pop("value", None)
+
+
+def _open_circuit(provider: str, now: datetime.datetime) -> dict | None:
+    candidates = [_circuits.get(provider),
+                  (persisted_state().get("circuits") or {}).get(provider)]
+    for entry in candidates:
+        if not entry or entry.get("closed"):
+            continue
+        until = _parse_time(entry.get("until"))
+        if until and until > now:
+            return entry
+    return None
+
+
+def _fmt_reset(when: datetime.datetime | None) -> str:
+    return when.strftime("%Y-%m-%d %H:%M UTC") if when else "unknown"
+
+
+def unavailable(provider: str, now: datetime.datetime | None = None) -> dict | None:
+    """Why ``provider`` must not be asked right now, or None.
+
+    ``{"provider", "kind", "reason", "resets_at", "detail"}`` where ``detail``
+    is the coverage line "unavailable: <reason>, resets <time>". Checks the
+    cross-run circuit, the YouTube quota block and the in-process GDELT and
+    GitHub cooldowns. Never makes a network call."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    kind, reason, resets = None, None, None
+    circuit = _open_circuit(provider, now)
+    if circuit:
+        kind, reason = "network", circuit.get("reason") or "unreachable"
+        resets = _parse_time(circuit.get("until"))
+    elif provider == "youtube":
+        try:
+            block = youtube_block()
+        except Exception:  # noqa: BLE001 - quota state is advisory
+            block = None
+        if block:
+            kind = "quota_exhausted"
+            reason = "daily quota used up"
+            resets = _parse_time(block.get("until"))
+    elif provider == "gdelt" and time.monotonic() < _gdelt_blocked_until:
+        kind, reason = "rate_limited", "rate limited (one request every 5 seconds)"
+        resets = now + datetime.timedelta(seconds=_gdelt_blocked_until - time.monotonic())
+    elif provider == "github_issues" and time.monotonic() < _github_blocked_until:
+        kind, reason = "rate_limited", "search rate limit (10 a minute)"
+        resets = now + datetime.timedelta(seconds=_github_blocked_until - time.monotonic())
+    if not kind:
+        return None
+    return {"provider": provider, "kind": kind, "reason": reason,
+            "resets_at": resets.isoformat() if resets else None,
+            "detail": f"unavailable: {reason}, resets {_fmt_reset(resets)}"}
 
 
 # --- shared, persisted provider state ------------------------------------------
@@ -179,10 +353,11 @@ def persisted_state() -> dict:
         return cached
     rows = bounded_read(
         "SELECT key, value FROM global_settings "
-        "WHERE key LIKE 'provider_status:%%' OR key = %s",
+        "WHERE key LIKE 'provider_status:%%' OR key LIKE 'provider_circuit:%%' "
+        "OR key = %s",
         (YOUTUBE_BLOCK_KEY,),
     )
-    state: dict = {"status": {}, "youtube_block": None}
+    state: dict = {"status": {}, "youtube_block": None, "circuits": {}}
     for key, value in rows or []:
         try:
             parsed = json.loads(value)
@@ -192,6 +367,8 @@ def persisted_state() -> dict:
             state["youtube_block"] = parsed
         elif key.startswith(_STATUS_PREFIX):
             state["status"][key[len(_STATUS_PREFIX):]] = parsed
+        elif key.startswith(_CIRCUIT_PREFIX):
+            state["circuits"][key[len(_CIRCUIT_PREFIX):]] = parsed
     _read_cache["value"] = state
     _read_cache["at"] = time.monotonic()
     return state
@@ -494,6 +671,13 @@ class UnsafeDestination(ValueError):
     """The URL must not be fetched (scheme, credentials or private range)."""
 
 
+class ConnectFailed(UnsafeDestination):
+    """TCP connect or TLS handshake to a validated public address failed.
+
+    A network failure, not a policy block. It subclasses UnsafeDestination only
+    so older ``except UnsafeDestination`` callers keep working."""
+
+
 def health() -> list[dict]:
     """Live-ish provider status. Only reports what a connector actually saw."""
     providers = []
@@ -551,7 +735,9 @@ def _pin_connect(parsed, timeout: float):
 
     port = parsed.port or (443 if parsed.scheme == "https" else 80)
     last: Exception | None = None
-    for ip in resolve_public(parsed.hostname):
+    # At most two addresses: a host whose every address hangs must not cost
+    # one full connect timeout per address.
+    for ip in resolve_public(parsed.hostname)[:2]:
         sock = None
         try:
             sock = socket.create_connection((ip, port), timeout=timeout)
@@ -566,7 +752,7 @@ def _pin_connect(parsed, timeout: float):
                     sock.close()
                 except OSError:
                     pass
-    raise UnsafeDestination(
+    raise ConnectFailed(
         f"could not connect to {parsed.hostname}: {last}"
     )
 
@@ -579,8 +765,11 @@ _SENSITIVE_HEADERS = frozenset({
 })
 
 
-def _raw_fetch(url: str, headers: dict, timeout: float) -> bytes:
-    """Fetch with destination pinning and bounded redirects."""
+def _raw_fetch(url: str, headers: dict, timeout: float,
+               connect_timeout: float | None = None) -> bytes:
+    """Fetch with destination pinning and bounded redirects. ``timeout`` is
+    the read timeout; ``connect_timeout`` (default: the same) bounds the TCP
+    connect and the TLS handshake."""
     current = url
     original_host = urllib.parse.urlparse(url).hostname
     for _ in range(6):
@@ -590,7 +779,9 @@ def _raw_fetch(url: str, headers: dict, timeout: float) -> bytes:
         path = parsed.path or "/"
         if parsed.query:
             path += "?" + parsed.query
-        sock = _pin_connect(parsed, timeout)
+        sock = _pin_connect(parsed, connect_timeout or timeout)
+        if connect_timeout and hasattr(sock, "settimeout"):
+            sock.settimeout(timeout)
         connection = http.client.HTTPConnection(parsed.hostname, port, timeout=timeout)
         connection.sock = sock
         # Same-host redirects keep the credential; a cross-host hop gets only
@@ -631,8 +822,25 @@ def _fetch(url: str, headers: dict | None = None, timeout: int | None = None) ->
     # the byte cap is enforced on what we actually read.
     merged = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
     merged.update(headers or {})
-    wait = DEFAULT_TIMEOUT if timeout is None else timeout
-    return _raw_fetch(url, merged, float(wait))
+    wait = float(DEFAULT_TIMEOUT if timeout is None else timeout)
+    provider = getattr(_ctx, "provider", None)
+    attempts = 1 + (MAX_RETRIES if provider in RETRY_PROVIDERS else 0)
+    for attempt in range(attempts):
+        # Provider-specific connect/read timeouts, never past the run deadline.
+        connect, read = _timeouts(provider, wait)
+        try:
+            return _raw_fetch(url, merged, read, connect_timeout=connect)
+        except urllib.error.HTTPError as exc:
+            if attempt + 1 >= attempts or exc.code not in _RETRY_STATUSES:
+                raise
+        except (ConnectFailed, ConnectionResetError):
+            if attempt + 1 >= attempts:
+                raise
+        left = remaining_time()
+        if left is not None and left < connect + 1.0:
+            raise DeadlineExceeded("no time left to retry before the run's deadline")
+        time.sleep(0.3)
+    raise DeadlineExceeded("retries exhausted")  # pragma: no cover - loop always returns or raises
 
 
 def _note_http(provider: str | None, exc: BaseException) -> str | None:
@@ -696,6 +904,24 @@ def _record(provider, method, url, title, external_id=None, summary=None,
         # the ORIGINAL time, so a stale fact is never shown as fresh.
         "retrieved_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     }
+
+
+# --- evidence fingerprints: one source, one row PER TOPIC (QA D8) ----------------
+# ``evidence_items.fingerprint`` is UNIQUE across every account, and the older
+# production code still inserts with ``ON CONFLICT (fingerprint)``. A record's
+# own fingerprint (sha256 of provider:url) therefore can only be stored once in
+# the whole database: a second account's topic reading the same feed stored
+# nothing. New rows store ``<fingerprint>@<topic_id>``: unique per topic, so
+# the existing global index stays valid for old and new code alike, and every
+# reader maps it back with ``logical_fingerprint``.
+
+def scoped_fingerprint(fingerprint: str, topic_id: str) -> str:
+    return f"{logical_fingerprint(fingerprint)}@{topic_id}"
+
+
+def logical_fingerprint(value) -> str:
+    """The source's own fingerprint, whether stored scoped or (legacy) bare."""
+    return str(value or "").split("@", 1)[0]
 
 
 def dedupe(records: list[dict]) -> tuple[list[dict], int]:
@@ -823,6 +1049,15 @@ class RateLimited(RuntimeError):
     """The provider refused the request because of its rate limit."""
 
 
+class ProviderUnavailable(RuntimeError):
+    """The provider is skipped without a request: its circuit is open, its
+    quota or budget is used up. ``info`` is ``unavailable(provider)``."""
+
+    def __init__(self, info: dict):
+        super().__init__(info.get("detail") or "unavailable")
+        self.info = info
+
+
 def gdelt_query(terms: list[str], language: str | None = "english") -> str:
     """One well-formed GDELT DOC query from a few phrases.
 
@@ -855,11 +1090,22 @@ def gdelt_articles(query: str, max_records: int = 60,
     serialises concurrent research threads sharing this process.
     """
     global _last_gdelt_call, _gdelt_blocked_until
-    with _gdelt_lock:
+    blocked = unavailable("gdelt")
+    if blocked and blocked["kind"] == "network":
+        # Down for every run until the circuit resets: not one more handshake.
+        _status("gdelt", False, blocked["detail"], kind="unavailable", reason=blocked["detail"])
+        raise ProviderUnavailable(blocked)
+    left = remaining_time()
+    if not _gdelt_lock.acquire(timeout=-1 if left is None else max(0.0, left)):
+        raise DeadlineExceeded("GDELT was busy with another request until the deadline")
+    try:
         if time.monotonic() < _gdelt_blocked_until:
             _status("gdelt", False, "rate limited; cooling down")
             raise RateLimited("GDELT rate limit: cooling down, not asked again yet")
         wait = GDELT_MIN_INTERVAL - (time.monotonic() - _last_gdelt_call)
+        left = remaining_time()
+        if left is not None and wait > 0 and left < wait + 2.0:
+            raise DeadlineExceeded("GDELT's 5-second spacing would pass the deadline")
         if wait > 0:
             time.sleep(wait)
         params = {
@@ -869,8 +1115,15 @@ def gdelt_articles(query: str, max_records: int = 60,
         if timespan:
             params["timespan"] = timespan
         url = "https://api.gdeltproject.org/api/v2/doc/doc?" + urllib.parse.urlencode(params)
+        blocked = unavailable("gdelt")
+        if blocked and blocked["kind"] == "network":
+            # Another thread's request just opened the circuit while we waited.
+            _status("gdelt", False, blocked["detail"], kind="unavailable",
+                    reason=blocked["detail"])
+            raise ProviderUnavailable(blocked)
         try:
-            body = _fetch(url, timeout=timeout).decode("utf-8", "replace")
+            with call_scope("gdelt"):
+                body = _fetch(url, timeout=timeout).decode("utf-8", "replace")
         except urllib.error.HTTPError as exc:
             _last_gdelt_call = time.monotonic()
             notice = exc.read().decode("utf-8", "replace") if exc.fp else ""
@@ -880,9 +1133,17 @@ def gdelt_articles(query: str, max_records: int = 60,
                 raise RateLimited("GDELT rate limit: " + " ".join(notice.split())[:120])
             _status("gdelt", False, f"http {exc.code}")
             return []
-        except urllib.error.URLError:
+        except (urllib.error.URLError, ConnectFailed, TimeoutError, OSError) as exc:
             _last_gdelt_call = time.monotonic()
-            _status("gdelt", False, "no response")
+            if isinstance(exc, DeadlineExceeded):
+                raise
+            # A TLS handshake that never completes is GDELT being unreachable
+            # from here: open the circuit so no other run waits on it again.
+            note_network_failure("gdelt", f"{type(exc).__name__}: {exc}")
+            _status("gdelt", False, "no response", kind="network",
+                    reason=f"GDELT could not be reached ({type(exc).__name__}).")
+            if isinstance(exc, ConnectFailed):
+                raise
             return []
         finally:
             _last_gdelt_call = time.monotonic()
@@ -897,6 +1158,9 @@ def gdelt_articles(query: str, max_records: int = 60,
                 raise RateLimited("GDELT rate limit: " + " ".join(body.split())[:120])
             _status("gdelt", False, "non-JSON response: " + " ".join(body.split())[:120])
             return []
+    finally:
+        _gdelt_lock.release()
+    note_provider_ok("gdelt")
     _status("gdelt", True, f"{len((data or {}).get('articles', []))} articles")
     out = []
     for article in (data or {}).get("articles", []):
@@ -931,7 +1195,8 @@ def feed_items(url: str, keywords: list[str] | None = None,
     except UnsafeDestination:
         _status("rss", False, f"blocked destination {url}")
         raise
-    text = fetch_text(url, timeout=timeout, provider="rss")
+    with call_scope(getattr(_ctx, "provider", None) or "rss"):
+        text = fetch_text(url, timeout=timeout, provider="rss")
     if not text:
         _status("rss", False, "no response")
         return []
@@ -1313,16 +1578,25 @@ def is_software_topic(*texts: str) -> bool:
 
 def github_issues_search(query: str, max_results: int = GITHUB_MAX_RESULTS,
                          timeout: int | None = None,
-                         since_days: int | None = 365) -> list[dict]:
+                         since_days: int | None = 365,
+                         repos: list[str] | None = None,
+                         created_since: str | None = None) -> list[dict]:
     """Open and closed GitHub issues whose title matches ``query``, most
     reacted first. Keyless, rate limited, cached. Raises ``RateLimited`` while
-    GitHub's search limit is cooling down (callers treat it as "no answer")."""
+    GitHub's search limit is cooling down (callers treat it as "no answer").
+
+    ``repos`` limits the search to those repositories (``query`` may then be
+    empty); ``created_since`` (ISO date) replaces the ``since_days`` window."""
     global _github_last_call, _github_blocked_until
     terms = " ".join(re.findall(r"[A-Za-z0-9][A-Za-z0-9+#.\-]*", query or "")[:6])
-    if not terms:
+    repo_names = [r for r in (repos or []) if re.fullmatch(r"[\w.\-]+/[\w.\-]+", r or "")]
+    if not terms and not repo_names:
         return []
-    q = f"{terms} in:title is:issue"
-    if since_days:
+    q = f"{terms} in:title is:issue" if terms else "is:issue"
+    q += "".join(f" repo:{r}" for r in repo_names)
+    if created_since and re.fullmatch(r"\d{4}-\d{2}-\d{2}", created_since):
+        q += f" created:>={created_since}"
+    elif since_days:
         since = (datetime.date.today() - datetime.timedelta(days=int(since_days))).isoformat()
         q += f" created:>={since}"
     per_page = max(1, min(int(max_results), 20))
@@ -1343,9 +1617,10 @@ def github_issues_search(query: str, max_results: int = GITHUB_MAX_RESULTS,
             "q": q, "sort": "reactions", "order": "desc", "per_page": per_page,
         })
         try:
-            body = _fetch(url, headers={"Accept": "application/vnd.github+json",
-                                        "X-GitHub-Api-Version": "2022-11-28"},
-                          timeout=timeout)
+            with call_scope("github_issues"):
+                body = _fetch(url, headers={"Accept": "application/vnd.github+json",
+                                            "X-GitHub-Api-Version": "2022-11-28"},
+                              timeout=timeout)
         except urllib.error.HTTPError as exc:
             _github_last_call = time.monotonic()
             if exc.code in (403, 429):
@@ -1900,7 +2175,59 @@ def provider_overview(live_usage: dict[str, dict] | None = None) -> list[dict]:
             "quota": quota,
             "setup": {k: setup[k] for k in ("docs", "env", "settings_field", "steps")},
         })
+        out[-1]["credential"] = credential_status(provider, out[-1])
     return out
+
+
+_KEYLESS = ("gdelt", "rss", "github_issues")
+_EXHAUSTED_STATES = ("quota_exhausted", "credits_exhausted", "budget_exhausted")
+
+
+def _next_utc_midnight(now: datetime.datetime | None = None) -> datetime.datetime:
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    return datetime.datetime.combine(now.date() + datetime.timedelta(days=1),
+                                     datetime.time(0), tzinfo=datetime.timezone.utc)
+
+
+def credential_status(provider: str, entry: dict) -> dict:
+    """``{"status", "resets_at", "detail"}`` for one provider row of
+    ``provider_overview``. status: present | absent | invalid | exhausted |
+    not_required. Never carries a key value, only whether one exists and what
+    the provider last said about it."""
+    state = entry.get("state")
+    quota = entry.get("quota") or {}
+    if provider in _KEYLESS:
+        status, resets, detail = "not_required", None, "No key needed."
+    elif not entry.get("configured"):
+        status, resets, detail = "absent", None, "No key is configured."
+    elif state == "key_rejected":
+        status, resets, detail = "invalid", None, entry.get("message") or "The key was rejected."
+    elif state in _EXHAUSTED_STATES or (
+            quota.get("limit") and int(quota.get("used") or 0) >= int(quota["limit"])):
+        status, detail = "exhausted", entry.get("message") or "Today's allowance is used up."
+        if provider == "youtube":
+            resets = entry.get("blocked_until") or next_pacific_midnight().isoformat()
+        elif provider == "socialcrawl":
+            try:
+                from . import socialcrawl as sc
+
+                resets = sc.next_reset().isoformat()
+            except Exception:  # noqa: BLE001
+                resets = _next_utc_midnight().isoformat()
+        elif state == "credits_exhausted":
+            resets = None  # the provider's own plan: renews or needs credits
+        else:
+            resets = _next_utc_midnight().isoformat()
+    else:
+        status, resets, detail = "present", None, "A key is configured."
+    availability = unavailable(provider)
+    if availability and status in ("present", "not_required"):
+        detail = availability["detail"]
+        resets = availability.get("resets_at")
+        if availability["kind"] in _EXHAUSTED_STATES:
+            status = "exhausted"
+    return {"status": status, "resets_at": resets, "detail": detail,
+            "available": availability is None and status in ("present", "not_required")}
 
 
 def discovery_route(youtube_key: str | None = None) -> dict:

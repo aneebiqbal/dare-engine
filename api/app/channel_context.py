@@ -655,7 +655,7 @@ def shape_model_output(raw, fact_keys) -> dict:
 
 def model_insights(user: dict, fields: dict, unavailable: list[dict],
                    budget: float = MODEL_BUDGET_SECONDS, *, durable: bool = False,
-                   on_wait=None) -> dict:
+                   on_wait=None, request: dict | None = None) -> dict:
     """At most one model call with a hard deadline. Never raises.
 
     Returns {"status", "detail", "model", "output"}; ``output`` is shaped.
@@ -663,6 +663,9 @@ def model_insights(user: dict, fields: dict, unavailable: list[dict],
     budget yields ``status = "pending"`` instead of a failure, so the job can
     park and re-attach to the SAME inference job (it is keyed on the prompt).
     ``on_wait`` is called on every poll of a remote call.
+    ``request`` (a strategy refresh, channel_profile.model_request) replaces the
+    prompt with a compact summary plus what changed; the answer may then also
+    carry ``strategy`` extras, filtered the same way.
     """
     from . import execution, onboarding
 
@@ -684,9 +687,12 @@ def model_insights(user: dict, fields: dict, unavailable: list[dict],
             ai.set_research_deadline(time.time() + budget)
             if on_wait is not None:
                 ai.set_wait_callback(on_wait)
+            if request:
+                system, prompt, schema = request["system"], request["prompt"], request["schema"]
+            else:
+                system, prompt, schema = MODEL_SYSTEM, model_prompt(fields, unavailable), MODEL_SCHEMA
             holder["result"] = ai.run_ai(
-                user, "channels", "channel_context", MODEL_SYSTEM,
-                model_prompt(fields, unavailable), MODEL_SCHEMA, durable=durable)
+                user, "channels", "channel_context", system, prompt, schema, durable=durable)
         except Exception as exc:  # noqa: BLE001 - reported, never silent
             if durable and type(exc).__name__ in ("RemotePending", "RunBudgetSpent"):
                 holder["pending"] = True
@@ -709,9 +715,16 @@ def model_insights(user: dict, fields: dict, unavailable: list[dict],
     if fallback or not isinstance(result, dict):
         return {"status": "failed", "detail": "the model call failed or returned nothing usable",
                 "output": {}}
-    shaped = shape_model_output(result, fields.keys())
+    keys = request["keys"] if request else fields.keys()
+    shaped = shape_model_output(result, keys)
+    if request:
+        from . import channel_profile
+
+        shaped["strategy"] = channel_profile.shape_model_extras(result, keys)
+    extras = shaped.get("strategy") or {}
     if not (shaped.get("gaps") or shaped.get("avoid") or shaped.get("topics")
-            or shaped.get("positioning_summary")):
+            or shaped.get("positioning_summary") or extras.get("creative_approach")
+            or extras.get("audience_segments")):
         return {"status": "failed", "detail": "the model's proposals were all filtered out "
                 "(unsupported claims or empty)", "output": {}}
     return {"status": "ok", "detail": None, "output": shaped}
@@ -781,6 +794,12 @@ def build_document(*, persona: dict | None, strategy: dict | None,
     if youtube.get("status") == "ok":
         fields.update(yt_fields)
         unavailable += yt_missing
+    elif youtube.get("status") == "reused":
+        # A strategy refresh spends no YouTube quota: the public facts the last
+        # audit observed are carried forward as they were (still youtube_public).
+        for key, prev in ((previous or {}).get("fields") or {}).items():
+            if isinstance(prev, dict) and prev.get("provenance") == "youtube_public":
+                fields[key] = prev
     else:
         unavailable.append({"field": "youtube_public",
                             "reason": youtube.get("detail") or youtube.get("status")})
@@ -1152,7 +1171,13 @@ MAX_MANUAL_AUDITS_PER_DAY = 6
 HEARTBEAT_EVERY_SECONDS = 10.0
 _PUBLIC_AUDIT_KEYS = ("state", "stage", "trigger", "version", "started_at", "finished_at",
                       "error", "youtube", "model", "timing", "job_id", "model_job_id",
-                      "date", "claims", "cancel_requested", "detail")
+                      "date", "claims", "cancel_requested", "detail",
+                      # channel intelligence (channel_profile.py): whether this audit
+                      # proposes a strategy, its outcome and the job's hard deadline
+                      "strategy", "deadline_at")
+# The whole audit, every claim included, ends by this; past it the context and
+# strategy are saved from what was read, without the model's suggestions.
+JOB_DEADLINE_SECONDS = 20 * 60
 
 
 class AuditCancelled(Exception):
@@ -1265,9 +1290,16 @@ def start_audit(user: dict, channel_id: str, trigger: str = "manual") -> dict:
       audit instead of spending YouTube quota and a model call again;
     - a manual audit runs again, at most ``MAX_MANUAL_AUDITS_PER_DAY`` a day.
     """
-    from . import research_worker
+    from . import channel_profile, research_worker
 
     today = _today()
+    # A strategy request, or any audit of a channel with a finished
+    # questionnaire, also proposes a strategy (channel_profile.py).
+    try:
+        strategy = channel_profile.wants_strategy(channel_id, trigger, read=db.read)
+    except Exception:  # noqa: BLE001 - unknown means "only when asked"
+        strategy = trigger == "strategy"
+    on_demand = trigger in ("manual", "strategy")
     try:
         with db.session() as conn:
             with conn.cursor() as cur:
@@ -1286,9 +1318,9 @@ def start_audit(user: dict, channel_id: str, trigger: str = "manual") -> dict:
                         return {**public_audit(current), "already_running": True}
                 same_day = current.get("date") == today
                 counts = dict(current.get("counts") or {}) if same_day else {}
-                if trigger != "manual" and same_day and current.get("state") == "done":
+                if not on_demand and same_day and current.get("state") == "done":
                     return {**public_audit(current), "reused": True}
-                bucket = "manual" if trigger == "manual" else "automatic"
+                bucket = "manual" if on_demand else "automatic"
                 if bucket == "manual" and counts.get("manual", 0) >= MAX_MANUAL_AUDITS_PER_DAY:
                     return {**public_audit(current), "limited": True,
                             "detail": f"this channel was audited {MAX_MANUAL_AUDITS_PER_DAY} "
@@ -1303,7 +1335,9 @@ def start_audit(user: dict, channel_id: str, trigger: str = "manual") -> dict:
                 state = {"state": "queued", "stage": "waiting for the research queue",
                          "trigger": trigger, "job_id": job_id, "audit_id": audit_id,
                          "date": today, "counts": counts, "started_at": _now().isoformat(),
-                         "claims": 0, "checkpoint": {}}
+                         "claims": 0, "checkpoint": {}, "strategy": {"wanted": strategy},
+                         "deadline_at": (_now() + datetime.timedelta(
+                             seconds=JOB_DEADLINE_SECONDS)).isoformat()}
                 cur.execute("UPDATE creator_channels SET context_audit = %s WHERE id = %s",
                             (json.dumps(state), channel_id))
     except HTTPException:
@@ -1324,6 +1358,11 @@ def _youtube_block(row: dict, trigger: str, deadline: float, http=None) -> dict:
     if row.get("connection_method") == "manual" or not resolved_id:
         return {"status": "not_connected", "detail": "no public YouTube channel is attached",
                 "channel": None, "videos": [], "units": 0}
+    if trigger == "strategy":
+        # The strategy works from the stored public metadata; it never spends
+        # YouTube quota (the "Audit channel" refresh does that).
+        return {"status": "reused", "detail": "the public channel data stored by the last audit "
+                "was reused; no YouTube quota was spent", "channel": None, "videos": [], "units": 0}
     key = resolve("youtube")
     if not key:
         return {"status": "not_configured", "detail": "no YouTube Data API key is configured",
@@ -1465,10 +1504,13 @@ def _waiter(user_id: str, channel_id: str, job_id: str, state: dict | None = Non
 
 
 def _finish_audit(user_id: str, channel_id: str, job_id: str, doc: dict,
-                  final: dict) -> int | None:
+                  final: dict, proposal: dict | None = None) -> int | None:
     """Save the context version and the done state in ONE transaction, so a
-    retry can never write the same audit twice. None when superseded."""
-    from . import creators
+    retry can never write the same audit twice. None when superseded.
+
+    ``proposal`` (a strategy refresh) is stored in the same transaction as the
+    draft beside the approved strategy, never over it (channel_profile)."""
+    from . import channel_profile, creators
 
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -1479,6 +1521,11 @@ def _finish_audit(user_id: str, channel_id: str, job_id: str, doc: dict,
                 return None
             version = creators._save_version(cur, channel_id, "context", doc, user_id)
             final["version"] = version
+            if proposal:
+                stored = channel_profile.store_proposal(
+                    cur, channel_id, user_id, proposal["strategy"], proposal["inputs"],
+                    source="intelligence", audit_id=final.get("audit_id"), job_id=job_id)
+                final["strategy"] = {**(final.get("strategy") or {}), **stored}
             cur.execute("UPDATE creator_channels SET context_audit = %s WHERE id = %s",
                         (json.dumps(final), channel_id))
             return version
@@ -1528,22 +1575,50 @@ def execute_audit_job(job_id: str, payload: dict, *, http=None) -> str:
         if _cancel_requested(channel_id, job_id):
             raise AuditCancelled()
         facts = ck["facts"]
+        # Channel intelligence (channel_profile.py): one more checkpointed read
+        # of answers, stored videos, ideas, competitors and audience questions.
+        wants_strategy = bool((state.get("strategy") or {}).get("wanted"))
+        if wants_strategy and "intel" not in ck:
+            from . import channel_profile
+
+            save(state="running", stage="reading your answers, videos, competitors and "
+                 "audience questions")
+            ck["intel"] = channel_profile.gather_intel(channel_id, row, facts)
+            save(stage="channel intelligence read")
+            if _cancel_requested(channel_id, job_id):
+                raise AuditCancelled()
+        deadline = _parse_time(state.get("deadline_at"))
+        past_deadline = bool(deadline and _now() > deadline)
         if "model" not in ck:
             draft = _document(row, facts, {"status": "pending", "output": {}}, trigger)
             first = _parse_time(ck.setdefault("model_started_at", _now().isoformat()))
             waited = (_now() - first).total_seconds() if first else 0
-            if waited > MODEL_WINDOW_SECONDS or int(ck.get("model_attempts") or 0) >= MAX_MODEL_ATTEMPTS:
+            if past_deadline:
+                model = {"status": "timed_out", "output": {},
+                         "detail": f"the audit reached its {JOB_DEADLINE_SECONDS // 60}-minute "
+                                   "deadline; it was saved without model suggestions"}
+            elif waited > MODEL_WINDOW_SECONDS or int(ck.get("model_attempts") or 0) >= MAX_MODEL_ATTEMPTS:
                 model = {"status": "timed_out", "output": {},
                          "detail": f"no model answered within {MODEL_WINDOW_SECONDS // 60} "
                                    "minutes; the context was saved without model suggestions"}
             else:
                 ck["model_attempts"] = int(ck.get("model_attempts") or 0) + 1
-                save(state="running", stage="asking the model for gaps (one call)")
+                request = None
+                if "intel" in ck:
+                    from . import channel_profile
+
+                    # Only a compact summary plus what changed reaches the model.
+                    request = channel_profile.model_request(ck["intel"])
+                    state["strategy"] = {**(state.get("strategy") or {}),
+                                         "delta": request["delta_counts"]}
+                save(state="running", stage="asking the model to refine the strategy (one call)"
+                     if request else "asking the model for gaps (one call)")
                 started = time.monotonic()
                 model = model_insights(
                     user, draft["fields"],
                     [u for u in draft["unavailable"] if u["field"] != "model_inference"],
-                    durable=True, on_wait=_waiter(user["id"], channel_id, job_id, state))
+                    durable=True, on_wait=_waiter(user["id"], channel_id, job_id, state),
+                    **({"request": request} if request else {}))
                 ck["model_ms"] = int(ck.get("model_ms") or 0) + int((time.monotonic() - started) * 1000)
                 if _cancel_requested(channel_id, job_id):
                     raise AuditCancelled()
@@ -1560,7 +1635,13 @@ def execute_audit_job(job_id: str, payload: dict, *, http=None) -> str:
         final.update(state="done", stage=None, error=None, finished_at=_now().isoformat(),
                      youtube=(facts.get("youtube") or {}).get("status"),
                      model=ck["model"].get("status"), timing=timing)
-        _finish_audit(user["id"], channel_id, job_id, doc, final)
+        if "intel" in ck:
+            from . import channel_profile
+
+            proposal = channel_profile.proposal_from(ck["intel"], ck["model"])
+            _finish_audit(user["id"], channel_id, job_id, doc, final, proposal=proposal)
+        else:
+            _finish_audit(user["id"], channel_id, job_id, doc, final)
         return "done"
     except AuditCancelled:
         _store_audit(channel_id, _cancelled_state(state), expect_job=job_id)
@@ -1666,6 +1747,34 @@ def edit_context(user_id: str, channel_id: str, edits: dict) -> dict:
     return get_context(user_id, channel_id)
 
 
+def refresh_plan_fields(user_id: str, channel_id: str, trigger: str = "strategy_approved") -> int:
+    """Re-derive the persona and strategy fields of the context document after
+    the creator approved a strategy (or finished the questionnaire), so research
+    prompts see it at once. No YouTube read, no model call; fields the creator
+    edited by hand stay as they are. Returns the new context version."""
+    row = _channel_row(user_id, channel_id)
+    if row is None:
+        raise HTTPException(404, "channel not found")
+    doc = json.loads(json.dumps(row.get("context") or {}))
+    if not doc.get("fields"):
+        doc = build_document(persona=row.get("persona"), strategy=row.get("strategy"),
+                             youtube={"status": "not_run", "detail": "no audit has run yet"},
+                             research={}, model={"status": "not_run",
+                                                 "detail": "no audit has run yet"},
+                             trigger=trigger)
+    plan, unknown = persona_fields(row.get("persona"), row.get("strategy"))
+    fields = doc.setdefault("fields", {})
+    for key, item in plan.items():
+        if not (fields.get(key) or {}).get("edited"):
+            fields[key] = item
+    doc["unknown"] = [k for k in unknown if k not in fields]
+    doc["unavailable"] = [u for u in doc.get("unavailable") or []
+                          if u.get("field") not in fields]
+    doc["trigger"] = trigger
+    doc["generated_at"] = _now().isoformat()
+    return save_context(user_id, channel_id, doc)
+
+
 # --- the research brief ----------------------------------------------------------
 
 _BRIEF_TAG = {"creator_answer": "creator", "youtube_public": "public YouTube data",
@@ -1678,6 +1787,8 @@ _CREATOR_KEYS = {
 }  # language/region already reach the creator context from the persona itself
 BRIEF_ORDER = (
     "niche", "audience", "audience_level", "languages", "region", "formats",
+    # What the creator can actually record and when: ideas must fit these.
+    "production", "equipment", "weekly_time",
     "preferred_duration", "publishing_cadence", "tone", "expertise", "expertise_areas",
     "differentiation", "pillars", "positioning", "avoid", "observed_cadence",
     "observed_formats", "what_performs", "covered_titles", "rejection_reasons",

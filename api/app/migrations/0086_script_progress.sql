@@ -1,0 +1,14 @@
+-- Script continuation and targeted repair (Agent F).
+--
+--   script_progress  the parts of a script already written while its run was
+--                    still going: {"outline": {...}, "beats": [...],
+--                    "continuation": {"started_at", "deadline_at", "attempt"}}.
+--                    A run that runs out of time mid-script hands this to a
+--                    bounded background continuation, and Regenerate resumes
+--                    from it: only the missing sections are written again.
+--                    Cleared when the script is attached.
+--
+-- Additive and nullable: code released before this migration never reads or
+-- writes it, and the current code works without it (it falls back to writing
+-- the whole script again).
+ALTER TABLE video_ideas ADD COLUMN IF NOT EXISTS script_progress jsonb;

@@ -113,7 +113,14 @@ app.add_middleware(
     window_seconds=settings.rate_limit_window,
     auth_limit=settings.rate_limit_auth,
     poll_limit=settings.rate_limit_poll,
+    # Agent A (D13): polls are budgeted per signed-in session; this is the
+    # per-IP ceiling above those budgets.
+    poll_ip_limit=settings.rate_limit_poll_ip,
 )
+# Agent A (D7): a daily-limit unit reserved by a request that fails is given back.
+from .user_limits import LimitRefundMiddleware  # noqa: E402
+
+app.add_middleware(LimitRefundMiddleware)
 
 
 @app.exception_handler(HTTPException)

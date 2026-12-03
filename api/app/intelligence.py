@@ -104,6 +104,11 @@ CANDIDATE_SCHEMA = {
                         "type": "string",
                         "enum": list(creative.EXPERIMENT_STATUSES),
                     },
+                    # Creative Playbook (api/app/playbook.py).
+                    "archetype": {"type": "string",
+                                  "enum": list(playbook.ARCHETYPE_CODES)},
+                    "why_keep_watching": {"type": "string"},
+                    "effort": {"type": "string", "enum": list(playbook.EFFORTS)},
                     "source_ids": {
                         "type": "array", "minItems": 1,
                         # A candidate may cite several corroborating sources; a
@@ -179,7 +184,10 @@ CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["minItems"] = 2
 # or the critic reads is therefore required in the generation contract.
 CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]["required"] = [
     "title", "angle", "audience", "why_now", "hook", "promise",
-    *creative.CONCEPT_FIELDS, "source_ids",
+    # viewer_transformation restates the promise; it is optional so the
+    # three playbook fields cost no extra completion tokens (2026-12-03).
+    *(f for f in creative.CONCEPT_FIELDS if f != "viewer_transformation"),
+    "source_ids",
 ]
 
 
@@ -726,8 +734,15 @@ def _failure_detail(exc: BaseException) -> dict:
     text = f"{type(exc).__name__}: {exc}"
     # Upstream error bodies can carry a contact address; never store or show it.
     text = re.sub(r"[A-Za-z0-9._%+-]{2,}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[address removed]", text)
+    if isinstance(exc, connectors.ProviderUnavailable):
+        return {"reason": "unavailable", "detail": exc.info.get("detail", "")[:200],
+                "kind": exc.info.get("kind"), "resets_at": exc.info.get("resets_at")}
+    if isinstance(exc, connectors.DeadlineExceeded):
+        return {"reason": "deadline_exceeded", "detail": text[:200]}
     if isinstance(exc, connectors.RateLimited):
         reason = "rate_limited"
+    elif isinstance(exc, connectors.ConnectFailed):
+        reason = "network"
     elif isinstance(exc, connectors.UnsafeDestination) and (
             "could not connect" in str(exc) or "timed out" in str(exc)):
         # The pinned connector wraps a plain connect/TLS timeout in its policy
@@ -753,9 +768,15 @@ def _failure_detail(exc: BaseException) -> dict:
     return {"reason": reason, "detail": text[:200]}
 
 
-def _empty_provider_failure(provider: str) -> dict | None:
-    """Distinguish 'nothing matched' from 'the source was unreachable'."""
-    seen = connectors.LAST_STATUS.get(provider)
+def _empty_provider_failure(provider: str, seen: dict | None = None, *,
+                            scoped: bool = False) -> dict | None:
+    """Distinguish 'nothing matched' from 'the source was unreachable'.
+
+    ``scoped``: ``seen`` is what THIS run's own request recorded (the call
+    scope's sink); the process-wide status, which concurrent runs share, is
+    not read at all (QA D9)."""
+    if not scoped:
+        seen = connectors.LAST_STATUS.get(provider)
     if not seen or seen.get("ok") is not False:
         return None
     detail = seen.get("detail") or ""
@@ -770,7 +791,12 @@ def _empty_provider_failure(provider: str) -> dict | None:
             reason = "provider_error"
     else:
         reason = "rate_limited" if "rate limit" in detail.lower() else "network"
-    return {"reason": reason, "detail": detail[:200]}
+    out = {"reason": reason, "detail": detail[:200]}
+    if seen.get("kind") and seen.get("kind") not in ("error", "ok"):
+        # quota_exhausted vs rate_limited: the explanation must not call a
+        # transient rate limit "quota used up" (QA D9).
+        out["kind"] = seen["kind"]
+    return out
 
 
 def _feed_key(prefix: str, url: str) -> str:
@@ -910,8 +936,23 @@ def collect_evidence(topic: dict, plan: dict | None = None,
         known = web_research.failure_detail(exc) if web_research else None
         return known or _failure_detail(exc)
 
+    # A provider whose circuit is open, whose quota is used up or whose budget
+    # cannot cover a request is skipped before any request: never asked again
+    # just to fail. Coverage says "unavailable: <reason>, resets <time>".
+    unavailable: dict[str, dict] = {}
+    for provider in sorted({t[1] for t in tasks}):
+        info = provider_unavailable(provider)
+        if info:
+            unavailable[provider] = info
+    if unavailable:
+        tasks = [t for t in tasks if t[1] not in unavailable]
+
     raw: list[dict] = []
     failures: dict[str, dict] = {}
+    for provider, info in unavailable.items():
+        failures[provider] = {"reason": "unavailable", "count": 1,
+                              "detail": info["detail"], "kind": info.get("kind"),
+                              "resets_at": info.get("resets_at")}
     attempts: dict[str, int] = {}
     req_counts: dict[str, int] = {}
     ok_counts: dict[str, int] = {}
@@ -925,6 +966,16 @@ def collect_evidence(topic: dict, plan: dict | None = None,
         entry["count"] += 1
         entry["reason"] = info["reason"]
         entry["detail"] = info.get("detail", "")
+        for extra in ("kind", "resets_at"):
+            if info.get(extra):
+                entry[extra] = info[extra]
+        if info["reason"] == "network" and provider not in _LANE_WIDTH:
+            # Count toward the cross-run circuit: the next run skips a source
+            # that is down instead of waiting on it again.
+            try:
+                connectors.note_network_failure(provider, info.get("detail") or "network")
+            except Exception:  # noqa: BLE001 - circuit state is best effort
+                pass
         if provider in _LANE_WIDTH:
             return  # feeds are separate publishers: one failing is not a pattern
         consecutive[provider] = consecutive.get(provider, 0) + 1
@@ -937,10 +988,24 @@ def collect_evidence(topic: dict, plan: dict | None = None,
         consecutive.pop(provider, None)
         ok_counts[provider] = ok_counts.get(provider, 0) + 1
 
-    # The pool is wide enough for every lane to be busy at once.
+    # Independent requests run side by side, bounded at 4-8 in flight.
     lane_total = sum(_LANE_WIDTH.get(p, 1) for p in {t[1] for t in tasks})
-    pool = ThreadPoolExecutor(max_workers=max(workers, lane_total, 1))
+    pool = ThreadPoolExecutor(max_workers=max(MIN_POOL, min(MAX_POOL, max(workers, lane_total))))
     results: dict[int, list] = {}
+    sinks: dict[int, dict] = {}
+    deadline_at = time.monotonic() + deadline
+
+    def scoped(index: int, provider: str, fn):
+        """Run one task under its provider's timeouts, the sweep deadline and
+        a status sink of its own."""
+        sink: dict = {}
+        sinks[index] = sink
+
+        def run():
+            with connectors.call_scope(_SCOPE_NAME.get(provider, provider),
+                                       deadline=deadline_at, sink=sink):
+                return fn()
+        return run
     try:
         futures: dict[int, object] = {}
         inflight: dict[str, int] = {}
@@ -971,10 +1036,9 @@ def collect_evidence(topic: dict, plan: dict | None = None,
                 attempts[key] = attempts.get(key, 0) + 1
                 req_counts[provider] = req_counts.get(provider, 0) + 1
                 inflight[provider] = inflight.get(provider, 0) + 1
-                futures[index] = pool.submit(fn)
+                futures[index] = pool.submit(scoped(index, provider, fn))
 
         submit_ready()
-        deadline_at = time.monotonic() + deadline
         while futures:
             remaining = deadline_at - time.monotonic()
             if remaining <= 0:
@@ -996,9 +1060,12 @@ def collect_evidence(topic: dict, plan: dict | None = None,
                     note_failure(key, provider, failure_info(exc))
                     continue
                 results[index] = got
+                sink = sinks.get(index) or {}
                 empty_failure = None if got else (
                     None if provider in _LANE_WIDTH
-                    else _empty_provider_failure(provider))
+                    else _empty_provider_failure(
+                        provider, sink.get(_SCOPE_NAME.get(provider, provider))
+                        or sink.get(provider), scoped=True))
                 if empty_failure:
                     note_failure(key, provider, empty_failure)
                 else:
@@ -1096,8 +1163,33 @@ def collect_evidence(topic: dict, plan: dict | None = None,
             entry for entry in plan["skipped"]
             if "credential" in entry["reason"] or "key" in entry["reason"].lower()
         ],
+        # Skipped without a request: [{provider, kind, reason, resets_at, detail}].
+        "unavailable": list(unavailable.values()),
     }
     return unique, counters
+
+
+# Status names a lane's connector records under (`connectors._status`).
+_SCOPE_NAME = {"web_search": "brave", "quora": "brave"}
+MIN_POOL, MAX_POOL = 4, 8
+
+
+def provider_unavailable(provider: str) -> dict | None:
+    """Why a planned provider must not be asked now (no network call), or None.
+
+    Cross-run circuit, YouTube quota and GDELT/GitHub cooldowns come from
+    ``connectors.unavailable``; SocialCrawl from its own daily budget ledger,
+    which also notices when the owner raises the cap."""
+    try:
+        if provider == "socialcrawl":
+            from . import socialcrawl
+
+            return socialcrawl.unavailable()
+        if provider in ("rss", "references"):
+            return None  # separate publishers: one down is not the source down
+        return connectors.unavailable(provider)
+    except Exception:  # noqa: BLE001 - availability is advisory, never fatal
+        return None
 
 
 def record_usage(counters: dict) -> None:
@@ -1123,15 +1215,25 @@ def record_usage(counters: dict) -> None:
 def store_evidence(cur, topic_id: str, records: list[dict]) -> int:
     """Insert all records in ONE statement. Measured against the managed
     database, one INSERT per record cost ~250 ms each: 121 records held the
-    retrieve stage for ~30 s. Duplicates (same fingerprint) are skipped."""
+    retrieve stage for ~30 s. A source already stored FOR THIS TOPIC is skipped.
+
+    QA D8: the stored fingerprint is scoped to the topic
+    (``connectors.scoped_fingerprint``), so the same feed item read by two
+    accounts' topics is stored once per topic instead of once in the whole
+    database. The global UNIQUE index and the older production code's
+    ``ON CONFLICT (fingerprint)`` both stay valid. A legacy (unscoped) row of
+    the same source on this topic counts as already stored."""
     if not records:
         return 0
+    topic_id = str(topic_id)
     rows = [
         {
             "provider": r["provider"], "method": r["method"],
             "source_url": r["source_url"], "external_id": r.get("external_id"),
             "title": r["title"], "summary": r.get("summary"),
-            "published_at": r.get("published_at"), "fingerprint": r["fingerprint"],
+            "published_at": r.get("published_at"),
+            "fingerprint": connectors.scoped_fingerprint(r["fingerprint"], topic_id),
+            "legacy": connectors.logical_fingerprint(r["fingerprint"]),
             # A reused/cached record keeps its ORIGINAL retrieval time.
             "retrieved_at": r.get("retrieved_at"),
         }
@@ -1144,9 +1246,12 @@ def store_evidence(cur, topic_id: str, records: list[dict]) -> int:
         "x.summary, x.published_at, x.fingerprint, COALESCE(x.retrieved_at, now()) "
         "FROM jsonb_to_recordset(%s::jsonb) AS x(provider text, method text, "
         "source_url text, external_id text, title text, summary text, "
-        "published_at timestamptz, fingerprint text, retrieved_at timestamptz) "
+        "published_at timestamptz, fingerprint text, legacy text, "
+        "retrieved_at timestamptz) "
+        "WHERE NOT EXISTS (SELECT 1 FROM evidence_items l "
+        "WHERE l.fingerprint = x.legacy AND l.topic_id = %s::uuid) "
         "ON CONFLICT (fingerprint) DO NOTHING",
-        (topic_id, json.dumps(rows, default=str)),
+        (topic_id, json.dumps(rows, default=str), topic_id),
     )
     return max(0, cur.rowcount)
 
@@ -1515,12 +1620,10 @@ REJECTION_ADVICE.setdefault(
 # lists are in creative.CONCEPT_INSTRUCTION; repeating them here cost ~150
 # prompt tokens on every ideation call.
 TITLE_CHECK = (
-    "Before you answer, check every candidate and rewrite any that fails: the "
-    "title uses none of the banned words above and names the specific subject "
-    "and what happens to it on camera; it states no result unless "
-    "experiment_status says the result really exists; the promise avoids "
-    "learn, understand, discover, explore, unlock and gain; source_ids include "
-    "an official, authoritative or news item."
+    "Before you answer, check every candidate; rewrite any that fails: no banned title "
+    "word; the title names the specific subject; no result stated unless "
+    "experiment_status says it exists; the hook does not give away the "
+    "ending; the promise avoids learn, understand, discover, explore, unlock."
 )
 
 
@@ -1582,11 +1685,9 @@ def steer_prompt(steer: dict | None) -> str:
     parts.append(TITLE_CHECK)
     parts.append(
         f"Propose {wanted} candidates that are different videos, not rewordings: "
-        "each answers a different viewer question with a different "
-        "demonstration (e.g. follow one institution, trace a mechanism, test a "
-        "common belief against the evidence, work a real example with figures). "
-        "If the evidence supports nothing genuinely new, return fewer. Never "
-        "pad with a variation."
+        "a different archetype and viewer question each, at least one quick to "
+        "make. If the evidence supports nothing genuinely new, return fewer. "
+        "Never pad with a variation."
     )
     return "\n\n" + "\n\n".join(parts)
 
@@ -1945,6 +2046,14 @@ _REASON_WORDS = {
     "unauthorized": "its key was rejected", "policy_restricted": "blocked by policy",
     "deadline_exceeded": "did not answer in time", "budget_exhausted": "its budget is spent",
     "circuit_open": "skipped after repeated failures", "provider_error": "returned an error",
+    "unavailable": "unavailable",
+}
+_KIND_WORDS = {
+    "quota_exhausted": "its daily quota is used up",
+    "credits_exhausted": "its credits are used up",
+    "budget_exhausted": "its daily budget is spent",
+    "rate_limited": "rate limited (temporary; try again in a few minutes)",
+    "key_rejected": "its key was rejected",
 }
 
 
@@ -1956,15 +2065,26 @@ def no_evidence_reason(plan: dict, counters: dict) -> str:
         source = entry.get("source")
         if not source:
             continue
+        # Only THIS run's own outcomes (counters), never the process-wide
+        # provider status that concurrent runs share (QA D9).
         info = failures.get(source) or {}
-        seen = connectors.LAST_STATUS.get(source) or {}
-        detail = f"{info.get('detail') or ''} {seen.get('detail') or ''}"
-        if source == "youtube" and ("429" in detail or "403" in detail):
+        if not info:
+            # Feeds are keyed per publisher ("rss:host/path"): the source failed
+            # only when none of its requests succeeded in this run.
+            row = next((q for q in counters.get("sources_queried") or []
+                        if q.get("source") == source), {})
+            keyed = [v for k, v in failures.items() if str(k).startswith(source + ":")]
+            if keyed and not row.get("successful"):
+                info = keyed[0]
+        kind = info.get("kind")
+        if info.get("reason") == "unavailable":
+            words = info.get("detail") or "unavailable"
+        elif kind == "quota_exhausted" and source == "youtube":
             words = "its daily search quota is used up (resets at midnight Pacific)"
+        elif kind in _KIND_WORDS:
+            words = _KIND_WORDS[kind]
         elif info.get("reason"):
             words = _REASON_WORDS.get(info["reason"], info["reason"].replace("_", " "))
-        elif seen.get("ok") is False:
-            words = "failed (" + (seen.get("detail") or "no response") + ")"
         else:
             words = "found nothing matching"
         parts.append(f"{source}: {words}")
@@ -2075,7 +2195,7 @@ GAP_BUDGET_SECONDS = 8.0
 # a follow-up the same way within seconds; asking it again only burns time.
 _HARD_FAILURES = ("unauthorized", "rate_limited", "budget_exhausted",
                   "policy_restricted", "circuit_open", "deadline_exceeded",
-                  "network")
+                  "network", "unavailable")
 
 
 def failed_providers(counters: dict) -> set[str]:
@@ -2588,22 +2708,28 @@ EVIDENCE_REUSE_DAYS = 14
 
 
 def recent_evidence(topic_id: str, topic_name: str, user_id: str,
-                    days: int = EVIDENCE_REUSE_DAYS) -> list[dict]:
+                    days: int = EVIDENCE_REUSE_DAYS,
+                    topic: dict | None = None) -> list[dict]:
     """Public evidence retrieved in the last ``days`` for this topic, or for a
     topic of the same name on one of the same owner's channels. Never another
-    account's research. Newest first, one row per source URL."""
+    account's research. Newest first, one row per source.
+
+    Reused evidence is only kept when it is still about the topic
+    (``relevance`` > 0 against ``topic``, or the topic name), and every record
+    is marked ``reused`` with its ORIGINAL ``retrieved_at`` and
+    ``published_at`` plus a plain ``reuse_note`` the UI shows."""
     try:
         rows = db.read(
-            "SELECT DISTINCT ON (e.fingerprint) e.provider, e.method, e.source_url, "
-            "e.external_id, e.title, e.summary, e.published_at, e.fingerprint, "
-            "e.retrieved_at "
+            "SELECT DISTINCT ON (split_part(e.fingerprint, '@', 1)) e.provider, "
+            "e.method, e.source_url, e.external_id, e.title, e.summary, "
+            "e.published_at, e.fingerprint, e.retrieved_at "
             "FROM evidence_items e JOIN topics t ON t.id = e.topic_id "
             "LEFT JOIN creator_channels c ON c.id = t.channel_id "
             "LEFT JOIN creator_profiles p ON p.id = c.profile_id "
             "WHERE e.retrieved_at > now() - make_interval(days => %s) "
             "AND e.provider <> ALL(%s) AND coalesce(e.title, '') <> '' "
             "AND (e.topic_id = %s OR (lower(t.name) = lower(%s) AND p.user_id = %s)) "
-            "ORDER BY e.fingerprint, e.retrieved_at DESC LIMIT 200",
+            "ORDER BY split_part(e.fingerprint, '@', 1), e.retrieved_at DESC LIMIT 200",
             (days, list(connectors.DISABLED_PROVIDERS), topic_id, topic_name, user_id),
         )
     except Exception:  # noqa: BLE001 - a fallback never breaks the run
@@ -2611,17 +2737,38 @@ def recent_evidence(topic_id: str, topic_name: str, user_id: str,
     records = [
         {"provider": r[0], "method": r[1], "source_url": r[2], "external_id": r[3],
          "title": r[4], "summary": r[5],
-         "published_at": r[6].isoformat() if r[6] else None, "fingerprint": r[7],
+         "published_at": r[6].isoformat() if r[6] else None,
+         "fingerprint": connectors.logical_fingerprint(r[7]),
          # The ORIGINAL retrieval time: reused evidence is shown with its age,
          # and freshness-sensitive claims from it are flagged for revalidation.
          "retrieved_at": r[8].isoformat() if r[8] else None}
         for r in rows
     ]
+    return mark_reused(records, topic or {"name": topic_name})
+
+
+def mark_reused(records: list[dict], topic: dict) -> list[dict]:
+    """Keep only stored records still relevant to ``topic``; mark each one
+    reused with a dated note. Order: newest retrieval first."""
+    kept = []
+    for record in records:
+        try:
+            if relevance(record, topic) <= 0:
+                continue
+        except Exception:  # noqa: BLE001 - an unscorable record is not reused
+            continue
+        record["reused"] = True
+        retrieved = str(record.get("retrieved_at") or "")[:10] or "an unknown date"
+        published = str(record.get("published_at") or "")[:10] or "undated"
+        record["reuse_note"] = (f"Reused from earlier research: retrieved {retrieved}, "
+                                f"published {published}.")
+        kept.append(record)
+    kept.sort(key=lambda r: str(r.get("retrieved_at") or ""), reverse=True)
     try:
-        connectors.annotate_freshness(records, reused=True)
+        connectors.annotate_freshness(kept, reused=True)
     except Exception:  # noqa: BLE001 - annotation is advisory
         pass
-    return records
+    return kept
 
 
 def _stored_records(topic_id: str) -> list[dict]:
@@ -2633,7 +2780,7 @@ def _stored_records(topic_id: str) -> list[dict]:
         with conn.cursor() as cur:
             cur.execute(
                 "SELECT provider, method, source_url, external_id, title, summary, "
-                "published_at, fingerprint FROM evidence_items "
+                "published_at, fingerprint, retrieved_at FROM evidence_items "
                 "WHERE topic_id = %s AND provider <> ALL(%s) "
                 "ORDER BY retrieved_at DESC LIMIT 200",
                 (topic_id, list(connectors.DISABLED_PROVIDERS)),
@@ -2644,7 +2791,10 @@ def _stored_records(topic_id: str) -> list[dict]:
             "provider": r[0], "method": r[1], "source_url": r[2],
             "external_id": r[3], "title": r[4], "summary": r[5],
             "published_at": r[6].isoformat() if r[6] else None,
-            "fingerprint": r[7],
+            # The source's own fingerprint (stored scoped per topic, QA D8), so
+            # a resumed run restores the same evidence order.
+            "fingerprint": connectors.logical_fingerprint(r[7]),
+            "retrieved_at": r[8].isoformat() if len(r) > 8 and r[8] else None,
         }
         for r in rows
     ]
@@ -3200,28 +3350,42 @@ def script_plan(user: dict, topic: dict, candidate: dict, records: list[dict],
 
 def write_script(user: dict, topic: dict, candidate: dict, records: list[dict],
                  creator: dict | None = None, plan: dict | None = None,
-                 instructions: list[str] | None = None) -> dict:
-    """Evidence plan -> complete script -> production package -> validated claims.
+                 instructions: list[str] | None = None,
+                 progress: dict | None = None,
+                 resume: dict | None = None) -> dict:
+    """Evidence plan -> complete script -> production package -> claim review.
 
     Returns ``{"script", "claims", "plan", "plan_fallback", "error", "words",
     "flagged"}``. ``error`` is the real reason when no complete script exists;
     unsupported claims are *not* an error: they are flagged on the claims and
-    block approval, never the saving of the idea.
+    block approval, never the saving of the idea. ``progress``/``resume`` are
+    passed to ``scripts.generate_full_script`` (continuation, targeted repair).
     """
     plan_fallback = False
     if plan is None:
         plan, plan_fallback = script_plan(
             user, topic, candidate, records, creator
         )
+    if progress is not None:
+        progress["plan"] = plan
     script, error = scripts.generate_full_script(
-        user, topic, candidate, records, creator, plan, instructions
+        user, topic, candidate, records, creator, plan, instructions,
+        progress=progress, resume=resume,
     )
     if error or not script:
         return {"script": None, "claims": [], "plan": plan,
                 "plan_fallback": plan_fallback,
                 "error": error or "the model produced no valid script",
                 "words": 0, "flagged": 0}
-    claim_list = claim_plan.script_claims(script, plan or {"facts": []}, records)
+    # One row per factual sentence of the script as written (claims.py,
+    # "claim-level review"); questions, opinions, promises and planned tests
+    # are not claims, an invented test result is.
+    review = claim_plan.review_script(
+        script, scripts._labelled(records), topic_name=topic.get("name") or "",
+        concept=candidate.get("concept") or {}, plan=plan)
+    claim_list = review["claims"]
+    script["claim_review"] = {"version": review["version"],
+                              "excluded": review["excluded"]}
     if settings.claim_llm_verification:
         claim_list = claim_plan.verify_claims_batch(user, claim_list, records)
     script["next_action"] = next_action(script, claim_list)
@@ -3231,6 +3395,156 @@ def write_script(user: dict, topic: dict, candidate: dict, records: list[dict],
         "words": scripts.word_count(script),
         "flagged": len(scripts.unsupported_claims(claim_list)),
     }
+
+
+# --- script budget reservation and continuation -----------------------------
+#
+# Failed scripts, 2026-12-02/03 (managed database): 11 of 15 failed on the
+# run's deadline, never on the model: "only 10s of the 600s budget remained"
+# (a script started with no time to finish), "ran out while the device was
+# still generating" (stopped mid-call), "exhausted at the 'gate' checkpoint"
+# (never started). A script is ~180-260 s on the 14B (outline, two parts,
+# package fill), so a 600 s run that spends ~300 s on retrieval and ideation
+# can finish one script at most. Two rules now:
+#
+# * Reserve at the decision to start: a script starts inside the run only
+#   when SCRIPT_RESERVE_SECONDS (or the slowest script this run already took)
+#   remains. Otherwise it is not started and not failed.
+# * Every script the run could not finish (not started, or stopped mid-call
+#   with its outline and narrated beats kept) is handed to ONE bounded
+#   background continuation that writes them one at a time, each under its
+#   own SCRIPT_DEADLINE_SECONDS, resuming from what was already written.
+import os as _os  # noqa: E402 - local to the script-stage section
+
+SCRIPT_RESERVE_SECONDS = int(_os.environ.get("SCRIPT_RESERVE_SECONDS", "210"))
+
+
+def script_reserve_seconds(counters: dict | None = None) -> float:
+    """Seconds a script needs to finish: the default reserve, or the slowest
+    script this run already wrote (plus 10 %), whichever is larger."""
+    taken = [float(v) for k, v in ((counters or {}).get("stage_seconds") or {}).items()
+             if str(k).startswith("script:") and isinstance(v, (int, float))]
+    return max(float(SCRIPT_RESERVE_SECONDS), max(taken, default=0.0) * 1.1)
+
+
+def script_can_start(deadline_epoch: float, counters: dict | None = None) -> tuple[bool, float]:
+    """(start now, seconds remaining) under the reservation rule."""
+    remaining = _effective(deadline_epoch) - time.time()
+    return remaining >= script_reserve_seconds(counters), remaining
+
+
+def continue_scripts(user: dict, topic: dict, items: list[dict], records: list[dict],
+                     *, creator: dict | None = None, instructions: list[str] | None = None,
+                     run_id: str | None = None, deadline_seconds: int | None = None,
+                     background: bool = True) -> list[str]:
+    """Write the scripts a run could not finish, as their own bounded job.
+
+    ``items``: ``{"idea_id", "candidate", "plan", "partial", "index"}``. The
+    ideas stay "generating"; each is written under its own deadline, resumes
+    from ``partial`` (or the stored ``script_progress``), and ends ready or
+    failed with the real reason. Returns the idea ids handed over."""
+    items = [i for i in items if i.get("idea_id")]
+    if not items:
+        return []
+    ids = [str(i["idea_id"]) for i in items]
+    ideas.mark_continuing(ids)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            for item in items:
+                ideas.restamp_generating(cur, item["idea_id"])
+                if item.get("partial"):
+                    ideas.save_script_progress(cur, item["idea_id"], {
+                        k: item["partial"].get(k) for k in ("outline", "beats")})
+    if run_id:
+        try:
+            from . import research_events
+
+            research_events.emit(
+                str(run_id), "script_continuation_started",
+                f"{len(items)} script(s) continue as a bounded background job "
+                f"({deadline_seconds or ideas.SCRIPT_DEADLINE_SECONDS}s each)",
+                stage="script")
+        except Exception:  # noqa: BLE001
+            pass
+
+    def work() -> None:
+        from .ai import set_research_deadline
+
+        token = scripts.set_package_deferred(False)
+        try:
+            for item in items:
+                _continue_one(user, topic, item, records, creator, instructions,
+                              run_id, deadline_seconds or ideas.SCRIPT_DEADLINE_SECONDS)
+        finally:
+            set_research_deadline(None)
+            scripts.reset_package_deferred(token)
+            ideas.mark_continuing(ids, on=False)
+
+    if background:
+        threading.Thread(target=work, name=f"script-continue-{(run_id or ids[0])[:8]}",
+                         daemon=True).start()
+    else:
+        work()
+    return ids
+
+
+def _continue_one(user: dict, topic: dict, item: dict, records: list[dict],
+                  creator: dict | None, instructions: list[str] | None,
+                  run_id: str | None, deadline_seconds: int) -> dict:
+    """One continued script under its own deadline. Never raises."""
+    from .ai import set_research_deadline
+
+    idea_id = str(item["idea_id"])
+    started = time.monotonic()
+    resume = item.get("partial") or ideas.load_script_progress(idea_id) or None
+    progress: dict = {}
+    set_research_deadline(time.time() + deadline_seconds)
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                ideas.restamp_generating(cur, idea_id)
+        written = write_script(user, topic, item["candidate"], records, creator,
+                               item.get("plan"), instructions, progress=progress,
+                               resume=resume)
+    except (RemotePending, RunBudgetSpent, BudgetExhausted) as exc:
+        written = {"error": (
+            "the background continuation ran out of its "
+            f"{deadline_seconds}s or the device was unavailable "
+            f"({getattr(exc, 'message', None) or type(exc).__name__}); "
+            "Regenerate resumes from the parts already written")}
+    except Exception as exc:  # noqa: BLE001 - recorded on the idea
+        written = {"error": f"{type(exc).__name__}: {str(exc)[:200]}"}
+    finally:
+        set_research_deadline(None)
+    outcome = "failed"
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            if written.get("error"):
+                if progress.get("outline"):
+                    ideas.save_script_progress(cur, idea_id, {
+                        "outline": progress.get("outline"),
+                        "beats": progress.get("beats")})
+                ideas.fail_script(cur, idea_id, written["error"])
+            else:
+                attached = ideas.attach_script(cur, idea_id, written["script"],
+                                               written["claims"], creator)
+                outcome = "ready" if attached else "kept"
+    if run_id:
+        try:
+            from . import research_events
+
+            research_events.emit(
+                str(run_id), "script_continuation_finished",
+                f"Continued script {outcome}: {str(item['candidate'].get('title') or '')[:80]}"
+                + (f" ({written.get('words')} words)" if outcome == "ready" else
+                   f" ({str(written.get('error') or '')[:160]})"),
+                stage="script", severity="info" if outcome == "ready" else "warn",
+                duration_ms=int((time.monotonic() - started) * 1000))
+        except Exception:  # noqa: BLE001
+            pass
+    return {"idea_id": idea_id, "state": outcome, "error": written.get("error"),
+            "seconds": round(time.monotonic() - started, 2),
+            "calls": progress.get("calls")}
 
 
 _PATCH_SCRIPT_SQL = (
@@ -3668,23 +3982,54 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
 
     audit(user["id"], "research.execution_mode", "research_run", run_id,
           {"mode": execution_mode(), "remote": is_remote()})
-    started = time.monotonic()
     admitted_at = time.time()  # wall clock: comparable to created_at across processes
     counters = dict(run.get("counters") or {})
     cache = dict(run.get("result") or {})
     checkpoints = list(run.get("checkpoints") or [])
     mode = mode or run.get("mode") or "daily"
+    # Time accounting across segments (Agent A, scheduler). A run may park
+    # (its model call waits for a busy or absent computer) and resume many
+    # times. Active time accumulates: `started` is offset by the earlier
+    # segments' active seconds, so every `time.monotonic() - started` below is
+    # the run's total active time. Queued time (admission wait plus parked
+    # time) is reported separately and never counted against the budget.
+    prior_active = max(0.0, float(counters.get("active_seconds") or 0.0))
+    started = time.monotonic() - prior_active
+    created_epoch = run["created_at"].timestamp() if run.get("created_at") else None
+    parked_at = counters.pop("parked_at", None)
+    parked_for = max(0.0, admitted_at - float(parked_at)) if parked_at else 0.0
+    if parked_for:
+        counters["parked_seconds"] = round(
+            float(counters.get("parked_seconds") or 0.0) + parked_for, 2)
+        counters["parks"] = int(counters.get("parks") or 0) + 1
+    if created_epoch is not None and not prior_active and "admission_seconds" not in counters:
+        counters["admission_seconds"] = round(max(0.0, admitted_at - created_epoch), 2)
     # The parent deadline is fixed at admission and never reset by an automatic
     # retry: it is persisted on the run, so a requeued job resumes with the time
     # it had left, not a fresh ceiling. A deliberate user resume clears it (see
-    # resume_topic_run). Queued time before `started` is reported separately and
-    # never counted against the active budget.
+    # resume_topic_run). The base deadline and the queue credit are persisted
+    # apart, so the credit cap (ai.QUEUE_CREDIT_CAP_SECONDS) holds across parks
+    # and parked time is credited exactly once.
     budget_seconds = run_budget_for_mode(mode)
-    deadline_epoch = counters.get("deadline_epoch") or (admitted_at + budget_seconds)
+    if counters.get("deadline_base_epoch"):
+        deadline_epoch = float(counters["deadline_base_epoch"])
+        prior_credit = max(0.0, float(counters.get("queue_credit_seconds") or 0.0))
+    else:
+        # Runs admitted before the base was persisted: their stored deadline
+        # already includes the earlier credit.
+        deadline_epoch = counters.get("deadline_epoch") or (admitted_at + budget_seconds)
+        prior_credit = 0.0
+        counters.pop("queue_credit_seconds", None)
+    from .ai import QUEUE_CREDIT_CAP_SECONDS
+
+    start_credit = min(QUEUE_CREDIT_CAP_SECONDS, prior_credit + parked_for)
     counters["budget_seconds"] = budget_seconds
-    counters["deadline_epoch"] = deadline_epoch
-    queued_seconds = max(0.0, admitted_at - run["created_at"].timestamp()) \
-        if run.get("created_at") else None
+    counters["deadline_base_epoch"] = deadline_epoch
+    counters["deadline_epoch"] = deadline_epoch + start_credit
+    if start_credit:
+        counters["queue_credit_seconds"] = round(start_credit, 1)
+    queued_seconds = (max(0.0, admitted_at - created_epoch - prior_active)
+                      if created_epoch is not None else None)
     ai_fallback = bool(cache.get("ai_fallback"))
     failures: list = list(cache.get("script_failures") or [])
     saved_ids: list = list(cache.get("idea_ids") or [])
@@ -3718,7 +4063,11 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
     from .ai import (queue_credit, reset_queue_credit, set_research_deadline,
                      set_research_run_id, set_wait_callback)
 
-    reset_queue_credit()
+    reset_queue_credit(start_credit)
+    # The call this run parked on is answered from its job when asked again.
+    from .remote_inference import set_resume_job
+
+    set_resume_job(counters.pop("parked_job_id", None))
     set_wait_callback(_wait_heartbeat(job_id))
     # Scripts are saved before their package fill call (see fill_saved_package).
     package_token = scripts.set_package_deferred(True)
@@ -3805,7 +4154,9 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 # outage). Recent public evidence already gathered for this
                 # subject still supports ideas; it is labelled as reused.
                 reason = no_evidence_reason(plan, counters)
-                reused = recent_evidence(topic_id, topic["name"], user["id"])
+                # (Agent C) topic= so reuse keeps only records relevant to the
+                # topic's name AND keywords; each is marked reused and dated.
+                reused = recent_evidence(topic_id, topic["name"], user["id"], topic=topic)
                 if not reused:
                     # Nothing to write from. Stop now with the real cause per
                     # source instead of running eight empty stages for ~100 s
@@ -4370,11 +4721,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             max(0.0, _effective(deadline_epoch) - time.time()), 2
         )
         if run.get("created_at"):
-            counters["queued_seconds"] = round(
-                max(0.0, admitted_at - run["created_at"].timestamp()), 2
-            )
+            # queued = total - active: admission wait plus every park.
             counters["wall_seconds"] = round(
                 time.time() - run["created_at"].timestamp(), 2
+            )
+            counters["queued_seconds"] = round(
+                max(0.0, counters["wall_seconds"] - active_seconds), 2
             )
         result = {
             "topic_id": topic_id,
@@ -4523,27 +4875,48 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
     except RemotePending as exc:
         # A local worker is offline or slow. Park the run at its last valid
         # checkpoint with the pending job id; nothing is fabricated, and the
-        # same inference job is reused when the run resumes.
+        # same inference job is reused when the run resumes. The research slot
+        # is released when this re-raises (Agent A, scheduler): the time from
+        # here to the resume is queued time, credited back (capped).
+        reason = getattr(exc, "reason", None)
+        counters["active_seconds"] = round(time.monotonic() - started, 2)
+        counters["parked_at"] = round(time.time(), 3)
+        counters["park_reason"] = reason or "wait_budget"
+        counters["parked_job_id"] = str(exc.job_id)
+        if reason == "device_busy":
+            # Not "waiting for a worker": a computer is online and working
+            # through other jobs. Stays `running` (queued) so the wait limit
+            # for absent computers does not stop it; its budget still bounds it.
+            status = "running"
+            detail = ("Queued: your computer is busy with other work. This run "
+                      "freed its slot and resumes when the computer takes its next step")
+        else:
+            status = "waiting"
+            detail = "Waiting for an authorized local worker"
         with db.session() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "UPDATE research_runs SET status = 'waiting', stage = 'queued', "
-                    "detail = 'Waiting for an authorized local worker', "
+                    "UPDATE research_runs SET status = %s, stage = 'queued', "
+                    "detail = %s, "
                     "error = NULL, counters = %s, result = %s WHERE id = %s",
-                    (json.dumps(counters), json.dumps(cache), run_id),
+                    (status, detail, json.dumps(counters), json.dumps(cache), run_id),
                 )
         try:
             from . import research_events
 
             research_events.emit(
-                str(run_id), "pipeline_waiting",
-                "Waiting for an authorized local worker",
+                str(run_id), "pipeline_waiting", detail,
+                stage="queued",
+            )
+            research_events.emit(
+                str(run_id), "lease_released",
+                "Research slot released while the run waits for the computer",
                 stage="queued",
             )
         except Exception:
             pass
         audit(user["id"], "research.waiting", "research_run", run_id,
-              {"job_id": exc.job_id})
+              {"job_id": exc.job_id, "reason": reason})
         # Re-raise so the research worker parks this run's job (re-queued every
         # 20 s, and at once when a device reconnects). Returning here used to
         # let the worker mark the job done, which orphaned every parked run:
@@ -5037,15 +5410,32 @@ def start_topic_run(topic_id: str, user: dict,
         raise ValueError("channel not found")
     # Idempotency: an active pipeline is always reused (any day). A delivered
     # brief is one-per-topic-per-channel-per-day. `force` (Research more) skips both.
+    #
+    # D2 (Agent A): the checks and the inserts are ONE transaction under a
+    # transaction-scoped advisory lock on the channel (or, without a channel,
+    # the topic). Before, `SELECT ... FOR UPDATE` locked nothing when no run
+    # existed yet and the run was inserted in a later transaction: 12
+    # concurrent requests created 10 runs. Now concurrent admissions for one
+    # channel serialise for a few milliseconds and every later one sees the
+    # first one's run. The research job is inserted in the same transaction,
+    # so no run can exist without its job (or a job without its run).
+    from . import research_worker
+    import uuid as _uuid
+
+    lock_scope = f"channel:{channel_id}" if channel_id else f"topic:{topic_id}"
+    duplicate = None
+    run_id = job_id = None
+    annotated = True
     with db.session() as conn:
         with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                        (f"research-admission:{lock_scope}",))
             if channel_id:
                 cur.execute(
                     "SELECT id, status, stage FROM research_runs "
                     "WHERE topic_id = %s AND channel_id = %s "
                     "AND status IN ('running', 'waiting') "
-                    "ORDER BY created_at DESC LIMIT 1 "
-                    "FOR UPDATE",
+                    "ORDER BY created_at DESC LIMIT 1",
                     (topic_id, channel_id),
                 )
             else:
@@ -5053,48 +5443,46 @@ def start_topic_run(topic_id: str, user: dict,
                     "SELECT id, status, stage FROM research_runs "
                     "WHERE topic_id = %s AND channel_id IS NULL "
                     "AND status IN ('running', 'waiting') "
-                    "ORDER BY created_at DESC LIMIT 1 "
-                    "FOR UPDATE",
+                    "ORDER BY created_at DESC LIMIT 1",
                     (topic_id,),
                 )
             active = cur.fetchone()
             if active and not force:
-                return {
+                duplicate = {
                     "run_id": str(active[0]),
                     "status": active[1],
                     "stage": active[2],
                     "duplicate": True,
                 }
-            if channel_id:
-                cur.execute(
-                    "SELECT id, status, stage FROM research_runs "
-                    "WHERE topic_id = %s AND channel_id = %s "
-                    "AND created_at::date = current_date "
-                    "ORDER BY created_at DESC LIMIT 1",
-                    (topic_id, channel_id),
-                )
-            else:
-                cur.execute(
-                    "SELECT id, status, stage FROM research_runs "
-                    "WHERE topic_id = %s AND channel_id IS NULL "
-                    "AND created_at::date = current_date "
-                    "ORDER BY created_at DESC LIMIT 1",
-                    (topic_id,),
-                )
-            existing = cur.fetchone()
-    if existing and should_dedupe(existing[1]) and not force:
-        return {
-            "run_id": str(existing[0]),
-            "status": existing[1],
-            "stage": existing[2],
-            "duplicate": True,
-        }
-    # One active run per channel: the daily scheduler and the UI must never
-    # stack a queue of research behind a single worker. A deliberate "research
-    # more" (force) still creates its own run.
-    if not force and channel_id:
-        with db.session() as conn:
-            with conn.cursor() as cur:
+            if duplicate is None and not force:
+                if channel_id:
+                    cur.execute(
+                        "SELECT id, status, stage FROM research_runs "
+                        "WHERE topic_id = %s AND channel_id = %s "
+                        "AND created_at::date = current_date "
+                        "ORDER BY created_at DESC LIMIT 1",
+                        (topic_id, channel_id),
+                    )
+                else:
+                    cur.execute(
+                        "SELECT id, status, stage FROM research_runs "
+                        "WHERE topic_id = %s AND channel_id IS NULL "
+                        "AND created_at::date = current_date "
+                        "ORDER BY created_at DESC LIMIT 1",
+                        (topic_id,),
+                    )
+                existing = cur.fetchone()
+                if existing and should_dedupe(existing[1]):
+                    duplicate = {
+                        "run_id": str(existing[0]),
+                        "status": existing[1],
+                        "stage": existing[2],
+                        "duplicate": True,
+                    }
+            # One active run per channel: the daily scheduler and the UI must
+            # never stack a queue of research behind a single worker. A
+            # deliberate "research more" (force) still creates its own run.
+            if duplicate is None and not force and channel_id:
                 cur.execute(
                     "SELECT id, stage FROM research_runs WHERE channel_id = %s "
                     "AND status IN ('running', 'waiting') AND topic_id <> %s "
@@ -5102,16 +5490,45 @@ def start_topic_run(topic_id: str, user: dict,
                     (channel_id, topic_id),
                 )
                 busy = cur.fetchone()
-        if busy:
-            return {
-                "run_id": str(busy[0]), "status": "running", "stage": busy[1],
-                "duplicate": True,
-                "reason": "another research is already running for this channel",
-            }
-    run_id = _start_run(topic_id, channel_id, mode)
-    # Annotate before the job exists so the worker always sees the feedback.
-    annotated = _annotate_run(run_id, interest_id, feedback)
-    job_id = _enqueue(run_id, topic_id, user["id"], mode=mode)
+                if busy:
+                    duplicate = {
+                        "run_id": str(busy[0]), "status": "running", "stage": busy[1],
+                        "duplicate": True,
+                        "reason": "another research is already running for this channel",
+                    }
+            if duplicate is None:
+                cur.execute(
+                    "INSERT INTO research_runs (topic_id, channel_id, mode, status, "
+                    "stage, detail) VALUES (%s, %s, %s, 'running', 'queued', "
+                    "'Waiting for a worker…') RETURNING id",
+                    (topic_id, channel_id, mode),
+                )
+                run_id = str(cur.fetchone()[0])
+                # Annotate before the job exists so the worker always sees the
+                # feedback (a savepoint: an older schema without the 0056
+                # columns must not abort the admission).
+                if interest_id or feedback:
+                    try:
+                        with conn.transaction():
+                            cur.execute(
+                                "UPDATE research_runs SET interest_id = %s, feedback = %s "
+                                "WHERE id = %s",
+                                (interest_id, json.dumps(feedback) if feedback else None,
+                                 run_id),
+                            )
+                    except Exception:  # noqa: BLE001
+                        annotated = False
+                job_id = research_worker.enqueue(
+                    cur, research_worker.KIND_TOPIC,
+                    {"run_id": run_id, "topic_id": topic_id, "user_id": user["id"],
+                     "resume": False, "mode": mode},
+                    f"research:{run_id}:{_uuid.uuid4().hex}",
+                )
+                cur.execute(
+                    "UPDATE research_runs SET job_id = %s WHERE id = %s", (job_id, run_id)
+                )
+    if duplicate is not None:
+        return duplicate
     try:
         from . import research_events
 
@@ -5139,14 +5556,24 @@ def resume_topic_run(run_id: str, user: dict) -> dict:
         raise ValueError("this run cannot be resumed")
     # A run stopped before its first checkpoint (interrupted while queued)
     # simply starts from the beginning: there is nothing to repeat.
+    #
+    # One transaction (Agent A): the status flip, the active-job check and the
+    # new research job commit together under a lock on the run row, so two
+    # concurrent Resume clicks cannot queue two jobs for one run, and the run
+    # can never be left `running` without a job (D6).
+    from . import research_worker
+    import uuid as _uuid
+
+    job_id = None
     with db.session() as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                "UPDATE research_runs SET cancel_requested = false, "
-                "pause_requested = false, error = NULL, finished_at = NULL, "
-                "status = 'running', stage = 'queued', "
-                "counters = counters - 'deadline_epoch' WHERE id = %s", (run_id,),
-            )
+            cur.execute("SELECT status FROM research_runs WHERE id = %s FOR UPDATE",
+                        (run_id,))
+            locked = cur.fetchone()
+            if locked is None:
+                raise ValueError("run not found")
+            if locked[0] in ("running", "done", "partially_completed"):
+                raise ValueError("this run cannot be resumed")
             # Never run two jobs for one run at once: the second would repeat
             # work the first already checkpointed. Only the run's RESEARCH job
             # counts: its model-call jobs (TEXT/CREATIVE_INFERENCE) carry the
@@ -5160,12 +5587,30 @@ def resume_topic_run(run_id: str, user: dict) -> dict:
                 (run_id,),
             )
             active = cur.fetchone()
+            # A deliberate resume gets a fresh budget: the deadline, its queue
+            # credit and any park bookkeeping start again.
+            cur.execute(
+                "UPDATE research_runs SET cancel_requested = false, "
+                "pause_requested = false, error = NULL, finished_at = NULL, "
+                "status = 'running', stage = 'queued', "
+                "counters = counters - 'deadline_epoch' - 'deadline_base_epoch' "
+                "- 'queue_credit_seconds' - 'parked_at' WHERE id = %s", (run_id,),
+            )
+            if not active:
+                job_id = research_worker.enqueue(
+                    cur, research_worker.KIND_TOPIC,
+                    {"run_id": run_id, "topic_id": run["topic_id"],
+                     "user_id": user["id"], "resume": True,
+                     "mode": run.get("mode") or "daily"},
+                    f"research:{run_id}:{_uuid.uuid4().hex}",
+                )
+                cur.execute("UPDATE research_runs SET job_id = %s WHERE id = %s",
+                            (job_id, run_id))
     if active:
         return {
             "run_id": run_id, "job_id": str(active[0]), "status": active[1],
             "stage": run["stage"] or "queued", "duplicate": True,
         }
-    job_id = _enqueue(run_id, run["topic_id"], user["id"], resume=True)
     resumed_from = run["checkpoints"][-1] if run["checkpoints"] else None
     audit(user["id"], "research.resume", "research_run", run_id,
           {"from": resumed_from})
@@ -5591,7 +6036,7 @@ def evidence_for(topic_id: str, limit: int = 50) -> list[dict]:
             "title": r[4], "summary": r[5],
             "published_at": r[6].isoformat() if r[6] else None,
             "retrieved_at": r[7].isoformat() if r[7] else None,
-            "allowed_usage": r[8], "fingerprint": r[9],
+            "allowed_usage": r[8], "fingerprint": connectors.logical_fingerprint(r[9]),
         }
         for r in rows
     ]

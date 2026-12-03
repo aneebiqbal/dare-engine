@@ -14,6 +14,7 @@ import re
 import datetime
 
 import contextvars
+import os
 
 import jsonschema
 
@@ -632,6 +633,76 @@ def build_prompt(topic: dict, candidate: dict, records: list[dict],
     )
 
 
+# The compact evidence packet the complete-script writer sends (measured on
+# the real calls stored 2026-12-02/03: outline prompts median 1,276 tokens,
+# narration parts 865). The opportunity was a JSON dump of every candidate
+# field, each fact carried its status/certainty keys, and the creator block
+# repeated empty fields; each narration part re-sent every fact. Now: labelled
+# lines, the concept fields the writer uses, one line per fact, and a part
+# gets only the facts its beats cite. Nothing about grounding changes: the
+# writer still sees every validated fact it may use and no other.
+CONCEPT_PROMPT_FIELDS = ("premise", "demonstration", "visible_result",
+                         "experiment_status", "unique_contribution")
+FACT_PROMPT_CHARS = 260
+
+
+def fact_lines(facts: list[dict], ids: list[str] | None = None) -> str:
+    """``f3: text`` per validated fact (only ``ids`` when given)."""
+    out = []
+    for i, fact in enumerate(facts or []):
+        fid = f"f{i + 1}"
+        if ids is not None and fid not in ids:
+            continue
+        text = " ".join(str(fact.get("text") or "").split())[:FACT_PROMPT_CHARS]
+        if text:
+            out.append(f"{fid}: {text}")
+    return "\n".join(out)
+
+
+def compact_prompt(topic: dict, candidate: dict, creator: dict | None = None,
+                   plan: dict | None = None,
+                   instructions: list[str] | None = None) -> str:
+    """The outline call's prompt: what ``build_prompt`` says, in fewer tokens."""
+    lines = []
+    if creator:
+        for label, value in (
+            ("Creator expertise", ", ".join(creator.get("expertise") or [])),
+            ("Creator interests", ", ".join(creator.get("interests") or [])),
+            ("Audience", creator.get("audience")),
+            ("Avoid", ", ".join(creator.get("avoid_topics") or [])),
+        ):
+            if value:
+                lines.append(f"{label}: {str(value)[:200]}")
+        resources = {k: v for k, v in (creator.get("production_resources") or {}).items() if v}
+        if resources:
+            lines.append("Production resources: "
+                         + json.dumps(resources, ensure_ascii=False, separators=(",", ":"))[:240])
+    language = (creator or {}).get("language") or topic.get("language") or "en"
+    lines += [f"Topic: {topic['name']}", f"Language: {language}",
+              f"Platform: {candidate.get('platform') or 'youtube_long'}"]
+    for key in ("title", "angle", "audience", "promise", "hook", "why_now"):
+        value = " ".join(str(candidate.get(key) or "").split())
+        if value:
+            lines.append(f"{key.replace('_', ' ').capitalize()}: {value[:300]}")
+    concept = candidate.get("concept") or {}
+    for key in CONCEPT_PROMPT_FIELDS:
+        value = " ".join(str(concept.get(key) or "").split())
+        if value:
+            lines.append(f"Concept {key.replace('_', ' ')}: {value[:300]}")
+    facts = (plan or {}).get("facts") or []
+    if facts:
+        lines.append("\nVALIDATED FACTS - the only factual statements you may use; "
+                     "list every id you rely on in used_fact_ids (general framing "
+                     "without specific facts is allowed):\n" + fact_lines(facts))
+    else:
+        lines.append("\nNo validated facts: write framing only; no specific facts, "
+                     "numbers, dates or named entities.")
+    if instructions:
+        lines.append("CREATOR INSTRUCTIONS (a preference, never an override of "
+                     "factual integrity):\n" + "\n".join(f"- {t}" for t in instructions))
+    return "\n".join(lines)
+
+
 def generate_script(user: dict, topic: dict, candidate: dict, records: list[dict],
                     creator: dict | None = None,
                     plan: dict | None = None,
@@ -1168,9 +1239,13 @@ def narration_request(topic: dict, candidate: dict, outline: dict,
     and the same beats came back shorter, so the default prompt is unchanged."""
     plan_lines = [
         {"n": i + 1, "beat": b.get("beat"), "point": b.get("point"),
-         "fact_ids": b.get("fact_ids") or []}
+         **({"fact_ids": b["fact_ids"]} if b.get("fact_ids") else {})}
         for i, b in enumerate(beats)
     ]
+    cited = {str(f) for i in chunk for f in (beats[i].get("fact_ids") or [])}
+    if compact_narration():
+        # A part only needs the facts its own beats cite.
+        facts = [f for f in facts if f.get("id") in cited]
     previous = ""
     if chunk[0] > 0:
         previous = (beats[chunk[0] - 1].get("narration") or "")[-400:]
@@ -1207,10 +1282,19 @@ def narration_request(topic: dict, candidate: dict, outline: dict,
             f"Angle: {outline.get('angle') or candidate.get('angle')}\n"
             f"Language: {language}\n"
             + tail
-            + f"Validated facts: {json.dumps(facts, ensure_ascii=False)}\n\n"
+            + ("Validated facts for these beats:\n"
+               + "\n".join(f"{f['id']}: {f['text']}" for f in facts)
+               if compact_narration() else
+               f"Validated facts: {json.dumps(facts, ensure_ascii=False)}")
+            + ("\n\n" if facts or not compact_narration() else
+               "No validated facts for these beats: state no specific facts.\n\n")
             + plan_block
         )
     return system, prompt
+
+
+def compact_narration() -> bool:
+    return os.environ.get("SCRIPT_COMPACT_PROMPT", "1") != "0"
 
 
 def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
@@ -1270,40 +1354,91 @@ def reset_package_deferred(token) -> None:
     _package_deferred.reset(token)
 
 
+def first_sentence(text: str) -> str:
+    parts = _sentences(text)
+    return parts[0] if parts else ""
+
+
+def repair_hook(outline: dict, candidate: dict, beats: list[dict]) -> tuple[str, str | None]:
+    """(hook, how) without a model call. The outline schema leaves ``hook``
+    optional and the 14B sometimes omits it; three real scripts failed with
+    "the script has no hook" (ideas cb6d969c, 0372ebd1, c0c75f62) although
+    the concept itself carried one, because completeness was judged on the
+    outline before the concept's hook was applied. Order: the outline's hook,
+    the concept's hook, the first spoken sentence."""
+    hook = " ".join(str(outline.get("hook") or "").split())
+    if hook:
+        return hook, None
+    hook = " ".join(str(candidate.get("hook") or "").split())
+    if hook:
+        return hook, "concept_hook"
+    for beat in beats:
+        hook = first_sentence(beat.get("narration") or "")
+        if hook:
+            return hook, "first_sentence"
+    return "", None
+
+
 def generate_full_script(user: dict, topic: dict, candidate: dict,
                          records: list[dict], creator: dict | None = None,
                          plan: dict | None = None,
                          instructions: list[str] | None = None,
-                         defer_package: bool | None = None) -> tuple[dict | None, str | None]:
+                         defer_package: bool | None = None,
+                         progress: dict | None = None,
+                         resume: dict | None = None) -> tuple[dict | None, str | None]:
     """Return (script, error). A complete long-form script, or a real reason.
 
     Bounded calls: one outline, the narration three beats at a time (two calls
     for six beats), then at most ``MAX_EXTRA_NARRATION_CALLS`` more: a part
     whose call failed, or a beat that came back missing or short, is written
-    again on its own (never the whole script), and the shortest part may be
-    topped up once. The production package is assembled from the script with
-    no model call; its judgement fields are filled by ONE small call, here or
-    (``defer_package=True``) by the caller after the script is saved, and are
-    listed in ``package_pending`` until then. The result validates against
-    ``SCRIPT_SCHEMA`` and is refused when it is not a complete spoken script.
+    again on its own (never the whole script), and a script still below the
+    completeness bar is topped up once. The production package is assembled
+    from the script with no model call; its judgement fields are filled by ONE
+    small call, here or (``defer_package=True``) by the caller after the
+    script is saved, and are listed in ``package_pending`` until then.
+
+    ``progress`` (a dict the caller owns) receives the outline and the
+    narrated beats as each call lands, so a run that runs out of time
+    mid-script hands what is done to a continuation; ``resume`` is such a
+    progress dict: its outline is reused and only beats without full
+    narration are written (targeted repair, nothing successful is redone).
+    A missing hook is repaired from the concept or the first spoken sentence
+    instead of failing the script.
     """
     if not records:
         return None, "no evidence to write from"
+    progress = progress if progress is not None else {}
+    resume = resume or {}
     slim = {k: candidate.get(k) for k in (
         "title", "angle", "audience", "why_now", "hook", "promise", "platform")}
     slim["concept"] = candidate.get("concept") or {}
-    context = build_prompt(topic, slim, records, creator, plan, instructions)
-    outline, fallback = run_ai(
-        user, "research", "video_script", SYSTEM,
-        context + OUTLINE_INSTRUCTION,
-        OUTLINE_SCHEMA, model=settings.script_model or None, durable=True,
-    )
+    if compact_narration():
+        context = compact_prompt(topic, slim, creator, plan, instructions)
+    else:
+        context = build_prompt(topic, slim, records, creator, plan, instructions)
+    calls = 0
+    outline = resume.get("outline") if isinstance(resume.get("outline"), dict) else None
+    if outline and len(outline.get("beats") or []) >= SCRIPT_MIN_BEATS:
+        progress["resumed_outline"] = True
+    else:
+        outline, fallback = run_ai(
+            user, "research", "video_script", SYSTEM,
+            context + OUTLINE_INSTRUCTION,
+            OUTLINE_SCHEMA, model=settings.script_model or None, durable=True,
+        )
+        calls += 1
+        if fallback or not outline:
+            return None, "the model returned no valid script outline"
+    progress["outline"] = outline
     shared = context if settings.script_shared_prefix else None
-    if fallback or not outline:
-        return None, "the model returned no valid script outline"
     beats = [dict(b) for b in (outline.get("beats") or [])[:OUTLINE_BEATS]]
     if len(beats) < SCRIPT_MIN_BEATS:
         return None, f"the outline has only {len(beats)} beat(s)"
+    # Beats a previous attempt already narrated are kept as they are.
+    for i, done in enumerate(resume.get("beats") or []):
+        if i < len(beats) and isinstance(done, dict) and _beat_words(done) >= MIN_BEAT_WORDS:
+            beats[i]["narration"] = done.get("narration")
+    progress["beats"] = beats
     facts = [
         {"id": f"f{i + 1}", "text": fact.get("text")}
         for i, fact in enumerate((plan or {}).get("facts") or [])
@@ -1312,9 +1447,13 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     chunks = [list(range(i, min(i + BEATS_PER_CALL, len(beats))))
               for i in range(0, len(beats), BEATS_PER_CALL)]
     for chunk in chunks:
+        todo = [i for i in chunk if _beat_words(beats[i]) < MIN_BEAT_WORDS]
+        if not todo:
+            continue
         # A failed part is not the end of the script: it is repaired below.
-        _narrate(user, topic, candidate, outline, beats, chunk, per_beat,
+        _narrate(user, topic, candidate, outline, beats, todo, per_beat,
                  facts, creator, shared)
+        calls += 1
     extra = 0
     repaired: list[int] = []
     # Repair only what is broken: the beats with no (or almost no) narration,
@@ -1325,18 +1464,23 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
             break
         part = broken[start:start + BEATS_PER_CALL]
         extra += 1
+        calls += 1
         if _narrate(user, topic, candidate, outline, beats, part, per_beat,
                     facts, creator, shared):
             repaired += part
-    body = {**outline, "narrative": beats}
+    hook, hook_repair = repair_hook(outline, candidate, beats)
+    body = {**outline, "hook": hook, "narrative": beats}
     topped_up = False
-    if word_count(body) < SCRIPT_TARGET_WORDS and extra < MAX_EXTRA_NARRATION_CALLS:
-        # One bounded top-up: the part with the fewest words is written again,
-        # longer. A beat is only ever replaced by a longer version of itself.
+    # A top-up only when the script is below the completeness bar: a script
+    # of 520-600 words is complete and recordable, and the extra ~30 s call
+    # used to run for every one of them.
+    if word_count(body) < SCRIPT_MIN_WORDS and extra < MAX_EXTRA_NARRATION_CALLS:
         shortest = min(chunks, key=lambda c: sum(_beat_words(beats[i]) for i in c))
         extra += 1
+        calls += 1
         topped_up = _narrate(user, topic, candidate, outline, beats, shortest,
                              per_beat + 4, facts, creator, shared)
+    progress["calls"] = progress.get("calls", 0) + calls
     missing = [b.get("beat") for b in beats if not (b.get("narration") or "").strip()]
     if missing:
         return None, ("no narration was written for: "
@@ -1345,20 +1489,28 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     if not ok:
         return None, reason
     package = deterministic_package(body, candidate)
+    repaired_sections = []
+    if hook_repair:
+        repaired_sections.append(f"hook:{hook_repair}")
+    if resume.get("outline"):
+        repaired_sections.append("resumed")
     script = {
         "title": candidate.get("title") or "",
         "why_now": outline.get("why_now") or candidate.get("why_now") or "",
         "audience": outline.get("audience") or candidate.get("audience") or "",
         "angle": outline.get("angle") or candidate.get("angle") or "",
-        "hook": outline.get("hook") or candidate.get("hook") or "",
+        "hook": hook,
         "narrative": [
             {"beat": b.get("beat"), "narration": b.get("narration"),
              "visual": b.get("visual") or "",
              "duration_seconds": b.get("duration_seconds") or 30}
             for b in beats
         ],
-        # The narrative structure at a glance: what each beat establishes.
-        "structure": [{"beat": b.get("beat"), "point": b.get("point")} for b in beats],
+        # The narrative structure at a glance: what each beat establishes and
+        # the validated facts it rests on (claim review tries those first).
+        "structure": [{"beat": b.get("beat"), "point": b.get("point"),
+                       "fact_ids": [str(f) for f in b.get("fact_ids") or []]}
+                      for b in beats],
         "payoff": outline.get("payoff") or candidate.get("promise") or "",
         "estimated_minutes": outline.get("estimated_minutes") or 6,
         "used_fact_ids": outline.get("used_fact_ids") or [],
@@ -1366,6 +1518,8 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         "word_count": word_count(body),
         "topped_up": bool(topped_up),
         "repaired_beats": [beats[i].get("beat") for i in sorted(set(repaired))],
+        "repaired_sections": repaired_sections,
+        "model_calls": progress["calls"],
     }
     if defer_package is None:
         defer_package = _package_deferred.get()
