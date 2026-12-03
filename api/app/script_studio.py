@@ -676,6 +676,10 @@ def run_action(action: str, user: dict, idea: dict, params: dict,
     """The background half of an action. Always records how it ended."""
     idea_id = str(idea["id"])
     tracker = _JobTracker(idea_id, token, user["id"])
+    # A fresh, own deadline: no queue credit inherited from earlier work.
+    from .ai import reset_queue_credit
+
+    reset_queue_credit(0)
     set_research_deadline(deadline)
     set_wait_callback(tracker)
     outcome: dict

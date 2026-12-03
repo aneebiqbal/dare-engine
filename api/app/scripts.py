@@ -644,6 +644,21 @@ def build_prompt(topic: dict, candidate: dict, records: list[dict],
 CONCEPT_PROMPT_FIELDS = ("premise", "demonstration", "visible_result",
                          "experiment_status", "unique_contribution")
 FACT_PROMPT_CHARS = 260
+# A proposed test has not been run. The real 14B script of 2026-12-03 narrated
+# one as done ("I deleted the Dissolve...", "It took me about 20 minutes"):
+# every such sentence is an invented outcome the claim review then blocks.
+UNRUN_TEST_RULE = (
+    "THE TEST IN THIS VIDEO HAS NOT BEEN RUN YET. Write what the creator WILL "
+    "do and what the viewer should watch for, in the future tense ('I'll time "
+    "each rebuild', 'we'll see whether'). Never state its result, a timing, a "
+    "winner, or 'I did X' as if it already happened.")
+_OUTCOME_OK_STATUSES = ("CREATOR_SUPPLIED_EXPERIENCE", "VERIFIED_COMPLETED_EXPERIMENT",
+                        "OBSERVED_EXTERNAL_RESULT")
+
+
+def unrun_test(candidate: dict) -> bool:
+    concept = candidate.get("concept") or {}
+    return (concept.get("experiment_status") or "PROPOSED_EXPERIMENT") not in _OUTCOME_OK_STATUSES
 
 
 def fact_lines(facts: list[dict], ids: list[str] | None = None) -> str:
@@ -697,6 +712,8 @@ def compact_prompt(topic: dict, candidate: dict, creator: dict | None = None,
     else:
         lines.append("\nNo validated facts: write framing only; no specific facts, "
                      "numbers, dates or named entities.")
+    if unrun_test(candidate):
+        lines.append(UNRUN_TEST_RULE)
     if instructions:
         lines.append("CREATOR INSTRUCTIONS (a preference, never an override of "
                      "factual integrity):\n" + "\n".join(f"- {t}" for t in instructions))
@@ -1255,7 +1272,8 @@ def narration_request(topic: dict, candidate: dict, outline: dict,
         f"Payoff the video ends on: {outline.get('payoff')}\n\n"
     )
     plan_block = (
-        f"Plan of the whole video: {json.dumps(plan_lines, ensure_ascii=False)}\n\n"
+        (UNRUN_TEST_RULE + "\n\n" if compact_narration() and unrun_test(candidate) else "")
+        + f"Plan of the whole video: {json.dumps(plan_lines, ensure_ascii=False)}\n\n"
         + (f"The previous beat ended: “…{previous}”\n\n" if previous else "")
         + "WRITE NOW beats "
         + ", ".join(str(i + 1) for i in chunk)
@@ -1298,10 +1316,13 @@ def raise_if_deadline_spent(kind: str) -> None:
     failure: raise, so the caller hands the written parts to a continuation
     instead of "repairing" beats with no time left (the simulated replay of
     run 014ee5e4 failed a script as "no narration was written" this way)."""
-    from .ai import current_research_deadline
+    from .ai import _research_deadline
     from .remote_inference import RunBudgetSpent
 
-    deadline = current_research_deadline()
+    # The base deadline, without queue credit: a job refused on arrival
+    # ("its deadline passed before a device could start it") falls back
+    # while the credited deadline still looks open.
+    deadline = _research_deadline.get()
     if deadline is not None and time.time() >= deadline - 1:
         raise RunBudgetSpent(
             f"the run's execution budget ran out during the '{kind}' call")

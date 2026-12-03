@@ -468,3 +468,22 @@ def test_a_part_lost_to_the_deadline_hands_off_instead_of_failing(monkeypatch):
         ai.set_research_deadline(None)
     assert calls == ["video_script", "video_script_part"], "no repair calls with no time left"
     assert progress["outline"] is outline
+
+
+def test_concepts_saved_before_the_deadline_are_continued_not_failed(monkeypatch):
+    handed = {}
+    monkeypatch.setattr(intelligence, "continue_scripts",
+                        lambda user, topic, items, records, **kw: handed.setdefault(
+                            "items", items) and [i["idea_id"] for i in items])
+    cache = {
+        "candidates": [{"title": "A", "angle": "a"}, {"title": "B", "angle": "b"},
+                       {"title": "C", "angle": "c"}],
+        "idea_rows": {"0": {"idea_id": "i0", "script_state": "ready"},
+                      "1": {"idea_id": "i1", "script_state": "generating"},
+                      "2": {"idea_id": "i2", "script_state": "none"}},
+    }
+    ids = intelligence._handoff_pending_scripts("run", {"id": "u"}, {"id": "t"}, cache,
+                                                RECORDS, None)
+    assert ids == ["i1"] and handed["items"][0]["candidate"]["title"] == "B"
+    assert intelligence._handoff_pending_scripts("run", {"id": "u"}, {"id": "t"}, cache,
+                                                 [], None) == []

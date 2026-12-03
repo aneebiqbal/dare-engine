@@ -2049,6 +2049,9 @@ def _write_in_background(user: dict, idea: dict, topic: dict, candidate: dict,
     from .ai import set_research_deadline
 
     idea_id = str(idea["id"])
+    from .ai import reset_queue_credit
+
+    reset_queue_credit(0)  # its own deadline, no inherited credit
     set_research_deadline(time.time() + SCRIPT_DEADLINE_SECONDS)
     try:
         if not had_script:

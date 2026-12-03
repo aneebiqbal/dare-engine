@@ -3505,8 +3505,9 @@ def continue_scripts(user: dict, topic: dict, items: list[dict], records: list[d
             pass
 
     def work() -> None:
-        from .ai import set_research_deadline
+        from .ai import reset_queue_credit, set_research_deadline
 
+        reset_queue_credit(0)  # each continued script has exactly its own deadline
         token = scripts.set_package_deferred(False)
         try:
             for item in items:

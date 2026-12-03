@@ -378,9 +378,10 @@ _SPLIT = _re.compile(r"(?<=[.!?])[\"”’)]?\s+(?=[\"“'(]?[A-Z0-9¿¡])")
 _EIDS = _re.compile(r"\s*\((?:e\d+(?:,\s*|\s+and\s+)?)+\)|\be\d+\b")
 _LEAD = _re.compile(
     r"^(?:(?:so|and|but|now|then|next|first|second|third|finally|also|plus|"
-    r"well|okay|ok|remember|in fact|in short|in conclusion|to sum up|"
+    r"well|okay|ok|remember|in fact|in short|in conclusion|in summary|to sum up|"
     r"as a result|that's why|this is why|that is why|after all|"
-    r"for example|for instance|meanwhile|however|today|here's the thing)"
+    r"for example|for instance|meanwhile|however|today|here's the thing|"
+    r"together|but fear not|fear not|because today|instead of [^,]{1,60})"
     r"[,:]?\s+)+", _re.I)
 _HEDGE = _re.compile(
     r"\b(?:whether|if it|if they|if the|might|may|could|would|expect|predict|"
@@ -394,7 +395,8 @@ _FUTURE_ACT = _re.compile(
 _TESTING_NOW = _re.compile(
     r"^(?:i|we)(?:'m|'re| am| are)\s+(?:here\s+to\s+)?(?:testing|test|comparing|"
     r"trying|putting|running|timing|measuring|benchmarking|rebuilding|"
-    r"recreating|editing|using)\b|^(?:that's why|this is why)\s+(?:i|we)(?:'m|'re| am| are)\s+"
+    r"recreating|editing|using|stepping up|taking (?:it|this|on)|diving into|"
+    r"tackling)\b|^(?:that's why|this is why)\s+(?:i|we)(?:'m|'re| am| are)\s+"
     r"(?:here\s+to\s+)?(?:test|testing|compar)", _re.I)
 _LETS = _re.compile(r"^(?:let'?s|let us|time to|here'?s how|here is how)\b", _re.I)
 _VIEWER_PROMISE = _re.compile(
@@ -405,7 +407,10 @@ _VIEWER_PROMISE = _re.compile(
     r"this (?:gap )?(?:audit|setup|test|comparison|method|approach|workflow|"
     r"breakdown|walkthrough) (?:provides|gives|ensures|shows|helps|lets|means)|"
     r"here'?s (?:what|a|an|the|how|why)|here is (?:what|a|an|the)|"
-    r"imagine\b|picture this|are you (?:ready|curious)|stay tuned|"
+    r"imagine\b|picture this|are you (?:ready|curious)|stay tuned|now that you(?:'ve| have)|"
+    r"thank you for watching|thanks for watching|you now have\b|grab your\b|"
+    r"sit back\b|watch as (?:i|we)\b|"
+    r"(?:each|every|the) (?:row|column|table|chart|screen|cell|graph)s? (?:will )?show|"
     r"don'?t forget|if you(?:'re| are) one of|so,? if you(?:'re| are)|"
     r"if you(?:'re| are) (?:looking|struggling|tired)|"
     r"the table (?:will )?display|on screen|as you can see,? (?:the|this) "
@@ -438,7 +443,9 @@ _OPINION = _re.compile(
     r"essential|the key is|i think|i believe|in my (?:opinion|view)|"
     r"arguably|your mileage may vary|every minute counts|is everything|"
     r"matters? (?:most|more)|significant|practical|affordable|effortless|"
-    r"rejoice|struggle|struggling|reality|possibility|comprehensive|reliable)\b",
+    r"rejoice|struggle|struggling|reality|possibility|comprehensive|reliable|"
+    r"i hope|hopefully|thank you|thanks for watching|stressful|confusing|"
+    r"overwhelming|daunting)\b",
     _re.I)
 _COPULAR_OPINION = _re.compile(
     r"^(?:the |this |that |it )?[\w' -]{0,40}\b(?:is|are|was|feels|seems)\s+"
@@ -446,7 +453,7 @@ _COPULAR_OPINION = _re.compile(
     r"exciting|impressive|amazing|powerful|magic|testament|overkill|reality)",
     _re.I)
 _FRAMING = _re.compile(
-    r"^(?:this|that|it|here) is (?:where|why|how|what|when)\b|"
+    r"^(?:this|that|it|here) is (?:where|why|how|what|when)\b|^whether\b|"
     r"^the (?:only|best|easiest|simplest|real) way to (?:know|tell|fix|do|find|see|check)\b",
     _re.I)
 _COMPARISON = _re.compile(
@@ -479,7 +486,8 @@ _MONTHS = ("january", "february", "march", "april", "may", "june", "july",
 _FIRST_PERSON_HABIT = _re.compile(
     r"^(?:i|we)(?:'ve| have)?\s+(?:use|used|been using|rely on|switched|own|"
     r"prefer|always|usually|normally|personally)\b|\bmy (?:setup|rig|workflow|"
-    r"channel|audience|editor|laptop|machine)\b", _re.I)
+    r"channel|audience|editor|laptop|machine)\b|\bin my (?:own )?(?:work|experience|"
+    r"projects|edits|day-to-day)\b", _re.I)
 # A fabricated interview, survey or conversation the evidence cannot contain.
 _INTERVIEW = _re.compile(
     r"\b(?:i|we)\s+(?:interviewed|surveyed|polled|spoke\s+(?:to|with)|"
@@ -497,12 +505,14 @@ _ARM = _re.compile(
     r"third|original|edited|graded|hand[- ]written|human[- ]made|free|paid|"
     r"\$?0|correct|wrong|single|one|\d+)[- ]?[\w-]*\s+(?:version|tool|title|"
     r"thumbnail|workflow|edit|cut|output|result|method|order|setup|approach|"
-    r"render|grade|keyer|comp|video)|the [\w-]+-(?:graded|generated|edited|"
+    r"render|grade|keyer|comp|video|rebuild|rebuilds|replacement|transition)|"
+    r"the [\w-]+-(?:graded|generated|edited|"
     r"made|written) (?:version|title|thumbnail|video|edit|cut|output)|"
     r"(?:the|this|our) (?:results?|test|comparison|experiment|side[- ]by[- ]side)|"
     r"this example|both (?:versions|tools|workflows|edits)|the (?:correct|wrong) order|"
     r"(?:the )?(?:old|new) workflow|the ai (?:tool|title|version|edit)|"
-    r"the processing time|the (?:[\w-]+ )?method)\b", _re.I)
+    r"the processing time|the (?:[\w-]+ )?method|"
+    r"the (?:[\w-]+ )?(?:rebuild|rebuilds|replacement|replica|recreation|remake))\b", _re.I)
 _RESULT = _re.compile(
     r"\b(?:shows?|showed|looks?|looked|produced|produces|received|receives|"
     r"ranks?|ranked|performed|performs|outperform\w*|beats?|beat|wins?|won|"
@@ -512,15 +522,24 @@ _RESULT = _re.compile(
     r"was (?:slightly |much )?(?:longer|shorter|slower|faster)|"
     r"is better|was better|improved|improves|reduced|reduces|seems to|feels|"
     r"did a|does a|came out|ended up|resulted|delivered|delivers|captured|"
-    r"halved|doubled|spent|had (?:three|two|\d+)|got|skipped)\b", _re.I)
+    r"halved|doubled|spent|had (?:three|two|\d+)|got|skipped|looked identical|"
+    r"looks identical|matched|matches the|is identical|was identical)\b", _re.I)
 _PERSONAL_MEASURE = _re.compile(
     r"\b(?:took|take|takes)\s+(?:me|us)\b|\b(?:i|we)\s+(?:spent|saved|cut|"
     r"measured|timed|clocked|got|had|ended up|found|discovered|noticed)\b|"
     r"\bsaved\s+(?:me|us)\b|\bby the end of\b.{0,40}\b(?:i|we)\s+had\b|"
     r"\b(?:a|the) creator (?:timed|measured|rebuilt|tested|ran|compared|found|"
     r"reproduced|clocked)\b|\bwas (?:shown|reproducible|reproduced|measured|"
-    r"timed) (?:at|on|in)\b|\b(?:occurred|happened|crashed) "
+    r"timed) (?:at|on|in)\b|^after (?:comparing|testing|timing|running|trying)\b|"
+    r"\b(?:occurred|happened|crashed) "
     r"(?:consistently )?at the \d", _re.I)
+# The test narrated as already done: "I deleted the Dissolve and rebuilt it",
+# "First, I picked three transitions" (real 14B script, 2026-12-03).
+_NARRATED_ACT = _re.compile(
+    r"^(?:i|we)\s+(?:(?:then|also|first|finally|carefully|quickly|just)\s+)?"
+    r"(?:\w{2,}ed|took|made|built|did|spent|ran|played|opened|picked|tried|got|"
+    r"found|saw|went|began|started|tackled|moved|set|put|cut|wrote|drew|chose|"
+    r"left|kept|threw|broke|rebuilt|redid|re-?ran)\b", _re.I)
 _PROMISED_RESULT = _re.compile(
     r"\bwhich \d+ [\w-]+(?: [\w-]+)? (?:produced|changed|broke|failed|"
     r"differ\w*|shifted|crashed|passed)\b", _re.I)
@@ -641,7 +660,9 @@ def classify_sentence(sentence: str, outcome_supported: bool = False,
     hedged = bool(_HEDGE.search(body))
     # A hedge covers its own clause only: "X performed better, but your
     # mileage may vary" still states X's result.
-    firm = [c for c in _CLAUSE.split(body) if c.strip() and not _HEDGE.search(c)]
+    # ... and a future clause ("each row will show") describes the plan.
+    firm = [c for c in _CLAUSE.split(body) if c.strip() and not _HEDGE.search(c)
+            and not _re.search(r"\b(?:will|'ll|going to|gonna)\b", c, _re.I)]
     if not outcome_supported and not hedged:
         if _NOTICE.search(body) and _RESULT.search(body):
             return "invented_outcome", ("tells the viewer what the test shows "
@@ -654,6 +675,10 @@ def classify_sentence(sentence: str, outcome_supported: bool = False,
     if planned:
         return "proposed_experiment", "describes what the video will do, not a result"
     if not outcome_supported and firm:
+        if _NARRATED_ACT.search(body) and not _re.match(r"^(?:i|we)\s+(?:hope|think|believe|wanted|"
+                                                         r"decided to show|used to)\b", body, _re.I):
+            return "invented_outcome", ("narrates the test as already done; it has "
+                                        "not been run")
         if any(_PERSONAL_MEASURE.search(c) for c in firm):
             return "invented_outcome", ("states a measurement or result of a "
                                         "test that has not been run")
@@ -831,6 +856,9 @@ def _correction(status: str, kind: str, sentence: str, excerpt: str) -> str:
         return f"Match what the source says: \"{excerpt[:200]}\""
     if status == "PARTIALLY_SUPPORTED" and excerpt:
         return f"Keep to what the source states: \"{excerpt[:200]}\""
+    if status == "PARTIALLY_SUPPORTED":
+        return ("Only the source's link and date are stored: open it, confirm the "
+                "part it does not show, or narrow the sentence to what it shows.")
     if status == "CREATOR_VERIFICATION_REQUIRED":
         return "Check it while recording and mark it personally verified, or attach a source."
     return ("Attach a source that states this, say it as your own view "
@@ -938,7 +966,11 @@ def review_sentence(sentence: str, records: list[dict], *, kind: str | None = No
                 explanation = f"the source is {age} days old; the claim says it is current"
     view, excerpt, others = None, "", []
     if best is not None:
-        excerpt = _excerpt(_stems(sentence), best[1])
+        # The excerpt is what the source SAYS (title, summary), never the
+        # URL slug used to match it; a link-only source has no excerpt.
+        title = str(best[0].get("title") or "")
+        said = f"{'' if title.startswith('http') else title}. {best[0].get('summary') or ''}".strip(" .")
+        excerpt = _excerpt(_stems(sentence), said) if said else ""
         view = {**_source_view(best[0]),
                 "relation": "contradicts" if status == "DISPUTED" else "supports"}
         others = [r["id"] for r, _t, _m in scored[1:4]]
