@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from . import db, storage
 from .auth import EMAIL
-from .config import settings
+from .config import is_local_base_url, settings
 from .keys import resolve
 from .paging import envelope, order_clause, parse
 from .settings_store import get as stored
@@ -365,7 +365,12 @@ def ai_config(request: Request):
         "base_url": base_url,
         "model": model,
         "key_present": bool(key),
-        "configured": bool(provider == "openai" and base_url and model and key),
+        # A local endpoint (Ollama) needs no key, so require one only for a
+        # remote provider.
+        "configured": bool(
+            provider == "openai" and base_url and model
+            and (key or is_local_base_url(base_url))
+        ),
     }
 
 

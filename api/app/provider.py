@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
 
-from .config import settings
+from .config import is_local_base_url, settings
 from .execution import mode
 from .keys import resolve
 from .settings_store import get, set
@@ -38,7 +38,10 @@ def provider(request: Request):
             "llm_model": model,
             "llm_base_url": base_url,
             "asr": asr,
-            "configured": bool(provider == "openai" and base_url and model and resolve("llm")),
+            "configured": bool(
+                provider == "openai" and base_url and model
+                and (resolve("llm") or is_local_base_url(base_url))
+            ),
             "execution_mode": mode(),
         },
     }

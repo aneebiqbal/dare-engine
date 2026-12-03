@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT / "api"))
 sys.path.insert(0, str(ROOT / "shared"))
 
 from app import execution  # noqa: E402
-from app.config import settings  # noqa: E402
+from app.config import is_local_base_url, settings  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -24,6 +24,13 @@ def _reset_mode(monkeypatch):
 def test_recorded_provider_is_unavailable_never_production():
     assert execution.mode() == execution.UNAVAILABLE
     assert not execution.can_infer()
+
+
+def test_local_base_url_needs_no_key():
+    assert is_local_base_url("http://host.docker.internal:11434/v1")
+    assert is_local_base_url("http://localhost:11434/v1")
+    assert not is_local_base_url("https://opencode.ai/zen/v1")
+    assert not is_local_base_url("")
 
 
 def test_explicit_remote_worker_mode(monkeypatch):
