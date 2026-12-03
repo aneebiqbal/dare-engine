@@ -305,6 +305,7 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
                 Record<span className="sr-only"> {i.title}</span>
               </Link>
               {refineBtn(i)}
+              {rebuildBtn(i)}
               {archiveBtn(i)}
             </IdeaLine>
           )}
@@ -343,7 +344,7 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
       </div>
       <Bucket
         channelId={channelId}
-        eyebrow="In progress"
+        eyebrow="Now"
         title="In progress"
         items={underway}
         total={underway.length + older}
