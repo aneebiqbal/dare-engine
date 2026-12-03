@@ -114,13 +114,56 @@ _ASSERTS_OUTCOME = re.compile(
 )
 
 
+# A named, concrete subject: a mixed-case product name (DaVinci, PostgreSQL,
+# macOS), an acronym (API, ORM, CSS), a name joined to a version (Django 5,
+# Python 3.12) or a letters-and-digits identifier (Qwen2.5, M3). A bare number
+# is not a subject.
+_NAMED_TOKEN = re.compile(
+    r"\b(?:[A-Z][a-z]+[A-Z][A-Za-z]*|[a-z]+[A-Z][A-Za-z]*|[A-Z]{2,6}s?|"
+    r"[A-Z][A-Za-z]+\s\d+(?:\.\d+)*|[A-Za-z]+\d+(?:\.\d+)*[A-Za-z]*)\b"
+)
+# A concrete act on camera, in any tense: a proposal ("breaking five
+# migrations") must score the same as a claimed result ("I broke…"), or the
+# scoring itself pushes the model toward inventing outcomes.
+_ACT = re.compile(
+    r"\b(break\w*|broke|broken|test\w*|tim(?:e|ed|es|ing)|measur\w*|compar\w*|"
+    r"benchmark\w*|build\w*|built|rebuil\w*|fix\w*|migrat\w*|replac\w*|"
+    r"remov\w*|port(?:s|ed|ing)?|run|ran|running|trac(?:e|ed|es|ing)|debug\w*|"
+    r"recreat\w*|reproduc\w*|cook\w*|weigh\w*|install\w*|upgrad\w*|"
+    r"downgrad\w*|swap\w*|switch\w*|convert\w*|render\w*|export\w*|"
+    r"record\w*|undo\w*|side by side|against|versus|vs)\b",
+    re.I,
+)
+
+
+def names_subject(text: str) -> bool:
+    """True when the text names a concrete subject rather than a broad topic.
+
+    In a sentence-case title a capitalised word after the first is a proper
+    noun ("Breaking Django migrations…"). A Title-Cased title capitalises every
+    word, so there only the stronger shapes in ``_NAMED_TOKEN`` count.
+    """
+    text = (text or "").strip()
+    if not text:
+        return False
+    if _NAMED_TOKEN.search(text):
+        return True
+    words = re.findall(r"[A-Za-z][A-Za-z'+#.-]*", text)
+    if len(words) < 2:
+        return False
+    capitalised = [w for w in words if w[0].isupper()]
+    title_cased = len(capitalised) > len(words) / 2
+    return not title_cased and any(w[0].isupper() for w in words[1:])
+
+
 def title_specificity(title: str) -> int:
     """0-4 how concretely the title names the video. A labelled heuristic.
 
-    The reliable signal is a first-person test ("I broke…", "I ran…") or a
-    result verb, optionally with a number. A bare number is not enough:
-    "Build a Django Web App in 30 Minutes" is still a broad subject. Generic
-    packaging and an imperative generic opening penalise the score.
+    Rewards naming a concrete subject and a concrete act on camera. It does
+    NOT reward a number, a question mark or a first-person past-tense test:
+    those reward the look of specificity, and rewarding them taught the model
+    to invent measurements and results ("2 settings broke my export").
+    Generic packaging and an imperative generic opening penalise the score.
     """
     title = (title or "").strip()
     if not title:
@@ -128,12 +171,9 @@ def title_specificity(title: str) -> int:
     score = 1
     if len(title) >= 25:
         score += 1
-    first_person = bool(_FIRST_PERSON_TEST.search(title))
-    if first_person:
+    if names_subject(title):
         score += 1
-    if _RESULT_VERB.search(title):
-        score += 1
-    if _NUMBER.search(title) and first_person:
+    if _ACT.search(title):
         score += 1
     if GENERIC_TITLE.search(title) or _IMPERATIVE_GENERIC.search(title):
         score -= 2
@@ -227,6 +267,12 @@ def defects(candidate: dict, records: list[dict] | None = None,
     seen_angle = (candidate.get("_seen_angle") or "").strip().lower()
     if seen_angle and seen_angle == angle.lower():
         out.append("REPETITIVE_FORMAT")
+
+    # A title or visible result that states an outcome nobody has produced is
+    # an invented result, not a hook. It is rejected here, before a script is
+    # paid for — not merely flagged for the creator to catch later.
+    if outcome_pending(candidate):
+        out.append("UNVERIFIED_OUTCOME_CLAIM")
     return list(dict.fromkeys(out))
 
 
@@ -307,8 +353,14 @@ CONCEPT_INSTRUCTION = (
     "If the experiment has not been run, set experiment_status to "
     "PROPOSED_EXPERIMENT and describe the outcome you EXPECT, not a result you "
     "already have. Never present a proposed result as a completed fact.\n\n"
-    "The title must name the specific thing the viewer will see. It must contain "
-    "a number, a named object, a first-person test or a result. Never use the "
+    "The title must name the specific tool, feature, document or situation the "
+    "video is about and the concrete thing that happens to it on camera. A "
+    "number, a question mark or an 'I tried' opener is not specificity: never "
+    "add one to make a title look specific, and never invent a version number. "
+    "A title states an outcome ONLY when experiment_status is "
+    "VERIFIED_COMPLETED_EXPERIMENT, CREATOR_SUPPLIED_EXPERIENCE or "
+    "OBSERVED_EXTERNAL_RESULT; a proposed experiment's title names what the "
+    "video will test, not what it found. Never use the "
     "bare subject plus 'for beginners', 'guide', 'tutorial', 'questions', "
     "'tips', 'review', 'showcase', 'deep dive', 'the future of', 'top N' or "
     "'a comprehensive guide'. Do not copy an evidence title.\n"
@@ -335,11 +387,13 @@ CONCEPT_INSTRUCTION = (
     "Keep every field to one or two sentences.\n\n"
     "Example of the standard (a different niche, to show the shape only):\n"
     "  Bad:  'How to make shawarma at home'\n"
-    "  Good: 'I cooked shawarma on a £20 budget and weighed it against the "
-    "takeaway' — premise: home cooks assume the dish needs ingredients they "
-    "cannot get; demonstration: cook the same plate twice, once with the "
-    "hard-to-find ingredient and once without, weigh both and taste side by "
-    "side; visible result: a two-row table of cost, weight and the taste call.\n"
+    "  Good: 'Home shawarma without the hard-to-find spice, cooked side by side "
+    "against the takeaway' (experiment_status PROPOSED_EXPERIMENT) — premise: "
+    "home cooks assume the dish needs ingredients they cannot get; "
+    "demonstration: cook the same plate twice, once with the hard-to-find "
+    "ingredient and once without, weigh both and taste side by side; visible "
+    "result: a two-row table of cost, weight and the taste call, filled in on "
+    "camera. The title says what will be tested, never what was found.\n"
 )
 
 

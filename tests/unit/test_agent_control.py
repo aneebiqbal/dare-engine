@@ -78,14 +78,40 @@ def test_curiosity_gate_rejects_sensational_opener_with_no_substance():
     assert rejected[0]["rejection_reason"] == "sensational_without_substance"
 
 
-def test_curiosity_gate_keeps_sensational_opener_with_a_real_question():
+def test_curiosity_gate_rejects_an_invented_personal_experience():
+    # "I tried…" on an experiment nobody has run states a personal experience
+    # that does not exist — the brief forbids inventing one.
     candidates = [
         {"title": "I tried migrating 12 Django 3 apps to Django 5 in a weekend",
          "angle": "what actually broke"},
     ]
     kept, rejected = intelligence.curiosity_gate(candidates)
-    assert rejected == []
-    assert len(kept) == 1
+    assert kept == []
+    assert rejected[0]["rejection_reason"] == "invented_personal_experience"
+
+
+def test_curiosity_gate_keeps_a_creator_supplied_experience():
+    candidates = [
+        {"title": "I tried migrating 12 Django 3 apps to Django 5 in a weekend",
+         "angle": "what actually broke",
+         "concept": {"experiment_status": "CREATOR_SUPPLIED_EXPERIENCE"}},
+    ]
+    kept, rejected = intelligence.curiosity_gate(candidates)
+    assert rejected == [] and len(kept) == 1
+
+
+def test_curiosity_gate_does_not_accept_a_number_as_substance():
+    candidates = [{"title": "You won't believe these 7 tricks?", "angle": ""}]
+    kept, rejected = intelligence.curiosity_gate(candidates)
+    assert kept == []
+    assert rejected[0]["rejection_reason"] == "sensational_without_substance"
+
+
+def test_curiosity_gate_keeps_a_sensational_opener_that_names_a_subject():
+    candidates = [{"title": "Nobody tells you the DaVinci Resolve Fusion page exists",
+                   "angle": "a walkthrough"}]
+    kept, rejected = intelligence.curiosity_gate(candidates)
+    assert rejected == [] and len(kept) == 1
 
 
 def test_curiosity_gate_keeps_ordinary_specific_titles_untouched():

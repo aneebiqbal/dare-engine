@@ -1328,13 +1328,19 @@ REJECTION_ADVICE = {
                          "specific thing the viewer will see",
     "GENERIC_TOPIC": "the title is a broad subject or uses banned packaging "
                      "(guide, explained, step-by-step, understanding, the role "
-                     "of, how to …); name one specific thing, with a number or "
-                     "a named institution and what happens to it",
+                     "of, how to …); name the specific tool, feature, document "
+                     "or institution and what happens to it on camera — a "
+                     "number or question mark does not make it specific",
     "generic_premise": "the title is generic packaging (explained, guide, the "
                        "truth about, why X matters)",
     "WEAK_VIEWER_PROMISE": "the promise is vague (learn, understand, discover, "
                            "explore); state the concrete thing the viewer walks "
-                           "away with, with a number or a result",
+                           "away with — something they can do or check",
+    "UNVERIFIED_OUTCOME_CLAIM": "the title or visible result states an outcome "
+                                "as if the experiment already happened; it has "
+                                "not been run, so name what the video will test, "
+                                "never what it found, and never invent a "
+                                "measurement or version number",
     "NO_DEMONSTRABLE_PAYOFF": "no demonstration or visible result was given",
     "NO_DIFFERENTIATION": "the premise or unique contribution was filler",
     "CLICKBAIT_MISMATCH": "the title promises a result the concept never shows",
@@ -1357,8 +1363,11 @@ TITLE_CHECK = (
     "- The title does NOT contain: guide, explained, step-by-step, tutorial, "
     "understanding, exploring, the role of, overview, introduction, the truth "
     "about, how to, what you need to know, deep dive.\n"
-    "- The title names something specific: a number, a named institution or "
-    "document, and what happens to it.\n"
+    "- The title names the specific tool, feature, institution or document and "
+    "what happens to it on camera. Numbers, question marks and 'I tried' openers "
+    "are not specificity.\n"
+    "- The title does NOT state a result unless experiment_status says the "
+    "result really exists; a proposed experiment names what it will test.\n"
     "- The promise does NOT contain: learn, understand, discover, explore, "
     "unlock, gain. It states what the viewer walks away with.\n"
     "- source_ids includes at least one evidence item whose authority is "
@@ -2630,29 +2639,40 @@ _SENSATIONAL_ONLY = re.compile(
 )
 
 
-def curiosity_gate(candidates: list[dict]) -> tuple[list[dict], list[dict]]:
-    """skills/curiosity-check: reject curiosity manufactured by phrasing
-    alone. A concept survives only if, past any sensational opener, its
-    title or angle still names a specific question or unknown — generic
-    nouns with no question shape ("AI", "Productivity", "Editing") do not
-    count. Keeps everything else untouched; never rewrites a title.
+_PERSONAL_OPENER = re.compile(r"^\s*i tried\b", re.IGNORECASE)
 
-    Returns (kept, rejected) with a ``rejection_reason`` set on each
-    rejected item.
+
+def curiosity_gate(candidates: list[dict]) -> tuple[list[dict], list[dict]]:
+    """skills/curiosity-check: reject curiosity manufactured by phrasing alone.
+
+    - An "I tried…" opener on an experiment nobody has run is an invented
+      personal experience: rejected unless the concept says the creator
+      supplied or verified it.
+    - Any other sensational opener survives only if what follows still names
+      a concrete subject (a tool, feature, document, institution).
+
+    A number or a question mark is never accepted as substance. Keeps
+    everything else untouched; never rewrites a title. Returns (kept,
+    rejected) with a ``rejection_reason`` on each rejected item.
     """
     kept, rejected = [], []
     for c in candidates:
         title = (c.get("title") or "").strip()
         angle = (c.get("angle") or "").strip()
         opener = _SENSATIONAL_ONLY.match(title) or _SENSATIONAL_ONLY.match(angle)
-        remainder = _SENSATIONAL_ONLY.sub("", title if opener else "").strip() or title
-        # The same bar the rest of ideation already enforces (TITLE_CHECK): a
-        # number or a question-shaped specific detail, not just more words.
-        specific = bool(re.search(r"\b(why|how|what|when|which|who)\b", remainder, re.I)) \
-            or bool(re.search(r"\d", remainder))
-        if opener and not specific:
+        reason = None
+        if opener:
+            concept = c.get("concept") if isinstance(c.get("concept"), dict) else {}
+            status = concept.get("experiment_status") or c.get("experiment_status")
+            remainder = _SENSATIONAL_ONLY.sub("", title).strip()
+            if (_PERSONAL_OPENER.match(title)
+                    and status not in creative.OUTCOME_SUPPORTED):
+                reason = "invented_personal_experience"
+            elif not creative.names_subject(remainder):
+                reason = "sensational_without_substance"
+        if reason:
             c = dict(c)
-            c["rejection_reason"] = "sensational_without_substance"
+            c["rejection_reason"] = reason
             rejected.append(c)
         else:
             kept.append(c)

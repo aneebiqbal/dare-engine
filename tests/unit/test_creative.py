@@ -8,8 +8,9 @@ sys.path.insert(0, str(ROOT / "shared"))
 
 from app import creative  # noqa: E402
 
+# A proposal: it names what the video will test, not what it found.
 SPECIFIC = {
-    "title": "I broke Django migrations 5 ways and fixed each one in under 3 minutes",
+    "title": "Breaking Django migrations five ways on purpose and fixing each one",
     "angle": "deliberately trigger five distinct migration failures and fix each",
     "audience": "Urdu-speaking beginners",
     "promise": "match any migration error to a fix in under three minutes",
@@ -21,6 +22,12 @@ SPECIFIC = {
         "viewer_transformation": "the viewer can read any migration error and apply a fix",
         "unique_contribution": "breaks a working project five times in one sitting, in Urdu",
     },
+}
+
+# The same concept, titled as if the experiment had already been run.
+ASSERTED = {
+    **SPECIFIC,
+    "title": "I broke Django migrations 5 ways and fixed each one in under 3 minutes",
 }
 
 GENERIC = {
@@ -97,8 +104,8 @@ def test_concept_score_is_a_distinct_signal():
 
 def test_proposed_experiment_with_an_asserted_outcome_is_pending():
     candidate = {
-        **SPECIFIC,
-        "concept": {**SPECIFIC["concept"], "experiment_status": "PROPOSED_EXPERIMENT"},
+        **ASSERTED,
+        "concept": {**ASSERTED["concept"], "experiment_status": "PROPOSED_EXPERIMENT"},
     }
     assert creative.outcome_pending(candidate) is True
 
@@ -107,10 +114,41 @@ def test_verified_or_observed_outcomes_are_not_pending():
     for status in ("VERIFIED_COMPLETED_EXPERIMENT", "OBSERVED_EXTERNAL_RESULT",
                    "CREATOR_SUPPLIED_EXPERIENCE"):
         candidate = {
-            **SPECIFIC,
-            "concept": {**SPECIFIC["concept"], "experiment_status": status},
+            **ASSERTED,
+            "concept": {**ASSERTED["concept"], "experiment_status": status},
         }
         assert creative.outcome_pending(candidate) is False
+
+
+def test_an_invented_outcome_is_rejected_before_a_script_is_paid_for():
+    # The pattern from a real owner run: "I dropped Resolve … and 2 settings
+    # broke my export" on an experiment nobody had run.
+    assert "UNVERIFIED_OUTCOME_CLAIM" in creative.defects(ASSERTED)
+    verified = {**ASSERTED, "concept": {**ASSERTED["concept"],
+                                        "experiment_status": "VERIFIED_COMPLETED_EXPERIMENT"}}
+    assert "UNVERIFIED_OUTCOME_CLAIM" not in creative.defects(verified)
+
+
+def test_numbers_and_question_marks_are_not_specificity():
+    plain = "Why Django migrations fail on a database restored from a backup"
+    dressed = "Why 7 Django migrations fail on a database restored from a backup?"
+    assert creative.title_specificity(plain) == creative.title_specificity(dressed)
+
+
+def test_a_proposal_scores_like_a_claimed_result():
+    # The scoring must not push the model toward stating results it lacks.
+    proposal = "Breaking Django migrations five ways on purpose and fixing each one"
+    claimed = "I broke Django migrations five ways and fixed each one"
+    assert creative.title_specificity(proposal) >= creative.title_specificity(claimed)
+
+
+def test_named_subject_detection():
+    assert creative.names_subject("Rendering a DaVinci Resolve timeline on a laptop")
+    assert creative.names_subject("Why the ORM issues an extra query")
+    assert creative.names_subject("moving a project from Django 3 to Django 5")
+    assert not creative.names_subject("this one simple editing trick")
+    # Title Case capitalises every word, so it alone is not a named subject.
+    assert not creative.names_subject("The Secret Editing Trick Pros Use")
 
 
 def test_a_proposal_without_an_asserted_result_is_not_pending():
