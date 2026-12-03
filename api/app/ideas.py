@@ -553,12 +553,32 @@ def save_concept(cur, *, topic_id, run_id, candidate: dict, editorial: dict,
     )
     row = cur.fetchone()
     if row is None:
-        cur.execute("SELECT id FROM video_ideas WHERE fingerprint = %s", (fingerprint,))
+        cur.execute(
+            "SELECT id::text, run_id::text FROM video_ideas WHERE fingerprint = %s",
+            (fingerprint,))
         existing = cur.fetchone()
-        return (str(existing[0]) if existing else None), False
+        idea_id = str(existing[0]) if existing else None
+        owner = str(existing[1]) if existing and existing[1] else None
+        if idea_id and owner == str(run_id):
+            # A reordered tournament or a resumed run saves the same concept
+            # again. Keep this run's row; refresh only its script state.
+            # A row owned by an earlier run is left untouched.
+            _set_script_state(cur, idea_id, script_state)
+        return idea_id, False
     idea_id = str(row[0])
     _set_script_state(cur, idea_id, script_state)
     return idea_id, True
+
+
+def concept_run_id(cur, idea_id: str) -> str | None:
+    """The run that owns an existing concept row, or None.
+
+    A resumed run finds its own row. A later run that collides with an
+    earlier fingerprint must not treat that row as a new idea.
+    """
+    cur.execute("SELECT run_id::text FROM video_ideas WHERE id = %s", (idea_id,))
+    found = cur.fetchone()
+    return str(found[0]) if found and found[0] else None
 
 
 def set_idea_angles(cur, idea_id: str, angles: list) -> None:

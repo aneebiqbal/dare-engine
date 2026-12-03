@@ -466,7 +466,8 @@ def test_rank_premises_writes_the_strongest_distinct_premise_first():
                                     prior=[CYBER_TOOLS], topic="Edit Gta")
     assert ranked[0]["title"] == LUCIA_SYNC["title"] and ranked[0]["verdict"] == "ACCEPT"
     assert ranked[-1]["verdict"] == "REJECT"
-    assert set(ranked[0]["scores"]) == {"curiosity", "originality", "payoff", "feasibility"}
+    assert {"audience_relevance", "curiosity", "originality", "feasibility", "evidence"} <= set(
+        ranked[0]["scores"])
     assert all(s["reasons"] for s in ranked[0]["scores"].values())
     deals = next(e for e in ranked if e["title"] == CYBER_DEALS["title"])
     assert deals["scores"]["originality"]["score"] <= 2
@@ -518,20 +519,58 @@ def test_completeness_refuses_an_invented_outcome():
     assert len(honest) == 2 and result["checks"]["honest_outcome"] is False
 
 
-def test_rank_qualified_keeps_the_early_idea_first_and_never_drops_one():
+def test_rank_qualified_scripts_the_strongest_and_never_drops_one():
     from app import intelligence
     early = {"title": "Early idea already on screen", "angle": "a"}
     weak = {"title": "Tips", "angle": "b"}
-    strong = {"title": "I edit a full 10-minute video on an iPad and time every step",
-              "angle": "c", "concept": {"premise": "a timed real edit on an iPad",
-                                        "demonstration": "edit a real video start to finish",
-                                        "visible_result": "the total minutes on screen"}}
+    strong = {"title": "Timing one iPad export of a 10-minute edit",
+              "angle": "c", "promise": "The export minutes, on a timer",
+              "concept": {"premise": "Whether one iPad export of a real 10-minute edit finishes "
+                                      "before the desktop export, timed on screen.",
+                          "demonstration": "Export the same 10-minute edit on the iPad with a timer running.",
+                          "visible_result": "A timer beside the finished export",
+                          "audience_problem": "Editors do not know if the iPad export is usable.",
+                          "experiment_status": "PROPOSED_EXPERIMENT"}}
     out = intelligence._rank_qualified([early, weak, strong], [], [], "video editing", lead=True)
-    assert out[0] is early
+    assert out[0] is strong
     assert len(out) == 3 and {id(c) for c in out} == {id(early), id(weak), id(strong)}
-    assert all("premise_rank" in c for c in out[1:])
-    # Fewer than two to rank: order unchanged, nothing annotated.
-    assert intelligence._rank_qualified([early, weak], [], [], "x", lead=True) == [early, weak]
+    assert all("premise_rank" in c for c in out)
+    assert "audience_relevance" in out[0]["premise_rank"]["reasons"]
+    assert "evidence" in out[0]["premise_rank"]["reasons"]
+    # One concept is already ordered.
+    assert intelligence._rank_qualified([early], [], [], "x", lead=True) == [early]
+
+
+def test_evidence_score_ranks_an_official_cite_ahead_of_video_only():
+    official_rec = {"id": "e1", "authority": "official", "title": "FOMC statement",
+                    "url": "https://www.federalreserve.gov/p1",
+                    "summary": "FOMC statement: twelve votes set the mortgage rate in one sentence."}
+    video_rec = {"id": "e2", "authority": "video", "title": "Fed rates explained",
+                 "url": "https://www.youtube.com/watch?v=abc123",
+                 "summary": "A video that names the FOMC mortgage sentence but never quotes it."}
+    # Premise must not restate the source summary (that zeros originality via
+    # COPIED_CONCEPT) — only cite it.
+    premise = ("Most explainers talk about 'the Fed' as one person; walk the "
+               "named votes on screen and show which line lenders actually use.")
+    demo = ("Open the statement PDF, highlight the rate line, cut to a lender "
+            "quote screen that moved the same hour.")
+
+    def row(title, ref):
+        return {"title": title, "angle": demo, "promise": "A marked-up statement",
+                "concept": {"premise": premise, "demonstration": demo,
+                            "visible_result": "The marked statement beside the quote",
+                            "experiment_status": "OBSERVED_EXTERNAL_RESULT"},
+                "evidence_refs": [ref], "sources": [ref["url"]]}
+
+    official = row("Which FOMC line lenders used the hour mortgages jumped", official_rec)
+    video = row("Watching a Fed explainer that never opens the statement", video_rec)
+    assert creative.evidence_score(official, [official_rec])["score"] > creative.evidence_score(
+        video, [video_rec])["score"]
+    ranked = creative.rank_premises(
+        [video, official], [official_rec, video_rec],
+        creator={"niche": "mortgage rates", "audience": "home buyers"})
+    assert ranked[0]["title"] == official["title"]
+    assert ranked[0]["scores"]["evidence"]["score"] > ranked[1]["scores"]["evidence"]["score"]
 
 
 def test_rank_qualified_falls_back_to_the_given_order_on_error(monkeypatch):

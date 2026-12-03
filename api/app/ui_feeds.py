@@ -395,6 +395,57 @@ def _state_of(statuses: list[str]) -> str:
     return "done"
 
 
+# Outcomes that read as a successful discovery. A run that saved no new idea
+# must not keep one of these.
+_SUCCESS_OUTCOMES = frozenset({"COMPLETE", "PARTIAL", "EXPLORATORY"})
+
+
+def closed_daily_state(report: dict) -> str:
+    """How a daily report with no topic line of its own should be labelled.
+
+    ``done`` only when the pipeline itself picked at least one opportunity and
+    did not merely reuse earlier runs. A partial report, a zero-pick report,
+    or a report whose every topic was reused is not a new completion.
+    """
+    state = report.get("state")
+    if state in LIVE_RUN:
+        return "running"
+    if state == "failed":
+        return "failed"
+    if state == "cancelled":
+        return "stopped"
+    picked = int(report.get("picked") or 0)
+    if state == "done" and picked > 0 and (report.get("run_ids") or not report.get("reused")):
+        return "done"
+    return "partial"
+
+
+def topic_outcome(latest: dict) -> str | None:
+    """Outcome shown for one topic. Zero new ideas is never Complete."""
+    ideas = int(latest.get("ideas") or 0)
+    outcome = latest.get("outcome")
+    if ideas <= 0 and outcome in (None, *_SUCCESS_OUTCOMES):
+        return "NO_QUALIFIED_OPPORTUNITY"
+    return outcome
+
+
+def run_completion_detail(latest: dict, passes: int, new_ideas: int) -> str:
+    """One completion line. Earlier passes' ideas are not this pass's result.
+
+    Evidence that was read from storage is named as reused, not as a fresh find.
+    """
+    if latest.get("no_new") or not latest.get("ideas"):
+        idea = "No new qualified ideas"
+    elif latest.get("evidence_reused"):
+        n = int(latest.get("ideas") or 0)
+        idea = f"{n} idea{'s' if n != 1 else ''} from reused evidence"
+    else:
+        n = new_ideas
+        idea = f"{n} idea{'s' if n != 1 else ''}"
+    extra = f"{passes} passes" if passes > 1 else None
+    return " · ".join(p for p in (idea, extra) if p)
+
+
 def group_investigations(runs: list[dict], daily: list[dict]) -> list[dict]:
     """Runs -> investigations. A retry (`resumed_from`) is folded into the run
     it continues: one topic line with its attempts. A run whose lineage the
@@ -457,37 +508,34 @@ def group_investigations(runs: list[dict], daily: list[dict]) -> list[dict]:
         created = min(ln["attempts"][-1]["created_at"] or "" for ln in lines_)
         finished = [r["finished_at"] for r in latest if r.get("finished_at")]
         statuses = [r["status"] for r in latest]
-        topics = [{
-            "run_id": ln["latest"]["id"], "label": ln["latest"]["label"],
-            "interest_id": ln["latest"]["interest_id"], "status": ln["latest"]["status"],
-            "stage": ln["latest"]["stage"], "detail": ln["latest"]["detail"],
-            "error": ln["latest"]["error"], "ideas": sum(a["ideas"] for a in ln["attempts"]),
-            "evidence": ln["latest"]["evidence"], "sources": ln["latest"]["sources"],
-            "no_new": ln["latest"]["no_new"], "created_at": ln["latest"]["created_at"],
-            "finished_at": ln["latest"]["finished_at"],
-            "outcome": ln["latest"].get("outcome"),
-            "evidence_reused": ln["latest"].get("evidence_reused") or 0,
-            "attempts": [{"run_id": a["id"], "status": a["status"],
-                          "created_at": a["created_at"], "error": a["error"]}
-                         for a in ln["attempts"]],
-        } for ln in lines_]
+        topics = []
+        for ln in lines_:
+            # Latest attempt only. Summing earlier passes made Research Again
+            # look newly productive when it only collided with ideas already saved.
+            ideas_n = int(ln["latest"].get("ideas") or 0)
+            topics.append({
+                "run_id": ln["latest"]["id"], "label": ln["latest"]["label"],
+                "interest_id": ln["latest"]["interest_id"], "status": ln["latest"]["status"],
+                "stage": ln["latest"]["stage"], "detail": ln["latest"]["detail"],
+                "error": ln["latest"]["error"], "ideas": ideas_n,
+                "evidence": ln["latest"]["evidence"], "sources": ln["latest"]["sources"],
+                "no_new": bool(ln["latest"].get("no_new")) or (
+                    ideas_n <= 0 and ln["latest"].get("status") not in LIVE_RUN),
+                "created_at": ln["latest"]["created_at"],
+                "finished_at": ln["latest"]["finished_at"],
+                "outcome": topic_outcome(ln["latest"]),
+                "evidence_reused": ln["latest"].get("evidence_reused") or 0,
+                "attempts": [{"run_id": a["id"], "status": a["status"],
+                              "created_at": a["created_at"], "error": a["error"]}
+                             for a in ln["attempts"]],
+            })
         topics.sort(key=lambda t: (t["status"] not in LIVE_RUN, t["status"] != "failed",
                                    t["label"].lower()))
         state = _state_of(statuses)
-        # Zero useful ideas is never an unqualified success (mandate §3).
-        empty_outcomes = {
-            "NO_QUALIFIED_OPPORTUNITY", "PROVIDER_UNAVAILABLE",
-        }
-        if (
-            state == "done"
-            and topics
-            and all(
-                (not t.get("ideas"))
-                and (t.get("no_new") or t.get("outcome") in empty_outcomes
-                     or t.get("status") == "budget_exhausted")
-                for t in topics
-            )
-        ):
+        # Zero new ideas on every latest attempt is never Done, even when an
+        # earlier attempt in the same line saved ideas or the stored outcome
+        # still says Complete.
+        if state == "done" and topics and all(not t.get("ideas") for t in topics):
             state = "partial"
         if g["kind"] == "daily":
             d = g["daily"]
@@ -527,9 +575,7 @@ def group_investigations(runs: list[dict], daily: list[dict]) -> list[dict]:
     for d in daily:
         if d["id"] not in present:
             out.append({"id": f"daily:{d['id']}", "kind": "daily", "label": "Daily discovery",
-                        "state": ("running" if d["state"] in LIVE_RUN else "failed"
-                                  if d["state"] == "failed" else "stopped"
-                                  if d["state"] == "cancelled" else "done"),
+                        "state": closed_daily_state(d),
                         "report_id": d["id"], "daily_state": d["state"],
                         "daily_stage": d["stage"], "picked": d["picked"],
                         "reused": d["reused"], "created_at": d["created_at"],
@@ -633,7 +679,11 @@ def bucket_ideas(ideas: list[dict]) -> dict:
                                   "approved": [], "rejected": []}
     for i in ideas:
         status = i.get("status")
-        if status == "rejected":
+        if status in ("rejected", "archived"):
+            # Archived concepts stay out of active recommendations. Duplicate
+            # detection still reads them (see intelligence._existing_concepts).
+            if status == "archived":
+                continue
             out["rejected"].append(i)
         elif i.get("script_state") == "failed":
             out["failed"].append(i)
@@ -734,28 +784,34 @@ def _completions(runs: list[dict], ideas: list[dict], daily: list[dict]) -> list
              - datetime.timedelta(hours=72)).timestamp()
     out = []
     for d in daily:
-        if d["state"] == "done" and _epoch(d["finished_at"]) > since:
+        picked = int(d.get("picked") or 0)
+        # A report that picked nothing, or only reused earlier runs, is not a
+        # new completion.
+        if (d["state"] == "done" and picked > 0 and _epoch(d["finished_at"]) > since
+                and not (d.get("reused") and not d.get("run_ids"))):
+            detail = f"{picked} opportunities picked"
+            if d.get("reused"):
+                n = int(d["reused"])
+                detail += f" · {n} topic{'s' if n != 1 else ''} reused, not counted as new"
             out.append({"id": f"daily:{d['id']}", "kind": "daily", "at": d["finished_at"],
-                        "title": "Daily discovery finished",
-                        "detail": (f"{d['picked']} opportunities picked" if d["picked"] is not None
-                                   else None), "ref": d["id"]})
+                        "title": "Daily discovery finished", "detail": detail, "ref": d["id"]})
     # One line per topic: the latest finished run, with how many passes ran.
+    # Ideas from an earlier pass are not added onto a pass that saved nothing.
     by_topic: dict[str, dict] = {}
     for r in runs:  # newest first
         if r["status"] in DONE_RUN and _epoch(r["finished_at"]) > since:
             key = r.get("interest_id") or r["label"]
+            fresh = 0 if r.get("no_new") or not r.get("ideas") else int(r["ideas"] or 0)
             if key in by_topic:
                 by_topic[key]["passes"] += 1
-                by_topic[key]["ideas"] += r["ideas"]
+                by_topic[key]["ideas"] += fresh
                 continue
-            by_topic[key] = {"run": r, "passes": 1, "ideas": r["ideas"]}
+            by_topic[key] = {"run": r, "passes": 1, "ideas": fresh}
     for t in by_topic.values():
-        r, n = t["run"], t["ideas"]
+        r = t["run"]
         out.append({"id": f"run:{r['id']}", "kind": "run", "at": r["finished_at"],
                     "title": f"Researched {r['label']}",
-                    "detail": " · ".join(filter(None, [
-                        f"{n} idea{'s' if n != 1 else ''}" if n else "No new qualified ideas",
-                        f"{t['passes']} passes" if t["passes"] > 1 else None])),
+                    "detail": run_completion_detail(r, t["passes"], t["ideas"]),
                     "ref": r["id"]})
     for i in ideas:
         if i.get("script_state") == "ready" and _epoch(i.get("updated_at")) > since \

@@ -1791,6 +1791,11 @@ def quality_scores(candidate: dict, records: list[dict] | None = None,
            for f in findings):
         value = 0
         reasons.append("the concept does not match the evidence it cites")
+    if not reasons:
+        # Baseline score with no persona and no audience-question lens still
+        # needs a reason so ranking and reviews stay inspectable.
+        reasons.append(
+            "no channel persona or audience-question lens to raise relevance")
     score("audience_relevance", value, reasons, evidence)
 
     # Feasibility: one creator, one machine, one sitting.
@@ -2583,16 +2588,54 @@ def retry_advice(candidate: dict, records: list[dict] | None = None,
 
 # --- premise tournament ---------------------------------------------------------
 
+_AUTHORITY_POINTS = {"official": 3, "authoritative": 2, "news": 2, "video": 1, "social": 1}
+
+
+def evidence_score(candidate: dict, records: list[dict] | None = None,
+                   findings: list[dict] | None = None) -> dict:
+    """0-4 for how well a premise rests on the evidence it cites.
+
+    Official and authoritative sources outrank a video-only cite. A second
+    source adds a point when the best cite is news or stronger. A mismatch
+    with the cited evidence scores 0. A ranking signal, not a gate.
+    """
+    cited = _cited(candidate, records)
+    ids = sorted({r.get("id") for r in cited if r.get("id")})
+    if findings and any(f.get("code") == "EVIDENCE_MISMATCH" for f in findings):
+        return {
+            "score": 0,
+            "reasons": ["the concept does not match the evidence it cites"],
+            "evidence_ids": ids,
+        }
+    if not cited:
+        return {"score": 0, "reasons": ["cites no evidence"], "evidence_ids": []}
+    auths = [_authority(r) or "video" for r in cited]
+    best = max(_AUTHORITY_POINTS.get(a, 0) for a in auths)
+    best_name = next(a for a in auths if _AUTHORITY_POINTS.get(a, 0) == best)
+    value = best
+    reasons = [f"strongest cited source is {best_name}"]
+    if len(cited) >= 2 and best >= 2:
+        value += 1
+        reasons.append(f"cites {len(cited)} sources")
+    return {
+        "score": max(0, min(4, value)),
+        "reasons": reasons,
+        "evidence_ids": ids,
+    }
+
+
 def rank_premises(candidates: list[dict], evidence: list[dict] | None = None,
-                  prior: list | None = None, topic: str | None = None) -> list[dict]:
+                  prior: list | None = None, topic: str | None = None,
+                  creator: dict | None = None) -> list[dict]:
     """Rank concise premises so the pipeline writes the strongest first.
 
-    Each candidate is scored 0-4 on curiosity, originality, payoff and
-    feasibility (``quality_scores``; originality also counts concept-level
-    repeats of ``prior`` and of a stronger candidate in the same set). A
-    REJECT verdict sinks a candidate below every viable one; a FIXABLE one
-    ranks after every ACCEPT. Returns one entry per candidate, best first,
-    with its scores, reasons and verdict. Deterministic.
+    Each candidate is scored 0-4 on audience relevance, curiosity, originality,
+    feasibility and evidence (``quality_scores`` plus ``evidence_score``;
+    originality also counts concept-level repeats of ``prior`` and of a
+    stronger candidate in the same set). Payoff is included in the total.
+    Order is the tournament total within a verdict tier: a REJECT sinks below
+    every viable premise, and a FIXABLE one ranks after every ACCEPT. Returns
+    one entry per candidate, best first. Deterministic.
     """
     records = list(evidence or [])
     prior = list(prior or [])
@@ -2600,7 +2643,7 @@ def rank_premises(candidates: list[dict], evidence: list[dict] | None = None,
     for index, candidate in enumerate(candidates or []):
         findings = explain_defects(candidate, records)
         lenses = opportunity_lenses(candidate, records)
-        scores = quality_scores(candidate, records, None, None, lenses, findings)
+        scores = quality_scores(candidate, records, creator, None, lenses, findings)
         direction = is_new_direction(candidate, prior, topic) if prior else {
             "new_direction": True, "closest": [], "reasons": []}
         original = scores["originality"]
@@ -2610,11 +2653,13 @@ def rank_premises(candidates: list[dict], evidence: list[dict] | None = None,
             orig_reasons.append(direction["reasons"][0])
         verdict = triage(candidate, records)["verdict"]
         picked = {
+            "audience_relevance": scores["audience_relevance"],
             "curiosity": scores["curiosity"],
             "originality": {"score": max(0, min(4, orig_value)), "reasons": orig_reasons,
                             "evidence_ids": original["evidence_ids"]},
-            "payoff": scores["payoff"],
             "feasibility": scores["feasibility"],
+            "evidence": evidence_score(candidate, records, findings),
+            "payoff": scores["payoff"],
         }
         total = sum(s["score"] for s in picked.values())
         entries.append({
@@ -2628,7 +2673,14 @@ def rank_premises(candidates: list[dict], evidence: list[dict] | None = None,
             "duplicate_of": None,
         })
     tier = {"ACCEPT": 0, "FIXABLE": 1, "REJECT": 2}
-    entries.sort(key=lambda e: (tier[e["verdict"]], -e["score"], e["index"]))
+
+    def _rank_key(entry: dict) -> tuple:
+        # Evidence quality breaks ties so an official cite outranks a
+        # video-only restatement with the same curiosity/feasibility pack.
+        return (tier[entry["verdict"]], -entry["score"],
+                -entry["scores"]["evidence"]["score"], entry["index"])
+
+    entries.sort(key=_rank_key)
     # A weaker rewording of a stronger premise in the same set drops below
     # every distinct premise.
     kept: list[dict] = []
@@ -2644,7 +2696,8 @@ def rank_premises(candidates: list[dict], evidence: list[dict] | None = None,
                 break
         kept.append(entry)
     entries.sort(key=lambda e: (tier[e["verdict"]], e["duplicate_of"] is not None,
-                                -e["score"], e["index"]))
+                                -e["score"], -e["scores"]["evidence"]["score"],
+                                e["index"]))
     for rank, entry in enumerate(entries, 1):
         entry["rank"] = rank
     return entries
