@@ -32,23 +32,40 @@ def session_token_hash(request: Request) -> str:
     return hash_token(token)
 
 
+# A session's last_seen_at is refreshed at most this often, inside the same
+# statement that resolves the session, so "last active" in the sessions list
+# costs no extra round trip.
+SESSION_TOUCH_MINUTES = 5
+
+_CURRENT_USER_SQL = (
+    "WITH s AS ("
+    " SELECT s.token, s.id AS sid, u.id, u.email, u.display_name, u.role,"
+    " u.email_verified_at, u.active_organization_id"
+    " FROM sessions s JOIN users u ON u.id = s.user_id"
+    " WHERE s.token = %s AND s.expires_at > now()"
+    "), touch AS ("
+    " UPDATE sessions SET last_seen_at = now()"
+    " WHERE token = (SELECT token FROM s)"
+    " AND (last_seen_at IS NULL OR last_seen_at < now() - make_interval(mins => %s))"
+    " RETURNING 1"
+    ") SELECT id, email, display_name, role, email_verified_at IS NOT NULL,"
+    " active_organization_id, sid FROM s"
+)
+
+
 def current_user(request: Request) -> dict:
     token = request.cookies.get(settings.session_cookie)
     if not token:
         raise HTTPException(status_code=401, detail="not signed in")
-    # One read-only statement needs no transaction. In autocommit it is a single
-    # round trip instead of BEGIN + SELECT + COMMIT, which on a remote database
-    # was most of the latency of every authenticated request.
+    # One statement needs no transaction. In autocommit it is a single round
+    # trip instead of BEGIN + SELECT + COMMIT, which on a remote database was
+    # most of the latency of every authenticated request. The data-modifying
+    # CTE refreshes last_seen_at (throttled) in that same round trip.
     with db.session() as conn:
         conn.autocommit = True
         try:
             with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT u.id, u.email, u.display_name, u.role "
-                    "FROM sessions s JOIN users u ON u.id = s.user_id "
-                    "WHERE s.token = %s AND s.expires_at > now()",
-                    (hash_token(token),),
-                )
+                cur.execute(_CURRENT_USER_SQL, (hash_token(token), SESSION_TOUCH_MINUTES))
                 row = cur.fetchone()
         finally:
             conn.autocommit = False
@@ -59,10 +76,16 @@ def current_user(request: Request) -> dict:
         "email": row[1],
         "display_name": row[2],
         "role": row[3],
+        "email_verified": bool(row[4]),
+        "organization_id": str(row[5]) if row[5] else None,
+        "session_id": str(row[6]) if row[6] else None,
     }
 
 
 def require_admin(request: Request) -> dict:
+    """The PLATFORM superadmin (users.role = 'admin'). Global by design: it
+    operates the whole deployment and is not an organization role. Organization
+    owners/admins are checked per organization in orgs.require_manager."""
     user = current_user(request)
     if user["role"] != "admin":
         raise HTTPException(status_code=403, detail="admin role required")

@@ -77,6 +77,11 @@ export function SignIn() {
               {busy ? "Signing in…" : "Sign in"}
             </Button>
             <p className="text-xs text-muted">
+              <Link href="/reset" className="text-text underline decoration-border underline-offset-4 hover:text-accent">
+                Forgot your password?
+              </Link>
+            </p>
+            <p className="text-xs text-muted">
               New here?{" "}
               <Link href="/signup" className="text-text underline decoration-border underline-offset-4 hover:text-accent">
                 Sign up with an invite code

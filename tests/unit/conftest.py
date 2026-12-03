@@ -95,3 +95,31 @@ def _no_shared_key_reads(request, monkeypatch):
     if hasattr(keys, "_rows"):
         monkeypatch.setattr(keys, "_rows", lambda: {})
     yield
+
+
+# Modules that exercise plan resolution themselves (with their own fakes).
+_PLAN_STATE_TESTS = ("test_entitlements", "test_orgs", "test_auth_tokens")
+
+
+@_pytest.fixture(autouse=True)
+def _no_shared_plan_reads(request, monkeypatch):
+    """`user_limits.plan_state` reads the caller's organization plan from the
+    database on every metered action. Unit tests that only stub `used_today`
+    must not make that round trip to whatever database the host config names:
+    the plan reads as "no plan" (deployment settings apply), exactly the state
+    of an account before plans existed."""
+    if request.module.__name__.rsplit(".", 1)[-1] in _PLAN_STATE_TESTS:
+        yield
+        return
+    api = str(ROOT / "api")
+    if api not in sys.path:
+        sys.path.insert(0, api)
+    try:
+        from app import user_limits
+    except Exception:  # noqa: BLE001
+        yield
+        return
+    monkeypatch.setattr(user_limits, "plan_state", lambda user_id: {
+        "role": None, "email_verified": True, "organization_id": None,
+        "plan": None, "status": None, "source": "settings", "limits": {}})
+    yield

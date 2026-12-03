@@ -990,3 +990,86 @@ export function elapsed(iso: string | null | undefined, now: number): string | n
 
 export const humanize = (s: string | null | undefined): string =>
   (s ?? "").replace(/[_-]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+
+/* ------------------------------------------ pipelines (rail + operations) */
+
+/** One research run's live state, from `GET /me/ui/pipelines`. */
+export type PipelineRun = {
+  id: string;
+  channel_id: string | null;
+  channel_name: string | null;
+  status: string;
+  stage: string | null;
+  detail: string | null;
+  mode: string | null;
+  created_at: string | null;
+  finished_at: string | null;
+  error: string | null;
+  topic_name: string | null;
+  interest_id: string | null;
+  ideas: number;
+  counters: Record<string, number>;
+};
+
+export type MyPipelines = {
+  daily: import("./channel-api").DailyReport[];
+  audits: { channel_id: string; channel_name: string | null; audit: import("./channel-api").ContextAudit }[];
+  runs: Record<string, PipelineRun>;
+};
+
+export type AdminDaily = {
+  id: string;
+  channel_id: string | null;
+  channel_name: string | null;
+  trigger: string;
+  state: string;
+  stage: string | null;
+  detail: string | null;
+  error: string | null;
+  created_at: string | null;
+  finished_at: string | null;
+  deadline_at: string | null;
+  runs: number;
+  live_runs: number;
+  ideas: number | null;
+  cancel_requested: boolean;
+};
+
+export type AdminPipelines = {
+  migrated: boolean;
+  daily: AdminDaily[];
+  daily_counts: Record<string, number>;
+  batches: {
+    at: string | null;
+    channel_id: string | null;
+    channel_name: string | null;
+    requested: number | null;
+    started: number | null;
+    again: boolean;
+    all: boolean;
+    mode: string | null;
+  }[];
+  audits: { channel_id: string; channel_name: string | null; state: string | null; stage: string | null; trigger: string | null; started_at: string | null }[];
+};
+
+export const pipelinesApi = {
+  /** The owner's daily pipelines, audits in flight and the state of `runIds`. */
+  mine: (runIds: string[] = []) =>
+    dashboardRequest<MyPipelines>(
+      "GET",
+      `/me/ui/pipelines${runIds.length ? `?runs=${encodeURIComponent(runIds.slice(0, 30).join(","))}` : ""}`,
+    ),
+  admin: () => dashboardRequest<AdminPipelines>("GET", "/admin/ui/pipelines"),
+  /** The signed-in user's own studio recordings (attachable to a project). */
+  myRecordings: () =>
+    dashboardRequest<{ items: { id: string; filename: string; duration_seconds: number; created_at: string | null }[] }>(
+      "GET",
+      "/me/ui/recordings",
+    ),
+  /** The clips rendered from ONE project's recording (not every clip of the user). */
+  projectClips: (projectId: string) =>
+    dashboardRequest<{
+      items: { id: string; title: string | null; state: string; duration_seconds: number | null; export_title: string | null; created_at: string | null }[];
+      recording_id: string | null;
+    }>("GET", `/me/ui/projects/${encodeURIComponent(projectId)}/clips`),
+};

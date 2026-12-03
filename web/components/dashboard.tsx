@@ -31,7 +31,7 @@ import {
   RecentSection,
   Welcome,
 } from "./dashboard-sections";
-import { BestOpportunity, ProductionNext, SuggestedTopics } from "./dashboard-today";
+import { BestOpportunity, DailySummary, ProductionNext, SuggestedTopics } from "./dashboard-today";
 import { RuntimePanel } from "./dashboard-runtime";
 import { useActivityControl } from "./activity-provider";
 
@@ -527,6 +527,7 @@ export function Dashboard() {
         <div className="flex min-w-0 flex-col gap-8">
           {data && !firstRun && (
             <>
+              <DailySummary channels={channels} onStarted={() => kick.current()} />
               <SuggestedTopics channels={channels} onStarted={() => kick.current()} />
               {channels.length > 0 && <ChannelsSection channels={channels} />}
               <RecentSection

@@ -86,7 +86,7 @@ def test_running_inference_jobs_offer_cancel():
 
 @pytest.mark.parametrize("status,label", [
     ("interrupted", "Resume"), ("failed", "Retry"),
-    ("budget_exhausted", "Continue"), ("cancelled", "Restart"),
+    ("budget_exhausted", "Continue"), ("cancelled", "Resume"),
 ])
 def test_recent_stopped_runs_carry_a_resume_action(status, label):
     out = dashboard._recent([{"kind": "research_run", "id": "r1", "status": status,
@@ -481,8 +481,10 @@ def test_third_person_results_count_as_unproduced_outcomes(title, flagged):
 def test_only_admins_can_share_a_device_or_enqueue_local_jobs():
     import inspect
 
+    # Sharing is scoped to one organization and needs an owner/admin role in
+    # it (migration 0072); behaviour is pinned in test_worker_protocol/test_orgs.
     share = inspect.getsource(worker_protocol.share_my_device)
-    assert 'role") != "admin"' in share and "403" in share
+    assert "orgs.MANAGER_ROLES" in share and "403" in share
     assert "require_admin(request)" in inspect.getsource(worker_protocol.enqueue_local_job)
 
 
@@ -524,3 +526,12 @@ def test_every_expensive_route_checks_its_limit():
     assert 'enforce(user, "script")' in inspect.getsource(ideas.regenerate_idea)
     assert 'enforce(user, "audit")' in inspect.getsource(creators.channel_context_refresh)
     assert '"studio")' in inspect.getsource(script_studio._start)
+
+
+def test_topic_terms_need_whole_words_and_keep_short_subject_names():
+    phrases, tokens = intelligence._topic_terms({"name": "Edit Gta", "keywords": []})
+    assert "gta" in tokens
+    deals = {"title": "The 300 very best Cyber Monday deals – Editor's update", "summary": ""}
+    assert not intelligence._feed_relevant(deals, [], tokens)
+    gta = {"title": "GTA 6 trailer edit breakdown", "summary": "how the edits were cut"}
+    assert intelligence._feed_relevant(gta, [], tokens)

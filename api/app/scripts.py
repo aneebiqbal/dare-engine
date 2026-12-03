@@ -421,6 +421,157 @@ def _labelled(records: list[dict]) -> list[dict]:
     return out
 
 
+# --- the evidence plan without a model call --------------------------------
+#
+# The model plan (claims.plan_evidence) reads the whole evidence pack and
+# writes up to ten facts, ~44 s on the 14B per script (run e8fe7bf2: 1,794
+# prompt tokens, 521 completion tokens, first token 14.8 s). Most of what it
+# reads cannot become a fact: a `video` or `social` item is dropped by rule,
+# and in the measured runs 13 of 14 items were videos. A sentence that an
+# official, authoritative or news source states verbatim is the strongest
+# support a fact can have, so the plan is first built from those sentences,
+# with the chosen concept's own citations first. Every fact still goes through
+# ``validate_claims``; the model call remains the fallback when the sources
+# do not yield enough self-contained sentences.
+
+PLAN_FACT_LIMIT = 10          # claims.PLAN_SCHEMA maxItems
+PLAN_FACTS_PER_SOURCE = 3
+PLAN_MIN_FACTS = 3            # fewer than this from usable sources: ask the model
+VERBATIM_PLAN_VERSION = "verbatim-plan-1"
+
+_SENTENCE_END = re.compile(r"(?<=[.!])\s+(?=[\"“'(]?[A-Z0-9])")
+_NOT_A_FACT = re.compile(
+    r"https?://|www\.|@\w|#\w|\b(subscribe|click|sign up|newsletter|cookies?|"
+    r"advertis\w*|sponsored|affiliate|follow us|read more|share this|"
+    r"editor['’]s (?:note|update)|all rights reserved|terms of use|"
+    r"privacy policy)\b",
+    re.I,
+)
+# A sentence that leans on the one before it is not self-contained.
+_DANGLING = re.compile(
+    r"^(?:it|its|this|that|these|those|they|them|their|he|she|his|her|here|"
+    r"there|such|also|but|and|or|so|which|then|however|meanwhile)\b",
+    re.I,
+)
+_SOURCE_VOICE = re.compile(r"\b(?:you|your|you're|we'll|we've|i'm|i've)\b", re.I)
+# An instruction to the reader ("Take advantage of…", "See 150+ deals…") is
+# promotion, not a statement about the world.
+_IMPERATIVE = re.compile(
+    r"^(?:take|see|get|learn|try|shop|buy|save|find|discover|check|read|watch|"
+    r"join|start|download|grab|don'?t|do not|make sure|remember|imagine)\b",
+    re.I,
+)
+
+
+def fact_sentences(text: str) -> list[str]:
+    """Complete, self-contained declarative sentences of a source's text.
+
+    A summary is cut at a fixed length, so a fragment without a closing full
+    stop is the truncated tail, never a fact; questions, promotion, first- or
+    second-person voice and sentences that depend on a previous one are left
+    out. Deterministic; a heuristic, labelled as such."""
+    clean = " ".join(str(text or "").split())
+    out = []
+    for raw in _SENTENCE_END.split(clean):
+        sentence = raw.strip()
+        if not sentence or sentence[-1] not in ".!":
+            continue
+        words = sentence.split()
+        if not 8 <= len(words) <= 45:
+            continue
+        if (_NOT_A_FACT.search(sentence) or _DANGLING.match(sentence)
+                or _IMPERATIVE.match(sentence)
+                or _FIRST_PERSON.search(sentence) or _SOURCE_VOICE.search(sentence)):
+            continue
+        out.append(sentence)
+    return out
+
+
+FACT_TEXT_MIN_CHARS = 40
+
+
+def fact_sources(candidate: dict, records: list[dict],
+                 limit: int | None = None) -> tuple[list[dict], list[dict]]:
+    """(labelled, usable): the positional evidence and, in citation order, the
+    items a fact may come from.
+
+    Usable means a primary, authoritative or news item with text to quote: a
+    video or social item is never a source of a fact, and an item with no
+    summary (a bare link) supports nothing a reader could check (the model
+    plan wrote only UNSUPPORTED facts from those, runs 2aa4ac9b, a6de0088,
+    fad5a8e1). The concept's own citations come first."""
+    labelled = _labelled(records[: limit or len(records)])
+    by_id = {item["id"]: item for item in labelled}
+    cited = [ref.get("id") for ref in (candidate.get("evidence_refs") or [])
+             if isinstance(ref, dict) and ref.get("id") in by_id]
+    order = list(dict.fromkeys(cited + [item["id"] for item in labelled]))
+    usable = [by_id[i] for i in order
+              if _authority(by_id[i]) not in ("video", "social")
+              and len((by_id[i].get("summary") or "").strip()) >= FACT_TEXT_MIN_CHARS]
+    return labelled, usable
+
+
+def verbatim_plan(candidate: dict, records: list[dict],
+                  limit: int | None = None) -> dict:
+    """The evidence plan from sentences the sources state verbatim. No model.
+
+    Ids are the positional ``e{n}`` the model plan and the ideation prompt use
+    (``records[:limit]``), so a citation resolves to the same record. The
+    concept's own cited sources come first; video and social items are never a
+    source of a fact (the same rule the model plan enforces after the fact).
+    Returns the plan shape ``claims.plan_evidence`` returns, plus
+    ``plan_source`` and ``usable_sources``."""
+    labelled, usable = fact_sources(candidate, records, limit)
+    facts: list[dict] = []
+    seen: list[set[str]] = []
+    for item in usable:
+        taken = 0
+        for sentence in fact_sentences(item.get("summary")):
+            tokens = _tokens(sentence)
+            if not tokens or any(len(tokens & other) / len(tokens) >= 0.7 for other in seen):
+                continue
+            seen.append(tokens)
+            facts.append({
+                "text": sentence, "source_ids": [item["id"]],
+                # Quoted from the source itself: the source confirms it says this.
+                "certainty": "CONFIRMED",
+                "verification_note": f"quoted verbatim from {item['id']}",
+            })
+            taken += 1
+            if taken >= PLAN_FACTS_PER_SOURCE or len(facts) >= PLAN_FACT_LIMIT:
+                break
+        if len(facts) >= PLAN_FACT_LIMIT:
+            break
+    validated = validate_claims(facts, labelled)
+    must_verify = [
+        f for f in validated
+        if f.get("status") in ("PARTIALLY_SUPPORTED", "UNSUPPORTED", "DISPUTED")
+    ]
+    quoted = {i for f in validated if f.get("status") == "SUPPORTED"
+              for i in f.get("source_ids") or []}
+    return {
+        "facts": validated, "must_verify": must_verify,
+        "dropped_non_authoritative": 0, "fallback": False,
+        "plan_source": VERBATIM_PLAN_VERSION, "usable_sources": len(usable),
+        "unquoted_sources": [item["id"] for item in usable if item["id"] not in quoted],
+    }
+
+
+def verbatim_plan_is_enough(plan: dict) -> bool:
+    """Use the verbatim plan without a model call when
+
+    * it holds ``PLAN_MIN_FACTS`` supported facts, or
+    * every usable source already gave at least one supported sentence (a
+      model reading the same summaries has nothing left but their truncated
+      tails), or
+    * the evidence holds no source a fact may come from (the model plan then
+      drops, or fails validation on, every fact it writes)."""
+    supported = [f for f in plan.get("facts") or [] if f.get("status") == "SUPPORTED"]
+    if len(supported) >= PLAN_MIN_FACTS or plan.get("usable_sources", 0) == 0:
+        return True
+    return bool(supported) and not plan.get("unquoted_sources")
+
+
 def build_prompt(topic: dict, candidate: dict, records: list[dict],
                  creator: dict | None = None, plan: dict | None = None,
                  instructions: list[str] | None = None) -> str:
@@ -1002,10 +1153,19 @@ def generate_package(user: dict, topic: dict, candidate: dict,
     return package, None
 
 
-def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
-             beats: list[dict], chunk: list[int], per_beat: int,
-             facts: list[dict], creator: dict | None) -> bool:
-    """Write the spoken sentences for ``chunk`` (beat indexes). In place."""
+def narration_request(topic: dict, candidate: dict, outline: dict,
+                      beats: list[dict], chunk: list[int], per_beat: int,
+                      facts: list[dict], creator: dict | None,
+                      context: str | None = None) -> tuple[str, str]:
+    """(system, prompt) for the narration of ``chunk`` (beat indexes).
+
+    With ``context`` (the outline call's leading block, see
+    ``settings.script_shared_prefix``, off by default) the call opens with the
+    outline's system prompt and that same block, so the device's prompt cache
+    can serve it. Measured on the 14B (docs/model-benchmark-2026-12-03.md):
+    the cache works (a call whose first ~520 tokens matched the previous one
+    evaluated in 1.1 s instead of ~3 s), but this longer prompt saved no time
+    and the same beats came back shorter, so the default prompt is unchanged."""
     plan_lines = [
         {"n": i + 1, "beat": b.get("beat"), "point": b.get("point"),
          "fact_ids": b.get("fact_ids") or []}
@@ -1015,14 +1175,11 @@ def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
     if chunk[0] > 0:
         previous = (beats[chunk[0] - 1].get("narration") or "")[-400:]
     language = (creator or {}).get("language") or topic.get("language") or "en"
-    prompt = (
-        f"Title: {candidate.get('title')}\n"
-        f"Audience: {outline.get('audience') or candidate.get('audience')}\n"
-        f"Angle: {outline.get('angle') or candidate.get('angle')}\n"
-        f"Language: {language}\n"
+    tail = (
         f"Opening line (already written): {outline.get('hook')}\n"
         f"Payoff the video ends on: {outline.get('payoff')}\n\n"
-        f"Validated facts: {json.dumps(facts, ensure_ascii=False)}\n\n"
+    )
+    plan_block = (
         f"Plan of the whole video: {json.dumps(plan_lines, ensure_ascii=False)}\n\n"
         + (f"The previous beat ended: “…{previous}”\n\n" if previous else "")
         + "WRITE NOW beats "
@@ -1030,8 +1187,41 @@ def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
         + f". Give each of them exactly {per_beat} sentences, in this order, "
         "with the same `beat` names."
     )
+    if context is not None:
+        # Same system prompt and leading block as the outline call: the
+        # facts, creator lines and concept are already in ``context``.
+        system = SYSTEM
+        prompt = (
+            context
+            + "\n\nTHE PLAN IS WRITTEN; NOW WRITE THE SPOKEN NARRATION. "
+            + NARRATION_SYSTEM + "\n\n"
+            + f"Audience: {outline.get('audience') or candidate.get('audience')}\n"
+            + f"Angle: {outline.get('angle') or candidate.get('angle')}\n"
+            + tail + plan_block
+        )
+    else:
+        system = NARRATION_SYSTEM
+        prompt = (
+            f"Title: {candidate.get('title')}\n"
+            f"Audience: {outline.get('audience') or candidate.get('audience')}\n"
+            f"Angle: {outline.get('angle') or candidate.get('angle')}\n"
+            f"Language: {language}\n"
+            + tail
+            + f"Validated facts: {json.dumps(facts, ensure_ascii=False)}\n\n"
+            + plan_block
+        )
+    return system, prompt
+
+
+def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
+             beats: list[dict], chunk: list[int], per_beat: int,
+             facts: list[dict], creator: dict | None,
+             context: str | None = None) -> bool:
+    """Write the spoken sentences for ``chunk`` (beat indexes). In place."""
+    system, prompt = narration_request(topic, candidate, outline, beats, chunk,
+                                       per_beat, facts, creator, context)
     result, fallback = run_ai(
-        user, "research", "video_script_part", NARRATION_SYSTEM, prompt,
+        user, "research", "video_script_part", system, prompt,
         NARRATION_SCHEMA, model=settings.script_model or None, durable=True,
     )
     if fallback or not result:
@@ -1102,11 +1292,13 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     slim = {k: candidate.get(k) for k in (
         "title", "angle", "audience", "why_now", "hook", "promise", "platform")}
     slim["concept"] = candidate.get("concept") or {}
+    context = build_prompt(topic, slim, records, creator, plan, instructions)
     outline, fallback = run_ai(
         user, "research", "video_script", SYSTEM,
-        build_prompt(topic, slim, records, creator, plan, instructions) + OUTLINE_INSTRUCTION,
+        context + OUTLINE_INSTRUCTION,
         OUTLINE_SCHEMA, model=settings.script_model or None, durable=True,
     )
+    shared = context if settings.script_shared_prefix else None
     if fallback or not outline:
         return None, "the model returned no valid script outline"
     beats = [dict(b) for b in (outline.get("beats") or [])[:OUTLINE_BEATS]]
@@ -1122,7 +1314,7 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     for chunk in chunks:
         # A failed part is not the end of the script: it is repaired below.
         _narrate(user, topic, candidate, outline, beats, chunk, per_beat,
-                 facts, creator)
+                 facts, creator, shared)
     extra = 0
     repaired: list[int] = []
     # Repair only what is broken: the beats with no (or almost no) narration,
@@ -1134,7 +1326,7 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         part = broken[start:start + BEATS_PER_CALL]
         extra += 1
         if _narrate(user, topic, candidate, outline, beats, part, per_beat,
-                    facts, creator):
+                    facts, creator, shared):
             repaired += part
     body = {**outline, "narrative": beats}
     topped_up = False
@@ -1144,7 +1336,7 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         shortest = min(chunks, key=lambda c: sum(_beat_words(beats[i]) for i in c))
         extra += 1
         topped_up = _narrate(user, topic, candidate, outline, beats, shortest,
-                             per_beat + 4, facts, creator)
+                             per_beat + 4, facts, creator, shared)
     missing = [b.get("beat") for b in beats if not (b.get("narration") or "").strip()]
     if missing:
         return None, ("no narration was written for: "

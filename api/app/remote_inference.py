@@ -9,13 +9,65 @@ a fallback.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 from . import db
 from .config import settings
+
+# Bookkeeping writes that nothing on the run's path reads back (live-timeline
+# events, usage rows) go through ONE background thread, in order. Each was a
+# pooled session (BEGIN + INSERT + COMMIT, ~0.95 s against the managed
+# database, measured 2026-12-03) paid inline: four per model call, ~4 s of
+# every call's critical path.
+_background = ThreadPoolExecutor(max_workers=1, thread_name_prefix="clipdesk-bookkeeping")
+
+
+def later(fn, *args, **kwargs) -> None:
+    """Run ``fn`` on the ordered background writer; never raises."""
+    def run():
+        try:
+            fn(*args, **kwargs)
+        except Exception:  # noqa: BLE001 - bookkeeping never fails a call
+            pass
+    try:
+        _background.submit(run)
+    except RuntimeError:  # interpreter shutting down: write inline
+        run()
+
+
+def _event(run_id: str | None, event_type: str, message: str, **kwargs) -> None:
+    """A live-timeline event for the run, written in the background."""
+    if not run_id:
+        return
+
+    def emit():
+        from . import research_events
+
+        research_events.emit(str(run_id), event_type, message, **kwargs)
+    later(emit)
+
+
+@contextlib.contextmanager
+def _trip():
+    """A cursor whose statements each run in autocommit: one round trip each.
+
+    A pooled session is BEGIN + statement + COMMIT (three round trips); every
+    statement here is atomic on its own."""
+    with db.session() as conn:
+        with contextlib.suppress(Exception):
+            conn.autocommit = True
+        try:
+            with conn.cursor() as cur:
+                yield cur
+        finally:
+            if not getattr(conn, "closed", False):
+                with contextlib.suppress(Exception):
+                    conn.autocommit = False
 
 # Stages that carry the creative burden; they go to the larger model when the
 # device advertises the capability. Everything else is plain text inference.
@@ -195,12 +247,23 @@ def _enqueue(cur, user_id: str, capability: str, key: str, body: dict) -> str:
     return str(cur.fetchone()[0])
 
 
-def _fetch(cur, job_id: str) -> dict | None:
-    cur.execute(
-        "SELECT state, result, error, attempt_id, worker_device_id::text "
-        "FROM jobs WHERE id = %s",
-        (job_id,),
-    )
+def _fetch(cur, job_id: str, run_id: str | None = None) -> dict | None:
+    """The job's state, and (with ``run_id``) whether its run was cancelled,
+    in ONE statement: a poll used to be a session plus a separate cancel read
+    (four round trips, ~1.3 s, every poll)."""
+    if run_id:
+        cur.execute(
+            "SELECT state, result, error, attempt_id, worker_device_id::text, "
+            "(SELECT cancel_requested FROM research_runs WHERE id = %s) "
+            "FROM jobs WHERE id = %s",
+            (str(run_id), job_id),
+        )
+    else:
+        cur.execute(
+            "SELECT state, result, error, attempt_id, worker_device_id::text "
+            "FROM jobs WHERE id = %s",
+            (job_id,),
+        )
     row = cur.fetchone()
     if row is None:
         return None
@@ -212,6 +275,7 @@ def _fetch(cur, job_id: str) -> dict | None:
         "state": row[0], "result": result, "error": row[2],
         "attempt_id": row[3], "worker_device_id": row[4],
         "usage": usage or None,
+        "cancel_requested": bool(row[5]) if run_id and len(row) > 5 else False,
     }
 
 
@@ -238,13 +302,17 @@ def _parse_output(raw: str) -> dict:
 def complete_json(user_id: str, kind: str, system: str, prompt: str,
                   schema: dict | None = None, model: str | None = None,
                   wait_seconds: int | None = None,
-                  on_wait=None, run_id: str | None = None) -> dict:
+                  on_wait=None, run_id: str | None = None,
+                  on_partial=None) -> dict:
     """Run one inference job remotely and return ``(result, usage)``.
 
     ``usage`` carries the device-reported model, token counts and latency, or
     ``None`` when the device did not report them. ``on_wait`` is called with the
     elapsed seconds on each poll so the caller can heartbeat its own durable
-    job; no HTTP request is held open.
+    job; no HTTP request is held open. ``on_partial`` is called with the text
+    the device has written so far (its live output) whenever a poll brings
+    more, while the whole reply is still being written; never with a tail
+    whose head was cut off.
     """
     capability = _capability(kind)
     # Keyed on what the device is asked to produce, so an answer decoded
@@ -269,70 +337,37 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     }
     if run_id:
         body["run_id"] = str(run_id)
-    if run_id:
-        try:
-            from . import research_events
-
-            research_events.emit(
-                str(run_id), "model_loading",
-                f"Queued {capability} for local worker",
-                stage="inference",
-                model=body.get("model"),
-            )
-        except Exception:
-            pass
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            job_id = _enqueue(cur, user_id, capability, key, body)
+    _event(run_id, "model_loading", f"Queued {capability} for local worker",
+           stage="inference", model=body.get("model"))
+    with _trip() as cur:
+        job_id = _enqueue(cur, user_id, capability, key, body)
     deadline = time.monotonic() + wait
     started = time.monotonic()
-    poll = max(1, settings.remote_worker_poll_seconds)
+    poll = max(0.25, float(settings.remote_worker_poll_seconds))
     saw_running = False
     last_poll = time.monotonic()
     pending_credit = 0.0
+    last_partial = ""
     while True:
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                job = _fetch(cur, job_id)
+        with _trip() as cur:
+            # One statement per poll: the job and (for a run) its cancel flag.
+            job = _fetch(cur, job_id, run_id) if run_id else _fetch(cur, job_id)
         if job is None:
             raise RemoteUnavailable("the inference job disappeared")
         if job["state"] == "running" and run_id and not saw_running:
             saw_running = True
-            try:
-                from . import research_events
-
-                research_events.emit(
-                    str(run_id), "model_running",
-                    "Local model is executing",
-                    stage="inference",
-                    model=body.get("model"),
-                    worker_id=None,
-                )
-                research_events.emit(
-                    str(run_id), "device_lease_acquired",
-                    "Device heavy lease acquired for inference",
-                    stage="inference",
-                )
-            except Exception:
-                pass
+            _event(run_id, "model_running", "Local model is executing",
+                   stage="inference", model=body.get("model"), worker_id=None)
+            _event(run_id, "device_lease_acquired",
+                   "Device heavy lease acquired for inference", stage="inference")
         if job["state"] == "done":
             result = job["result"] or {}
             output = result.get("output")
             if output is None:
                 raise RemoteUnavailable("the worker returned no output")
-            if run_id:
-                try:
-                    from . import research_events
-
-                    research_events.emit(
-                        str(run_id), "model_idle",
-                        "Inference finished; model returning to idle",
-                        stage="inference",
-                        model=body.get("model"),
-                        duration_ms=int((time.monotonic() - started) * 1000),
-                    )
-                except Exception:
-                    pass
+            _event(run_id, "model_idle", "Inference finished; model returning to idle",
+                   stage="inference", model=body.get("model"),
+                   duration_ms=int((time.monotonic() - started) * 1000))
             parsed = _parse_output(output)
             # A chat model occasionally returns a bare array for a schema that
             # wraps the array in one required property. Normalise that one shape
@@ -353,9 +388,21 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
             if (job["error"] or "").startswith("cancelled by owner"):
                 raise RunCancelled(job["error"])
             raise RemoteUnavailable(job["error"] or "the inference job failed")
-        if run_id and _run_state(run_id)[0]:
+        if run_id and job.get("cancel_requested"):
             _fail_cancelled(job_id)
             raise RunCancelled(f"the run was cancelled during the '{kind}' call")
+        if on_partial is not None and job["state"] == "running":
+            live = (job.get("result") or {}).get("live") or {}
+            text = live.get("text") if isinstance(live, dict) else None
+            if (isinstance(text, str) and text and text != last_partial
+                    and int(live.get("chars") or len(text)) <= len(text)):
+                last_partial = text
+                try:
+                    on_partial(text)
+                except (RunCancelled, RunBudgetSpent):
+                    raise
+                except Exception:  # noqa: BLE001 - a reader never breaks the call
+                    pass
         now = time.monotonic()
         if job["state"] == "queued" and run_id:
             # Waiting behind other work on the computer is not this run's
@@ -375,3 +422,60 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
         if on_wait is not None:
             on_wait(int(time.monotonic() - started))
         time.sleep(poll)
+
+
+# --- model pre-warm -----------------------------------------------------------
+#
+# Measured 2026-12-03 on the owner's Mac (jobs table, runs e8fe7bf2, c18113f0,
+# 8b87acfd, 98b3c8f5): every ideation call paid 6.9-10.0 s of model load
+# (`load_ms`) on its critical path, because the 14B script model had evicted
+# the 27B creative model (or keep-alive had expired) since the last run. The
+# run spends ~20-45 s on retrieval before the first model call, so the load
+# can happen then, on an idle device, instead of in front of the first idea.
+
+WARM_SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}},
+               "required": ["ok"]}
+WARM_SECONDS = 120
+
+
+def prewarm(user_id: str, kind: str, model: str | None = None,
+            run_id: str | None = None, prefix: tuple[str, str] | None = None) -> str | None:
+    """Ask the device to load the model a later ``kind`` call will use.
+
+    Fire-and-forget: one INSERT, never waited on, never an error. A current
+    worker sees ``warm`` and only loads the model (plus, with ``prefix``,
+    evaluates that prompt head for runners that cache one); an older worker
+    answers the tiny ``{"ok": true}`` contract in a few tokens. Returns the
+    job id, or None when nothing was queued."""
+    try:
+        name = worker_model(kind, model) or None
+        cancelled, run_epoch = _run_state(run_id)
+        if cancelled:
+            return None
+        body = {
+            "system": "Reply with JSON only.",
+            "prompt": 'Reply with {"ok": true}.',
+            "schema": WARM_SCHEMA, "kind": "warmup", "warm": True,
+            "model": name, "deployment_id": settings.resolved_deployment_id,
+            "order_epoch": round(run_epoch if run_epoch is not None else time.time(), 3),
+            "deadline_epoch": round(time.time() + WARM_SECONDS, 3),
+        }
+        if prefix:
+            body["prefix"] = {"system": prefix[0], "prompt": prefix[1]}
+        if run_id:
+            body["run_id"] = str(run_id)
+        # One warm-up per run and model: a resumed run does not queue another.
+        key = "warm:" + hashlib.sha256(
+            json.dumps([user_id, str(run_id or uuid.uuid4()), name or ""]).encode()
+        ).hexdigest()[:24]
+        with _trip() as cur:
+            cur.execute(
+                "INSERT INTO jobs (kind, capability, payload, user_id, state, "
+                "available_at, idempotency_key) VALUES (%s, %s, %s, %s, 'queued', "
+                "now(), %s) ON CONFLICT (idempotency_key) DO NOTHING RETURNING id",
+                (_capability(kind), _capability(kind), json.dumps(body), user_id, key),
+            )
+            row = cur.fetchone()
+        return str(row[0]) if row else None
+    except Exception:  # noqa: BLE001 - a warm-up is an optimisation only
+        return None

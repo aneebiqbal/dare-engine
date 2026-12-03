@@ -600,7 +600,7 @@ def fail_stranded_scripts(grace_minutes: int = STRANDED_SCRIPT_MINUTES) -> int:
 def _records_for_topic(topic_id: str) -> list[dict]:
     rows = db.read(
         "SELECT provider, method, source_url, external_id, title, summary, "
-        "published_at, fingerprint FROM evidence_items "
+        "published_at, fingerprint, retrieved_at FROM evidence_items "
         "WHERE topic_id = %s ORDER BY retrieved_at DESC LIMIT 200",
         (topic_id,),
     )
@@ -610,6 +610,8 @@ def _records_for_topic(topic_id: str) -> list[dict]:
             "external_id": r[3], "title": r[4], "summary": r[5],
             "published_at": r[6].isoformat() if r[6] else None,
             "fingerprint": r[7],
+            # When it was actually retrieved, so reused evidence shows its age.
+            "retrieved_at": r[8].isoformat() if len(r) > 8 and r[8] else None,
         }
         for r in rows
     ]
@@ -1307,7 +1309,7 @@ def assign_idea(idea_id: str, request: Request, payload: dict):
     """
     user = current_user(request)
     idea = get_idea(idea_id)
-    if idea is None:
+    if idea is None or not _same_tenant(user, idea):
         raise HTTPException(404, "idea not found")
     assignee_id = payload.get("assignee_id")
     if not assignee_id:
@@ -1322,7 +1324,9 @@ def assign_idea(idea_id: str, request: Request, payload: dict):
                 (assignee_id,),
             )
             assignee = cur.fetchone()
-            if assignee is None:
+            # Tenant boundary: a director/editor assigns only work owned by,
+            # and only to, people who share an organization with them.
+            if assignee is None or not _same_tenant(user, idea, str(assignee[0])):
                 raise HTTPException(404, "assignee not found")
             if assignee[1] not in ("creator", "editor"):
                 raise HTTPException(422, "assignee must be a creator or editor")
@@ -1353,12 +1357,47 @@ def assign_idea(idea_id: str, request: Request, payload: dict):
     return get_idea(idea_id)
 
 
+def _idea_owner(idea: dict) -> str | None:
+    """The account an idea belongs to: its owner, else its channel's owner."""
+    if idea.get("owner_id"):
+        return str(idea["owner_id"])
+    if idea.get("channel_id"):
+        rows = db.read(
+            "SELECT p.user_id FROM creator_channels c JOIN creator_profiles p "
+            "ON p.id = c.profile_id WHERE c.id = %s", (idea["channel_id"],))
+        if rows and rows[0][0]:
+            return str(rows[0][0])
+    return None
+
+
+def _same_tenant(user: dict, idea: dict, assignee_id: str | None = None) -> bool:
+    """Whether ``user`` may act on ``idea`` (and assign it to ``assignee_id``)
+    across accounts: everyone involved must share an organization with the
+    user. The platform admin is global."""
+    from . import orgs
+
+    if orgs.is_platform_admin(user):
+        return True
+    owner = _idea_owner(idea)
+    if owner is None or not orgs.share_an_org(user["id"], owner):
+        return False
+    if assignee_id is not None:
+        return orgs.share_an_org(user["id"], assignee_id) and orgs.share_an_org(owner, assignee_id)
+    return True
+
+
 @router.get("/director/team", dependencies=[require_role("director", "editor")])
-def director_team():
-    """Creators and editors available for assignment."""
+def director_team(request: Request):
+    """Creators and editors available for assignment: people who share an
+    organization with the caller (everyone, for the platform admin)."""
+    from . import orgs
+
+    peers = orgs.peer_user_ids(current_user(request))
     rows = db.read(
         "SELECT id, email, display_name, role FROM users "
-        "WHERE role IN ('creator', 'editor') ORDER BY display_name"
+        "WHERE role IN ('creator', 'editor') "
+        "AND (%s::uuid[] IS NULL OR id = ANY(%s::uuid[])) ORDER BY display_name",
+        (peers, peers),
     )
     return {"items": [
         {"id": str(r[0]), "email": r[1], "display_name": r[2], "role": r[3]}

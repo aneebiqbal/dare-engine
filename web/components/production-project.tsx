@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { api, type Clip, type Project } from "@/lib/api";
+import { api, type Project } from "@/lib/api";
+import { pipelinesApi } from "@/lib/dashboard-api";
 import { errorMessage } from "@/lib/research-api";
-import { Badge, Button, Card, Notice, PageState, Skeleton } from "@/components/ui";
+import { Badge, Button, Card, Notice, PageState, Select, Skeleton, useToast } from "@/components/ui";
 import { StatusBadge, type WorkStatus } from "./work";
 import { ProductionPlan } from "./production-plan";
 import { ProductionPackage } from "./production-package";
@@ -24,15 +25,15 @@ const STAGE_LABEL: Record<string, string> = {
 
 const NEXT: Record<string, { label: string; action: Tab }> = {
   planned: { label: "Attach footage to begin", action: "Recording" },
-  recording: { label: "Import the source recording", action: "Recording" },
+  recording: { label: "Attach the source recording", action: "Recording" },
   imported: { label: "Run analysis to find moments", action: "Editing" },
-  analyzing: { label: "Analysis is running — watch it here", action: "Editing" },
+  analyzing: { label: "Follow the analysis", action: "Editing" },
   clips_ready: { label: "Review the qualified clips", action: "Editing" },
   reviewed: { label: "Approve a clip and export it", action: "Publish" },
   exported: { label: "Open the export package", action: "Publish" },
 };
 
-const TABS = ["Overview", "Plan", "Recording", "Editing", "Shorts", "Publish"] as const;
+const TABS = ["Overview", "Plan", "Recording", "Editing", "Publish"] as const;
 type Tab = (typeof TABS)[number];
 
 function stageStatus(stage: string): WorkStatus {
@@ -42,9 +43,16 @@ function stageStatus(stage: string): WorkStatus {
   return "needs";
 }
 
+type ProjectClip = { id: string; title: string | null; state: string; duration_seconds: number | null; export_title: string | null };
+type Recording = { id: string; filename: string; duration_seconds: number };
+
 export function ProductionProject({ projectId }: { projectId: string }) {
+  const toast = useToast();
   const [project, setProject] = useState<Project | null>(null);
-  const [clips, setClips] = useState<Clip[] | null>(null);
+  const [clips, setClips] = useState<ProjectClip[] | null>(null);
+  const [recordings, setRecordings] = useState<Recording[] | null>(null);
+  const [pickRec, setPickRec] = useState("");
+  const [busy, setBusy] = useState<"attach" | "queue" | null>(null);
   const [tab, setTab] = useState<Tab>("Overview");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -53,7 +61,8 @@ export function ProductionProject({ projectId }: { projectId: string }) {
     try {
       const [p, c] = await Promise.all([
         api.project(projectId),
-        api.clips("?page_size=50").then((r) => r.items ?? []),
+        // Only the clips rendered from this project's recording.
+        pipelinesApi.projectClips(projectId).then((r) => r.items ?? []).catch(() => []),
       ]);
       setProject(p);
       setClips(c);
@@ -74,6 +83,48 @@ export function ProductionProject({ projectId }: { projectId: string }) {
     }, 5000);
     return () => clearInterval(timer);
   }, [load, project?.stage]);
+
+  // A deep link may name the tab: /production/{id}#publish, #recording, …
+  useEffect(() => {
+    const want = window.location.hash.replace(/^#/, "").toLowerCase();
+    const hit = TABS.find((t) => t.toLowerCase() === want);
+    if (hit) setTab(hit);
+  }, []);
+
+  // The recordings that can be attached, read when the Recording tab opens.
+  useEffect(() => {
+    if (tab !== "Recording" || recordings !== null) return;
+    pipelinesApi
+      .myRecordings()
+      .then((r) => setRecordings(r.items ?? []))
+      .catch(() => setRecordings([]));
+  }, [tab, recordings]);
+
+  async function attach() {
+    if (!pickRec) return;
+    setBusy("attach");
+    try {
+      setProject(await api.attachProject(projectId, pickRec));
+      toast("Recording attached", "success");
+    } catch (e) {
+      toast(errorMessage(e, "Could not attach the recording"), "danger");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function analyse() {
+    setBusy("queue");
+    try {
+      const r = await api.queueProject(projectId);
+      if (r.state) setProject(r.state);
+      toast("Queued for analysis on your computer", "success");
+    } catch (e) {
+      toast(errorMessage(e, "Could not queue the analysis"), "danger");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   if (loading) return <Skeleton className="h-40" />;
   if (!project) {
@@ -192,22 +243,61 @@ export function ProductionProject({ projectId }: { projectId: string }) {
         <Card>
           <h2 className="mb-2 text-sm font-semibold">Source footage</h2>
           {project.recording_id ? (
-            <p className="text-sm text-muted">Recording {project.recording_id} is attached.</p>
+            <p className="text-sm text-muted">A recording is attached ({project.recording_id.slice(0, 8)}).</p>
           ) : (
-            <p className="text-sm text-muted">
-              No recording attached yet. Import a recording from the recordings surface to start.
-            </p>
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted">No recording attached yet. Pick one of your studio recordings.</p>
+              {recordings === null ? (
+                <Skeleton className="h-10" />
+              ) : recordings.length === 0 ? (
+                <p className="text-xs text-muted">
+                  You have no studio recordings yet. Record with the teleprompter or import one from your computer,
+                  then attach it here.
+                </p>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Select aria-label="Recording to attach" className="max-w-sm !py-2" value={pickRec} onChange={(e) => setPickRec(e.target.value)}>
+                    <option value="">Choose a recording…</option>
+                    {recordings.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.filename} · {Math.round(r.duration_seconds)}s
+                      </option>
+                    ))}
+                  </Select>
+                  <Button size="sm" disabled={!pickRec || busy !== null} onClick={() => void attach()}>
+                    {busy === "attach" ? "Attaching…" : "Attach"}
+                  </Button>
+                </div>
+              )}
+            </div>
           )}
         </Card>
       ) : null}
 
-      {tab === "Editing" || tab === "Shorts" ? (
+      {tab === "Editing" ? (
         <Card>
-          <h2 className="mb-2 text-sm font-semibold">
-            {tab === "Shorts" ? "Shorts" : "Clips"}
-          </h2>
-          {ready.length === 0 ? (
-            <p className="text-sm text-muted">No qualified clips yet. Run analysis on the footage first.</p>
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-semibold">Clips from this project</h2>
+            {project.recording_id && (project.stage === "imported" || project.stage === "clips_ready") && !project.queued ? (
+              <Button size="sm" variant="outline" className="ml-auto" disabled={busy !== null} onClick={() => void analyse()}>
+                {busy === "queue" ? "Queuing…" : project.stage === "imported" ? "Run analysis" : "Analyse again"}
+              </Button>
+            ) : null}
+          </div>
+          {project.stage === "analyzing" || project.queued ? (
+            <p className="mb-2 text-xs text-muted" role="status">
+              {project.pipeline
+                ? `Analysis ${project.pipeline.state}: ${project.pipeline.action || project.pipeline.stage}${
+                    project.pipeline.progress ? ` · ${Math.round(project.pipeline.progress)}%` : ""
+                  }`
+                : `Queued for analysis${project.queue_position ? ` (#${project.queue_position})` : ""}`}
+              . This page refreshes every 5 s.
+            </p>
+          ) : null}
+          {!project.recording_id ? (
+            <p className="text-sm text-muted">Attach a recording on the Recording tab first.</p>
+          ) : ready.length === 0 ? (
+            <p className="text-sm text-muted">No qualified clips from this recording yet.</p>
           ) : (
             <ul className="flex flex-col divide-y divide-border">
               {ready.map((c) => (

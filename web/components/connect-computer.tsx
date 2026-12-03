@@ -128,10 +128,10 @@ export function ConnectFlow({ onChange }: { onChange?: () => void }) {
         )}
         <div className="flex flex-wrap gap-2">
           <Link
-            href="/"
+            href="/channels"
             className="inline-flex items-center justify-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent/92"
           >
-            Start research
+            Choose a channel to research
           </Link>
           <Button variant="ghost" size="sm" onClick={() => { setTicket(null); setDevice(null); }}>
             Connect another computer

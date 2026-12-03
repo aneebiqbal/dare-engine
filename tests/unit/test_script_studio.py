@@ -519,3 +519,12 @@ def test_checklist_reports_each_item():
     idea = _idea(claims=[{"text": "x", "source_ids": [], "status": "UNSUPPORTED"}])
     items = {i["id"]: i for i in studio.checklist(idea)}
     assert not items["claims"]["done"]
+
+
+def test_checklist_adds_the_full_completeness_item():
+    items = {i["id"]: i for i in studio.checklist(_idea())}
+    assert "complete" in items
+    # 4 short beats: the whole idea is not complete and the detail says why.
+    assert not items["complete"]["done"]
+    assert "narration" in items["complete"]["detail"]
+    assert {"hook", "beats", "claims", "package"} <= set(items)

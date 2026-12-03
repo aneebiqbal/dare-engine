@@ -21,7 +21,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from . import db
+from . import db, user_limits
 from .config import settings
 from .ratelimit import SlidingWindow, client_ip
 from .users import audit, current_user, require_admin
@@ -206,6 +206,7 @@ def _wake_waiting_runs(device: dict) -> int:
     removes that delay. Retry backoff of genuinely failed jobs is untouched
     because only runs whose status is `waiting` are selected.
     """
+    org = share_scope(device["id"])["organization_id"]
     try:
         with db.session() as conn:
             with conn.cursor() as cur:
@@ -215,29 +216,51 @@ def _wake_waiting_runs(device: dict) -> int:
                     "AND r.status = 'waiting' AND j.state = 'queued' "
                     "AND j.available_at > now() "
                     "AND j.kind = ANY(%s) "
-                    "AND (j.payload->>'user_id' = %s OR %s)",
-                    (list(_research_kinds()), device["user_id"],
-                     _device_shared(device["id"])),
+                    "AND (j.payload->>'user_id' = %s OR (%s::uuid IS NOT NULL AND "
+                    "j.payload->>'user_id' IN (SELECT m.user_id::text FROM "
+                    "organization_members m WHERE m.organization_id = %s::uuid)))",
+                    (list(_research_kinds()), device["user_id"], org, org),
                 )
                 return cur.rowcount
     except Exception:  # noqa: BLE001 - a nudge is best effort
         return 0
 
 
-def _device_shared(device_id: str) -> bool:
-    """Whether the owner opted this device into running other accounts' jobs.
+def share_scope(device_id: str) -> dict:
+    """Which accounts' jobs this device may claim besides its owner's.
 
-    Read per call so a toggle takes effect on the next claim. False when the
-    column does not exist yet (migration 0059 not applied): private by default.
+    ``organization_id``: the one organization the device is shared with, or
+    None (private). A share counts only while the device's owner is still a
+    member of that organization. ``platform``: the owner is the platform admin
+    and the device is shared, so it may also run jobs that belong to no
+    account (``jobs.user_id IS NULL``).
+
+    Read per call so a toggle takes effect on the next claim. Private when the
+    columns do not exist yet or the read fails: unknown means private.
     """
+    private = {"organization_id": None, "platform": False}
     try:
         with db.session() as conn:
             with conn.cursor() as cur:
-                cur.execute("SELECT shared FROM worker_devices WHERE id = %s", (device_id,))
+                cur.execute(
+                    "SELECT d.shared, d.organization_id, u.role, EXISTS ("
+                    "SELECT 1 FROM organization_members m WHERE m.organization_id = "
+                    "d.organization_id AND m.user_id = d.user_id) "
+                    "FROM worker_devices d JOIN users u ON u.id = d.user_id WHERE d.id = %s",
+                    (device_id,),
+                )
                 row = cur.fetchone()
-        return bool(row and row[0])
     except Exception:  # noqa: BLE001 - unknown means private
-        return False
+        return private
+    if not row or not row[0]:
+        return private
+    org = str(row[1]) if row[1] and row[3] else None
+    return {"organization_id": org, "platform": bool(org) and row[2] == "admin"}
+
+
+def _device_shared(device_id: str) -> bool:
+    """Whether the device currently serves anyone besides its owner."""
+    return share_scope(device_id)["organization_id"] is not None
 
 
 # --- tokens ----------------------------------------------------------------
@@ -288,16 +311,15 @@ def current_device(request: Request) -> dict:
     device = _device_from_token(token)
     if device is None:
         raise HTTPException(401, "a valid worker token is required")
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "UPDATE worker_devices SET last_seen_at = now() WHERE id = %s",
-                (device["id"],),
-            )
-            cur.execute(
-                "UPDATE worker_tokens SET last_used_at = now() WHERE id = %s",
-                (device["token_id"],),
-            )
+    # Every device request (claim, progress, stream, completion, heartbeat)
+    # passes here, so both touches are ONE autocommit statement: one round
+    # trip to the managed database instead of BEGIN, two UPDATEs and COMMIT
+    # (measured 0.31 s against 0.95 s per request).
+    db.write_one(
+        "WITH seen AS (UPDATE worker_devices SET last_seen_at = now() WHERE id = %s) "
+        "UPDATE worker_tokens SET last_used_at = now() WHERE id = %s",
+        (device["id"], device["token_id"]),
+    )
     return device
 
 
@@ -305,7 +327,7 @@ def current_device(request: Request) -> dict:
 
 @router.post("/admin/worker-devices")
 def create_device(request: Request, payload: dict):
-    admin = current_user(request)
+    admin = require_admin(request)
     name = (payload.get("name") or "").strip()
     if not name:
         raise HTTPException(422, "a device name is required")
@@ -335,7 +357,7 @@ def create_device(request: Request, payload: dict):
 
 @router.get("/admin/worker-devices")
 def list_devices(request: Request):
-    admin = current_user(request)
+    admin = require_admin(request)
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -356,7 +378,13 @@ def list_devices(request: Request):
 
 
 @router.post("/admin/worker-devices/{device_id}/revoke")
+def admin_revoke_device(device_id: str, request: Request):
+    require_admin(request)
+    return revoke_device(device_id, request)
+
+
 def revoke_device(device_id: str, request: Request):
+    """Revoke one of the caller's own devices (owner-scoped)."""
     admin = current_user(request)
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -417,7 +445,8 @@ def _models_of(runtime, fresh: bool) -> list[str]:
 
 def device_view(row, now: datetime.datetime) -> dict:
     """One of the caller's own devices, in user terms (no secrets, no hashes)."""
-    device_id, name, status, paired_at, last_seen, capabilities, runtime, runtime_at, shared = row
+    device_id, name, status, paired_at, last_seen, capabilities, runtime, runtime_at, shared = row[:9]
+    organization_id = row[9] if len(row) > 9 else None
     if isinstance(runtime, str):
         try:
             runtime = json.loads(runtime)
@@ -439,6 +468,7 @@ def device_view(row, now: datetime.datetime) -> dict:
         "models": models, "models_available": len(models),
         "busy": bool(job),
         "shared": bool(shared),
+        "organization_id": str(organization_id) if shared and organization_id else None,
     }
 
 
@@ -450,6 +480,7 @@ def create_my_device(request: Request, payload: dict | None = None):
     The code is shown once; only its hash is stored.
     """
     user = current_user(request)
+    user_limits.enforce_devices(user["id"])
     name = _text((payload or {}).get("name"), 60) or "My computer"
     code = secrets.token_urlsafe(CONNECT_CODE_BYTES)
     expires = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
@@ -494,7 +525,7 @@ def list_my_devices(request: Request):
         with conn.cursor() as cur:
             cur.execute(
                 "SELECT id, name, status, paired_at, last_seen_at, capabilities, "
-                "runtime, runtime_at, shared FROM worker_devices "
+                "runtime, runtime_at, shared, organization_id FROM worker_devices "
                 "WHERE user_id = %s AND status <> 'revoked' "
                 "AND (status = 'paired' OR pairing_expires_at > now()) "
                 "ORDER BY (status = 'paired') DESC, last_seen_at DESC NULLS LAST, "
@@ -513,29 +544,50 @@ def revoke_my_device(device_id: str, request: Request):
 
 @router.post("/me/worker-devices/{device_id}/share")
 def share_my_device(device_id: str, request: Request, payload: dict):
-    """Owner-only switch: let this device run other accounts' jobs, or stop.
+    """Owner-only switch: let this device run jobs for ONE organization's
+    members, or stop.
 
-    Turning sharing ON is admin-only: a shared device claims every account's
-    queued inference, so any creator could otherwise read other accounts'
-    prompts and return output into their scripts. Turning it OFF is always
-    allowed for the owner."""
+    Turning sharing ON requires the device owner to be an owner or admin of
+    the target organization (default: the owner's active organization). A
+    shared device claims only jobs whose owner is a member of that
+    organization; it never serves other tenants. Turning it OFF is always
+    allowed for the owner. Every change is audit-logged."""
+    from . import orgs
+
     user = current_user(request)
     shared = payload.get("shared")
     if not isinstance(shared, bool):
         raise HTTPException(422, "shared must be true or false")
-    if shared and user.get("role") != "admin":
-        raise HTTPException(403, "only an admin can share a device with other accounts")
+    org_id = None
+    if shared:
+        wanted = payload.get("organization_id")
+        if wanted is None:
+            active = orgs.active_org(user)
+            wanted = active["id"] if active else None
+        if not wanted:
+            raise HTTPException(409, "you are not a member of any organization")
+        try:
+            org_id = str(uuid.UUID(str(wanted)))
+        except (ValueError, TypeError, AttributeError):
+            raise HTTPException(404, "organization not found")
+        role = orgs.role_in(user["id"], org_id)
+        if role is None:
+            raise HTTPException(404, "organization not found")
+        if role not in orgs.MANAGER_ROLES:
+            raise HTTPException(
+                403, "only an owner or admin of the organization can share a device with it")
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE worker_devices SET shared = %s WHERE id = %s AND user_id = %s "
-                "AND status = 'paired' RETURNING id",
-                (shared, _uuid_or_404(device_id), user["id"]),
+                "UPDATE worker_devices SET shared = %s, organization_id = %s "
+                "WHERE id = %s AND user_id = %s AND status = 'paired' RETURNING id",
+                (shared, org_id, _uuid_or_404(device_id), user["id"]),
             )
             if cur.fetchone() is None:
                 raise HTTPException(404, "device not found")
-    audit(user["id"], "worker.device.share", "worker_device", device_id, {"shared": shared})
-    return {"id": device_id, "shared": shared}
+    audit(user["id"], "worker.device.share", "worker_device", device_id,
+          {"shared": shared, "organization_id": org_id})
+    return {"id": device_id, "shared": shared, "organization_id": org_id}
 
 
 def _uuid_or_404(value: str) -> str:
@@ -573,6 +625,9 @@ def connect(request: Request, payload: dict):
                 _connect_failed(ip)
                 raise refused
             device_id, user_id = str(row[0]), str(row[4])
+            # The plan's device cap, checked again at redemption: several codes
+            # issued under the cap must not all become paired devices.
+            user_limits.enforce_devices(user_id)
             allowed = set(row[3] or []) & set(SELF_SERVICE_CAPABILITIES)
             capabilities = [c for c in CAPABILITIES if c in offered and c in allowed]
             if not capabilities:
@@ -738,10 +793,12 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
     caps = device["capabilities"] or list(CAPABILITIES)
     heavy_caps = [c for c in caps if c in HEAVY_CAPABILITIES] or list(HEAVY_CAPABILITIES)
     # Private by default: a device claims only its owner's jobs. A device its
-    # owner explicitly shared may also claim other accounts' jobs in this
-    # deployment (the single-tenant "workspace", see migration 0059); the
-    # owner's own jobs always go first. The job's user_id is never changed.
-    shared = _device_shared(device["id"])
+    # owner shared with an organization (migration 0072) may also claim jobs
+    # of that organization's members, never another tenant's; a platform
+    # admin's shared device also runs account-less jobs. The owner's own jobs
+    # always go first. The job's user_id is never changed.
+    scope = share_scope(device["id"])
+    share_org, platform = scope["organization_id"], scope["platform"]
     fingerprint = device.get("fingerprint")
     with db.session() as conn:
         with conn.cursor() as cur:
@@ -777,7 +834,12 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
                      AND (j.payload->>'deadline_epoch' IS NULL
                           OR (j.payload->>'deadline_epoch')::float8
                              > extract(epoch from now()) + 15)
-                     AND (j.user_id = %s::uuid OR %s) AND j.capability = ANY(%s)
+                     AND (j.user_id = %s::uuid
+                          OR (%s::uuid IS NOT NULL AND j.user_id IN (
+                                SELECT m.user_id FROM organization_members m
+                                 WHERE m.organization_id = %s::uuid))
+                          OR (%s AND j.user_id IS NULL))
+                     AND j.capability = ANY(%s)
                      AND NOT EXISTS (SELECT 1 FROM busy)
                    ORDER BY (j.user_id = %s::uuid) DESC,
                             COALESCE((j.payload->>'order_epoch')::float8,
@@ -802,7 +864,8 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
                 """,
                 (
                     heavy_caps, device["id"], fingerprint, fingerprint,
-                    device["user_id"], shared, heavy_caps, device["user_id"], limit,
+                    device["user_id"], share_org, share_org, platform,
+                    heavy_caps, device["user_id"], limit,
                     device["id"], device["id"], lease, attempt_id,
                 ),
             )

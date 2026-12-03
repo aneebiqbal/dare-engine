@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type Me, type Settings as SettingsData } from "@/lib/api";
 import { errorMessage, researchApi, type ResearchSource } from "@/lib/research-api";
+import { EmailVerification, PlanUsage, PrivacyPanel, SessionsPanel } from "./account-security";
+import { OrganizationSummary } from "./organization-settings";
 import { Settings } from "./settings";
 import { Badge, Card, Skeleton } from "./ui";
 import { Section, WorkHeader } from "./work";
@@ -22,6 +24,7 @@ const LOCAL: LinkItem[] = [
 
 const ADVANCED: LinkItem[] = [
   { href: "/admin/users", label: "Users", body: "Roles and password resets." },
+  { href: "/settings/organization", label: "Organizations", body: "Members, invites and shared computers." },
   { href: "/admin/invites", label: "Invites", body: "Sign-up is invite-only." },
   { href: "/admin/setup", label: "Keys and setup status", body: "Database, storage, AI and source keys." },
   { href: "/admin/platform-rules", label: "Platform rules", body: "Per-platform limits applied to ideas." },
@@ -238,15 +241,11 @@ export function SettingsHub({
         {admin ? (
           <LinkGrid items={LOCAL} />
         ) : (
-          <LinkGrid
-            items={[
-              {
-                href: "/settings/pipelines",
-                label: "Pipeline Center",
-                body: "See which research and inference pipelines are actually running.",
-              },
-            ]}
-          />
+          // Pipeline Center reads an admin-only endpoint; creators see their
+          // running work in the Activity panel instead.
+          <p className="text-sm text-muted">
+            Your running research and AI work is in the Activity panel on the right.
+          </p>
         )}
       </Section>
 
@@ -256,6 +255,24 @@ export function SettingsHub({
 
       <Section title="Account">
         <Settings user={user} initial={initial} loadError={loadError} />
+      </Section>
+
+      <Section title="Security">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <EmailVerification />
+          <SessionsPanel />
+        </div>
+      </Section>
+
+      <Section title="Organization and plan">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <OrganizationSummary />
+          <PlanUsage />
+        </div>
+      </Section>
+
+      <Section title="Privacy">
+        <PrivacyPanel exportUrl={api.exportAccountUrl()} hasPassword={Boolean(user.email)} />
       </Section>
 
       {admin ? (

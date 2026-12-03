@@ -48,6 +48,8 @@ MAX_SCRIPTS_PER_RUN = TARGET_CANDIDATES  # script generations in one run
 # Seconds that must remain before an optional competing-angles call starts
 # (measured ~30-50 s per call on the local 14B model, plus headroom).
 ANGLE_CALL_RESERVE = 75
+# Audience discovery runs inside the demand stage; it must stay short.
+DISCOVER_BUDGET_SECONDS = 4.0
 # Active execution time one run may spend (parked time waiting for a worker is
 # not counted). A stage that would start after the ceiling is not started: the
 # run stops at its last checkpoint, keeps everything already persisted, and is
@@ -579,7 +581,14 @@ _ASKING = {
 
 
 def _term_hits(text: str, terms) -> int:
-    return sum(1 for term in terms if term and re.search(rf"\b{re.escape(term)}", text))
+    return sum(1 for term in terms if term and re.search(_term_pattern(term), text))
+
+
+def _term_pattern(term: str) -> str:
+    """A whole word with ordinary inflections only. Without the closing
+    boundary "edit" matched "Editor's update", and a Cyber Monday deals list
+    became evidence for the topic "Edit Gta" (runs 98b3c8f5, e8fe7bf2)."""
+    return rf"\b{re.escape(term)}(?:s|es|ed|ing)?\b"
 
 
 def _feed_relevant(record: dict, phrases: list[str], tokens: set[str],
@@ -597,7 +606,7 @@ def _feed_relevant(record: dict, phrases: list[str], tokens: set[str],
     if any(phrase and phrase in text for phrase in phrases):
         return True
     if tokens:
-        hits = sum(1 for token in tokens if re.search(rf"\b{re.escape(token)}", text))
+        hits = sum(1 for token in tokens if re.search(_term_pattern(token), text))
         if hits >= min(2, len(tokens)):
             return True
     if concepts:
@@ -614,6 +623,10 @@ def _topic_terms(topic: dict) -> tuple[list[str], set[str]]:
     tokens: set[str] = set()
     for phrase in phrases:
         tokens |= _tokens(phrase)
+        # Short names are often the subject itself ("gta", "ios", "mac"):
+        # dropping them left "Edit Gta" matching on "edit" alone.
+        tokens |= {w for w in re.findall(r"[a-z0-9]+", phrase)
+                   if len(w) == 3 and not w.isdigit() and w not in _STOP}
     return phrases, tokens - _QUERY_FILLER
 
 
@@ -775,7 +788,8 @@ GDELT_TIMEOUT = 8
 
 
 def collect_evidence(topic: dict, plan: dict | None = None,
-                     *, deadline: float | None = None) -> tuple[list[dict], dict]:
+                     *, deadline: float | None = None,
+                     user_id: str | None = None) -> tuple[list[dict], dict]:
     """Fetch, validate and deduplicate under a hard deadline.
 
     Every provider has its own lane and the lanes never wait on each other: a
@@ -886,7 +900,8 @@ def collect_evidence(topic: dict, plan: dict | None = None,
     if planned & {"tavily", "exa", "firecrawl"}:
         from . import web_research
 
-        web_budget = web_research.RunBudget()
+        # Paid calls reserve against the global daily cap AND this user's share.
+        web_budget = web_research.RunBudget(user_id=user_id)
         tasks += web_research.lanes(topic, _queries(topic), timeout=timeout,
                                     window_days=RESEARCH_WINDOW_DAYS,
                                     budget=web_budget, planned=planned)
@@ -1117,17 +1132,19 @@ def store_evidence(cur, topic_id: str, records: list[dict]) -> int:
             "source_url": r["source_url"], "external_id": r.get("external_id"),
             "title": r["title"], "summary": r.get("summary"),
             "published_at": r.get("published_at"), "fingerprint": r["fingerprint"],
+            # A reused/cached record keeps its ORIGINAL retrieval time.
+            "retrieved_at": r.get("retrieved_at"),
         }
         for r in records
     ]
     cur.execute(
         "INSERT INTO evidence_items (topic_id, provider, method, source_url, "
-        "external_id, title, summary, published_at, fingerprint) "
+        "external_id, title, summary, published_at, fingerprint, retrieved_at) "
         "SELECT %s, x.provider, x.method, x.source_url, x.external_id, x.title, "
-        "x.summary, x.published_at, x.fingerprint "
+        "x.summary, x.published_at, x.fingerprint, COALESCE(x.retrieved_at, now()) "
         "FROM jsonb_to_recordset(%s::jsonb) AS x(provider text, method text, "
         "source_url text, external_id text, title text, summary text, "
-        "published_at timestamptz, fingerprint text) "
+        "published_at timestamptz, fingerprint text, retrieved_at timestamptz) "
         "ON CONFLICT (fingerprint) DO NOTHING",
         (topic_id, json.dumps(rows, default=str)),
     )
@@ -1559,6 +1576,9 @@ def steer_prompt(steer: dict | None) -> str:
             "something that gives the viewer a different experience:\n"
             + "\n".join(f"- {t}" for t in steer["accepted"])
         )
+    again = (steer.get("research_again") or {}).get("prompt") if isinstance(steer, dict) else None
+    if again:
+        parts.append(again)
     parts.append(TITLE_CHECK)
     parts.append(
         f"Propose {wanted} candidates that are different videos, not rewordings: "
@@ -1741,11 +1761,17 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
         )
     if fallback or not result or not result.get("candidates"):
         return [], True
+    return shape_candidates(result.get("candidates", []), labelled), False
+
+
+def shape_candidates(raw_candidates: list[dict], labelled: list[dict]) -> list[dict]:
+    """Model candidates as the run stores them: cited evidence resolved, the
+    concept fields grouped. An uncited candidate is dropped."""
     known = {item["id"]: item for item in labelled}
     out = []
-    for raw in result.get("candidates", []):
+    for raw in raw_candidates:
         raw = dict(raw)
-        cited = [i for i in raw.pop("source_ids", []) if i in known]
+        cited = [i for i in raw.pop("source_ids", []) or [] if i in known]
         if not cited:
             continue  # an uncited angle is never shown
         concept = {k: raw.pop(k, None) for k in creative.CONCEPT_FIELDS}
@@ -1763,7 +1789,56 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
                 for i in cited
             ],
         })
-    return out, False
+    return out
+
+
+def partial_candidates(text: str) -> list[dict]:
+    """The complete candidate objects at the head of a reply still being
+    written (``{"candidates": [{…}, {…}, {…`` → the first two)."""
+    start = (text or "").find('"candidates"')
+    if start < 0:
+        return []
+    i = text.find("[", start)
+    if i < 0:
+        return []
+    i += 1
+    decoder = json.JSONDecoder()
+    out: list[dict] = []
+    while True:
+        while i < len(text) and text[i] in " \t\r\n,":
+            i += 1
+        if i >= len(text) or text[i] != "{":
+            return out
+        try:
+            obj, i = decoder.raw_decode(text, i)
+        except ValueError:
+            return out  # the object is still being written
+        if isinstance(obj, dict):
+            out.append(obj)
+
+
+def early_qualified(shaped: list[dict], records: list[dict], signals: list[dict],
+                    creator: dict | None, prior: list[dict],
+                    preferences: dict | None, topic: dict) -> dict | None:
+    """The first of the candidates written so far that passes every gate the
+    finished reply goes through in ``ideate`` (round 1), or None.
+
+    Each gate is per candidate or depends only on the candidates before it
+    (near-duplicate and repeat checks keep the first), so a prefix of the
+    reply gets exactly the verdicts the whole reply will."""
+    if not shaped:
+        return None
+    prior_titles = [p.get("title") or "" for p in prior or []]
+    kept, _generic = explain_quality(shaped)
+    survivors, _covered = drop_covered(kept, prior_titles)
+    survivors, _repeats = dedupe_concepts(survivors, prior or [], [])
+    if not survivors:
+        return None
+    assessed = assess_candidates(survivors, records, signals or [], creator,
+                                 prior_titles, preferences, True, topic=topic)
+    passed, _gated = split_qualified(assessed)
+    passed, _sensational = curiosity_gate(passed)
+    return passed[0] if passed else None
 
 
 def score_candidate(candidate: dict, records: list[dict]) -> dict:
@@ -2123,6 +2198,30 @@ def _store_signals(topic_id: str, channel_id: str | None,
     return [by_fp[sg["fingerprint"]] for sg in signals if sg["fingerprint"] in by_fp]
 
 
+# A YouTube follow-up only ever adds videos, and the ideation prompt shows at
+# most IDEATION_AUDIENCE_ITEMS of them. Measured over the 23 runs of
+# 2026-12-01..03: the gap stage cost 8.4-9.8 s on the path to the first idea
+# and added 20 videos in 4 runs, nothing in the rest, and never a source a
+# fact may come from (it also spent 300+ units of YouTube quota per run).
+GAP_AUDIENCE_ENOUGH = 3 * IDEATION_AUDIENCE_ITEMS
+
+
+def audience_saturated(records: list[dict], sources: list[str]) -> str | None:
+    """Why a follow-up that can only add audience videos is not worth asking,
+    or None. Only applies when every follow-up source is YouTube."""
+    if not sources or not set(sources) <= {"youtube"}:
+        return None
+    audience = sum(
+        1 for r in records
+        if (r.get("authority") or connectors.authority_class(
+            r.get("provider"), r.get("source_url"))) in ("video", "social")
+    )
+    if audience < GAP_AUDIENCE_ENOUGH:
+        return None
+    return (f"the evidence already holds {audience} audience videos and ideas read "
+            f"{IDEATION_AUDIENCE_ITEMS}; a YouTube follow-up only adds more videos")
+
+
 def _bounded_gap(topic: dict, records: list[dict], clusters: list[dict],
                  run_id: str, user: dict, channel_id: str | None,
                  counters: dict,
@@ -2139,6 +2238,8 @@ def _bounded_gap(topic: dict, records: list[dict], clusters: list[dict],
     if not reason:
         sources = gaps.followup_sources()
         reason = followup_skip_reason(counters, sources)
+    if not reason:
+        reason = audience_saturated(records, sources)
     if reason:
         return records, [{"round": 1, "gaps": [], "sources": list(sources),
                           "added": 0, "skipped": reason}]
@@ -2763,8 +2864,18 @@ def _existing_concepts(user: dict, channel_id: str | None = None) -> list[dict]:
             title = (item.get("title") or "").strip()
             if title and title.lower() not in seen:
                 seen.add(title.lower())
+                # The whole concept, not only its name: a new run must not
+                # reword an earlier premise, demonstration or promise.
+                concept = item.get("concept") if isinstance(item.get("concept"), dict) else {}
                 out.append({"title": title, "angle": item.get("angle") or "",
-                            "status": item.get("status")})
+                            "status": item.get("status"),
+                            "concept": {k: concept.get(k) for k in (
+                                "premise", "demonstration", "audience_problem",
+                                "viewer_transformation", "visible_result")
+                                if concept.get(k)},
+                            "promise": item.get("promise") or "",
+                            "sources": [u for u in (item.get("sources") or [])
+                                        if isinstance(u, str)][:5]})
     return out
 
 
@@ -2809,6 +2920,18 @@ def assess_candidates(generated: list[dict], records: list[dict],
     preferences = preferences or {}
     pack = connectors.coverage(records)
     factual_available = pack["authoritative"] + pack["news"] > 0
+    if factual_available and topic:
+        # Only ON-TOPIC factual items count. One off-topic deals list made the
+        # factual-citation rule pass only concepts built on it (the repeated
+        # "Cyber Monday" premise); good on-topic concepts were rejected.
+        try:
+            tagged = [{**r, "id": f"r{i}"} for i, r in enumerate(records)]
+            off = {o.get("id") for o in creative.off_topic_evidence(tagged, topic.get("name"))}
+            on_topic = [r for r, t in zip(records, tagged) if t["id"] not in off]
+            pack_on = connectors.coverage(on_topic)
+            factual_available = pack_on["authoritative"] + pack_on["news"] > 0
+        except Exception:  # noqa: BLE001 - the stricter reading stays
+            pass
     # The published rule versions are the same for every candidate: read them
     # once and record every evaluation in one statement (``evaluate`` per
     # candidate was a read session plus a write session each).
@@ -3010,6 +3133,71 @@ def next_action(script: dict | None, claims: list[dict] | None,
     return "Review the script, then approve it for production."
 
 
+def _must_verify(facts: list[dict]) -> list[dict]:
+    return [
+        f for f in facts
+        if f.get("certainty") in ("UNCERTAIN", "DISPUTED")
+        or f.get("status") in ("PARTIALLY_SUPPORTED", "UNSUPPORTED", "DISPUTED")
+    ]
+
+
+def script_plan(user: dict, topic: dict, candidate: dict, records: list[dict],
+                creator: dict | None = None) -> tuple[dict, bool]:
+    """Return (plan, fallback): the validated facts a script may use.
+
+    ``settings.script_plan_mode == "verbatim_first"`` (default):
+
+    1. Sentences the concept's cited (then other) primary, authoritative and
+       news sources state verbatim (``scripts.verbatim_plan``). No model call.
+       Used when it holds ``PLAN_MIN_FACTS`` supported facts, or when the
+       evidence has no source a fact may come from (the model plan then wrote
+       only facts it had to drop or that failed validation).
+    2. Otherwise the model plan (``claims.plan_evidence``, unchanged) reads
+       ONLY those usable sources instead of the whole pack: in the measured
+       runs 13 of 14 items were videos it may never cite, so the call spent
+       ~1,800 prompt tokens and 500-1,000 completion tokens on facts it then
+       dropped (run e8fe7bf2: 44 s). Its ids are mapped back to the run's
+       positional ids and every fact is validated against the full evidence,
+       merged after the verbatim ones.
+
+    ``"model"`` restores the single model call over the whole pack."""
+    if settings.script_plan_mode == "model":
+        return claim_plan.plan_evidence(user, topic, candidate, records, creator)
+    limit = settings.research_evidence_limit
+    verbatim = scripts.verbatim_plan(candidate, records, limit)
+    if scripts.verbatim_plan_is_enough(verbatim):
+        return verbatim, False
+    labelled, usable = scripts.fact_sources(candidate, records, limit)
+    position = {item["id"]: int(item["id"][1:]) - 1 for item in labelled}
+    focused = [records[position[item["id"]]] for item in usable]
+    model_plan, fallback = claim_plan.plan_evidence(user, topic, candidate, focused, creator)
+    remap = {f"e{k + 1}": item["id"] for k, item in enumerate(usable)}
+    model_facts = []
+    for fact in (model_plan or {}).get("facts") or []:
+        ids = [remap[i] for i in fact.get("source_ids") or [] if i in remap]
+        if ids:
+            model_facts.append({**fact, "source_ids": ids})
+    kept = [f for f in verbatim["facts"] if f.get("status") == "SUPPORTED"]
+    quoted = len(kept)
+    seen = [scripts._tokens(f["text"]) for f in kept]
+    for fact in scripts.validate_claims(model_facts, labelled):
+        tokens = scripts._tokens(fact.get("text") or "")
+        if tokens and any(len(tokens & other) / len(tokens) >= 0.7 for other in seen):
+            continue
+        seen.append(tokens)
+        kept.append(fact)
+    facts = kept[:scripts.PLAN_FACT_LIMIT]
+    if fallback and not facts:
+        return {"facts": [], "must_verify": []}, True
+    return {
+        "facts": facts, "must_verify": _must_verify(facts),
+        "dropped_non_authoritative": (model_plan or {}).get("dropped_non_authoritative", 0),
+        "fallback": False,
+        "plan_source": "verbatim+model" if quoted else "model",
+        "usable_sources": len(usable),
+    }, False
+
+
 def write_script(user: dict, topic: dict, candidate: dict, records: list[dict],
                  creator: dict | None = None, plan: dict | None = None,
                  instructions: list[str] | None = None) -> dict:
@@ -3022,7 +3210,7 @@ def write_script(user: dict, topic: dict, candidate: dict, records: list[dict],
     """
     plan_fallback = False
     if plan is None:
-        plan, plan_fallback = claim_plan.plan_evidence(
+        plan, plan_fallback = script_plan(
             user, topic, candidate, records, creator
         )
     script, error = scripts.generate_full_script(
@@ -3141,6 +3329,31 @@ def _warm_model() -> None:
         )
     except Exception:
         pass
+
+
+def _prewarm_ideation(user: dict, topic: dict, run_id: str, creator_future=None) -> str | None:
+    """Ask the paired device to load the ideation model while retrieval runs.
+
+    The run spends 20-45 s before its first model call; the 27B ideation
+    model paid 6.9-10 s of load in front of the first idea because the 14B
+    script model had evicted it (they do not fit together: measured,
+    docs/model-benchmark-2026-12-03.md). Load only: the 27B MLX runner did
+    not reuse a warmed prompt head (measured, same document), so sending the
+    creator lines ahead would cost device time for nothing. Remote mode only;
+    never an error. ``creator_future`` is accepted for callers that start it
+    alongside; it is not waited on."""
+    try:
+        from .execution import is_remote
+
+        if not settings.prewarm_models or not is_remote():
+            return None
+        from . import remote_inference
+
+        return remote_inference.prewarm(
+            user["id"], "topic_candidates",
+            settings.creative_model or settings.script_model or None, run_id)
+    except Exception:  # noqa: BLE001 - an optimisation only
+        return None
 
 
 def _start_run(topic_id: str, channel_id: str | None = None,
@@ -3266,6 +3479,118 @@ _SENSATIONAL_ONLY = re.compile(
 
 
 _PERSONAL_OPENER = re.compile(r"^\s*i tried\b", re.IGNORECASE)
+
+
+def _rank_qualified(qualified: list[dict], records: list[dict], prior: list | None,
+                    topic_name: str | None, lead: bool) -> list[dict]:
+    """Qualified concepts, strongest premise first (``creative.rank_premises``:
+    curiosity, originality against earlier ideas, payoff, feasibility), so a run
+    whose script budget covers only some of them writes the best ones. With
+    ``lead`` the first concept (the idea already on screen) keeps its place.
+    Never drops a concept; on any error the order is unchanged."""
+    head, rest = (qualified[:1], qualified[1:]) if lead else ([], list(qualified))
+    if len(rest) < 2:
+        return qualified
+    try:
+        order = creative.rank_premises(rest, ideation_evidence(records), prior or [],
+                                       topic_name)
+    except Exception:  # noqa: BLE001 - ranking only reorders; gates already ran
+        return qualified
+    ranked = []
+    for entry in order:
+        candidate = rest[entry["index"]]
+        candidate["premise_rank"] = {
+            "rank": entry["rank"] + len(head), "score": entry["score"],
+            "verdict": entry["verdict"], "duplicate_of": entry["duplicate_of"],
+            "reasons": {k: v.get("reasons", [])[:2] for k, v in entry["scores"].items()},
+        }
+        ranked.append(candidate)
+    return head + ranked if len(ranked) == len(rest) else qualified
+
+
+def _early_first(qualified: list[dict], early: dict | None) -> list[dict]:
+    """``qualified`` with the early-published idea first (added if the finished
+    reply did not contain it, e.g. a later part failed validation)."""
+    if not early or not early.get("candidate"):
+        return qualified
+    fp = early.get("fingerprint")
+
+    def key(c: dict) -> str:
+        return scripts.idea_fingerprint(early.get("topic_id"), c.get("title", ""),
+                                        c.get("angle", ""))
+    same = [c for c in qualified if key(c) == fp]
+    rest = [c for c in qualified if key(c) != fp]
+    return (same[:1] or [early["candidate"]]) + rest
+
+
+def _early_idea_reader(run_id, topic_id, user, channel_id, topic, records, signals,
+                       creator, prior, preferences, evidence_limit, mode, cache,
+                       counters, signal_ids, gap_trace, started, progress,
+                       saved_ids: list):
+    """A partial-output reader for the ideation call: the first concept that
+    passes every gate is saved and shown while the model is still writing the
+    others (measured 2026-12-03: the first of three concepts is complete ~15 s
+    into a ~50 s reply on the 27B). Once per run; skipped when the optional
+    model critique is on (it is part of the gating) or on a resumed run that
+    already published one. The finished reply is gated as before."""
+    state = {"seen": 0, "done": bool(cache.get("early_idea"))}
+    if settings.creative_critique:
+        state["done"] = True
+    item_schema = CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]
+    script_budget = min(mode_script_limit(mode, settings.script_limit), MAX_SCRIPTS_PER_RUN)
+
+    def read(kind: str, text: str) -> None:
+        if state["done"] or kind != "topic_candidates":
+            return
+        objects = partial_candidates(text)
+        if len(objects) <= state["seen"]:
+            return
+        state["seen"] = len(objects)
+        import jsonschema
+
+        valid = []
+        for obj in objects:
+            try:
+                jsonschema.validate(obj, item_schema)
+            except jsonschema.ValidationError:
+                break  # the gates read a prefix of the reply
+            valid.append(obj)
+        labelled = ideation_evidence(records, min(evidence_limit, CREATIVE_EVIDENCE_LIMIT))
+        chosen = early_qualified(shape_candidates(valid, labelled), records, signals,
+                                 creator, prior, preferences, topic)
+        if chosen is None:
+            return
+        state["done"] = True
+        script_state = "generating" if script_budget > 0 else "none"
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                idea_id, _created = ideas.save_concept(
+                    cur, topic_id=topic_id, run_id=run_id, candidate=chosen,
+                    editorial=chosen.get("editorial") or {},
+                    rules_applied=chosen.get("rules_applied") or [],
+                    creator=creator, owner_id=user["id"], channel_id=channel_id,
+                    demand_signal_ids=signal_ids, gaps=gap_trace,
+                    script_state=script_state,
+                )
+        if not idea_id:
+            return
+        fingerprint = scripts.idea_fingerprint(
+            topic_id, chosen.get("title", ""), chosen.get("angle", ""))
+        cache["early_idea"] = {"idea_id": idea_id, "fingerprint": fingerprint,
+                               "topic_id": topic_id, "candidate": chosen}
+        rows = {"0": {"idea_id": idea_id, "title": chosen.get("title"),
+                      "script_state": script_state, "words": 0, "error": None}}
+        cache["idea_rows"] = rows
+        if idea_id not in saved_ids:
+            saved_ids.append(idea_id)
+        cache["idea_ids"] = saved_ids
+        counters["first_idea_seconds"] = round(time.monotonic() - started, 2)
+        counters["first_idea_early"] = True
+        _publish_ideas(run_id, counters, rows, persist=False)
+        progress("ideate", f"First idea ready while the others are written: "
+                           f"{(chosen.get('title') or '')[:80]}",
+                 counters=counters, result=cache, ideas_count=1)
+    return read
 
 
 def curiosity_gate(candidates: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -3400,6 +3725,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
     set_research_run_id(str(run_id))
     # Every inference call in this run is bounded by the remaining wall clock.
     set_research_deadline(deadline_epoch)
+    # Work that needs nothing from retrieval starts with it instead of after
+    # it (measured 2026-12-03, run e8fe7bf2: demand searches 5.5 s and the
+    # ideation context reads 2.9 s ran after a 16 s retrieval, and the
+    # device loaded the ideation model for 7.7 s inside the ideation call).
+    prestart_pool = ThreadPoolExecutor(max_workers=7, thread_name_prefix="run-prestart")
+    prestart: dict = {}
 
     try:
         # A run cancelled or paused while it was parked must stop before doing
@@ -3429,12 +3760,28 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 "channel_id": run.get("channel_id") or topic.get("channel_id"),
                 "_run_id": str(run_id),
             }
+            if "demand" not in checkpoints:
+                # Audience questions need only the topic name. The result is
+                # discarded below when retrieval shows YouTube failing.
+                prestart["demand"] = prestart_pool.submit(_demand_signals, topic)
+        if "ideate" not in checkpoints:
+            channel_now = run.get("channel_id")
+            prestart["prior"] = prestart_pool.submit(_existing_concepts, user, channel_now)
+            prestart["creator"] = prestart_pool.submit(creator_ctx)
+            prestart["prefs"] = prestart_pool.submit(_creator_preferences, user["id"])
+            if not isinstance(cache.get("steer_ctx"), dict):
+                prestart["rejected"] = prestart_pool.submit(_rejected_ideas, user, channel_now)
+                prestart["extras"] = prestart_pool.submit(_run_extras, run_id)
+            prestart["warm"] = prestart_pool.submit(
+                _prewarm_ideation, user, topic, str(run_id), prestart["creator"])
+        if "retrieve" not in checkpoints:
             plan = source_plan(
                 topic, _channel_persona(user, run.get("channel_id")),
                 _channel_references(run.get("channel_id")),
             )
             records, fetched = collect_evidence(
-                topic, plan, deadline=max(0.0, deadline_epoch - time.time())
+                topic, plan, deadline=max(0.0, deadline_epoch - time.time()),
+                user_id=user["id"],
             )
             # Merged, not replaced: the persisted deadline and budget must
             # survive retrieval, or a resumed run would get a fresh ceiling.
@@ -3496,9 +3843,30 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             # asking again only spends the run's time.
             demand_skip = followup_skip_reason(counters, ["youtube"])
             counters["demand_search_skipped"] = demand_skip
-            signals = ([] if demand_skip else _demand_signals(topic)) + [
-                s for s in demand.extract(records)
-                if s["classification"] != "INSUFFICIENT_EVIDENCE"
+            early = prestart.pop("demand", None)
+            if demand_skip:
+                searched = []
+                if early is not None:
+                    early.cancel()  # YouTube failed this run: its answer is not used
+            elif early is not None:
+                try:
+                    searched = early.result(timeout=DEMAND_BUDGET_SECONDS + 2) or []
+                except Exception:  # noqa: BLE001 - late or failed: no signals from it
+                    searched = []
+            else:
+                searched = _demand_signals(topic)
+            # Every permitted audience lane (retrieved titles, YouTube comment
+            # questions, Reddit/Quora when configured, GitHub issues for
+            # software topics), bounded so it cannot hold the critical path.
+            try:
+                found = demand.discover(topic, records, budget_seconds=DISCOVER_BUDGET_SECONDS,
+                                        allow_youtube=not demand_skip)
+            except Exception:  # noqa: BLE001 - discovery is additive, never fatal
+                found = {"signals": demand.extract(records), "sources": []}
+            counters["demand_sources"] = found.get("sources") or []
+            signals = list(searched) + [
+                s for s in (found.get("signals") or [])
+                if s.get("classification") != "INSUFFICIENT_EVIDENCE"
             ]
             # Deduplicate across the topic scan and the question-shaped queries.
             unique = {}
@@ -3506,6 +3874,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 unique.setdefault(signal["fingerprint"], signal)
             signals = list(unique.values())
             signal_ids = _store_signals(topic_id, run.get("channel_id"), signals)
+            try:
+                # What competitors already cover vs the audience questions no
+                # retrieved title answers (title-level check, labelled as such).
+                counters["coverage"] = gaps.coverage_gaps(topic, records, signals)
+            except Exception:  # noqa: BLE001
+                pass
             timed("demand", stage_started)
             counters["demand_observed"] = sum(
                 1 for s in signals if s["classification"] == "OBSERVED_DEMAND"
@@ -3607,15 +3981,18 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             # ~25 round trips before the model was even asked).
             channel = run.get("channel_id")
             steer = cache.get("steer_ctx")
+            # Started with retrieval (``prestart``) when this process ran it;
+            # the demand signals are read now, after they were stored.
             with ThreadPoolExecutor(max_workers=6) as pool:
-                f_prior = pool.submit(_existing_concepts, user, channel)
-                f_creator = pool.submit(creator_ctx)
+                f_prior = prestart.get("prior") or pool.submit(_existing_concepts, user, channel)
+                f_creator = prestart.get("creator") or pool.submit(creator_ctx)
                 f_signals = pool.submit(_signals_for, topic_id, channel)
-                f_prefs = pool.submit(_creator_preferences, user["id"])
+                f_prefs = prestart.get("prefs") or pool.submit(_creator_preferences, user["id"])
                 f_rejected = f_extras = None
                 if not isinstance(steer, dict):
-                    f_rejected = pool.submit(_rejected_ideas, user, channel)
-                    f_extras = pool.submit(_run_extras, run_id)
+                    f_rejected = prestart.get("rejected") or pool.submit(
+                        _rejected_ideas, user, channel)
+                    f_extras = prestart.get("extras") or pool.submit(_run_extras, run_id)
                 prior = f_prior.result()
                 creator_now = f_creator.result()
                 run_signals = f_signals.result()
@@ -3634,6 +4011,16 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     freshness_note=freshness_note(cache.get("freshness") or {}),
                     live_instructions=_take_instructions(run_id, cache),
                 )
+                if prior:
+                    # A new run on a channel with ideas must take a different
+                    # direction, not reword one: avoid earlier premises and
+                    # demonstrations, use evidence and lenses not used yet.
+                    try:
+                        steer["research_again"] = creative.research_again_steer(
+                            prior, rejected_now or [], ideation_evidence(records),
+                            topic["name"])
+                    except Exception:  # noqa: BLE001 - the plain steer still applies
+                        pass
                 cache["steer_ctx"] = steer
                 cache["prior_ctx"] = prior[:100]
                 progress("ideate", "Asking the model for original angles…",
@@ -3641,13 +4028,25 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             prior = cache.get("prior_ctx") or prior
             counters.setdefault("stage_seconds", {})["ideate_context"] = round(
                 time.monotonic() - stage_started, 2)
-            outcome = ideate(
-                user, topic, records, creator=creator_now,
-                signals=run_signals,
-                prior=prior, steer=steer,
-                preferences=preferences,
-                evidence_limit=_mode_evidence_limit(mode, settings.research_evidence_limit),
-            )
+            evidence_limit = _mode_evidence_limit(mode, settings.research_evidence_limit)
+            early_reader = _early_idea_reader(
+                run_id, topic_id, user, run.get("channel_id"), topic, records,
+                run_signals, creator_now, prior, preferences, evidence_limit,
+                mode, cache, counters, signal_ids, gap_trace, started, progress,
+                saved_ids)
+            from .ai import reset_partial_callback, set_partial_callback
+
+            partial_token = set_partial_callback(early_reader)
+            try:
+                outcome = ideate(
+                    user, topic, records, creator=creator_now,
+                    signals=run_signals,
+                    prior=prior, steer=steer,
+                    preferences=preferences,
+                    evidence_limit=evidence_limit,
+                )
+            finally:
+                reset_partial_callback(partial_token)
             ai_fallback = ai_fallback or outcome["fallback"]
             # skills/curiosity-check: reject curiosity manufactured only by
             # sensational phrasing, before these candidates consume any more
@@ -3726,6 +4125,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         if "gate" not in checkpoints:
             stage_started = time.monotonic()
             qualified, late = split_qualified(candidates)
+            # The idea already shown while the model was still writing leads,
+            # and is scripted first: it passed the same gates.
+            qualified = _early_first(qualified, cache.get("early_idea"))
+            qualified = _rank_qualified(
+                qualified, records, cache.get("prior_ctx"), topic.get("name"),
+                lead=bool((cache.get("early_idea") or {}).get("candidate")))
             rejected = list(cache.get("rejected") or []) + late
             counters["rejected_gates"] = counters.get("rejected_gates", 0) + len(late)
             counters["qualified"] = len(qualified)
@@ -3807,7 +4212,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             creator = creator_ctx()
             plan = plans.get(fingerprint)
             if plan is None:
-                plan, plan_fallback = claim_plan.plan_evidence(
+                plan, plan_fallback = script_plan(
                     user, topic, candidate, records, creator
                 )
                 if not plan_fallback:
@@ -4225,6 +4630,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             run_id, f"the research run failed: {str(exc)[-300:]}")
         raise
     finally:
+        prestart_pool.shutdown(wait=False, cancel_futures=True)
         scripts.reset_package_deferred(package_token)
         set_research_run_id(None)
         set_research_deadline(None)
@@ -4301,7 +4707,7 @@ def deepen_idea(idea_id: str, user: dict) -> dict:
         "hook": idea.get("hook"), "promise": idea.get("promise"),
         "platform": idea.get("platform"), "sources": idea.get("sources") or [],
     }
-    plan, plan_fallback = claim_plan.plan_evidence(
+    plan, plan_fallback = script_plan(
         user, topic, candidate, records, creator
     )
     script, script_fallback = scripts.generate_script(
@@ -4537,7 +4943,7 @@ def deepen_idea_job(run_id: str, idea_id: str, user: dict,
         "platform": idea.get("platform"), "sources": idea.get("sources") or [],
         "concept": idea.get("concept") or {},
     }
-    plan, plan_fallback = claim_plan.plan_evidence(
+    plan, plan_fallback = script_plan(
         user, topic, candidate, records, creator
     )
     script, script_fallback = scripts.generate_script(

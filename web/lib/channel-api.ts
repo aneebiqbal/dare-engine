@@ -9,6 +9,13 @@ function csrfToken(): string {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const out = await send<T>(method, path, body);
+  // Any change to research, daily pipelines or audits: the rail follows at once.
+  if (method !== "GET" && /\/(research|research-runs|daily|context)(\/|$)/.test(path)) pingPipelines();
+  return out;
+}
+
+async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const csrf = csrfToken();
@@ -251,8 +258,17 @@ export type ChannelContextDoc = {
   timing?: { non_model_ms?: number; model_ms?: number };
 };
 export type ContextAudit = {
-  state: "never_run" | "running" | "done" | "failed" | "interrupted";
+  state: "never_run" | "queued" | "running" | "waiting" | "done" | "failed" | "interrupted" | "cancelled";
   stage?: string | null;
+  /** The queue job of the audit itself. */
+  job_id?: string | null;
+  /** The one model call's inference job on the paired computer: watch it live. */
+  model_job_id?: string | null;
+  cancel_requested?: boolean;
+  detail?: string | null;
+  /** Set when a manual audit was refused (daily limit). */
+  limited?: boolean;
+  reused?: boolean;
   trigger?: string;
   version?: number;
   started_at?: string;
@@ -384,6 +400,199 @@ type Selection = {
   channel_id?: string | null;
 };
 
+/* ------------------------------------------------- batch research (selected / all / again) */
+
+export type BatchRun = {
+  interest_id: string;
+  label: string;
+  run_id: string | null;
+  job_id: string | null;
+  topic_id: string | null;
+  status: string;
+  /** True when the run already existed (researching now, or researched today). */
+  duplicate: boolean;
+  reason?: string | null;
+};
+export type BatchResult = { runs: BatchRun[]; started: number; waiting_for_worker?: boolean };
+
+/* ------------------------------------------------------------ daily pipeline */
+
+export type DailySettings = {
+  enabled: boolean;
+  run_hour: number;
+  timezone: string;
+  quiet_start: number | null;
+  quiet_end: number | null;
+  max_interests: number;
+  max_ideas: number;
+  deadline_minutes: number;
+  daily_run_budget: number;
+  updated_at?: string | null;
+  configured?: boolean;
+  migrated?: boolean;
+};
+export type DailyVerdict = {
+  interest_id: string;
+  label: string;
+  topic_id?: string | null;
+  last_researched_at?: string | null;
+  ideas?: number;
+  rejected?: number;
+  approved?: number;
+  verdict: "research" | "reuse" | "skip" | string;
+  reason: string;
+  run_id?: string | null;
+};
+export type DailyRunSlot = {
+  interest_id: string;
+  label: string;
+  run_id?: string | null;
+  topic_id?: string | null;
+  status: string;
+  started_by_pipeline?: boolean;
+  started_at?: string | null;
+  ideas?: number;
+  reason?: string | null;
+};
+export type DailyIdea = {
+  idea_id: string;
+  title: string;
+  angle?: string | null;
+  score?: number | null;
+  verdict?: string | null;
+  evidence?: number | null;
+  why_now?: string | null;
+  run_id?: string | null;
+  interest_id?: string | null;
+  interest?: string | null;
+};
+export type DailyAuditNote = {
+  state?: string | null;
+  job_id?: string | null;
+  reused?: boolean;
+  detail?: string | null;
+  version?: number;
+  model?: string | null;
+  youtube?: string | null;
+  note?: string | null;
+};
+export type DailyReport = {
+  id: string;
+  channel_id: string;
+  channel_name?: string | null;
+  trigger: "manual" | "scheduled" | string;
+  report_date: string | null;
+  state: "queued" | "running" | "waiting" | "done" | "partial" | "failed" | "cancelled" | string;
+  stage: string | null;
+  detail: string | null;
+  error: string | null;
+  job_id: string | null;
+  cancel_requested: boolean;
+  deadline_at: string | null;
+  created_at: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  progress: { audit: DailyAuditNote | null; interests: DailyVerdict[]; runs: DailyRunSlot[] };
+  report: {
+    ideas?: DailyIdea[];
+    dropped?: { idea_id?: string | null; title?: string | null; reason?: string | null }[];
+    interests?: DailyVerdict[];
+    runs?: DailyRunSlot[];
+    context?: DailyAuditNote | null;
+    notes?: string[];
+    limits?: Record<string, number>;
+    elapsed_seconds?: number;
+    generated_at?: string;
+  };
+  /** Set by daily/run when a pipeline was already active. */
+  already_running?: boolean;
+};
+export type DailyStatus = {
+  settings: DailySettings;
+  reports: DailyReport[];
+  active: DailyReport | null;
+  schedule: { due: boolean; reason: string; local_time: string };
+  limits: { max_manual_per_day: number; queue_limit: number; parallel: number };
+};
+export const DAILY_ACTIVE = new Set(["queued", "running", "waiting"]);
+
+/* ------------------------------------------------------------ channel memory */
+
+export type MemoryKind = "finding" | "rejected_idea" | "feedback" | "outcome";
+export type MemoryRecord = {
+  subject: string | null;
+  detail: Record<string, unknown>;
+  provenance: string | null;
+  source_type: string | null;
+  source_id: string | null;
+  observed_at: string | null;
+  line?: string;
+};
+export type ChannelMemory = {
+  migrated: boolean;
+  summary: { counts: Record<string, number>; latest: Record<string, MemoryRecord[]>; window_days: number };
+  slice: { task: string; text: string | null; items: MemoryRecord[] };
+};
+
+/* ------------------------------------------------------- remembered batches */
+
+/**
+ * A batch has no row of its own on the server: it is the response of one
+ * `research/batch` call (the exact run ids it started or reused). The browser
+ * keeps the last few for a day so the channel page and the activity rail can
+ * show the batch as a parent with its child runs.
+ */
+export type StoredBatch = {
+  id: string;
+  channel_id: string;
+  channel_name: string | null;
+  at: string;
+  again: boolean;
+  scope: "selected" | "all";
+  runs: BatchRun[];
+};
+const BATCH_KEY = "clipdesk.batches";
+const BATCH_TTL_MS = 24 * 3600 * 1000;
+
+export function storedBatches(channelId?: string): StoredBatch[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = JSON.parse(localStorage.getItem(BATCH_KEY) || "[]") as StoredBatch[];
+    const now = Date.now();
+    return raw
+      .filter((b) => b && Array.isArray(b.runs) && now - Date.parse(b.at) < BATCH_TTL_MS)
+      .filter((b) => !channelId || b.channel_id === channelId);
+  } catch {
+    return [];
+  }
+}
+
+export function rememberBatch(b: Omit<StoredBatch, "id" | "at">): StoredBatch {
+  const entry: StoredBatch = { ...b, id: `b${Date.now().toString(36)}`, at: new Date().toISOString() };
+  try {
+    const kept = [entry, ...storedBatches()].slice(0, 6);
+    localStorage.setItem(BATCH_KEY, JSON.stringify(kept));
+    window.dispatchEvent(new Event("clipdesk:batches"));
+  } catch {
+    /* storage unavailable: the batch is shown on this page only */
+  }
+  return entry;
+}
+
+/** Tell the activity rail that a pipeline, audit or run changed here: it re-reads now. */
+export function pingPipelines() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("clipdesk:pipelines"));
+}
+
+export function forgetBatch(id: string) {
+  try {
+    localStorage.setItem(BATCH_KEY, JSON.stringify(storedBatches().filter((b) => b.id !== id)));
+    window.dispatchEvent(new Event("clipdesk:batches"));
+  } catch {
+    /* ignore */
+  }
+}
+
 export const channelApi = {
   list: () => get<{ items: ChannelFull[]; oauth_configured?: boolean }>("/me/channels"),
   resolve: (ref: string) => post<ResolveResult>("/me/channels/resolve", { ref }),
@@ -455,6 +664,37 @@ export const channelApi = {
   retryScript: (ideaId: string) => post<unknown>(`/ideas/${ideaId}/regenerate`),
   runs: (id: string) => get<{ runs: ChannelRun[] }>(`/me/channels/${id}/research`),
   cancelRun: (runId: string) => post<{ ok: boolean; status: string }>(`/me/research-runs/${runId}/cancel`),
+  /** Safe-checkpoint pause: the current stage finishes first. */
+  pauseRun: (runId: string) => post<{ ok: boolean; status: string }>(`/me/research-runs/${runId}/pause`),
+  /** Continue a paused / failed / interrupted / cancelled run from its last checkpoint. */
+  resumeRun: (runId: string) =>
+    post<{ run_id: string; job_id?: string; status: string; duplicate?: boolean }>(`/me/research-runs/${runId}/resume`),
+  /** Live guidance applied at the run's next safe checkpoint. */
+  instructRun: (runId: string, text: string) =>
+    post<{ id: string; text: string; created_at: string }>(`/me/research-runs/${runId}/instructions`, { text }),
+  /** "Research selected" / "Research all" / "Research again". */
+  researchBatch: (
+    id: string,
+    body: { interest_ids?: string[]; all?: boolean; again?: boolean; mode?: "quick" | "daily" | "deep" },
+  ) => post<BatchResult>(`/me/channels/${id}/research/batch`, { mode: "daily", ...body }),
+
+  daily: (id: string) => get<DailyStatus>(`/me/channels/${id}/daily`),
+  saveDaily: (id: string, settings: Partial<DailySettings>) =>
+    request<DailyStatus>("PUT", `/me/channels/${id}/daily/settings`, settings),
+  /** "Discover today's best ideas": run the daily pipeline now. */
+  runDaily: (id: string) => post<{ report: DailyReport; waiting_for_worker?: boolean }>(`/me/channels/${id}/daily/run`),
+  dailyReport: (id: string, reportId: string) =>
+    get<{ report: DailyReport }>(`/me/channels/${id}/daily/reports/${reportId}`),
+  cancelDaily: (id: string, reportId: string) =>
+    post<{ report: { ok?: boolean; state?: string } & Record<string, unknown> }>(
+      `/me/channels/${id}/daily/reports/${reportId}/cancel`,
+    ),
+  cancelContext: (id: string) =>
+    post<{ audit: ContextAudit & { ok?: boolean; stopping?: boolean } }>(`/me/channels/${id}/context/cancel`),
+  memory: (id: string, task: "audit" | "ideation" | "topic" | "selection" = "audit", topic?: string) =>
+    get<ChannelMemory>(
+      `/me/channels/${id}/memory?task=${task}${topic ? `&topic=${encodeURIComponent(topic)}` : ""}`,
+    ),
 
   feed: (channelId: string, filter: IdeaFilter, before?: string | null) =>
     get<{ items: IdeaSummary[]; next_before: string | null }>(

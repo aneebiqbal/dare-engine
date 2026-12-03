@@ -238,7 +238,8 @@ _YT_ACCESS = {"accessNotConfigured", "SERVICE_DISABLED", "ipRefererBlocked",
 LABELS = {
     "youtube": "YouTube", "tavily": "Tavily", "exa": "Exa", "firecrawl": "Firecrawl",
     "socialcrawl": "SocialCrawl", "brave": "Brave Search", "reddit": "Reddit",
-    "gdelt": "GDELT", "rss": "RSS feeds",
+    "gdelt": "GDELT", "rss": "RSS feeds", "github_issues": "GitHub issues",
+    "youtube_comments": "YouTube comments",
 }
 
 
@@ -1085,7 +1086,8 @@ _AUTHORITATIVE_DOMAINS = (
     "brookings.edu",
 )
 _VIDEO_PROVIDERS = ("youtube", "references")
-_SOCIAL_PROVIDERS = ("hackernews", "reddit", "x", "tiktok", "instagram", "quora_indexed")
+_SOCIAL_PROVIDERS = ("hackernews", "reddit", "x", "tiktok", "instagram", "quora_indexed",
+                     "github_issues", "youtube_comments")
 _VIDEO_DOMAINS = ("youtube.com", "youtu.be", "vimeo.com", "tiktok.com")
 
 
@@ -1268,6 +1270,202 @@ def quora_discovery(query: str, max_results: int = 10,
     return records
 
 
+# --- GitHub issues (keyless, public search API) --------------------------------
+# Audience problems for software niches: what users of a tool report as broken
+# or missing. Unauthenticated search allows 10 requests a minute per IP, so
+# this is bounded three ways: one request every GITHUB_MIN_INTERVAL seconds per
+# process, a cooldown until GitHub's own reset after a 403/429 rate-limit
+# answer, and an in-process cache of GITHUB_CACHE_SECONDS per query. No key is
+# read or sent. Records are labelled ``github_issues`` (social discussion:
+# never an authoritative source for a fact).
+
+GITHUB_SEARCH_URL = "https://api.github.com/search/issues"
+GITHUB_MIN_INTERVAL = 6.5          # 10 searches/min unauthenticated, with margin
+GITHUB_COOLDOWN = 120.0            # when GitHub gives no reset time
+GITHUB_CACHE_SECONDS = 3600.0
+GITHUB_MAX_RESULTS = 10
+_github_lock = threading.Lock()
+_github_last_call = 0.0
+_github_blocked_until = 0.0
+_github_cache: dict[str, tuple[float, list[dict]]] = {}
+
+# Words that place a subject among software products, where issue trackers
+# hold real user problems. Deterministic; no match means GitHub is not asked.
+_SOFTWARE_STEMS = (
+    "software", "app", "apps", "api", "sdk", "cli", "plugin", "extension",
+    "open source", "open-source", "self-host", "self host", "home lab", "homelab",
+    "github", "python", "javascript", "typescript", "rust", "golang", "docker",
+    "kubernetes", "linux", "ffmpeg", "obs", "davinci", "kdenlive", "shotcut",
+    "blender", "premiere", "after effects", "capcut", "framework", "library",
+    "database", "devops", "programming", "coding", "developer", "llm", "ai agent",
+    "automation", "workflow", "browser", "vscode", "neovim", "comfyui",
+    "stable diffusion", "whisper", "home assistant", "raspberry pi",
+)
+
+
+def is_software_topic(*texts: str) -> bool:
+    """True when the subject names software, a tool or a developer topic."""
+    haystack = " ".join(t for t in texts if t).lower()
+    if "programming" in categories_for_text(haystack):
+        return True
+    return any(re.search(rf"\b{re.escape(stem)}\b", haystack) for stem in _SOFTWARE_STEMS)
+
+
+def github_issues_search(query: str, max_results: int = GITHUB_MAX_RESULTS,
+                         timeout: int | None = None,
+                         since_days: int | None = 365) -> list[dict]:
+    """Open and closed GitHub issues whose title matches ``query``, most
+    reacted first. Keyless, rate limited, cached. Raises ``RateLimited`` while
+    GitHub's search limit is cooling down (callers treat it as "no answer")."""
+    global _github_last_call, _github_blocked_until
+    terms = " ".join(re.findall(r"[A-Za-z0-9][A-Za-z0-9+#.\-]*", query or "")[:6])
+    if not terms:
+        return []
+    q = f"{terms} in:title is:issue"
+    if since_days:
+        since = (datetime.date.today() - datetime.timedelta(days=int(since_days))).isoformat()
+        q += f" created:>={since}"
+    per_page = max(1, min(int(max_results), 20))
+    cache_key = f"{q}|{per_page}"
+    now = time.monotonic()
+    hit = _github_cache.get(cache_key)
+    if hit and now - hit[0] < GITHUB_CACHE_SECONDS:
+        return copy_records(hit[1], reused=True)
+    with _github_lock:
+        if time.monotonic() < _github_blocked_until:
+            _status("github_issues", False, "rate limited; cooling down", kind="rate_limited",
+                    reason="GitHub's unauthenticated search limit is cooling down.")
+            raise RateLimited("GitHub search rate limit: cooling down")
+        wait = GITHUB_MIN_INTERVAL - (time.monotonic() - _github_last_call)
+        if wait > 0:
+            time.sleep(wait)
+        url = GITHUB_SEARCH_URL + "?" + urllib.parse.urlencode({
+            "q": q, "sort": "reactions", "order": "desc", "per_page": per_page,
+        })
+        try:
+            body = _fetch(url, headers={"Accept": "application/vnd.github+json",
+                                        "X-GitHub-Api-Version": "2022-11-28"},
+                          timeout=timeout)
+        except urllib.error.HTTPError as exc:
+            _github_last_call = time.monotonic()
+            if exc.code in (403, 429):
+                reset = None
+                try:
+                    reset = float((exc.headers or {}).get("X-RateLimit-Reset") or 0)
+                except (TypeError, ValueError):
+                    reset = None
+                pause = (reset - time.time()) if reset else GITHUB_COOLDOWN
+                _github_blocked_until = time.monotonic() + max(10.0, min(pause, 3600.0))
+                _status("github_issues", False, f"rate limited (http {exc.code})",
+                        http_status=exc.code, kind="rate_limited",
+                        reason="GitHub's unauthenticated search limit (10/min) was reached.")
+                raise RateLimited(f"GitHub search rate limit (HTTP {exc.code})") from None
+            _status("github_issues", False, f"http {exc.code}", http_status=exc.code)
+            return []
+        except (urllib.error.URLError, OSError, ValueError):
+            _github_last_call = time.monotonic()
+            _status("github_issues", False, "no response")
+            return []
+        _github_last_call = time.monotonic()
+    try:
+        data = json.loads(body)
+    except ValueError:
+        _status("github_issues", False, "non-JSON response")
+        return []
+    items = (data or {}).get("items") or []
+    _status("github_issues", True, f"{len(items)} issue(s)")
+    out = []
+    for item in items:
+        link, title = item.get("html_url"), item.get("title")
+        if not (link and title) or item.get("pull_request"):
+            continue
+        record = _record(
+            "github_issues", "search.issues", link, title,
+            external_id=str(item.get("id")) if item.get("id") else None,
+            summary=" ".join(str(item.get("body") or "").split())[:400] or None,
+            published_at=item.get("created_at"),
+        )
+        # Engagement the tracker reports (never invented): how many people
+        # reacted or replied is how widely the problem is shared.
+        record["comments"] = item.get("comments") if isinstance(item.get("comments"), int) else None
+        reactions = (item.get("reactions") or {}).get("total_count")
+        record["reactions"] = reactions if isinstance(reactions, int) else None
+        record["state"] = item.get("state")
+        repo = str(item.get("repository_url") or "").rsplit("/repos/", 1)[-1]
+        record["repository"] = repo or None
+        out.append(record)
+    if len(_github_cache) > 500:
+        _github_cache.clear()
+    _github_cache[cache_key] = (time.monotonic(), out)
+    return copy_records(out)
+
+
+def copy_records(records: list[dict], reused: bool = False) -> list[dict]:
+    """Independent copies; ``reused`` marks a cached answer. ``retrieved_at``
+    stays the ORIGINAL retrieval time."""
+    out = [dict(r) for r in records]
+    if reused:
+        for r in out:
+            r["reused"] = True
+    return out
+
+
+# --- YouTube comments: audience questions under the top videos ------------------
+# commentThreads.list costs 1 unit. Only the comment text is kept (no author
+# name or channel): a question is evidence of demand, not a person to profile.
+
+def youtube_comment_questions(video_id: str, max_results: int = 50,
+                              timeout: int | None = None) -> list[dict]:
+    """Question-shaped top-level comments on one video, as records labelled
+    ``youtube_comments``. Disabled comments are an empty answer, not an error."""
+    api_key = resolve("youtube")
+    if not api_key or not re.fullmatch(r"[A-Za-z0-9_-]{6,20}", video_id or ""):
+        return []
+    if youtube_block(api_key):
+        return []
+    url = "https://www.googleapis.com/youtube/v3/commentThreads?" + urllib.parse.urlencode({
+        "part": "snippet", "videoId": video_id, "maxResults": max(1, min(int(max_results), 100)),
+        "order": "relevance", "textFormat": "plainText", "key": api_key,
+    })
+    try:
+        data = json.loads(_fetch(url, timeout=timeout))
+    except urllib.error.HTTPError as exc:
+        reasons, _ = _error_reasons(_http_body(exc))
+        if set(reasons) & {"commentsDisabled", "videoNotFound", "forbidden"} and \
+                not set(reasons) & (_YT_QUOTA | _YT_KEY):
+            return []  # a property of this video, not of the key
+        _note_http("youtube", exc)
+        return []
+    except (urllib.error.URLError, ValueError, OSError):
+        return []
+    record_youtube_units(1)
+    out = []
+    for item in (data or {}).get("items") or []:
+        top = ((item.get("snippet") or {}).get("topLevelComment") or {}).get("snippet") or {}
+        text = " ".join(html.unescape(str(top.get("textDisplay") or "")).split())
+        if not text or len(text) > 300 or not COMMENT_QUESTION.search(text):
+            continue
+        comment_id = (item.get("id") or "")[:80]
+        record = _record(
+            "youtube_comments", "commentThreads.list",
+            f"https://www.youtube.com/watch?v={video_id}&lc={comment_id}",
+            text[:400], external_id=comment_id or None,
+            published_at=top.get("publishedAt"),
+        )
+        likes = top.get("likeCount")
+        record["likes"] = likes if isinstance(likes, int) else None
+        record["video_id"] = video_id
+        out.append(record)
+    return out
+
+
+# A comment that asks something: a question mark, or a help/how phrase.
+COMMENT_QUESTION = re.compile(
+    r"\?|\b(how (do|can|to|did) (i|you|we)|can (you|someone) (make|do|explain|show)|"
+    r"please (make|explain|do)|what (app|software|tool|plugin|settings)|"
+    r"does (this|it) work|anyone know|tutorial (on|for)|kaise|kya)\b", re.I)
+
+
 def coverage(records: list[dict]) -> dict:
     """How many records of each authority class a run actually holds."""
     out = {"official": 0, "authoritative": 0, "news": 0, "video": 0,
@@ -1398,6 +1596,7 @@ SOURCE_REGISTRY: tuple[dict, ...] = (
     {"id": "exa", "label": "Exa semantic discovery"},
     {"id": "firecrawl", "label": "Firecrawl page extraction (enriches top sources)"},
     {"id": "quora", "label": "Quora (indexed discovery only, not an official API)"},
+    {"id": "github_issues", "label": "GitHub issues (software problems; public search, no key)"},
     {"id": "instagram", "label": "Instagram"},
     {"id": "tiktok", "label": "TikTok"},
     {"id": "google_trends", "label": "Google Trends"},
@@ -1478,6 +1677,12 @@ def source_status() -> list[dict]:
             status = "available" if ok else "unavailable"
             reason = (f"{entry['label']} key configured; capped per run and per day"
                       if ok else f"no {sid.title()} API key configured")
+        elif sid == "github_issues":
+            status = "available"
+            reason = ("public issue search, no key; asked only for software and tool "
+                      "topics, at most one request every "
+                      f"{GITHUB_MIN_INTERVAL:.0f}s, answers cached for "
+                      f"{int(GITHUB_CACHE_SECONDS // 60)} min")
         elif sid == "quora":
             brave_ok = bool(resolve("brave"))
             status = "available" if brave_ok else "unavailable"
@@ -1568,11 +1773,18 @@ PROVIDER_SETUP: dict[str, dict] = {
         "docs": None, "env": None, "settings_field": None,
         "steps": "No key needed. Used when a topic matches a feed category.",
     },
+    "github_issues": {
+        "label": "GitHub issues", "cost": "free, no key (10 searches/min per IP)",
+        "docs": "https://docs.github.com/en/rest/search/search#search-issues-and-pull-requests",
+        "env": None, "settings_field": None,
+        "steps": "No key needed. Asked only for software/tool topics, rate limited "
+                 "and cached; audience problems, never a factual source.",
+    },
 }
 
 # Discovery order: free first, then paid, each only when it can answer.
 ROUTING_ORDER = ("youtube", "rss", "gdelt", "socialcrawl", "tavily", "exa", "brave",
-                 "reddit", "firecrawl")
+                 "reddit", "firecrawl", "github_issues")
 
 
 def _usage_today() -> dict[str, dict]:
@@ -1620,7 +1832,7 @@ def provider_overview(live_usage: dict[str, dict] | None = None) -> list[dict]:
         "tavily": bool(keys.get("tavily")), "exa": bool(keys.get("exa")),
         "firecrawl": bool(keys.get("firecrawl")), "brave": bool(keys.get("brave")),
         "reddit": bool(keys.get("reddit_client") and keys.get("reddit_secret")),
-        "gdelt": True, "rss": True,
+        "gdelt": True, "rss": True, "github_issues": True,
     }
     socialcrawl_enabled = None
     if configured["socialcrawl"]:

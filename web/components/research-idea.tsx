@@ -4,15 +4,105 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, type VideoIdea } from "@/lib/api";
+import { channelApi, errorText, rememberBatch, type Interest } from "@/lib/channel-api";
 import {
   RESEARCH_FEEDBACK,
   errorMessage,
   researchApi,
+  studioApi,
   type ResearchFeedback,
 } from "@/lib/research-api";
 import { IdeaDialog } from "./create";
 import { ScriptStudio } from "./script-studio";
-import { Button, Card, Notice, Skeleton } from "./ui";
+import { Button, Card, Notice, Skeleton, useToast } from "./ui";
+
+/**
+ * The idea's main actions, at the top of the page: "Complete script" (no
+ * script yet) or "Rebuild idea" (a new version from the stored evidence) —
+ * both the regenerate route, written in the background with live output in
+ * Script Studio below — and "Research this topic again" (a new batch pass for
+ * the channel topic this idea came from).
+ */
+function IdeaActions({ idea, onScript }: { idea: VideoIdea; onScript: () => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState<"script" | "again" | null>(null);
+  const [interest, setInterest] = useState<Interest | null | undefined>(undefined);
+  const hasScript = (idea.script?.narrative?.length ?? 0) > 0;
+  const closed = idea.status === "rejected" || idea.status === "archived";
+
+  useEffect(() => {
+    if (!idea.channel_id || !idea.topic_id) {
+      setInterest(null);
+      return;
+    }
+    let live = true;
+    channelApi
+      .interests(idea.channel_id)
+      .then((r) => live && setInterest((r.items || []).find((i) => i.topic_id === idea.topic_id) ?? null))
+      .catch(() => live && setInterest(null));
+    return () => {
+      live = false;
+    };
+  }, [idea.channel_id, idea.topic_id]);
+
+  async function script() {
+    if (hasScript && !window.confirm("Rebuild this idea? A new script version is written from the stored evidence; your title and hook edits are kept.")) return;
+    setBusy("script");
+    try {
+      await studioApi.completeScript(idea.id);
+      toast(hasScript ? "Rebuilding on your computer — follow it in Script Studio below" : "Writing the complete script — follow it in Script Studio below", "success");
+      onScript();
+    } catch (e) {
+      toast(errorMessage(e, hasScript ? "Could not rebuild the idea" : "Could not write the script"), "danger");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function again() {
+    if (!idea.channel_id || !interest) return;
+    setBusy("again");
+    try {
+      const res = await channelApi.researchBatch(idea.channel_id, { interest_ids: [interest.id], again: true });
+      rememberBatch({ channel_id: idea.channel_id, channel_name: null, again: true, scope: "selected", runs: res.runs });
+      const r = res.runs[0];
+      toast(
+        r?.run_id && !r.duplicate
+          ? `Researching “${interest.label}” again — follow it in Activity`
+          : r?.reason || "Nothing new was started",
+        r?.run_id && !r.duplicate ? "success" : undefined,
+      );
+    } catch (e) {
+      toast(errorText(e, "Could not research again"), "danger");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-md bg-surface p-3 ring-surface">
+      <Button size="sm" disabled={closed || busy !== null} onClick={() => void script()} title={closed ? "Rejected or archived ideas are not rewritten" : undefined}>
+        {busy === "script" ? "Starting…" : hasScript ? "Rebuild idea" : "Complete script"}
+      </Button>
+      {idea.channel_id ? (
+        interest ? (
+          <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void again()}>
+            {busy === "again" ? "Starting…" : `Research “${interest.label}” again`}
+          </Button>
+        ) : interest === null ? (
+          <Link href={`/channels/${idea.channel_id}#topics`} className="text-xs text-muted hover:text-text">
+            Research again from the channel&apos;s topics
+          </Link>
+        ) : null
+      ) : null}
+      {idea.channel_id ? (
+        <Link href={`/channels/${idea.channel_id}#research`} className="ml-auto text-xs text-accent hover:underline">
+          Channel research
+        </Link>
+      ) : null}
+    </div>
+  );
+}
 
 /** "Research more": starts a NEW run for the idea's channel. Feedback chips are
  * optional; zero chips is a valid request. */
@@ -100,6 +190,7 @@ function ResearchMore({ channelId }: { channelId: string | null }) {
 
 export function ResearchIdea({ id }: { id: string }) {
   const router = useRouter();
+  const [studioKey, setStudioKey] = useState(0);
   const [idea, setIdea] = useState<VideoIdea | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -147,6 +238,7 @@ export function ResearchIdea({ id }: { id: string }) {
         </div>
       ) : (
         <>
+          <IdeaActions idea={idea} onScript={() => setStudioKey((k) => k + 1)} />
           <IdeaDialog
             key={`${idea.id}:${idea.current_version}`}
             inline
@@ -156,7 +248,7 @@ export function ResearchIdea({ id }: { id: string }) {
           />
           {/* Stable key: a new version reloads the script above, not the studio's
               last result. */}
-          <ScriptStudio key={idea.id} ideaId={idea.id} onChanged={() => void load()} />
+          <ScriptStudio key={`studio:${idea.id}:${studioKey}`} ideaId={idea.id} onChanged={() => void load()} />
           <ResearchMore channelId={idea.channel_id ?? null} />
         </>
       )}

@@ -66,6 +66,10 @@ def wait_run(run_id: str, limit: float, cancel_after: float | None = None,
             log(f"  (database read failed: {type(exc).__name__}; retrying)")
             time.sleep(5)
             continue
+        if not rows:
+            # The run (or its channel) was deleted while it ran, e.g. from the app.
+            log(f"  run {run_id[:8]} no longer exists (deleted while running)")
+            return {"status": "deleted", "wall": round(time.monotonic() - started, 1)}
         status, stage, detail, age = rows[0]
         if stage != last_stage:
             log(f"  run {run_id[:8]} · {status} · {stage} · {(detail or '')[:90]}")

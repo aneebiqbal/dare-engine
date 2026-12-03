@@ -74,7 +74,7 @@ def place(idea: dict, project: dict | None) -> dict:
             pass
 
     if stage == "exported" or production in _PUBLISHED:
-        href = f"/production/{project['id']}" if project else detail
+        href = f"/production/{project['id']}#publish" if project else detail
         return {"lane": "done", "action": _action("Open export package", href=href),
                 "blockers": blockers}
 

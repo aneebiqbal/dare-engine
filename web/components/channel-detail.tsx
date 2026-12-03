@@ -10,6 +10,8 @@ import {
   compact,
   connectionOf,
   errorText,
+  rememberBatch,
+  type BatchResult,
   type ChannelContextResult,
   type ChannelFull,
   type ChannelRun,
@@ -39,6 +41,10 @@ import { Badge, Button, Card, Input, Notice, PageState, Skeleton, Textarea, useT
 import { Section, StatusBadge, type WorkStatus } from "./work";
 import { Avatar, Chip } from "./channel-chip";
 import { ChannelPersonaEditor, ReferenceChannels } from "./channels";
+import { DailyPanel } from "./channel-daily";
+import { BatchList, ChannelMemoryPanel } from "./channel-workspace";
+import { RunControls } from "./run-controls";
+import { WatchAI } from "./live-output";
 
 const FILTERS: { id: IdeaFilter; label: string }[] = [
   { id: "latest", label: "Latest" },
@@ -181,16 +187,47 @@ function Header({
 
 /* --------------------------------------------------------------- interests */
 
+/** One toast line for a batch response: what started, what was reused, why not. */
+function batchToast(res: BatchResult): { text: string; ok: boolean } {
+  const started = res.runs.filter((r) => r.run_id && !r.duplicate).length;
+  const reused = res.runs.filter((r) => r.duplicate).length;
+  const refused = res.runs.filter((r) => !r.run_id);
+  if (started === 0 && reused === 0) {
+    return { text: refused[0]?.reason ? `Nothing started: ${refused[0].reason}` : "No research was started", ok: false };
+  }
+  if (started === 0) {
+    const why = res.runs.find((r) => r.duplicate)?.reason;
+    return {
+      text: `Nothing new started — ${reused === 1 ? "the topic is" : `${reused} topics are`} ${
+        why && /today/.test(why) ? "already researched today (use Research again)" : "already being researched"
+      }`,
+      ok: false,
+    };
+  }
+  const parts = [
+    started ? `${started} started` : null,
+    reused ? `${reused} already running or researched today` : null,
+    refused.length ? `${refused.length} not started` : null,
+  ].filter(Boolean);
+  return {
+    text: `${res.waiting_for_worker ? "Queued — waiting for your computer" : "Research batch"}: ${parts.join(", ")}`,
+    ok: started > 0,
+  };
+}
+
 function Interests({
   channelId,
+  channelName,
   onResearch,
   runs,
 }: {
   channelId: string;
+  channelName: string | null;
   onResearch: () => void;
   runs: ChannelRun[] | null;
 }) {
   const toast = useToast();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [items, setItems] = useState<Interest[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -297,23 +334,27 @@ function Interests({
     );
   }
 
-  async function research(interest?: Interest) {
+  /**
+   * The batch route for every research button here: one interest ("Research
+   * this"), the selection, or every active interest; `again` asks for a new
+   * pass even for a topic researched today. The response is remembered so the
+   * Research tab and the activity rail show it as a parent with its runs.
+   */
+  async function batch(key: string, body: { interest_ids?: string[]; all?: boolean; again?: boolean }) {
     await run(
-      interest ? `r:${interest.id}` : "all",
+      key,
       async () => {
-        const res = await channelApi.research(channelId, interest ? { interest_id: interest.id } : {});
-        const started = (res.runs || []).filter((r) => !r.duplicate).length;
-        const dup = (res.runs || []).length - started;
-        toast(
-          res.waiting_for_worker
-            ? "Queued — waiting for your worker"
-            : started
-              ? `Research started (${started} run${started === 1 ? "" : "s"})`
-              : dup
-                ? "Already running for this interest"
-                : "No research was started",
-          started || res.waiting_for_worker ? "success" : undefined,
-        );
+        const res = await channelApi.researchBatch(channelId, body);
+        rememberBatch({
+          channel_id: channelId,
+          channel_name: channelName,
+          again: !!body.again,
+          scope: body.all ? "all" : "selected",
+          runs: res.runs,
+        });
+        const t = batchToast(res);
+        toast(t.text, t.ok ? "success" : undefined);
+        setSelected(new Set());
         onResearch();
       },
       "Could not start research",
@@ -321,18 +362,49 @@ function Interests({
     );
   }
 
+  async function research(interest: Interest) {
+    await batch(`r:${interest.id}`, { interest_ids: [interest.id] });
+  }
+
   const active = (items || []).filter((i) => i.status === "active");
+  const chosen = [...selected].filter((id) => (items || []).some((i) => i.id === id && i.status === "active"));
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const have = new Set((items || []).map((i) => i.label.toLowerCase()));
   const open = suggested.filter((x) => !have.has(x.label.toLowerCase()));
 
   return (
     <Section
-      title="Interests"
+      title="Topics"
       count={items?.length}
       action={
-        <Button size="sm" onClick={() => void research()} disabled={!!busy || active.length === 0}>
-          {busy === "all" ? "Starting…" : "Research all active"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            onClick={() => void batch("selected", { interest_ids: chosen })}
+            disabled={!!busy || chosen.length === 0}
+            title={chosen.length ? undefined : "Tick topics below first"}
+          >
+            {busy === "selected" ? "Starting…" : `Research selected${chosen.length ? ` (${chosen.length})` : ""}`}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => void batch("all", { all: true })} disabled={!!busy || active.length === 0}>
+            {busy === "all" ? "Starting…" : "Research all"}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => void batch("again", chosen.length ? { interest_ids: chosen, again: true } : { all: true, again: true })}
+            disabled={!!busy || active.length === 0}
+            title="A new pass even for topics researched today"
+          >
+            {busy === "again" ? "Starting…" : chosen.length ? `Research again (${chosen.length})` : "Research all again"}
+          </Button>
+        </div>
       }
     >
       <Card className="flex flex-col gap-3">
@@ -358,6 +430,14 @@ function Interests({
           <ul className="flex flex-col">
             {items.map((it, i) => (
               <li key={it.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border py-2 first:border-t-0">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 shrink-0 accent-[var(--accent)]"
+                  aria-label={`Select ${it.label}`}
+                  checked={selected.has(it.id)}
+                  disabled={it.status === "paused"}
+                  onChange={() => toggle(it.id)}
+                />
                 <div className={`min-w-0 flex-1 ${it.status === "paused" ? "opacity-60" : ""}`}>
                   <p className="truncate text-sm font-medium">{it.label}</p>
                   <p className="truncate text-xs text-muted">
@@ -511,9 +591,11 @@ function TrendingPanel({
         <div>
           <p className="text-sm font-medium">Trending in your niche</p>
           <p className="text-xs text-muted">
-            {result?.source === "news"
-              ? `From news coverage in the last ${result.window_days ?? 14} days. No AI guesswork.`
-              : `From real YouTube uploads and views in the last ${result?.window_days ?? 14} days. No AI guesswork.`}
+            {!result
+              ? "Measured from recent uploads, posts or coverage in your niche. No AI guesswork."
+              : `Source: ${result.source_label ?? (result.source === "news" ? "news coverage" : result.source === "web" ? "recent web pages" : result.source === "social" ? "social posts" : "YouTube uploads and views")} · last ${result.window_days ?? 14} days${
+                  result.source && result.source !== "youtube" ? " (YouTube views were not available)" : ""
+                }. No AI guesswork.`}
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={() => void scan()} disabled={loading}>
@@ -581,17 +663,21 @@ function IdeasFeed({
   bump,
   live,
   onResearch,
+  initialFilter = "latest",
+  title = "Ideas",
 }: {
   channelId: string;
   bump: number;
   /** Ticks every ~5 s while this channel has an active run. */
   live: number;
   onResearch: () => void;
+  initialFilter?: IdeaFilter;
+  title?: string;
 }) {
   const toast = useToast();
   const [retrying, setRetrying] = useState<string | null>(null);
   const known = useRef<Set<string> | null>(null);
-  const [filter, setFilter] = useState<IdeaFilter>("latest");
+  const [filter, setFilter] = useState<IdeaFilter>(initialFilter);
   const [items, setItems] = useState<IdeaSummary[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -645,15 +731,24 @@ function IdeasFeed({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live]);
 
+  /** "Complete script" (no or failed script) and "Rebuild" (a new version of a
+   * ready one): both the regenerate route, written in the background. */
   async function retry(idea: IdeaSummary) {
+    const rebuild = idea.script_state === "ready";
+    if (rebuild && !window.confirm(`Rebuild “${idea.title}”? A new script version is written from the stored evidence; your title and hook edits are kept.`)) return;
     setRetrying(idea.id);
     try {
       await channelApi.retryScript(idea.id);
-      toast("Writing the script on your computer — it appears here in about 2–4 minutes", "success");
+      toast(
+        rebuild
+          ? "Rebuilding on your computer — the new version appears in a few minutes"
+          : "Writing the script on your computer — it appears here in about 2–4 minutes",
+        "success",
+      );
       const res = await channelApi.feed(channelId, filter);
       setItems((prev) => mergeIdeas(prev || [], res.items || []));
     } catch (e) {
-      toast(errorText(e, "Script retry failed"), "danger");
+      toast(errorText(e, rebuild ? "Rebuild failed" : "Could not write the script"), "danger");
     } finally {
       setRetrying(null);
     }
@@ -698,7 +793,7 @@ function IdeasFeed({
 
   return (
     <Section
-      title="Ideas"
+      title={title}
       action={
         <Button size="sm" variant="outline" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
           Research more
@@ -754,7 +849,17 @@ function IdeasFeed({
           <ul className="flex flex-col">
             {items.map((idea) => {
               const chip = ideaChip(idea);
-              const failed = idea.script_state === "failed" && idea.status !== "rejected";
+              const open = idea.status !== "rejected" && idea.status !== "archived";
+              const writing = idea.script_state === "generating";
+              const scriptAction = !open
+                ? null
+                : writing
+                  ? "Writing…"
+                  : idea.script_state === "ready"
+                    ? "Rebuild"
+                    : idea.script_state === "failed"
+                      ? "Retry script"
+                      : "Complete script";
               return (
                 <li key={idea.id} className="flex items-center gap-2 border-t border-border first:border-t-0">
                   <Link
@@ -770,14 +875,22 @@ function IdeasFeed({
                       {[idea.evidence_count != null ? `${idea.evidence_count} evidence` : null, ago(idea.created_at)].filter(Boolean).join(" · ")}
                     </span>
                   </Link>
-                  {failed ? (
+                  {scriptAction ? (
                     <button
                       type="button"
-                      disabled={retrying === idea.id}
+                      disabled={retrying === idea.id || writing}
                       onClick={() => void retry(idea)}
-                      className="shrink-0 rounded px-2 py-1 text-xs text-accent hover:bg-surface-2 disabled:opacity-40"
+                      title={
+                        idea.script_state === "ready"
+                          ? "Write a new script version from the stored evidence"
+                          : "Write the complete script from the stored evidence"
+                      }
+                      className={`shrink-0 rounded px-2 py-1 text-xs hover:bg-surface-2 disabled:opacity-40 ${
+                        idea.script_state === "ready" ? "text-muted hover:text-text" : "text-accent"
+                      }`}
                     >
-                      {retrying === idea.id ? "Retrying…" : "Retry script"}
+                      {retrying === idea.id ? "Starting…" : scriptAction}
+                      <span className="sr-only"> for {idea.title}</span>
                     </button>
                   ) : null}
                 </li>
@@ -818,7 +931,7 @@ function Runs({
   const toast = useToast();
   const [runs, setRuns] = useState<ChannelRun[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [cancelling, setCancelling] = useState<string | null>(null);
+  const [kick, setKick] = useState(0);
   const wasActive = useRef(false);
   const liveIds = useRef<Set<string>>(new Set());
 
@@ -862,18 +975,13 @@ function Runs({
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [load, bump]);
+  }, [load, bump, kick]);
 
-  async function cancel(run: ChannelRun) {
-    setCancelling(run.id);
-    try {
-      await channelApi.cancelRun(run.id);
-      await load();
-    } catch (e) {
-      setError(errorText(e, "Could not cancel the run"));
-    } finally {
-      setCancelling(null);
-    }
+  async function again(run: ChannelRun) {
+    if (!run.interest_id) return;
+    const res = await channelApi.researchBatch(channelId, { interest_ids: [run.interest_id], again: true });
+    const t = batchToast(res);
+    toast(t.text, t.ok ? "success" : undefined);
   }
 
   return (
@@ -900,12 +1008,14 @@ function Runs({
                     <span className="font-mono text-[11px] text-muted">
                       {[run.stage, run.mode, ago(run.created_at)].filter(Boolean).join(" · ")}
                     </span>
-                    {live ? (
-                      <button type="button" disabled={cancelling === run.id} onClick={() => void cancel(run)} className="text-xs text-muted hover:text-danger">
-                        {cancelling === run.id ? "Cancelling…" : "Cancel"}
-                      </button>
-                    ) : null}
                   </div>
+                  <RunControls
+                    runId={run.id}
+                    status={run.status}
+                    label={run.interest_label || "research run"}
+                    onChanged={() => setKick((k) => k + 1)}
+                    onAgain={run.interest_id ? () => again(run) : undefined}
+                  />
                   <p className="text-xs text-muted">
                     {used.length ? `Evidence by source: ${used.map(([k, n]) => `${k} (${n})`).join(", ")}` : live ? "No evidence collected yet" : "No source returned evidence"}
                     {run.ideas_count != null ? ` · ${run.ideas_count} ${run.ideas_count === 1 ? "idea" : "ideas"}` : ""}
@@ -1076,7 +1186,10 @@ function ChannelContextPanel({ channelId }: { channelId: string }) {
   const [saving, setSaving] = useState<string | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const [added, setAdded] = useState<string[]>([]);
-  const running = data?.audit?.state === "running";
+  const [stopping, setStopping] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const auditState = data?.audit?.state;
+  const running = auditState === "running" || auditState === "queued" || auditState === "waiting";
 
   const load = useCallback(async () => {
     try {
@@ -1101,14 +1214,31 @@ function ChannelContextPanel({ channelId }: { channelId: string }) {
   async function refresh() {
     setStarting(true);
     setError(null);
+    setNotice(null);
     try {
       const res = await channelApi.refreshContext(channelId);
       setData((prev) => ({ context: prev?.context ?? null, version: prev?.version ?? 0, ...prev, audit: res.audit }));
+      if (res.audit.limited) setNotice(res.audit.detail || "The daily audit limit is reached for this channel.");
+      else if (res.audit.already_running) toast("An audit is already running for this channel");
+      else toast("Auditing the channel", "success");
       await load();
     } catch (e) {
       setError(errorText(e, "Could not start the channel audit"));
     } finally {
       setStarting(false);
+    }
+  }
+
+  async function stop() {
+    setStopping(true);
+    try {
+      const res = await channelApi.cancelContext(channelId);
+      toast(res.audit.ok === false ? "Nothing to stop — the audit already ended" : "Audit stopped. The previous context is kept.");
+      await load();
+    } catch (e) {
+      toast(errorText(e, "Could not stop the audit"), "danger");
+    } finally {
+      setStopping(false);
     }
   }
 
@@ -1157,9 +1287,16 @@ function ChannelContextPanel({ channelId }: { channelId: string }) {
           </p>
         </div>
         <div className="flex flex-col items-end gap-1">
-          <Button size="sm" variant="outline" onClick={() => void refresh()} disabled={starting || running}>
-            {running ? "Auditing…" : starting ? "Starting…" : "Refresh channel context"}
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {running ? (
+              <Button size="sm" variant="ghost" onClick={() => void stop()} disabled={stopping || !!audit?.cancel_requested}>
+                {stopping || audit?.cancel_requested ? "Stopping…" : "Cancel audit"}
+              </Button>
+            ) : null}
+            <Button size="sm" variant="outline" onClick={() => void refresh()} disabled={starting || running}>
+              {running ? "Auditing…" : starting ? "Starting…" : "Audit channel"}
+            </Button>
+          </div>
           <span className="font-mono text-[11px] text-muted">
             {data?.version ? `context v${data.version}` : "no context yet"}
           </span>
@@ -1170,17 +1307,28 @@ function ChannelContextPanel({ channelId }: { channelId: string }) {
       {data && data.migrated === false ? (
         <Notice tone="warn">The channel-context migration is not applied on this server yet; the audit cannot save.</Notice>
       ) : null}
+      {notice ? <Notice>{notice}</Notice> : null}
       {running ? (
-        <p className="text-xs text-muted" role="status">
-          Auditing: {audit?.stage || "starting"}… (at most 90 s of reads plus one model call)
-        </p>
+        <div className="flex flex-col gap-2 rounded-md bg-surface-2/60 p-3" aria-live="polite">
+          <p className="text-xs text-muted" role="status">
+            {auditState === "queued" ? "Queued" : "Auditing"}: {audit?.stage || "starting"}… (YouTube and research reads,
+            then one model call on your computer)
+          </p>
+          {audit?.model_job_id ? (
+            <WatchAI key={audit.model_job_id} jobId={audit.model_job_id} defaultOpen />
+          ) : (
+            <p className="text-xs text-muted">The model call has not started yet; its live output appears here when it does.</p>
+          )}
+        </div>
       ) : audit?.state === "failed" || audit?.state === "interrupted" ? (
         <Notice tone="warn">The last audit did not finish: {audit.error || audit.state}.</Notice>
+      ) : audit?.state === "cancelled" ? (
+        <p className="text-xs text-muted">The last audit was cancelled; the previous context is kept.</p>
       ) : null}
 
       {!data && !error ? <Skeleton className="h-32" /> : null}
       {data && !doc && !running ? (
-        <Notice>No context yet. Refresh to audit the persona, the public channel and this channel&apos;s research.</Notice>
+        <Notice>No context yet. Audit the channel to read the persona, the public channel and this channel&apos;s research.</Notice>
       ) : null}
 
       {doc ? (
@@ -1297,7 +1445,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [runBump, setRunBump] = useState(0);
-  const [ideaBump] = useState(0);
+  const [ideaBump, setIdeaBump] = useState(0);
   const [liveTick, setLiveTick] = useState(0);
   const [runs, setRuns] = useState<ChannelRun[] | null>(null);
   const [tab, setTab] = useState<TabId>("overview");
@@ -1336,9 +1484,15 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
   // A finished run is merged like any other tick: the list never blanks.
   const onSettled = useCallback(() => setLiveTick((n) => n + 1), []);
   const onTick = useCallback(() => setLiveTick((n) => n + 1), []);
+  // The daily pipeline started, moved or finished: re-read runs and ideas.
+  const onDaily = useCallback(() => {
+    setRunBump((n) => n + 1);
+    setIdeaBump((n) => n + 1);
+  }, []);
 
   const activeRuns = (runs || []).filter((r) => ACTIVE.has(r.status)).length;
   const latestRun = runs?.[0];
+  const name = channel ? channel.display_name || channel.handle || channel.channel_ref : null;
 
   return (
     <PageState
@@ -1362,6 +1516,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
               <button
                 key={t.id}
                 type="button"
+                aria-current={tab === t.id ? "page" : undefined}
                 onClick={() => selectTab(t.id)}
                 className={
                   tab === t.id
@@ -1377,15 +1532,15 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
             ))}
           </nav>
 
-          {/* Runs stay mounted so Topics/Overview keep live research status. */}
-          <div className={tab === "overview" || tab === "research" ? "contents" : "hidden"} aria-hidden={tab !== "overview" && tab !== "research"}>
-            {tab === "overview" ? (
-              <Card className="mb-6 flex flex-col gap-2 p-5">
+          {tab === "overview" ? (
+            <div className="flex flex-col gap-6">
+              <DailyPanel channelId={channelId} runs={runs} onChanged={onDaily} onProgress={onResearch} compact onOpenFull={() => selectTab("research")} />
+              <Card className="flex flex-col gap-2 p-5">
                 <h2 className="text-base font-semibold">Channel health</h2>
                 <p className="text-sm text-muted">
                   Persona v{channel.persona_version || 0} · Strategy v{channel.strategy_version || 0} ·{" "}
                   <button type="button" className="text-accent hover:underline" onClick={() => selectTab("strategy")}>
-                    Channel context
+                    Channel context and audit
                   </button>
                   {channel.category ? ` · ${channel.category}` : ""}
                   {channel.niches?.length ? ` · ${channel.niches.join(", ")}` : ""}
@@ -1394,25 +1549,33 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
                   {activeRuns
                     ? `${activeRuns} research run${activeRuns === 1 ? "" : "s"} active`
                     : latestRun
-                      ? `Last research: ${latestRun.status}${latestRun.stage ? ` · ${latestRun.stage}` : ""}`
+                      ? `Last research: ${latestRun.status.replace(/_/g, " ")}${latestRun.stage ? ` · ${latestRun.stage}` : ""}`
                       : "No research runs yet"}
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Button size="sm" onClick={() => selectTab("topics")}>
-                    Add topics
+                    Topics
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => selectTab("research")}>
-                    Research
+                    Research runs
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => selectTab("ideas")}>
                     Review ideas
                   </Button>
                 </div>
               </Card>
-            ) : null}
-            {tab === "overview" ? (
               <IdeasFeed channelId={channelId} bump={ideaBump} live={liveTick} onResearch={onResearch} />
-            ) : null}
+            </div>
+          ) : null}
+
+          {tab === "research" ? (
+            <div className="flex flex-col gap-6">
+              <DailyPanel channelId={channelId} runs={runs} onChanged={onDaily} onProgress={onResearch} />
+              <BatchList channelId={channelId} runs={runs} onChanged={onResearch} />
+            </div>
+          ) : null}
+          {/* Runs stay mounted on every tab so Topics/Overview keep live research status. */}
+          <div className={tab === "research" ? "contents" : "hidden"} aria-hidden={tab !== "research"}>
             <Runs channelId={channelId} bump={runBump} onSettled={onSettled} onRuns={setRuns} onTick={onTick} />
           </div>
 
@@ -1436,7 +1599,10 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
           ) : null}
 
           {tab === "topics" ? (
-            <Interests channelId={channelId} onResearch={onResearch} runs={runs} />
+            <div className="flex flex-col gap-6">
+              <Interests channelId={channelId} channelName={name} onResearch={onResearch} runs={runs} />
+              <BatchList channelId={channelId} runs={runs} onChanged={onResearch} />
+            </div>
           ) : null}
 
           {tab === "ideas" || tab === "scripts" ? (
@@ -1445,52 +1611,69 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
                 <Card className="flex flex-col gap-2 p-5">
                   <h2 className="text-base font-semibold">Scripts</h2>
                   <p className="text-sm text-muted">
-                    Complete spoken scripts live on each researched idea. Open an idea to rewrite sections,
-                    change duration or revalidate claims.
+                    Every idea carries its own complete spoken script. Use “Complete script” on an idea without one,
+                    “Rebuild” for a new version from the stored evidence, or open the idea for Script Studio (hook,
+                    beats, claims) and the teleprompter.
                   </p>
                   <Link href={`/research?channel=${channelId}`} className="text-sm text-accent hover:underline">
-                    Open research ideas for this channel
+                    All research ideas for this channel
                   </Link>
                 </Card>
               ) : null}
-              <IdeasFeed channelId={channelId} bump={ideaBump} live={liveTick} onResearch={onResearch} />
+              <IdeasFeed
+                key={tab}
+                channelId={channelId}
+                bump={ideaBump}
+                live={liveTick}
+                onResearch={onResearch}
+                initialFilter={tab === "scripts" ? "recommended" : "latest"}
+                title={tab === "scripts" ? "Scripts" : "Ideas"}
+              />
             </div>
           ) : null}
 
           {tab === "production" ? (
-            <Card className="flex flex-col gap-2 p-5">
-              <h2 className="text-base font-semibold">Production</h2>
-              <p className="text-sm text-muted">
-                Approved work, assignments, recordings and exports stay on the existing Director and Create
-                surfaces. This tab consolidates the next production actions for this channel.
-              </p>
-              <div className="flex flex-wrap gap-3 text-sm">
-                <Link href="/director" className="text-accent hover:underline">
-                  Director Today
-                </Link>
-                <Link href="/create" className="text-accent hover:underline">
-                  Assigned to me
-                </Link>
-              </div>
-            </Card>
+            <div className="flex flex-col gap-4">
+              <Card className="flex flex-col gap-2 p-5">
+                <h2 className="text-base font-semibold">Production</h2>
+                <p className="text-sm text-muted">
+                  Approved ideas of this channel that are in production. The production board has every project, its
+                  next step, the teleprompter and the publishing record.
+                </p>
+                <div className="flex flex-wrap gap-3 text-sm">
+                  <Link href="/production" className="text-accent hover:underline">
+                    Open the production board
+                  </Link>
+                </div>
+              </Card>
+              <IdeasFeed
+                channelId={channelId}
+                bump={ideaBump}
+                live={liveTick}
+                onResearch={onResearch}
+                initialFilter="in_production"
+                title="In production"
+              />
+            </div>
           ) : null}
 
           {tab === "learning" ? (
-            <Card className="flex flex-col gap-2 p-5">
-              <h2 className="text-base font-semibold">Learning</h2>
-              <p className="text-sm text-muted">
-                Rejecting an idea with a reason updates bounded channel preferences used at the next
-                ideate pass. Strategy evolution proposals from that history are not automatic — accepted
-                changes will create a new strategy version.
-              </p>
-              <p className="text-xs text-muted">
-                Use Ideas → reject with a reason, or Research more with feedback codes. Preference reset
-                and proposed strategy diffs land in a later Studio V2 slice.
-              </p>
-              <Button size="sm" variant="outline" onClick={() => selectTab("ideas")}>
-                Review ideas
-              </Button>
-            </Card>
+            <div className="flex flex-col gap-4">
+              <ChannelMemoryPanel channelId={channelId} />
+              <Card className="flex flex-col gap-2 p-5">
+                <h2 className="text-base font-semibold">How the channel learns</h2>
+                <p className="text-sm text-muted">
+                  Rejecting an idea with a reason, approving one, “Research more” feedback and production outcomes are
+                  recorded in the memory above and given to the next audit, research and selection. Strategy changes
+                  are never automatic.
+                </p>
+                <div>
+                  <Button size="sm" variant="outline" onClick={() => selectTab("ideas")}>
+                    Review ideas
+                  </Button>
+                </div>
+              </Card>
+            </div>
           ) : null}
         </div>
       ) : null}

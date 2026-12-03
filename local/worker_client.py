@@ -557,6 +557,10 @@ def _ollama_usage(data: dict) -> dict:
         "completion_tokens": completion,
         "latency_ms": int((data.get("total_duration") or 0) / 1_000_000),
         "load_ms": int((data.get("load_duration") or 0) / 1_000_000),
+        # Prompt evaluation is what a first token waits for; reported apart
+        # from load and generation so a slow call can be attributed.
+        "prompt_eval_ms": int((data.get("prompt_eval_duration") or 0) / 1_000_000),
+        "eval_ms": int(eval_ns / 1_000_000),
         "tokens_per_second": (round(completion / (eval_ns / 1e9), 1)
                               if completion and eval_ns else None),
     }
@@ -911,14 +915,20 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
         "stage": stage if isinstance(stage, str) else None,
     })
     _report_now(api, token, model)
+    if payload.get("warm"):
+        return _run_warm(api, token, job, use_model, timeout)
     renewer = _Renewer(api, token, job_id, attempt_id)
     renewer.start()
+    # The "running on" stage is a lease renewal and a label: ~1-3 s of round
+    # trips to the control plane's database that used to sit between the claim
+    # and the model starting, on every call. It is sent alongside instead.
+    _in_background(progress, api, token, job_id, attempt_id,
+                   f"running on {use_model}"[:80])
     live = LiveOutput(
         post=lambda snap: stream_update(api, token, job_id, attempt_id, snap),
         model=use_model,
     )
     try:
-        progress(api, token, job_id, attempt_id, f"running on {use_model}"[:80])
         live.start()
         output, usage = local_inference(
             use_model,
@@ -949,6 +959,77 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
     })
     print(json.dumps({"id": out.get("id"), "status": out.get("status"),
                       "model": use_model, "chars": len(output)}), flush=True)
+    return out
+
+
+def _in_background(fn, *args) -> None:
+    """Fire-and-forget control-plane call; a failure is not the job's."""
+    def run() -> None:
+        try:
+            fn(*args)
+        except Exception:  # noqa: BLE001 - best effort, the lease renewer follows
+            pass
+    threading.Thread(target=run, daemon=True).start()
+
+
+def warm_model(model: str, prefix: dict | None = None,
+               timeout: float = 120) -> dict:
+    """Load ``model``; with ``prefix``, also evaluate that system prompt and
+    leading user text, for runners that reuse a prompt head (llama.cpp models
+    do; the 27B MLX runner measured here does not, so the cloud sends none).
+
+    Measured on this Mac (docs/model-benchmark-2026-12-03.md): the 27B and
+    the 14B do not fit in memory together, so each run's first call to
+    either paid a 5-10 s load; the cloud now asks for it while it is still
+    retrieving. Nothing is generated beyond one token."""
+    started = time.monotonic()
+    if isinstance(prefix, dict) and prefix.get("prompt"):
+        body = _chat_body(model, str(prefix.get("system") or ""),
+                          str(prefix["prompt"]), None)
+        body["options"] = {**body["options"], "num_predict": 1}
+        data = _post_chat(body, timeout)
+    else:
+        payload: dict = {"model": model, "prompt": ""}
+        if OLLAMA_KEEP_ALIVE:
+            payload["keep_alive"] = OLLAMA_KEEP_ALIVE
+        if OLLAMA_NUM_CTX > 0:
+            payload["options"] = {"num_ctx": OLLAMA_NUM_CTX}
+        req = urllib.request.Request(
+            f"{OLLAMA_API}/api/generate", data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.load(resp)
+    usage = _ollama_usage(data)
+    usage["wall_ms"] = int((time.monotonic() - started) * 1000)
+    usage["warm"] = True
+    return usage
+
+
+def _run_warm(api: str, token: str, job: dict, use_model: str, timeout: float) -> dict:
+    job_id, attempt_id = job["id"], job.get("attempt_id") or ""
+    payload = job.get("payload") or {}
+    _set_current_job({"id": job_id, "kind": job.get("capability"), "model": use_model,
+                      "task": "warmup", "stage": None})
+    try:
+        usage = warm_model(use_model, payload.get("prefix"), timeout=min(timeout, 120))
+    except Exception as exc:  # noqa: BLE001 - reported, never silent
+        try:
+            fail(api, token, job_id, attempt_id, f"warm-up failed: {type(exc).__name__}: {exc}")
+        except Exception:  # noqa: BLE001
+            pass
+        raise RuntimeError(f"warm-up failed: {exc}") from exc
+    finally:
+        _set_current_job(None)
+        _report_now(api, token, use_model)
+    out = complete(api, token, job_id, attempt_id, f"{job_id}:{attempt_id}", {
+        "kind": str(job.get("capability") or "").lower(), "model": use_model,
+        "requested_model": payload.get("model"), "output": '{"ok": true}',
+        "usage": usage,
+    })
+    print(json.dumps({"id": out.get("id"), "status": out.get("status"),
+                      "model": use_model, "warm": True,
+                      "load_ms": usage.get("load_ms")}), flush=True)
     return out
 
 
@@ -1004,6 +1085,26 @@ def keep_awake():
         return None
 
 
+# A research run asks for its next model call a few seconds after the last
+# one finished (its control plane reads the answer, validates it and queues
+# the next part). For this long after a job, an idle device polls every
+# HOT_POLL_SECONDS instead of the configured interval, so that next call is
+# picked up at once instead of after up to a full interval.
+HOT_WINDOW_SECONDS = float(os.environ.get("CLIPDESK_HOT_WINDOW_SECONDS", "45") or 45)
+HOT_POLL_SECONDS = float(os.environ.get("CLIPDESK_HOT_POLL_SECONDS", "0.5") or 0.5)
+
+
+def idle_delay(interval: float, last_job_at: float | None,
+               now: float | None = None) -> float:
+    """Seconds to wait before the next claim when there was nothing to do."""
+    if last_job_at is None:
+        return interval
+    now = time.monotonic() if now is None else now
+    if now - last_job_at <= HOT_WINDOW_SECONDS:
+        return min(interval, HOT_POLL_SECONDS)
+    return interval
+
+
 def run(api: str, token: str, model: str | None, loop: bool = False,
         interval: float = 5.0) -> None:
     awake = keep_awake() if loop else None
@@ -1015,6 +1116,7 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
         beat.start()
         print(f"worker online: polling {api} every {interval:g}s, "
               f"heartbeat every {HEARTBEAT_SECONDS}s", flush=True)
+    last_job_at: float | None = None
     while True:
         if beat is not None and beat.unauthorized:
             raise SystemExit(
@@ -1061,13 +1163,14 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
                 if not loop:
                     print("no jobs")
                     return
-                time.sleep(interval)
+                time.sleep(idle_delay(interval, last_job_at))
                 continue
             for job in jobs:
                 try:
                     _run_job(api, token, job, model)
                 except Exception as exc:  # noqa: BLE001 - report and keep polling
                     print(f"job {job.get('id')} failed: {exc}", flush=True)
+                last_job_at = time.monotonic()
             if not loop:
                 return
         finally:

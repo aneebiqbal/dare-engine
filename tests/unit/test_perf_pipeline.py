@@ -659,9 +659,18 @@ def test_a_packaging_call_that_cannot_run_never_parks_or_fails_the_run(monkeypat
 
 def test_a_spent_youtube_quota_skips_demand_and_gap_searches(monkeypatch):
     events = _wire(monkeypatch, retrieval_counters=YOUTUBE_QUOTA)
+    stored = []
+    monkeypatch.setattr(intelligence, "_store_signals",
+                        lambda tid, cid, signals: stored.append(list(signals)) or [])
+    # The demand search starts alongside retrieval (it needs only the topic);
+    # when retrieval shows YouTube failing, whatever it found is discarded.
+    monkeypatch.setattr(intelligence, "_demand_signals", lambda topic: events.append(
+        ("demand_search",)) or [{"fingerprint": "q1", "classification": "OBSERVED_DEMAND"}])
     result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
     kinds = [e[0] for e in events]
-    assert "demand_search" not in kinds and "gap_search" not in kinds
+    assert "gap_search" not in kinds
+    assert stored and all(s.get("fingerprint") != "q1" for s in stored[0]), \
+        "a prestarted search's answer is not used after YouTube failed"
     counters = result["counters"]
     assert "youtube" in counters["demand_search_skipped"]
     assert "youtube" in counters["gap_skipped"] and counters["gap_rounds"] == 0
@@ -712,3 +721,483 @@ def test_quota_failure_detail_reads_as_a_hard_failure():
     detail = intelligence._failure_detail(
         urllib.error.HTTPError("https://youtube", 403, "quotaExceeded", None, None))
     assert detail["reason"] in intelligence._HARD_FAILURES
+
+
+# --- 2026-12-03 critical-path pass: device calls, the plan, prompts, prestart ------
+
+from app import ai as ai_module  # noqa: E402
+from app import remote_inference  # noqa: E402
+from app.config import settings  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "local"))
+import worker_client  # noqa: E402
+
+
+def _remote_db(monkeypatch, states, cancel=False):
+    """A counting database for remote_inference: INSERT returns a job id, each
+    poll answers the next state from ``states``."""
+    seq = list(states)
+
+    def answer(sql, params):
+        if sql.startswith("INSERT INTO jobs"):
+            return ("job-1",)
+        if sql.startswith("SELECT state"):
+            state = seq.pop(0) if len(seq) > 1 else seq[0]
+            result = {"output": '{"ok": true}', "usage": {"completion_tokens": 3}} \
+                if state == "done" else {}
+            return (state, result, None, "a1", "dev", cancel)
+        return None
+
+    fake = CountingDB(answer)
+    monkeypatch.setattr(remote_inference.db, "session", fake.session)
+    monkeypatch.setattr(remote_inference, "_run_state", lambda run_id: (False, 1000.0))
+    monkeypatch.setattr(remote_inference.time, "sleep", lambda s: None)
+    later = []
+    monkeypatch.setattr(remote_inference, "later",
+                        lambda fn, *a, **k: later.append(fn))
+    return fake, later
+
+
+def test_a_model_call_polls_in_one_autocommit_statement_and_writes_events_off_path(
+        monkeypatch):
+    fake, later = _remote_db(monkeypatch, ["queued", "running", "running", "done"])
+    from app import research_events
+    monkeypatch.setattr(research_events, "emit", lambda *a, **k: pytest.fail("inline event"))
+    out, usage = remote_inference.complete_json(
+        "u1", "video_script", "s", "p", {"type": "object"}, wait_seconds=60, run_id="r1")
+    assert out == {"ok": True} and usage == {"completion_tokens": 3}
+    assert all(autocommit for _s, _p, autocommit in fake.statements), "one trip each"
+    polls = [s for s, _p, _a in fake.statements if s.startswith("SELECT state")]
+    assert len(polls) == 4 and all("cancel_requested" in s for s in polls), \
+        "job state and the run's cancel flag in ONE statement per poll"
+    assert fake.round_trips() == len(fake.statements) == 5   # enqueue + 4 polls
+    # model_loading, model_running, device_lease_acquired, model_idle: queued
+    # on the ordered background writer, never paid inline
+    assert len(later) == 4
+
+
+def test_a_cancel_seen_in_the_poll_stops_the_call(monkeypatch):
+    fake, _later = _remote_db(monkeypatch, ["running"], cancel=True)
+    with pytest.raises(remote_inference.RunCancelled):
+        remote_inference.complete_json("u1", "video_script", "s", "p", wait_seconds=60,
+                                       run_id="r1")
+    assert any("state = 'failed'" in s for s, _p, _a in fake.statements), \
+        "the job is failed so the device stops generating"
+
+
+def test_poll_interval_defaults_to_one_second():
+    assert settings.remote_worker_poll_seconds <= 1.0
+
+
+def test_usage_rows_are_written_off_the_path(monkeypatch):
+    queued = []
+    monkeypatch.setattr(remote_inference, "later", lambda fn, *a: queued.append((fn, a)))
+    monkeypatch.setattr(remote_inference, "complete_json",
+                        lambda *a, **k: ({"ok": True}, {"prompt_tokens": 5}))
+    from app import execution
+    monkeypatch.setattr(execution, "is_remote", lambda: True)
+    monkeypatch.setattr(ai_module.db, "session", lambda: pytest.fail("inline usage session"))
+    result, fallback = ai_module.run_ai({"id": "u"}, "research", "video_script", "s", "p",
+                                        {"type": "object"})
+    assert result == {"ok": True} and fallback is False
+    assert queued and queued[0][0] is ai_module._record_usage
+    assert queued[0][1][0][5] == 5   # prompt tokens
+
+
+def test_the_background_writer_keeps_order_and_swallows_errors():
+    seen = []
+    done = threading.Event()
+    remote_inference.later(lambda: seen.append(1))
+    remote_inference.later(lambda: (_ for _ in ()).throw(RuntimeError("db down")))
+    remote_inference.later(lambda: seen.append(2) or done.set())
+    assert done.wait(5) and seen == [1, 2]
+
+
+def test_prewarm_queues_one_tiny_warm_job_and_never_raises(monkeypatch):
+    fake = CountingDB(lambda sql, p: ("warm-1",))
+    monkeypatch.setattr(remote_inference.db, "session", fake.session)
+    monkeypatch.setattr(remote_inference, "_run_state", lambda run_id: (False, 1000.0))
+    job = remote_inference.prewarm("u1", "topic_candidates", "qwen3.8:27b-mlx", "r1",
+                                   prefix=("SYSTEM", "Channel niche: editing\n"))
+    assert job == "warm-1" and len(fake.statements) == 1 and fake.statements[0][2]
+    sql, params, _a = fake.statements[0]
+    assert "ON CONFLICT (idempotency_key) DO NOTHING" in sql
+    body = json.loads(params[2])
+    assert body["warm"] is True and body["model"] == "qwen3.8:27b-mlx"
+    assert body["schema"] == remote_inference.WARM_SCHEMA, "an old worker answers in tokens"
+    assert body["prefix"] == {"system": "SYSTEM", "prompt": "Channel niche: editing\n"}
+    assert body["deadline_epoch"] - time.time() <= remote_inference.WARM_SECONDS + 1
+    # a cancelled run or a database error queues nothing and raises nothing
+    monkeypatch.setattr(remote_inference, "_run_state", lambda run_id: (True, 1.0))
+    assert remote_inference.prewarm("u1", "topic_candidates", None, "r1") is None
+    monkeypatch.setattr(remote_inference, "_run_state", lambda run_id: 1 / 0)
+    assert remote_inference.prewarm("u1", "topic_candidates", None, "r1") is None
+
+
+def test_prewarm_ideation_loads_the_ideation_model_and_only_runs_remote(monkeypatch):
+    calls = []
+    monkeypatch.setattr(remote_inference, "prewarm", lambda *a, **k: calls.append((a, k)))
+    from app import execution
+    monkeypatch.setattr(execution, "is_remote", lambda: False)
+    assert intelligence._prewarm_ideation({"id": "u"}, {"name": "T"}, "r1") is None
+    assert calls == []
+    monkeypatch.setattr(execution, "is_remote", lambda: True)
+    monkeypatch.setattr(settings, "creative_model", "qwen3.8:27b-mlx")
+    intelligence._prewarm_ideation({"id": "u"}, {"name": "T"}, "r1")
+    (args, kwargs), = calls
+    assert args == ("u", "topic_candidates", "qwen3.8:27b-mlx", "r1")
+    assert "prefix" not in kwargs, "the 27B runner does not reuse a warmed head"
+    monkeypatch.setattr(settings, "prewarm_models", False)
+    assert intelligence._prewarm_ideation({"id": "u"}, {"name": "T"}, "r1") is None
+
+
+# --- the evidence plan ---------------------------------------------------------------
+
+def _plan_records():
+    official = _rec(
+        "rss", "https://www.blackmagicdesign.com/notes/20", "DaVinci Resolve 20 notes",
+        summary=("DaVinci Resolve 20 adds an AI IntelliScript tool to the edit page. "
+                 "The update also moves proxy generation into the media pool menu "
+                 "for every project. Subscribe to our newsletter for more updates. "
+                 "It works on macOS and Windows with a free licence available. "
+                 "The release is available as a free download for all users on the "
+                 "official site today, with a separate studio version on sale in st"))
+    video = _rec("youtube", "https://www.youtube.com/watch?v=1",
+                 "Resolve 20 proxy tutorial",
+                 summary="In this video I show the new proxy menu step by step for everyone.")
+    bare = _rec("rss", "https://www.reddit.com/r/davinciresolve/1", "https://reddit/1",
+                summary="")
+    return [video, official, bare]
+
+
+def test_fact_sentences_keep_complete_self_contained_statements_only():
+    text = _plan_records()[1]["summary"]
+    facts = scripts.fact_sentences(text)
+    assert facts == [
+        "DaVinci Resolve 20 adds an AI IntelliScript tool to the edit page.",
+        "The update also moves proxy generation into the media pool menu for every project.",
+    ], "promotion, a dangling 'It …' and the truncated tail are left out"
+
+
+def test_verbatim_plan_quotes_usable_sources_with_the_runs_positional_ids():
+    records = _plan_records()
+    plan = scripts.verbatim_plan({"evidence_refs": [{"id": "e2"}]}, records)
+    assert [f["source_ids"] for f in plan["facts"]] == [["e2"], ["e2"]]
+    assert all(f["status"] == "SUPPORTED" and f["certainty"] == "CONFIRMED"
+               for f in plan["facts"])
+    assert plan["usable_sources"] == 1, "a video and a bare link are not sources"
+    assert plan["unquoted_sources"] == []
+    assert scripts.verbatim_plan_is_enough(plan), "every usable source was quoted"
+    # nothing a fact may come from: the plan is (honestly) empty and complete
+    empty = scripts.verbatim_plan({}, [records[0], records[2]])
+    assert empty["facts"] == [] and scripts.verbatim_plan_is_enough(empty)
+
+
+def test_script_plan_skips_the_model_call_when_the_sources_are_quoted(monkeypatch):
+    monkeypatch.setattr(intelligence.claim_plan, "plan_evidence",
+                        lambda *a, **k: pytest.fail("model plan called"))
+    plan, fallback = intelligence.script_plan({"id": "u"}, {"name": "T"},
+                                              {"title": "t"}, _plan_records())
+    assert fallback is False and len(plan["facts"]) == 2
+    assert plan["plan_source"] == scripts.VERBATIM_PLAN_VERSION
+
+
+def test_script_plan_asks_the_model_about_usable_sources_only(monkeypatch):
+    records = _plan_records()
+    # a source with text but no quotable sentence: the model is asked about it
+    records.append(_rec("gdelt", "https://news.example.com/a", "Resolve 20 review",
+                        summary="resolve 20 review roundup proxies colour page fusion " * 2))
+    seen = {}
+
+    def plan_evidence(user, topic, candidate, recs, creator=None):
+        seen["titles"] = [r["title"] for r in recs]
+        return {"facts": [
+            {"text": "Resolve 20 review roundup covers proxies and the colour page.",
+             "source_ids": ["e2"], "certainty": "CONFIRMED"},
+            {"text": "A fact citing an id that was never shown.",
+             "source_ids": ["e9"], "certainty": "CONFIRMED"}]}, False
+
+    monkeypatch.setattr(intelligence.claim_plan, "plan_evidence", plan_evidence)
+    plan, fallback = intelligence.script_plan({"id": "u"}, {"name": "T"}, {"title": "t"},
+                                              records)
+    assert fallback is False
+    assert seen["titles"] == ["DaVinci Resolve 20 notes", "Resolve 20 review"], \
+        "only sources a fact may come from: no video, no bare link"
+    by_text = {f["text"]: f for f in plan["facts"]}
+    model_fact = by_text["Resolve 20 review roundup covers proxies and the colour page."]
+    assert model_fact["source_ids"] == ["e4"], "the model's e2 is the run's e4"
+    assert model_fact["status"] == "SUPPORTED"
+    assert "A fact citing an id that was never shown." not in by_text
+    assert plan["plan_source"] == "verbatim+model" and len(plan["facts"]) == 3
+
+
+def test_script_plan_model_mode_is_the_single_whole_pack_call(monkeypatch):
+    calls = []
+    monkeypatch.setattr(intelligence.claim_plan, "plan_evidence",
+                        lambda u, t, c, recs, cr=None: calls.append(len(recs))
+                        or ({"facts": []}, False))
+    monkeypatch.setattr(settings, "script_plan_mode", "model")
+    intelligence.script_plan({"id": "u"}, {"name": "T"}, {"title": "t"}, _plan_records())
+    assert calls == [3]
+
+
+# --- outline and narration share their prompt head ------------------------------
+
+def test_narration_opens_with_the_outline_calls_system_prompt_and_context(monkeypatch):
+    prompts = []
+
+    def fake(user, page, kind, system, prompt, schema, model=None, durable=False):
+        prompts.append((kind, system, prompt))
+        if kind == "video_script":
+            return _outline(), False
+        if kind == "video_script_part":
+            asked = [int(n) for n in re.search(r"WRITE NOW beats ([0-9, ]+)\.", prompt)
+                     .group(1).split(",")]
+            sentence = "The proxy menu in this release now sits under media pool options."
+            return {"beats": [{"beat": f"Beat {n - 1}", "sentences": [sentence] * 12}
+                              for n in asked]}, False
+        return None, True
+
+    monkeypatch.setattr(scripts, "run_ai", fake)
+    monkeypatch.setattr(settings, "script_shared_prefix", True)
+    records = [_rec("rss", "https://www.blackmagicdesign.com/notes/1", "Resolve 20 notes")]
+    plan = {"facts": [{"text": "Resolve 20 moves the proxy menu.", "source_ids": ["e1"],
+                       "status": "SUPPORTED", "certainty": "CONFIRMED"}]}
+    script, error = scripts.generate_full_script({"id": "u"}, {"name": "T"}, _cand(),
+                                                 records, None, plan, defer_package=True)
+    assert error is None, error
+    (_k, outline_system, outline_prompt), *parts = prompts
+    context = outline_prompt[: outline_prompt.index(scripts.OUTLINE_INSTRUCTION)]
+    assert parts and all(k == "video_script_part" for k, _s, _p in parts)
+    for _k, system, prompt in parts:
+        assert system == outline_system == scripts.SYSTEM
+        assert prompt.startswith(context), "the device's prompt cache serves this head"
+        assert "Resolve 20 moves the proxy menu." in context
+        assert scripts.NARRATION_SYSTEM in prompt, "the narration rules still apply"
+
+
+def test_without_the_shared_prefix_the_narration_prompt_is_unchanged(monkeypatch):
+    outline = _outline()
+    beats = [dict(b) for b in outline["beats"]]
+    system, prompt = scripts.narration_request(
+        {"name": "T", "language": "en"}, _cand(), outline, beats, [0, 1, 2], 10,
+        [{"id": "f1", "text": "x"}], None, None)
+    assert system == scripts.NARRATION_SYSTEM
+    assert prompt.startswith(f"Title: {_cand()['title']}\nAudience: editors\nAngle: a\n"
+                             "Language: en\nOpening line (already written): ")
+    assert 'Validated facts: [{"id": "f1", "text": "x"}]\n\nPlan of the whole video:' in prompt
+
+
+# --- pre-ideation: what does not need retrieval starts with it -------------------
+
+def test_gap_followups_are_skipped_when_the_pack_already_has_enough_videos(monkeypatch):
+    monkeypatch.setattr(gaps, "followup_sources", lambda: ["youtube"])
+    monkeypatch.setattr(gaps, "run_rounds", lambda *a, **k: pytest.fail("searched"))
+    videos = [_rec("youtube", f"https://www.youtube.com/watch?v={i}", f"Clip {i}")
+              for i in range(intelligence.GAP_AUDIENCE_ENOUGH)]
+    out, trace = intelligence._bounded_gap({"name": "T"}, videos, [], "run",
+                                           {"id": "u"}, None, {})
+    assert out is videos and "audience videos" in trace[0]["skipped"]
+    # fewer videos, or a source that can add facts: the follow-up still runs
+    assert intelligence.audience_saturated(videos[:2], ["youtube"]) is None
+    assert intelligence.audience_saturated(videos, ["gdelt"]) is None
+
+
+def test_demand_search_and_warm_up_start_while_retrieval_runs(monkeypatch):
+    events = _wire(monkeypatch)
+    started = threading.Event()
+    monkeypatch.setattr(intelligence, "_demand_signals",
+                        lambda topic: started.set() or events.append(("demand_search",)) or [])
+    monkeypatch.setattr(intelligence, "_prewarm_ideation",
+                        lambda *a, **k: events.append(("prewarm",)))
+    original = intelligence.collect_evidence
+
+    def retrieval(topic, plan, **k):
+        assert started.wait(5), "the demand search did not start alongside retrieval"
+        events.append(("retrieved",))
+        return original(topic, plan, **k)
+
+    monkeypatch.setattr(intelligence, "collect_evidence", retrieval)
+    intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    kinds = [e[0] for e in events]
+    assert kinds.index("demand_search") < kinds.index("retrieved")
+    assert kinds.count("demand_search") == 1, "not asked again at the demand stage"
+    assert "prewarm" in kinds
+
+
+# --- the device client ----------------------------------------------------------------
+
+def test_an_idle_worker_polls_fast_right_after_a_job():
+    now = 1000.0
+    assert worker_client.idle_delay(3.0, None, now) == 3.0
+    assert worker_client.idle_delay(3.0, now - 5, now) == worker_client.HOT_POLL_SECONDS
+    assert worker_client.idle_delay(
+        3.0, now - worker_client.HOT_WINDOW_SECONDS - 1, now) == 3.0
+
+
+def test_progress_does_not_delay_the_model(monkeypatch):
+    order = []
+    release = threading.Event()
+    monkeypatch.setattr(worker_client, "_get_json",
+                        lambda url, timeout=4: {"models": [{"name": "qwen2.5-coder:14b"}]})
+    monkeypatch.setattr(worker_client, "_report_now", lambda *a: None)
+    monkeypatch.setattr(worker_client, "renew", lambda *a: {})
+    monkeypatch.setattr(worker_client, "stream_update", lambda *a, **k: {})
+    monkeypatch.setattr(worker_client, "progress",
+                        lambda *a: release.wait(2) or order.append("progress"))
+    monkeypatch.setattr(worker_client, "local_inference",
+                        lambda *a, **k: order.append("infer") or ("{}", {}))
+    monkeypatch.setattr(worker_client, "complete",
+                        lambda *a: release.set() or {"id": "j1", "status": "done"})
+    worker_client._run_job("http://api", "tok", {
+        "id": "j1", "attempt_id": "a1", "capability": "TEXT_INFERENCE",
+        "payload": {"model": "qwen2.5-coder:14b", "system": "s", "prompt": "p"}}, None)
+    assert order[0] == "infer", "the model started before the progress round trip ended"
+
+
+def test_a_warm_job_only_loads_the_model_and_answers_the_tiny_contract(monkeypatch):
+    calls = []
+    monkeypatch.setattr(worker_client, "_get_json",
+                        lambda url, timeout=4: {"models": [{"name": "qwen3.8:27b-mlx"}]})
+    monkeypatch.setattr(worker_client, "_report_now", lambda *a: None)
+    monkeypatch.setattr(worker_client, "local_inference",
+                        lambda *a, **k: pytest.fail("a warm-up never generates"))
+    monkeypatch.setattr(worker_client, "warm_model",
+                        lambda model, prefix=None, timeout=120: calls.append(
+                            (model, prefix)) or {"load_ms": 7700, "warm": True})
+    monkeypatch.setattr(worker_client, "complete",
+                        lambda api, tok, job, att, key, result: calls.append(result)
+                        or {"id": job, "status": "done"})
+    worker_client._run_job("http://api", "tok", {
+        "id": "w1", "attempt_id": "a1", "capability": "TEXT_INFERENCE",
+        "payload": {"model": "qwen3.8:27b-mlx", "warm": True,
+                    "prefix": {"system": "S", "prompt": "Channel niche: x\n"},
+                    "deadline_epoch": time.time() + 120}}, None)
+    assert calls[0] == ("qwen3.8:27b-mlx", {"system": "S", "prompt": "Channel niche: x\n"})
+    assert calls[1]["output"] == '{"ok": true}' and calls[1]["usage"]["warm"] is True
+
+
+def test_warm_model_with_a_prefix_evaluates_it_and_generates_one_token(monkeypatch):
+    sent = []
+    monkeypatch.setattr(worker_client, "_post_chat",
+                        lambda body, timeout: sent.append(body) or {"load_duration": 5})
+    usage = worker_client.warm_model("m", {"system": "S", "prompt": "head"})
+    body, = sent
+    assert body["messages"] == [{"role": "system", "content": "S"},
+                                {"role": "user", "content": "head"}]
+    assert body["options"]["num_predict"] == 1 and "format" not in body
+    assert usage["warm"] is True
+
+
+# --- the first idea while the model is still writing ------------------------------
+
+def test_partial_candidates_returns_only_finished_objects():
+    text = ('{"candidates": [{"title": "A", "source_ids": ["e1"]}, '
+            '{"title": "B", "nested": {"x": [1, 2]}}, {"title": "C", "ho')
+    assert intelligence.partial_candidates(text) == [
+        {"title": "A", "source_ids": ["e1"]}, {"title": "B", "nested": {"x": [1, 2]}}]
+    assert intelligence.partial_candidates('{"candid') == []
+    assert intelligence.partial_candidates("") == []
+
+
+def test_partial_output_reaches_the_reader_while_the_device_writes(monkeypatch):
+    seen = []
+    seq = [("running", {"live": {"text": '{"candidates": [', "chars": 16}}),
+           ("running", {"live": {"text": '{"candidates": [{"t": 1}', "chars": 24}}),
+           ("running", {"live": {"text": 'tail only', "chars": 9000}}),   # head cut off
+           ("done", {"output": '{"candidates": []}'})]
+
+    def answer(sql, params):
+        if sql.startswith("INSERT INTO jobs"):
+            return ("job-1",)
+        state, result = seq.pop(0) if len(seq) > 1 else seq[0]
+        return (state, result, None, "a1", "dev", False)
+
+    fake = CountingDB(answer)
+    monkeypatch.setattr(remote_inference.db, "session", fake.session)
+    monkeypatch.setattr(remote_inference, "_run_state", lambda run_id: (False, 1.0))
+    monkeypatch.setattr(remote_inference.time, "sleep", lambda s: None)
+    monkeypatch.setattr(remote_inference, "later", lambda *a, **k: None)
+    remote_inference.complete_json("u1", "topic_candidates", "s", "p", wait_seconds=60,
+                                   run_id="r1", on_partial=seen.append)
+    assert seen == ['{"candidates": [', '{"candidates": [{"t": 1}'], \
+        "new text only, never a tail without its head"
+
+
+def test_run_ai_hands_partial_output_to_the_runs_reader_with_the_call_kind(monkeypatch):
+    from app import execution
+    monkeypatch.setattr(execution, "is_remote", lambda: True)
+    monkeypatch.setattr(remote_inference, "later", lambda *a, **k: None)
+
+    def complete(user_id, kind, system, prompt, schema=None, on_partial=None, **k):
+        on_partial('{"candidates": [')
+        return {"candidates": []}, {}
+
+    monkeypatch.setattr(remote_inference, "complete_json", complete)
+    got = []
+    token = ai_module.set_partial_callback(lambda kind, text: got.append((kind, text)))
+    try:
+        ai_module.run_ai({"id": "u"}, "topics", "topic_candidates", "s", "p", {})
+    finally:
+        ai_module.reset_partial_callback(token)
+    assert got == [("topic_candidates", '{"candidates": [')]
+
+
+def test_the_first_qualified_idea_is_saved_before_ideation_ends_and_scripted_first(
+        monkeypatch):
+    events = _wire(monkeypatch)
+    from app import ai as ai_ctx
+    finished = [dict(_cand(), title=f"Resolve 20 proxy test number {i}", angle="a" * 30,
+                     editorial={"score": 70 - i}, qualification={"gates": []},
+                     rules_applied=[], creative_defects=[]) for i in range(2)]
+    # the reader's gates are tested on their own; here the second-ranked
+    # concept is the one that finished first in the stream
+    monkeypatch.setattr(intelligence, "early_qualified",
+                        lambda shaped, *a, **k: dict(finished[1]))
+
+    def ideate(*a, **k):
+        reader = ai_ctx._on_partial.get()
+        reader("topic_candidates", '{"candidates": [{"title": "x"}, {"tit')
+        events.append(("ideation_finished",))
+        return {"candidates": [dict(c) for c in finished], "rejected": [],
+                "stats": {"generated": 2, "rounds": 1, "rejected_generic": 0,
+                          "rejected_duplicate": 0, "rejected_already_covered": 0,
+                          "rejected_gates": 0}, "fallback": False}
+
+    monkeypatch.setattr(intelligence, "ideate", ideate)
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    kinds = [e[0] for e in events]
+    assert kinds.index("save_concept") < kinds.index("ideation_finished")
+    counters = result["counters"]
+    assert counters["first_idea_early"] is True
+    assert counters["first_idea_seconds"] <= counters["stage_seconds"]["ideate"] + 1
+    writes = [e for e in events if e[0] == "write_script"]
+    assert len(writes) == 2
+    assert result["candidates"][0]["title"] == "Resolve 20 proxy test number 1", \
+        "the idea already shown is scripted first"
+
+
+def test_early_first_keeps_the_published_idea_even_if_the_reply_lost_it():
+    early = {"fingerprint": scripts.idea_fingerprint("t", "Early", "a"), "topic_id": "t",
+             "candidate": {"title": "Early", "angle": "a"}}
+    later = [{"title": "Other", "angle": "b"}, {"title": "Early", "angle": "a", "x": 1}]
+    assert [c["title"] for c in intelligence._early_first(later, early)] == ["Early", "Other"]
+    assert intelligence._early_first(later, early)[0].get("x") == 1, "the finished copy wins"
+    assert intelligence._early_first([later[0]], early)[0] == early["candidate"]
+    assert intelligence._early_first(later, None) == later
+
+
+def test_early_gates_are_the_finished_replys_gates(monkeypatch):
+    from app import platform_rules
+    monkeypatch.setattr(platform_rules, "applicable_versions", lambda **k: [])
+    records = _evidence()
+    labelled = intelligence.ideation_evidence(records)
+    generic = {"title": "A Guide to Money", "hook": "Money matters a lot to everyone.",
+               "angle": "general overview", "source_ids": [labelled[0]["id"]]}
+    shaped = intelligence.shape_candidates([generic], labelled)
+    assert shaped and shaped[0]["evidence_refs"][0]["id"] == labelled[0]["id"]
+    assert intelligence.early_qualified(shaped, records, [], None, [], {}, {"name": "T"}) \
+        is None, "a concept the finished reply would reject is never published early"
+    # and the verdict matches ideate's own pipeline on the same reply
+    kept, rejected = intelligence.explain_quality(shaped)
+    assert not kept and rejected

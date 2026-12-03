@@ -35,7 +35,10 @@ GENERIC_TITLE = re.compile(
     r"\bguide to\b|\b(a|an|the|your) ([a-z'’-]+ ){0,2}guide\b|"
     r"\btutorial\b|\bexplained\b|\bquestions? (and|&) answers?\b|"
     r"\btips?( and| &) (tricks|strategies|hints)\b|\bbest practices\b|"
-    r"\bshowcase\b|\bhighlight\b|\bmontage\b|\bdeep dive\b|"
+    # "montage" is packaging only as the video's own format ("GTA 6 montage",
+    # "a montage of…"); "Recreating a B&W street photo montage" names the
+    # thing a viewer asked about (calibration 2026-12-03, jobs 1c61a362, 796c9b66).
+    r"\bshowcase\b|\bhighlight\b|\bmontage(?=\s*$|\s+of\b|\s*\|)|\bdeep dive\b|"
     r"\btop \d+\b|\bfuture of\b|\beverything you need\b|"
     r"\bintroduction to\b|\boverview of\b|\bwalkthrough\b|"
     r"\bfull course\b|\bcrash course\b|\bmasterclass\b|"
@@ -314,6 +317,9 @@ def explain_defects(candidate: dict, records: list[dict] | None = None,
         add("UNVERIFIED_OUTCOME_CLAIM",
             f"states a result nobody has produced yet: '{phrase}'", field)
     out.extend(quality_findings(candidate, records))
+    for finding in out:
+        # Wording a retry can repair without changing the idea (see ``triage``).
+        finding.setdefault("fixable", is_fixable_finding(finding))
     return out
 
 
@@ -810,10 +816,27 @@ def unsupported_versions(candidate: dict,
     for version in versions:
         if version in dotted:
             continue
+        # The release a point release replaces: 21.2.1 implies 21.2 exists
+        # (job 6d205256 compared "21.2 and 21.2.1" and was refused for it).
+        if any(d.startswith(version + ".") for d in dotted):
+            continue
         if not dotted and version.replace(".", "") in digit_tokens:
             continue
         out.append(version)
     return out
+
+
+def evidenced_version(version: str, candidate: dict,
+                      records: list[dict] | None = None) -> str | None:
+    """The dotted version the evidence spells for a misread one: "21.21" or
+    "2121" for "21.2.1". None when the evidence has no such version."""
+    texts = [_ref_text(r, raw=True) for r in _cited(candidate, records)]
+    texts += [_ref_text(r, raw=True) for r in records or []]
+    digits = version.replace(".", "")
+    for dotted in dict.fromkeys(_VERSION.findall(" ".join(texts))):
+        if dotted.replace(".", "") == digits and dotted != version:
+            return dotted
+    return None
 
 
 # --- evidence text ------------------------------------------------------------
@@ -851,11 +874,15 @@ _SUFFIXES = ("ations", "ation", "ments", "ment", "ities", "ity", "ings", "ing",
 
 
 def _stem(word: str) -> str:
-    word = word.lower().strip("'’")
+    word = re.sub(r"['’]s$", "", word.lower().strip("'’"))
     for suffix in _SUFFIXES:
         if word.endswith(suffix) and len(word) - len(suffix) >= 3:
             word = word[: -len(suffix)]
             break
+    # "grade", "graded" and "grading" are one word (the node-tree concepts of
+    # runs fad5a8e1 and 2aa4ac9b against their source video).
+    if len(word) > 4 and word.endswith("e"):
+        word = word[:-1]
     return word[:6]
 
 
@@ -1021,6 +1048,10 @@ def quality_findings(candidate: dict,
 
     # Evidence: copied or unrelated.
     out.extend(_evidence_findings(candidate, cited))
+    selection = unsourced_selection(candidate, cited)
+    if selection:
+        add("EVIDENCE_MISMATCH", selection["reason"], selection["field"],
+            selection["evidence_ids"])
 
     # Feasibility the creator cannot meet on camera.
     joined = " ".join(t for _f, t in _fields(candidate, ("demonstration",
@@ -1031,7 +1062,93 @@ def quality_findings(candidate: dict,
         add("IMPLAUSIBLE_PRODUCTION", "the result depends on uploading the same "
             "video twice and comparing public ranking or views, which the "
             "creator cannot control or film", "demonstration")
+    elif metric := audience_metric_payoff(candidate):
+        add("IMPLAUSIBLE_PRODUCTION", f"the payoff is an audience metric "
+            f"('{metric[1]}') the creator cannot produce on camera; measure "
+            "something the recording itself shows (time, fixes, a side-by-side)",
+            metric[0])
     return out
+
+
+# "Three AI editors listed in the Guardian's Cyber Monday deals": products a
+# concept says come FROM a cited source (runs 98b3c8f5, 014ee5e4, 8b87acfd,
+# c18113f0, e8fe7bf2). The source must at least mention what is selected.
+_PRODUCT_NOUN = (r"(?:tools?|editors?|apps?|plugins?|programs?|software|services?|"
+                 r"deals?|products?|trackers?|platforms?|models?)")
+_SELECTED_FROM = re.compile(
+    rf"(?P<what>(?:[\w'’-]+\s+){{0,3}}?){_PRODUCT_NOUN}\s*\(?\s*"
+    r"(?:(?:that are |which are )?(?:listed|featured|picked|chosen|taken)\s+)?"
+    r"(?:from|in|on|off)\s+(?:the\s+|a\s+|an\s+|e\d+\b)?"
+    r"(?P<src>(?:[\w'’-]+\s+){0,4}?(?:lists?|deals?|roundup|round-up|article|"
+    r"report|thread|post|picks|e\d+)\b)",
+    re.I,
+)
+_CATEGORY_SKIP = {"three", "two", "four", "five", "six", "several", "different",
+                  "specific", "remaining", "cheapest", "best", "top", "popular",
+                  "named", "the", "a", "an", "of", "all", "each", "its", "their",
+                  "these", "those", "new", "free", "paid", "discounted", "some",
+                  "most", "many", "vetted", "same", "and", "or", "every"}
+
+
+def unsourced_selection(candidate: dict, cited: list[dict] | None = None) -> dict | None:
+    """A concept that says its products come from a cited source the source
+    does not support: none of the product's own words ("AI", "editing") is in
+    any cited non-video item. The "Guardian's Cyber Monday list" never mentions
+    an AI editor, so "three AI editing tools from it" is an invented link."""
+    cited = cited if cited is not None else _cited(candidate)
+    factual = [r for r in cited if _authority(r) not in ("video",)]
+    if not factual:
+        return None
+    for field, text in _fields(candidate, ("demonstration", "premise", "title")):
+        for match in _SELECTED_FROM.finditer(text):
+            words = [w.lower().strip("'’") for w in re.findall(r"[\w'’-]+", match.group("what"))]
+            category = [w for w in words[-2:] if w not in _CATEGORY_SKIP
+                        and not w.isdigit() and len(w) >= 2]
+            if not category:
+                continue
+            evidence_words = set()
+            for ref in factual:
+                for w in re.findall(r"[\w'’-]+", _ref_text(ref).lower()):
+                    evidence_words.add(w)
+                    evidence_words.add(_stem(w))
+            if any(w in evidence_words or _stem(w) in evidence_words for w in category):
+                continue
+            ids = [r.get("id") for r in factual if r.get("id")]
+            sources = "; ".join(f"{r.get('id') or '?'}: '{_ref_text(r)[:60]}'"
+                                for r in factual[:2])
+            what = " ".join(category)
+            return {
+                "field": field,
+                "evidence_ids": ids,
+                "reason": f"says the {what} items come from "
+                          f"'{match.group('src').strip()}', but no cited source "
+                          f"mentions '{what}' ({sources}); name products the "
+                          "evidence actually lists",
+            }
+    return None
+
+
+# A payoff measured in audience behaviour after publishing (views, CTR,
+# retention, "goes viral") is not something the recording can show (runs
+# 98b3c8f5, 8b87acfd, 014ee5e4, c18113f0, 8e19f022).
+_AUDIENCE_METRIC = re.compile(
+    r"\b(?:view counts?|(?:number of |most |more )views|gets? (?:the )?(?:most|more) "
+    r"(?:views|engagement|clicks)|engagement (?:rates?|metrics?)|click[- ]through|"
+    r"\bctr\b|retention (?:curves?|data|rates?|graphs?)|watch[- ]time|"
+    r"average view duration|(?:more )?likely to go viral|goes? viral|viral[- ]ready|"
+    r"search rankings?|subscribers? gained)",
+    re.I,
+)
+
+
+def audience_metric_payoff(candidate: dict) -> tuple[str, str] | None:
+    """(field, phrase) when the promised result is an audience metric."""
+    for field, text in _fields(candidate, ("visible_result", "demonstration",
+                                           "promise", "title")):
+        match = _AUDIENCE_METRIC.search(text)
+        if match:
+            return field, match.group(0)
+    return None
 
 
 def _evidence_findings(candidate: dict, cited: list[dict]) -> list[dict]:
@@ -1161,6 +1278,15 @@ def premise_similarity(a, b, common: set[str] | None = None) -> dict:
 NEAR_DUPLICATE_THRESHOLD = 0.6
 
 
+def _has_concept(item) -> bool:
+    """A dict that carries a premise or demonstration, not just a title."""
+    if not isinstance(item, dict):
+        return False
+    concept = item.get("concept") if isinstance(item.get("concept"), dict) else {}
+    return bool(_filled(concept.get("premise") or item.get("premise"), 20)
+                or _filled(concept.get("demonstration") or item.get("demonstration"), 20))
+
+
 def near_duplicates(candidate: dict, prior: list, topic: str | None = None,
                     threshold: float = NEAR_DUPLICATE_THRESHOLD,
                     skip_identical: bool = False) -> list[dict]:
@@ -1180,10 +1306,23 @@ def near_duplicates(candidate: dict, prior: list, topic: str | None = None,
             continue
         if skip_identical and " ".join(title.lower().split()) == own:
             continue
+        status = item.get("status") if isinstance(item, dict) else None
+        if _has_concept(candidate) and _has_concept(item):
+            # Both sides carry premise and demonstration: compare the ideas,
+            # not the titles (the Cyber Monday rewording scored 0.56 on title).
+            sim = concept_similarity(candidate, item, common)
+            flagged = (sim["same_direction"] if threshold == NEAR_DUPLICATE_THRESHOLD
+                       else sim["similarity"] >= threshold)
+            if flagged:
+                out.append({"title": title, "similarity": sim["similarity"],
+                            "title_similarity": sim["fields"].get("title"),
+                            "premise_similarity": sim["fields"].get("premise"),
+                            "shared": sim["shared_terms"], "basis": "concept",
+                            "fields": sim["fields"], "status": status})
+            continue
         result = premise_similarity(candidate, item, common)
         if result["similarity"] >= threshold:
-            out.append({"title": title, **result,
-                        "status": item.get("status") if isinstance(item, dict) else None})
+            out.append({"title": title, **result, "status": status})
     out.sort(key=lambda r: r["similarity"], reverse=True)
     return out
 
@@ -1237,6 +1376,13 @@ _GAP = re.compile(
     r"abandon\w*|leav(?:e|es|ing) (?:viewers|users|the audience) with)\b",
     re.I,
 )
+# A shopping roundup: deals, sales, discounts, gift lists.
+_RETAIL = re.compile(
+    r"\b(?:deals?|sales?|discount\w*|coupons?|promo codes?|black friday|"
+    r"cyber monday|prime day|gift guide|best buys?|bargains?|price drops?|"
+    r"(?:\d+|very) best .{0,30}\bdeals)\b",
+    re.I,
+)
 _COMPARE = re.compile(r"\b(?:vs\.?|versus|against|compared (?:to|with)|side[- ]by[- ]side|"
                       r"head[- ]to[- ]head)(?![\w-])", re.I)
 
@@ -1269,7 +1415,10 @@ def evidence_lens(ref: dict) -> list[str]:
         out.append("AUDIENCE_QUESTION")
     if _DEPRECATION.search(text):
         out.append("OUTDATED_TUTORIAL")
-    elif _RELEASE.search(text):
+    elif _RELEASE.search(text) and not _RETAIL.search(text):
+        # A shopping roundup is not a release: "Editor's update: Cyber Monday is
+        # over" was labelled NEW_CAPABILITY and became the only lens the GTA
+        # runs (98b3c8f5, e8fe7bf2, 8b87acfd) could build on.
         age = _days_old(ref.get("published_at"))
         if age is None or age <= 45:
             out.append("NEW_CAPABILITY")
@@ -1581,3 +1730,853 @@ def assess(candidate: dict, records: list[dict] | None = None,
         "near_duplicates": dupes[:3],
         "scores": quality_scores(candidate, records, creator, prior, lenses, findings),
     }
+
+
+# --- concept-level originality --------------------------------------------------
+#
+# Two recommendations can differ in every title word and still be the same video:
+# "Testing 3 Cyber Monday AI Editing Tools on a Real GTA 6 Edit" (run 98b3c8f5)
+# and "Testing Cyber Monday AI Editing Deals on a Real GTA 6 Clip: Does the
+# Discount Match the Quality?" (run 8b87acfd, the same channel's "Research
+# again") share a premise (Cyber Monday AI editors), a demonstration (three
+# tools on one GTA 6 clip, timed), a payoff (a cost/time/quality table) and
+# their only factual source. Their titles score 0.56, under the 0.6 title
+# threshold. The comparison below is per field, so the shared idea shows.
+# Embedding-free: normalised, stemmed term sets per field, weighted, plus the
+# overlap of the evidence each concept rests on.
+
+# "subject" is the concept's core nouns: the terms its title shares with its own
+# premise or demonstration ("Tamil love edit", "Bigg Boss eviction",
+# "MotionVFX"). Two concepts on one subject with the same act are one video
+# even when the wording of every other field differs.
+CONCEPT_FIELD_WEIGHTS = {"subject": 0.30, "premise": 0.20, "demonstration": 0.20,
+                         "promise": 0.10, "payoff": 0.10, "title": 0.10}
+EVIDENCE_WEIGHT = 0.15
+# Calibrated on 69 hand-labelled pairs of the 97 stored candidates
+# (docs/creative-quality-review-2026-12-03.md): at 0.33, 33 of 39 "same video"
+# pairs are caught and 4 of 30 "different video" pairs are merged; the old
+# title/premise check at 0.6 caught 17 of 39.
+SAME_DIRECTION = 0.33
+# Below SAME_DIRECTION but this close is reported as a variant, not refused.
+CLOSE_VARIANT = 0.25
+
+# Words every test concept uses; sharing them says nothing about the idea.
+_CONCEPT_BOILER = {_stem(w) for w in (
+    "table", "column", "columns", "row", "rows", "split", "screen", "split-screen",
+    "comparison", "compare", "compared", "comparing", "timer", "stopwatch",
+    "final", "output", "result", "results", "quality", "taken", "spent",
+    "saved", "saves", "process", "workflow", "step", "steps", "both", "creator",
+    "creators", "solo", "short", "form", "short-form", "minute", "minutes",
+    "second", "seconds", "record", "recording", "camera", "screen", "overlay",
+    "showing", "shows", "clear", "verdict", "walk", "walks", "away", "viewer",
+    "viewers", "get", "gets", "can", "now", "decide", "whether", "actually",
+    "specific", "exact", "single", "simple", "watch", "work", "works",
+    "hours", "time", "times", "highlighted", "highlight", "filled", "side",
+    "version", "versions", "edit", "editing", "edited", "video", "videos",
+    "clip", "clips", "footage", "project", "real", "manual", "manually",
+    "test", "tests", "tested", "testing", "run", "runs", "onscreen",
+)}
+_LENS_CODE = re.compile(r"^[A-Z_]+$")
+
+
+def _concept_parts(item) -> dict:
+    """The comparable fields of a concept: a candidate, a stored idea or a
+    bare title. ``angle`` is dropped when it is only a lens code."""
+    if isinstance(item, str):
+        return {"title": item, "evidence": set()}
+    item = item or {}
+    concept = item.get("concept") if isinstance(item.get("concept"), dict) else {}
+
+    def get(name):
+        return concept.get(name) or item.get(name) or ""
+
+    angle = item.get("angle") or ""
+    if _LENS_CODE.match(angle.strip()):
+        angle = ""
+    evidence = set()
+    for ref in item.get("evidence_refs") or []:
+        key = ref.get("url") or ref.get("source_url") or ref.get("title")
+        if key:
+            evidence.add(str(key).strip().lower())
+    for url in item.get("sources") or []:
+        if isinstance(url, str) and url.strip():
+            evidence.add(url.strip().lower())
+    return {
+        "title": item.get("title") or "",
+        "premise": " ".join(x for x in (get("premise"), angle,
+                                        get("audience_problem")) if x),
+        "demonstration": get("demonstration"),
+        "promise": " ".join(x for x in (item.get("promise") or "",
+                                        get("viewer_transformation")) if x),
+        "payoff": " ".join(x for x in (get("visible_result"),
+                                       item.get("payoff") or "") if x),
+        "evidence": evidence,
+    }
+
+
+def _field_terms(text: str, common: set[str]) -> set[str]:
+    return (_terms(text, frame=True) - common - _GENERIC_VERBS - _CONCEPT_BOILER)
+
+
+def _subject_terms(parts: dict, common: set[str]) -> set[str]:
+    """The concept's core nouns: title terms its premise or demonstration
+    repeats. A bare title is its own subject."""
+    title = _field_terms(parts.get("title", ""), common)
+    body = _field_terms(" ".join([parts.get("premise", ""),
+                                  parts.get("demonstration", "")]), common)
+    return (title & body) if body else title
+
+
+def _overlap(a: set[str], b: set[str]) -> float:
+    """Blend of overlap coefficient and Jaccard: robust when one side is a
+    one-line premise and the other a paragraph."""
+    if not a or not b:
+        return 0.0
+    inter = len(a & b)
+    return (inter / min(len(a), len(b)) + inter / len(a | b)) / 2
+
+
+def concept_similarity(a, b, common: set[str] | None = None,
+                       topic: str | None = None) -> dict:
+    """How alike two concepts are at the level of the idea, with reasons.
+
+    Compares premise, demonstration, viewer promise, payoff and title as
+    normalised, stemmed term sets (the topic's own words, the "testing it on a
+    real video" framing and boilerplate every test concept uses removed),
+    weights them, and adds the overlap of the evidence both concepts rest on.
+    A field missing on either side is left out and the weights renormalised;
+    bare titles fall back to the title alone. A labelled heuristic.
+    """
+    common = set(common or set()) | _terms(topic or "")
+    pa, pb = _concept_parts(a), _concept_parts(b)
+    title_a = " ".join(pa["title"].lower().split())
+    if title_a and title_a == " ".join(pb["title"].lower().split()):
+        return {"similarity": 1.0, "fields": {"title": 1.0}, "shared_evidence": 0.0,
+                "shared_terms": sorted(_field_terms(pa["title"], common)),
+                "same_direction": True, "reasons": ["the same title"]}
+    fields: dict[str, float] = {}
+    shared: dict[str, list[str]] = {}
+    weight_sum = 0.0
+    total = 0.0
+    subjects = [_subject_terms(p, common) for p in (pa, pb)]
+    for name, weight in CONCEPT_FIELD_WEIGHTS.items():
+        if name == "subject":
+            ta, tb = subjects
+        else:
+            ta, tb = _field_terms(pa.get(name, ""), common), _field_terms(pb.get(name, ""), common)
+        if len(ta) < 2 or len(tb) < 2:
+            continue
+        score = _overlap(ta, tb)
+        fields[name] = round(score, 2)
+        shared[name] = sorted(ta & tb)
+        weight_sum += weight
+        total += weight * score
+    content = total / weight_sum if weight_sum else 0.0
+    ev_a, ev_b = pa["evidence"], pb["evidence"]
+    evidence = (len(ev_a & ev_b) / min(len(ev_a), len(ev_b))) if ev_a and ev_b else 0.0
+    if ev_a and ev_b and weight_sum:
+        similarity = (1 - EVIDENCE_WEIGHT) * content + EVIDENCE_WEIGHT * evidence
+    else:
+        similarity = content
+    reasons = []
+    for name in sorted(fields, key=lambda n: fields[n], reverse=True):
+        if fields[name] >= 0.3 and shared[name]:
+            reasons.append(f"{name} overlaps {fields[name]:.2f} on "
+                           f"{', '.join(shared[name][:6])}")
+    if evidence:
+        reasons.append(f"rests on {len(ev_a & ev_b)} of the same evidence item(s)")
+    only_title = set(fields) <= {"title"}
+    same = similarity >= (NEAR_DUPLICATE_THRESHOLD if only_title else SAME_DIRECTION) or (
+        fields.get("premise", 0) >= 0.5 and fields.get("demonstration", 0) >= 0.5)
+    return {
+        "similarity": round(similarity, 2),
+        "fields": fields,
+        "shared_evidence": round(evidence, 2),
+        "shared_terms": sorted(set().union(*shared.values())) if shared else [],
+        "same_direction": bool(same),
+        "reasons": reasons or ["no field overlaps meaningfully"],
+    }
+
+
+def is_new_direction(candidate: dict, prior_concepts: list, topic: str | None = None,
+                     threshold: float | None = None) -> dict:
+    """Whether a candidate is a genuinely new direction against earlier ideas
+    (the channel's saved, accepted and rejected concepts, or a previous run's).
+
+    Returns ``{"new_direction", "closest", "reasons"}``: ``closest`` lists up
+    to three earlier concepts it resembles, most similar first, each with the
+    per-field scores that moved it.
+    """
+    prior_concepts = [p for p in prior_concepts or [] if p]
+    titles = [_concept_parts(p)["title"] for p in prior_concepts] + [candidate.get("title") or ""]
+    common = topic_terms(titles, topic)
+    own = " ".join((candidate.get("title") or "").lower().split())
+    matches = []
+    for item in prior_concepts:
+        parts = _concept_parts(item)
+        if not parts["title"] and not parts.get("premise"):
+            continue
+        result = concept_similarity(candidate, item, common)
+        same = result["same_direction"] if threshold is None else (
+            result["similarity"] >= threshold)
+        entry = {"title": parts["title"], **result, "same_direction": same,
+                 "identical_title": bool(own) and own == " ".join(parts["title"].lower().split())}
+        if isinstance(item, dict) and item.get("status"):
+            entry["status"] = item.get("status")
+        matches.append(entry)
+    matches.sort(key=lambda m: m["similarity"], reverse=True)
+    repeats = [m for m in matches if m["same_direction"]]
+    variants = [m["title"] for m in matches
+                if not m["same_direction"] and m["similarity"] >= CLOSE_VARIANT]
+    reasons = [f"repeats '{m['title']}' (similarity {m['similarity']}: "
+               f"{'; '.join(m['reasons'][:2])})" for m in repeats[:3]]
+    if not reasons:
+        reasons = ["no earlier concept shares its premise and demonstration"
+                   + (f" (closest: '{matches[0]['title']}', {matches[0]['similarity']})"
+                      if matches else "")]
+    return {"new_direction": not repeats, "closest": matches[:3], "reasons": reasons,
+            "close_variants": variants[:3]}
+
+
+# --- research again -----------------------------------------------------------
+#
+# Root cause of the repeated Cyber Monday premise (docs/creative-quality-review):
+# "Research again" re-sent a byte-identical evidence block and lens brief, and
+# steered only with prior TITLES. The model kept the only factual item (a
+# Guardian deals roundup) as its anchor and reworded the title. The steer below
+# carries what to avoid at the level of the idea, what has not been used, and
+# questions that point somewhere else.
+
+_QUESTION_TEMPLATES = {
+    "AUDIENCE_QUESTION": "What exactly goes wrong when someone tries what {id} "
+                         "asks ('{text}'), and can the failing step be shown on camera?",
+    "NEW_CAPABILITY": "What does {id} ('{text}') change in practice, measured on one "
+                      "real project before and after it?",
+    "OUTDATED_TUTORIAL": "Which step of the usual workflow stops working because of "
+                         "{id} ('{text}'), and what replaces it?",
+    "CONTRADICTORY_ADVICE": "Does the advice in {id} ('{text}') hold up when tested "
+                            "against the opposite approach on the same material?",
+    "MISSING_DEMONSTRATION": "What does {id} ('{text}') leave out that a viewer "
+                             "would need to see done, start to finish?",
+}
+
+
+def _evidence_key(item: dict) -> set[str]:
+    keys = set()
+    for name in ("url", "source_url", "title"):
+        value = item.get(name)
+        if isinstance(value, str) and value.strip():
+            keys.add(value.strip().lower())
+    return keys
+
+
+def off_topic_evidence(evidence: list[dict], topic: str | None) -> list[dict]:
+    """Factual items that cannot anchor a concept on this topic: a shopping
+    roundup that shares no word with the topic, or an item that shares no
+    distinctive word with the topic nor with any other evidence item."""
+    topic_words = _terms(topic or "")
+    if not topic_words:
+        return []
+    out = []
+    for item in evidence or []:
+        if _authority(item) in ("video", "social"):
+            continue
+        terms = _terms(_ref_text(item))
+        if terms & topic_words:
+            continue
+        others = set().union(*(_terms(_ref_text(o)) for o in evidence if o is not item)) \
+            if len(evidence) > 1 else set()
+        if _RETAIL.search(_ref_text(item)) or not ((terms - _GENERIC_VERBS) & others):
+            out.append({"id": item.get("id"), "title": (_ref_text(item))[:90],
+                        "reason": "shares no word with the topic"
+                                  + (" and is a shopping roundup"
+                                     if _RETAIL.search(_ref_text(item)) else "")})
+    return out
+
+
+def research_again_steer(prior_concepts: list, rejected: list | None,
+                         evidence: list[dict], topic: str | None = None,
+                         max_avoid: int = 8) -> dict:
+    """Steer for "Research again": a different direction, not a rewording.
+
+    ``prior_concepts`` are the channel's earlier ideas (dicts with title and,
+    ideally, concept, promise, sources/evidence_refs; bare titles work too).
+    ``rejected`` are rejected concepts (dicts with title and gates /
+    creative_defects / reason). ``evidence`` is the labelled list the ideation
+    prompt shows (id, authority, title, url, summary, published_at).
+
+    Returns:
+      avoid                 earlier premises and demonstrations not to reuse
+      unused_evidence_ids   evidence ids no earlier concept cited
+      unexplored_lenses     lenses of evidence no earlier concept was built on,
+                            lenses never used before first, with evidence ids
+      off_topic_evidence    factual items that must not anchor a concept
+      questions             2-3 new questions to investigate
+      prompt                the same, as text for the ideation prompt
+    Deterministic; nothing here calls a model or invents a source.
+    """
+    prior_concepts = [p for p in prior_concepts or [] if p]
+    rejected = [r for r in rejected or [] if r]
+    evidence = [e for e in evidence or [] if isinstance(e, dict)]
+
+    avoid = []
+    for source, items in (("earlier idea", prior_concepts), ("rejected", rejected)):
+        for item in items:
+            parts = _concept_parts(item)
+            if not parts["title"]:
+                continue
+            why = source
+            if isinstance(item, dict):
+                codes = [*(item.get("gates") or []), *(item.get("creative_defects") or [])]
+                reason = item.get("reason") or item.get("rejection_reason")
+                if codes or reason:
+                    why = f"{source}: {reason or ', '.join(str(c) for c in codes[:3])}"
+            avoid.append({"title": parts["title"][:140],
+                          "premise": (parts.get("premise") or "")[:200],
+                          "demonstration": (parts.get("demonstration") or "")[:200],
+                          "why": why})
+    avoid = avoid[:max_avoid]
+
+    # Evidence an earlier idea was BUILT on. A rejected concept's evidence is
+    # still open: the idea failed, not necessarily the source.
+    used_keys: set[str] = set()
+    for item in prior_concepts:
+        if isinstance(item, dict):
+            used_keys |= _concept_parts(item)["evidence"]
+    used, unused = [], []
+    for item in evidence:
+        (used if _evidence_key(item) & used_keys else unused).append(item)
+    off_topic = off_topic_evidence(evidence, topic)
+    off_ids = {o["id"] for o in off_topic}
+
+    # Lenses earlier concepts already stood on, and lenses still open.
+    used_lenses = set()
+    for item in prior_concepts + rejected:
+        if isinstance(item, dict):
+            angle = (item.get("angle") or "").strip()
+            if angle in LENSES:
+                used_lenses.add(angle)
+            quality = (item.get("qualification") or {}).get("opportunity_lens")
+            if quality in LENSES:
+                used_lenses.add(quality)
+    for item in used:
+        used_lenses.update(evidence_lens(item))
+    open_lenses: dict[str, list[str]] = {}
+    for item in unused:
+        if item.get("id") in off_ids:
+            continue
+        # Unused evidence opens its lenses; an unused video at least shows
+        # something a viewer could see done that no earlier idea did.
+        tags = evidence_lens(item) or (
+            ["MISSING_DEMONSTRATION"] if _authority(item) == "video" else [])
+        for tag in tags:
+            open_lenses.setdefault(tag, []).append(item.get("id"))
+    unexplored = [{"lens": lens, "meaning": LENS_MEANING[lens],
+                   "evidence_ids": [i for i in ids if i][:4],
+                   "used_before": lens in used_lenses}
+                  for lens, ids in sorted(open_lenses.items(),
+                                          key=lambda kv: (kv[0] in used_lenses,
+                                                          LENSES.index(kv[0])))]
+
+    # The subjects earlier concepts keep returning to: the direction to leave.
+    counts: dict[str, int] = {}
+    topic_words = _terms(topic or "")
+    for item in prior_concepts:
+        for term in _subject_terms(_concept_parts(item), topic_words):
+            counts[term] = counts.get(term, 0) + 1
+    worn = [t for t, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+            if n >= 2][:5]
+
+    by_id = {e.get("id"): e for e in evidence}
+    questions: list[str] = []
+    asked: set = set()
+    for entry in unexplored:
+        template = _QUESTION_TEMPLATES.get(entry["lens"])
+        for eid in entry["evidence_ids"] if template else []:
+            item = by_id.get(eid)
+            if not item or eid in asked or len(questions) >= 2:
+                continue
+            asked.add(eid)
+            questions.append(template.format(id=eid, text=_ref_text(item)[:70].strip()))
+    if worn and len(questions) < 3:
+        questions.append("Which question about " + (topic or "this subject")
+                         + " can be answered on camera without "
+                         + ", ".join(worn[:3]) + " (what every earlier idea used)?")
+    if len(questions) < 2:
+        for item in unused:
+            if item.get("id") in off_ids:
+                continue
+            questions.append(f"What could be tested on camera about {item.get('id')} "
+                             f"('{_ref_text(item)[:70].strip()}') that no earlier "
+                             "idea tested?")
+            if len(questions) >= 2:
+                break
+
+    steer = {
+        "avoid": avoid,
+        "used_evidence_ids": [e.get("id") for e in used if e.get("id")],
+        "unused_evidence_ids": [e.get("id") for e in unused
+                                if e.get("id") and e.get("id") not in off_ids],
+        "unexplored_lenses": unexplored,
+        "off_topic_evidence": off_topic,
+        "worn_terms": worn,
+        "lenses_used": sorted(used_lenses),
+        "questions": questions[:3],
+    }
+    steer["prompt"] = research_again_prompt(steer)
+    return steer
+
+
+def research_again_prompt(steer: dict) -> str:
+    """The research-again steer as ideation prompt text. '' when empty."""
+    if not steer:
+        return ""
+    parts = ["Research again: propose a DIFFERENT video, not a rewording. A new "
+             "title on the same premise, demonstration or evidence is a repeat."]
+    if steer.get("avoid"):
+        parts.append("Do not reuse these premises or demonstrations:\n" + "\n".join(
+            f"- {a['title']}"
+            + (f" | premise: {a['premise'][:140]}" if a.get("premise") else "")
+            + (f" | demonstration: {a['demonstration'][:140]}" if a.get("demonstration") else "")
+            + f" ({a['why']})"
+            for a in steer["avoid"]))
+    if steer.get("worn_terms"):
+        parts.append("Every earlier idea leaned on: " + ", ".join(steer["worn_terms"])
+                     + ". Build on something else.")
+    if steer.get("off_topic_evidence"):
+        parts.append("Do not anchor a concept on: " + "; ".join(
+            f"{o['id']} ({o['reason']})" for o in steer["off_topic_evidence"]))
+    if steer.get("unused_evidence_ids"):
+        parts.append("Evidence no earlier idea used: "
+                     + ", ".join(steer["unused_evidence_ids"][:8]))
+    if steer.get("unexplored_lenses"):
+        parts.append("Lenses not yet explored: " + "; ".join(
+            f"{u['lens']} ({', '.join(u['evidence_ids']) or 'no item'})"
+            for u in steer["unexplored_lenses"]))
+    if steer.get("questions"):
+        parts.append("Questions to investigate:\n" + "\n".join(
+            f"{i}. {q}" for i, q in enumerate(steer["questions"], 1)))
+    return "\n\n" + "\n".join(parts) + "\n"
+
+
+# --- triage: accept, fixable or reject ------------------------------------------
+#
+# Calibration (docs/creative-quality-review-2026-12-03.md) found that most
+# refused concepts were not bad ideas: 26 of 79 had a sound, filmable test
+# under a title that claimed it had already been run. Those get exact rewrite
+# instructions instead of a bare code; the rest are refused.
+
+# Defects that are about wording, not the idea: a retry can repair them
+# without changing the concept.
+WORDING_DEFECTS = ("UNVERIFIED_OUTCOME_CLAIM", "INVENTED_EXPERIENCE")
+# Gates (qualification / intelligence) a rewrite or a citation can fix.
+FIXABLE_GATES = ("video_only_evidence", "unsupported_urgency",
+                 "missing_audience", "missing_audience_value", "too_short")
+
+_IRREGULAR_GERUND = {
+    "ran": "running", "threw": "throwing", "fed": "feeding", "built": "building",
+    "rebuilt": "rebuilding", "broke": "breaking", "took": "taking", "made": "making",
+    "gave": "giving", "got": "getting", "did": "doing", "saw": "seeing",
+    "found": "finding", "put": "putting", "cut": "cutting", "hit": "hitting",
+    "shot": "shooting", "wrote": "writing", "rewrote": "rewriting",
+    "caught": "catching", "drove": "driving", "read": "reading", "sent": "sending",
+    "spent": "spending", "set": "setting", "began": "beginning", "kept": "keeping",
+    "left": "leaving", "brought": "bringing", "bought": "buying", "sat": "sitting",
+}
+
+
+def _gerund(word: str) -> str | None:
+    """'rebuilt' -> 'rebuilding', 'mapped' -> 'mapping', 'tried' -> 'trying'."""
+    low = word.lower()
+    if low in _IRREGULAR_GERUND:
+        out = _IRREGULAR_GERUND[low]
+    elif low.endswith("ied") and len(low) > 4:
+        out = low[:-3] + "ying"
+    elif low.endswith("ed") and not low.endswith("eed") and len(low) > 3:
+        out = low[:-2] + "ing"
+    else:
+        return None
+    return out[0].upper() + out[1:] if word[:1].isupper() else out
+
+
+def _gerund_word(word: str) -> str | None:
+    """'Color-Graded' -> 'Color-Grading': the last hyphen part is the verb."""
+    head, _sep, verb = word.rpartition("-")
+    gerund = _gerund(verb)
+    if not gerund:
+        return None
+    return f"{head}-{gerund}" if head else gerund
+
+
+def proposal_title(candidate: dict, records: list[dict] | None = None) -> str | None:
+    """A suggested rewrite of a title that reports an unrun experiment as done.
+
+    "I rebuilt 3 MotionVFX transitions … and timed each one" becomes
+    "Rebuilding 3 MotionVFX transitions … and timing each one"; a clause that
+    states the invented result ("and It Crashed at Clip 143") is dropped; a
+    misread version is replaced with the one the evidence spells. A hint for
+    the retry, never applied silently. None when nothing useful would change.
+    """
+    title = (candidate.get("title") or "").strip()
+    if not title or _status(candidate) in OUTCOME_SUPPORTED:
+        return None
+    sourced = _evidence_numbers(candidate, records)
+    outcomes = []
+    for pattern in (_ASSERTS_OUTCOME, _OUTCOME_EXT):
+        for match in pattern.finditer(title):
+            phrase = match.group(0)
+            numbers = {n.replace(",", "") for n in _DIGITS.findall(phrase)}
+            if re.match(r"(?:i|we)\b", phrase, re.I) or (numbers and numbers <= sourced):
+                continue
+            outcomes.append(phrase.lower())
+    # Split on clause boundaries; a colon only when followed by a space, so a
+    # timestamp ("0:07") stays whole.
+    pieces = re.split(r"(\s*;\s*|:\s+|\s+[—–]\s+|\s+-\s+|,?\s+and\s+)", title)
+    out = pieces[0]
+    for i in range(1, len(pieces), 2):
+        sep, clause = pieces[i], pieces[i + 1] if i + 1 < len(pieces) else ""
+        low = clause.strip().lower()
+        if low and any(o in low or low in o for o in outcomes):
+            continue  # the clause that states the invented result
+        out += sep + clause
+    head = re.search(r"\b(?:I|We)\s+(?:just\s+|finally\s+|actually\s+)?([A-Za-z][\w-]*)", out)
+    if head and _gerund_word(head.group(1)):
+        tail = re.sub(r"\band\s+([A-Za-z][\w-]*)\b",
+                      lambda m: "and " + (_gerund_word(m.group(1)) or m.group(1)),
+                      out[head.end():])
+        out = out[:head.start()] + _gerund_word(head.group(1)) + tail
+    for version in unsupported_versions({**candidate, "title": out}, records):
+        right = evidenced_version(version, candidate, records)
+        if right:
+            out = out.replace(version, right)
+    out = re.sub(r"\s{2,}", " ", out).strip(" ,;:—–-")
+    if out and out[0].islower():
+        out = out[0].upper() + out[1:]
+    if not out or out == title or len(out.split()) < 4 or len(out) < 0.5 * len(title):
+        return None
+    return out
+
+
+def _fix_for(finding: dict, candidate: dict, records: list[dict] | None) -> str:
+    code, field, reason = finding["code"], finding.get("field") or "title", finding["reason"]
+    phrase = re.search(r"'([^']+)'", reason)
+    quoted = f"'{phrase.group(1)}'" if phrase else ""
+    if code == "UNVERIFIED_OUTCOME_CLAIM":
+        return (f"{field}: {quoted} states a result nobody has produced; remove it "
+                "or turn it into the question the video answers")
+    if code == "INVENTED_EXPERIENCE":
+        return (f"{field}: {quoted} reports something the creator has not done; "
+                "describe what the video WILL do (keep experiment_status "
+                "PROPOSED_EXPERIMENT)")
+    if code == "EVIDENCE_MISMATCH" and reason.startswith("version"):
+        bad = re.findall(r"\d+(?:\.\d+)+", reason.split(" is not")[0])
+        hints = [f"{v} -> {evidenced_version(v, candidate, records)}" for v in bad
+                 if evidenced_version(v, candidate, records)]
+        return ("title: use the version the evidence spells"
+                + (f" ({', '.join(hints)})" if hints else "; never invent one"))
+    advice = DEFECT_ADVICE.get(code)
+    return f"{field}: {reason}" + (f" — {advice}" if advice else "")
+
+
+_GATE_FIX = {
+    "video_only_evidence": "sources: cite an official, authoritative or news item "
+                           "for the factual claim; a video only shows the gap",
+    "unsupported_urgency": "why_now: drop 'recently'/'this week' or cite an item "
+                           "from the last 7 days",
+    "missing_audience": "audience: name the exact viewer",
+    "missing_audience_value": "promise: state what the viewer walks away with",
+    "too_short": "hook: write a hook of at least one full sentence",
+}
+
+
+def is_fixable_finding(finding: dict) -> bool:
+    """True for a defect in the wording, not the idea: an invented result or
+    experience, a misread version, or a payoff measured in audience metrics
+    when the recording could measure something instead."""
+    code, reason = finding.get("code"), finding.get("reason") or ""
+    return bool(
+        code in WORDING_DEFECTS
+        or (code == "EVIDENCE_MISMATCH" and reason.startswith("version"))
+        or (code == "IMPLAUSIBLE_PRODUCTION"
+            and reason.startswith("the payoff is an audience metric")))
+
+
+# A check the viewer watches beyond the timed/side-by-side tests: each item run
+# against one input, a pass/fail verdict per item, a two-column mapping.
+_CHECK_TEST = re.compile(
+    r"\b(?:one by one|each (?:one|item|entry|setting|tool|change|task|node|format|"
+    r"patch)\b|every (?:entry|item|change|node|patch)\b|pass(?:/| or |, )fail|"
+    r"reproduc\w*|(?:a|one) single (?:[\w-]+ ){0,2}(?:profile|input|file|"
+    r"timeline|clip|prompt|plate|comp)\b|\b(?:left|right) column\b.{0,80}"
+    r"\b(?:left|right)\b)",
+    re.I,
+)
+
+
+def concept_is_sound(candidate: dict, records: list[dict] | None = None) -> bool:
+    """The idea under the packaging: a demonstration the viewer watches happen
+    and at least one opportunity lens."""
+    # An audience metric ("compare view counts") is not a test on camera.
+    demo = _AUDIENCE_METRIC.sub(" ", _concept(candidate).get("demonstration") or "")
+    tested = bool(_STRONG_TEST.search(demo) or _CHECK_TEST.search(demo))
+    return tested and bool(opportunity_lenses(candidate, records))
+
+
+def triage(candidate: dict, records: list[dict] | None = None,
+           gates: list[str] | None = None) -> dict:
+    """ACCEPT, FIXABLE or REJECT, with the exact fixes for a fixable concept.
+
+    FIXABLE means the idea underneath is sound — the demonstration is a real
+    test the viewer watches (timed, counted, run twice, side by side) and it
+    stands on at least one opportunity lens — and every defect is wording a
+    retry can repair: an invented result or experience in the packaging, a
+    misread version, or a sourcing gate. Anything that is wrong with the idea
+    itself (generic format, copy, mismatch, not filmable) is REJECT.
+    """
+    findings = explain_defects(candidate, records)
+    gates = [g for g in gates or [] if g]
+    codes = list(dict.fromkeys(f["code"] for f in findings))
+    if not findings and not gates:
+        return {"verdict": "ACCEPT", "codes": [], "gates": [], "fixes": [],
+                "suggested_title": None}
+    sound = concept_is_sound(candidate, records)
+    wording = all(f.get("fixable") for f in findings)
+    fixable_gates = all(g in FIXABLE_GATES for g in gates)
+    verdict = "FIXABLE" if sound and wording and fixable_gates else "REJECT"
+    fixes = []
+    if verdict == "FIXABLE":
+        fixes = list(dict.fromkeys(
+            [_fix_for(f, candidate, records) for f in findings]
+            + [_GATE_FIX.get(g, g) for g in gates]))
+    else:
+        core = [f for f in findings if not f.get("fixable")]
+        if not sound and not core:
+            fixes.append("demonstration: no test the viewer watches happen (timed, "
+                         "counted, run twice, side by side) or no opportunity lens "
+                         "in the evidence; this needs a new concept, not a rewrite")
+        fixes += [_fix_for(f, candidate, records) for f in core[:3]]
+    return {
+        "verdict": verdict,
+        "codes": codes,
+        "gates": gates,
+        "fixes": fixes,
+        "suggested_title": proposal_title(candidate, records) if verdict == "FIXABLE" else None,
+    }
+
+
+def retry_advice(candidate: dict, records: list[dict] | None = None,
+                 gates: list[str] | None = None) -> list[str]:
+    """The retry instructions for one rejected candidate, most specific first.
+
+    For a FIXABLE concept: what to rewrite, field by field, and a suggested
+    proposal-form title. For a REJECT: why the idea itself fails."""
+    result = triage(candidate, records, gates)
+    advice = list(result["fixes"])
+    if result["suggested_title"]:
+        advice.insert(0, f"keep the concept; retitle as a proposal, e.g. "
+                         f"'{result['suggested_title']}'")
+    return advice
+
+
+# --- premise tournament ---------------------------------------------------------
+
+def rank_premises(candidates: list[dict], evidence: list[dict] | None = None,
+                  prior: list | None = None, topic: str | None = None) -> list[dict]:
+    """Rank concise premises so the pipeline writes the strongest first.
+
+    Each candidate is scored 0-4 on curiosity, originality, payoff and
+    feasibility (``quality_scores``; originality also counts concept-level
+    repeats of ``prior`` and of a stronger candidate in the same set). A
+    REJECT verdict sinks a candidate below every viable one; a FIXABLE one
+    ranks after every ACCEPT. Returns one entry per candidate, best first,
+    with its scores, reasons and verdict. Deterministic.
+    """
+    records = list(evidence or [])
+    prior = list(prior or [])
+    entries = []
+    for index, candidate in enumerate(candidates or []):
+        findings = explain_defects(candidate, records)
+        lenses = opportunity_lenses(candidate, records)
+        scores = quality_scores(candidate, records, None, None, lenses, findings)
+        direction = is_new_direction(candidate, prior, topic) if prior else {
+            "new_direction": True, "closest": [], "reasons": []}
+        original = scores["originality"]
+        orig_value, orig_reasons = original["score"], list(original["reasons"])
+        if not direction["new_direction"]:
+            orig_value -= 3 if direction["closest"][0]["similarity"] >= 0.6 else 2
+            orig_reasons.append(direction["reasons"][0])
+        verdict = triage(candidate, records)["verdict"]
+        picked = {
+            "curiosity": scores["curiosity"],
+            "originality": {"score": max(0, min(4, orig_value)), "reasons": orig_reasons,
+                            "evidence_ids": original["evidence_ids"]},
+            "payoff": scores["payoff"],
+            "feasibility": scores["feasibility"],
+        }
+        total = sum(s["score"] for s in picked.values())
+        entries.append({
+            "index": index,
+            "title": candidate.get("title"),
+            "premise": (_concept(candidate).get("premise") or "")[:240],
+            "score": total,
+            "scores": picked,
+            "verdict": verdict,
+            "primary_lens": lenses[0]["lens"] if lenses else None,
+            "duplicate_of": None,
+        })
+    tier = {"ACCEPT": 0, "FIXABLE": 1, "REJECT": 2}
+    entries.sort(key=lambda e: (tier[e["verdict"]], -e["score"], e["index"]))
+    # A weaker rewording of a stronger premise in the same set drops below
+    # every distinct premise.
+    kept: list[dict] = []
+    for entry in entries:
+        candidate = candidates[entry["index"]]
+        for better in kept:
+            sim = concept_similarity(candidate, candidates[better["index"]], topic=topic)
+            if sim["same_direction"]:
+                entry["duplicate_of"] = better["index"]
+                entry["scores"]["originality"]["reasons"].append(
+                    f"repeats the stronger premise '{better['title']}' "
+                    f"(similarity {sim['similarity']})")
+                break
+        kept.append(entry)
+    entries.sort(key=lambda e: (tier[e["verdict"]], e["duplicate_of"] is not None,
+                                -e["score"], e["index"]))
+    for rank, entry in enumerate(entries, 1):
+        entry["rank"] = rank
+    return entries
+
+
+# --- completeness of a finished idea ----------------------------------------------
+
+_COMPLETE_ITEMS = ("narration", "evidence_links", "visual_directions",
+                   "recording_plan", "thumbnail_concepts", "production_materials",
+                   "honest_outcome")
+
+
+def completeness(idea: dict) -> dict:
+    """Whether a finished idea may be shown as complete, and what is missing.
+
+    Checks, in order: full narration (enough beats, every beat narrated, the
+    word floor, a hook); evidence links (sources, and every factual claim
+    citing one); a visual direction for every beat; a recording plan
+    (preparation steps and, for a demonstration, what must be shown); a
+    thumbnail concept; production materials (shot list, b-roll, alternative
+    titles) that are not still pending; and an honest outcome (a proposed
+    experiment whose title or narration states its result is not complete).
+    Returns ``{"complete", "missing": [{item, reason}], "checks"}``.
+    """
+    from . import claims as _claims
+    from . import scripts as _scripts
+
+    idea = idea or {}
+    script = idea.get("script") if isinstance(idea.get("script"), dict) else {}
+    beats = [b for b in script.get("narrative") or [] if isinstance(b, dict)]
+    missing: list[dict] = []
+
+    def miss(item, reason):
+        missing.append({"item": item, "reason": reason})
+
+    min_beats = getattr(_scripts, "SCRIPT_MIN_BEATS", 4)
+    min_words = getattr(_scripts, "SCRIPT_MIN_WORDS", 520)
+    min_beat_words = getattr(_scripts, "MIN_BEAT_WORDS", 25)
+    pending = set(script.get("package_pending") or []) | set(script.get("package_missing") or [])
+
+    # Narration.
+    if not beats:
+        miss("narration", "no script narration")
+    else:
+        if len(beats) < min_beats:
+            miss("narration", f"only {len(beats)} beat(s); a script needs {min_beats}")
+        thin = [b.get("beat") or str(i + 1) for i, b in enumerate(beats)
+                if len(str(b.get("narration") or "").split()) < min_beat_words]
+        if thin:
+            miss("narration", f"beat(s) without full narration: {', '.join(map(str, thin[:4]))}")
+        words = _scripts.word_count(script)
+        if words < min_words:
+            miss("narration", f"{words} spoken words; at least {min_words} needed")
+        if not str(script.get("hook") or idea.get("hook") or "").strip():
+            miss("narration", "no hook")
+
+    # Evidence links.
+    sources = [s for s in idea.get("sources") or [] if s]
+    claim_list = [c for c in idea.get("claims") or [] if isinstance(c, dict)]
+    if not sources:
+        miss("evidence_links", "the idea cites no source")
+    unlinked = [c for c in claim_list if not (c.get("source_ids") or [])
+                and c.get("status") not in ("CREATOR_SUPPLIED", "CREATOR_VERIFIED")]
+    if unlinked:
+        miss("evidence_links", f"{len(unlinked)} claim(s) cite no evidence "
+                               f"(first: '{str(unlinked[0].get('text') or '')[:80]}')")
+    try:
+        from .ideas import blocking_claims
+        blocking = blocking_claims(idea)
+    except Exception:  # noqa: BLE001 - the approval gate stays the authority
+        blocking = [c for c in claim_list if c.get("status") in ("UNSUPPORTED", "DISPUTED")]
+    if blocking:
+        miss("evidence_links", f"{len(blocking)} claim(s) the evidence does not "
+                               "support and the creator has not resolved "
+                               f"(first: '{str(blocking[0].get('text') or '')[:80]}')")
+
+    # Visual directions.
+    if beats:
+        blind = [b.get("beat") or str(i + 1) for i, b in enumerate(beats)
+                 if len(str(b.get("visual") or "").strip()) < 5]
+        if blind:
+            miss("visual_directions", f"beat(s) with no visual direction: "
+                                      f"{', '.join(map(str, blind[:4]))}")
+
+    # Recording plan.
+    prep = [p for p in script.get("recording_prep") or [] if str(p).strip()]
+    if len(prep) < 2 or "recording_prep" in pending:
+        miss("recording_plan", "no recording preparation steps")
+    concept = idea.get("concept") if isinstance(idea.get("concept"), dict) else {}
+    if _filled(concept.get("demonstration"), 15) and (
+            not [d for d in script.get("demo_requirements") or [] if str(d).strip()]
+            or "demo_requirements" in pending):
+        miss("recording_plan", "the demonstration has no on-screen requirements")
+
+    # Thumbnail.
+    thumb = str(script.get("thumbnail_concept") or idea.get("thumbnail_concept") or "")
+    if len(thumb.strip()) < 10 or "thumbnail_concept" in pending:
+        miss("thumbnail_concepts", "no thumbnail concept"
+             + (" (still pending)" if "thumbnail_concept" in pending else ""))
+
+    # Production materials.
+    if not [s for s in script.get("shot_list") or [] if str(s).strip()]:
+        miss("production_materials", "no shot list")
+    if not [s for s in script.get("broll_requirements") or [] if str(s).strip()] \
+            or "broll_requirements" in pending:
+        miss("production_materials", "no b-roll requirements")
+    alts = [t for t in script.get("alternative_titles") or idea.get("alternative_titles") or []
+            if str(t).strip()]
+    if len(alts) < 2 or "alternative_titles" in pending:
+        miss("production_materials", "fewer than two alternative titles")
+    still = sorted(pending - {"recording_prep", "demo_requirements", "thumbnail_concept",
+                              "broll_requirements", "alternative_titles"})
+    if still:
+        miss("production_materials", f"still pending: {', '.join(still)}")
+    if script.get("package_error"):
+        miss("production_materials", f"package failed: {str(script['package_error'])[:120]}")
+
+    # Honest outcome: never show an invented result as a finished video.
+    if outcome_pending(idea):
+        phrase = outcome_assertions(idea)[0]
+        miss("honest_outcome", f"{phrase[0]} states a result nobody has produced: "
+                               f"'{phrase[1]}'")
+    narration = " ".join(str(b.get("narration") or "") for b in beats)
+    if narration and _status(idea) not in OUTCOME_SUPPORTED:
+        # A phrase a supported claim or the cited evidence itself states is
+        # sourced, not invented.
+        covered = [str(c.get("text") or "") for c in claim_list
+                   if c.get("status") in ("SUPPORTED", "PARTIALLY_SUPPORTED")]
+        covered += [_ref_text(r) for r in idea.get("evidence_refs") or []
+                    if isinstance(r, dict)]
+        invented = _claims.detect_fabricated_outcomes(narration, covered)
+        if invented:
+            miss("honest_outcome", f"the narration states a result or experience "
+                                   f"nobody produced: '{invented[0]['text'][:100]}'"
+                                   + (f" (+{len(invented) - 1} more)" if len(invented) > 1 else ""))
+
+    checks = {item: not any(m["item"] == item for m in missing) for item in _COMPLETE_ITEMS}
+    return {"complete": not missing, "missing": missing, "checks": checks}

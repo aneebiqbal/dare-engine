@@ -95,7 +95,10 @@ class Settings(BaseSettings):
     # database AND one APP_ENV must set distinct values explicitly.
     deployment_id: str = ""
     remote_worker_wait_seconds: int = 600
-    remote_worker_poll_seconds: int = 3
+    # How often a waiting model call checks its job. One autocommit read per
+    # poll (~0.3 s against the managed database); at 3 s a finished answer sat
+    # unread for 1.5 s on average, on every call of the run's critical path.
+    remote_worker_poll_seconds: float = 1.0
     # Device credential lifetime. Short enough to limit exposure, long enough
     # that a machine does not re-pair daily; the client stores it in the OS
     # keychain rather than in a shell history or process argument.
@@ -222,6 +225,22 @@ class Settings(BaseSettings):
     claim_llm_verification: bool = False
     script_compact: bool = False
     warm_model: bool = False
+    # Ask the paired device to load the ideation model while retrieval runs
+    # (it paid 6.9-10 s of model load in front of the first idea, measured
+    # 2026-12-03). One tiny job per run; off = load on first use.
+    prewarm_models: bool = True
+    # Where a script's validated facts come from. "verbatim_first": sentences
+    # quoted verbatim from the cited official/authoritative/news evidence,
+    # validated like any fact; the model extraction call (~44 s on the 14B)
+    # runs only when the evidence yields too few. "model": always the call.
+    script_plan_mode: str = "verbatim_first"
+    # Outline and narration share one system prompt and one leading context
+    # block so the device's prompt cache could serve the narration calls.
+    # Off: measured 2026-12-03 on the 14B it saved no prompt time (4.56 s vs
+    # 4.78 s; the longer prompt cost what the cache saved) and the same beats
+    # came back with 525 spoken words instead of 795
+    # (docs/model-benchmark-2026-12-03.md). Kept for a re-test.
+    script_shared_prefix: bool = False
 
     # --- Creator channel OAuth -------------------------------------------
     # Read-only YouTube connection. Without these the connect endpoint reports

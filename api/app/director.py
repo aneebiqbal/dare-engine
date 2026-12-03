@@ -27,15 +27,25 @@ def _now() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
-def _channel_row(cur, limit: int = 50) -> list[dict]:
+# Tenant scope: ``peers`` is the list of user ids that share an organization
+# with the viewer, or None for the platform admin (global). Every query below
+# is filtered by it, so a director or editor never sees another tenant's work.
+_PEER_CHANNELS = ("SELECT c2.id FROM creator_channels c2 JOIN creator_profiles p2 "
+                  "ON p2.id = c2.profile_id WHERE p2.user_id = ANY(%s::uuid[])")
+_IDEA_SCOPE = ("(%s::uuid[] IS NULL OR owner_id = ANY(%s::uuid[]) OR channel_id IN ("
+               + _PEER_CHANNELS + "))")
+
+
+def _channel_row(cur, limit: int = 50, peers: list[str] | None = None) -> list[dict]:
     cur.execute(
         "SELECT c.id, c.platform, c.display_name, c.persona, c.strategy, "
         "c.persona_version, c.strategy_version, p.display_name, u.email "
         "FROM creator_channels c "
         "JOIN creator_profiles p ON p.id = c.profile_id "
         "LEFT JOIN users u ON u.id = p.user_id "
+        "WHERE (%s::uuid[] IS NULL OR p.user_id = ANY(%s::uuid[])) "
         "ORDER BY c.created_at DESC LIMIT %s",
-        (limit,),
+        (peers, peers, limit),
     )
     return [
         {
@@ -68,14 +78,16 @@ def _last_runs(cur, channel_ids: list[str]) -> dict[str, dict]:
     }
 
 
-def _ideas(cur, where: str, params, limit: int = 50) -> list[dict]:
+def _ideas(cur, where: str, params, limit: int = 50,
+           peers: list[str] | None = None) -> list[dict]:
     cur.execute(
         "SELECT id, channel_id, title, angle, promise, editorial, qualification, "
         "status, production_status, assignee_id, due_date, priority, "
         "opportunity_type, concept FROM video_ideas "
-        + where + " ORDER BY (editorial->>'score')::numeric DESC NULLS LAST, "
+        + where + " AND " + _IDEA_SCOPE
+        + " ORDER BY (editorial->>'score')::numeric DESC NULLS LAST, "
         "created_at DESC LIMIT %s",
-        (*params, limit),
+        (*params, peers, peers, peers, limit),
     )
     out = []
     for r in cur.fetchall():
@@ -97,10 +109,15 @@ def _ideas(cur, where: str, params, limit: int = 50) -> list[dict]:
     return out
 
 
-def today() -> dict:
+def today(user: dict | None = None) -> dict:
+    from . import orgs
+
+    # No user = an internal caller with the old global view; every route
+    # passes the viewer.
+    peers = orgs.peer_user_ids(user) if user is not None else None
     with db.session() as conn:
         with conn.cursor() as cur:
-            channels = _channel_row(cur)
+            channels = _channel_row(cur, peers=peers)
             channel_ids = [c["id"] for c in channels]
             last_runs = _last_runs(cur, channel_ids)
             for c in channels:
@@ -112,7 +129,7 @@ def today() -> dict:
                 )
 
             candidates = _ideas(
-                cur, "WHERE status = 'candidate'", ()
+                cur, "WHERE status = 'candidate'", (), peers=peers
             )
             by_channel: dict[str, list[dict]] = {}
             for item in candidates:
@@ -137,27 +154,29 @@ def today() -> dict:
                 cur,
                 "WHERE status = 'approved' AND assignee_id IS NULL "
                 "AND production_status IN ('approved', 'ready_to_record')",
-                (),
+                (), peers=peers,
             )
             active = _ideas(
                 cur,
                 "WHERE assignee_id IS NOT NULL AND production_status IN ("
                 + ",".join(["%s"] * len(_ACTIVE_ASSIGNMENT_STATES)) + ")",
-                tuple(_ACTIVE_ASSIGNMENT_STATES),
+                tuple(_ACTIVE_ASSIGNMENT_STATES), peers=peers,
             )
             overdue = [i for i in active if i["due_date"] and i["due_date"] < _now()]
             publish_ready = _ideas(
-                cur, "WHERE production_status = 'ready_to_publish'", ()
+                cur, "WHERE production_status = 'ready_to_publish'", (), peers=peers
             )
             review_queue = _ideas(
                 cur,
                 "WHERE production_status IN ('review_required','changes_requested')",
-                (),
+                (), peers=peers,
             )
             cur.execute(
                 "SELECT id, channel_id, topic_id, status, stage, detail, created_at "
                 "FROM research_runs WHERE status IN ('running','queued') "
-                "ORDER BY created_at DESC LIMIT 10"
+                "AND (%s::uuid[] IS NULL OR channel_id IN (" + _PEER_CHANNELS + ")) "
+                "ORDER BY created_at DESC LIMIT 10",
+                (peers, peers),
             )
             running_runs = [
                 {
@@ -173,7 +192,10 @@ def today() -> dict:
                 "SELECT r.id, r.user_id, r.filename, r.duration_seconds, "
                 "r.width, r.height, r.created_at, "
                 "(SELECT count(*) FROM studio_candidates c WHERE c.recording_id = r.id) "
-                "FROM studio_recordings r ORDER BY r.created_at DESC LIMIT 20"
+                "FROM studio_recordings r "
+                "WHERE (%s::uuid[] IS NULL OR r.user_id = ANY(%s::uuid[])) "
+                "ORDER BY r.created_at DESC LIMIT 20",
+                (peers, peers),
             )
             recordings = [
                 {
@@ -187,7 +209,11 @@ def today() -> dict:
             ]
             cur.execute(
                 "SELECT id, title, state, created_at FROM clips "
-                "WHERE state IN ('ready','rendering') ORDER BY created_at DESC LIMIT 20"
+                "WHERE state IN ('ready','rendering') "
+                "AND (%s::uuid[] IS NULL OR assignment_id IN "
+                "(SELECT a.id FROM assignments a WHERE a.user_id = ANY(%s::uuid[]))) "
+                "ORDER BY created_at DESC LIMIT 20",
+                (peers, peers),
             )
             clips = [
                 {
@@ -224,7 +250,7 @@ def today() -> dict:
 
 @router.get("/director/today", dependencies=[require_role("director", "editor")])
 def director_today(request: Request):
-    return today()
+    return today(current_user(request))
 
 
 @router.post("/director/compare", dependencies=[require_role("director", "editor")])

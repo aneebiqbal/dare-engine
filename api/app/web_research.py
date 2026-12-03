@@ -169,12 +169,17 @@ def daily_cap(provider: str) -> int:
 
 
 class RunBudget:
-    """Per-run call caps, shared by every lane of one research sweep."""
+    """Per-run call caps, shared by every lane of one research sweep.
 
-    def __init__(self, caps: dict[str, int] | None = None):
+    ``user_id`` (optional) is the account the run spends for: every paid call
+    then also reserves against that user's daily share (``user_daily_share``)
+    in the same transaction as the global daily cap."""
+
+    def __init__(self, caps: dict[str, int] | None = None, *, user_id: str | None = None):
         self._caps = caps if caps is not None else {p: per_run_cap(p) for p in PROVIDERS}
         self._used: dict[str, int] = {}
         self._lock = threading.Lock()
+        self.user_id = str(user_id) if user_id else None
 
     def take(self, provider: str) -> None:
         with self._lock:
@@ -184,6 +189,11 @@ class RunBudget:
                 raise BudgetExhausted(
                     f"{provider}: per-run cap reached ({used}/{cap} calls this run)")
             self._used[provider] = used + 1
+
+    def release(self, provider: str) -> None:
+        """Give back one call the provider certainly did not process."""
+        with self._lock:
+            self._used[provider] = max(0, self._used.get(provider, 0) - 1)
 
     def used(self, provider: str) -> int:
         return self._used.get(provider, 0)
@@ -243,20 +253,279 @@ def _not_billed(exc: BaseException) -> bool:
 
 
 def _metered(provider: str, budget: RunBudget | None, call):
-    """Reserve -> call -> reconcile. ``call`` returns (result, charged_units|None)."""
+    """Reserve -> call -> reconcile. ``call`` returns (result, charged_units|None).
+
+    The reservation covers the global daily cap and, when the run names a
+    user, that user's daily share, in one transaction (``reserve``)."""
     budget = budget if budget is not None else RunBudget()
     budget.take(provider)
     units = UNIT_COST[provider]
-    reserve_daily(provider, units)
+    try:
+        ticket = reserve(provider, units, budget.user_id)
+    except BudgetExhausted:
+        budget.release(provider)  # nothing was sent: the run keeps its call
+        raise
     try:
         result, charged = call()
     except BaseException as exc:
         if _not_billed(exc):
-            adjust_daily(provider, -units)
+            release(ticket, -units)
         raise
     if charged is not None and charged != units:
-        adjust_daily(provider, int(charged) - units)
+        release(ticket, int(charged) - units)
     return result
+
+
+# --- per-user shares of the daily caps ---------------------------------------------
+# The daily caps above are shared by every account on the deployment. Without a
+# per-user share, one account's runs could spend the day's paid credits for
+# everyone. Each user may spend at most ``user_daily_share(provider)`` units a
+# day; the default is a third of the global cap (rounded up), overridable by a
+# setting or environment variable:
+#     TAVILY_USER_DAILY_CREDITS, EXA_USER_DAILY_REQUESTS, FIRECRAWL_USER_DAILY_CREDITS
+# (0 = this deployment's users may not spend; a value >= the global cap means
+# "no separate share"). A share is ledgered in ``provider_user_usage``.
+#
+# Atomicity: ONE statement increments both the global row (provider_usage) and
+# the user's row (provider_user_usage) with ON CONFLICT DO UPDATE, inside one
+# transaction. Postgres holds both row locks until the transaction ends, so a
+# concurrent reservation for the same provider waits and then sees the new
+# totals. If either total crosses its cap the transaction is rolled back:
+# both increments disappear together and the refusal names the cap that was
+# hit. Lock order is always global row, then user row (no deadlock between
+# two reservations). Reconciliation adjusts both rows in one statement, on
+# the day the reservation was made.
+
+USER_SHARE_FRACTION = 1 / 3
+_USER_SHARE_FIELDS = {"tavily": "tavily_user_daily_credits",
+                      "exa": "exa_user_daily_requests",
+                      "firecrawl": "firecrawl_user_daily_credits"}
+_UNIT_NAMES = {"tavily": "credit", "exa": "request", "firecrawl": "credit",
+               "youtube_trending": "YouTube unit"}
+
+USER_LEDGER_DDL = (
+    "CREATE TABLE IF NOT EXISTS provider_user_usage ("
+    " provider text NOT NULL,"
+    " user_id  text NOT NULL,"
+    " day      date NOT NULL DEFAULT current_date,"
+    " requests integer NOT NULL DEFAULT 0,"
+    " units    integer NOT NULL DEFAULT 0,"
+    " PRIMARY KEY (provider, user_id, day))"
+)
+# The ``user_id`` of the row that holds a global total kept in the user ledger
+# (trending's YouTube allowance has no provider_usage row of its own).
+ALL_USERS = "*"
+
+
+def user_daily_share(provider: str) -> int:
+    """Units one user may spend per day on ``provider`` (see above)."""
+    field = _USER_SHARE_FIELDS[provider]
+    value = getattr(settings, field, None)
+    if value is None or value == "":
+        value = os.environ.get(field.upper(), "")
+    if value is None or str(value).strip() == "":
+        return max(1, -(-daily_cap(provider) // 3)) if daily_cap(provider) else 0
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return max(1, -(-daily_cap(provider) // 3)) if daily_cap(provider) else 0
+
+
+def _unit(provider: str, n: int) -> str:
+    name = _UNIT_NAMES.get(provider, "unit")
+    return f"{n} {name}{'' if n == 1 else 's'}"
+
+
+_PAIR_SQL = (
+    "WITH g AS ("
+    " INSERT INTO {gtable} ({gcols}) VALUES ({gvals}) "
+    " ON CONFLICT ({gkey}) DO UPDATE SET units = {gtable}.units + EXCLUDED.units{greq} "
+    " RETURNING units, day), "
+    "u AS ("
+    " INSERT INTO provider_user_usage (provider, user_id, day, requests, units) "
+    " VALUES (%(provider)s, %(user_id)s, COALESCE(%(day)s::date, current_date), 1, %(units)s) "
+    " ON CONFLICT (provider, user_id, day) DO UPDATE SET "
+    " units = provider_user_usage.units + EXCLUDED.units, "
+    " requests = provider_user_usage.requests + 1 "
+    " RETURNING units) "
+    "SELECT (SELECT units FROM g), (SELECT units FROM u), (SELECT day::text FROM g)"
+)
+_GLOBAL_TABLES = {
+    # Web providers: the global total is the existing provider_usage row.
+    # ``requests`` is not touched: record_usage counts requests for these
+    # providers, so the two never double count (same rule as reserve_daily).
+    "provider_usage": dict(
+        gtable="provider_usage", gcols="provider, day, requests, units",
+        gvals="%(provider)s, COALESCE(%(day)s::date, current_date), 0, %(units)s",
+        gkey="provider, day", greq=""),
+    # Totals with no provider_usage row (trending): an ALL_USERS ledger row.
+    "provider_user_usage": dict(
+        gtable="provider_user_usage", gcols="provider, user_id, day, requests, units",
+        gvals="%(provider)s, '*', COALESCE(%(day)s::date, current_date), 1, %(units)s",
+        gkey="provider, user_id, day",
+        greq=", requests = provider_user_usage.requests + 1"),
+}
+_ADJUST_SQL = {
+    "provider_usage": (
+        "WITH g AS (UPDATE provider_usage SET units = GREATEST(0, units + %(delta)s) "
+        " WHERE provider = %(provider)s AND day = COALESCE(%(day)s::date, current_date) "
+        " RETURNING 1) "
+        "UPDATE provider_user_usage SET units = GREATEST(0, units + %(delta)s) "
+        "WHERE provider = %(provider)s AND user_id = %(user_id)s "
+        "AND day = COALESCE(%(day)s::date, current_date)"),
+    "provider_user_usage": (
+        "UPDATE provider_user_usage SET units = GREATEST(0, units + %(delta)s) "
+        "WHERE provider = %(provider)s AND user_id IN (%(user_id)s, '*') "
+        "AND day = COALESCE(%(day)s::date, current_date)"),
+}
+
+
+class _CapCrossed(Exception):
+    pass
+
+
+_ddl_done = False
+
+
+def _ensure_user_ledger() -> None:
+    """Create ``provider_user_usage`` if the migration has not run yet (same DDL
+    as migration 0075). Idempotent; at most once per process."""
+    global _ddl_done
+    if _ddl_done:
+        return
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(USER_LEDGER_DDL)
+    _ddl_done = True
+
+
+def reserve_pair(provider: str, units: int, user_id: str, *, global_cap: int,
+                 user_cap: int, day: str | None = None,
+                 global_table: str = "provider_usage") -> str | None:
+    """Atomically reserve ``units`` against the global cap AND the user's cap.
+
+    Returns the ledger day (ISO) the reservation was made on, for
+    reconciliation. Raises ``BudgetExhausted`` naming the cap that was hit;
+    fails closed when the ledger is unreachable."""
+    name = provider.split("_")[0].title() if provider != "youtube_trending" else "Trending"
+    if units > global_cap:
+        raise BudgetExhausted(f"{provider}: daily cap is {_unit(provider, global_cap)}")
+    if units > user_cap:
+        raise BudgetExhausted(
+            f"{provider}: your daily share is {_unit(provider, user_cap)}; this call needs "
+            f"{units}. Other sources continue.")
+    sql = _PAIR_SQL.format(**_GLOBAL_TABLES[global_table])
+    params = {"provider": provider, "user_id": str(user_id), "units": int(units), "day": day}
+    for attempt in (1, 2):
+        try:
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(sql, params)
+                    g_units, u_units, ledger_day = cur.fetchone()
+                    if g_units is not None and g_units > global_cap:
+                        # Raising inside the session rolls the transaction
+                        # back: neither increment is kept.
+                        raise _CapCrossed(
+                            f"{provider}: daily cap of {_unit(provider, global_cap)} reached "
+                            f"for all users ({g_units - units}/{global_cap} used today). "
+                            f"{name} is skipped until the cap resets; other sources continue.")
+                    if u_units is not None and u_units > user_cap:
+                        raise _CapCrossed(
+                            f"{provider}: your daily share of {_unit(provider, user_cap)} is "
+                            f"used up ({u_units - units}/{user_cap} today; it resets at "
+                            "midnight). Other sources continue.")
+            return ledger_day
+        except _CapCrossed as exc:
+            raise BudgetExhausted(str(exc)) from None
+        except Exception as exc:  # noqa: BLE001 - fail closed, never spend unledgered
+            if attempt == 1 and type(exc).__name__ == "UndefinedTable":
+                try:
+                    _ensure_user_ledger()
+                    continue
+                except Exception:  # noqa: BLE001
+                    pass
+            raise BudgetExhausted(
+                f"{provider}: usage ledger unavailable ({type(exc).__name__}); not spending"
+            ) from exc
+    return None
+
+
+def adjust_pair(provider: str, delta: int, user_id: str, *, day: str | None = None,
+                global_table: str = "provider_usage") -> None:
+    """Reconcile a ``reserve_pair`` reservation on both rows, in one statement.
+    Never below zero; never fatal."""
+    if not delta:
+        return
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(_ADJUST_SQL[global_table],
+                            {"provider": provider, "user_id": str(user_id),
+                             "delta": int(delta), "day": day})
+    except Exception:  # noqa: BLE001 - reconciliation is best effort
+        pass
+
+
+class Ticket(tuple):
+    """(provider, user_id, day, org_id) of one reservation, for reconciliation."""
+
+
+def _org_reserve(user_id: str, units: int):
+    """The account's plan cap on paid credits (``user_limits.reserve_paid_credits``,
+    when this deployment has it). Returns the organization charged or None."""
+    try:
+        from . import user_limits
+    except Exception:  # noqa: BLE001
+        return None
+    reserve_fn = getattr(user_limits, "reserve_paid_credits", None)
+    if reserve_fn is None:
+        return None
+    try:
+        return reserve_fn(user_id, units)
+    except Exception as exc:  # noqa: BLE001 - CreditsExhausted or plan state unavailable
+        raise BudgetExhausted(f"plan credits: {exc}") from None
+
+
+def _org_release(org_id, units: int) -> None:
+    if not org_id or units <= 0:
+        return
+    try:
+        from . import user_limits
+
+        release_fn = getattr(user_limits, "release_paid_credits", None)
+        if release_fn is not None:
+            release_fn(org_id, units)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def reserve(provider: str, units: int, user_id: str | None = None) -> Ticket:
+    """Reserve one paid call. Without a user: the global cap only
+    (``reserve_daily``, unchanged). With a user: the global cap and the user's
+    share atomically (``reserve_pair``), then the organization's plan credits
+    when plans are in use; a plan refusal releases the pair reservation."""
+    if not user_id:
+        reserve_daily(provider, units)
+        return Ticket((provider, None, None, None))
+    day = reserve_pair(provider, units, user_id, global_cap=daily_cap(provider),
+                       user_cap=user_daily_share(provider))
+    try:
+        org_id = _org_reserve(user_id, units)
+    except BudgetExhausted:
+        adjust_pair(provider, -units, user_id, day=day)
+        raise
+    return Ticket((provider, user_id, day, org_id))
+
+
+def release(ticket: Ticket, delta: int) -> None:
+    """Reconcile a reservation (negative ``delta`` gives units back)."""
+    provider, user_id, day, org_id = ticket
+    if not user_id:
+        adjust_daily(provider, delta)
+        return
+    adjust_pair(provider, delta, user_id, day=day)
+    if delta < 0:
+        _org_release(org_id, -delta)
 
 
 # --- reuse of identical requests ---------------------------------------------------

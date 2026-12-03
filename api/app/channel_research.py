@@ -499,9 +499,17 @@ def suggest_interests(channel_id: str, request: Request):
     existing = {i["label"].lower() for i in _list(channel_id)}
     items: list[dict] = []
     for pool in pools:
+        # Wizard-saved persona fields carry provenance: {"value": ..., "provenance": ...}.
+        # Iterating that dict yielded the labels "value" and "provenance".
+        if isinstance(pool, dict):
+            pool = pool.get("value")
         if isinstance(pool, str):
             pool = [pool]
         for value in pool or []:
+            if isinstance(value, dict):
+                value = value.get("value") or value.get("label")
+            if not isinstance(value, str):
+                continue
             label = _text(value, MAX_LABEL)
             if not label or label.lower() in existing:
                 continue
@@ -530,7 +538,12 @@ def trending_interests(channel_id: str, request: Request):
     brief = _channel_brief(channel_id)
     interests = [i["label"] for i in _list(channel_id, only_active=True)]
     seeds = trending.seeds_for(brief, interests)
-    result = trending.trending_for(seeds, _existing_topics(channel_id))
+    # Relevance context (niche, pillars, interests, educational or not) and the
+    # caller's own quota share.
+    result = trending.trending_for(
+        seeds, _existing_topics(channel_id),
+        context=trending.context_for(brief, interests), user_id=user["id"],
+    )
     audit(user["id"], "channel.interests.trending", "creator_channel", channel_id,
           {"seeds": result.get("seeds"), "status": result.get("status"),
            "items": len(result.get("items") or [])})

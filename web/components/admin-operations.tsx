@@ -16,6 +16,7 @@ import { Badge, Button, Skeleton, useToast } from "./ui";
 import { LiveDot, Section, WorkHeader } from "./work";
 import { EmptyRow, InlineError, Rows, useNow } from "./dashboard-sections";
 import { Icon } from "./icons";
+import { AdminPipelinesSection } from "./admin-pipelines";
 
 const POLL_ACTIVE_MS = 10_000;
 const POLL_IDLE_MS = 30_000;
@@ -652,6 +653,8 @@ export function AdminOperations() {
                   </Rows>
                 )}
               </Section>
+
+              <AdminPipelinesSection />
             </div>
 
             <div className="flex min-w-0 flex-col gap-8">

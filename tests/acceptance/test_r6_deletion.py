@@ -37,7 +37,8 @@ def test_deleting_an_account_removes_rows_and_files():
     users, assignments, sessions, streams = (int(x) for x in counts.split(","))
     assert users == assignments == sessions == streams == 1
 
-    assert opener.delete("/account")["ok"] is True
+    # Deletion needs the password again (create_user_with_invite's default).
+    assert opener.post("/account/delete", {"password": "creator-password-123"})["ok"] is True
 
     after = sql(
         "SELECT (SELECT count(*) FROM users WHERE id='%s'), "

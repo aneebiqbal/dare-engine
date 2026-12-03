@@ -92,6 +92,9 @@ def _job_harness(monkeypatch, installed):
     monkeypatch.setattr(worker_client, "fail",
                         lambda api, token, job, attempt, error: calls.append(("fail", error)))
     monkeypatch.setattr(worker_client, "renew", lambda *a: {})
+    # The "running on" progress call is sent alongside the model; inline here
+    # so the order is deterministic (see test_progress_does_not_delay_the_model).
+    monkeypatch.setattr(worker_client, "_in_background", lambda fn, *a: fn(*a))
     monkeypatch.setattr(worker_client, "local_inference",
                         lambda model, system, prompt, schema=None, timeout=None, live=None: calls.append(
                             ("infer", model, timeout)) or ("{}", {}))
@@ -129,10 +132,11 @@ def test_ollama_usage_maps_counts_and_duration():
         "load_duration": 400_000_000, "eval_duration": 2_000_000_000,
     })
     assert usage == {"prompt_tokens": 1200, "completion_tokens": 340,
-                     "latency_ms": 2500, "load_ms": 400, "tokens_per_second": 170.0}
+                     "latency_ms": 2500, "load_ms": 400, "prompt_eval_ms": 0,
+                     "eval_ms": 2000, "tokens_per_second": 170.0}
     assert worker_client._ollama_usage({}) == {
         "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 0, "load_ms": 0,
-        "tokens_per_second": None}
+        "prompt_eval_ms": 0, "eval_ms": 0, "tokens_per_second": None}
 
 
 # --- native Ollama call: controls, think blocks, deadline --------------------

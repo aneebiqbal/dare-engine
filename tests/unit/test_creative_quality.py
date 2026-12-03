@@ -223,3 +223,321 @@ def test_stale_recent_discussion_is_unsupported_urgency():
     c["sources"] = ["https://r.test/1"]
     old = [{"source_url": "https://r.test/1", "published_at": "2024-08-08T00:00:00+00:00"}]
     assert "unsupported_urgency" in qualification.hard_gates(c, None, old)
+
+
+# --- concept-level originality, research again, triage, tournament, completeness --
+#
+# Every concept below is quoted verbatim from stored `topic_candidates` outputs
+# of the GTA / love-edit runs on the "E2E test 9" and "E2E test 10" channels
+# (docs/creative-quality-review-2026-12-03.md, "Why Cyber Monday came back").
+
+GUARDIAN = {"id": "e1", "authority": "news", "provider": "rss",
+            "title": "The 300 very best Cyber Monday deals ending tonight – vetted by Guardian US",
+            "summary": "Editor’s update: Cyber Monday is over. See 150+ Cyber Monday deals you "
+                       "can still snag for the best remaining deals Over Black Friday weekend, "
+                       "our editors and product reviewers vett",
+            "url": "https://www.theguardian.com/thefilter-us/2026/nov/30/best-black-friday-cyber-monday-deals",
+            "published_at": "2026-11-30T23:04:44+00:00"}
+LUCIA = {"id": "e2", "authority": "video", "provider": "youtube",
+         "title": "It's Just a Game, Right? 💔 | GTA 6 Edit | Love Me Not – Ravyn Lenae (Slowed) #edits #gta6 #lucia",
+         "summary": "Game I used: Grand Theft Auto VI (GTA 6) Song I used: Love Me Not – Ravyn Lenae ",
+         "url": "https://www.youtube.com/watch?v=F4A--SFvrKM", "published_at": "2026-11-29T13:10:34+00:00"}
+JUPITER = {"id": "e3", "authority": "video", "provider": "youtube",
+           "title": "Ranking The Best Jupiter 2011 Edits Part 17",
+           "summary": "jupiter #jupiter2011 #fyp #caseoh #caseohedits #edit #memes #gta.",
+           "url": "https://www.youtube.com/watch?v=Q3Dx-4ZrDfs", "published_at": "2026-11-27T23:00:07+00:00"}
+MEMORIES = {"id": "e4", "authority": "video", "provider": "youtube",
+            "title": "13 years old Memories..❤️‍🩹 | Gta 6 edit | Song - Love me not (Slowed) #shorts",
+            "summary": "13 years old Memories..❤️‍ | Gta 6 edit | Song - Love me not (Slowed) #shorts Ed",
+            "url": "https://www.youtube.com/watch?v=3UVkkE565NY", "published_at": "2026-11-27T11:21:18+00:00"}
+GTA_EVIDENCE = [GUARDIAN, LUCIA, JUPITER, MEMORIES]
+
+
+def concept(title, refs, *, premise, demonstration, visible, promise,
+            audience_problem="", transformation="", angle="PRACTICAL_EXPERIMENT"):
+    return {"title": title, "angle": angle, "promise": promise,
+            "audience": "Solo YouTubers and short-form creators",
+            "concept": {"premise": premise, "demonstration": demonstration,
+                        "visible_result": visible, "audience_problem": audience_problem,
+                        "viewer_transformation": transformation,
+                        "unique_contribution": "Run on camera rather than described.",
+                        "experiment_status": "PROPOSED_EXPERIMENT"},
+            "evidence_refs": [dict(r) for r in refs], "sources": [r["url"] for r in refs]}
+
+
+# run 98b3c8f5 (E2E test 9), and byte-for-byte again in run e8fe7bf2 (E2E test 10)
+CYBER_TOOLS = concept(
+    "Testing 3 Cyber Monday AI Editing Tools on a Real GTA 6 Edit", [GUARDIAN, LUCIA],
+    premise="Solo creators waste time on tools that don't deliver; this video tests three specific "
+            "AI editing tools from a vetted list on a real project to see which one actually saves time.",
+    demonstration="On camera, I'll take a raw GTA 6 clip and run it through three different AI editing "
+                  "tools from the Guardian's Cyber Monday list. I'll time each one, show the output, "
+                  "and compare the results.",
+    visible="A three-column table showing the time saved, output quality, and cost for each tool, "
+            "filled in on camera as I test them.",
+    promise="You'll get a side-by-side comparison of three AI editing tools, showing which one cuts "
+            "your editing time the most on a real GTA 6 edit.",
+    audience_problem="Solo creators are overwhelmed by the sheer number of AI editing tools and don't "
+                     "know which ones are worth their time or money.")
+# run 8b87acfd: "Research again" on the same channel
+CYBER_DEALS = concept(
+    "Testing Cyber Monday AI Editing Deals on a Real GTA 6 Clip: Does the Discount Match the Quality?",
+    [GUARDIAN, LUCIA], angle="NEW_CAPABILITY",
+    premise="Viewers bought AI editing tools during Cyber Monday but don't know if the discounted "
+            "features actually work for gaming edits; this video tests the top deals on a real GTA 6 clip.",
+    demonstration="Screen recording of three different AI editing tools (from Cyber Monday deals) "
+                  "processing the same GTA 6 clip, with a side-by-side comparison of the output "
+                  "quality and time taken.",
+    visible="A table showing the cost, time saved, and quality score for each of the three AI "
+            "editing tools tested.",
+    promise="A quality and time comparison of three Cyber Monday AI editing deals applied to a "
+            "GTA 6 gameplay clip.",
+    audience_problem="Creators are unsure if the AI editing tools they bought during Cyber Monday "
+                     "are actually useful for their specific content type.")
+# run 8b87acfd, the genuinely new concept the old gates rejected (video-only)
+LUCIA_SYNC = concept(
+    "Cutting a GTA 6 Lucia Edit to Slowed Music: AI Auto-Sync vs. Manual Keyframing",
+    [LUCIA, MEMORIES], angle="MISSING_DEMONSTRATION",
+    premise="Solo creators waste hours manually aligning GTA 6 gameplay to slowed songs; this video "
+            "tests if AI auto-sync tools can replicate the viral 'Love Me Not' edit style in under "
+            "10 minutes.",
+    demonstration="Screen recording of an AI auto-sync tool processing a 30-second GTA 6 clip "
+                  "against a slowed track, followed by a manual keyframe adjustment of the same "
+                  "clip, with a timer running for both.",
+    visible="A split-screen showing the AI-generated cut next to the manually adjusted cut, with a "
+            "timestamp overlay showing the time taken for each method.",
+    promise="A side-by-side comparison of AI auto-sync output versus manual keyframing for a GTA 6 "
+            "short, with time-stamped results.")
+# run 98b3c8f5, rejected
+GTA_VIEWS = concept(
+    "Testing 3 GTA 6 Edit Styles to See Which One Gets the Most Views", [LUCIA, JUPITER],
+    premise="Most GTA 6 edits don't get views; this video tests three different editing styles to "
+            "see which one actually gets the most engagement.",
+    demonstration="On camera, I'll create three different GTA 6 edits using different styles (e.g., "
+                  "fast cuts, slow motion, color grading) and post them to see which one gets the "
+                  "most views.",
+    visible="A three-column table showing the view count, engagement rate, and style for each "
+            "edit, filled in on camera after 24 hours.",
+    promise="You'll get a side-by-side comparison of three GTA 6 edit styles, showing which one "
+            "gets the most views.")
+
+
+def test_the_reworded_cyber_monday_premise_is_the_same_direction():
+    # The title check the old gate used scores the pair 0.56, under its 0.6
+    # threshold, so "Research again" shipped the same video (run 8b87acfd).
+    assert creative.premise_similarity(CYBER_DEALS, CYBER_TOOLS.get("title"))["similarity"] < 0.6
+    sim = creative.concept_similarity(CYBER_DEALS, CYBER_TOOLS, topic="Edit Gta")
+    assert sim["same_direction"] and sim["shared_evidence"] == 1.0
+    assert any("payoff" in r for r in sim["reasons"])
+    # A different subject and act is a new direction, with the reason why.
+    other = creative.concept_similarity(LUCIA_SYNC, CYBER_TOOLS, topic="Edit Gta")
+    assert not other["same_direction"] and other["similarity"] < 0.25
+
+
+def test_is_new_direction_against_the_channel_ideas():
+    verdict = creative.is_new_direction(CYBER_DEALS, [CYBER_TOOLS], topic="Edit Gta")
+    assert verdict["new_direction"] is False
+    assert verdict["closest"][0]["title"] == CYBER_TOOLS["title"]
+    assert "repeats" in verdict["reasons"][0]
+    fresh = creative.is_new_direction(LUCIA_SYNC, [CYBER_TOOLS, GTA_VIEWS], topic="Edit Gta")
+    assert fresh["new_direction"] is True and fresh["reasons"]
+    # The identical concept on another channel (run e8fe7bf2) is no new direction.
+    assert creative.is_new_direction(dict(CYBER_TOOLS), [CYBER_TOOLS])["new_direction"] is False
+
+
+def test_near_duplicate_gate_compares_concepts_when_prior_has_them():
+    deals = dict(CYBER_DEALS)
+    _editorial, block = qualification.score(deals, [], [], None, [CYBER_TOOLS])
+    assert "near_duplicate_premise" in block["gates"]
+    assert block["creative_quality"]["near_duplicates"][0]["basis"] == "concept"
+    _editorial, block = qualification.score(dict(LUCIA_SYNC), [], [], None, [CYBER_TOOLS])
+    assert "near_duplicate_premise" not in block["gates"]
+
+
+def test_a_shopping_roundup_is_not_a_new_capability():
+    # "Editor's update: Cyber Monday is over" was labelled NEW_CAPABILITY and
+    # became the only lens the GTA runs could build on.
+    assert "NEW_CAPABILITY" not in creative.evidence_lens(GUARDIAN)
+    assert creative.lens_brief([GUARDIAN]) == ""
+
+
+def test_products_said_to_come_from_a_source_that_never_mentions_them():
+    findings = creative.explain_defects(CYBER_TOOLS)
+    mismatch = [f for f in findings if f["code"] == "EVIDENCE_MISMATCH"]
+    assert mismatch and "ai editing" in mismatch[0]["reason"] and mismatch[0]["evidence_ids"] == ["e1"]
+    assert "EVIDENCE_MISMATCH" in creative.defects(CYBER_DEALS)
+    # A source that does mention what is selected is fine.
+    roundup = dict(GUARDIAN, summary="Our pick of AI editing software deals: Descript, CapCut Pro and Runway.")
+    ok = concept(CYBER_TOOLS["title"], [roundup, LUCIA], premise=CYBER_TOOLS["concept"]["premise"],
+                 demonstration=CYBER_TOOLS["concept"]["demonstration"],
+                 visible=CYBER_TOOLS["concept"]["visible_result"], promise=CYBER_TOOLS["promise"])
+    assert not [f for f in creative.explain_defects(ok) if f["code"] == "EVIDENCE_MISMATCH"]
+
+
+def test_an_audience_metric_payoff_is_not_filmable():
+    findings = [f for f in creative.explain_defects(GTA_VIEWS) if f["code"] == "IMPLAUSIBLE_PRODUCTION"]
+    assert findings and "audience metric" in findings[0]["reason"] and findings[0]["fixable"]
+    assert "IMPLAUSIBLE_PRODUCTION" not in creative.defects(LUCIA_SYNC)
+
+
+def test_montage_is_a_subject_and_a_point_release_implies_its_predecessor():
+    # job 1c61a362: the B&W street-photo montage is what the Reddit user asked about.
+    c = cand("Recreating a B&W Street Photo Montage in DaVinci Resolve, timed against the Reddit reference")
+    assert "GENERIC_TOPIC" not in creative.defects(c)
+    assert "GENERIC_TOPIC" in creative.defects(cand("GTA 6 edits montage"))
+    # job 6d205256: "21.2 and 21.2.1" — 21.2.1 implies 21.2.
+    records = [dict(STUDIO_VIDEO, summary="the new DaVinci Resolve for iPad Version 21.2.1")]
+    both = cand("Rendering one Fusion comp on Resolve 21.2 and 21.2.1", [RELEASE])
+    assert creative.unsupported_versions(both, records) == []
+
+
+# Real FIXABLE concept: job 796c9b66, run ceb6cbec.
+MOTION_REBUILD = concept(
+    "I rebuilt 3 MotionVFX transitions in pure Fusion 89 days before the deadline and timed each one",
+    [MOTION_VIDEO, RELEASE], angle="OUTDATED_TUTORIAL",
+    premise="The MotionVFX support sunset forces every Resolve editor to decide which effects are "
+            "worth rebuilding, and nobody has yet published side-by-side timing data for the "
+            "native replacements.",
+    demonstration="On camera the creator opens a Resolve timeline with three MotionVFX transitions, "
+                  "deletes each one, and rebuilds it with Fusion nodes (Merge, TimeWarp, and a "
+                  "custom track-matte chain), recording a stopwatch for every rebuild and comparing "
+                  "the output frame-by-frame.",
+    visible="A three-row table showing each transition's original name, the Fusion node stack that "
+            "replaces it, and the stopwatch time for the rebuild, plus a side-by-side rendered clip "
+            "for each.",
+    promise="The viewer walks away with three rebuilt transition nodes, the exact time each rebuild "
+            "took, and a go/no-go call for every project that still uses MotionVFX.")
+
+
+def test_triage_separates_fixable_wording_from_a_bad_idea():
+    result = creative.triage(MOTION_REBUILD, [MOTION_VIDEO])
+    assert result["verdict"] == "FIXABLE"
+    assert result["suggested_title"] == ("Rebuilding 3 MotionVFX transitions in pure Fusion 89 days "
+                                         "before the deadline and timing each one")
+    assert any("I rebuilt" in fix for fix in result["fixes"])
+    advice = creative.retry_advice(MOTION_REBUILD, [MOTION_VIDEO])
+    assert advice[0].startswith("keep the concept; retitle as a proposal")
+    # job 1c61a362: the clause with the invented crash is dropped.
+    crash = cand("I Threw 200 Raw 4K Clips at DaVinci Resolve 21.21 and It Crashed at Clip 143", [RELEASE])
+    assert creative.proposal_title(crash) == "Throwing 200 Raw 4K Clips at DaVinci Resolve 21.21"
+    # A listicle copied from a video is a bad idea, not a wording problem.
+    listicle = cand("Top 5 Beginner Mistakes in DaVinci Resolve iPad and How to Fix Them",
+                    [{"id": "e13", "authority": "video", "url": "https://y.test/13",
+                      "title": "Top 5 Beginner Mistakes DaVinci Resolve iPad!"}])
+    assert creative.triage(listicle)["verdict"] == "REJECT"
+    # A sourcing gate alone is fixable; a sound concept with nothing wrong is accepted.
+    assert creative.triage(LUCIA_SYNC, GTA_EVIDENCE, ["video_only_evidence"])["verdict"] == "FIXABLE"
+    assert creative.triage(LUCIA_SYNC, GTA_EVIDENCE)["verdict"] == "ACCEPT"
+    assert creative.triage(CYBER_TOOLS, GTA_EVIDENCE)["verdict"] == "REJECT"
+
+
+def test_research_again_steer_points_away_from_the_repeated_premise():
+    rejected = [dict(GTA_VIEWS, gates=["video_only_evidence"],
+                     creative_defects=["UNVERIFIED_OUTCOME_CLAIM"])]
+    steer = creative.research_again_steer([CYBER_TOOLS], rejected, GTA_EVIDENCE, topic="Edit Gta")
+    assert steer["avoid"][0]["title"] == CYBER_TOOLS["title"]
+    assert "Guardian's Cyber Monday list" in steer["avoid"][0]["demonstration"]
+    assert "rejected" in steer["avoid"][1]["why"]
+    # The deals roundup cannot anchor a GTA idea; e3 and e4 were never built on.
+    assert [o["id"] for o in steer["off_topic_evidence"]] == ["e1"]
+    assert set(steer["unused_evidence_ids"]) == {"e3", "e4"}
+    assert steer["unexplored_lenses"] and 2 <= len(steer["questions"]) <= 3
+    assert all("e1" not in q for q in steer["questions"])
+    prompt = steer["prompt"]
+    assert "Do not reuse these premises or demonstrations" in prompt
+    assert "Do not anchor a concept on: e1" in prompt and "Questions to investigate" in prompt
+    assert creative.research_again_steer([], [], [])["prompt"].strip().startswith("Research again")
+
+
+def test_rank_premises_writes_the_strongest_distinct_premise_first():
+    ranked = creative.rank_premises([CYBER_DEALS, LUCIA_SYNC, GTA_VIEWS], GTA_EVIDENCE,
+                                    prior=[CYBER_TOOLS], topic="Edit Gta")
+    assert ranked[0]["title"] == LUCIA_SYNC["title"] and ranked[0]["verdict"] == "ACCEPT"
+    assert ranked[-1]["verdict"] == "REJECT"
+    assert set(ranked[0]["scores"]) == {"curiosity", "originality", "payoff", "feasibility"}
+    assert all(s["reasons"] for s in ranked[0]["scores"].values())
+    deals = next(e for e in ranked if e["title"] == CYBER_DEALS["title"])
+    assert deals["scores"]["originality"]["score"] <= 2
+    # A rewording of a stronger premise in the same set drops below it.
+    twin = dict(LUCIA_SYNC, title="AI Auto-Sync vs. Manual Keyframing on a Slowed GTA 6 Lucia Edit")
+    ranked = creative.rank_premises([twin, LUCIA_SYNC], GTA_EVIDENCE, topic="Edit Gta")
+    assert ranked[1]["duplicate_of"] is not None
+
+
+def _finished_idea(**overrides):
+    narration = ("This beat walks through the same thirty second clip, first with the automatic "
+                 "sync and then by hand, and the timer on screen keeps running so the viewer can "
+                 "see exactly where each method spends its time and where it needs a fix. ") * 2
+    beats = [{"beat": f"Beat {i}", "narration": narration,
+              "visual": "Split-screen of both timelines with a running timer", "duration_seconds": 40}
+             for i in range(7)]
+    script = {"hook": "Can an auto-sync tool cut a slowed GTA 6 edit as well as keyframes?",
+              "narrative": beats, "recording_prep": ["Export the 30-second clip", "Set the timer overlay"],
+              "demo_requirements": ["Both timelines visible"], "thumbnail_concept": "Two timelines and a stopwatch",
+              "shot_list": ["Timeline A", "Timeline B"], "broll_requirements": ["Screen capture"],
+              "alternative_titles": ["Auto-sync vs keyframes", "Slowed GTA 6 edit: two ways"]}
+    idea = {**LUCIA_SYNC, "script": script,
+            "claims": [{"text": "The song is Love Me Not", "source_ids": ["e2"], "status": "SUPPORTED"}]}
+    idea.update(overrides)
+    return idea
+
+
+def test_completeness_names_every_missing_item():
+    assert creative.completeness(_finished_idea())["complete"] is True
+    empty = creative.completeness({**LUCIA_SYNC, "script": {}})
+    assert not empty["complete"]
+    assert {m["item"] for m in empty["missing"]} >= {
+        "narration", "recording_plan", "thumbnail_concepts", "production_materials"}
+    pending = _finished_idea()
+    pending["script"] = dict(pending["script"], package_pending=["thumbnail_concept"])
+    assert "thumbnail_concepts" in {m["item"] for m in creative.completeness(pending)["missing"]}
+    unsourced = _finished_idea(sources=[], claims=[{"text": "It saves 3 hours", "status": "UNSUPPORTED"}])
+    reasons = [m["reason"] for m in creative.completeness(unsourced)["missing"] if m["item"] == "evidence_links"]
+    assert any("cites no source" in r for r in reasons) and any("cite no evidence" in r for r in reasons)
+
+
+def test_completeness_refuses_an_invented_outcome():
+    # idea f286dd35 (run 2aa4ac9b): a result in the title and in the narration.
+    idea = _finished_idea(title="DaVinci Resolve 21.2.1 iPad: the new feature that cuts editing time in half")
+    idea["script"]["narrative"][0] = dict(idea["script"]["narrative"][0], narration=(
+        idea["script"]["narrative"][0]["narration"] + " The old workflow took me 15 minutes to complete."))
+    result = creative.completeness(idea)
+    honest = [m["reason"] for m in result["missing"] if m["item"] == "honest_outcome"]
+    assert len(honest) == 2 and result["checks"]["honest_outcome"] is False
+
+
+def test_rank_qualified_keeps_the_early_idea_first_and_never_drops_one():
+    from app import intelligence
+    early = {"title": "Early idea already on screen", "angle": "a"}
+    weak = {"title": "Tips", "angle": "b"}
+    strong = {"title": "I edit a full 10-minute video on an iPad and time every step",
+              "angle": "c", "concept": {"premise": "a timed real edit on an iPad",
+                                        "demonstration": "edit a real video start to finish",
+                                        "visible_result": "the total minutes on screen"}}
+    out = intelligence._rank_qualified([early, weak, strong], [], [], "video editing", lead=True)
+    assert out[0] is early
+    assert len(out) == 3 and {id(c) for c in out} == {id(early), id(weak), id(strong)}
+    assert all("premise_rank" in c for c in out[1:])
+    # Fewer than two to rank: order unchanged, nothing annotated.
+    assert intelligence._rank_qualified([early, weak], [], [], "x", lead=True) == [early, weak]
+
+
+def test_rank_qualified_falls_back_to_the_given_order_on_error(monkeypatch):
+    from app import creative, intelligence
+
+    def boom(*a, **k):
+        raise RuntimeError("ranker failed")
+    monkeypatch.setattr(creative, "rank_premises", boom)
+    items = [{"title": "a"}, {"title": "b"}, {"title": "c"}]
+    assert intelligence._rank_qualified(items, [], [], "t", lead=False) == items
+
+
+def test_existing_concepts_carry_the_concept_not_only_the_title(monkeypatch):
+    from app import ideas, intelligence
+    rows = [{"title": "Old idea", "angle": "x", "status": "draft", "promise": "p",
+             "sources": ["https://a.example/1", 3],
+             "concept": {"premise": "same premise", "demonstration": "demo", "other": "drop"}}]
+    monkeypatch.setattr(ideas, "list_ideas", lambda **k: rows if k.get("status") is None else [])
+    out = intelligence._existing_concepts({"id": "u"}, "c")
+    assert out[0]["concept"] == {"premise": "same premise", "demonstration": "demo"}
+    assert out[0]["sources"] == ["https://a.example/1"] and out[0]["promise"] == "p"

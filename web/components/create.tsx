@@ -35,7 +35,8 @@ const STAGE_ORDER = [
 
 // Mirrors the backend transition table; publishing is never automatic.
 const PRODUCTION_NEXT: Record<string, string[]> = {
-  idea: ["approved", "rejected", "archived"],
+  // Rejecting is the idea's own Reject button (status), not a production stage.
+  idea: ["approved", "archived"],
   approved: ["assigned", "ready_to_record", "archived"],
   assigned: ["preparing", "ready_to_record", "archived"],
   preparing: ["ready_to_record", "archived"],
@@ -298,6 +299,10 @@ export function IdeaDialog({
   }
 
   async function loadDossier() {
+    if (showDossier) {
+      setShowDossier(false);
+      return;
+    }
     setShowDossier(true);
     if (dossier) return;
     try {
@@ -331,6 +336,10 @@ export function IdeaDialog({
   }
 
   async function loadPublishing() {
+    if (showPublishing) {
+      setShowPublishing(false);
+      return;
+    }
     setShowPublishing(true);
     if (publishing) return;
     try {
@@ -654,7 +663,15 @@ export function IdeaDialog({
                 size="sm"
                 variant="outline"
                 disabled={busy}
-                onClick={() => patch({ production_status: next })}
+                onClick={() =>
+                  patch(
+                    // The recording typed below travels with the move, so the
+                    // later step to "ready to publish" finds it saved.
+                    next === "recorded" && detail.recording_id
+                      ? { production_status: next, recording_id: detail.recording_id }
+                      : { production_status: next },
+                  )
+                }
               >
                 {next.replace(/_/g, " ")}
               </Button>
@@ -662,11 +679,13 @@ export function IdeaDialog({
             {detail.production_status === "ready_to_record" ? (
               <Input
                 className="max-w-xs"
-                placeholder="recording id"
+                aria-label="Recording id"
+                placeholder="recording id (saved when you leave the field)"
                 value={detail.recording_id ?? ""}
                 onChange={(e) =>
                   setDetail({ ...detail, recording_id: e.target.value || null })
                 }
+                onBlur={() => patch({ recording_id: detail.recording_id })}
               />
             ) : null}
           </div>
@@ -975,7 +994,7 @@ export function IdeaDialog({
                 }
               }}
             >
-              Regenerate script
+              {(detail.script?.narrative?.length ?? 0) > 0 ? "Rebuild idea" : "Complete script"}
             </Button>
             <Button
               size="sm"

@@ -578,7 +578,7 @@ def provider_status(live: bool = False):
     """Every research provider: configured, last live result (HTTP status and
     plain reason), quota or credits, routing order and setup instructions.
     ``live=true`` also reads the providers' own free usage endpoints."""
-    from . import connectors
+    from . import connectors, web_research
 
     usage = live_usage() if live else (_usage_cache.get("value") or {})
     return {
@@ -586,7 +586,15 @@ def provider_status(live: bool = False):
         "live_usage_checked": bool(live or usage),
         "routing": "free first: YouTube, RSS, GDELT; then SocialCrawl, Tavily, Exa, "
                    "Brave and Reddit when configured. While YouTube's quota is used up, "
-                   "discovery goes to SocialCrawl (youtube platform), Tavily, Exa and RSS.",
+                   "discovery goes to SocialCrawl (youtube platform), Tavily, Exa and RSS. "
+                   "Audience problems for software topics also come from GitHub issues "
+                   "(public search, no key, rate limited and cached).",
+        # Paid calls reserve the deployment's daily cap and the user's daily
+        # share together (web_research.reserve_pair); see docs/provider-setup.md.
+        "budgets": {p: {"daily_cap": web_research.daily_cap(p),
+                        "user_daily_share": web_research.user_daily_share(p),
+                        "per_run": web_research.per_run_cap(p)}
+                    for p in web_research.PROVIDERS},
     }
 
 

@@ -33,6 +33,21 @@ def set_wait_callback(fn) -> None:
     _on_wait.set(fn)
 
 
+# A research run may read a reply while the device is still writing it: the
+# callback gets ``(kind, text_so_far)`` on each poll that brings new text.
+_on_partial: contextvars.ContextVar = contextvars.ContextVar(
+    "clipdesk_on_partial", default=None)
+
+
+def set_partial_callback(fn):
+    """Set the partial-output callback for this context; returns the token."""
+    return _on_partial.set(fn)
+
+
+def reset_partial_callback(token) -> None:
+    _on_partial.reset(token)
+
+
 def set_research_run_id(run_id: str | None) -> None:
     """Bind inference jobs to the active research pipeline for live events."""
     _research_run_id.set(run_id)
@@ -165,6 +180,17 @@ def _schema(kind: str) -> dict | None:
     return None
 
 
+_USAGE_SQL = (
+    "INSERT INTO ai_usage (user_id, page, kind, provider, model, "
+    "prompt_tokens, completion_tokens, latency_ms, fallback, error) "
+    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+)
+
+
+def _record_usage(params: tuple) -> None:
+    db.write_one(_USAGE_SQL, params)
+
+
 def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
            schema: dict | None = None, model: str | None = None,
            durable: bool = False):
@@ -210,12 +236,17 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
                 return result, fallback
             clamped_by_run = remaining < int(wait)
             wait = max(1, min(int(wait), remaining))
+        extra = {}
+        partial = _on_partial.get()
+        if partial is not None:
+            extra["on_partial"] = lambda text, _kind=kind: partial(_kind, text)
         try:
             result, device_usage = complete_json(
                 user["id"], kind, system, prompt, schema, model=model,
                 wait_seconds=wait,
                 on_wait=_on_wait.get(),
                 run_id=_research_run_id.get(),
+                **extra,
             )
             reported = device_usage or {}
             usage = {
@@ -250,17 +281,16 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
         except Exception as exc:  # noqa: BLE001 - reported, never silent
             result, fallback = None, True
             usage = {"provider": "remote_worker", "error": str(exc)[:300]}
-        with db.session() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "INSERT INTO ai_usage (user_id, page, kind, provider, model, "
-                    "prompt_tokens, completion_tokens, latency_ms, fallback, error) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                    (user["id"], page, kind, usage.get("provider", "remote_worker"),
-                     usage.get("model", ""), usage.get("prompt_tokens", 0),
-                     usage.get("completion_tokens", 0), usage.get("latency_ms", 0),
-                     fallback, usage.get("error")),
-                )
+        # The usage row is bookkeeping nothing on the run's path reads back:
+        # written by the ordered background writer in one autocommit trip, not
+        # as a pooled session (~0.95 s) in front of the next stage.
+        from .remote_inference import later
+
+        later(_record_usage, (
+            user["id"], page, kind, usage.get("provider", "remote_worker"),
+            usage.get("model", ""), usage.get("prompt_tokens", 0),
+            usage.get("completion_tokens", 0), usage.get("latency_ms", 0),
+            fallback, usage.get("error")))
         return result, fallback
 
     llm = get_llm()

@@ -913,6 +913,25 @@ def checklist(idea: dict) -> list[dict]:
         package_detail = "missing: " + ", ".join(m.replace("_", " ") for m in missing)
     else:
         package_detail = "titles, thumbnail and shots ready"
+    # The full idea checklist (visual directions, recording plan, evidence
+    # links, honest outcome) on top of the four items above. Advisory: the
+    # approval gate still uses the narration bar and the claim decisions.
+    try:
+        from . import creative
+        whole = creative.completeness(idea) if script else {
+            "complete": False, "missing": [{"item": "narration", "reason": "no script yet"}]}
+    except Exception:  # noqa: BLE001 - the four items above still stand
+        whole = None
+    extra = []
+    if whole is not None:
+        gaps = whole.get("missing") or []
+        extra.append({
+            "id": "complete", "label": "Complete idea",
+            "done": bool(whole.get("complete")),
+            "detail": "every part is in place" if not gaps else "; ".join(
+                f"{str(m.get('item') or '').replace('_', ' ')}: {m.get('reason')}"
+                for m in gaps[:3]),
+        })
     return [
         {"id": "hook", "label": "Hook",
          "done": bool(str(script.get("hook") or "").strip()),
@@ -927,6 +946,7 @@ def checklist(idea: dict) -> list[dict]:
         {"id": "package", "label": "Production package",
          "done": bool(script) and not missing,
          "detail": package_detail},
+        *extra,
     ]
 
 

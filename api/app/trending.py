@@ -103,26 +103,261 @@ def _compact(n: int) -> str:
     return str(n)
 
 
+# --- relevance to the channel ------------------------------------------------
+# A phrase that recurs across popular uploads is not automatically a topic for
+# THIS channel. Observed for the niche "video editing" (2026-12-03): YouTube's
+# most viewed recent uploads for "edit" are fan edits and Hindi how-to Shorts,
+# and the raw phrases were "Edit Gta", "Edit Love", "Kaise Banaye" and
+# "Ai Video Kaise". Four deterministic rules keep only phrases that name a
+# subject this channel can make a video about:
+#   1. filler: multilingual glue words ("kaise", "banaye", "kya", "hai"),
+#      platform words ("video", "viral", "shorts", "status") and the genre
+#      suffix "edit" carry no subject; a phrase may not start or end on one,
+#      and one made only of them is dropped;
+#   2. relevance: the phrase shares a (stemmed) word with the channel's niche,
+#      pillars or interests, or most of the videos using it are about the
+#      seed subject itself (a title says "editing", "editor", "edit like a
+#      pro", not "GTA 6 Edit");
+#   3. genre: fan-edit/meme uploads (song + "(Slowed)", #edit #fyp, emoji
+#      walls) are penalised, and dropped for an educational channel;
+#   4. ranking: the view-velocity score is multiplied by the relevance.
+
+FILLER = frozenset("""
+kaise kese kaisa kaisi banaye banaen banate banana banao bnaye banta bane kare karo karen
+karna karte kya kyu kyun kyon hai hain ho tha thi ka ki ke ko se me mein mai par aur ek bhi
+wala wali wale waala sabse naya nayi apna apne apni hindi urdu tamil telugu bangla bengali
+marathi punjabi kannada malayalam gujarati bhojpuri
+video videos vid vids viral shorts short reel reels status trending trend fyp foryou
+foryoupage youtube yt subscribe edit edits edited song songs slowed reverb lyrics lyric
+remix phonk meme memes funny whatsapp instagram tiktok
+como hacer para fazer faire comment
+pro free beginner beginners complete ultimate easy simple secret secrets hack hacks insane
+amazing perfect real actually really everything nobody people way ways thing things stop
+start using use like vs versus better faster ever need needs want know
+""".split())
+
+# Hashtags that mark fan-edit / meme uploads, not a subject.
+_GENRE_TAGS = frozenset({"edit", "edits", "fyp", "foryou", "foryoupage", "viral",
+                         "trending", "meme", "memes", "status", "aesthetic", "phonk",
+                         "slowed", "reverb", "shortsfeed", "viralshort", "viralvideo",
+                         "explore", "fypシ", "rek", "rec"})
+# Song credits of a music edit ("Song - Love me not", "(Slowed)"): the genre.
+_EDIT_SONG = re.compile(r"\bslowed\b|\breverb\b|\bsped up\b|\bnightcore\b|"
+                        r"\bsong\s*[-:–—]", re.I)
+# Music-video markers: not a fan edit, but not a subject for a trend either.
+_MUSIC = re.compile(r"\bft\.|\bfeat\.|\bofficial (?:music |lyric )?video\b|"
+                    r"\blyric video\b|\(live\b|\bcover\)", re.I)
+_EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿❤❣]")
+# "edit" is the subject (a how-to) after these words or before these words;
+# anywhere else it is the fan-edit genre suffix ("GTA 6 Edit").
+_EDIT_VERB_BEFORE = frozenset({"to", "how", "i", "you", "we", "can", "and", "or", "will",
+                               "should", "fast", "quickly", "ai"})
+_EDIT_VERB_AFTER = frozenset({"like", "your", "my", "a", "the", "video", "videos", "in",
+                              "with", "faster", "footage", "photos", "clips", "this", "on",
+                              "audio", "podcasts", "youtube", "reels", "shorts", "vlogs",
+                              "tips", "tricks", "workflow", "settings", "tutorial", "course",
+                              "breakdown", "mode", "page", "panel", "tools"})
+# Persona/format words that make a channel educational (teaching, testing or
+# explaining). Matched as word stems in the channel's own description.
+_EDUCATIONAL = re.compile(
+    r"\b(tutorial|teach|learn|educat|explain|how[ -]to|course|lesson|screen ?record|"
+    r"walkthrough|guide|tips|review|test|tool|skill|beginner|workflow|productiv|"
+    r"edit(ing|or)|coding|programm|design|financ|science|history|analysis|breakdown)",
+    re.I)
+MIN_SUPPORT = 0.34       # share of a phrase's videos that must be about the seed,
+MIN_SUPPORTED = 2        # or this many of its videos (titles that name the seed)
+MIN_UNCONFIRMED = 3      # clean results needed when no title names the seed
+UNCONFIRMED_RELEVANCE = 0.4
+MIN_RELEVANCE = 0.25
+
+
+def stem(word: str) -> str:
+    """A small deterministic English stemmer: editing/editor/edits/edited ->
+    edit, thumbnails -> thumbnail, tutorials -> tutorial. Consistency, not
+    linguistics: the same word always maps to the same stem."""
+    w = word.lower().strip("'")
+    if len(w) <= 3:
+        return w
+    if w.endswith("ies") and len(w) > 4:
+        w = w[:-3] + "y"
+    elif w.endswith("es") and w[:-2].endswith(("sh", "ch", "x", "z", "ss")):
+        w = w[:-2]
+    elif w.endswith("s") and not w.endswith(("ss", "us", "is")):
+        w = w[:-1]
+    for suffix in ("ing", "ers", "ors", "er", "or", "ed"):
+        if suffix in ("or", "ors") and not w[:-len(suffix)].endswith("t"):
+            continue  # editor/creator/animator, but not color or minor
+        if w.endswith(suffix) and len(w) - len(suffix) >= 3:
+            base = w[:-len(suffix)]
+            if len(base) >= 4 and base[-1] == base[-2] and base[-1] not in "aeiouls":
+                base = base[:-1]  # "cutting" -> "cut"
+            return base
+    return w
+
+
+def _is_content(word: str) -> bool:
+    return (word not in STOPWORDS and word not in FILLER and not word.isdigit()
+            and len(word) >= 2)
+
+
+def content_stems(text: str) -> set[str]:
+    """Stems of the subject words of free text (filler and stopwords removed)."""
+    return {stem(w) for w in _words(text) if _is_content(w)}
+
+
+def looks_educational(text: str) -> bool:
+    return bool(_EDUCATIONAL.search(text or ""))
+
+
+def context_for(brief: dict, interests: list[str]) -> dict:
+    """What the channel is about, for relevance: stemmed subject words of its
+    niche, pillars and active interests, and whether it is educational (its
+    niche, format, audience or point of view teach, test or explain)."""
+    persona = brief.get("persona") or {}
+    strategy = brief.get("strategy") or {}
+    subject: list[str] = []
+    for value in (persona.get("niche"), *(brief.get("niches") or []),
+                  *(persona.get("content_pillars") or []),
+                  *(strategy.get("content_pillars") or []), *(interests or [])):
+        if isinstance(value, str) and value.strip():
+            subject.append(value)
+    describe = " ".join(str(v) for v in (
+        persona.get("niche"), persona.get("format"), persona.get("audience"),
+        persona.get("point_of_view"), persona.get("positioning"), persona.get("goal"),
+        strategy.get("positioning"), " ".join(subject)) if v)
+    terms: set[str] = set()
+    for value in subject:
+        terms |= content_stems(value)
+    return {"terms": sorted(terms), "educational": looks_educational(describe)}
+
+
+def _default_context(seeds: list[str]) -> dict:
+    terms: set[str] = set()
+    for seed in seeds:
+        terms |= content_stems(seed)
+    return {"terms": sorted(terms), "educational": looks_educational(" ".join(seeds))}
+
+
+def _edit_is_genre(words: list[str], i: int) -> bool:
+    before = words[i - 1] if i > 0 else ""
+    after = words[i + 1] if i + 1 < len(words) else ""
+    return not (before in _EDIT_VERB_BEFORE or after in _EDIT_VERB_AFTER)
+
+
+def title_profile(title: str, seed_terms: set[str]) -> dict:
+    """``{"seed": bool, "genre": bool}`` for one title.
+
+    ``seed``: the title is about the seed subject, i.e. it carries a seed
+    stem in a non-genre use ("Video Editing", "editor", "Edit like a PRO";
+    not the "Edit" of "GTA 6 Edit" or a #edit hashtag).
+    ``genre``: a fan-edit/meme upload: a bare "Edit"/"Edits" suffix or an
+    edit's song credit ("Song - ...", "(Slowed)"), or two or more of: genre
+    hashtags, many hashtags, music-video markers, an emoji wall.
+    ``marks``: the number of such markers (0 = a clean title)."""
+    raw = html.unescape(title or "")
+    words = _words(raw)
+    genre_edit = any(w in ("edit", "edits") and _edit_is_genre(words, i)
+                     for i, w in enumerate(words))
+    stems = set()
+    for i, w in enumerate(words):
+        if w in ("edit", "edits") and _edit_is_genre(words, i):
+            continue
+        if w in STOPWORDS or w.isdigit():
+            continue
+        stems.add(stem(w))
+    tags = [t.lower() for t in re.findall(r"#([^\s#]+)", raw)]
+    markers = 0
+    markers += any(t in _GENRE_TAGS for t in tags)
+    markers += len(tags) >= 5
+    markers += 2 * bool(_EDIT_SONG.search(raw))
+    markers += bool(_MUSIC.search(raw))
+    markers += 2 * genre_edit   # "GTA 6 Edit": the genre named outright
+    markers += len(_EMOJI.findall(raw)) >= 2
+    return {"seed": bool(stems & seed_terms), "genre": markers >= 2, "marks": markers}
+
+
+def _relevance(phrase: str, vids: list[dict], seed_stems: set[str], ctx_terms: set[str],
+               educational: bool, channels: int) -> tuple[float, str]:
+    """(relevance 0..1, reason). 0 means dropped; the reason says why.
+
+    Tiers: a word shared with the channel (1.0); the phrase's videos name the
+    seed subject in their titles (0.5-1.0); otherwise only a phrase that
+    recurs in at least ``MIN_UNCONFIRMED`` clean results (no fan-edit, song or
+    hashtag markers at all) from
+    two or more sources is kept, at ``UNCONFIRMED_RELEVANCE`` ("air fryer
+    recall" for "cooking": the search found it, no title says "cooking")."""
+    tokens = phrase.split()
+    if tokens[0] in FILLER or tokens[-1] in FILLER:
+        return 0.0, "fragment (starts or ends on a filler word)"
+    content = {stem(t) for t in tokens if _is_content(t)}
+    if not content:
+        return 0.0, "filler only"
+    if content <= seed_stems:
+        return 0.0, "restates the niche"
+    n = len(vids)
+    supported = sum(1 for v in vids if v.get("_seed"))
+    genre = sum(1 for v in vids if v.get("_genre"))
+    support, genre_share = supported / n, genre / n
+    if educational and genre_share >= 0.5:
+        return 0.0, "fan-edit/meme uploads (channel is educational)"
+    if content & ctx_terms:
+        relevance, why = 1.0, "shares a word with the channel's niche or interests"
+    elif supported >= MIN_SUPPORTED or (supported and support >= MIN_SUPPORT):
+        relevance = 0.5 + 0.5 * support
+        why = (f"{supported} of {n} videos using it name "
+               f"{', '.join(sorted(seed_stems)[:3])} in the title")
+    elif (n >= MIN_UNCONFIRMED and channels >= 2
+          and not any(v.get("_marks") for v in vids)):
+        relevance = UNCONFIRMED_RELEVANCE
+        why = "recurs in results for the channel's niche; no title names it (weaker match)"
+    else:
+        return 0.0, "off-topic for this channel (no shared word, no title names the niche)"
+    if genre_share:
+        relevance *= (1 - genre_share) if educational else (1 - 0.4 * genre_share)
+    if relevance < MIN_RELEVANCE:
+        return 0.0, "too weakly related"
+    return round(relevance, 2), why
+
+
 def rank(videos: list[dict], seeds: list[str], existing: set[str],
-         now: datetime.datetime | None = None, limit: int = MAX_TOPICS) -> list[dict]:
+         now: datetime.datetime | None = None, limit: int = MAX_TOPICS,
+         context: dict | None = None, diagnostics: dict | None = None) -> list[dict]:
     """Pure ranking over fetched videos. ``videos`` items carry ``title``,
-    ``url``, ``channel``, ``views`` and ``published_at``. Deterministic."""
+    ``url``, ``channel``, ``views`` and ``published_at``. Deterministic.
+
+    ``context`` (from ``context_for``) says what the channel is about; without
+    it the seeds stand in. ``diagnostics``, when given, receives the phrases
+    that were dropped for relevance and why (``filtered``)."""
     now = now or datetime.datetime.now(datetime.timezone.utc)
-    seed_words = {w for s in seeds for w in _words(s)}
+    context = context or _default_context(seeds)
+    seed_terms = set()
+    for s in seeds:
+        seed_terms |= content_stems(s)
+    seed_stems = seed_terms
+    ctx_terms = set(context.get("terms") or []) | seed_terms
+    educational = bool(context.get("educational"))
     by_phrase: dict[str, dict] = defaultdict(lambda: {"videos": {}, "channels": set()})
     for v in videos:
         velocity = (v.get("views") or 0) / _age_days(v.get("published_at"), now)
+        profile = title_profile(v.get("title") or "", seed_terms)
+        if not profile["seed"] and v.get("description"):
+            # The upload's own description (returned free with the search)
+            # may name the subject when the title does not.
+            profile["seed"] = title_profile(str(v["description"])[:300], seed_terms)["seed"]
         for p in phrases(v.get("title") or ""):
             # A phrase made only of the seed's own words restates the niche
             # ("sustainable living") instead of naming what is trending in it.
-            if set(p.split()) <= seed_words:
+            if set(p.split()) <= {w for s in seeds for w in _words(s)}:
                 continue
             slot = by_phrase[p]
-            slot["videos"][v["url"]] = {**v, "velocity": velocity}
+            slot["videos"][v["url"]] = {**v, "velocity": velocity,
+                                        "_seed": profile["seed"], "_genre": profile["genre"],
+                                        "_marks": profile["marks"]}
             if v.get("channel"):
                 slot["channels"].add(v["channel"])
 
     scored = []
+    filtered: list[dict] = []
     for phrase, slot in by_phrase.items():
         vids = list(slot["videos"].values())
         if len(vids) < MIN_VIDEOS or len(slot["channels"]) < 2:
@@ -132,14 +367,24 @@ def rank(videos: list[dict], seeds: list[str], existing: set[str],
         velocity = sum(v["velocity"] for v in vids)
         # Breadth matters: three channels covering it beats one big upload.
         # Without view counts (news), coverage across sources is the signal.
-        score = (math.log10(1 + velocity) + 0.8 * math.log2(1 + len(vids))) \
+        base = (math.log10(1 + velocity) + 0.8 * math.log2(1 + len(vids))) \
             * (1 + 0.35 * (len(slot["channels"]) - 1))
-        scored.append((score, phrase, vids, slot["channels"]))
+        relevance, why = _relevance(phrase, vids, seed_stems, ctx_terms, educational,
+                                    len(slot["channels"]))
+        if relevance <= 0:
+            filtered.append({"phrase": phrase, "reason": why, "videos": len(vids),
+                             "score": round(base, 2)})
+            continue
+        scored.append((base * relevance, phrase, vids, slot["channels"], relevance, why))
     scored.sort(key=lambda s: (-s[0], s[1]))
+    if diagnostics is not None:
+        filtered.sort(key=lambda f: (-f["score"], f["phrase"]))
+        diagnostics["filtered"] = filtered[:12]
+        diagnostics["educational"] = educational
 
     out: list[dict] = []
     taken_words: list[set[str]] = []
-    for score, phrase, vids, channels in scored:
+    for score, phrase, vids, channels, relevance, rel_why in scored:
         words = set(phrase.split())
         # Skip near-duplicates of a topic already chosen ("air fryer recipes"
         # after "air fryer").
@@ -182,6 +427,8 @@ def rank(videos: list[dict], seeds: list[str], existing: set[str],
             "source_label": SOURCE_LABELS.get(source, source),
             "classification": "observed_trend",
             "score": round(score, 2),
+            "relevance": relevance,
+            "relevance_reason": rel_why,
             "videos": len(vids),
             "channels": len(channels),
             "views": views,
@@ -190,6 +437,7 @@ def rank(videos: list[dict], seeds: list[str], existing: set[str],
                 {"title": v["title"], "url": v["url"], "channel": v.get("channel"),
                  "views": v.get("views") if isinstance(v.get("views"), int) else None,
                  "published_at": v.get("published_at"),
+                 "retrieved_at": v.get("retrieved_at"),
                  "source": SOURCE_BY_KIND.get(v.get("kind") or "youtube")}
                 for v in vids[:3]
             ],
@@ -269,6 +517,7 @@ def _youtube_window(seed: str, since: str) -> list[dict]:
                 "id": vid, "title": html.unescape(sn["title"]),
                 "url": f"https://www.youtube.com/watch?v={vid}",
                 "channel": sn.get("channelTitle"),
+                "description": html.unescape(sn.get("description") or "")[:300],
                 # Unknown until videos.list answers; never a made-up 0.
                 "published_at": sn.get("publishedAt"), "views": None,
                 "kind": "youtube",
@@ -402,6 +651,7 @@ def _youtube_step(seeds: list[str], since: str, key: str, notes: list[str],
         for v in batch:
             videos.setdefault(v["id"], v)
     problems = [p for _, p in batches if p]
+    refused = len(problems)
     if "quota" in problems:
         notes.append(QUOTA_NOTE)
     elif problems:
@@ -409,7 +659,7 @@ def _youtube_step(seeds: list[str], since: str, key: str, notes: list[str],
     if videos:
         _youtube_views(list(videos.values()))
     chain.append({"source": "youtube", "outcome": "ok" if videos else "empty",
-                  "found": len(videos),
+                  "found": len(videos), "refused": refused,
                   "detail": "; ".join(dict.fromkeys(problems)) or None})
     return videos
 
@@ -426,6 +676,12 @@ def _youtube_step(seeds: list[str], since: str, key: str, notes: list[str],
 CACHE_SECONDS = 30 * 60
 EMPTY_CACHE_SECONDS = 5 * 60
 TRENDING_DAILY_SEARCHES = 30          # 3,000 units: 30% of the default quota
+# Each user's share of that allowance per Pacific day (env override). Two
+# uncached clicks of three seeds: 600 units. Ledgered across processes.
+TRENDING_USER_DAILY_SEARCHES = max(0, int(__import__("os").environ.get(
+    "TRENDING_USER_DAILY_SEARCHES", "6") or 0))
+SEARCH_UNITS = 100                    # search.list
+LEDGER_PROVIDER = "youtube_trending"
 USER_COOLDOWN_SECONDS = 20
 _fetch_cache: dict[str, tuple[float, dict]] = {}
 _spend: dict[str, int] = {}
@@ -453,6 +709,53 @@ def _take_search_budget(n: int) -> bool:
             return False
         _spend[day] = _spend.get(day, 0) + n
         return True
+
+
+def _give_back_search_budget(n: int) -> None:
+    from . import connectors
+
+    day = connectors.pacific_today().isoformat()
+    with _guard:
+        _spend[day] = max(0, _spend.get(day, 0) - n)
+
+
+def reserve_user_searches(user_id: str, n: int) -> tuple[str | None, str | None]:
+    """(ledger_day, refusal) for ``n`` trending searches by one user.
+
+    Atomic across processes (``web_research.reserve_pair``): the user's daily
+    share and the all-users trending allowance are reserved in one
+    transaction, in YouTube units, on the Pacific quota day. ``refusal`` is a
+    plain sentence when either is spent or the ledger is unreachable."""
+    from . import connectors, web_research
+
+    day = connectors.pacific_today().isoformat()
+    try:
+        ledger_day = web_research.reserve_pair(
+            LEDGER_PROVIDER, n * SEARCH_UNITS, user_id,
+            global_cap=TRENDING_DAILY_SEARCHES * SEARCH_UNITS,
+            user_cap=TRENDING_USER_DAILY_SEARCHES * SEARCH_UNITS,
+            day=day, global_table="provider_user_usage")
+    except web_research.BudgetExhausted as exc:
+        text = str(exc)
+        if "your daily share" in text:
+            n_s = TRENDING_USER_DAILY_SEARCHES
+            return None, (f"your trending allowance for today is used up "
+                          f"({n_s} YouTube search{'' if n_s == 1 else 'es'} per person "
+                          "per day; resets at midnight Pacific)")
+        if "usage ledger unavailable" in text:
+            return None, "the usage ledger is unreachable, so no YouTube quota is spent"
+        return None, ("today's YouTube allowance for trending is used up (the rest of "
+                      "the quota is kept for research)")
+    return ledger_day or day, None
+
+
+def release_user_searches(user_id: str, n: int, day: str | None) -> None:
+    """Give back searches YouTube certainly did not bill (refused requests)."""
+    from . import web_research
+
+    if n > 0:
+        web_research.adjust_pair(LEDGER_PROVIDER, -n * SEARCH_UNITS, user_id, day=day,
+                                 global_table="provider_user_usage")
 
 
 def allow_request(user_id: str, now: float | None = None) -> tuple[bool, float]:
@@ -483,10 +786,15 @@ def cached_result(seeds: list[str]) -> dict | None:
     return None
 
 
-def trending_for(seeds: list[str], existing: set[str], limit: int = MAX_TOPICS) -> dict:
+def trending_for(seeds: list[str], existing: set[str], limit: int = MAX_TOPICS, *,
+                 context: dict | None = None, user_id: str | None = None) -> dict:
     """Fetch (or reuse a fetch younger than CACHE_SECONDS) and rank down the
     fallback chain. Returns items plus an honest status of what ran
-    (``chain``: every step, its outcome and why) and ``fetched_at``."""
+    (``chain``: every step, its outcome and why) and ``fetched_at``.
+
+    ``context`` (``context_for(brief, interests)``) makes ranking relevant to
+    the channel; ``user_id`` charges an uncached YouTube fetch to that user's
+    daily trending share as well as the all-users allowance."""
     import time as _time
 
     if not seeds:
@@ -495,16 +803,18 @@ def trending_for(seeds: list[str], existing: set[str], limit: int = MAX_TOPICS) 
     window = cached_result(seeds)
     cached = window is not None
     if window is None:
-        window = _fetch_window(seeds)
-        _fetch_cache[_cache_key(seeds)] = (_time.time(), window)
+        window = _fetch_window(seeds, user_id=user_id)
+        # A window shaped by one user's spent allowance is not everyone's answer.
+        if not window.get("user_limited"):
+            _fetch_cache[_cache_key(seeds)] = (_time.time(), window)
         if len(_fetch_cache) > 500:
             oldest = sorted(_fetch_cache.items(), key=lambda kv: kv[1][0])[:250]
             for k, _ in oldest:
                 _fetch_cache.pop(k, None)
-    return _rank_window(window, seeds, existing, limit, cached=cached)
+    return _rank_window(window, seeds, existing, limit, cached=cached, context=context)
 
 
-def _fetch_window(seeds: list[str]) -> dict:
+def _fetch_window(seeds: list[str], user_id: str | None = None) -> dict:
     from . import connectors
 
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -514,14 +824,30 @@ def _fetch_window(seeds: list[str]) -> dict:
     chain: list[dict] = []
     source = "youtube"
     key = connectors.resolve("youtube")
-    if key and not _take_search_budget(min(len(seeds), MAX_SEEDS)):
-        notes.append("today's YouTube allowance for trending is used up (the rest of "
-                     "the quota is kept for research)")
-        chain.append({"source": "youtube", "outcome": "skipped",
-                      "detail": f"trending may use {TRENDING_DAILY_SEARCHES} YouTube "
-                                "searches a day; resets at midnight Pacific"})
+    n = min(len(seeds), MAX_SEEDS)
+    refusal, ledger_day, user_limited = None, None, False
+    if key and not _take_search_budget(n):
+        refusal = ("today's YouTube allowance for trending is used up (the rest of "
+                   "the quota is kept for research)")
+        detail = (f"trending may use {TRENDING_DAILY_SEARCHES} YouTube searches a day; "
+                  "resets at midnight Pacific")
+    elif key and user_id and not connectors.youtube_block(key):
+        ledger_day, refusal = reserve_user_searches(user_id, n)
+        detail = refusal
+        if refusal:
+            _give_back_search_budget(n)
+            user_limited = True
+    if key and refusal:
+        notes.append(refusal)
+        chain.append({"source": "youtube", "outcome": "skipped", "detail": detail})
     elif key:
         videos = _youtube_step(seeds, since, key, notes, chain)
+        if user_id and ledger_day:
+            # Reconcile: a refused search (quota, rejected key) was not billed.
+            refused = (chain[-1].get("refused") or 0) if chain else 0
+            if chain and chain[-1].get("outcome") == "skipped":
+                refused = n
+            release_user_searches(user_id, refused, ledger_day)
     else:
         notes.append("no YouTube Data API key is configured")
         chain.append({"source": "youtube", "outcome": "skipped",
@@ -566,13 +892,16 @@ def _fetch_window(seeds: list[str]) -> dict:
         chain.append({"source": "gdelt", "outcome": "ok" if videos else "empty",
                       "found": len(videos)})
     return {"videos": list(videos.values()), "notes": notes, "chain": chain,
-            "source": source, "fetched_at": now.isoformat()}
+            "source": source, "fetched_at": now.isoformat(), "user_limited": user_limited}
 
 
 def _rank_window(window: dict, seeds: list[str], existing: set[str], limit: int,
-                 *, cached: bool) -> dict:
+                 *, cached: bool, context: dict | None = None) -> dict:
     now = datetime.datetime.now(datetime.timezone.utc)
-    videos = {v["id"]: v for v in window["videos"]}
+    # Every evidence item says when it was fetched: a reused window keeps its
+    # ORIGINAL fetch time, never "now".
+    videos = {v["id"]: {**v, "retrieved_at": v.get("retrieved_at") or window["fetched_at"]}
+              for v in window["videos"]}
     notes, chain, source = list(window["notes"]), window["chain"], window["source"]
     stamp = {"fetched_at": window["fetched_at"], "cached": cached}
     if not videos:
@@ -581,7 +910,9 @@ def _rank_window(window: dict, seeds: list[str], existing: set[str], limit: int,
                 "detail": (("; ".join(notes)[:1].upper() + "; ".join(notes)[1:] + ". ")
                            if notes else "")
                 + f"No recent videos or news found for {', '.join(seeds[:2])}."}
-    items = rank([dict(v) for v in videos.values()], seeds, existing, now=now, limit=limit)
+    diagnostics: dict = {}
+    items = rank([dict(v) for v in videos.values()], seeds, existing, now=now, limit=limit,
+                 context=context, diagnostics=diagnostics)
     label = {"youtube": "videos", "social": "social posts", "web": "web pages",
              "news": "news articles"}[source]
     where = {"social": "From SocialCrawl", "web": "From recent web coverage",
@@ -589,6 +920,11 @@ def _rank_window(window: dict, seeds: list[str], existing: set[str], limit: int,
     if items:
         detail = (f"{where[source]}, because {'; '.join(notes)}."
                   if source != "youtube" and notes else None)
+    elif diagnostics.get("filtered"):
+        detail = (f"{len(videos)} recent {label} scanned; the recurring phrases were not "
+                  "about this channel's subject (e.g. “"
+                  + diagnostics["filtered"][0]["phrase"].title() + "”: "
+                  + diagnostics["filtered"][0]["reason"] + ").")
     else:
         detail = (f"{len(videos)} recent {label} scanned; no phrase recurred across "
                   "sources strongly enough to call it a trend.")
@@ -598,4 +934,7 @@ def _rank_window(window: dict, seeds: list[str], existing: set[str], limit: int,
         "notes": notes, "chain": chain,
         "videos_scanned": len(videos), "window_days": WINDOW_DAYS,
         "detail": detail, **stamp,
+        # What relevance removed, and why: never a silent filter.
+        "filtered": diagnostics.get("filtered") or [],
+        "educational": diagnostics.get("educational"),
     }

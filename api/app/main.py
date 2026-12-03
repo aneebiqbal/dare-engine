@@ -48,6 +48,7 @@ from .studio import router as studio_router
 from .system_status import router as system_status_router
 from .topics import router as topics_router
 from .tours import router as tours_router
+from .ui_feeds import router as ui_feeds_router
 from .users import csrf_protect
 from .wizard import router as wizard_router
 from .worker_protocol import router as worker_router
@@ -184,6 +185,7 @@ for router in (
     studio_router,
     topics_router,
     tours_router,
+    ui_feeds_router,
     wizard_router,
     worker_router,
 ):

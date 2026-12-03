@@ -1171,7 +1171,8 @@ RESUME_LABEL = {
     "interrupted": "Resume",
     "failed": "Retry",
     "budget_exhausted": "Continue",
-    "cancelled": "Restart",
+    # Resume continues from the last checkpoint; it does not start over.
+    "cancelled": "Resume",
 }
 
 

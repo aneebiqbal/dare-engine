@@ -17,6 +17,7 @@ import {
 import { useActivityControl, useActivityFeed, type ActivitySnapshot } from "./activity-provider";
 import { ACTIVITY_STATUS, STOPPED_NOTE, budgetPart, queuePart, useNow } from "./dashboard-sections";
 import { LiveOutput } from "./live-output";
+import { RailPipelines, groupedIds, usePipelines, visiblePipelines } from "./rail-pipelines";
 import { Icon } from "./icons";
 import { Badge, Progress, useToast } from "./ui";
 import { LiveDot } from "./work";
@@ -330,7 +331,48 @@ function WatchToggle({ jobId, label }: { jobId: string; label: string }) {
   );
 }
 
+function GuideForm({ a, onDone }: { a: ActivityItem; onDone: () => void }) {
+  const toast = useToast();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const id = useId();
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    if (!a.instruct || !text.trim()) return;
+    setBusy(true);
+    try {
+      await dashboardApi.addInstruction(a.instruct, text.trim());
+      toast("Guidance added — applied at the next checkpoint", "success");
+      setText("");
+      onDone();
+    } catch (err) {
+      toast(`Could not add guidance: ${err instanceof Error ? err.message : "request failed"}`, "danger");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={send} className="flex items-center gap-1">
+      <label htmlFor={id} className="sr-only">
+        Guidance for {a.label}
+      </label>
+      <input
+        id={id}
+        value={text}
+        maxLength={300}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Guide the next step…"
+        className="min-w-0 flex-1 rounded bg-surface-2 px-2 py-1 text-xs text-text ring-surface outline-none"
+      />
+      <button type="submit" className={BTN.outline} disabled={busy || !text.trim()}>
+        {busy ? "Sending…" : "Send"}
+      </button>
+    </form>
+  );
+}
+
 function RunningItem({ a, now, actions }: { a: ActivityItem; now: number; actions: RailActions }) {
+  const [guiding, setGuiding] = useState(false);
   const p = actions.pending.get(a.id);
   const st = itemState(a, p);
   const time = elapsed(a.started_at, now);
@@ -440,8 +482,14 @@ function RunningItem({ a, now, actions }: { a: ActivityItem; now: number; action
                 <span className="sr-only"> {a.label}</span>
               </button>
             )}
+            {a.instruct && a.source === "research_run" && (
+              <button type="button" className={BTN.ghost} aria-expanded={guiding} onClick={() => setGuiding((g) => !g)}>
+                Guide<span className="sr-only"> {a.label}</span>
+              </button>
+            )}
           </div>
         )}
+        {guiding && a.instruct ? <GuideForm a={a} onDone={() => setGuiding(false)} /> : null}
         {jobId && p !== "cancel" && <WatchToggle jobId={jobId} label={a.label} />}
       </div>
     </li>
@@ -461,7 +509,7 @@ type Step = {
 };
 
 /** The single most useful thing to do, from state the server already sent. */
-function nextStep(snap: ActivitySnapshot, actions: RailActions): Step | null {
+function nextStep(snap: ActivitySnapshot, actions: RailActions, pipes?: ReturnType<typeof usePipelines>): Step | null {
   const w = snap.worker;
   const active = snap.active;
   const waiting = active.filter((a) => effectiveStatus(a) === "waiting_for_worker");
@@ -503,6 +551,21 @@ function nextStep(snap: ActivitySnapshot, actions: RailActions): Step | null {
         onClick: () => void actions.resumeRecent(stopped),
       },
       tone: "needs",
+    };
+  }
+  const report = (pipes?.data?.daily ?? []).find(
+    (d) => (d.state === "done" || d.state === "partial") && (d.report?.ideas?.length ?? 0) > 0 &&
+      Date.now() - Date.parse(d.finished_at ?? "") < 12 * 3600 * 1000,
+  );
+  if (report) {
+    const n = report.report?.ideas?.length ?? 0;
+    return {
+      key: `daily:${report.id}`,
+      title: `Review today's ${n} best idea${n === 1 ? "" : "s"}`,
+      body: [report.channel_name, report.report?.ideas?.[0]?.title].filter(Boolean).join(" · "),
+      href: `/channels/${report.channel_id}#research`,
+      linkLabel: "Open report",
+      tone: "accent",
     };
   }
   const review = snap.ideas.find((i) => i.display_status === "ready_to_review");
@@ -635,8 +698,13 @@ function RailBody({ headerAction, titleId }: { headerAction: ReactNode; titleId:
   const feed = useActivityFeed();
   const snap = feed?.snap ?? null;
   const actions = useRailActions(snap);
-  const active = snap?.active ?? [];
-  const now = useNow(true, active.length > 0 ? 1000 : 30_000);
+  const allActive = snap?.active ?? [];
+  const now = useNow(true, allActive.length > 0 ? 1000 : 30_000);
+  const pipes = usePipelines(true);
+  const grouped = groupedIds(pipes, now);
+  const pipeCount = visiblePipelines(pipes, now).count;
+  // Runs and jobs shown under a parent are not repeated in the flat list.
+  const active = allActive.filter((a) => !grouped.has(a.id));
   const summary = summarize(snap);
   const stopped = useMemo(
     () =>
@@ -645,7 +713,7 @@ function RailBody({ headerAction, titleId }: { headerAction: ReactNode; titleId:
         .slice(0, STOPPED_SHOWN),
     [snap, actions.hiddenRecent],
   );
-  const step = snap ? nextStep(snap, actions) : null;
+  const step = snap ? nextStep(snap, actions, pipes) : null;
   const runningCount = active.filter((a) => effectiveStatus(a) === "running").length;
   const updated = feed?.updatedAt ? relativeTime(new Date(feed.updatedAt).toISOString(), now) : null;
 
@@ -678,11 +746,21 @@ function RailBody({ headerAction, titleId }: { headerAction: ReactNode; titleId:
           <ComputerStatus snap={snap} now={now} />
         </RailSection>
 
+        {pipeCount > 0 ? (
+          <RailSection title="Pipelines" count={pipeCount}>
+            <RailPipelines pipes={pipes} active={allActive} now={now} onChanged={() => actions.refresh()} />
+          </RailSection>
+        ) : null}
+
         <RailSection title="Running now" count={active.length}>
           {!snap ? (
             <Muted>{feed?.error ? "Unavailable." : "Loading…"}</Muted>
           ) : active.length === 0 ? (
-            <Muted>Nothing is running. Your computer is not doing any Clipdesk work.</Muted>
+            <Muted>
+              {pipeCount > 0
+                ? "Nothing else is running."
+                : "Nothing is running. Your computer is not doing any Clipdesk work."}
+            </Muted>
           ) : (
             <ul className="divide-y divide-border rounded-md bg-surface ring-surface">
               {active.map((a) => (

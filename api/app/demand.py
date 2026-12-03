@@ -22,10 +22,11 @@ import re
 from . import connectors, db
 
 # Question-shaped queries. A topic search returns tutorials and news; these ask
-# the sources for the audience's own words.
+# the sources for the audience's own words. ("{topic} problem" was dropped: on
+# YouTube it matched songs titled "Problem", observed 2026-12-03.)
 QUESTION_QUERIES = (
     '"how do I" {topic}',
-    "{topic} problem",
+    "{topic} not working",
     "{topic} question",
     "{topic} help",
 )
@@ -42,7 +43,9 @@ _QUESTION = re.compile(
 _INDIRECT = re.compile(
     r"\b(deprecat|breaking change|break(s|ing)? .{0,20}\b|no longer|"
     r"shut(ting| down)|end of life|eol|migration|"
-    r"replac(e|ed|ing) .{0,30}\b|workaround|bug|crash|"
+    r"replac(e|ed|ing) .{0,30}\b|workaround|bugs?|crash(es|ed|ing)?|freez(e|es|ing)|"
+    r"error (code|message|when|on|after)|broken|not working|fails? to|"
+    r"feature request|add support for|"
     r"outage|limitation|does not work|doesn't work|alternative to)\b",
     re.I,
 )
@@ -80,15 +83,55 @@ def question_of(record: dict) -> str | None:
     return None
 
 
-def extract(records: list[dict]) -> list[dict]:
+def topic_terms(topic) -> set[str]:
+    """Stemmed subject words of a topic (dict with name/keywords, or text)."""
+    from .trending import content_stems
+
+    if isinstance(topic, dict):
+        texts = [topic.get("name") or "", *(topic.get("keywords") or [])]
+    else:
+        texts = [str(topic or "")]
+    terms: set[str] = set()
+    for text in texts:
+        if isinstance(text, str):
+            terms |= content_stems(text)
+    return terms
+
+
+def is_relevant(record: dict, terms: set[str]) -> bool:
+    """The record names the subject: it shares a stemmed subject word with the
+    topic. A question about something else is not demand for this topic."""
+    if not terms:
+        return True
+    from .trending import content_stems
+
+    text = f"{record.get('title') or ''} {record.get('summary') or ''}"
+    return bool(content_stems(text) & terms)
+
+
+SOURCE_LABELS = {
+    "youtube": "YouTube title",
+    "youtube_comments": "YouTube comment under a top video",
+    "reddit": "Reddit (official API)",
+    "quora_indexed": "Quora (indexed via Brave; not an official Quora API)",
+    "github_issues": "GitHub issue (public search)",
+    "brave": "Web (Brave Search)",
+}
+
+
+def extract(records: list[dict], topic=None) -> list[dict]:
     """Turn retrieved records into classified demand signals.
 
     INSUFFICIENT_EVIDENCE records are counted by the caller but not stored: they
-    are the honest denominator, not content.
+    are the honest denominator, not content. With ``topic`` (a topic dict or
+    its name), a record that does not name the subject is not demand for it.
     """
     signals = []
     seen = set()
+    terms = topic_terms(topic) if topic else set()
     for record in records:
+        if terms and not is_relevant(record, terms):
+            continue
         classification = classify(record)
         if classification == "INSUFFICIENT_EVIDENCE":
             continue
@@ -109,6 +152,13 @@ def extract(records: list[dict]) -> list[dict]:
                 "title": record.get("title"),
                 "summary": (record.get("summary") or "")[:400],
                 "published_at": record.get("published_at"),
+                # The ORIGINAL retrieval time (a reused record keeps its own).
+                "retrieved_at": record.get("retrieved_at"),
+                "reused": bool(record.get("reused")) or None,
+                "source_label": SOURCE_LABELS.get(record.get("provider") or ""),
+                # Engagement the source reported; absent means not reported.
+                **{k: record[k] for k in ("views", "likes", "comments", "reactions")
+                   if isinstance(record.get(k), int)},
             },
             "limitations": (
                 "a single source; not corroborated"
@@ -137,7 +187,113 @@ def retrieve(topic: dict, timeout: int = 10) -> list[dict]:
             records.extend(connectors.youtube_search(query, timeout=timeout) or [])
         except Exception:
             continue
-    return extract(records)
+    return extract(records, topic)
+
+
+# --- hidden-opportunity discovery ------------------------------------------------
+# Free first, bounded, labelled. Each lane runs only when it can answer:
+#   titles            question-shaped titles among records already retrieved (free)
+#   youtube_comments  questions under the top 2 retrieved YouTube videos
+#                     (commentThreads.list, 1 unit each; no author kept)
+#   reddit            Reddit search, when app credentials are configured
+#   quora_indexed     Quora questions through Brave's index, when Brave is keyed
+#   github_issues     GitHub issue search (keyless) for software/tool topics only
+# No lane spends a YouTube search (100 units). Hacker News is never asked.
+
+COMMENT_VIDEOS = 2
+DISCOVER_SECONDS = 20.0
+
+
+def _question_query(name: str) -> str:
+    return f"how to {name}"
+
+
+def discover(topic: dict, records: list[dict] | None = None, *, timeout: int = 8,
+             budget_seconds: float = DISCOVER_SECONDS, allow_youtube: bool = True) -> dict:
+    """Audience questions and problems for ``topic`` from every permitted lane.
+
+    ``allow_youtube=False`` (YouTube already failed this run) skips the
+    comment lane; titles already retrieved are still read.
+
+    Returns ``{"signals": [...], "sources": [{source, label, outcome, found,
+    detail}]}``. Lanes run side by side and are waited for at most
+    ``budget_seconds``; a late lane is reported, never waited on."""
+    from concurrent.futures import ThreadPoolExecutor, wait
+
+    from .keys import resolve_many
+
+    name = " ".join(re.sub(r"[?!\"“”]", " ", topic.get("name") or "").split())
+    records = list(records or [])
+    sources: list[dict] = []
+    if not name:
+        return {"signals": [], "sources": sources}
+    try:
+        keys = resolve_many(("youtube", "reddit_client", "reddit_secret", "brave"))
+    except Exception:  # noqa: BLE001 - a key store problem means "not configured"
+        keys = {}
+
+    lanes: dict[str, object] = {}
+    videos = [r for r in records if r.get("provider") == "youtube" and r.get("external_id")]
+    videos.sort(key=lambda r: -(r.get("views") or 0))
+    if allow_youtube and videos[:COMMENT_VIDEOS] and keys.get("youtube") and \
+            connectors.youtube_available(keys.get("youtube")):
+        def comments():
+            out: list[dict] = []
+            for video in videos[:COMMENT_VIDEOS]:
+                out.extend(connectors.youtube_comment_questions(
+                    video["external_id"], timeout=timeout))
+            return out
+        lanes["youtube_comments"] = comments
+    else:
+        sources.append({"source": "youtube_comments", "outcome": "skipped",
+                        "detail": "no retrieved YouTube video, or YouTube unavailable"})
+    if keys.get("reddit_client") and keys.get("reddit_secret"):
+        lanes["reddit"] = lambda: connectors.reddit_search(
+            _question_query(name), max_results=10, timeout=timeout)
+    else:
+        sources.append({"source": "reddit", "outcome": "skipped",
+                        "detail": "no Reddit app credentials configured"})
+    if keys.get("brave"):
+        lanes["quora_indexed"] = lambda: connectors.quora_discovery(
+            name, max_results=8, timeout=timeout)
+    else:
+        sources.append({"source": "quora_indexed", "outcome": "skipped",
+                        "detail": "needs a Brave Search key (Quora has no official API)"})
+    if connectors.is_software_topic(name, *(topic.get("keywords") or [])):
+        lanes["github_issues"] = lambda: connectors.github_issues_search(
+            name, max_results=10, timeout=timeout)
+    else:
+        sources.append({"source": "github_issues", "outcome": "skipped",
+                        "detail": "not a software or tool topic"})
+
+    found = list(records)
+    sources.insert(0, {"source": "titles", "outcome": "ok", "found": len(records),
+                       "detail": "question-shaped titles among retrieved records"})
+    if lanes:
+        pool = ThreadPoolExecutor(max_workers=len(lanes))
+        try:
+            futures = {pool.submit(fn): lane for lane, fn in lanes.items()}
+            done, _late = wait(list(futures), timeout=budget_seconds)
+            for future, lane in futures.items():
+                if future not in done:
+                    sources.append({"source": lane, "outcome": "timeout",
+                                    "detail": f"no answer within {budget_seconds:.0f}s"})
+                    continue
+                try:
+                    got = future.result() or []
+                except Exception as exc:  # noqa: BLE001 - rate limit, network
+                    sources.append({"source": lane, "outcome": "error",
+                                    "detail": f"{type(exc).__name__}: {exc}"[:160]})
+                    continue
+                found.extend(got)
+                sources.append({"source": lane, "outcome": "ok" if got else "empty",
+                                "found": len(got)})
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+    for entry in sources:
+        entry["label"] = SOURCE_LABELS.get(entry["source"], "Retrieved titles"
+                                           if entry["source"] == "titles" else entry["source"])
+    return {"signals": extract(found, topic), "sources": sources}
 
 
 def store(cur, topic_id: str, channel_id: str | None,

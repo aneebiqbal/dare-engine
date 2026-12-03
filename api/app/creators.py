@@ -452,6 +452,11 @@ def add_channel(user_id: str, ref: str, *, display_name: str | None = None,
     name = (display_name or "").strip()
     if not ref and not name:
         raise HTTPException(422, "a channel name or a public reference is required")
+    # Plan entitlement: a NEW channel beyond the plan's cap is refused
+    # (re-attaching an existing one is not). See user_limits.enforce_channels.
+    from .user_limits import enforce_channels
+
+    enforce_channels(user_id, ref or name)
     niches = _clean_niches(niches)
     category = (str(category).strip()[:80] or None) if category is not None else None
     resolved = None

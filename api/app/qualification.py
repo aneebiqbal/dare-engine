@@ -182,13 +182,23 @@ def classify_opportunity(candidate: dict, records: list[dict],
     return "EMERGING_TOPIC"
 
 
-def _distinctiveness(candidate: dict, existing_titles: list[str]) -> int:
+def _titles(existing) -> list[str]:
+    """Titles from a list of titles or of idea/concept dicts."""
+    out = []
+    for item in existing or []:
+        title = item.get("title") if isinstance(item, dict) else item
+        if isinstance(title, str) and title.strip():
+            out.append(title)
+    return out
+
+
+def _distinctiveness(candidate: dict, existing_titles: list) -> int:
     """0-4 originality against the channel's existing ideas. Heuristic."""
     tokens = _tokens(f"{candidate.get('title')} {candidate.get('angle')}")
     if not tokens:
         return 0
     best = 0.0
-    for title in existing_titles:
+    for title in _titles(existing_titles):
         other = _tokens(title)
         if not other:
             continue
@@ -204,7 +214,7 @@ def _distinctiveness(candidate: dict, existing_titles: list[str]) -> int:
 
 
 def score(candidate: dict, records: list[dict], signals: list[dict],
-          creator: dict | None, existing_titles: list[str]) -> tuple[dict, dict]:
+          creator: dict | None, existing_titles: list) -> tuple[dict, dict]:
     """Return (editorial, qualification) for one candidate.
 
     Ratings are computed from evidence; `evidenced` is true only when the
@@ -212,6 +222,11 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
     The qualification block also carries the creative-quality read
     (``creative.assess``): opportunity lenses, the five transparent scores and
     every defect with its reason.
+
+    ``existing_titles`` may hold bare titles or the channel's idea dicts
+    (title, angle, promise, concept, sources). With dicts, the near-duplicate
+    gate compares premise, demonstration, promise and payoff, not only the
+    title (``creative.concept_similarity``).
     """
     from . import creative
 
@@ -254,7 +269,7 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
 
     originality = _distinctiveness(candidate, existing_titles)
     ratings["originality_differentiation"] = originality
-    evidence["originality_differentiation"] = bool(existing_titles) or originality >= 3
+    evidence["originality_differentiation"] = bool(_titles(existing_titles)) or originality >= 3
 
     # Hook and payoff are subjective packaging judgements. Without a human or a
     # separate anchored review they stay unevidenced, however specific they look.

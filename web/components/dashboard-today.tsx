@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useState } from "react";
 import { api } from "@/lib/api";
-import { channelApi, type SuggestedInterest, type TrendingTopic } from "@/lib/channel-api";
-import { humanize, relativeTime, type DashboardChannel, type IdeaSummary } from "@/lib/dashboard-api";
+import { DAILY_ACTIVE, channelApi, errorText, type DailyReport, type SuggestedInterest, type TrendingTopic } from "@/lib/channel-api";
+import { humanize, pipelinesApi, relativeTime, type DashboardChannel, type IdeaSummary } from "@/lib/dashboard-api";
 import { researchApi, type BoardCard } from "@/lib/research-api";
 import { Badge, Button, Skeleton, useToast } from "./ui";
+import { LiveDot } from "./work";
 import { Icon } from "./icons";
 import { Section } from "./work";
 import { EmptyRow, InlineError, LinkButton, Rows, useNow } from "./dashboard-sections";
@@ -337,9 +338,9 @@ export function SuggestedTopics({ channels, onStarted }: { channels: DashboardCh
       } else {
         setItems(res.items.slice(0, 5).map((x) => ({ ...x, kind: "trending" as const })));
         setNote(
-          res.source === "news"
-            ? "Trending in news coverage (YouTube views unavailable)."
-            : `Trending on YouTube over the last ${res.window_days ?? 14} days.`,
+          `${res.source_label ? `Source: ${res.source_label}` : res.source === "news" ? "Source: news coverage" : "Source: YouTube"} · last ${
+            res.window_days ?? 14
+          } days${res.source && res.source !== "youtube" ? " (YouTube views were not available)" : ""}. Measured, not guessed.`,
         );
       }
     } catch (e) {
@@ -464,8 +465,15 @@ export function SuggestedTopics({ channels, onStarted }: { channels: DashboardCh
                   <Facts
                     parts={[
                       s.why_now,
-                      s.views ? `${compact(s.views)} views` : null,
-                      s.videos ? `${s.videos} videos` : null,
+                      s.source === "trending_news" || s.source === "trending_web"
+                        ? `${s.videos} ${s.source === "trending_news" ? "articles" : "web pages"}`
+                        : `${s.videos} ${s.source === "trending_social" ? "posts" : "videos"}`,
+                      s.source === "trending_news" || s.source === "trending_web"
+                        ? null
+                        : s.views == null
+                          ? "views not reported"
+                          : `${compact(s.views)} views`,
+                      s.source_label ? `source: ${s.source_label}` : null,
                     ]}
                   />
                 ) : s.question ? (
@@ -479,6 +487,149 @@ export function SuggestedTopics({ channels, onStarted }: { channels: DashboardCh
         <EmptyRow>No new topics to suggest for this channel yet. Try “Trending now”.</EmptyRow>
       ) : null}
       {note && <p className="text-xs text-muted">{note}</p>}
+    </Section>
+  );
+}
+
+/* ------------------------------------------------------- daily summary */
+
+const DAILY_POLL_MS = 5_000;
+
+/**
+ * Today's daily discovery per channel (`GET /me/ui/pipelines`): the state of
+ * the latest pipeline, its picks — never padded to three — and a real
+ * "Discover today's best ideas" button (`POST …/daily/run`) per channel.
+ */
+export function DailySummary({ channels, onStarted }: { channels: DashboardChannel[]; onStarted: () => void }) {
+  const toast = useToast();
+  const now = useNow(true, 30_000);
+  const [reports, setReports] = useState<DailyReport[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [kick, setKick] = useState(0);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    const tick = async () => {
+      try {
+        const res = await pipelinesApi.mine();
+        if (stopped) return;
+        setReports(res.daily);
+        setError(null);
+        if (res.daily.some((d) => DAILY_ACTIVE.has(d.state))) timer = setTimeout(tick, document.hidden ? DAILY_POLL_MS * 6 : DAILY_POLL_MS);
+      } catch (e) {
+        if (!stopped) setError(errorText(e, "Daily discovery did not load"));
+      }
+    };
+    void tick();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [kick]);
+
+  const discover = async (c: DashboardChannel) => {
+    setBusy(c.id);
+    try {
+      const res = await channelApi.runDaily(c.id);
+      toast(
+        res.report.already_running
+          ? `Discovery is already running for ${c.name}`
+          : res.waiting_for_worker
+            ? `Discovery queued for ${c.name} — waiting for your computer`
+            : `Discovering today's best ideas for ${c.name}`,
+        res.report.already_running ? undefined : "success",
+      );
+      setKick((k) => k + 1);
+      onStarted();
+    } catch (e) {
+      toast(errorText(e, "Could not start the discovery"), "danger");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (channels.length === 0) return null;
+  const latest = new Map<string, DailyReport>();
+  for (const r of reports ?? []) if (!latest.has(r.channel_id)) latest.set(r.channel_id, r);
+  const rows = channels.slice(0, 6);
+
+  return (
+    <Section title="Daily discovery" live={(reports ?? []).some((d) => DAILY_ACTIVE.has(d.state))}>
+      {error && !reports ? <InlineError message={error} onRetry={() => setKick((k) => k + 1)} /> : null}
+      {!reports && !error ? (
+        <Skeleton className="h-20" />
+      ) : (
+        <Rows>
+          {rows.map((c) => {
+            const r = latest.get(c.id);
+            const active = !!r && DAILY_ACTIVE.has(r.state);
+            const ideas = r?.report?.ideas ?? [];
+            const finished = !!r && (r.state === "done" || r.state === "partial");
+            return (
+              <li key={c.id} className="flex flex-col gap-1.5 px-4 py-2.5">
+                <div className="flex items-center gap-3">
+                  {active ? <LiveDot tone="accent" label="running" /> : null}
+                  <Link href={`/channels/${c.id}#research`} className="min-w-0 flex-1 truncate text-sm font-medium hover:underline">
+                    {c.name}
+                  </Link>
+                  {r ? (
+                    <Badge tone={active ? "accent" : r.state === "failed" ? "danger" : r.state === "partial" ? "needs" : "muted"}>
+                      {r.state}
+                    </Badge>
+                  ) : null}
+                  {active ? (
+                    <Link href={`/channels/${c.id}#research`} className="shrink-0 rounded-md px-2.5 py-1 text-xs font-medium ring-surface transition hover:bg-surface-2">
+                      Follow
+                    </Link>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0 !px-2.5 !py-1 !text-xs"
+                      disabled={busy !== null}
+                      onClick={() => void discover(c)}
+                    >
+                      {busy === c.id ? "Starting…" : "Discover"}
+                      <span className="sr-only"> today&apos;s best ideas for {c.name}</span>
+                    </Button>
+                  )}
+                </div>
+                <Facts
+                  parts={
+                    r
+                      ? [
+                          r.detail,
+                          finished && ideas.length < 3 ? "fewer than three qualified — not padded" : null,
+                          r.trigger === "scheduled" ? "scheduled" : "started by you",
+                          relativeTime(r.finished_at ?? r.created_at, now),
+                        ]
+                      : ["No discovery in the last 36 h"]
+                  }
+                />
+                {ideas.length ? (
+                  <ul className="flex flex-col gap-0.5 pl-1">
+                    {ideas.slice(0, 3).map((i) => (
+                      <li key={i.idea_id} className="truncate text-xs">
+                        <Link href={`/research/ideas/${i.idea_id}`} className="hover:text-accent">
+                          {i.title}
+                        </Link>
+                        {i.score != null ? <span className="text-muted"> · score {Math.round(i.score * 10) / 10}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </li>
+            );
+          })}
+        </Rows>
+      )}
+      {channels.length > rows.length ? (
+        <Link href="/channels" className="text-xs text-muted hover:text-text">
+          {channels.length - rows.length} more channels
+        </Link>
+      ) : null}
     </Section>
   );
 }

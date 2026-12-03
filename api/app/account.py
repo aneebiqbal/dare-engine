@@ -7,6 +7,7 @@ import tempfile
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
 from . import db, storage
 from .users import audit, current_user
@@ -249,11 +250,17 @@ def export_account(request: Request):
                           "(SELECT c.id FROM creator_channels c JOIN creator_profiles p "
                           "ON p.id = c.profile_id WHERE p.user_id = %s)", (uid,)),
         "devices": ("SELECT {safe} FROM worker_devices x WHERE x.user_id = %s", (uid,)),
+        "organizations": ("SELECT {safe} FROM (SELECT o.id, o.name, m.role, "
+                          "o.personal_owner_id IS NOT NULL AS personal, m.created_at AS joined_at "
+                          "FROM organization_members m JOIN organizations o "
+                          "ON o.id = m.organization_id WHERE m.user_id = %s) x", (uid,)),
+        "sessions": ("SELECT {safe} FROM (SELECT id, created_at, last_seen_at, expires_at, "
+                     "user_agent, ip FROM sessions WHERE user_id = %s) x", (uid,)),
         "assignments": ("SELECT {safe} FROM assignments x WHERE x.user_id = %s", (uid,)),
         "audit_log": ("SELECT {safe} FROM (SELECT * FROM audit_log WHERE actor_id = %s "
                       "ORDER BY created_at DESC LIMIT 5000) x", (uid,)),
     }
-    data: dict = {"exported_at": None, "format": "clipdesk-export/2"}
+    data: dict = {"exported_at": None, "format": "clipdesk-export/3"}
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT now()")
@@ -275,10 +282,56 @@ def export_account(request: Request):
     })
 
 
+class DeleteAccount(BaseModel):
+    password: str | None = None
+    confirm: str | None = None
+
+
+DELETE_PHRASE = "delete my account"
+
+
+def _confirm_deletion(uid: str, payload: DeleteAccount | None) -> None:
+    """Deleting needs the password again (a stolen session alone is not
+    enough). An account without a password (development sign-in) must type
+    the confirmation phrase instead. Also refuses while the user is the last
+    owner of a team organization that has other members."""
+    from .auth import _verify
+
+    rows = db.read("SELECT password_hash FROM users WHERE id = %s", (uid,))
+    if not rows:
+        raise HTTPException(404, "account not found")
+    password_hash = rows[0][0]
+    if password_hash:
+        if not payload or not payload.password or not _verify(password_hash, payload.password):
+            raise HTTPException(401, "enter your current password to delete the account")
+    elif not payload or (payload.confirm or "").strip().lower() != DELETE_PHRASE:
+        raise HTTPException(422, f'type "{DELETE_PHRASE}" to confirm')
+    orphaned = db.read(
+        "SELECT o.name FROM organizations o JOIN organization_members m "
+        "ON m.organization_id = o.id AND m.user_id = %s AND m.role = 'owner' "
+        "WHERE o.personal_owner_id IS NULL "
+        "AND NOT EXISTS (SELECT 1 FROM organization_members x WHERE x.organization_id = o.id "
+        "AND x.role = 'owner' AND x.user_id <> %s) "
+        "AND EXISTS (SELECT 1 FROM organization_members y WHERE y.organization_id = o.id "
+        "AND y.user_id <> %s)",
+        (uid, uid, uid),
+    )
+    if orphaned:
+        raise HTTPException(
+            409, "make someone else an owner of " + ", ".join(r[0] for r in orphaned)
+                 + " before deleting your account")
+
+
+@router.post("/account/delete")
+def delete_account_confirmed(request: Request, payload: DeleteAccount):
+    return delete_account(request, payload)
+
+
 @router.delete("/account")
-def delete_account(request: Request):
+def delete_account(request: Request, payload: DeleteAccount | None = None):
     user = current_user(request)
     uid = user["id"]
+    _confirm_deletion(uid, payload)
     store = storage.get_storage()
 
     # Stop anything that could recreate rows after the account is gone.
@@ -358,6 +411,16 @@ def delete_account(request: Request):
             # reference users without ON DELETE; unlink instead of failing.
             cur.execute("UPDATE video_ideas SET assignee_id = NULL WHERE assignee_id = %s", (uid,))
             cur.execute("UPDATE video_ideas SET assigned_by = NULL WHERE assigned_by = %s", (uid,))
+            # Team organizations this user alone made up go with them; the
+            # personal organization is removed by its ON DELETE CASCADE.
+            cur.execute(
+                "DELETE FROM organizations o WHERE o.personal_owner_id IS NULL "
+                "AND EXISTS (SELECT 1 FROM organization_members m WHERE "
+                "m.organization_id = o.id AND m.user_id = %s) "
+                "AND NOT EXISTS (SELECT 1 FROM organization_members m WHERE "
+                "m.organization_id = o.id AND m.user_id <> %s)",
+                (uid, uid),
+            )
             cur.execute("DELETE FROM users WHERE id = %s", (uid,))
 
     for row in [*clip_rows, *pipeline_clip_rows]:
