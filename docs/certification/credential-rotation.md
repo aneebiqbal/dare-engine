@@ -28,6 +28,11 @@ git remote -v   # confirm no '@' between '://' and 'github.com'
 
 ## Other secrets
 
+- The production VPS (`deploy@162.35.45.37`, `~/apps/dare-engine`) also had an
+  embedded GitHub token in its `origin` URL. It was removed the same way and was
+  already rejected by GitHub. Rotate it too; the server no longer needs a remote
+  token because deploys upload the tracked tree (see `scripts/deploy-vps.sh`) or
+  a git bundle.
 - `.env` (all provider keys, session secret, database URLs) is gitignored and
   untracked. Verify with `git check-ignore .env` and `git status`.
 - The research provider keys are deployment secrets. Rotate them in their
