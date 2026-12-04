@@ -816,9 +816,14 @@ def claim(api: str, token: str, limit: int = 1) -> dict:
                     token=token)
 
 
-def renew(api: str, token: str, job_id: str, attempt_id: str) -> dict:
-    return _request("POST", f"{api}/worker/jobs/{job_id}/renew",
-                    {"attempt_id": attempt_id}, token=token)
+def renew(api: str, token: str, job_id: str, attempt_id: str,
+          extend_seconds: float | None = None) -> dict:
+    body = {"attempt_id": attempt_id}
+    if extend_seconds:
+        # A call that is still writing may ask for more of its generation
+        # window; the cloud grants it within a bounded total.
+        body["extend_seconds"] = int(extend_seconds)
+    return _request("POST", f"{api}/worker/jobs/{job_id}/renew", body, token=token)
 
 
 def progress(api: str, token: str, job_id: str, attempt_id: str, stage: str) -> dict:
@@ -936,6 +941,8 @@ class Cancelled(RuntimeError):
 LIVE_POST_SECONDS = float(os.environ.get("CLIPDESK_LIVE_POST_SECONDS", "1.5") or 1.5)
 # Mirror live progress on this terminal (tok/s, chars). Off with CLIPDESK_LOCAL_LOG=0.
 LOCAL_LOG = os.environ.get("CLIPDESK_LOCAL_LOG", "1").strip() not in ("0", "false", "no")
+# How much extra generation time to request when a write outruns its window.
+EXTEND_SECONDS = float(os.environ.get("CLIPDESK_EXTEND_SECONDS", "300") or 300)
 
 
 class LiveOutput:
@@ -947,8 +954,11 @@ class LiveOutput:
     """
 
     def __init__(self, post=None, model: str | None = None,
-                 interval: float = LIVE_POST_SECONDS):
+                 interval: float = LIVE_POST_SECONDS, on_extend=None):
         self._post = post
+        # Asked for more generation time when the window runs low mid-write.
+        self.on_extend = on_extend
+        self._last_extend = 0.0
         self.model = model
         self.interval = interval
         self.parts: list[str] = []
@@ -1050,6 +1060,24 @@ class LiveOutput:
     def stop(self) -> None:
         self._stop.set()
 
+    def request_extension(self, seconds: float, *, min_gap: float = 60.0) -> float:
+        """Ask the cloud for more generation time while this call is writing.
+
+        Returns the granted seconds (0 when refused or asked too soon). The
+        grant pushes the local deadline out, so a slow model that is still
+        producing text finishes instead of dying mid-sentence."""
+        if self.on_extend is None:
+            return 0.0
+        now = time.monotonic()
+        if now - self._last_extend < min_gap:
+            return 0.0
+        self._last_extend = now
+        try:
+            granted = float(self.on_extend(seconds) or 0)
+        except Exception:  # noqa: BLE001 - an extension is best effort
+            return 0.0
+        return granted if granted > 0 else 0.0
+
 
 def _stream_chat(body: dict, timeout: float, live: LiveOutput) -> dict:
     """Native streaming chat. Returns the final chunk with the joined content,
@@ -1060,6 +1088,9 @@ def _stream_chat(body: dict, timeout: float, live: LiveOutput) -> dict:
         headers={"Content-Type": "application/json"},
     )
     deadline = time.monotonic() + timeout
+    # Ask for more window once the remaining time drops below this, so a slow
+    # generation that is still producing text is extended instead of killed.
+    extend_after = max(10.0, min(60.0, timeout * 0.2))
     final: dict = {}
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         live.attach(resp)
@@ -1078,8 +1109,14 @@ def _stream_chat(body: dict, timeout: float, live: LiveOutput) -> dict:
                 if chunk.get("done"):
                     final = chunk
                     break
-                if time.monotonic() >= deadline:
-                    raise TimeoutError("the job's deadline passed while the model was writing")
+                remaining = deadline - time.monotonic()
+                if remaining < extend_after:
+                    granted = live.request_extension(EXTEND_SECONDS)
+                    if granted:
+                        deadline += granted
+                        continue
+                    raise TimeoutError(
+                        "the job's deadline passed while the model was writing")
         except (ValueError, OSError, AttributeError):
             # AttributeError: response.fp is None after abort() closes the
             # socket mid-read (cancel, kickstart, or a second local worker).
@@ -1272,6 +1309,8 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
                    f"running on {use_model}"[:80])
     live = LiveOutput(
         post=lambda snap: stream_update(api, token, job_id, attempt_id, snap),
+        on_extend=lambda secs: (renew(api, token, job_id, attempt_id,
+                                      extend_seconds=secs).get("extended_seconds") or 0),
         model=use_model,
     )
     global _current_live, _last_tps

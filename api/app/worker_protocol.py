@@ -958,6 +958,11 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
             attempts = attempts + 1,
             attempt = attempt + 1,
             attempt_id = %s::uuid,
+            payload = jsonb_set(j.payload, '{deadline_epoch}', to_jsonb(
+                round((extract(epoch from now())
+                       + GREATEST(30, LEAST(%s, COALESCE(
+                            (j.payload->>'budget_seconds')::numeric,
+                            %s))))::numeric, 3))),
             updated_at = now()
         FROM pick
         WHERE j.id = pick.id
@@ -968,6 +973,7 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
             device["user_id"], share_org, share_org, platform,
             heavy_caps, device["user_id"], limit,
             device["id"], device["id"], lease, attempt_id,
+            CLAIM_GENERATION_CAP, DEFAULT_GENERATION_SECONDS,
         ),
     )
     if not rows:
@@ -1138,12 +1144,58 @@ def job_live(job_id: str, request: Request):
 
 @router.post("/worker/jobs/{job_id}/renew")
 def job_renew(job_id: str, payload: dict, device: dict = Depends(current_device)):
-    """Lease renewal only; safe to call from a heartbeat thread mid-inference."""
+    """Lease renewal, plus a bounded deadline extension for a call that is
+    actively writing. Safe to call from a heartbeat thread mid-inference."""
     attempt_id = (payload.get("attempt_id") or "").strip()
     if not attempt_id:
         raise HTTPException(422, "attempt_id is required")
     _renew(job_id, device["id"], attempt_id, None)
+    extend = (payload or {}).get("extend_seconds")
+    if isinstance(extend, (int, float)) and not isinstance(extend, bool) and extend > 0:
+        extended = _extend_running_deadline(
+            job_id, device["id"], attempt_id, min(float(extend),
+                                                  MAX_DEADLINE_EXTENSION_PER_CALL))
+        if extended:
+            return {"ok": True, "lease_seconds": LEASE_SECONDS,
+                    "extended_seconds": extended}
     return {"ok": True, "lease_seconds": LEASE_SECONDS}
+
+
+def _extend_running_deadline(job_id: str, device_id: str, attempt_id: str,
+                             seconds: float) -> float | None:
+    """Push a running call's generation window forward, once, within a total cap.
+
+    A long-but-progressing generation must not be killed for outliving the
+    window it was handed at claim time. Only the device holding the current
+    attempt may ask, and only up to ``MAX_DEADLINE_EXTENSION`` in total, so a
+    genuinely stuck call still ends."""
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE jobs
+                       SET payload = jsonb_set(
+                              jsonb_set(payload, '{deadline_epoch}', to_jsonb(
+                                round((COALESCE((payload->>'deadline_epoch')::numeric,
+                                                extract(epoch from now()))
+                                       + %s)::numeric, 3))),
+                              '{extended_seconds}', to_jsonb(
+                                COALESCE((payload->>'extended_seconds')::numeric, 0) + %s)),
+                           updated_at = now()
+                     WHERE id = %s AND worker_device_id = %s AND attempt_id = %s
+                       AND state = 'running'
+                       AND COALESCE((payload->>'extended_seconds')::numeric, 0) + %s
+                           <= %s
+                    RETURNING round((payload->>'extended_seconds')::numeric, 3)
+                    """,
+                    (seconds, seconds, job_id, device_id, attempt_id,
+                     seconds, MAX_DEADLINE_EXTENSION),
+                )
+                row = cur.fetchone()
+        return seconds if row else None
+    except Exception:  # noqa: BLE001 - an extension is best effort
+        return None
 
 
 @router.post("/worker/jobs/{job_id}/complete")
@@ -1247,23 +1299,77 @@ def job_fail(job_id: str, payload: dict, device: dict = Depends(current_device))
 EXPIRY_MARGIN_SECONDS = 15
 MAX_DEVICE_ATTEMPTS = 3
 
+# A device gets a fresh generation window every time it starts a call. The
+# window is the caller's budget (``budget_seconds``, stamped at enqueue),
+# bounded so one call cannot hold the single heavy slot for hours.
+DEFAULT_GENERATION_SECONDS = 300.0
+CLAIM_GENERATION_CAP = 1800.0
+# A queued call may wait this long in total before it is failed as abandoned.
+# Waiting is cheap and normal (one Mac, many runs); only a call nobody ever
+# starts is worthless.
+QUEUE_HARD_CEILING_SECONDS = 24 * 60 * 60
+# Total mid-generation extension a single call may ask for across its life.
+MAX_DEADLINE_EXTENSION = 3600.0
+MAX_DEADLINE_EXTENSION_PER_CALL = 600.0
+
 
 def expire_overdue_jobs() -> int:
-    """Fail queued inference jobs whose deadline has passed. Never raises."""
+    """Renew queued calls that are still inside their waiting ceiling; fail only
+    the ones nobody ever started.
+
+    The deadline is a *generation* window, restarted when a device claims the
+    call. A call queued behind other work therefore never dies while it waits —
+    the failure that used to read "its deadline passed before a device could
+    start it" was queue time being charged to the model. Only a call that has
+    been sitting unclaimed for ``QUEUE_HARD_CEILING_SECONDS`` is abandoned.
+    """
+    renewed = 0
+    failed = 0
     try:
         with db.session() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "UPDATE jobs SET state = 'failed', updated_at = now(), "
-                    "error = 'its deadline passed before a device could start it' "
-                    "WHERE state = 'queued' AND capability = ANY(%s) "
-                    "AND (payload->>'deadline_epoch') IS NOT NULL "
-                    "AND (payload->>'deadline_epoch')::float8 < extract(epoch from now())",
-                    (list(HEAVY_CAPABILITIES),),
+                    """
+                    UPDATE jobs
+                       SET payload = jsonb_set(payload, '{deadline_epoch}',
+                            to_jsonb(round((extract(epoch from now())
+                                + GREATEST(30, LEAST(%s, COALESCE(
+                                    (payload->>'budget_seconds')::numeric,
+                                    %s))))::numeric, 3))),
+                           available_at = now(),
+                           updated_at = now()
+                     WHERE state = 'queued' AND capability = ANY(%s)
+                       AND (payload->>'deadline_epoch') IS NOT NULL
+                       AND (payload->>'deadline_epoch')::float8
+                           < extract(epoch from now())
+                       AND ((payload->>'enqueued_epoch') IS NULL
+                            OR (payload->>'enqueued_epoch')::float8
+                               > extract(epoch from now()) - %s)
+                    """,
+                    (CLAIM_GENERATION_CAP, DEFAULT_GENERATION_SECONDS,
+                     list(HEAVY_CAPABILITIES), QUEUE_HARD_CEILING_SECONDS),
                 )
-                return cur.rowcount
+                renewed = cur.rowcount
+                cur.execute(
+                    """
+                    UPDATE jobs SET state = 'failed', updated_at = now(),
+                           error = 'no device started this call within 24 hours'
+                     WHERE state = 'queued' AND capability = ANY(%s)
+                       AND (payload->>'deadline_epoch') IS NOT NULL
+                       AND (payload->>'deadline_epoch')::float8
+                           < extract(epoch from now())
+                       AND (payload->>'enqueued_epoch') IS NOT NULL
+                       AND (payload->>'enqueued_epoch')::float8
+                           <= extract(epoch from now()) - %s
+                    """,
+                    (list(HEAVY_CAPABILITIES), QUEUE_HARD_CEILING_SECONDS),
+                )
+                failed = cur.rowcount
     except Exception:  # noqa: BLE001 - a sweep is best effort
         return 0
+    if renewed or failed:
+        print(f"overdue sweep: renewed {renewed}, abandoned {failed}", flush=True)
+    return failed
 
 
 @router.post("/worker/heartbeat")

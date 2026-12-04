@@ -66,6 +66,10 @@ STALE_SECONDS = int(os.environ.get("RESEARCH_STALE_SECONDS", "600"))
 # queue is not blocked for the full STALE_SECONDS after an API restart.
 LIVE_SECONDS = max(30, int(os.environ.get("RESEARCH_LIVE_SECONDS", "90")))
 MAX_RETRIES = 4
+# How many times a run may park waiting for a device before it is failed as
+# unstartable. Each park frees the slot and resumes from the last checkpoint;
+# the cap only stops a run nobody can ever execute.
+MAX_PARKS = 24
 # Slot pools (see scheduler.py and docs/execution-scheduling-2026-12-03.md).
 # D1: one slot per deployment let a run waiting 13+ minutes for an absent
 # device block every other account's research, and 150 queued channel audits
@@ -321,20 +325,39 @@ def fail_now(job_id: str, error: str) -> None:
     )
 
 
-def park(job_id: str, delay_seconds: int | None = None) -> None:
-    """Re-queue a run that is waiting for a local worker, without a retry count.
+def park(job_id: str, delay_seconds: int | None = None) -> bool:
+    """Re-queue a run that is waiting for a local worker.
 
-    The slot is free as soon as this commits. ``delay_seconds`` is only the
-    fallback: a device claiming or finishing the run's model call wakes the
-    job at once (scheduler.wake_run), as does the device coming back online."""
+    Counts the park on the job. Returns False once ``MAX_PARKS`` is reached so
+    the caller fails honestly instead of waiting forever; until then a wait is
+    never treated as a failure. The slot is free as soon as this commits.
+    ``delay_seconds`` is only the fallback: a device claiming or finishing the
+    run's model call wakes the job at once (scheduler.wake_run), as does the
+    device coming back online."""
     delay = _scheduler.LEGACY_PARK_DELAY_SECONDS if delay_seconds is None \
         else max(1, int(delay_seconds))
-    _write(
-        "UPDATE jobs SET state = 'queued', locked_by = NULL, "
-        "available_at = now() + make_interval(secs => %s), updated_at = now() "
-        "WHERE id = %s",
-        (delay, job_id),
-    )
+
+    def attempt():
+        with _session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE jobs SET state = 'queued', locked_by = NULL, "
+                    "available_at = now() + make_interval(secs => %s), "
+                    "payload = jsonb_set(payload, '{parks}', "
+                    "  to_jsonb(COALESCE((payload->>'parks')::int, 0) + 1)), "
+                    "updated_at = now() "
+                    "WHERE id = %s AND COALESCE((payload->>'parks')::int, 0) < %s "
+                    "RETURNING id",
+                    (delay, job_id, MAX_PARKS),
+                )
+                row = cur.fetchone()
+            conn.commit()
+            return row
+
+    try:
+        return _retrying(attempt) is not None
+    except Exception:  # noqa: BLE001 - the run is still resumable
+        return False
 
 
 def run_once(worker_id: str, pool: str | None = None) -> bool:
@@ -366,6 +389,18 @@ def run_once(worker_id: str, pool: str | None = None) -> bool:
             contract=contract, after_seconds=_scheduler.park_after_seconds(),
         ))
     try:
+        if (payload or {}).get("parks"):
+            # Queue waiting is not generation. A run that parked and resumed
+            # must not be failed for the wall-clock it spent in the queue, so
+            # its budget restarts here; MAX_PARKS bounds the total wait.
+            try:
+                from . import ai
+
+                ai.set_research_deadline(
+                    time.time() + intelligence.run_budget_for_mode(
+                        (payload or {}).get("mode") or "daily"))
+            except Exception:  # noqa: BLE001 - a missing deadline only tightens
+                pass
         if kind == KIND_DEEPEN:
             intelligence.deepen_idea_job(
                 payload["run_id"], payload["idea_id"], {"id": user_id}, job_id=job_id
@@ -385,12 +420,15 @@ def run_once(worker_id: str, pool: str | None = None) -> bool:
         else:
             traceback.print_exc()
             fail(job_id, f"ValueError: {exc}")
-    except intelligence.RemotePending as exc:
-        # The run is parked at a checkpoint waiting for a local worker. Re-queue
-        # the research job without counting it as a failure; it resumes the same
-        # inference job when a device is available (woken at once when a device
-        # claims or finishes that job, see scheduler.wake_run).
-        park(job_id, _scheduler.park_delay(getattr(exc, "reason", None)))
+    except (intelligence.RemotePending, intelligence.RunBudgetSpent) as exc:
+        # The run is parked at a checkpoint waiting for a local worker (or its
+        # call's wait expired while queued). Re-queue the research job without
+        # counting it as a failure; it resumes the same inference job when a
+        # device is available (woken at once when a device claims or finishes
+        # that job, see scheduler.wake_run).
+        reason = getattr(exc, "reason", None)
+        if not park(job_id, _scheduler.park_delay(reason)):
+            fail_now(job_id, f"parked {MAX_PARKS} times waiting for a device: {exc}")
     except Exception as exc:
         traceback.print_exc()
         fail(job_id, f"{type(exc).__name__}: {exc}")
@@ -422,7 +460,8 @@ def _run_channel_job(job_id: str, kind: str, payload: dict) -> bool:
         fail(job_id, f"{type(exc).__name__}: {exc}")
         return True
     if outcome == "park":
-        park(job_id)
+        if not park(job_id):
+            fail_now(job_id, f"parked {MAX_PARKS} times waiting for a device")
     else:
         finish(job_id)
     return True

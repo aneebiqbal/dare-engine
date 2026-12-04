@@ -379,6 +379,13 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
         # it (and refuses to start past it), so an abandoned call cannot hold
         # the Mac's single heavy slot after the cloud has stopped listening.
         "deadline_epoch": round(time.time() + max(0, wait), 3),
+        # The generation window the device gets once it actually starts. Kept
+        # in the payload so a claim can restart it: time spent queued behind
+        # other work is waiting, not writing, and must not consume the model's
+        # budget (that mismatch is what failed whole runs with "its deadline
+        # passed before a device could start it").
+        "budget_seconds": round(float(max(0, wait)), 3),
+        "enqueued_epoch": round(time.time(), 3),
     }
     if run_id:
         body["run_id"] = str(run_id)
@@ -529,6 +536,10 @@ def prewarm(user_id: str, kind: str, model: str | None = None,
             "model": name, "deployment_id": settings.resolved_deployment_id,
             "order_epoch": round(run_epoch if run_epoch is not None else time.time(), 3),
             "deadline_epoch": round(time.time() + WARM_SECONDS, 3),
+            # Same claim-time restart as a model call: a warm-up queued behind
+            # a long run must not expire before it is ever started.
+            "budget_seconds": WARM_SECONDS,
+            "enqueued_epoch": round(time.time(), 3),
         }
         if prefix:
             body["prefix"] = {"system": prefix[0], "prompt": prefix[1]}
