@@ -122,9 +122,11 @@ SYSTEM = (
     "specific, recordable video opportunities for this topic and audience. "
     "Prefer ideas that are easy to film in one sitting, instantly understandable, "
     "and catchy enough that a stranger would click — a clear hook and practical "
-    "payoff, never vague topics or empty clickbait. Every candidate must cite at "
-    "least one evidence id exactly. Never invent a source, a statistic or a "
-    "quote. Reject vague topics. Return JSON only."
+    "payoff, never vague topics or empty clickbait. Ground the premise in an "
+    "audience frustration when the evidence has one. Entertaining and accessible "
+    "beats a technical comparison or a restated article or video title. Every "
+    "candidate must cite at least one evidence id exactly. Never invent a source, "
+    "a statistic or a quote. Reject vague topics. Return JSON only."
 )
 
 # Integrity / duplicate gates that must never ship, even as a rescued idea.
@@ -140,7 +142,7 @@ RESCUE_BLOCKING_DEFECTS = frozenset({
     "COPIED_CONCEPT",
     "INVENTED_EXPERIENCE",
     "CLICKBAIT_MISMATCH",
-})
+}) | creative.ENTERTAINMENT_BLOCKS
 
 CANDIDATE_SCHEMA = {
     "type": "object",
@@ -175,6 +177,7 @@ CANDIDATE_SCHEMA = {
                                   "enum": list(playbook.ARCHETYPE_CODES)},
                     "why_keep_watching": {"type": "string"},
                     "effort": {"type": "string", "enum": list(playbook.EFFORTS)},
+                    "humor_mechanism": {"type": "string"},
                     "source_ids": {
                         "type": "array", "minItems": 1,
                         # A candidate may cite several corroborating sources; a
@@ -798,8 +801,14 @@ def relevance(record: dict, topic: dict) -> int:
 
 MAX_PER_FEED = 6          # relevant items kept from one feed
 MAX_PER_HOST_LEAD = 3     # one publisher may not fill the model's context
-_LEAD_PATTERN = ("official", "authoritative", "news", "official", "video",
-                 "authoritative", "news", "video")
+# Official and news stay first so a fact has a source. Social (audience
+# problems) is taken before video so a wall of titles cannot fill the head
+# the model reads. Empty social slots are skipped. The ranked-evidence test
+# still sees official first, three official, and at least two videos.
+_LEAD_PATTERN = (
+    "official", "social", "authoritative", "news",
+    "official", "video", "news", "video",
+)
 
 
 def rank_evidence(topic: dict, records: list[dict], lead: int = 16) -> list[dict]:
@@ -2045,14 +2054,49 @@ def drop_covered(candidates: list[dict],
     return kept, dropped
 
 
-# The ideation prompt reads at most this many evidence items, of which at most
-# IDEATION_AUDIENCE_ITEMS are videos or social posts (they show what audiences
-# watch; they are not sources). Measured 2026-12-03: ~3,300 prompt tokens cost
-# 29.5 s of prompt evaluation on the 27B before its first token.
+# The ideation prompt reads at most this many evidence items. Audience
+# frustrations spend the audience slots first. Videos are coverage and take
+# only what is left, capped at IDEATION_VIDEO_ITEMS, so a title cannot crowd
+# out a problem. Measured 2026-12-03: ~3,300 prompt tokens cost 29.5 s of
+# prompt evaluation on the 27B before its first token.
 IDEATION_EVIDENCE_ITEMS = 10
 IDEATION_AUDIENCE_ITEMS = 3
+IDEATION_PROBLEM_ITEMS = 3
+IDEATION_VIDEO_ITEMS = 1
 IDEATION_SUMMARY_CHARS = 180
 IDEATION_AUDIENCE_SUMMARY_CHARS = 80
+_EVIDENCE_PREAMBLE = (
+    "Evidence (cite ids exactly; do not copy these titles). "
+    "A social item is an audience frustration: build the video on it. "
+    "A video item shows what already exists: do not clone it. "
+    "Official, authoritative and news items are facts and why_now, not the premise."
+)
+
+
+def audience_frustration_brief(records: list[dict], limit: int = 6) -> str:
+    """Verbatim audience problems, as fuel. Empty when the pack has none."""
+    try:
+        from . import audience_problems
+
+        problems = audience_problems.build_problem_map(records)
+    except Exception:  # noqa: BLE001 - the evidence list still stands
+        return ""
+    lines = []
+    for problem in problems[:limit]:
+        text = " ".join(str(problem.get("problem") or "").split())[:180]
+        if not text:
+            continue
+        mentions = int((problem.get("frequency_signal") or {}).get("mentions") or 1)
+        lines.append(f"- {text} ({mentions} mention{'s' if mentions != 1 else ''})")
+    if not lines:
+        return ""
+    return (
+        "\n\nAudience frustrations (creative fuel; do not paste these as titles). "
+        "Build the premise on a frustration a person actually hit. A video title, "
+        "changelog, or technical article is evidence, not the video. Prefer an "
+        "entertaining premise a stranger understands in one sentence over a "
+        "technical comparison:\n" + "\n".join(lines)
+    )
 
 
 def ideation_evidence(records: list[dict], limit: int = CREATIVE_EVIDENCE_LIMIT) -> list[dict]:
@@ -2060,31 +2104,40 @@ def ideation_evidence(records: list[dict], limit: int = CREATIVE_EVIDENCE_LIMIT)
 
     Ids stay positional (``e{n}`` is ``records[n-1]``), exactly as the script
     stage labels them, so a citation made here resolves to the same record
-    later. Primary and news items are kept first; video/social items are
-    capped at ``IDEATION_AUDIENCE_ITEMS``."""
-    out: list[dict] = []
-    audience = 0
+    later. Audience problems spend the audience slots first. Videos fill only
+    the slots those problems leave, and never more than ``IDEATION_VIDEO_ITEMS``.
+    """
+    classified = []
     for i, r in enumerate(records[:limit]):
         authority = r.get("authority") or connectors.authority_class(
             r.get("provider"), r.get("source_url"))
-        is_audience = authority in ("video", "social")
-        if is_audience and audience >= IDEATION_AUDIENCE_ITEMS:
-            continue
-        audience += int(is_audience)
+        problem = connectors.is_audience_problem({**r, "authority": authority})
+        classified.append((i, r, authority, problem))
+    problems = [row for row in classified if row[3]]
+    videos = [row for row in classified if row[2] == "video" and not row[3]]
+    facts = [row for row in classified if not row[3] and row[2] != "video"]
+    audience_left = IDEATION_AUDIENCE_ITEMS
+    take_problems = problems[:min(IDEATION_PROBLEM_ITEMS, audience_left)]
+    audience_left -= len(take_problems)
+    take_videos = videos[:min(IDEATION_VIDEO_ITEMS, max(0, audience_left))]
+    fact_room = IDEATION_EVIDENCE_ITEMS - len(take_problems) - len(take_videos)
+    take_facts = facts[:max(0, fact_room)]
+    chosen = sorted(take_problems + take_videos + take_facts, key=lambda row: row[0])
+    out: list[dict] = []
+    for i, r, authority, problem in chosen:
+        shown = "social" if problem else authority
+        # A source earns room for what it says. A video description is mostly
+        # promotion and stays short. A frustration's words are the evidence.
+        summary_cap = IDEATION_AUDIENCE_SUMMARY_CHARS if shown == "video" else IDEATION_SUMMARY_CHARS
         out.append({
             "id": f"e{i + 1}",
-            "authority": authority,
+            "authority": shown,
             "provider": r["provider"],
             "title": r["title"],
             "url": r["source_url"],
             "published_at": r.get("published_at"),
-            # A source earns room for what it says; a video description is
-            # mostly promotion and stays short.
-            "summary": " ".join(str(r.get("summary") or "").split())[
-                :IDEATION_AUDIENCE_SUMMARY_CHARS if is_audience else IDEATION_SUMMARY_CHARS],
+            "summary": " ".join(str(r.get("summary") or "").split())[:summary_cap],
         })
-        if len(out) >= IDEATION_EVIDENCE_ITEMS:
-            break
     return out
 
 
@@ -2094,7 +2147,8 @@ def creator_brief(creator: dict | None, topic: dict) -> str:
     Unknown fields are left out rather than sent as "unspecified", and when the
     persistent channel context (``channel_context_brief``) is present, a
     persona line whose value it already states is not sent twice. Avoid-lists
-    and exclusions are filters and are always sent."""
+    and exclusions are filters and are always sent. Binding creative-identity
+    lines lead. Inferred lines are labelled as a proposal."""
     if not creator:
         return ""
 
@@ -2139,6 +2193,18 @@ def creator_brief(creator: dict | None, topic: dict) -> str:
         if not always and known and value.lower()[:60] in known:
             continue  # the channel context already says it
         out.append(f"{label}: {value}")
+    dna = creator.get("creative_dna") if isinstance(creator.get("creative_dna"), dict) else {}
+
+    def _fresh(line: str) -> bool:
+        text = " ".join(line.split())
+        body = text.split(": ", 1)[-1].lower()[:60]
+        return bool(text) and not (known and body and body in known)
+
+    head = [line for line in (dna.get("binding") or []) if _fresh(str(line))]
+    hints = [str(line).strip() for line in (dna.get("hints") or []) if _fresh(str(line))]
+    if hints:
+        head.append("Proposed, not confirmed:\n" + "\n".join(hints))
+    out = head + out
     if brief:
         out.append(brief)
     return ("\n".join(out) + "\n") if out else ""
@@ -2226,14 +2292,18 @@ def run_premise_tournament(user: dict, topic: dict, records: list[dict],
         f"{creator_brief(creator, topic)}"
         f"Topic: {topic['name']}\nRegion: {topic.get('region') or 'unspecified'}\n"
         f"Language: {topic.get('language') or 'unspecified'}\n\n"
-        + "Evidence (cite ids exactly; do not copy these titles):\n"
+        + _EVIDENCE_PREAMBLE + "\n"
         + json.dumps(shown, ensure_ascii=False)
+        + audience_frustration_brief(records)
         + creative.lens_brief(labelled)
+        + "\n\n" + pb.dna_line(pb.creative_dna(creator))
         + "\n\nPREMISE TOURNAMENT (compare before full scripts):\n"
         f"Propose {PREMISE_TOURNAMENT_MIN}–{PREMISE_TOURNAMENT_MAX} concise "
         "video premises. Each is ONE sentence the viewer remembers, a specific "
         "title (not a release announcement), one playbook archetype, and effort "
-        "quick|moderate|heavy. Vary archetypes. Prefer easy-to-film ideas. "
+        "quick|moderate|heavy. Vary archetypes. Prefer an entertaining premise "
+        "a stranger understands in one sentence. Use a technical comparison "
+        "only when the unknown result is the point. "
         "A software release or changelog is evidence, not a premise.\n"
         + pb.archetype_brief()
         + steer_prompt({**(steer or {}), "wanted": PREMISE_TOURNAMENT_MAX})
@@ -2280,12 +2350,13 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
         f"{creator_brief(creator, topic)}"
         f"Topic: {topic['name']}\nRegion: {topic.get('region') or 'unspecified'}\n"
         f"Language: {topic.get('language') or 'unspecified'}\n\n"
-        + "Evidence (cite ids exactly; do not copy these titles):\n"
+        + _EVIDENCE_PREAMBLE + "\n"
         + json.dumps(shown, ensure_ascii=False)
+        + audience_frustration_brief(records)
         # Deterministic opportunity lenses (audience question, outdated
         # tutorial, missing demonstration, …) the evidence actually supports.
         + creative.lens_brief(labelled)
-        + creative.CONCEPT_INSTRUCTION
+        + creative.concept_instruction(creator)
         + steer_prompt(steer)
     )
     model = settings.creative_model or settings.script_model or None
@@ -3300,7 +3371,8 @@ def _creator_context(user: dict, channel_id: str | None = None) -> dict | None:
         "SELECT (SELECT to_jsonb(p) FROM (SELECT expertise, interests, audience, "
         "language, region, goals, preferred_formats, production_resources, "
         "avoid_topics FROM creator_profiles WHERE user_id = %(uid)s LIMIT 1) p), "
-        "(SELECT jsonb_build_object('persona', c.persona, 'strategy', c.strategy) "
+        "(SELECT jsonb_build_object('persona', c.persona, 'strategy', c.strategy, "
+        "'name', c.display_name) "
         "FROM creator_channels c WHERE c.id = %(cid)s::uuid AND c.profile_id IN "
         "(SELECT id FROM creator_profiles WHERE user_id = %(uid)s))",
         {"uid": user["id"], "cid": channel_id}, fetch="one",
@@ -3320,12 +3392,27 @@ def _creator_context(user: dict, channel_id: str | None = None) -> dict | None:
     # channel answer never erases a useful profile value.
     merged = dict(profile)
     for key, value in (persona or {}).items():
+        # Inferred and rejected fields are not creator facts. They reach the
+        # prompt only through the creative brief, labelled as proposals.
+        provenance = value.get("provenance") if isinstance(value, dict) and "value" in value else None
+        if provenance in ("inferred", "AI_SUGGESTED", "model_inference", "rejected"):
+            continue
         value = _plain(value)
         if value in (None, [], {}, ""):
             continue
         merged[key] = value
     if channel.get("strategy"):
         merged["strategy"] = channel["strategy"]
+    try:
+        from .channel_profile import attach_creative_dna
+
+        merged = attach_creative_dna(
+            merged, name=channel.get("name"),
+            persona=persona if isinstance(persona, dict) else {},
+            strategy=channel.get("strategy") if isinstance(channel.get("strategy"), dict) else {},
+        ) or merged
+    except Exception:  # noqa: BLE001 - the brief is context, never a blocker
+        pass
     if channel_id:
         # The audited channel context fills only fields the creator or the
         # public channel actually answered (never model guesses into filters).
@@ -3383,21 +3470,36 @@ ANGLE_SCHEMA = {
 
 
 def deterministic_angles(candidate: dict) -> list[dict]:
-    """A labelled fallback when the model is unavailable; never model opinion."""
+    """A labelled fallback when the model is unavailable; never model opinion.
+
+    The default is an accessible premise built on the audience problem, not a
+    technical comparison. Breakthrough Pulse watches technology because it is
+    entertaining and useful. The channel persona still comes from the creator.
+    """
     title = (candidate.get("title") or "").strip()
     if not title:
         return []
+    problem = " ".join(str(
+        ((candidate.get("concept") or {}).get("audience_problem") or "")
+    ).split())
+    frustration = problem or title
     return [
         {
-            "angle": f"A practical, step-by-step build of {title}",
-            "approach": "practical_experiment",
-            "why_original": "shows the work rather than describing it",
+            "angle": (
+                f"Open on this frustration: {frustration}. "
+                "Show one fix a stranger can follow in one sitting"
+            ),
+            "approach": "audience_frustration",
+            "why_original": "the video starts from a problem a person hit, not a spec sheet",
             "source": "deterministic_fallback",
         },
         {
-            "angle": f"Compare the common approaches to {title} so the viewer can choose",
-            "approach": "technical_comparison",
-            "why_original": "gives the viewer a decision, not just information",
+            "angle": (
+                f"Make {title} visible and entertaining in one sitting, "
+                "with one payoff a stranger understands"
+            ),
+            "approach": "accessible_demonstration",
+            "why_original": "accessible and filmable, not a technical comparison",
             "source": "deterministic_fallback",
         },
     ]

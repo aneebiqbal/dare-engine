@@ -11,7 +11,7 @@ model: none
 
 ## What it decides
 
-Which opportunity cards are real, filmable and worth a slate. `api/app/opportunities.py:assess` scores each card; select() then picks a mixed set.
+Which opportunity cards are real, filmable and worth a slate. `api/app/opportunities.py:assess` scores each card; select() then picks a mixed set. A card starts from an audience frustration when the pack has one. A technical comparison is not the default premise.
 
 ## Inputs
 

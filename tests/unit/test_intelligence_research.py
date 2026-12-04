@@ -293,6 +293,57 @@ def test_counters_report_selected_queried_failed_and_coverage(monkeypatch):
     assert all(r.get("authority") for r in records)
 
 
+def test_ideation_keeps_an_audience_problem_ahead_of_video_titles(monkeypatch):
+    """A wall of tutorials must not crowd a real frustration out of the prompt."""
+    videos = [
+        _record("youtube", f"https://www.youtube.com/watch?v=abc{i}",
+                f"Resolve 20 colour page tutorial {i}",
+                summary="Watch this full tutorial now. " * 12)
+        for i in range(6)
+    ]
+    problem = _record(
+        "reddit", "https://www.reddit.com/r/editors/comments/1/crushing",
+        "How do I stop Resolve from crushing the blacks?",
+        summary="I can't get the skin tones back after the update.",
+    )
+    official = _record(
+        "rss", "https://www.blackmagicdesign.com/support/notes/1",
+        "DaVinci Resolve 20.1 release notes",
+        summary="The colour page now writes a log of every node change.",
+    )
+    records = videos + [problem, official]
+    shown = intelligence.ideation_evidence(records)
+    assert any("crushing the blacks" in s["title"] for s in shown)
+    assert sum(1 for s in shown if s["authority"] == "video") <= intelligence.IDEATION_VIDEO_ITEMS
+    assert sum(1 for s in shown if s["authority"] in ("video", "social")) \
+        <= intelligence.IDEATION_AUDIENCE_ITEMS
+    brief = intelligence.audience_frustration_brief(records)
+    assert "crushing the blacks" in brief
+    assert "technical comparison" in brief.lower()
+    angles = intelligence.deterministic_angles(_candidate(
+        "Resolve blacks", "Open on the crushed frame and fix one node"))
+    assert [a["approach"] for a in angles] == [
+        "audience_frustration", "accessible_demonstration"]
+
+    seen = {}
+
+    def fake_run_ai(user, page, kind, system, prompt, schema, model=None, durable=False):
+        seen["system"] = system
+        seen["prompt"] = prompt
+        return {"candidates": []}, True
+
+    monkeypatch.setattr(intelligence, "run_ai", fake_run_ai)
+    intelligence.generate_with_user(
+        {"id": "u"}, {"name": "DaVinci Resolve", "keywords": [],
+                      "region": None, "language": None},
+        records)
+    assert "Audience frustrations" in seen["prompt"]
+    assert "do not clone" in seen["prompt"].lower()
+    assert "https://" not in seen["prompt"]
+    assert "technical comparison" in seen["system"].lower()
+    assert "audience frustration" in seen["system"].lower()
+
+
 def test_ranked_evidence_leads_with_primary_sources_and_keeps_some_video():
     records = [
         _record("youtube", f"https://www.youtube.com/watch?v={i}",
@@ -828,7 +879,11 @@ def test_script_is_written_in_bounded_parts_and_no_reply_is_large(monkeypatch):
     assert error is None
     assert calls == ["video_script", "video_script_part", "video_script_part",
                      "production_package_fill"]
-    assert scripts.word_count(script) == 6 * 10 * 11 >= scripts.SCRIPT_TARGET_WORDS
+    assert scripts.word_count(script) == 6 * scripts.LINES_PER_BEAT * 11
+    assert scripts.word_count(script) >= scripts.SCRIPT_TARGET_WORDS
+    spoken = script["narrative"][0]["narration"]
+    assert "\n" in spoken
+    assert all(len(line.split()) <= scripts.MAX_LINE_WORDS for line in spoken.splitlines())
     assert len(script["narrative"]) == len(script["structure"]) == 6
     assert max(size for _, size in sizes) < 8000, "fits the local worker's reply cap"
 

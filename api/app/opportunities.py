@@ -121,10 +121,27 @@ def build_pack(interests: list[dict], evidence_by_interest: dict,
     at most ``PER_INTEREST`` items, ids ``a1``…; a bare link with no text is
     skipped."""
     out_interests, evidence, notes = [], [], []
+    from . import connectors
+
     for letter, interest in zip(_letters(), interests[:MAX_INTERESTS]):
         records = list(evidence_by_interest.get(interest["id"]) or [])
-        items, audience = [], 0
+        # Frustrations first, then the ranked pack. At most half the slots are
+        # problems so a fact can still be cited. A wall of video titles cannot
+        # fill the pack before a problem the model can build on.
+        problems, facts, videos = [], [], []
         for record in records:
+            if connectors.is_audience_problem(record):
+                problems.append(record)
+            elif (record.get("authority") or "") == "video" or \
+                    str(record.get("provider") or "").lower() == "youtube":
+                videos.append(record)
+            else:
+                facts.append(record)
+        problem_slots = max(1, PER_INTEREST // 2)
+        ordered = (problems[:problem_slots] + facts + videos
+                   + problems[problem_slots:])
+        items, audience = [], 0
+        for record in ordered:
             title = str(record.get("title") or "").strip()
             summary = str(record.get("summary") or "").strip()
             if title.lower().startswith(("http://", "https://")):
@@ -203,8 +220,11 @@ def slate_prompt(pack: dict, creator_lines: str = "", propose: int = PROPOSE,
         parts.append(
             f"Propose {propose} opportunities for today, each a DIFFERENT archetype, "
             "spread across the interests (at most two per interest), at least two "
-            "quick to make. Use a test or comparison only when its result is "
-            "unknown and is the point; never do a long task twice to compare.")
+            "quick to make. Start from an audience frustration when the evidence "
+            "has one. A video title, changelog, or technical article is not the "
+            "video. Prefer an entertaining premise a stranger understands in one "
+            "sentence. Use a test or comparison only when its result is unknown "
+            "and is the point; never do a long task twice to compare.")
     parts.append(CARD_FIELDS + "Never state a result as if it already happened. "
                  "Never pad: return fewer when the evidence supports fewer.")
     return "\n\n".join(parts)

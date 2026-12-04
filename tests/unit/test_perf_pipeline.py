@@ -330,7 +330,7 @@ def test_ideation_evidence_is_capped_ranked_and_keeps_positional_ids():
         n = int(item["id"][1:])
         assert records[n - 1]["source_url"] == item["url"], "e<n> is records[n-1]"
         cap = (intelligence.IDEATION_AUDIENCE_SUMMARY_CHARS
-               if item["authority"] in ("video", "social")
+               if item["authority"] == "video"
                else intelligence.IDEATION_SUMMARY_CHARS)
         assert len(item["summary"]) <= cap
     # the same ids the script stage uses

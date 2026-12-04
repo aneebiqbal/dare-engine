@@ -1426,6 +1426,33 @@ def _domain_in(host: str, domains: tuple[str, ...]) -> bool:
     return False
 
 
+# Frustration lanes. A video title is coverage. These records are the problem
+# a person actually hit. Keyless github_issues and stackexchange sit ahead of
+# paid search in ROUTING_ORDER. Reddit needs a key and stays a later fallback.
+AUDIENCE_PROBLEM_PROVIDERS = frozenset({
+    "reddit", "stackexchange", "github_issues", "quora", "quora_indexed",
+    "youtube_comments",
+})
+
+
+_PROBLEM_HOSTS = ("reddit.com", "quora.com", "stackoverflow.com",
+                   "stackexchange.com")
+
+
+def is_audience_problem(record: dict) -> bool:
+    """True when the record is audience language, not a headline or an article."""
+    provider = str(record.get("provider") or "").lower()
+    if provider in AUDIENCE_PROBLEM_PROVIDERS:
+        return True
+    host = _host(record.get("source_url") or record.get("url") or "")
+    if any(host == domain or host.endswith("." + domain) for domain in _PROBLEM_HOSTS):
+        return True
+    authority = record.get("authority")
+    if not authority:
+        authority = authority_class(provider, record.get("source_url") or record.get("url"))
+    return authority == "social"
+
+
 def authority_class(provider: str | None, url: str | None) -> str:
     """official | authoritative | news | video | social for one evidence record."""
     provider = (provider or "").lower()

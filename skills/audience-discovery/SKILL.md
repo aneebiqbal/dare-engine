@@ -11,7 +11,7 @@ model: none
 
 ## What it decides
 
-Which audience questions and problems exist for a topic. `api/app/demand.py:discover` runs the lanes side by side and classifies each signal as OBSERVED_DEMAND or INDIRECT_DEMAND_SIGNAL.
+Which audience questions and problems exist for a topic. `api/app/demand.py:discover` runs the lanes side by side and classifies each signal as OBSERVED_DEMAND or INDIRECT_DEMAND_SIGNAL. Those problems are creative fuel for ideation. A video title is coverage of what already exists, not the idea.
 
 ## Inputs
 

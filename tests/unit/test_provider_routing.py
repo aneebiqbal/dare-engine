@@ -436,6 +436,10 @@ def test_provider_overview_reports_true_state_quota_and_setup(monkeypatch):
     assert out["exa"]["setup"]["env"] == "EXA_API_KEY" and out["exa"]["setup"]["docs"]
     assert out["gdelt"]["configured"] is True
     assert [p["id"] for p in out.values()][:3] == ["youtube", "rss", "gdelt"]  # free first
+    order = connectors.ROUTING_ORDER
+    paid = ("socialcrawl", "tavily", "exa", "firecrawl")
+    for name in ("github_issues", "stackexchange"):
+        assert order.index(name) < min(order.index(p) for p in paid)
     assert KEY not in json.dumps(list(out.values()))
 
 

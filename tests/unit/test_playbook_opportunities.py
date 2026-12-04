@@ -181,6 +181,29 @@ EVIDENCE = {
 }
 
 
+def test_pack_keeps_a_frustration_when_videos_would_fill_it():
+    videos = [
+        {"title": f"Resolve tutorial {i}", "authority": "video", "provider": "youtube",
+         "source_url": f"https://www.youtube.com/watch?v={i}",
+         "summary": "A colour page walkthrough"}
+        for i in range(6)
+    ]
+    problem = {
+        "title": "How do I stop Resolve from crushing the blacks?",
+        "authority": "social", "provider": "reddit",
+        "source_url": "https://www.reddit.com/r/editors/comments/1/crushing",
+        "summary": "I can't get the skin tones back.",
+    }
+    pack = opportunities.build_pack(
+        [{"id": "i-a", "label": "Color Grade", "topic_id": "t-a"}],
+        {"i-a": videos + [problem]}, [], [])
+    assert any("crushing the blacks" in e["title"] for e in pack["evidence"])
+    prompt = opportunities.slate_prompt(pack, "Channel niche: colour grading\n")
+    assert "audience frustration" in prompt.lower()
+    assert "technical article is not the video" in prompt
+    assert len(prompt) < 4500, len(prompt)
+
+
 def test_pack_skips_bare_links_reads_reddit_slugs_and_drops_shopping_roundups():
     pack = opportunities.build_pack(INTERESTS, EVIDENCE, ["An earlier idea"], [])
     ids = {e["id"]: e for e in pack["evidence"]}
