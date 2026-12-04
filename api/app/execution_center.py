@@ -397,6 +397,11 @@ def shape_parent(row: tuple, now_dt, now_epoch: float) -> dict:
     if live and deadline:
         credit = _float(counters.get("queue_credit_seconds")) or 0.0
         remaining = round(max(0.0, deadline + credit - now_epoch), 1)
+        # The budget is the generation ceiling; queue credit may extend the
+        # wall-clock deadline but must never make the budget look bigger than it
+        # is (a 10-minute run must not show 14 minutes left).
+        if budget:
+            remaining = min(remaining, float(budget))
     kids = [shape_child(dict(zip(_CHILD_KEYS, (c.get(k) for k in _CHILD_KEYS))), now_dt, now_epoch, rid)
             for c in (children or [])]
     server_child = None

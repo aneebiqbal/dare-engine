@@ -345,6 +345,10 @@ def park(job_id: str, delay_seconds: int | None = None) -> bool:
                     "available_at = now() + make_interval(secs => %s), "
                     "payload = jsonb_set(payload, '{parks}', "
                     "  to_jsonb(COALESCE((payload->>'parks')::int, 0) + 1)), "
+                    # A park is a wait, not a failed attempt: claim() added one
+                    # attempt, so put it back. Otherwise a run that parks 24 times
+                    # reports 25 "attempts" and looks like retry amplification.
+                    "attempts = GREATEST(attempts - 1, 0), "
                     "updated_at = now() "
                     "WHERE id = %s AND COALESCE((payload->>'parks')::int, 0) < %s "
                     "RETURNING id",
@@ -389,18 +393,10 @@ def run_once(worker_id: str, pool: str | None = None) -> bool:
             contract=contract, after_seconds=_scheduler.park_after_seconds(),
         ))
     try:
-        if (payload or {}).get("parks"):
-            # Queue waiting is not generation. A run that parked and resumed
-            # must not be failed for the wall-clock it spent in the queue, so
-            # its budget restarts here; MAX_PARKS bounds the total wait.
-            try:
-                from . import ai
-
-                ai.set_research_deadline(
-                    time.time() + intelligence.run_budget_for_mode(
-                        (payload or {}).get("mode") or "daily"))
-            except Exception:  # noqa: BLE001 - a missing deadline only tightens
-                pass
+        # The deadline is fixed at admission and persisted on the run; a park or
+        # a requeue must never restart it. Queue waiting is credited back by
+        # ai.add_queue_credit during the model-call wait, capped, so a parked run
+        # resumes with the time it had left.
         if kind == KIND_DEEPEN:
             intelligence.deepen_idea_job(
                 payload["run_id"], payload["idea_id"], {"id": user_id}, job_id=job_id
