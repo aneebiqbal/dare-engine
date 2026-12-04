@@ -33,15 +33,18 @@ def test_known_profile_and_persona_answers_are_never_asked_again():
                "weekly_recording_minutes": 240, "goals": ["Teach budgeting"]}
     persona = {
         "expertise": {"value": "I work in finance or accounting", "provenance": "USER_SELECTED"},
-        # A model's guess is not the creator's answer: it is still asked.
+        # An AI guess is settled in persona review (approve/edit/reject), not
+        # re-asked in the interview.
         "audience": {"value": "People new to money", "provenance": "AI_SUGGESTED"},
         "tone": "Calm",  # a plain value the creator saved in the editor
     }
     known = onboarding.known_answers(profile, persona, None)
-    assert set(known) == {"experience", "language_region", "capacity", "goal", "tone"}
+    assert set(known) == {"experience", "language_region", "capacity", "goal",
+                          "tone", "audience"}
     assert known["capacity"]["values"] == ["3-5h"]
     assert known["language_region"]["values"] == ["en", "United Kingdom"]
     assert known["experience"]["source"] == "channel_persona"
+    assert known["audience"]["source"] == "inferred"
 
     first = onboarding.next_questions("finance", ["Investing basics"], {}, known)
     assert _ids(first) == ["content_type"]  # the only core question left
@@ -49,8 +52,9 @@ def test_known_profile_and_persona_answers_are_never_asked_again():
     answers = {"content_type": ["to-camera-explanations"]}
     second = onboarding.next_questions("finance", ["Investing basics"], answers, known)
     asked = set(_ids(second)) | set(second["unknown"])
-    assert "audience" in asked                       # AI-suggested value is asked
-    assert not asked & {"experience", "language_region", "capacity", "goal", "tone"}
+    assert "audience" not in asked
+    assert not asked & {"experience", "language_region", "capacity", "goal", "tone",
+                        "audience"}
 
 
 def test_public_channel_language_settles_the_question_but_is_not_a_selection():

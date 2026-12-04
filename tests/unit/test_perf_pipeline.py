@@ -578,6 +578,9 @@ def _wire(monkeypatch, retrieval_counters=None, fill_raises=None):
     monkeypatch.setattr(intel, "store_evidence", lambda cur, tid, recs: len(recs))
     monkeypatch.setattr(intel, "_demand_signals",
                         lambda topic: events.append(("demand_search",)) or [])
+    # Audience discovery can hit GitHub/network; keep the perf suite hermetic.
+    monkeypatch.setattr(intel.demand, "discover",
+                        lambda *a, **k: {"signals": [], "sources": []})
     monkeypatch.setattr(gaps, "followup_sources", lambda: ["youtube"])
     monkeypatch.setattr(intel.gaps, "run_rounds",
                         lambda t, recs, *a, **k: events.append(("gap_search",)) or (recs, []))

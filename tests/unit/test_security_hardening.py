@@ -55,6 +55,7 @@ def test_redirect_to_private_address_is_refused(monkeypatch):
 
 
 def test_fetch_requests_identity_encoding(monkeypatch):
+    monkeypatch.setattr(connectors, "validate_destination", lambda url: url)
     monkeypatch.setattr(connectors, "_pin_connect", lambda parsed, timeout: object())
     monkeypatch.setattr(connectors.http.client, "HTTPConnection", _FakeConnection)
     connectors._fetch("https://example.com/x")

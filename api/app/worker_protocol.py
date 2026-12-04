@@ -958,7 +958,7 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
             attempts = attempts + 1,
             attempt = attempt + 1,
             attempt_id = %s::uuid,
-            payload = jsonb_set(j.payload, '{deadline_epoch}', to_jsonb(
+            payload = jsonb_set(j.payload, '{{deadline_epoch}}', to_jsonb(
                 round((extract(epoch from now())
                        + GREATEST(30, LEAST(%s, COALESCE(
                             (j.payload->>'budget_seconds')::numeric,
