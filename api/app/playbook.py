@@ -292,6 +292,74 @@ def mechanism_named(text: str) -> bool:
     return bool(_MECHANISM_PHRASE.search(text or ""))
 
 
+# Archetypes Breakthrough Pulse and similar tech-entertainment channels should
+# lead with before generic news, listicles or dense tutorials.
+PREFERRED_ENTERTAINMENT_ARCHETYPES = frozenset({
+    "USEFUL_EXPERIMENT", "FAILURE_INVESTIGATION", "COUNTERINTUITIVE_EXPLANATION",
+    "HIDDEN_DISCOVERY", "PRACTICAL_SOLUTION", "TRANSFORMATION",
+    "UNEXPECTED_CONNECTION", "UNANSWERED_QUESTION",
+})
+
+GENERIC_ENTERTAINMENT_DEFECTS = frozenset({
+    "LISTICLE", "GENERIC_TUTORIAL", "NEWS_AS_TITLE", "BORING_SUMMARY",
+    "RESTATED_SOURCE", "ARTICLE_RECOMMENDATION", "TECHNICAL_EXPLANATION",
+})
+
+
+def is_tech_entertainment_channel(creator: dict | None) -> bool:
+    """Named Breakthrough Pulse or DNA that is technology for entertainment."""
+    if not isinstance(creator, dict):
+        return False
+    name = " ".join(str(creator.get("name") or "").casefold().split())
+    if name == "breakthrough pulse":
+        return True
+    dna = creative_dna(creator)
+    why = " ".join(str(x).lower() for x in (dna.get("why_watch") or []))
+    identity = str(dna.get("identity") or "").lower()
+    subject = str(dna.get("subject") or "").lower()
+    if "technolog" in subject and (
+            "entertainment" in why or "entertaining" in identity):
+        return True
+    return False
+
+
+def allows_generic_packaging(candidate: dict, steer: dict | None = None) -> bool:
+    """Creator explicitly asked for news, listicles or a tutorial walkthrough."""
+    steer = steer or {}
+    if candidate.get("allow_generic_packaging"):
+        return True
+    text = " ".join(str(x).lower() for x in (
+        steer.get("note"), steer.get("prompt"),
+        *steer.get("live_instructions", []),
+        *steer.get("feedback", [])) if x)
+    return bool(re.search(
+        r"\b(news recap|roundup|listicle|top \d+|tutorial|walkthrough|deep dive|"
+        r"explainer|guide)\b",
+        text,
+    ))
+
+
+def entertainment_format_penalty(candidate: dict, creator: dict | None = None,
+                                 *, defects: set[str] | None = None,
+                                 steer: dict | None = None) -> int:
+    """Points to subtract on opportunity slates for generic tech packaging."""
+    if not is_tech_entertainment_channel(creator):
+        return 0
+    if allows_generic_packaging(candidate, steer):
+        return 0
+    from . import creative as _creative
+
+    codes = defects if defects is not None else set(_creative.defects(candidate))
+    if codes & GENERIC_ENTERTAINMENT_DEFECTS:
+        return 3
+    arch = archetype_of(candidate)
+    if arch and arch not in PREFERRED_ENTERTAINMENT_ARCHETYPES:
+        if arch == "TECHNICAL_BREAKTHROUGH":
+            return 2
+        return 1
+    return 0
+
+
 def mechanism_brief() -> str:
     """The mechanisms as compact prompt lines."""
     return "\n".join(f"- {mid}: {brief}" for mid, brief, *_rest in CREATIVE_MECHANISMS)

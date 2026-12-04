@@ -75,10 +75,14 @@ def _cloud(monkeypatch):
 
 
 def test_cloud_model_id_is_never_sent_to_a_device(_cloud):
-    # No request, and a caller that fell back to settings.llm_model: both empty.
-    assert remote_inference.worker_model("topic_candidates", None) == ""
-    assert remote_inference.worker_model("original_angles", "cloud-model-id") == ""
-    assert remote_inference.worker_model("video_script", None) == ""
+    # The adaptive router selects a local registry model; the cloud provider's
+    # id never reaches a device, with or without a caller-supplied fallback.
+    for kind, requested in (("topic_candidates", None),
+                            ("original_angles", "cloud-model-id"),
+                            ("video_script", None)):
+        picked = remote_inference.worker_model(kind, requested)
+        assert picked != "cloud-model-id"
+        assert picked, "the router must select a local model"
 
 
 def test_worker_models_route_by_capability(_cloud, monkeypatch):
@@ -92,6 +96,17 @@ def test_worker_models_route_by_capability(_cloud, monkeypatch):
     assert remote_inference.worker_model("video_script", "pinned:14b") == "pinned:14b"
     # ...but the cloud id falls through to the worker setting.
     assert remote_inference.worker_model("ideate", "cloud-model-id") == "big:27b"
+
+
+def test_adaptive_router_selects_a_model_when_a_profile_is_set(_cloud, monkeypatch):
+    monkeypatch.setattr(_cloud, "model_profile", "automatic")
+    monkeypatch.setattr(_cloud, "model_available_gb", 36.0)
+    assert remote_inference.worker_model("video_script") == "qwen3.8:27b-mlx"
+    # A small budget routes to a model that fits.
+    monkeypatch.setattr(_cloud, "model_available_gb", 8.0)
+    picked = remote_inference.worker_model("video_script")
+    from app import model_router
+    assert model_router.models()[picked]["resident_gb"] <= 8
 
 
 def test_local_endpoint_model_is_a_local_name_and_may_be_sent(_cloud, monkeypatch):

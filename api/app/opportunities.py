@@ -364,6 +364,8 @@ def assess(raw_cards: list[dict], pack: dict, creator: dict | None = None,
         total = sum(s["score"] for s in scores.values())
         total += 1 if effort["effort"] == "quick" else (-1 if effort["effort"] == "heavy" else 0)
         total += 1 if any(l["evidence_ids"] for l in lenses) else 0
+        total -= playbook.entertainment_format_penalty(
+            cand, creator, defects=set(tri["codes"]))
         newest = min((d for d in (_days_old(r.get("published_at"))
                                   for r in cand["evidence_refs"]) if d is not None),
                      default=None)

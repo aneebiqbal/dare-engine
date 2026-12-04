@@ -77,3 +77,36 @@ def test_vision_fallback_is_not_a_text_model():
 def test_embedding_model_is_never_used_for_creative_work():
     picked = model_router.select("creative", profile="quality", available_gb=36)
     assert "embedding" not in model_router.models()[picked]["capabilities"]
+
+
+def test_available_memory_is_measured_without_a_dependency():
+    value = model_router.measure_available_gb()
+    assert value is None or value > 0
+
+
+def test_summary_lists_verified_models():
+    s = model_router.summary()
+    assert "qwen3.8:27b-mlx" in s["models"]
+    assert s["models"]["qwen3.8:27b-mlx"]["license"] == "Apache-2.0"
+
+
+def test_plan_batch_groups_by_model_and_keeps_a_resident_model_together():
+    requests = [
+        {"kind": "ideate"},
+        {"kind": "claim_verify"},
+        {"kind": "hook_rewrite"},
+        {"kind": "ideate"},
+    ]
+    plan = model_router.plan_batch(requests, profile="quality", available_gb=36,
+                                   resident=("qwen3.8:27b-mlx",))
+    assert len(plan) < len(requests), "compatible requests must share a model"
+    assert all(len(group["requests"]) >= 1 for group in plan)
+    # Every request appears exactly once.
+    assert sum(len(g["requests"]) for g in plan) == len(requests)
+
+
+def test_plan_batch_puts_the_resident_model_first():
+    requests = [{"kind": "claim_verify"}, {"kind": "editor"}]
+    plan = model_router.plan_batch(requests, profile="balanced", available_gb=36,
+                                   resident=("qwen2.5-coder:14b",))
+    assert plan[0]["model"] == "qwen2.5-coder:14b"

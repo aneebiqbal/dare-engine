@@ -1600,6 +1600,26 @@ def near_duplicates(candidate: dict, prior: list, topic: str | None = None,
         result = premise_similarity(candidate, item, common)
         if result["similarity"] >= threshold:
             out.append({"title": title, **result, "status": status})
+            continue
+        # Paraphrases with no token overlap on title/angle still repeat the idea.
+        from . import semantic
+
+        score, sem_basis = semantic.near_duplicate_score(candidate, item)
+        sem_limit = (semantic.SEMANTIC_NEAR_EMBED_THRESHOLD
+                     if sem_basis == "embedding"
+                     else semantic.SEMANTIC_NEAR_THRESHOLD)
+        if semantic.shared_source_overlap(candidate, item):
+            sem_limit -= 0.06
+        if score >= sem_limit:
+            shared = sorted(
+                semantic.content_tokens(semantic.concept_blob(candidate))
+                & semantic.content_tokens(semantic.concept_blob(item))
+            )[:8]
+            out.append({
+                "title": title, "similarity": score, "title_similarity": None,
+                "premise_similarity": None, "shared": shared,
+                "basis": f"semantic_{sem_basis}", "status": status,
+            })
     out.sort(key=lambda r: r["similarity"], reverse=True)
     return out
 

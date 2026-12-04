@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clipdesk.local/benchmarks/certification/report.schema.json",
+  "title": "Clipdesk journey certification report",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "mode",
+    "certified",
+    "generated_at",
+    "summary",
+    "journeys"
+  ],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "mode": { "type": "string", "enum": ["dry_run", "live"] },
+    "certified": {
+      "type": "boolean",
+      "description": "Must be false when mode is dry_run"
+    },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "environment": { "type": "object" },
+    "summary": {
+      "type": "object",
+      "required": ["total", "passed", "failed", "skipped", "unavailable", "dry_run_only"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "integer", "minimum": 0 },
+        "unavailable": { "type": "integer", "minimum": 0 },
+        "dry_run_only": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "journeys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "status", "certified", "criteria_results"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-J]$" },
+          "title": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": [
+              "dry_run_only",
+              "passed",
+              "failed",
+              "skipped",
+              "unavailable",
+              "partial"
+            ]
+          },
+          "certified": { "type": "boolean" },
+          "definition": { "type": "object" },
+          "criteria_results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "passed", "detail"],
+              "properties": {
+                "id": { "type": "string" },
+                "description": { "type": "string" },
+                "passed": { "type": "boolean" },
+                "detail": { "type": "string" }
+              }
+            }
+          },
+          "evidence": { "type": "object" },
+          "notes": { "type": "string" }
+        }
+      }
+    }
+  }
+}

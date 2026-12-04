@@ -144,8 +144,8 @@ def test_w4_clips_and_history(browser, size):
     try:
         sign_in(page, "Alice")
         page.goto(f"{WEB}/clips", wait_until="networkidle")
-        page.wait_for_selector("text=Your Shorts", timeout=15000)
-        page.wait_for_selector("#main-content >> text=Review", timeout=15000)
+        page.wait_for_selector("text=Finished Shorts", timeout=15000)
+        page.wait_for_selector("#main-content >> text=Library", timeout=15000)
         page.goto(f"{WEB}/history", wait_until="networkidle")
         page.wait_for_selector("text=Mission history", timeout=15000)
     finally:

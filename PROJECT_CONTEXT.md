@@ -52,6 +52,14 @@ no always-on cloud inference.
   expired workflows). `unconsumed_results` (~650) is historical completed
   output whose runs already ended, not an active fault. `api/app/db.close()`
   keeps standalone shutdown quiet.
+- Adaptive model router (`api/app/model_router.py`,
+  `shared/model_registry.json`): skills declare a capability, not a model; the
+  router picks a verified model by profile, free memory and residency, with an
+  explicit fallback chain and `plan_batch` to group compatible work.
+  `docs/model-registry-2026-12-05.md` records the verified licences, sizes and
+  the M3 Max hardware limits. Semantic dedupe/rerank lives in
+  `api/app/semantic.py` (embeddings when present, deterministic token overlap
+  otherwise).
 
 ## Outstanding defects / limits
 

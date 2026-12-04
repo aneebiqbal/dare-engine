@@ -1,0 +1,83 @@
+-- Multiple creative personas per channel. The live intelligence engines still
+-- read creator_channels; the active persona is mirrored there. Version history
+-- and strategy proposals are scoped by persona_id so switching personas does
+-- not collide version numbers or draft/approved rows.
+
+CREATE TABLE IF NOT EXISTS channel_personas (
+    id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    channel_id        uuid NOT NULL REFERENCES creator_channels(id) ON DELETE CASCADE,
+    name              text NOT NULL,
+    persona           jsonb NOT NULL DEFAULT '{}',
+    strategy          jsonb NOT NULL DEFAULT '{}',
+    persona_version   integer NOT NULL DEFAULT 0,
+    strategy_version  integer NOT NULL DEFAULT 0,
+    is_active         boolean NOT NULL DEFAULT false,
+    created_at        timestamptz NOT NULL DEFAULT now(),
+    updated_at        timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS channel_personas_channel_idx
+    ON channel_personas (channel_id, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS channel_personas_one_active_idx
+    ON channel_personas (channel_id) WHERE is_active;
+
+ALTER TABLE creator_channels
+    ADD COLUMN IF NOT EXISTS active_persona_id uuid
+    REFERENCES channel_personas(id) ON DELETE SET NULL;
+
+ALTER TABLE creator_channel_versions
+    ADD COLUMN IF NOT EXISTS persona_id uuid
+    REFERENCES channel_personas(id) ON DELETE CASCADE;
+
+ALTER TABLE channel_strategy_proposals
+    ADD COLUMN IF NOT EXISTS persona_id uuid
+    REFERENCES channel_personas(id) ON DELETE CASCADE;
+
+-- One default persona per existing channel, then wire dependents.
+INSERT INTO channel_personas (
+    channel_id, name, persona, strategy, persona_version, strategy_version, is_active
+)
+SELECT c.id,
+       'Default',
+       c.persona,
+       c.strategy,
+       COALESCE(c.persona_version, 0),
+       COALESCE(c.strategy_version, 0),
+       true
+  FROM creator_channels c
+ WHERE NOT EXISTS (
+       SELECT 1 FROM channel_personas p WHERE p.channel_id = c.id
+   );
+
+UPDATE creator_channels c
+   SET active_persona_id = p.id
+  FROM channel_personas p
+ WHERE p.channel_id = c.id
+   AND p.is_active
+   AND c.active_persona_id IS NULL;
+
+UPDATE creator_channel_versions v
+   SET persona_id = p.id
+  FROM channel_personas p
+ WHERE p.channel_id = v.channel_id
+   AND v.persona_id IS NULL;
+
+UPDATE channel_strategy_proposals sp
+   SET persona_id = p.id
+  FROM channel_personas p
+ WHERE p.channel_id = sp.channel_id
+   AND sp.persona_id IS NULL;
+
+ALTER TABLE creator_channel_versions
+    DROP CONSTRAINT IF EXISTS creator_channel_versions_channel_id_kind_version_key;
+ALTER TABLE creator_channel_versions
+    ADD CONSTRAINT creator_channel_versions_channel_persona_kind_version_key
+    UNIQUE (channel_id, persona_id, kind, version);
+
+DROP INDEX IF EXISTS channel_strategy_one_draft_idx;
+DROP INDEX IF EXISTS channel_strategy_one_approved_idx;
+CREATE UNIQUE INDEX channel_strategy_one_draft_idx
+    ON channel_strategy_proposals (channel_id, persona_id) WHERE status = 'draft';
+CREATE UNIQUE INDEX channel_strategy_one_approved_idx
+    ON channel_strategy_proposals (channel_id, persona_id) WHERE status = 'approved';
+
+-- research_runs still stamp from creator_channels (the active persona mirror).

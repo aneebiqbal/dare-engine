@@ -389,6 +389,7 @@ def _routing() -> dict:
         return {
             "profile": settings.model_profile,
             "available_gb": settings.model_available_gb,
+            "measured_available_gb": model_router.measure_available_gb(),
             "registry": model_router.summary(),
             "selected": {
                 kind: model_router.select_for_kind(kind)

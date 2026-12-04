@@ -1934,14 +1934,35 @@ _PROPOSAL_COLUMNS = ("id, version, status, source, strategy, diff, base_version,
                      "created_at, updated_at, approved_at")
 
 
+def _proposal_persona_id(channel_id: str, cur) -> str | None:
+    from . import channel_personas
+
+    try:
+        return channel_personas.active_persona_id(cur, channel_id)
+    except Exception:  # noqa: BLE001 - before 0097 or missing channel
+        return None
+
+
 def current_proposals(channel_id: str, cur=None) -> dict:
-    sql = (f"SELECT {_PROPOSAL_COLUMNS} FROM channel_strategy_proposals WHERE channel_id = %s "
-           "AND status IN ('approved', 'draft')")
+    persona_clause = ""
+    params: list = [channel_id]
     if cur is not None:
-        cur.execute(sql + " FOR UPDATE", (channel_id,))
+        pid = _proposal_persona_id(channel_id, cur)
+        if pid:
+            persona_clause = " AND persona_id = %s"
+            params.append(pid)
+        cur.execute(
+            f"SELECT {_PROPOSAL_COLUMNS} FROM channel_strategy_proposals WHERE channel_id = %s "
+            f"AND status IN ('approved', 'draft'){persona_clause} FOR UPDATE",
+            tuple(params),
+        )
         rows = cur.fetchall()
     else:
-        rows = db.read(sql, (channel_id,))
+        rows = db.read(
+            f"SELECT {_PROPOSAL_COLUMNS} FROM channel_strategy_proposals WHERE channel_id = %s "
+            "AND status IN ('approved', 'draft')",
+            (channel_id,),
+        )
     out = {"approved": None, "draft": None}
     for r in rows:
         p = _proposal(r)
@@ -1961,15 +1982,32 @@ def _carry_edits(strategy: dict, base: dict | None) -> list[str]:
 
 def _insert(cur, channel_id: str, user_id: str | None, strategy: dict, diff: dict,
             base_version, inputs: dict, source: str, audit_id=None, job_id=None) -> dict:
-    cur.execute("SELECT coalesce(max(version), 0) FROM channel_strategy_proposals "
-                "WHERE channel_id = %s", (channel_id,))
+    persona_id = _proposal_persona_id(channel_id, cur)
+    if persona_id:
+        cur.execute(
+            "SELECT coalesce(max(version), 0) FROM channel_strategy_proposals "
+            "WHERE channel_id = %s AND persona_id = %s",
+            (channel_id, persona_id),
+        )
+    else:
+        cur.execute("SELECT coalesce(max(version), 0) FROM channel_strategy_proposals "
+                    "WHERE channel_id = %s", (channel_id,))
     version = int(cur.fetchone()[0]) + 1
-    cur.execute(
-        "INSERT INTO channel_strategy_proposals (channel_id, version, status, source, strategy, "
-        "diff, base_version, inputs, audit_id, job_id, created_by) "
-        "VALUES (%s, %s, 'draft', %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
-        (channel_id, version, source, json.dumps(strategy), json.dumps(diff), base_version,
-         json.dumps(inputs or {}), audit_id, job_id, user_id))
+    if persona_id:
+        cur.execute(
+            "INSERT INTO channel_strategy_proposals "
+            "(channel_id, persona_id, version, status, source, strategy, "
+            "diff, base_version, inputs, audit_id, job_id, created_by) "
+            "VALUES (%s, %s, %s, 'draft', %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+            (channel_id, persona_id, version, source, json.dumps(strategy), json.dumps(diff),
+             base_version, json.dumps(inputs or {}), audit_id, job_id, user_id))
+    else:
+        cur.execute(
+            "INSERT INTO channel_strategy_proposals (channel_id, version, status, source, strategy, "
+            "diff, base_version, inputs, audit_id, job_id, created_by) "
+            "VALUES (%s, %s, 'draft', %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+            (channel_id, version, source, json.dumps(strategy), json.dumps(diff), base_version,
+             json.dumps(inputs or {}), audit_id, job_id, user_id))
     return {"id": str(cur.fetchone()[0]), "version": version}
 
 

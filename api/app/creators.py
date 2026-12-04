@@ -669,13 +669,50 @@ def refresh_channel(user_id: str, channel_id: str, *, force: bool = False) -> di
 
 
 def _save_version(cur, channel_id: str, kind: str, payload: dict,
-                  user_id: str) -> int:
+                  user_id: str, *, persona_id: str | None = None) -> int:
     """Append one immutable persona/strategy/context version and point the
-    channel at it. ``context`` needs migration 0069."""
+    channel at it. ``context`` needs migration 0069.
+
+    Persona and strategy versions are scoped to ``channel_personas`` when
+    migration 0097 is present; the active persona is mirrored on
+    ``creator_channels`` for existing intelligence callers."""
     column = {"persona": "persona", "strategy": "strategy", "context": "context"}.get(kind)
     if column is None:
         raise ValueError(f"unknown version kind {kind!r}")
     version_column = f"{column}_version"
+    persona_row_id = None
+    if kind in ("persona", "strategy"):
+        from . import channel_personas
+
+        persona_row_id = persona_id or channel_personas.active_persona_id(cur, channel_id)
+        cur.execute(
+            f"SELECT {version_column}, is_active FROM channel_personas WHERE id = %s",
+            (persona_row_id,),
+        )
+        prow = cur.fetchone()
+        if prow is None:
+            raise HTTPException(404, "persona not found")
+        next_version = int(prow[0] or 0) + 1
+        persona_active = bool(prow[1])
+        cur.execute(
+            f"UPDATE channel_personas SET {column} = %s, {version_column} = %s, "
+            "updated_at = now() WHERE id = %s",
+            (json.dumps(payload or {}), next_version, persona_row_id),
+        )
+        if persona_active:
+            cur.execute(
+                f"UPDATE creator_channels SET {column} = %s, {version_column} = %s, "
+                "updated_at = now() WHERE id = %s",
+                (json.dumps(payload or {}), next_version, channel_id),
+            )
+        cur.execute(
+            "INSERT INTO creator_channel_versions "
+            "(channel_id, persona_id, kind, version, payload, created_by) "
+            "VALUES (%s, %s, %s, %s, %s, %s)",
+            (channel_id, persona_row_id, kind, next_version,
+             json.dumps(payload or {}), user_id),
+        )
+        return next_version
     cur.execute(
         f"SELECT {version_column} FROM creator_channels WHERE id = %s", (channel_id,)
     )
@@ -725,13 +762,22 @@ def channel_versions(user_id: str, channel_id: str, kind: str) -> list[dict]:
         raise HTTPException(422, "kind must be persona, strategy or context")
     with db.session() as conn:
         with conn.cursor() as cur:
+            persona_filter = ""
+            params: list = [channel_id, kind, user_id]
+            if kind in ("persona", "strategy"):
+                from . import channel_personas
+
+                pid = channel_personas.ensure_default_persona(cur, channel_id)
+                persona_filter = " AND (v.persona_id = %s OR v.persona_id IS NULL) "
+                params.insert(2, pid)
             cur.execute(
                 "SELECT v.version, v.payload, v.created_at FROM creator_channel_versions v "
                 "JOIN creator_channels c ON c.id = v.channel_id "
-                "WHERE v.channel_id = %s AND v.kind = %s AND c.profile_id IN "
+                f"WHERE v.channel_id = %s AND v.kind = %s{persona_filter}"
+                "AND c.profile_id IN "
                 "(SELECT id FROM creator_profiles WHERE user_id = %s) "
                 "ORDER BY v.version DESC LIMIT 20",
-                (channel_id, kind, user_id),
+                tuple(params),
             )
             rows = cur.fetchall()
     return [

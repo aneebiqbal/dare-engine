@@ -5081,6 +5081,101 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/personas:
+    get:
+      summary: Channel Personas List
+      operationId: channel_personas_list_me_channels__channel_id__personas_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+    post:
+      summary: Channel Personas Create
+      operationId: channel_personas_create_me_channels__channel_id__personas_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /me/channels/{channel_id}/personas/{persona_id}:
+    patch:
+      summary: Channel Personas Update
+      operationId: channel_personas_update_me_channels__channel_id__personas__persona_id__patch
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: persona_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Persona Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /me/channels/{channel_id}/personas/{persona_id}/activate:
+    post:
+      summary: Channel Personas Activate
+      operationId: channel_personas_activate_me_channels__channel_id__personas__persona_id__activate_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: persona_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Persona Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /me/channels/{channel_id}/versions/{kind}:
     get:
       summary: Channel Version History

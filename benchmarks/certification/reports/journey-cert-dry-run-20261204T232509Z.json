@@ -1,0 +1,767 @@
+{
+  "schema_version": 1,
+  "mode": "dry_run",
+  "certified": false,
+  "generated_at": "2026-12-04T23:25:09.124776+00:00",
+  "environment": {
+    "network": false,
+    "executed": false
+  },
+  "summary": {
+    "total": 10,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "unavailable": 0,
+    "dry_run_only": 10
+  },
+  "journeys": [
+    {
+      "id": "A",
+      "title": "Existing channel research",
+      "status": "dry_run_only",
+      "certified": false,
+      "definition": {
+        "id": "A",
+        "title": "Existing channel research",
+        "summary": "Research on an established channel/topic with demand signals and gap follow-ups.",
+        "reference": "docs/m2-status-report.md §5 (Journey A, run 719f7f67…)",
+        "reference_run_id": "719f7f67",
+        "requires": [
+          "api",
+          "worker",
+          "dev_auth"
+        ],
+        "steps": [
+          {
+            "id": "a1",
+            "description": "Select an existing channel with persona/strategy context.",
+            "expected_artifacts": [
+              "channel_id",
+              "persona_version"
+            ]
+          },
+          {
+            "id": "a2",
+            "description": "Run topic research and wait for a terminal run status.",
+            "expected_artifacts": [
+              "research_run_id",
+              "run_status",
+              "counters"
+            ]
+          },
+          {
+            "id": "a3",
+            "description": "Verify ideas include demand evidence and director verdicts.",
+            "expected_artifacts": [
+              "ideas_json",
+              "demand_links"
+            ]
+          }
+        ],
+        "criteria": [
+          {
+            "id": "a_terminal",
+            "description": "Run reaches a terminal status"
+          },
+          {
+            "id": "a_ideas",
+            "description": "At least one idea saved"
+          },
+          {
+            "id": "a_demand",
+            "description": "Observed demand signals recorded"
+          },
+          {
+            "id": "a_viable",
+            "description": "At least one VIABLE director verdict"
+          }
+        ]
+      },
+      "criteria_results": [
+        {
+          "id": "a_terminal",
+          "description": "Run reaches a terminal status",
+          "passed": true,
+          "detail": "criterion listed for live evaluation"
+        },
+        {
+          "id": "a_ideas",
+          "description": "At least one idea saved",
+          "passed": true,
+          "detail": "live requires ideas_count >= 1"
+        },
+        {
+          "id": "a_demand",
+          "description": "Observed demand signals recorded",
+          "passed": true,
+          "detail": "live requires demand_observed >= 1"
+        },
+        {
+          "id": "a_viable",
+          "description": "At least one VIABLE director verdict",
+          "passed": true,
+          "detail": "live requires viable_count >= 1"
+        }
+      ],
+      "evidence": {},
+      "notes": "Dry-run: definition only, not live certified."
+    },
+    {
+      "id": "B",
+      "title": "Different niche (Retro arcade)",
+      "status": "dry_run_only",
+      "certified": false,
+      "definition": {
+        "id": "B",
+        "title": "Different niche (Retro arcade)",
+        "summary": "A second niche produces multiple VIABLE ideas without AI fallback.",
+        "reference": "docs/m2-status-report.md §5, benchmarks/opportunity_eval/journey_b.json",
+        "reference_run_id": "e19867ea",
+        "requires": [
+          "api",
+          "worker",
+          "dev_auth"
+        ],
+        "steps": [
+          {
+            "id": "b1",
+            "description": "Use a gaming/retro topic distinct from Journey A.",
+            "expected_artifacts": [
+              "topic_name"
+            ]
+          },
+          {
+            "id": "b2",
+            "description": "Complete research with scripts for qualified ideas.",
+            "expected_artifacts": [
+              "run_status",
+              "counters"
+            ]
+          },
+          {
+            "id": "b3",
+            "description": "Export evaluation snapshot.",
+            "expected_artifacts": [
+              "benchmarks/opportunity_eval/journey_b.json"
+            ]
+          }
+        ],
+        "criteria": [
+          {
+            "id": "b_ideas",
+            "description": "Five ideas saved"
+          },
+          {
+            "id": "b_viable",
+            "description": "All saved ideas VIABLE"
+          },
+          {
+            "id": "b_no_fallback",
+            "description": "No AI fallback flag"
+          }
+        ]
+      },
+      "criteria_results": [
+        {
+          "id": "b_ideas",
+          "description": "Five ideas saved",
+          "passed": true,
+          "detail": "live requires ideas_count >= 5"
+        },
+        {
+          "id": "b_viable",
+          "description": "All saved ideas VIABLE",
+          "passed": true,
+          "detail": "live requires all_viable=true"
+        },
+        {
+          "id": "b_no_fallback",
+          "description": "No AI fallback flag",
+          "passed": true,
+          "detail": "live requires no_ai_fallback=true"
+        }
+      ],
+      "evidence": {},
+      "notes": "Dry-run: definition only, not live certified."
+    },
+    {
+      "id": "C",
+      "title": "New planned channel",
+      "status": "dry_run_only",
+      "certified": false,
+      "definition": {
+        "id": "C",
+        "title": "New planned channel",
+        "summary": "Wizard creates a planned channel with persona and strategy v1 (no YouTube OAuth).",
+        "reference": "docs/m2-status-report.md §5 (channel c7fa3a5b…)",
+        "reference_run_id": null,
+        "requires": [
+          "api",
+          "dev_auth"
+        ],
+        "steps": [
+          {
+            "id": "c1",
+            "description": "Create a planned channel through the API/wizard.",
+            "expected_artifacts": [
+              "channel_id"
+            ]
+          },
+          {
+            "id": "c2",
+            "description": "Persist persona and strategy version 1.",
+            "expected_artifacts": [
+              "persona_version",
+              "strategy_version"
+            ]
+          },
+          {
+            "id": "c3",
+            "description": "Channel lists on /me/channels without OAuth attach.",
+            "expected_artifacts": [
+              "channel_list_entry"
+            ]
+          }
+        ],
+        "criteria": [
+          {
+            "id": "c_created",
+            "description": "Channel id returned"
+          },
+          {
+            "id": "c_persona",
+            "description": "Persona version >= 1"
+          },
+          {
+            "id": "c_strategy",
+            "description": "Strategy version >= 1"
+          }
+        ]
+      },
+      "criteria_results": [
+        {
+          "id": "c_created",
+          "description": "Channel id returned",
+          "passed": true,
+          "detail": "criterion listed for live evaluation"
+        },
+        {
+          "id": "c_persona",
+          "description": "Persona version >= 1",
+          "passed": true,
+          "detail": "live requires persona_version >= 1"
+        },
+        {
+          "id": "c_strategy",
+          "description": "Strategy version >= 1",
+          "passed": true,
+          "detail": "live requires strategy_version >= 1"
+        }
+      ],
+      "evidence": {},
+      "notes": "Dry-run: definition only, not live certified."
+    },
+    {
+      "id": "D",
+      "title": "Bilingual planned channel",
+      "status": "dry_run_only",
+      "certified": false,
+      "definition": {
+        "id": "D",
+        "title": "Bilingual planned channel",
+        "summary": "Urdu/English cooking channel with bilingual topic metadata.",
+        "reference": "docs/m2-status-report.md §5 (topic 2ff2e8df…, journey-cd-director.jpg)",
+        "reference_run_id": null,
+        "requires": [
+          "api",
+          "dev_auth"
+        ],
+        "steps": [
+          {
+            "id": "d1",
+            "description": "Create bilingual channel (language/region fields).",
+            "expected_artifacts": [
+              "channel_id"
+            ]
+          },
+          {
+            "id": "d2",
+            "description": "Add cooking topic with Urdu/English packaging hints.",
+            "expected_artifacts": [
+              "topic_id"
+            ]
+          },
+          {
+            "id": "d3",
+            "description": "Research produces ideas with persona-shaped angles.",
+            "expected_artifacts": [
+              "ideas_json"
+            ]
+          }
+        ],
+        "criteria": [
+          {
+            "id": "d_bilingual",
+            "description": "Channel or topic marks bilingual intent"
+          },
+          {
+            "id": "d_ideas",
+            "description": "At least two ideas after research"
+          }
+        ]
+      },
+      "criteria_results": [
+        {
+          "id": "d_bilingual",
+          "description": "Channel or topic marks bilingual intent",
+          "passed": true,
+          "detail": "criterion listed for live evaluation"
+        },
+        {
+          "id": "d_ideas",
+          "description": "At least two ideas after research",
+          "passed": true,
+          "detail": "live requires ideas_count >= 2"
+        }
+      ],
+      "evidence": {},
+      "notes": "Dry-run: definition only, not live certified."
+    },
+    {
+      "id": "E",
+      "title": "Deep research (deepen)",
+      "status": "dry_run_only",
+      "certified": false,
+      "definition": {
+        "id": "E",
+        "title": "Deep research (deepen)",
+        "summary": "POST /ideas/{id}/deepen appends an immutable script version; honest when no new sources.",
+        "reference": "docs/m2-status-report.md §6 (idea 3876bfc6… → v2)",
+        "reference_run_id": null,
+        "requires": [
+          "api",
+          "worker",
+          "dev_auth"
+        ],
+        "steps": [
+          {
+            "id": "e1",
+            "description": "Pick a VIABLE idea with an existing script.",
+            "expected_artifacts": [
+              "idea_id"
+            ]
+          },
+          {
+            "id": "e2",
+            "description": "Call deepen and wait for HTTP completion.",
+            "expected_artifacts": [
+              "deepen_status",
+              "elapsed_s"
+            ]
+          },
+          {
+            "id": "e3",
+            "description": "Verify new video_idea_versions row.",
+            "expected_artifacts": [
+              "script_version",
+              "revised"
+            ]
+          }
+        ],
+        "criteria": [
+          {
+            "id": "e_http",
+            "description": "Deepen returns HTTP 200"
+          },
+          {
+            "id": "e_version",
+            "description": "Script version increments when revised"
+          },
+          {
+            "id": "e_honest_empty",
+            "description": "Zero new sources yields revised=false with explicit reason"
+          }
+        ]
+      },
+      "criteria_results": [
+        {
+          "id": "e_http",
+          "description": "Deepen returns HTTP 200",
+          "passed": true,
+          "detail": "live requires http_200=true"
+        },
+        {
+          "id": "e_version",
+          "description": "Script version increments when revised",
+          "passed": true,
+          "detail": "criterion listed for live evaluation"
+        },
+        {
+          "id": "e_honest_empty",
+          "description": "Zero new sources yields revised=false with explicit reason",
+          "passed": true,
+          "detail": "criterion listed for live evaluation"
+        }
+      ],
+      "evidence": {},
+      "notes": "Dry-run: definition only, not live certified."
+    },
+    {
+      "id": "F",
+      "title": "Insufficient evidence (honest empty)",
+      "status": "dry_run_only",
+      "certified": false,
+      "definition": {
+        "id": "F",
+        "title": "Insufficient evidence (honest empty)",
+        "summary": "Obscure topic yields zero evidence and zero ideas without silent success.",
+        "reference": "docs/m2-status-report.md §5 (run d223cf1b…)",
+        "reference_run_id": "d223cf1b",
+        "requires": [
+          "api",
+          "worker",
+          "dev_auth"
+        ],
+        "steps": [
+          {
+            "id": "f1",
+            "description": "Run research on a deliberately sparse topic label.",
+            "expected_artifacts": [
+              "topic_name"
+            ]
+          },
+          {
+            "id": "f2",
+            "description": "Confirm counters show zero evidence/candidates.",
+            "expected_artifacts": [
+              "counters"
+            ]
+          },
+          {
+            "id": "f3",
+            "description": "UI/feed classifies as needs attention, not Done.",
+            "expected_artifacts": [
+              "outcome"
+            ]
+          }
+        ],
+        "criteria": [
+          {
+            "id": "f_zero_evidence",
+            "description": "Zero evidence retrieved"
+          },
+          {
+            "id": "f_zero_ideas",
+            "description": "Zero ideas saved"
+          },
+          {
+            "id": "f_honest",
+            "description": "No fake complete outcome"
+          }
+        ]
+      },
+      "criteria_results": [
+        {
+          "id": "f_zero_evidence",
+          "description": "Zero evidence retrieved",
+          "passed": true,
+          "detail": "live requires evidence_count == 0"
+        },
+        {
+          "id": "f_zero_ideas",
+          "description": "Zero ideas saved",
+          "passed": true,
+          "detail": "live requires ideas_count == 0"
+        },
+        {
+          "id": "f_honest",
+          "description": "No fake complete outcome",
+          "passed": true,
+          "detail": "live checks honest empty / partial classification"
+        }
+      ],
+      "evidence": {},
+      "notes": "Dry-run: definition only, not live certified."
+    },
+    {
+      "id": "G",
+      "title": "Multi-tenant isolation",
+      "status": "dry_run_only",
+      "certified": false,
+      "definition": {
+        "id": "G",
+        "title": "Multi-tenant isolation",
+        "summary": "Second user cannot read or modify another channel's data.",
+        "reference": "docs/m2-status-report.md §5.1",
+        "reference_run_id": null,
+        "requires": [
+          "api",
+          "dev_auth"
+        ],
+        "steps": [
+          {
+            "id": "g1",
+            "description": "User A creates or owns channel with an idea.",
+            "expected_artifacts": [
+              "channel_a_id",
+              "idea_a_id"
+            ]
+          },
+          {
+            "id": "g2",
+            "description": "User B lists channels and ideas (must be empty of A).",
+            "expected_artifacts": [
+              "iso_channels"
+            ]
+          },
+          {
+            "id": "g3",
+            "description": "User B GET/PATCH A's resources returns 404.",
+            "expected_artifacts": [
+              "isolation_404"
+            ]
+          }
+        ],
+        "criteria": [
+          {
+            "id": "g_empty",
+            "description": "Iso user channels list empty"
+          },
+          {
+            "id": "g_ideas",
+            "description": "Iso user ideas list empty"
+          },
+          {
+            "id": "g_404",
+            "description": "Cross-tenant idea detail 404"
+          }
+        ]
+      },
+      "criteria_results": [
+        {
+          "id": "g_empty",
+          "description": "Iso user channels list empty",
+          "passed": true,
+          "detail": "live requires iso_channels_empty=true"
+        },
+        {
+          "id": "g_ideas",
+          "description": "Iso user ideas list empty",
+          "passed": true,
+          "detail": "live requires iso_ideas_empty=true"
+        },
+        {
+          "id": "g_404",
+          "description": "Cross-tenant idea detail 404",
+          "passed": true,
+          "detail": "live requires cross_tenant_404=true"
+        }
+      ],
+      "evidence": {},
+      "notes": "Dry-run: definition only, not live certified."
+    },
+    {
+      "id": "H",
+      "title": "Browser creator workspace",
+      "status": "dry_run_only",
+      "certified": false,
+      "definition": {
+        "id": "H",
+        "title": "Browser creator workspace",
+        "summary": "Chromium journeys: sign-in, live research progress, idea dialog, script editor, production.",
+        "reference": "docs/browser-certification.md",
+        "reference_run_id": null,
+        "requires": [
+          "api",
+          "web",
+          "playwright",
+          "dev_auth"
+        ],
+        "steps": [
+          {
+            "id": "h1",
+            "description": "Launch app and dev sign-in.",
+            "expected_artifacts": [
+              "screenshot_signin"
+            ]
+          },
+          {
+            "id": "h2",
+            "description": "Observe live research stage chips and Cancel.",
+            "expected_artifacts": [
+              "screenshot_research"
+            ]
+          },
+          {
+            "id": "h3",
+            "description": "Open idea, edit script to V2, production panel.",
+            "expected_artifacts": [
+              "journey-results.json"
+            ]
+          }
+        ],
+        "criteria": [
+          {
+            "id": "h_playwright",
+            "description": "qa_journeys journey completes"
+          },
+          {
+            "id": "h_claims",
+            "description": "Claim badges visible on idea detail"
+          }
+        ]
+      },
+      "criteria_results": [
+        {
+          "id": "h_playwright",
+          "description": "qa_journeys journey completes",
+          "passed": true,
+          "detail": "live requires qa_journey_ok=true"
+        },
+        {
+          "id": "h_claims",
+          "description": "Claim badges visible on idea detail",
+          "passed": true,
+          "detail": "criterion listed for live evaluation"
+        }
+      ],
+      "evidence": {},
+      "notes": "Dry-run: definition only, not live certified."
+    },
+    {
+      "id": "I",
+      "title": "Production and PDF export",
+      "status": "dry_run_only",
+      "certified": false,
+      "definition": {
+        "id": "I",
+        "title": "Production and PDF export",
+        "summary": "Production panel, checklist, and dossier/PDF export for an approved idea.",
+        "reference": "docs/browser-certification.md (journeys 6–9), docs/engineering/round4-rules.md (agent I)",
+        "reference_run_id": null,
+        "requires": [
+          "api",
+          "dev_auth"
+        ],
+        "steps": [
+          {
+            "id": "i1",
+            "description": "Open production panel for an idea.",
+            "expected_artifacts": [
+              "production_status"
+            ]
+          },
+          {
+            "id": "i2",
+            "description": "Export production book / dossier PDF.",
+            "expected_artifacts": [
+              "pdf_bytes"
+            ]
+          },
+          {
+            "id": "i3",
+            "description": "PDF is application/pdf with non-zero size.",
+            "expected_artifacts": [
+              "content_type"
+            ]
+          }
+        ],
+        "criteria": [
+          {
+            "id": "i_routes",
+            "description": "OpenAPI lists production/export routes"
+          },
+          {
+            "id": "i_pdf",
+            "description": "PDF export returns 200 and bytes"
+          }
+        ]
+      },
+      "criteria_results": [
+        {
+          "id": "i_routes",
+          "description": "OpenAPI lists production/export routes",
+          "passed": true,
+          "detail": "live requires routes_present=true"
+        },
+        {
+          "id": "i_pdf",
+          "description": "PDF export returns 200 and bytes",
+          "passed": true,
+          "detail": "criterion listed for live evaluation"
+        }
+      ],
+      "evidence": {},
+      "notes": "Dry-run: definition only, not live certified."
+    },
+    {
+      "id": "J",
+      "title": "Full creator OS certification gate",
+      "status": "dry_run_only",
+      "certified": false,
+      "definition": {
+        "id": "J",
+        "title": "Full creator OS certification gate",
+        "summary": "End-to-end harness plus live source/model probes (launch readiness).",
+        "reference": "scripts/e2e_creative_journey.py, docs/sprint-2026-12-05-gateway-recovery-directions.md",
+        "reference_run_id": null,
+        "requires": [
+          "api",
+          "worker",
+          "dev_auth",
+          "network_optional"
+        ],
+        "steps": [
+          {
+            "id": "j1",
+            "description": "Run e2e_creative_journey against isolated API (real or simulated device labelled).",
+            "expected_artifacts": [
+              "report.json"
+            ]
+          },
+          {
+            "id": "j2",
+            "description": "Optional live source certification (app.certify).",
+            "expected_artifacts": [
+              "certify_sources.json"
+            ]
+          },
+          {
+            "id": "j3",
+            "description": "Optional local model benchmark when Ollama available.",
+            "expected_artifacts": [
+              "certify_model.json"
+            ]
+          }
+        ],
+        "criteria": [
+          {
+            "id": "j_e2e",
+            "description": "e2e harness exits 0 when executed"
+          },
+          {
+            "id": "j_labelled",
+            "description": "Simulated device output labelled SIMULATED"
+          }
+        ]
+      },
+      "criteria_results": [
+        {
+          "id": "j_e2e",
+          "description": "e2e harness exits 0 when executed",
+          "passed": true,
+          "detail": "live requires e2e_ok=true"
+        },
+        {
+          "id": "j_labelled",
+          "description": "Simulated device output labelled SIMULATED",
+          "passed": true,
+          "detail": "live requires simulation_labelled=true"
+        }
+      ],
+      "evidence": {},
+      "notes": "Dry-run: definition only, not live certified."
+    }
+  ]
+}

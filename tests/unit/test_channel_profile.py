@@ -323,7 +323,8 @@ class _Store:
         self._next, self._all = None, []
         if "pg_advisory_xact_lock" in sql:
             return
-        if sql.startswith("SELECT id, version, status"):
+        if sql.startswith("SELECT id, version, status") or (
+                "FROM channel_strategy_proposals WHERE channel_id" in sql and "FOR UPDATE" in sql):
             self._all = [(r["id"], r["version"], r["status"], r["source"], r["strategy"], r["diff"],
                           r["base_version"], r["inputs"], None, None, r.get("approved_at"))
                          for r in self.rows if r["status"] in ("approved", "draft")]
@@ -331,9 +332,17 @@ class _Store:
             self._next = (max([r["version"] for r in self.rows] or [0]),)
         elif sql.startswith("INSERT INTO channel_strategy_proposals"):
             rid = f"p{len(self.rows) + 1}"
-            self.rows.append({"id": rid, "version": params[1], "status": "draft", "source": params[2],
-                              "strategy": json.loads(params[3]), "diff": json.loads(params[4]),
-                              "base_version": params[5], "inputs": json.loads(params[6])})
+            if "persona_id" in sql:
+                version, source = params[2], params[3]
+                strategy, diff = params[4], params[5]
+                base_version, inputs = params[6], params[7]
+            else:
+                version, source = params[1], params[2]
+                strategy, diff = params[3], params[4]
+                base_version, inputs = params[5], params[6]
+            self.rows.append({"id": rid, "version": version, "status": "draft", "source": source,
+                              "strategy": json.loads(strategy), "diff": json.loads(diff),
+                              "base_version": base_version, "inputs": json.loads(inputs)})
             self._next = (rid,)
         elif "SET status = 'superseded'" in sql or "SET status = 'discarded'" in sql:
             status = "superseded" if "superseded" in sql else "discarded"
@@ -378,6 +387,7 @@ def test_a_refresh_never_replaces_the_approved_strategy(monkeypatch):
 
     store = _Store()
     monkeypatch.setattr(cp, "db", store)
+    monkeypatch.setattr(cp, "_proposal_persona_id", lambda cid, cur: None)
     monkeypatch.setattr(creators, "_save_version",
                         lambda cur, cid, kind, payload, uid: store.legacy.append((kind, payload)) or 1)
     monkeypatch.setattr(cc, "refresh_plan_fields", lambda *a, **k: 1)

@@ -134,6 +134,68 @@ def select_for_kind(kind: str | None, *, profile: str = "automatic",
                   available_gb=available_gb, requested=requested)
 
 
+def measure_available_gb() -> float | None:
+    """Actually available unified memory, or None when it cannot be measured.
+
+    Linux reads /proc/meminfo; macOS sums free + inactive + speculative pages
+    (both are reclaimable). No dependency, no secret.
+    """
+    try:
+        if pathlib.Path("/proc/meminfo").exists():
+            info: dict[str, float] = {}
+            with open("/proc/meminfo", encoding="utf-8") as fh:
+                for line in fh:
+                    key, _, value = line.partition(":")
+                    parts = value.strip().split()
+                    if parts:
+                        info[key] = float(parts[0]) * 1024
+            avail = info.get("MemAvailable")
+            return round(avail / 1e9, 1) if avail else None
+        import subprocess
+
+        out = subprocess.run(["vm_stat"], capture_output=True, text=True,
+                             timeout=5).stdout
+        page = 4096.0
+        counts: dict[str, float] = {}
+        for line in out.splitlines():
+            key, _, value = line.partition(":")
+            digits = "".join(ch for ch in value if ch.isdigit())
+            if digits:
+                counts[key.strip()] = float(digits)
+        if "page size of" in out:
+            for line in out.splitlines():
+                if "page size of" in line:
+                    digits = "".join(ch for ch in line if ch.isdigit())
+                    if digits:
+                        page = float(digits)
+        avail = sum(counts.get(k, 0.0) for k in
+                    ("Pages free", "Pages inactive", "Pages speculative")) * page
+        return round(avail / 1e9, 1) if avail > 0 else None
+    except Exception:  # noqa: BLE001 - a measurement must never break routing
+        return None
+
+
+def plan_batch(requests: list[dict], *, profile: str = "automatic",
+               resident: tuple[str, ...] = (), available_gb: float = 36.0) -> list[dict]:
+    """Group a set of inference requests so each model is loaded once.
+
+    ``requests`` are dicts with a ``kind`` and an optional ``requested`` model.
+    The result is ordered so a model already resident runs first, then the
+    largest group, so a batch pays the fewest expensive model switches.
+    """
+    resident_set = {str(r) for r in resident if r}
+    groups: dict[str, list[dict]] = {}
+    for req in requests:
+        kind = req.get("kind")
+        model = select_for_kind(kind, profile=profile, resident=resident_set,
+                                available_gb=available_gb,
+                                requested=req.get("requested"))
+        groups.setdefault(model or "", []).append(req)
+    order = sorted(groups, key=lambda m: (m not in resident_set,
+                                          -len(groups[m]), m))
+    return [{"model": m, "requests": groups[m]} for m in order]
+
+
 def summary() -> dict:
     """For the runtime status endpoint: what the router can use right now."""
     reg = registry()

@@ -11,10 +11,81 @@ import math
 import re
 
 _TOKEN = re.compile(r"[a-z0-9]+")
+_STOP = frozenset({
+    "a", "an", "the", "and", "or", "but", "for", "to", "of", "in", "on", "at", "is",
+    "are", "was", "were", "be", "been", "being", "it", "its", "this", "that", "with",
+    "from", "as", "by", "you", "your", "we", "our", "they", "their", "what", "when",
+    "how", "why", "real", "one", "two", "three", "video", "short", "form",
+})
+
+# Paraphrase-level overlap on a full concept blob (title + premise + demo).
+# Embeddings use a higher bar; token overlap is weaker so the threshold sits lower.
+SEMANTIC_NEAR_THRESHOLD = 0.72
+SEMANTIC_NEAR_EMBED_THRESHOLD = 0.88
 
 
 def tokens(text: str) -> set[str]:
     return set(_TOKEN.findall((text or "").lower()))
+
+
+def content_tokens(text: str) -> set[str]:
+    return {t for t in tokens(text) if t not in _STOP and len(t) > 2}
+
+
+def content_jaccard(a: str, b: str) -> float:
+    ta, tb = content_tokens(a), content_tokens(b)
+    if not ta or not tb:
+        return 0.0
+    return len(ta & tb) / len(ta | tb)
+
+
+def concept_blob(item) -> str:
+    """Comparable text for one candidate or prior idea (dict or bare string)."""
+    if isinstance(item, str):
+        return " ".join(item.split())
+    if not isinstance(item, dict):
+        return ""
+    concept = item.get("concept") if isinstance(item.get("concept"), dict) else {}
+    parts: list[str] = []
+    for key in ("title", "hook", "angle", "promise"):
+        value = item.get(key)
+        if value:
+            parts.append(str(value))
+    for key in ("premise", "demonstration", "visible_result", "audience_problem",
+                "unique_contribution"):
+        value = concept.get(key) or item.get(key)
+        if value:
+            parts.append(str(value))
+    return " ".join(parts)
+
+
+def shared_source_overlap(a: dict, b: dict) -> bool:
+    """True when both sides cite the same evidence URLs or fingerprints."""
+    def urls(side: dict) -> set[str]:
+        out = {str(u).strip() for u in (side.get("sources") or []) if str(u).strip()}
+        for ref in side.get("evidence_refs") or []:
+            if ref.get("url"):
+                out.add(str(ref["url"]).strip())
+            if ref.get("fingerprint"):
+                out.add(str(ref["fingerprint"]).strip())
+        return out
+
+    sa, sb = urls(a), urls(b)
+    if not sa or not sb:
+        return False
+    overlap = sa & sb
+    return len(overlap) >= min(2, min(len(sa), len(sb)))
+
+
+def near_duplicate_score(a, b, *, model: str | None = None) -> tuple[float, str]:
+    """Similarity in [0, 1] and whether it came from embedding or token overlap."""
+    blob_a, blob_b = concept_blob(a), concept_blob(b)
+    if not blob_a.strip() or not blob_b.strip():
+        return 0.0, "empty"
+    vectors = embed([blob_a, blob_b], model=model)
+    if vectors is not None:
+        return round(cosine(vectors[0], vectors[1]), 3), "embedding"
+    return round(content_jaccard(blob_a, blob_b), 3), "tokens"
 
 
 def jaccard(a: str, b: str) -> float:

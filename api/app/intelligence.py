@@ -181,6 +181,9 @@ RESCUE_BLOCKERS = frozenset({
     "near_duplicate",
     "near_duplicate_premise",
     "incompatible_creator_preferences",
+    "no_evidenced_demand",
+    "weak_differentiation",
+    "generic_entertainment_packaging",
 })
 # Creative defects that are integrity issues, not polish issues.
 RESCUE_BLOCKING_DEFECTS = frozenset({
@@ -2058,6 +2061,22 @@ REJECTION_ADVICE.setdefault(
     "the premise repeats one of this channel's existing or rejected ideas; "
     "find a different question, demonstration or audience problem",
 )
+REJECTION_ADVICE.setdefault(
+    "no_evidenced_demand",
+    "nothing in the evidence or demand signals shows viewers asking for this; "
+    "anchor the premise in a cited audience question, frustration or gap",
+)
+REJECTION_ADVICE.setdefault(
+    "weak_differentiation",
+    "the premise does not say what this creator adds beyond existing videos; "
+    "name a concrete demonstration or contribution the sources do not show",
+)
+REJECTION_ADVICE.setdefault(
+    "generic_entertainment_packaging",
+    "for this channel prefer an experiment, challenge, comparison or myth test "
+    "over generic news, a listicle or a dense tutorial unless the creator asked "
+    "for that format",
+)
 
 # Read last, so it is what the model checks its answer against. The full word
 # lists are in creative.CONCEPT_INSTRUCTION; repeating them here cost ~150
@@ -2587,8 +2606,11 @@ def early_qualified(shaped: list[dict], records: list[dict], signals: list[dict]
         return None
     # Full concepts, not titles: an archived idea with a new headline still
     # matches on premise and demonstration.
-    assessed = assess_candidates(survivors, records, signals or [], creator,
-                                 list(prior or []), preferences, True, topic=topic)
+    assessed = assess_candidates(
+        survivors, records, signals or [], creator, list(prior or []),
+        preferences, True, topic=topic,
+        channel_id=(topic or {}).get("channel_id"),
+    )
     passed, _gated = split_qualified(assessed)
     passed, _sensational = curiosity_gate(passed)
     return passed[0] if passed else None
@@ -3694,6 +3716,34 @@ def _creator_preferences(user_id: str) -> dict:
     return (row[0] if row else None) or {}
 
 
+def enrich_qualification_prior(prior: list[dict] | None, user: dict,
+                               channel_id: str | None,
+                               topic_id: str | None = None) -> list[dict]:
+    """Channel ideas plus recent lab concepts for duplicate and differentiation gates."""
+    out = list(prior or [])
+    seen = {(p.get("title") or "").strip().lower() for p in out if p.get("title")}
+    if topic_id:
+        try:
+            rows = db.read(
+                "SELECT title, premise, mechanism FROM lab_concepts "
+                "WHERE topic_id = %s AND status IN ('selected', 'shortlisted') "
+                "ORDER BY created_at DESC LIMIT 30",
+                (topic_id,),
+            )
+        except Exception:  # noqa: BLE001 - lab table may be absent in tests
+            rows = []
+        for title, premise, mechanism in rows or []:
+            text = (title or "").strip()
+            if text and text.lower() not in seen:
+                seen.add(text.lower())
+                out.append({
+                    "title": text, "angle": mechanism or "",
+                    "concept": {"premise": premise or "", "archetype": mechanism or ""},
+                    "status": "lab",
+                })
+    return out
+
+
 def _existing_concepts(user: dict, channel_id: str | None = None) -> list[dict]:
     """Title and angle of every idea the channel already has.
 
@@ -3834,7 +3884,9 @@ def assess_candidates(generated: list[dict], records: list[dict],
                       signals: list[dict], creator: dict | None,
                       existing_titles: list[str], preferences: dict | None = None,
                       record_rules: bool = True,
-                      topic: dict | None = None) -> list[dict]:
+                      topic: dict | None = None,
+                      channel_id: str | None = None,
+                      steer: dict | None = None) -> list[dict]:
     """Score, classify and critique each candidate. Deterministic; no model."""
     out: list[dict] = []
     preferences = preferences or {}
@@ -3856,10 +3908,23 @@ def assess_candidates(generated: list[dict], records: list[dict],
     # once and record every evaluation in one statement (``evaluate`` per
     # candidate was a read session plus a write session each).
     versions = platform_rules.applicable_versions() if record_rules and generated else []
+    memory_patterns: list[str] = []
+    if channel_id:
+        try:
+            from . import creative_memory
+
+            memory_patterns = [
+                str(m.get("text") or "") for m in creative_memory.retrieve(
+                    channel_id, "ideation", limit=6)
+                if str(m.get("text") or "").strip()
+            ]
+        except Exception:  # noqa: BLE001 - memory is optional steer, not a blocker
+            memory_patterns = []
     for candidate in generated:
         entry = dict(candidate)
         editorial, qualification_block = qualification.score(
-            entry, records, signals, creator, existing_titles
+            entry, records, signals, creator, existing_titles,
+            memory_patterns=memory_patterns, steer=steer,
         )
         entry["editorial"] = editorial
         qualification_block["outcome_pending"] = creative.outcome_pending(entry)
@@ -4071,7 +4136,8 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
 
     Returns ``{"candidates", "rejected", "stats", "fallback"}``.
     """
-    prior = list(prior or [])
+    prior = enrich_qualification_prior(
+        prior, user, (topic or {}).get("channel_id"), (topic or {}).get("id"))
     prior_titles = [p.get("title") or "" for p in prior]
     qualified: list[dict] = []
     rejected: list[dict] = []
@@ -4188,9 +4254,11 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
             1 for r in repeats if r["gates"] == ["already_covered"])
         stats["rejected_duplicate"] += sum(
             1 for r in repeats if r["gates"] == ["near_duplicate"])
-        assessed = assess_candidates(survivors, records, signals or [], creator,
-                                     prior, preferences, record_rules,
-                                     topic=topic)
+        assessed = assess_candidates(
+            survivors, records, signals or [], creator, prior, preferences,
+            record_rules, topic=topic,
+            channel_id=(topic or {}).get("channel_id"), steer=steer,
+        )
         assessed_pool.extend(assessed)
         passed, gated = split_qualified(assessed)
         stats["rejected_gates"] += len(gated)

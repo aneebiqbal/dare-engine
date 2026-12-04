@@ -70,6 +70,26 @@ export type ChannelFull = Channel & {
   freshness?: "fresh" | "stale" | "unknown";
   category?: string | null;
   niches?: string[];
+  active_persona_id?: string | null;
+};
+
+/** One creative persona/strategy pair for a channel (migration 0097). */
+export type ChannelPersona = {
+  id: string;
+  channel_id: string;
+  name: string;
+  persona: Record<string, unknown>;
+  strategy: Record<string, unknown>;
+  persona_version: number;
+  strategy_version: number;
+  is_active: boolean;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+export type ChannelPersonasView = {
+  items: ChannelPersona[];
+  active_persona_id: string | null;
 };
 
 export type ResolvedChannel = {
@@ -687,6 +707,23 @@ export const channelApi = {
   creativeBrief: (id: string) => get<CreativeBrief>(`/me/channels/${id}/creative-brief`),
   decideCreative: (id: string, body: { field: string; action: "approve" | "edit" | "reject"; value?: unknown }) =>
     post<CreativeBrief>(`/me/channels/${id}/creative-brief`, body),
+  personas: (id: string) => get<ChannelPersonasView>(`/me/channels/${id}/personas`),
+  createPersona: (
+    id: string,
+    body: {
+      name: string;
+      copy_active?: boolean;
+      persona?: Record<string, unknown>;
+      strategy?: Record<string, unknown>;
+    },
+  ) => post<ChannelPersona>(`/me/channels/${id}/personas`, body),
+  updatePersona: (
+    id: string,
+    personaId: string,
+    body: Partial<Pick<ChannelPersona, "name" | "persona" | "strategy">>,
+  ) => patch<ChannelPersona>(`/me/channels/${id}/personas/${personaId}`, body),
+  activatePersona: (id: string, personaId: string) =>
+    post<ChannelPersona>(`/me/channels/${id}/personas/${personaId}/activate`),
   context: (id: string) => get<ChannelContextResult>(`/me/channels/${id}/context`),
   refreshContext: (id: string) => post<{ audit: ContextAudit }>(`/me/channels/${id}/context/refresh`),
   editContext: (id: string, fields: Record<string, string | string[] | null>) =>

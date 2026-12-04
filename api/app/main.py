@@ -20,6 +20,7 @@ from .admin_overview import router as admin_overview_router
 from .ai import router as ai_router
 from .auth import router as auth_router
 from .calendar import router as calendar_router
+from .channel_personas import router as channel_personas_router
 from .channel_research import router as channel_research_router
 from .clips import router as clips_router
 from .community import router as community_router
@@ -193,6 +194,7 @@ for router in (
     runtime_status_router,
     onboarding_router,
     channel_research_router,
+    channel_personas_router,
     opportunities_router,
     calendar_router,
     longform_router,
