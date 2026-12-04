@@ -20,7 +20,17 @@ Updated 2026-12-05 (intelligence optimization sprint — models, BP certificatio
 | Lab/creative DNA | **creator-scoped prompts** | `invention.lab_system`, `creative.concept_instruction` use `playbook.creative_dna` / `mechanism_brief` |
 | Journey certification | **D/E/H/J live runners + evidence_kind** | `scripts/certify_journeys.py` (`--browser`, `--e2e`); `breakthrough_pulse` overlay via `evaluation_profiles.certification_creator_for_journey`; dry-run `certified=false` |
 | Production book | **Humor/reveal + checklist sections** | `production_book.BOOK_SECTIONS` |
-| Parallel agents | **quota-blocked** on Claude/GPT-5.5; composer retry in flight | continue local implementation |
+| Autonomous research status UI | **landed** | `web/components/autonomous-research-status.tsx` on topics tab |
+| Boring tech entertainment gate | **landed** | `boring_tech_entertainment` in hard_gates + RESCUE_BLOCKERS |
+| Journey runners D/E/H/J | **wired** (honest prereq/live) | `scripts/certify_journeys.py`; dry-run still `certified=false` |
+| Live Journeys A–J | **not certified yet** | needs healthy worker (no pull lock / memory pressure) + `--live --allow-long-runs` |
+| Muse / embedding pulls | **queued after 35b** | pid chain in `/tmp/pull_qwen36.log` parent shell |
+
+### Honest remaining blockers
+1. Owner: GitHub push as authorized account (not `fizza04`); rotate any exposed PAT.
+2. Finish `qwen3.6:35b-mlx` pull (~74% at last check), then Muse Glimmer + embedding; re-run `scripts/bench_router.py`.
+3. After pulls: clear heavy.lock, start worker without memory-pressure deferral, run live certification with Breakthrough Pulse profile.
+4. Measure real 15-minute research→6-scripts wall clock on M3 Max (unit tests do not count as live certification).
 
 ## Phase 4 opportunity intelligence, verified 2026-12-05
 
