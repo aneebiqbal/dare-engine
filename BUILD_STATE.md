@@ -45,6 +45,34 @@ line below was run on this machine.
   `benchmarks/skill_eval.py`, `benchmarks/concurrency_probe.py`,
   `tests/security/test_agent_surface.py`).
 
+### Deployment (2026-12-04)
+
+Verified against the real host rather than assumed:
+
+| Fact | Value |
+| --- | --- |
+| Host | `deploy@162.35.45.37` (`vps3837992.trouble-free.net`), key `~/.ssh/relay_vps` |
+| Shape | **PM2**, not Docker (`docker` absent): `clipdesk-api` fork :8000, `clipdesk-web` cluster :3100, Postgres :5432, TLS :443 |
+| Directory | `~/apps/dare-engine`, pre-deploy commit `058dace1` |
+| Rollback | `~/backup-dare-engine-20261204T094013Z.tgz` (822 MB, taken before any change) |
+
+Transport was `rsync` of the cloud paths only (`api shared skills contracts
+scripts web worker ecosystem.config.cjs`), excluding `node_modules`, `.next` and
+the 569 MB `web/public/downloads` installers. Tree size 6.4 MB, delta 446 KB.
+`scripts/setup-pm2.sh` re-copies the shared-module shims, then
+`scripts/build-web-standalone.sh` rebuilds, then `pm2 reload`.
+
+Rolled out 2026-12-04: standalone build succeeded on the host, `pm2 reload`
+brought both apps online, `/healthz` `ok`, `/healthz/ready` `ready`, web
+`/api/health` `200`. The new routes answer `401` unauthenticated (not `404`),
+and the md5 of `api/app/invention.py`, `api/app/assistant.py`,
+`skills/registry.json` and `web/components/lab.tsx` matches local `main`
+(`6cb6de5`) exactly.
+
+The Compose script `scripts/deploy-vps.sh` does not apply to this host: it
+requires Docker, and its credential guard rejects a remote URL that embeds a
+token (the `origin` URL has been cleaned).
+
 ### Two defects found and fixed during verification
 
 1. `shared/llm.py` only applied the socket timeout per read, so a provider
