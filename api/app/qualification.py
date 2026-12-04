@@ -151,7 +151,7 @@ def hard_gates(candidate: dict, creator: dict | None,
             gates.append(lowered)
     if playbook.is_tech_entertainment_channel(creator):
         if not playbook.allows_generic_packaging(candidate, steer):
-            generic = set(creative.defects(candidate)) & playbook._GENERIC_ENTERTAINMENT_DEFECTS
+            generic = set(creative.defects(candidate)) & playbook.GENERIC_ENTERTAINMENT_DEFECTS
             if generic:
                 gates.append("generic_entertainment_packaging")
     return gates

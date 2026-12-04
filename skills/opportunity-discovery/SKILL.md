@@ -31,7 +31,8 @@ pack evidence records, demand signals and the creator profile
 
 ## Validation rules
 
-hard gates, evidence refs, video-only-evidence rule, triage, new-direction check
+hard gates, evidence refs, video-only-evidence rule, triage, new-direction check,
+tech-entertainment format downrank (`playbook.entertainment_format_penalty`)
 
 ## Failure handling
 

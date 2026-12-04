@@ -24,7 +24,7 @@ model call and its deterministic gates.
 | Output | `{candidates, rejected, stats: {generated, rounds, rejected_generic, rejected_duplicate, rejected_already_covered, rejected_gates}, fallback}` |
 | Model requirement | `settings.creative_model or settings.script_model` — routable to a sharper, slower specialist without touching every other stage |
 | Target pool | `TARGET_CANDIDATES` (4) qualified concepts in one reply; `developed_limit` keeps a fifth when the clock covers another develop call and a script. A strong first round does not force a second one just to pad the count |
-| Deterministic checks | near-duplicate title/angle (Jaccard overlap, `concept_similarity`), already-covered vs. the channel's own history (`drop_covered`), generic/vague title and promise (`explain_quality`'s `TITLE_CHECK` bar), unsupported citation (no evidence id) |
+| Deterministic checks | near-duplicate title/angle (`concept_similarity` + semantic blob match in `api/app/semantic.py`), channel ideas and recent lab concepts (`enrich_qualification_prior`), creative-memory rejection patterns, hard gates `no_evidenced_demand` and `weak_differentiation`, Breakthrough-style `generic_entertainment_packaging`, already-covered (`drop_covered`), generic packaging (`explain_quality`), unsupported citation |
 | Failure behavior | a round that returns zero qualified candidates is reported in `stats`, not padded with a fabricated one; `ideate` can legitimately return fewer than `TARGET_CANDIDATES`, including zero |
 | Fixtures | `tests/unit/test_intelligence.py`, `tests/unit/test_intelligence_research.py` (existing, not new to this change) |
 
@@ -34,7 +34,7 @@ the same decision): `api/app/qualification.py:_distinctiveness()` scores
 score; `api/app/creative.py:diversity()` checks structural diversity across
 a shortlist (title + "demonstration" overlap).
 
-Not yet built: semantic/embedding-based duplicate detection — every check
-above is token-set Jaccard overlap on title/angle text, not meaning. A title
-reworded with synonyms can still slip through; this is the known limitation
-"research more" is most likely to hit.
+Semantic near-duplicate: full-concept blob comparison in `semantic.near_duplicate_score`
+(token Jaccard always; local embeddings when Ollama is reachable). Shared
+cited URLs tighten the threshold. Embedding path is optional; hermetic tests
+use tokens only.
