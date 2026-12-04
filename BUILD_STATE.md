@@ -16,7 +16,9 @@ Updated 2026-12-05 (intelligence optimization sprint — models, BP certificatio
 | Installed-model 30-task bench | **90 rows; 27B best creative tok/s (28.5)** | `benchmarks/results/router_installed_2026-12-05.jsonl`; registry speed scores updated |
 | Daily run budget | **900 s** | `settings.run_budget_seconds` aligned to 15-minute five-to-six script target |
 | Early script kickoff | **implemented + unit tested** | `kickoff_early_script` / `await_early_script` after ideation returns; overlaps gate |
-| Creative mechanisms | **+4** (myth_testing, free_vs_paid_showdown, internet_investigation, personal_experience) | `playbook.CREATIVE_MECHANISMS`; blind fixture eval `test_creative_blind_eval.py` |
+| Creative mechanisms | **+4** + stronger BP boring gates | `playbook.CREATIVE_MECHANISMS`, `qualification.hard_gates` (`boring_tech_entertainment`); blind fixture eval `test_creative_blind_eval.py` (not human eval) |
+| Lab/creative DNA | **creator-scoped prompts** | `invention.lab_system`, `creative.concept_instruction` use `playbook.creative_dna` / `mechanism_brief` |
+| Journey certification | **D/E/H/J live runners + evidence_kind** | `scripts/certify_journeys.py` (`--browser`, `--e2e`); `breakthrough_pulse` overlay via `evaluation_profiles.certification_creator_for_journey`; dry-run `certified=false` |
 | Production book | **Humor/reveal + checklist sections** | `production_book.BOOK_SECTIONS` |
 | Parallel agents | **quota-blocked** on Claude/GPT-5.5; composer retry in flight | continue local implementation |
 

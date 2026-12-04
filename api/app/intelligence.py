@@ -184,6 +184,7 @@ RESCUE_BLOCKERS = frozenset({
     "no_evidenced_demand",
     "weak_differentiation",
     "generic_entertainment_packaging",
+    "boring_tech_entertainment",
 })
 # Creative defects that are integrity issues, not polish issues.
 RESCUE_BLOCKING_DEFECTS = frozenset({

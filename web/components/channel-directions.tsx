@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { channelApi, type Direction, type DirectionsView } from "@/lib/channel-api";
 import { errorMessage } from "@/lib/research-api";
+import { AutonomousResearchStatus } from "./autonomous-research-status";
 import { Badge, Button, Skeleton, useToast } from "./ui";
 
 const CONFIDENCE_TONE = { high: "success", medium: "accent", low: "muted" } as const;
@@ -105,6 +106,12 @@ export function ChannelDirections({
 
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       {view === null && !error ? <Skeleton className="h-24" /> : null}
+      {view ? (
+        <AutonomousResearchStatus
+          channelId={channelId}
+          strategyApproved={Boolean(view.strategy_version)}
+        />
+      ) : null}
       {view?.insufficient ? <p className="text-xs text-muted">{view.insufficient}</p> : null}
 
       <ol className="grid gap-3 md:grid-cols-2">

@@ -154,6 +154,12 @@ def hard_gates(candidate: dict, creator: dict | None,
             generic = set(creative.defects(candidate)) & playbook.GENERIC_ENTERTAINMENT_DEFECTS
             if generic:
                 gates.append("generic_entertainment_packaging")
+            boring = {
+                c for c in creative.entertainment_block_codes(candidate)
+                if c in ("TECHNICAL_EXPLANATION", "BORING_SUMMARY", "ARTICLE_RECOMMENDATION")
+            }
+            if boring:
+                gates.append("boring_tech_entertainment")
     return gates
 
 
