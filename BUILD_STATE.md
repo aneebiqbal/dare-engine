@@ -1,6 +1,21 @@
 # Build state
 
-Updated 2026-12-05 (execution-recovery hardening). Evidence over claims: every
+Updated 2026-12-05 (Phase 0–8 platform reconstruction sprint).
+
+## Phase 0–8 session, verified 2026-12-05
+
+Full Phase 0 record: `docs/PHASE0_TRUTH_2026-12-05.md`.
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Phase 1 fencing / progress / reconcile | **114 focused unit tests passed** | lab fencing, dashboard progress, reconcile, channel_profile, mem_pressure, searxng, free_first, worker_protocol |
+| Strategy re-eval + model router | **15 passed** | `test_strategy_reeval.py`, `test_model_router.py` |
+| Production health (SSH) | api/web/watchdog online; `/healthz` ok; migration `0095` | host `vps3837992`; digest match on recovery files |
+| Commits (local, not pushed) | `35ad42a`, `e2cfd29`, plus strategy-reeval commit | push blocked: GitHub auth for `aneebiqbal/dare-engine` |
+| Deploy | **not run** | needs push to origin/main then `VPS_SSH_KEY=~/.ssh/relay_vps scripts/deploy-pm2.sh` |
+| Local worker_client | **not running** at audit | start for Journey G certification |
+
+
 line below was run on this machine.
 
 ## Research gateway, execution repairs and six directions, verified 2026-12-05
