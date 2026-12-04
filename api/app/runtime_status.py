@@ -372,12 +372,31 @@ def build_runtime(device_rows, job_rows, now: datetime.datetime, mode: str,
         "online_window_seconds": ONLINE_WINDOW_SECONDS,
         "devices": devices,
         "models": models,
+        "routing": _routing(),
         "setup": {
             "connected": any(d["status"] == "online" for d in devices),
             "steps": setup_steps(api_url),
             "pair_href": PAIR_HREF,
         },
     }
+
+
+def _routing() -> dict:
+    """The adaptive router's current registry and profile (never a secret)."""
+    try:
+        from . import model_router
+
+        return {
+            "profile": settings.model_profile,
+            "available_gb": settings.model_available_gb,
+            "registry": model_router.summary(),
+            "selected": {
+                kind: model_router.select_for_kind(kind)
+                for kind in ("ideate", "claim_verify", "clip_review", "editor")
+            },
+        }
+    except Exception:  # noqa: BLE001 - a status page never breaks on this
+        return {"profile": settings.model_profile, "registry": None, "selected": {}}
 
 
 def worker_api_url() -> str:

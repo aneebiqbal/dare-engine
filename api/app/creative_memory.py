@@ -196,13 +196,22 @@ def record_signal(user_id: str, channel_id: str, idea_id: str | None, signal: st
                         "WHERE user_id = %s",
                         (json.dumps(prefs), user_id),
                     )
-    return {
+    reeval = None
+    from . import strategy_reeval
+
+    if strategy_reeval.meaningful_signal(signal):
+        reeval = strategy_reeval.record_feedback_event(
+            {"id": user_id}, channel_id)
+    out = {
         "id": str(row[0]) if row else None,
         "signal": signal,
         "channel_id": channel_id,
         "idea_id": idea_id,
         "preferences": prefs,
     }
+    if reeval is not None:
+        out["strategy_reeval"] = reeval
+    return out
 
 
 def memory_prompt_block(channel_id: str, purpose: str = "ideation",

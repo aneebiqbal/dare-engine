@@ -1448,7 +1448,15 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
                 )
     audit(user["id"], "idea.update", "video_idea", idea_id, {"fields": changed})
     _invalidate_dashboard(user["id"], idea.get("owner_id"), idea.get("assignee_id"))
-    return get_idea(idea_id)
+    updated = get_idea(idea_id)
+    if "status" in changed:
+        from . import strategy_reeval
+
+        status = payload.get("status")
+        if strategy_reeval.meaningful_idea_status(status):
+            updated["strategy_reeval"] = strategy_reeval.record_feedback_event(
+                user, idea.get("channel_id"))
+    return updated
 
 
 def _labelled_records(idea: dict) -> list[dict]:
@@ -2333,7 +2341,10 @@ def idea_feedback(idea_id: str, request: Request, payload: dict):
             )
     audit(user["id"], "idea.feedback", "video_idea", idea_id,
           {"reason": reason})
-    return {"idea": get_idea(idea_id), "preferences": prefs}
+    from . import strategy_reeval
+
+    reeval = strategy_reeval.record_feedback_event(user, idea.get("channel_id"))
+    return {"idea": get_idea(idea_id), "preferences": prefs, "strategy_reeval": reeval}
 
 
 def _creator_overview(user: dict) -> dict:
