@@ -2,6 +2,16 @@
 
 Updated 2026-12-05 (Phase 4/9 sprint — opportunity, personas, certification, worker).
 
+## Phase 4 opportunity intelligence, verified 2026-12-05
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Phase 4 unit tests | **6 passed** | `DATABASE_URL=postgresql://mac@127.0.0.1:5432/clipdesk_unit .venv/bin/python -m pytest tests/unit/test_opportunity_intelligence_phase4.py -q` |
+| Qualification + creative bundle | **133 passed** | same DB URL; budget asserts updated for `DEVELOPED_CEILING==6` |
+| Format-segmented outliers | **5 passed** | `tests/unit/test_outliers.py`; wired via `channel_context.performance_by_format` |
+
+Semantics: `semantic.near_duplicate_score`, lab/memory priors in `qualification.score`, gates `no_evidenced_demand` / `weak_differentiation` / `generic_entertainment_packaging`, Breakthrough-style downrank in `opportunities.assess`. Public-view outlier analysis segments Shorts vs long-form and never invents CTR/retention.
+
 ## Phase 4/9 local sprint, verified 2026-12-05
 
 | Gate | Result | Evidence |

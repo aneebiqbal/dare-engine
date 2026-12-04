@@ -258,23 +258,29 @@ def near_duplicate_gate(candidate: dict, existing: list) -> str | None:
 
 
 def _demand_evidenced(observed: list, indirect: list, demand_match: bool,
-                      lenses: list[dict]) -> bool:
-    """Demand is evidenced only by demand signals — never by bare source rows.
+                      lenses: list[dict], candidate: dict,
+                      records: list[dict]) -> bool:
+    """Demand must trace to signals, cited evidence, or an evidenced lens.
 
-    Opportunity lenses may describe how a concept uses evidence, but they must
-    not invent OBSERVED_DEMAND when the run produced none.
+    A run with no demand signals still passes when the candidate cites a source
+    that carries the premise (official, news, or social frustration). Video-only
+    citations do not count: they show coverage, not demand.
     """
     if observed and demand_match:
         return True
     if indirect:
         return True
-    if not observed and not indirect:
-        return False
-    demand_lenses = {
-        "AUDIENCE_QUESTION", "CONTRADICTORY_ADVICE", "MISSING_DEMONSTRATION",
-        "PRACTICAL_EXPERIMENT", "UNEXPLORED_COMPARISON", "OUTDATED_TUTORIAL",
-    }
-    return any(l.get("lens") in demand_lenses and l.get("evidence_ids") for l in lenses)
+    if any(l.get("evidence_ids") for l in lenses):
+        return True
+    from . import creative
+
+    cited = creative._cited(candidate, records)
+    if any(creative.evidence_lens(r) for r in cited):
+        return True
+    return any(
+        (r.get("authority") or "") in ("official", "authoritative", "news", "social")
+        for r in cited
+    )
 
 
 def _differentiation_evidenced(candidate: dict, originality: int,
@@ -422,7 +428,8 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
         # an idea the channel already has or rejected.
         gates.append("near_duplicate_premise")
     lenses = creative_quality.get("lenses") or []
-    if not _demand_evidenced(observed, indirect, demand_match, lenses):
+    if not _demand_evidenced(observed, indirect, demand_match, lenses,
+                            candidate, records):
         gates.append("no_evidenced_demand")
     originality = ratings.get("originality_differentiation") or 0
     if not _differentiation_evidenced(candidate, originality, lenses, prior_pool):

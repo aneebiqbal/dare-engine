@@ -130,7 +130,7 @@ def test_score_marks_unevidenced_dimensions_and_keeps_gates():
     }
     editorial, qual = qualification.score(candidate, [], [], None, [])
     assert editorial["algorithm_version"] == "ccie-editorial-1"
-    assert qual["algorithm_version"] == "ccie-qualification-1"
+    assert qual["algorithm_version"] == "ccie-qualification-2"
     assert editorial["coverage"] < 1.0
     assert editorial["uncertainty"] > 0
 

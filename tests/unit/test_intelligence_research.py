@@ -524,7 +524,9 @@ def test_soft_gated_concepts_are_rescued_so_research_never_finishes_empty(monkey
 
     monkeypatch.setattr(intelligence, "generate_with_user", fake_generate)
     out = intelligence.ideate(
-        {"id": "u"}, _topic(), [video, official], record_rules=False)
+        {"id": "u"}, _topic(), [video, official], record_rules=False,
+        signals=[{"id": "d1", "classification": "OBSERVED_DEMAND",
+                      "subject": "votes that set the price of your mortgage"}])
     assert len(out["candidates"]) == 1
     assert out["candidates"][0]["rescued"] is True
     assert out["stats"]["rescued"] == 1
@@ -962,7 +964,6 @@ def test_daily_writes_scripts_quick_stays_concept_level_and_budgets_are_bounded(
     assert intelligence.TARGET_CANDIDATES == 4
     assert intelligence.DEVELOPED_CEILING == 6
     assert intelligence.MAX_SCRIPTS_PER_RUN == 6
-    assert intelligence.DEVELOPED_CEILING == 5
     assert intelligence.CREATIVE_EVIDENCE_LIMIT >= 12
     assert intelligence.CANDIDATE_GENERATE_SCHEMA[
         "properties"]["candidates"]["maxItems"] == intelligence.TARGET_CANDIDATES
@@ -1427,17 +1428,17 @@ def test_premise_tournament_runs_only_when_the_budget_allows():
     assert intelligence.premise_tournament_allowed("daily", 30) is False
     assert intelligence.PREMISE_TOURNAMENT_MIN == 10
     assert intelligence.PREMISE_TOURNAMENT_MAX == 16
-    # Four fit one reply. Five needs the script reserve plus the premise headroom.
+    # Four fit one reply. Six needs the script reserve plus the premise headroom.
     floor = intelligence.script_reserve_seconds(None) + intelligence.PREMISE_TOURNAMENT_RESERVE_SECONDS
     assert intelligence.developed_limit(None) == 4
     assert intelligence.developed_limit(floor - 1) == 4
-    assert intelligence.developed_limit(floor) == 5
+    assert intelligence.developed_limit(floor) == 6
     assert intelligence.CANDIDATE_GENERATE_SCHEMA[
         "properties"]["candidates"]["maxItems"] == 4
 
 
-def test_a_rich_clock_keeps_a_fifth_concept_in_a_second_call(monkeypatch):
-    """One reply stays at four. The fifth is another develop call, and only
+def test_a_rich_clock_keeps_extra_concepts_in_a_second_call(monkeypatch):
+    """One reply stays at four. Extra concepts are another develop call, and only
     when the clock can still start a script."""
     titles = [
         "The 12 Votes That Set the Price of Your Mortgage",
@@ -1471,8 +1472,8 @@ def test_a_rich_clock_keeps_a_fifth_concept_in_a_second_call(monkeypatch):
     calls.clear()
     rich = intelligence.ideate(
         {"id": "u"}, _topic(), records, record_rules=False, remaining_seconds=10_000)
-    assert len(calls) == 2 and len(rich["candidates"]) == 5
-    assert rich["stats"]["developed_limit"] == 5
+    assert len(calls) == 2 and len(rich["candidates"]) == 6
+    assert rich["stats"]["developed_limit"] == 6
 
 
 def test_ideate_skips_the_premise_tournament_when_the_budget_is_tight(monkeypatch):

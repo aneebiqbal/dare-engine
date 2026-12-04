@@ -73,9 +73,11 @@ def test_lab_style_prior_in_memory_patterns_gates_semantic_repeat():
 
 
 def test_no_evidenced_demand_without_signals_or_lens():
-    bare = _cand("Optical flow export test on a real timeline", refs=(QUESTION,))
-    bare["sources"] = [QUESTION["url"]]
-    _ed, block = qualification.score(bare, [QUESTION], [], None, [])
+    video_only = {"id": "e9", "authority": "video", "provider": "youtube",
+                  "title": "Optical flow export tips", "url": "https://youtube.test/v9"}
+    bare = _cand("Optical flow export test on a real timeline", refs=(video_only,))
+    bare["sources"] = [video_only["url"]]
+    _ed, block = qualification.score(bare, [video_only], [], None, [])
     assert "no_evidenced_demand" in block["gates"]
 
 
@@ -120,7 +122,7 @@ def test_entertainment_format_penalty_downranks_generic_archetype():
     assert playbook.entertainment_format_penalty(newsy, BP_CREATOR) >= 2
     experiment = _cand(
         "Two AI denoise plugins benchmarked on the same grainy night clip",
-        demo="Export the same clip through both plugins with a timer on screen.",
+        demo="Benchmark each plugin on the same grainy clip and time each export on screen.",
         contrib="Side-by-side timing instead of spec sheets.",
         refs=(QUESTION,),
     )
