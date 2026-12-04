@@ -13,7 +13,8 @@ Updated 2026-12-05 (intelligence optimization sprint — models, BP certificatio
 | Muse Glimmer 30B | **queued after 35b** | not installed yet |
 | Worker | **paired earlier**; deferred under memory pressure / heavy.lock during pulls | local connect to `:8000` succeeded; claims deferred while pull holds lock |
 | GitHub push | **intermittent 403** (wrong GitHub user `fizza04`) | owner must use authorized account; do not retry invalid auth |
-| Progressive scripts / creative / cert runners | **agents in flight** | parallel implementation |
+| Installed-model 30-task bench | **90 rows; 27B best creative tok/s (28.5)** | `benchmarks/results/router_installed_2026-12-05.jsonl`; registry speed scores updated |
+| Progressive scripts / creative / cert / autonomous | **agents in flight** | parallel implementation |
 
 ## Phase 4 opportunity intelligence, verified 2026-12-05
 

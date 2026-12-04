@@ -12,8 +12,9 @@
       "params": "27.8B", "active_params": "27.8B", "size_gb": 18, "resident_gb": 18,
       "context": 262144, "quant": "nvfp4", "license": "Apache-2.0",
       "capabilities": ["creative", "reasoning", "vision", "tools", "thinking"],
-      "quality": {"creative": 0.86, "coding": 0.72, "speed": 0.45, "reasoning": 0.8},
-      "available": true, "source": "ollama:qwen3.8:27b-mlx", "verified": "2026-12-05"
+      "quality": {"creative": 0.86, "coding": 0.72, "speed": 0.78, "reasoning": 0.8},
+      "available": true, "source": "ollama:qwen3.8:27b-mlx", "verified": "2026-12-05",
+      "measured_2026_12_05": {"creative_tok_s": 28.5, "reasoning_tok_s": 30.0, "schema_valid": "30/30"}
     },
     "qwen3.6:35b-mlx": {
       "params": "35B-A3B", "active_params": "3B", "size_gb": 23, "resident_gb": 23,
@@ -42,14 +43,16 @@
       "params": "14.8B", "active_params": "14.8B", "size_gb": 9, "resident_gb": 9,
       "context": 32768, "quant": "Q4_K_M", "license": "Apache-2.0",
       "capabilities": ["coding", "reasoning", "tools"],
-      "quality": {"creative": 0.55, "coding": 0.78, "speed": 0.7, "reasoning": 0.6},
-      "available": true, "source": "ollama:qwen2.5-coder:14b", "verified": "2026-12-05"
+      "quality": {"creative": 0.55, "coding": 0.78, "speed": 0.48, "reasoning": 0.6},
+      "available": true, "source": "ollama:qwen2.5-coder:14b", "verified": "2026-12-05",
+      "measured_2026_12_05": {"creative_tok_s": 11.1, "reasoning_tok_s": 19.9, "schema_valid": "30/30",
+        "note": "Slower than 27B on Clipdesk structured creative tasks; keep for coding-shaped work and residency fit"}
     },
     "qwen2.5-coder-16k:latest": {
       "params": "14.8B", "active_params": "14.8B", "size_gb": 9, "resident_gb": 9,
       "context": 32768, "quant": "Q4_K_M", "license": "Apache-2.0",
       "capabilities": ["coding", "reasoning", "tools"],
-      "quality": {"creative": 0.55, "coding": 0.78, "speed": 0.7, "reasoning": 0.6},
+      "quality": {"creative": 0.55, "coding": 0.78, "speed": 0.48, "reasoning": 0.6},
       "available": true, "source": "ollama:qwen2.5-coder-16k:latest", "verified": "2026-12-05"
     },
     "qwen2.5vl:7b": {
@@ -63,8 +66,10 @@
       "params": "4.0B", "active_params": "4.0B", "size_gb": 2.5, "resident_gb": 2.5,
       "context": 262144, "quant": "Q4_K_M", "license": "Apache-2.0",
       "capabilities": ["fast", "reasoning", "tools"],
-      "quality": {"creative": 0.4, "coding": 0.45, "speed": 0.95, "reasoning": 0.45},
-      "available": true, "source": "ollama:qwen3:4b", "verified": "2026-12-05"
+      "quality": {"creative": 0.42, "coding": 0.45, "speed": 0.92, "reasoning": 0.45},
+      "available": true, "source": "ollama:qwen3:4b", "verified": "2026-12-05",
+      "measured_2026_12_05": {"creative_tok_s": 28.2, "reasoning_tok_s": 25.6, "schema_valid": "30/30",
+        "note": "Fast profile primary; schema-valid on short tasks but not selected for quality creative"}
     },
     "qwen3-embedding:0.6b": {
       "params": "0.6B", "active_params": "0.6B", "size_gb": 0.6, "resident_gb": 0.6,

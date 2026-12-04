@@ -79,6 +79,21 @@ profile, measured free memory and the selected model per capability.
 | `qwen2.5-coder:14b` | 27.2–29.1 | 4.69 s / 0.36 s | 3/3 |
 | `qwen3:4b` | 81.7–81.9 | 2.07 s / 0.12 s | 3/3 |
 
-The 4B model is ~3× the decode speed of the 14B/27B on short structured tasks;
-this is the measured basis for the `fast` profile. Full 30-task results land in
-`benchmarks/results/` once the shortlisted models finish downloading.
+## Full 30-task Clipdesk router suite (installed models, 2026-12-05)
+
+Source: `benchmarks/results/router_installed_2026-12-05.jsonl` (90 rows).
+
+| Model | Tasks | Valid JSON | TTFT s (mean) | Gen tok/s (mean) | Wall s (mean) |
+| --- | --- | --- | --- | --- | --- |
+| `qwen3.8:27b-mlx` | 30 | 30/30 | 1.39 | 29.52 | 5.39 |
+| `qwen3:4b` | 30 | 30/30 | 0.54 | 26.47 | 4.31 |
+| `qwen2.5-coder:14b` | 30 | 30/30 | 0.91 | 16.96 | 7.28 |
+
+Per capability (gen tok/s):
+
+| Capability | 27B | 4B | 14B |
+| --- | --- | --- | --- |
+| creative (10) | 28.5 | 28.2 | 11.1 |
+| reasoning (20) | 30.0 | 25.6 | 19.9 |
+
+Routing implication (measured, not leaderboard): keep **27B resident for creative/quality**; use **4B for `fast`**; do **not** prefer 14B for creative batches — it is slower and weaker on these structured Clipdesk tasks. Re-bench after `qwen3.6:35b-mlx` / Muse Glimmer finish downloading. Registry `quality.speed` scores were updated to match.
