@@ -17,8 +17,10 @@
 #   - rebuilds the web bundle on the server and reloads PM2 (zero-downtime)
 set -euo pipefail
 
+# Absolute path: it is passed to rsync and tar on the server, where a bare "~"
+# would not expand inside quotes. Override for another host with VPS_DIR.
 HOST="${VPS_HOST:-deploy@162.35.45.37}"
-DIR="${VPS_DIR:-~/apps/dare-engine}"
+DIR="${VPS_DIR:-/home/deploy/apps/dare-engine}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
