@@ -106,6 +106,21 @@ validation. Exposed at `GET /skills/registry` and in Pipeline Center.
 | 2 concurrent inference | 1.01× throughput | — (do not raise) |
 | Unit suite | ~2-7 min, no network | hermetic |
 
+## Production
+
+- Web: `https://clipdesk.bpulse.dev` (Caddy TLS, PM2 `clipdesk-web` :3100).
+- API: PM2 `clipdesk-api` :8000 on `deploy@162.35.45.37`, directory
+  `/home/deploy/apps/dare-engine`, key `~/.ssh/relay_vps`.
+- **The VPS and the local API share one Neon database** (`neondb`). A channel or
+  topic written locally is already production data; there is no separate
+  production dataset to sync.
+- Deploy: `VPS_SSH_KEY=~/.ssh/relay_vps scripts/deploy-pm2.sh` (backs up, rsyncs
+  the cloud paths, rebuilds web, reloads PM2, health-checks, auto-rolls back).
+  Last verified deploy: `5b3e878` (md5 of `api/app/invention.py` matched).
+- Team channels (2026-12-04): Breakthrough Pulse (`@breakthroughpulse`, aneeb),
+  Najiullah (najiullah), Aneeb Iqbal (aneeb). Each carries its strategy brief as
+  persona/strategy versions and 8 research topics.
+
 ## Acceptance criteria / how to verify
 
 ```sh
