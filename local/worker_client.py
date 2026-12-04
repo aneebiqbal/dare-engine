@@ -304,11 +304,11 @@ def _memory_runtime() -> dict | None:
     try:
         if sys.platform == "darwin":
             total = int(subprocess.run(
-                ["sysctl", "-n", "hw.memsize"], capture_output=True, text=True,
+                [_SYSCTL, "-n", "hw.memsize"], capture_output=True, text=True,
                 timeout=3, check=True,
             ).stdout.strip())
             stat = subprocess.run(
-                ["vm_stat"], capture_output=True, text=True, timeout=3, check=True,
+                [_VM_STAT], capture_output=True, text=True, timeout=3, check=True,
             ).stdout
             page = int(re.search(r"page size of (\d+) bytes", stat).group(1))
             pages = {
@@ -375,6 +375,17 @@ _current_live: "LiveOutput | None" = None
 _last_tps: float | None = None
 
 
+# Absolute paths: a paired worker can run under launchd with a minimal PATH
+# (no /usr/sbin), which silently made GPU, memory, swap and network telemetry
+# unavailable while CPU and disk still worked.
+_SYSCTL = "/usr/sbin/sysctl"
+_VM_STAT = "/usr/bin/vm_stat"
+_IOREG = "/usr/sbin/ioreg"
+_NETSTAT = "/usr/sbin/netstat"
+_PS = "/bin/ps"
+_PMSET = "/usr/bin/pmset"
+
+
 def _run_text(cmd: list[str], timeout: float = 3) -> str | None:
     try:
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
@@ -384,7 +395,7 @@ def _run_text(cmd: list[str], timeout: float = 3) -> str | None:
 
 
 def _sysctl(name: str) -> str | None:
-    out = _run_text(["sysctl", "-n", name])
+    out = _run_text([_SYSCTL, "-n", name])
     return out.strip() if out else None
 
 
@@ -515,7 +526,7 @@ class TelemetrySampler:
         return mem.get("used_bytes"), mem.get("total_bytes")
 
     def _network(self) -> tuple[float | None, float | None]:
-        totals = parse_netstat(_run_text(["netstat", "-ib"]))
+        totals = parse_netstat(_run_text([_NETSTAT, "-ib"]))
         now = time.monotonic()
         prev, self._net = self._net, ((now, *totals) if totals else None)
         if not totals or not prev or now - prev[0] <= 0:
@@ -527,7 +538,7 @@ class TelemetrySampler:
     def _temperature(self) -> float | None:
         if not self._macmon:
             return None
-        out = _run_text(["macmon", "pipe", "-s", "1", "-i", "200"], timeout=4)
+        out = _run_text([self._macmon, "pipe", "-s", "1", "-i", "200"], timeout=4)
         try:
             temp = json.loads((out or "").strip().splitlines()[-1]).get("temp") or {}
             value = temp.get("cpu_temp_avg")
@@ -547,8 +558,8 @@ class TelemetrySampler:
             pressure = _PRESSURE_LEVEL.get(int(level)) if level and level.isdigit() else None
             swap_used, swap_total = parse_swapusage(_sysctl("vm.swapusage"))
             gpu_pct, gpu_mem = parse_ioreg_gpu(
-                _run_text(["ioreg", "-r", "-d", "1", "-c", "IOAccelerator"]))
-            therm = _run_text(["pmset", "-g", "therm"]) or ""
+                _run_text([_IOREG, "-r", "-d", "1", "-c", "IOAccelerator"]))
+            therm = _run_text([_PMSET, "-g", "therm"]) or ""
             if "No thermal warning level has been recorded" in therm:
                 thermal = "nominal"
             elif re.search(r"thermal warning level", therm, re.I):
@@ -559,7 +570,7 @@ class TelemetrySampler:
         except OSError:
             disk_free = disk_total = None
         rx, tx = self._network()
-        own = parse_ps(_run_text(["ps", "-A", "-o", "pid=,%cpu=,rss=,comm="]), os.getpid())
+        own = parse_ps(_run_text([_PS, "-A", "-o", "pid=,%cpu=,rss=,comm="]), os.getpid())
         loaded = _ollama_runtime_loaded()
         model_mem = sum(int(m.get("vram_bytes") or m.get("size_bytes") or 0) for m in loaded) if loaded is not None else None
         live = _current_live
