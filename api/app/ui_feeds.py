@@ -532,10 +532,11 @@ def group_investigations(runs: list[dict], daily: list[dict]) -> list[dict]:
         topics.sort(key=lambda t: (t["status"] not in LIVE_RUN, t["status"] != "failed",
                                    t["label"].lower()))
         state = _state_of(statuses)
-        # Zero new ideas on every latest attempt is never Done, even when an
-        # earlier attempt in the same line saved ideas or the stored outcome
-        # still says Complete.
-        if state == "done" and topics and all(not t.get("ideas") for t in topics):
+        # Done means this pass saved ideas from new evidence. An empty pass, or
+        # a pass that only reread stored evidence, stays attention. Ideas saved
+        # by an earlier attempt in the same line do not count.
+        if state == "done" and topics and not any(
+                t.get("ideas") and not t.get("evidence_reused") for t in topics):
             state = "partial"
         if g["kind"] == "daily":
             d = g["daily"]

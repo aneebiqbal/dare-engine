@@ -518,3 +518,21 @@ def test_draft_round_trip_is_per_user_and_survives_a_missing_table(monkeypatch):
     assert onboarding.get_draft("u1")["persisted"] is False
     assert onboarding.save_draft("u1", {"step": 1})["ok"] is False
     assert onboarding.clear_draft("u1") is False
+
+
+def test_inferred_and_rejected_persona_fields_are_not_asked_again():
+    inferred = onboarding.known_answers(
+        None, {"tone": {"value": "Playful", "provenance": "inferred"}})
+    assert inferred["tone"]["source"] == "inferred"
+    assert inferred["tone"]["values"] == ["Playful"]
+    assert "tone" not in onboarding.effective_answers({}, inferred)
+    asked = onboarding.next_questions("technology", ["AI tools"], {}, inferred)
+    assert "tone" not in asked["unknown"]
+
+    rejected = onboarding.known_answers(
+        None, {"tone": {"value": None, "provenance": "rejected"}})
+    assert rejected["tone"]["source"] == "rejected"
+    assert rejected["tone"]["values"] == []
+    assert "tone" not in onboarding.effective_answers({}, rejected)
+    asked = onboarding.next_questions("technology", ["AI tools"], {}, rejected)
+    assert "tone" not in asked["unknown"]

@@ -1,25 +1,7 @@
 "use client";
 
-// Today's Best Opportunities: 5-6 cards per channel per day (Agent E).
-//
-// Mount (G): <TodaysOpportunities channelId={id} />  — client component.
-// Props:
-//   channelId   string    the creator channel (required)
-//   compact?    boolean   hide the evidence and reasons until a card is opened
-//   onResearch? (runs: {id: string; run_id?: string; error?: string}[]) => void
-//               called after "Research this / selected / all" starts child runs
-// Endpoints (FastAPI, through the /api proxy; CSRF header on POST):
-//   GET  /me/channels/{id}/opportunities                    -> OpportunitiesView
-//   POST /me/channels/{id}/opportunities/generate           -> OpportunitiesView
-//   POST /me/channels/{id}/opportunities/research {ids}|{all:true}
-//   POST /me/channels/{id}/opportunities/{card}/research
-//   POST /me/channels/{id}/opportunities/{card}/angle       (find a different angle)
-//   POST /me/channels/{id}/opportunities/{card}/dismiss
-//   POST /me/channels/{id}/opportunities/{card}/save        {saved?: boolean}
-//   GET  /me/playbook                                        (the Creative Playbook)
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Notice, Skeleton } from "./ui";
+import { Button, Notice, Skeleton } from "./ui";
 
 export type OpportunityEvidence = {
   id: string;
@@ -88,7 +70,12 @@ export type TodaysOpportunitiesProps = {
 };
 
 const POLL_MS = 5_000;
-const DIFFICULTY_TONE = { easy: "success", moderate: "accent", hard: "needs" } as const;
+
+function effortLabel(level: OpportunityCard["production_difficulty"]): string {
+  if (level === "easy") return "Quick to record";
+  if (level === "hard") return "A longer session";
+  return "One session";
+}
 
 function csrf(): string {
   if (typeof document === "undefined") return "";
@@ -131,8 +118,6 @@ export function TodaysOpportunities({ channelId, compact = false, onResearch }: 
   const [view, setView] = useState<OpportunitiesView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [open, setOpen] = useState<Set<string>>(new Set());
   const alive = useRef(true);
 
   const load = useCallback(async () => {
@@ -179,23 +164,13 @@ export function TodaysOpportunities({ channelId, compact = false, onResearch }: 
       );
       setView(out);
       setError(null);
-      if (out.started) {
-        onResearch?.(out.started);
-        setSelected(new Set());
-      }
+      if (out.started) onResearch?.(out.started);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That did not work");
     } finally {
       setBusy(null);
     }
   }
-
-  const toggle = (set: Set<string>, id: string) => {
-    const next = new Set(set);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next;
-  };
 
   if (!view && !error) {
     return (
@@ -209,37 +184,26 @@ export function TodaysOpportunities({ channelId, compact = false, onResearch }: 
   const slate = view?.slate ?? null;
   const cards = view?.cards ?? [];
   const actionable = cards.filter((c) => c.status === "open" || c.status === "saved");
+  const writing = slate?.state === "queued" || slate?.state === "generating";
 
   return (
     <section aria-labelledby="todays-opportunities" className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h2 id="todays-opportunities" className="text-lg font-medium">
-            Today&rsquo;s best opportunities
+            Today&rsquo;s opportunities
           </h2>
           <p className="text-xs text-muted">
-            {slate
-              ? `${day(slate.slate_date) ?? "Today"} · ${slate.detail ?? slate.state} · playbook ${slate.playbook_version}`
-              : "Fresh, different video ideas from what your approved interests are showing."}
+            {writing
+              ? "Writing today's concepts."
+              : cards.length
+                ? `${cards.length} concepts from your interests.`
+                : "Fresh concepts from the interests you approved."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {selected.size > 0 && (
-            <Button
-              size="sm"
-              disabled={!!busy}
-              onClick={() => act("selected", "POST", `${base}/research`, { ids: [...selected] })}
-            >
-              Research selected ({selected.size})
-            </Button>
-          )}
           {actionable.length > 1 && (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!!busy}
-              onClick={() => act("all", "POST", `${base}/research`, { all: true })}
-            >
+            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => act("all", "POST", `${base}/research`, { all: true })}>
               Research all
             </Button>
           )}
@@ -249,162 +213,111 @@ export function TodaysOpportunities({ channelId, compact = false, onResearch }: 
             disabled={!!busy || pending}
             onClick={() => act("generate", "POST", `${base}/generate`)}
           >
-            {slate ? "Propose again" : "Find today's opportunities"}
+            {slate ? "Find new concepts" : "Find today's concepts"}
           </Button>
         </div>
       </header>
 
       {error && <Notice tone="warn">{error}</Notice>}
-      {slate && (slate.state === "queued" || slate.state === "generating") && (
-        <Notice>Your computer is writing today&rsquo;s opportunities. This usually takes one to two minutes.</Notice>
-      )}
+      {writing && <Notice>Your computer is writing today's concepts. This usually takes one to two minutes.</Notice>}
       {slate?.state === "failed" && <Notice tone="warn">{slate.detail ?? "Generating failed."}</Notice>}
-      {slate?.reason_fewer && <Notice>{slate.reason_fewer}</Notice>}
+      {slate?.reason_fewer ? <p className="text-xs text-muted">{slate.reason_fewer}</p> : null}
       {(slate?.notes ?? []).map((n) => (
         <p key={n} className="text-xs text-muted">
           {n}
         </p>
       ))}
 
-      <ol className="grid gap-3 md:grid-cols-2" aria-label="Opportunities">
+      <ol className="flex flex-col gap-3" aria-label="Opportunities">
         {cards.map((c) => {
-          const expanded = !compact || open.has(c.id);
           const working = c.status === "researching" || c.status === "reangling";
+          const researched = c.status === "researching" && c.run?.status === "done" && (c.run.ideas ?? 0) > 0;
+          const facts = [
+            c.interest,
+            effortLabel(c.production_difficulty),
+            c.status === "saved" ? "Saved" : null,
+            working ? (researched ? `${c.run?.ideas} ideas` : "Researching") : null,
+          ].filter(Boolean);
           return (
             <li key={c.id} className="flex flex-col gap-3 rounded-md bg-surface p-4 ring-surface">
-              <div className="flex flex-wrap items-center gap-2">
-                {c.mix_label && <Badge tone="accent">{c.mix_label}</Badge>}
-                {c.archetype_name && <Badge>{c.archetype_name}</Badge>}
-                <Badge tone={DIFFICULTY_TONE[c.production_difficulty]}>{c.production_difficulty}</Badge>
-                {c.status === "saved" && <Badge tone="success">saved</Badge>}
-                {c.status === "researching" && (
-                  <Badge tone="needs">{c.run?.status === "done" ? `researched · ${c.run.ideas} idea(s)` : "researching"}</Badge>
-                )}
-                {c.status === "reangling" && <Badge tone="needs">finding another angle</Badge>}
+              <div className="flex flex-col gap-1">
+                <h3 className="text-base font-medium leading-snug">{c.working_title}</h3>
+                {c.premise ? <p className="text-sm leading-relaxed">{c.premise}</p> : null}
+                {facts.length ? <p className="text-xs text-muted">{facts.join(" · ")}</p> : null}
               </div>
-              <label className="flex items-start gap-3">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  aria-label={`Select ${c.working_title}`}
-                  disabled={working}
-                  checked={selected.has(c.id)}
-                  onChange={() => setSelected((s) => toggle(s, c.id))}
-                />
-                <span className="flex flex-col gap-1">
-                  <span className="text-base font-medium leading-snug">{c.working_title}</span>
-                  {c.interest && <span className="text-xs text-muted">{c.interest}</span>}
-                </span>
-              </label>
-              {c.premise && <p className="text-sm">{c.premise}</p>}
-              <dl className="grid gap-2 text-xs">
-                {c.why_now && (
-                  <div>
-                    <dt className="folio">Why now</dt>
-                    <dd>{c.why_now}</dd>
-                  </div>
-                )}
-                {c.why_care && (
-                  <div>
-                    <dt className="folio">Why viewers care</dt>
-                    <dd>{c.why_care}</dd>
-                  </div>
-                )}
-                {expanded && c.original_contribution && (
-                  <div>
-                    <dt className="folio">What you add</dt>
-                    <dd>{c.original_contribution}</dd>
-                  </div>
-                )}
-                {expanded && c.thumbnail_direction && (
-                  <div>
-                    <dt className="folio">Thumbnail</dt>
-                    <dd>{c.thumbnail_direction}</dd>
-                  </div>
-                )}
-                <div>
-                  <dt className="folio">Recording</dt>
-                  <dd>
-                    {c.recording_effort}
-                    {c.needs && c.needs.length > 0 ? ` · check you have: ${c.needs.join(", ")}` : ""}
-                  </dd>
-                </div>
-                {expanded && c.evidence.length > 0 && (
-                  <div>
-                    <dt className="folio">Evidence</dt>
-                    <dd>
-                      <ul className="flex flex-col gap-1">
-                        {c.evidence.map((e) => (
-                          <li key={e.id}>
-                            {e.url ? (
-                              <a className="underline" href={e.url} target="_blank" rel="noreferrer noopener">
-                                {e.title}
-                              </a>
-                            ) : (
-                              e.title
-                            )}
-                            <span className="text-muted">
-                              {" "}
-                              · {e.authority ?? "source"}
-                              {day(e.published_at) ? ` · ${day(e.published_at)}` : " · undated"}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </dd>
-                  </div>
-                )}
-                <div>
-                  <dt className="folio">Next</dt>
-                  <dd>{c.next_action}</dd>
-                </div>
-              </dl>
-              {c.angle_note && <p className="text-xs text-muted">{c.angle_note}</p>}
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  disabled={!!busy || working}
-                  onClick={() => act(`r-${c.id}`, "POST", `${base}/${c.id}/research`)}
-                >
-                  Research this
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!!busy || working}
-                  onClick={() => act(`a-${c.id}`, "POST", `${base}/${c.id}/angle`)}
-                >
-                  Find a different angle
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={!!busy}
-                  onClick={() => act(`s-${c.id}`, "POST", `${base}/${c.id}/save`, { saved: c.status !== "saved" })}
-                >
-                  {c.status === "saved" ? "Unsave" : "Save for later"}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={!!busy}
-                  onClick={() => act(`d-${c.id}`, "POST", `${base}/${c.id}/dismiss`)}
-                >
-                  Dismiss
-                </Button>
-                {compact && (
-                  <Button size="sm" variant="ghost" onClick={() => setOpen((s) => toggle(s, c.id))}>
-                    {expanded ? "Less" : "More"}
+              <div className="flex flex-wrap items-center gap-2">
+                {researched ? (
+                  <a href={`/channels/${channelId}#ideas`} className="inline-flex items-center rounded bg-accent px-4 py-2 text-sm font-medium text-accent-ink">
+                    Open ideas
+                  </a>
+                ) : (
+                  <Button size="sm" disabled={!!busy || working} onClick={() => act(`r-${c.id}`, "POST", `${base}/${c.id}/research`)}>
+                    {working ? "Researching…" : "Research this"}
                   </Button>
                 )}
+                <Button size="sm" variant="ghost" disabled={!!busy || working} onClick={() => act(`d-${c.id}`, "POST", `${base}/${c.id}/dismiss`)}>
+                  Dismiss
+                </Button>
               </div>
+              <details className="text-sm" open={!compact}>
+                <summary className="cursor-pointer text-xs text-muted">Research details</summary>
+                <div className="mt-2 flex flex-col gap-2 text-sm">
+                  {c.hook ? <p><span className="text-muted">Opens with. </span>{c.hook}</p> : null}
+                  {c.why_now ? <p><span className="text-muted">Why now. </span>{c.why_now}</p> : null}
+                  {c.why_care ? <p><span className="text-muted">Why people watch. </span>{c.why_care}</p> : null}
+                  {c.original_contribution ? <p><span className="text-muted">What you add. </span>{c.original_contribution}</p> : null}
+                  {c.recording_effort ? (
+                    <p>
+                      <span className="text-muted">Recording. </span>
+                      {c.recording_effort}
+                      {c.needs && c.needs.length > 0 ? ` Check you have ${c.needs.join(", ")}.` : ""}
+                    </p>
+                  ) : null}
+                  {c.evidence.length > 0 ? (
+                    <ul className="flex flex-col gap-1 text-xs">
+                      {c.evidence.map((e) => (
+                        <li key={e.id}>
+                          {e.url ? (
+                            <a className="underline" href={e.url} target="_blank" rel="noreferrer noopener">
+                              {e.title}
+                            </a>
+                          ) : (
+                            e.title
+                          )}
+                          <span className="text-muted">
+                            {" "}
+                            · {e.authority ?? "source"}
+                            {day(e.published_at) ? ` · ${day(e.published_at)}` : ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-muted">No sources stored for this concept.</p>
+                  )}
+                  {c.angle_note ? <p className="text-xs text-muted">{c.angle_note}</p> : null}
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" disabled={!!busy || working} onClick={() => act(`a-${c.id}`, "POST", `${base}/${c.id}/angle`)}>
+                      Find a different angle
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={!!busy}
+                      onClick={() => act(`s-${c.id}`, "POST", `${base}/${c.id}/save`, { saved: c.status !== "saved" })}
+                    >
+                      {c.status === "saved" ? "Unsave" : "Save for later"}
+                    </Button>
+                  </div>
+                </div>
+              </details>
             </li>
           );
         })}
       </ol>
 
       {slate?.state === "done" && cards.length === 0 && (
-        <p className="text-sm text-muted">No opportunity passed the checks today. Research an interest, then propose again.</p>
+        <p className="text-sm text-muted">No concept passed the checks today. Research an interest, then find new concepts.</p>
       )}
       {(view?.saved ?? []).filter((s) => !cards.some((c) => c.id === s.id)).length > 0 && (
         <details className="text-sm">

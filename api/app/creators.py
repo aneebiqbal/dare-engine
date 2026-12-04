@@ -1222,6 +1222,31 @@ def channel_profile_complete(channel_id: str, request: Request):
     return out
 
 
+@router.get("/me/channels/{channel_id}/creative-brief")
+def channel_creative_brief(channel_id: str, request: Request):
+    """The channel's creative identity, with confirmed fields distinct from proposals."""
+    from . import channel_profile
+
+    user = current_user(request)
+    return channel_profile.creative_brief(_owned_channel_id(user, channel_id))
+
+
+@router.post("/me/channels/{channel_id}/creative-brief")
+def channel_creative_brief_decide(channel_id: str, request: Request, payload: dict | None = None):
+    """Approve, edit or reject one creative-identity field. The same decision twice is a no-op."""
+    from . import channel_profile
+
+    user = current_user(request)
+    payload = payload or {}
+    channel_id = _owned_channel_id(user, channel_id)
+    brief = channel_profile.decide_creative_field(
+        user["id"], channel_id, str(payload.get("field") or ""),
+        str(payload.get("action") or ""), payload.get("value"))
+    audit(user["id"], "channel.creative_brief.decide", "creator_channel", channel_id,
+          {"field": payload.get("field"), "action": payload.get("action")})
+    return brief
+
+
 @router.get("/me/channels/{channel_id}/strategy")
 def channel_strategy_get(channel_id: str, request: Request):
     from . import channel_profile

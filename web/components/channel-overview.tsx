@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { api } from "@/lib/api";
 import { ago, channelApi, errorText } from "@/lib/channel-api";
 import {
   LIVE_STATES,
@@ -18,6 +17,8 @@ import { Badge, Button, Progress, Skeleton, useToast } from "./ui";
 import { Icon } from "./icons";
 import { LiveDot } from "./work";
 import { RunControls } from "./run-controls";
+import { TodaysOpportunities } from "./todays-opportunities";
+import { ReadyToRecord, readyToRecord } from "./ready-to-record";
 
 const POLL_LIVE_MS = 4_000;
 const POLL_IDLE_MS = 30_000;
@@ -513,15 +514,6 @@ function stagePct(stage: string | null | undefined, order: readonly string[]): n
   return Math.round(((i + 1) / order.length) * 100);
 }
 
-function effortLabel(raw: string | null | undefined): string | null {
-  const v = (raw || "").trim().toLowerCase();
-  if (!v) return null;
-  if (v === "low" || v === "easy") return "Easy to record";
-  if (v === "medium" || v === "moderate") return "Moderate effort";
-  if (v === "high" || v === "hard" || v === "heavy") return "Heavy lift";
-  return v.charAt(0).toUpperCase() + v.slice(1).replace(/_/g, " ");
-}
-
 function stageLine(status: string, stage: string | null, detail: string | null, labels: Record<string, string>): string | null {
   if (status === "paused") return "Paused";
   if (status === "waiting") return detail && detail !== stage ? detail : "Waiting for your computer";
@@ -691,11 +683,9 @@ export function ChannelOverview({
   reload: (fresh?: boolean) => Promise<void>;
   onTab: (tab: string) => void;
 }) {
-  const toast = useToast();
   const fixes = useFixes(channelId, () => void reload(true), onTab);
   const [showDone, setShowDone] = useState(false);
   const [openWork, setOpenWork] = useState(false);
-  const [archiving, setArchiving] = useState<string | null>(null);
   if (!data) {
     return error ? (
       <p role="alert" className="rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
@@ -711,26 +701,10 @@ export function ChannelOverview({
     );
   }
   const name = data.channel_name || "Channel";
-  const opportunities = [...data.ideas.recommended, ...data.ideas.candidates].slice(0, 3);
-  const opportunityTotal = data.ideas.counts.recommended + data.ideas.counts.candidates;
   const items = workItems(data);
   const counts = workCounts(data);
   const shown = openWork ? items : items.slice(0, 1);
   const hidden = items.length - shown.length;
-
-  async function archive(idea: WorkspaceIdea) {
-    if (!window.confirm(`Archive “${idea.title}”? It leaves today's list. Open Archived on the Ideas tab to see it.`)) return;
-    setArchiving(idea.id);
-    try {
-      await api.updateIdea(idea.id, { status: "archived" });
-      toast(`Archived “${idea.title}”`, "success");
-      await reload(true);
-    } catch (e) {
-      toast(errorText(e, "Could not archive"), "danger");
-    } finally {
-      setArchiving(null);
-    }
-  }
 
   return (
     <div className="flex flex-col gap-6 rounded-md bg-surface px-4 py-5 ring-surface sm:px-6 sm:py-6">
@@ -750,54 +724,8 @@ export function ChannelOverview({
         </Button>
       </header>
 
-      <section className="flex flex-col gap-3" aria-labelledby="opportunities-title">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id="opportunities-title" className="text-[15px] font-semibold">
-            Today&apos;s opportunities
-          </h2>
-          {opportunityTotal > 0 ? (
-            <button type="button" className="text-sm text-accent hover:underline" onClick={() => onTab("ideas")}>
-              View all {opportunityTotal}
-            </button>
-          ) : null}
-        </div>
-        {opportunities.length === 0 ? (
-          <Quiet>No opportunity is ready yet. Discover ideas to research today&apos;s topics.</Quiet>
-        ) : (
-          <ol className="flex flex-col gap-2">
-            {opportunities.map((idea, n) => {
-              const effort = effortLabel(idea.production_effort);
-              return (
-                <li key={idea.id} className="flex flex-col gap-2 rounded-md bg-surface-2 px-4 py-3.5 ring-surface">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
-                      Opportunity {String(n + 1).padStart(2, "0")}
-                    </span>
-                    <button
-                      type="button"
-                      className="inline-flex h-7 w-7 items-center justify-center rounded text-muted transition hover:bg-surface hover:text-text disabled:opacity-40"
-                      disabled={archiving === idea.id}
-                      title="Archive"
-                      aria-label={`Archive ${idea.title}`}
-                      onClick={() => void archive(idea)}
-                    >
-                      <Icon name="archive" size={15} />
-                    </button>
-                  </div>
-                  <h3 className="text-[15px] font-semibold leading-snug tracking-[-0.01em]">{idea.title}</h3>
-                  {idea.premise ? <p className="text-sm leading-relaxed text-muted">{idea.premise}</p> : null}
-                  <div className="mt-1 flex items-end justify-between gap-3">
-                    {effort ? <span className="text-xs text-success">{effort}</span> : <span />}
-                    <Link href={`/research/ideas/${idea.id}`} className="text-sm font-medium text-accent hover:underline">
-                      Explore idea
-                    </Link>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
+      <TodaysOpportunities channelId={channelId} compact onResearch={() => void reload(true)} />
+      <ReadyToRecord ideas={readyToRecord(data.ideas)} />
 
       <section className="flex flex-col gap-3 border-t border-border pt-6" aria-labelledby="working-title">
         <div className="flex items-baseline justify-between gap-3">

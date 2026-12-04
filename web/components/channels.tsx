@@ -290,6 +290,7 @@ export function ChannelPersonaEditor({
   const router = useRouter();
   const editingId = channelId;
   const [form, setForm] = useState<FormState>({ ...EMPTY });
+  const [base, setBase] = useState<{ persona: ChannelPersona; strategy: ChannelStrategy }>({ persona: {}, strategy: {} });
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -300,8 +301,10 @@ export function ChannelPersonaEditor({
       .channels()
       .then((res) => {
         const channel = res.items.find((c) => c.id === editingId);
-        if (channel) setForm(formFrom(channel));
-        else setNotice("Channel not found.");
+        if (channel) {
+          setForm(formFrom(channel));
+          setBase({ persona: channel.persona || {}, strategy: channel.strategy || {} });
+        } else setNotice("Channel not found.");
       })
       .catch((e) => setNotice(e instanceof Error ? e.message : "Could not load the channel"))
       .finally(() => setLoading(false));
@@ -312,7 +315,10 @@ export function ChannelPersonaEditor({
     setBusy(true);
     setNotice(null);
     try {
-      await api.updateChannel(editingId, { persona: personaFrom(form), strategy: strategyFrom(form) });
+      await api.updateChannel(editingId, {
+        persona: { ...base.persona, ...personaFrom(form) },
+        strategy: { ...base.strategy, ...strategyFrom(form) },
+      });
       toast("Persona and strategy saved as new versions", "success");
       if (embedded) onSaved?.();
       else router.push(`/channels/${editingId}`);

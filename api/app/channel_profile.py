@@ -2206,3 +2206,471 @@ def pause_topics(user_id: str, channel_id: str, interest_ids: list) -> dict:
                         (channel_id, ids[:20]))
             count = getattr(cur, "rowcount", 0)
     return {"paused": count}
+
+
+# --- creative identity -------------------------------------------------------------
+#
+# One brief per channel. A field the creator confirmed, approved or edited is
+# binding. A field the model or a named-channel proposal filled is a hint until
+# the creator approves, edits or rejects it. Rejection sticks, so the proposal
+# does not come back and the interview does not ask again.
+#
+# The only named proposal is Breakthrough Pulse. Every other channel gets its
+# own persona and no sentence from this table.
+
+BRIEF_FIELDS = (
+    "identity", "positioning", "audience_segments", "personality", "humor_style",
+    "storytelling", "formats", "production_capabilities", "interests", "dislikes",
+    "boundaries", "preferred_duration", "language", "narration_style",
+    "growth_objectives",
+)
+_LIST_FIELDS = frozenset({
+    "audience_segments", "personality", "storytelling", "formats",
+    "production_capabilities", "interests", "dislikes", "boundaries",
+    "growth_objectives",
+})
+_BINDING_STATUS = frozenset({"confirmed", "approved", "edited"})
+_BINDING_PROVENANCE = frozenset({
+    "confirmed", "approved", "edited", "USER_SELECTED", "USER_SUPPLIED", "creator_answer",
+})
+# First existing value wins. The write key is where approve, edit and reject land.
+_FIELD_SOURCES = {
+    "identity": (("persona", "identity"), ("persona", "creator_identity")),
+    "positioning": (("strategy", "positioning"), ("persona", "positioning")),
+    "audience_segments": (("persona", "audience_segments"), ("persona", "audience")),
+    "personality": (("persona", "personality"),),
+    "humor_style": (("persona", "humor_style"),),
+    "storytelling": (("persona", "storytelling"),),
+    "formats": (("persona", "formats"), ("persona", "format"), ("persona", "preferred_formats")),
+    "production_capabilities": (("persona", "production_capabilities"), ("persona", "equipment")),
+    "interests": (("persona", "interests"),),
+    "dislikes": (
+        ("persona", "dislikes"), ("persona", "avoid_subjects"),
+        ("persona", "avoid_topics"), ("persona", "exclusions"),
+    ),
+    "boundaries": (("persona", "boundaries"),),
+    "preferred_duration": (("persona", "preferred_duration"),),
+    "language": (("persona", "language"),),
+    "narration_style": (("persona", "narration_style"),),
+    "growth_objectives": (
+        ("persona", "growth_objectives"), ("persona", "goals"), ("strategy", "goals"),
+    ),
+}
+_FIELD_WRITE = {field: sources[0] for field, sources in _FIELD_SOURCES.items()}
+_PROPOSALS = {
+    "breakthrough pulse": {
+        "identity": "Making technology unexpectedly entertaining.",
+        "personality": [
+            "curious", "humorous", "playful", "inventive", "surprising",
+            "intelligent but accessible",
+        ],
+        "humor_style": "Playful and surprising, intelligent enough to teach and easy to follow.",
+        "positioning": (
+            "Technology is the subject. People watch for entertainment, discovery, "
+            "and a useful change. More than one topic is fine."
+        ),
+        "interests": [
+            "AI", "editing", "software", "experiments", "productivity",
+            "gaming tech", "creative tools",
+        ],
+    },
+}
+_DNA_LINES = (
+    ("identity", "Creative identity"),
+    ("personality", "Personality"),
+    ("humor_style", "Humor"),
+    ("storytelling", "Storytelling"),
+    ("narration_style", "Narration"),
+    ("preferred_duration", "Preferred duration"),
+)
+_BRIEF_LIMIT = 2048
+
+
+def _channel_key(name: str | None) -> str:
+    return " ".join(str(name or "").casefold().split())
+
+
+def proposal_for(name: str | None) -> dict:
+    """The named-channel proposal, or {} for every other channel."""
+    return dict(_PROPOSALS.get(_channel_key(name)) or {})
+
+
+def _blank(value) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return not value.strip()
+    if isinstance(value, (list, dict)):
+        return len(value) == 0
+    return False
+
+
+def _unwrap(raw):
+    """(value, provenance, plain). A bare value is legacy creator data."""
+    if isinstance(raw, dict) and "value" in raw and "provenance" in raw:
+        return raw.get("value"), raw.get("provenance"), False
+    return raw, None, True
+
+
+def _status(provenance, plain: bool) -> str:
+    if provenance in ("approved", "edited"):
+        return provenance
+    if provenance in _BINDING_PROVENANCE:
+        return "confirmed"
+    if provenance == "rejected":
+        return "rejected"
+    if plain and provenance is None:
+        return "confirmed"
+    return "inferred"
+
+
+def _clip_text(value, limit: int) -> str:
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _clip_value(value):
+    if isinstance(value, str):
+        return _clip_text(value, 240)
+    if isinstance(value, list):
+        out = []
+        for item in value[:8]:
+            if isinstance(item, str):
+                text = _clip_text(item, 80)
+                if text:
+                    out.append(text)
+            elif item not in (None, ""):
+                out.append(item)
+        return out
+    return value
+
+
+def _line(value) -> str:
+    if isinstance(value, list):
+        return ", ".join(str(v) for v in value if str(v).strip())
+    return _clip_text(value, 240)
+
+
+def _bag(store: str, persona: dict, strategy: dict) -> dict:
+    return persona if store == "persona" else strategy
+
+
+def _read_field(field: str, persona: dict, strategy: dict):
+    """(value, status, rejected). A rejected write key hides aliases and proposals."""
+    store, key = _FIELD_WRITE[field]
+    value, provenance, plain = _unwrap(_bag(store, persona, strategy).get(key))
+    if provenance == "rejected":
+        return None, "rejected", True
+    if not _blank(value):
+        return value, _status(provenance, plain), False
+    for alt_store, alt_key in _FIELD_SOURCES[field]:
+        if (alt_store, alt_key) == (store, key):
+            continue
+        value, provenance, plain = _unwrap(_bag(alt_store, persona, strategy).get(alt_key))
+        if provenance == "rejected" or _blank(value):
+            continue
+        return value, _status(provenance, plain), False
+    return None, None, False
+
+
+def _brief_size(brief: dict) -> int:
+    return len(json.dumps(brief, ensure_ascii=False, default=str).encode())
+
+
+def _shrink_brief(brief: dict) -> bool:
+    """Shorten the longest string in place. False when nothing can shrink."""
+    longest = None
+    for key, value in brief.items():
+        if key in ("provenance", "version", "set_aside", "open_topics"):
+            continue
+        if isinstance(value, str) and len(value) > 80:
+            if longest is None or len(value) > len(brief[longest]):
+                longest = key
+        elif isinstance(value, list) and len(value) > 4:
+            brief[key] = value[:4]
+            return True
+    if longest is None:
+        return False
+    brief[longest] = brief[longest][: max(80, len(brief[longest]) // 2)].rstrip()
+    return True
+
+
+def creative_brief_from(name, persona, strategy, version: int = 1) -> dict:
+    """The creative brief for one channel. Missing fields are omitted.
+
+    ``provenance`` maps each present field to confirmed, approved, edited or
+    inferred. Only the first three bind ideation. ``set_aside`` lists rejected
+    fields whose named proposal can be edited back. The JSON encoding stays
+    within 2 KB.
+    """
+    persona = persona if isinstance(persona, dict) else {}
+    strategy = strategy if isinstance(strategy, dict) else {}
+    proposal = proposal_for(name)
+    out: dict = {}
+    provenance: dict[str, str] = {}
+    for field in BRIEF_FIELDS:
+        value, status, rejected = _read_field(field, persona, strategy)
+        if rejected:
+            continue
+        if _blank(value) and field in proposal:
+            value, status = proposal[field], "inferred"
+        if _blank(value) or status is None:
+            continue
+        out[field] = _clip_value(value)
+        provenance[field] = status
+    set_aside = []
+    for field in BRIEF_FIELDS:
+        _, status, rejected = _read_field(field, persona, strategy)
+        if rejected and field in proposal:
+            set_aside.append({"field": field, "value": _clip_value(proposal[field])})
+    open_topics = None
+    if proposal.get("interests") and provenance.get("interests") == "confirmed":
+        if _line(out.get("interests")) != _line(proposal["interests"]):
+            open_topics = _clip_value(proposal["interests"])
+    brief = {
+        **out,
+        "provenance": provenance,
+        "version": int(version or 1),
+        "set_aside": set_aside,
+    }
+    if open_topics:
+        brief["open_topics"] = open_topics
+    while _brief_size(brief) > _BRIEF_LIMIT and _shrink_brief(brief):
+        pass
+    for field in ("storytelling", "formats", "narration_style", "production_capabilities"):
+        if _brief_size(brief) <= _BRIEF_LIMIT:
+            break
+        brief.pop(field, None)
+        brief["provenance"].pop(field, None)
+    if _brief_size(brief) > _BRIEF_LIMIT:
+        brief["set_aside"] = []
+        brief.pop("open_topics", None)
+    return brief
+
+
+def _put_field(persona: dict, strategy: dict, field: str, wrapped: dict) -> str:
+    store, key = _FIELD_WRITE[field]
+    bag = persona if store == "persona" else strategy
+    current = bag.get(key)
+    if current == wrapped:
+        return ""
+    bag[key] = wrapped
+    return store
+
+
+def apply_decision(persona, strategy, *, name, field: str, action: str, value=None):
+    """Approve, edit or reject one brief field.
+
+    Returns ``(persona, strategy, touched)`` where ``touched`` names which
+    document changed. The same decision twice changes nothing.
+    """
+    if field not in _FIELD_WRITE:
+        raise ValueError("unknown field")
+    if action not in ("approve", "edit", "reject"):
+        raise ValueError("action must be approve, edit or reject")
+    persona = dict(persona or {})
+    strategy = dict(strategy or {})
+    if action == "reject":
+        wrapped = {"value": None, "provenance": "rejected"}
+    elif action == "edit":
+        wrapped = {"value": _clean_edit(field, value), "provenance": "edited"}
+    else:
+        brief = creative_brief_from(name, persona, strategy)
+        if field not in brief:
+            raise ValueError("nothing to approve")
+        wrapped = {"value": brief[field], "provenance": "approved"}
+    store = _put_field(persona, strategy, field, wrapped)
+    return persona, strategy, {"persona": store == "persona", "strategy": store == "strategy"}
+
+
+def _clean_edit(field: str, value):
+    if field in _LIST_FIELDS:
+        if isinstance(value, str):
+            parts = re.split(r"[\n,]", value)
+        elif isinstance(value, list):
+            parts = value
+        else:
+            raise ValueError("value must be text or a list")
+        items = [_clip_text(part, 80) for part in parts if str(part or "").strip()]
+        if not items:
+            raise ValueError("value required")
+        return items[:8]
+    if isinstance(value, list):
+        value = ", ".join(str(part) for part in value if str(part or "").strip())
+    if not isinstance(value, str):
+        raise ValueError("value must be text")
+    text = _clip_text(value, 240)
+    if not text:
+        raise ValueError("value required")
+    return text
+
+
+def stamp_proposal(built: dict, channel_name: str | None) -> dict:
+    """Fill empty DNA fields on an onboarding draft. Never replaces a value or a rejection."""
+    proposal = proposal_for(channel_name)
+    if not proposal or not isinstance(built, dict):
+        return built
+    persona = dict(built.get("persona") or {})
+    strategy = dict(built.get("strategy") or {})
+    for field, proposed in proposal.items():
+        value, _, rejected = _read_field(field, persona, strategy)
+        if rejected or not _blank(value):
+            continue
+        store, key = _FIELD_WRITE[field]
+        bag = persona if store == "persona" else strategy
+        bag[key] = {"value": proposed, "provenance": "inferred"}
+    out = dict(built)
+    out["persona"] = persona
+    out["strategy"] = strategy
+    return out
+
+
+def creative_brief(channel_id: str) -> dict:
+    rows = db.read(
+        "SELECT display_name, persona, strategy, COALESCE(persona_version, 1) "
+        "FROM creator_channels WHERE id = %s",
+        (channel_id,),
+    )
+    if not rows:
+        raise HTTPException(404, "channel not found")
+    name, persona, strategy, version = rows[0]
+    return creative_brief_from(name, _as_dict(persona), _as_dict(strategy), int(version or 1))
+
+
+def decide_creative_field(user_id: str, channel_id: str, field: str, action: str,
+                          value=None) -> dict:
+    """Store one decision on the persona or strategy version and return the brief."""
+    rows = db.read(
+        "SELECT display_name, persona, strategy, COALESCE(persona_version, 1) "
+        "FROM creator_channels WHERE id = %s",
+        (channel_id,),
+    )
+    if not rows:
+        raise HTTPException(404, "channel not found")
+    name, persona, strategy, version = rows[0]
+    persona = _as_dict(persona)
+    strategy = _as_dict(strategy)
+    try:
+        persona, strategy, touched = apply_decision(
+            persona, strategy, name=name, field=field, action=action, value=value)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if touched["persona"] or touched["strategy"]:
+        from . import creators
+
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                if touched["persona"]:
+                    creators._save_version(cur, channel_id, "persona", persona, user_id)
+                if touched["strategy"]:
+                    creators._save_version(cur, channel_id, "strategy", strategy, user_id)
+        fresh = db.read(
+            "SELECT COALESCE(persona_version, 1) FROM creator_channels WHERE id = %s",
+            (channel_id,),
+        )
+        version = fresh[0][0] if fresh else version
+    return creative_brief_from(name, persona, strategy, int(version or 1))
+
+
+def _union(current, extra) -> list:
+    if isinstance(extra, str):
+        extra = [extra]
+    out = []
+    for item in list(current or []) + list(extra or []):
+        text = _clip_text(item, 120)
+        if text and text not in out:
+            out.append(text)
+    return out
+
+
+def attach_creative_dna(merged: dict, *, name, persona, strategy) -> dict:
+    """Add the brief to a creator context.
+
+    Binding dislikes and boundaries join the filters ideation already sends.
+    Binding identity fills an empty point of view, so it is not sent twice.
+    Inferred fields stay in ``creative_dna`` hints and do not become filters.
+    """
+    persona = persona if isinstance(persona, dict) else {}
+    strategy = strategy if isinstance(strategy, dict) else {}
+    brief = creative_brief_from(name, persona, strategy)
+    merged = dict(merged or {})
+    provenance = brief.get("provenance") or {}
+    copied_identity = False
+    if provenance.get("identity") in _BINDING_STATUS and brief.get("identity") \
+            and not merged.get("point_of_view"):
+        merged["point_of_view"] = brief["identity"]
+        copied_identity = True
+    if provenance.get("interests") in _BINDING_STATUS and brief.get("interests") \
+            and not merged.get("interests"):
+        merged["interests"] = brief["interests"]
+    if provenance.get("personality") in _BINDING_STATUS and brief.get("personality") \
+            and not merged.get("tone"):
+        merged["tone"] = _line(brief["personality"])
+    if provenance.get("audience_segments") in _BINDING_STATUS and brief.get("audience_segments") \
+            and not merged.get("audience"):
+        merged["audience"] = _line(brief["audience_segments"])
+    if provenance.get("formats") in _BINDING_STATUS and brief.get("formats") \
+            and not merged.get("format"):
+        merged["format"] = _line(brief["formats"])
+    if provenance.get("production_capabilities") in _BINDING_STATUS \
+            and brief.get("production_capabilities") and not merged.get("equipment"):
+        merged["equipment"] = _line(brief["production_capabilities"])
+    if provenance.get("humor_style") in _BINDING_STATUS and brief.get("humor_style"):
+        merged["humor_style"] = brief["humor_style"]
+    if provenance.get("narration_style") in _BINDING_STATUS and brief.get("narration_style"):
+        merged["narration_style"] = brief["narration_style"]
+    if provenance.get("growth_objectives") in _BINDING_STATUS and brief.get("growth_objectives") \
+            and not merged.get("goals"):
+        goals = brief["growth_objectives"]
+        merged["goals"] = goals if isinstance(goals, list) else [goals]
+    if provenance.get("dislikes") in _BINDING_STATUS and brief.get("dislikes"):
+        merged["avoid_topics"] = _union(merged.get("avoid_topics"), brief["dislikes"])
+    if provenance.get("boundaries") in _BINDING_STATUS and brief.get("boundaries"):
+        merged["exclusions"] = _union(merged.get("exclusions"), brief["boundaries"])
+    strat = merged.get("strategy")
+    if isinstance(strat, dict):
+        positioning = strat.get("positioning")
+        if isinstance(positioning, dict) and "value" in positioning:
+            strat = dict(strat)
+            if provenance.get("positioning") in _BINDING_STATUS:
+                strat["positioning"] = brief.get("positioning") or ""
+            else:
+                strat["positioning"] = ""
+            merged["strategy"] = strat
+        elif provenance.get("positioning") in _BINDING_STATUS and not strat.get("positioning") \
+                and brief.get("positioning"):
+            strat = dict(strat)
+            strat["positioning"] = brief["positioning"]
+            merged["strategy"] = strat
+    elif provenance.get("positioning") in _BINDING_STATUS and brief.get("positioning"):
+        merged["strategy"] = {"positioning": brief["positioning"]}
+    binding, hints = [], []
+    for field, label in _DNA_LINES:
+        if field not in brief:
+            continue
+        if field == "identity" and copied_identity:
+            continue
+        line = f"{label}: {_line(brief[field])}"
+        if provenance.get(field) in _BINDING_STATUS:
+            binding.append(line)
+        elif provenance.get(field) == "inferred":
+            hints.append(line)
+    if provenance.get("interests") == "inferred" and brief.get("interests"):
+        hints.append(f"Topics: {_line(brief['interests'])}")
+    if provenance.get("positioning") == "inferred" and brief.get("positioning"):
+        hints.append(f"Positioning: {_line(brief['positioning'])}")
+    if brief.get("open_topics"):
+        hints.append(f"Open topics: {_line(brief['open_topics'])}")
+    for field, label in (
+        ("audience_segments", "Audience"),
+        ("formats", "Formats"),
+        ("production_capabilities", "Production"),
+        ("language", "Language"),
+        ("growth_objectives", "Goals"),
+        ("dislikes", "Avoid"),
+        ("boundaries", "Boundaries"),
+    ):
+        if provenance.get(field) == "inferred" and brief.get(field):
+            hints.append(f"{label}: {_line(brief[field])}")
+    if binding or hints:
+        merged["creative_dna"] = {"binding": binding, "hints": hints}
+    return merged

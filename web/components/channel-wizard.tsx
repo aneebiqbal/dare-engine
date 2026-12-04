@@ -47,6 +47,11 @@ const PROVENANCE: Record<Provenance, string> = {
   PUBLIC_CHANNEL_OBSERVED: "From public channel",
   RESEARCH_SUPPORTED: "Supported by research",
   UNVERIFIED_HYPOTHESIS: "Unverified hypothesis",
+  confirmed: "You confirmed",
+  inferred: "Proposed",
+  approved: "You approved",
+  edited: "You edited",
+  rejected: "Set aside",
 };
 const HORIZONS: { id: Horizon; label: string }[] = [
   { id: "now", label: "Now" },
@@ -120,17 +125,23 @@ function wrapFields(obj: Record<string, unknown> | undefined | null): Fields {
 function persistFields(fields: Fields | null): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, f] of Object.entries(fields || {})) {
+    if (f.provenance === "rejected") {
+      out[k] = { value: null, provenance: "rejected" };
+      continue;
+    }
     if (f.value === null || f.value === undefined || f.value === "") continue;
     out[k] = { value: f.value, provenance: f.provenance ?? null };
   }
   return out;
 }
 
-/** Regenerated drafts never overwrite what the user wrote. */
+const KEPT_PROVENANCE = new Set<Provenance>(["USER_SUPPLIED", "approved", "edited", "rejected", "confirmed"]);
+
+/** Regenerated drafts keep what the user wrote, approved, edited or rejected. */
 function mergeFields(prev: Fields | null, next: Fields): Fields {
   const out = { ...next };
   for (const [k, f] of Object.entries(prev || {})) {
-    if (f.provenance === "USER_SUPPLIED") out[k] = f;
+    if (f.provenance && KEPT_PROVENANCE.has(f.provenance)) out[k] = f;
   }
   return out;
 }
@@ -829,6 +840,8 @@ const KNOWN_SOURCE: Record<string, string> = {
   profile: "from your profile",
   channel_persona: "from this channel's persona",
   public_channel: "from the public channel",
+  inferred: "proposed, review it with the persona",
+  rejected: "you set this aside",
 };
 
 function StepQuestions({ s, update, next, back }: StepProps) {
@@ -1057,7 +1070,10 @@ function StepQuestions({ s, update, next, back }: StepProps) {
         <p className="text-xs text-muted" role="note">
           <span className="font-medium text-text">Already known, not asked again:</span>{" "}
           {Object.values(known)
-            .map((k) => `${k.label} (${k.values.slice(0, 3).join(", ")} · ${KNOWN_SOURCE[k.source] ?? k.source})`)
+            .map((k) => {
+              const shown = k.values.length ? k.values.slice(0, 3).join(", ") : "set aside";
+              return `${k.label} (${shown} · ${KNOWN_SOURCE[k.source] ?? k.source})`;
+            })
             .join("; ")}
         </p>
       ) : null}
@@ -1315,10 +1331,14 @@ function FieldRow({
   name,
   field,
   onChange,
+  onApprove,
+  onReject,
 }: {
   name: string;
   field: PersonaField;
   onChange: (value: unknown) => void;
+  onApprove?: () => void;
+  onReject?: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const isList = Array.isArray(field.value);
@@ -1343,9 +1363,19 @@ function FieldRow({
       <div className="flex flex-wrap items-center gap-2">
         <span className="folio">{humanise(name)}</span>
         {field.provenance && PROVENANCE[field.provenance] ? (
-          <Badge tone={field.provenance === "AI_SUGGESTED" ? "accent" : field.provenance === "PUBLIC_CHANNEL_OBSERVED" ? "success" : "muted"}>
+          <Badge tone={field.provenance === "AI_SUGGESTED" || field.provenance === "inferred" ? "accent" : field.provenance === "PUBLIC_CHANNEL_OBSERVED" ? "success" : "muted"}>
             {PROVENANCE[field.provenance]}
           </Badge>
+        ) : null}
+        {(field.provenance === "AI_SUGGESTED" || field.provenance === "inferred") && field.value != null && !editing ? (
+          <>
+            <button type="button" className="text-xs text-accent hover:underline" onClick={onApprove}>
+              Approve
+            </button>
+            <button type="button" className="text-xs text-muted hover:text-text" onClick={onReject}>
+              Reject
+            </button>
+          </>
         ) : null}
         {editable && !editing ? (
           <button
@@ -1461,6 +1491,7 @@ function StepPersona({ s, update, next, back }: StepProps) {
         scenarios: chosen,
         channel_public: publicChannel,
         channel_id: s.channelId,
+        channel_name: nameRef.current || undefined,
       });
       if (live.cancelled) return;
       apply({ ...res, source: res.source ?? "curated" });
@@ -1494,13 +1525,15 @@ function StepPersona({ s, update, next, back }: StepProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const setField = (group: "persona" | "strategy", key: string, value: unknown) =>
+  const nameRef = useRef("");
+  const setField = (group: "persona" | "strategy", key: string, value: unknown, provenance: Provenance = "USER_SUPPLIED") =>
     update((p) => ({
-      [group]: { ...(p[group] || {}), [key]: { value, provenance: "USER_SUPPLIED" as Provenance } },
+      [group]: { ...(p[group] || {}), [key]: { value, provenance } },
     }));
 
   const planned = s.mode === "new";
   const displayName = planned || s.draft ? s.name.trim() : publicChannel?.display_name || "";
+  nameRef.current = displayName;
   const stale = !!s.persona && s.personaSig !== null && s.personaSig !== sig;
 
   async function save() {
@@ -1569,7 +1602,14 @@ function StepPersona({ s, update, next, back }: StepProps) {
         {planned || s.draft ? (
           <label className="flex flex-col gap-2">
             <span className="folio">Channel name</span>
-            <Input value={s.name} onChange={(e) => update({ name: e.target.value })} placeholder="Name your channel plan" />
+            <Input
+              value={s.name}
+              onChange={(e) => update({ name: e.target.value })}
+              onBlur={() => {
+                if (s.name.trim().toLowerCase().replace(/\s+/g, " ") === "breakthrough pulse") void load();
+              }}
+              placeholder="Name your channel plan"
+            />
             <span className="text-xs text-muted">
               {planned ? "A plan inside Clipdesk — no YouTube channel is created." : "Manual draft · unverified."}
             </span>
@@ -1617,7 +1657,14 @@ function StepPersona({ s, update, next, back }: StepProps) {
               <Card key={g.key} className="flex flex-col">
                 <h3 className="pb-3 text-base font-semibold">{g.title}</h3>
                 {Object.entries(g.fields).map(([k, f]) => (
-                  <FieldRow key={k} name={k} field={f} onChange={(v) => setField(g.key, k, v)} />
+                  <FieldRow
+                    key={k}
+                    name={k}
+                    field={f}
+                    onChange={(v) => setField(g.key, k, v, f.provenance === "AI_SUGGESTED" || f.provenance === "inferred" ? "edited" : "USER_SUPPLIED")}
+                    onApprove={() => setField(g.key, k, f.value, "approved")}
+                    onReject={() => setField(g.key, k, null, "rejected")}
+                  />
                 ))}
               </Card>
             ) : null,

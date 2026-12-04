@@ -9,6 +9,8 @@ import { Badge, Button, Skeleton, useToast } from "./ui";
 import { Chip } from "./channel-chip";
 import { LiveDot } from "./work";
 import { Facts, Panel, Quiet } from "./channel-overview";
+import { TodaysOpportunities } from "./todays-opportunities";
+import { ReadyToRecord, readyToRecord } from "./ready-to-record";
 
 const FIRST = 5;
 const ROW_BTN =
@@ -192,10 +194,9 @@ function ResearchMore({ channelId, onStarted }: { channelId: string; onStarted: 
 /* ------------------------------------------------------------- ideas tab */
 
 /**
- * Today’s recommendations, then ideas ready to record, ones that need a fix,
- * work still in progress, and approved ideas. Archived ideas load on demand.
- * Rebuild writes a new script version from the stored evidence; Refine
- * researches the one idea further.
+ * Today's concepts, then scripts ready to record. Lists of earlier work stay
+ * collapsed. Rebuild writes a new script version from the stored evidence.
+ * Refine researches the one idea further.
  */
 export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string; data: Workspace | null; reload: (fresh?: boolean) => Promise<void> }) {
   const [archOpen, setArchOpen] = useState(false);
@@ -266,15 +267,16 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
     </button>
   );
   const attention = [...b.failed, ...b.candidates.filter((i) => (i.open_claims ?? 0) > 0)];
-  const ready = [
-    ...b.candidates.filter((i) => (i.open_claims ?? 0) === 0 && i.script_state === "ready"),
-    ...b.approved.filter((i) => i.production_status === "ready_to_record"),
-  ];
   const underway = b.candidates.filter((i) => (i.open_claims ?? 0) === 0 && i.script_state !== "ready");
   const approved = b.approved.filter((i) => i.production_status !== "ready_to_record");
   const older = Math.max(0, b.counts.candidates - b.candidates.length);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
+      <TodaysOpportunities channelId={channelId} compact onResearch={() => void reload(true)} />
+      <ReadyToRecord ideas={readyToRecord(b)} />
+      <details className="rounded-md bg-surface p-4 ring-surface">
+        <summary className="cursor-pointer text-sm text-muted">Earlier work</summary>
+        <div className="mt-4 flex flex-col gap-4">
       <Bucket
         channelId={channelId}
         eyebrow="Today"
@@ -291,25 +293,6 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
           </IdeaLine>
         )}
       />
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Bucket
-          channelId={channelId}
-          eyebrow="Record"
-          title="Ready to record"
-          items={ready}
-          total={ready.length}
-          empty="No script is ready to record."
-          row={(i) => (
-            <IdeaLine key={i.id} i={i}>
-              <Link href={`/production/teleprompter/${i.id}`} className={`${ROW_BTN} text-accent`}>
-                Record<span className="sr-only"> {i.title}</span>
-              </Link>
-              {refineBtn(i)}
-              {rebuildBtn(i)}
-              {archiveBtn(i)}
-            </IdeaLine>
-          )}
-        />
         <Bucket
           channelId={channelId}
           eyebrow="Attention"
@@ -341,7 +324,6 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
             </IdeaLine>
           )}
         />
-      </div>
       <Bucket
         channelId={channelId}
         eyebrow="Now"
@@ -430,6 +412,8 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
           </p>
         ) : null}
       </div>
+        </div>
+      </details>
     </div>
   );
 }

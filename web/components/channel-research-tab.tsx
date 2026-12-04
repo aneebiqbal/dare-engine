@@ -83,10 +83,13 @@ function TopicRow({ t, channelId, onChanged }: { t: InvestigationTopic; channelI
       || t.outcome === "BUDGET_EXHAUSTED"
       || t.status === "partially_completed"
       || t.status === "budget_exhausted");
-  const badgeTone = emptyFinished ? "needs" : runTone(t.status);
-  const badgeLabel = emptyFinished
-    ? outcomeLabel(t.outcome) || (t.status === "budget_exhausted" ? runLabel(t.status) : "No new ideas")
-    : runLabel(t.status);
+  const reused = !live && (t.evidence_reused ?? 0) > 0;
+  const badgeTone = emptyFinished ? "needs" : reused ? "needs" : runTone(t.status);
+  const badgeLabel = reused
+    ? (t.ideas ? "Reused evidence" : "Reused, no new ideas")
+    : emptyFinished
+      ? outcomeLabel(t.outcome) || (t.status === "budget_exhausted" ? runLabel(t.status) : "No new ideas")
+      : runLabel(t.status);
   return (
     <li className="flex flex-col gap-1.5 py-2.5 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-2">

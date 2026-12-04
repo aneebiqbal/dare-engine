@@ -136,7 +136,11 @@ export type Question = {
   source?: "ai" | "curated";
 };
 /** What the creator already stated elsewhere, so it is not asked again. */
-export type KnownAnswer = { values: string[]; source: "profile" | "channel_persona" | "public_channel"; label: string };
+export type KnownAnswer = {
+  values: string[];
+  source: "profile" | "channel_persona" | "public_channel" | "inferred" | "rejected";
+  label: string;
+};
 export type QuestionsResult = AiJob & {
   questions: Question[];
   done?: boolean;
@@ -180,7 +184,25 @@ export type Provenance =
   | "AI_SUGGESTED"
   | "PUBLIC_CHANNEL_OBSERVED"
   | "RESEARCH_SUPPORTED"
-  | "UNVERIFIED_HYPOTHESIS";
+  | "UNVERIFIED_HYPOTHESIS"
+  | "confirmed"
+  | "inferred"
+  | "approved"
+  | "edited"
+  | "rejected";
+export type CreativeBriefStatus = "confirmed" | "approved" | "edited" | "inferred";
+export type CreativeBrief = {
+  identity?: string;
+  positioning?: string;
+  personality?: string[] | string;
+  humor_style?: string;
+  interests?: string[] | string;
+  open_topics?: string[];
+  provenance: Record<string, CreativeBriefStatus | string>;
+  version: number;
+  set_aside: { field: string; value: unknown }[];
+  [key: string]: unknown;
+};
 export type PersonaField = { value: unknown; provenance: Provenance | null };
 export type SuggestedInterest = { label: string; question?: string | null; source?: string | null };
 
@@ -628,10 +650,13 @@ export const channelApi = {
   clearDraft: () => del<{ ok: boolean }>("/onboarding/draft"),
   scenarios: (body: Selection & { exclude?: string[]; count?: number }) =>
     post<ScenariosResult>("/onboarding/scenarios", body),
-  persona: (body: Selection & { scenarios: Scenario[]; channel_public?: ResolvedChannel | null }) =>
+  persona: (body: Selection & { scenarios: Scenario[]; channel_public?: ResolvedChannel | null; channel_name?: string }) =>
     post<PersonaResult>("/onboarding/persona", body),
   job: <T,>(jobId: string) => get<OnboardingJob<T>>(`/onboarding/jobs/${jobId}`),
 
+  creativeBrief: (id: string) => get<CreativeBrief>(`/me/channels/${id}/creative-brief`),
+  decideCreative: (id: string, body: { field: string; action: "approve" | "edit" | "reject"; value?: unknown }) =>
+    post<CreativeBrief>(`/me/channels/${id}/creative-brief`, body),
   context: (id: string) => get<ChannelContextResult>(`/me/channels/${id}/context`),
   refreshContext: (id: string) => post<{ audit: ContextAudit }>(`/me/channels/${id}/context/refresh`),
   editContext: (id: string, fields: Record<string, string | string[] | null>) =>

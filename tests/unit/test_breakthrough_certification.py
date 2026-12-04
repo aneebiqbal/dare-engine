@@ -235,6 +235,11 @@ def test_evidence_reused_reaches_topic_lines_and_the_feed_query():
     assert intelligence.followup_skip_reason({"evidence_reused": 14})
     tab = (ROOT / "web/components/channel-research-tab.tsx").read_text()
     assert "evidence_reused" in tab
+    assert 'emptyFinished ? "needs"' in tab
+    assert "Reused evidence" in tab
+    alone = ui_feeds.group_investigations([reused], [])[0]
+    assert alone["state"] == "partial"
+    assert alone["topics"][0]["ideas"] == 1
     types = (ROOT / "web/lib/workspace-api.ts").read_text()
     assert "evidence_reused?: number" in types
 

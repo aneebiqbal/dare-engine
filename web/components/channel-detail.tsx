@@ -42,6 +42,7 @@ import { Badge, Button, Card, Input, Notice, PageState, Skeleton, Textarea, useT
 import { Section, StatusBadge, type WorkStatus } from "./work";
 import { Avatar, Chip } from "./channel-chip";
 import { ChannelPersonaEditor, ReferenceChannels } from "./channels";
+import { CreativeIdentity } from "./creative-identity";
 import { DailyPanel } from "./channel-daily";
 import { BatchList, ChannelMemoryPanel } from "./channel-workspace";
 import { RunControls } from "./run-controls";
@@ -152,6 +153,7 @@ function Header({
             <h1 className="truncate text-[clamp(1.6rem,3.2vw,2.4rem)] font-semibold leading-tight tracking-[-0.02em]">
               {name}
             </h1>
+            <CreativeIdentity channelId={channel.id} compact />
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
               <Badge tone={connection === "oauth" ? "success" : "muted"}>{CONNECTION_LABEL[connection]}</Badge>
               {facts.length ? <span className="font-mono text-[11px]">{facts.join(" · ")}</span> : null}
@@ -1762,6 +1764,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
 
           {tab === "strategy" ? (
             <div className="flex flex-col gap-6">
+              <CreativeIdentity channelId={channelId} />
               <ChannelStrategySlot
                 channelId={channelId}
                 onSaved={() => void load()}

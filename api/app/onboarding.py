@@ -740,7 +740,11 @@ _PERSONA_TO_QID = {
     "language_strategy": "language_strategy", "monetisation": "monetisation",
     "primary_focus": "primary_focus",
 }
-_CREATOR_PROVENANCE = (None, "USER_SELECTED", "USER_SUPPLIED")
+# Confirmed, approved and edited answers are the creator's. Inferred and rejected
+# fields are settled too: the review can approve, edit or reject them, and the
+# interview does not ask the same question again.
+_CREATOR_PROVENANCE = (None, "USER_SELECTED", "USER_SUPPLIED", "confirmed", "approved", "edited")
+_INFERRED_PROVENANCE = ("AI_SUGGESTED", "inferred", "model_inference")
 
 
 def _values(value) -> list[str]:
@@ -782,9 +786,10 @@ def known_answers(profile: dict | None = None, persona: dict | None = None,
                   channel_public: dict | None = None) -> dict:
     """{qid: {"values": [...], "source": ...}} for what is already answered.
 
-    Only the creator's own statements count (their profile, or channel persona
-    fields they selected or wrote); an AI-suggested persona value is a guess and
-    is asked about. Public channel facts settle the language question only.
+    The creator's own statements, an approved or edited field, and a rejected
+    field are not asked again. An AI suggestion is also not asked again: the
+    persona review is where it is approved, edited or rejected. Public channel
+    facts settle the language question only.
     Priority: channel persona > profile > public channel.
     """
     known: dict[str, dict] = {}
@@ -797,14 +802,20 @@ def known_answers(profile: dict | None = None, persona: dict | None = None,
         wrapped = isinstance(raw, dict) and "value" in raw
         value = raw.get("value") if wrapped else raw
         provenance = raw.get("provenance") if wrapped else None
-        if provenance not in _CREATOR_PROVENANCE:
+        qid = "language_region" if field == "language" else _PERSONA_TO_QID.get(field)
+        if provenance == "rejected":
+            if qid and qid not in known:
+                known[qid] = {"values": [], "source": "rejected"}
             continue
+        if provenance not in _CREATOR_PROVENANCE and provenance not in _INFERRED_PROVENANCE:
+            continue
+        source = "inferred" if provenance in _INFERRED_PROVENANCE else "channel_persona"
         if field == "language":
             region = (persona or {}).get("region")
             region_value = region.get("value") if isinstance(region, dict) else region
-            put("language_region", _language_answer(value, region_value), "channel_persona")
+            put("language_region", _language_answer(value, region_value), source)
         elif field in _PERSONA_TO_QID:
-            put(_PERSONA_TO_QID[field], _values(value), "channel_persona")
+            put(_PERSONA_TO_QID[field], _values(value), source)
     profile = profile or {}
     if profile.get("language") or profile.get("region"):
         put("language_region", _language_answer(profile.get("language"), profile.get("region")),
@@ -2071,6 +2082,9 @@ def persona(request: Request, payload: dict):
     answers = effective_answers(_answers(payload), known_for(user["id"], payload))
     base = build_persona(category, payload.get("niches"), answers,
                          payload.get("scenarios"), payload.get("channel_public"))
+    public = payload.get("channel_public") if isinstance(payload.get("channel_public"), dict) else {}
+    from .channel_profile import stamp_proposal
+    base = stamp_proposal(base, payload.get("channel_name") or public.get("display_name"))
     empty = [f for f in AI_PERSONA_FIELDS if base["persona"][f]["value"] is None]
     scenario = next((s for s in (payload.get("scenarios") or []) if isinstance(s, dict)), {})
     context = _context_text(category, payload.get("niches"), answers,
