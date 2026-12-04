@@ -1,0 +1,53 @@
+# Auto-deploy to the PM2 host whenever code lands on main.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   VPS_SSH_TARGET   user@host, e.g. deploy@162.35.45.37
+#   VPS_SSH_KEY      private key allowed to log in as that user (deploy-only,
+#                    no shell privileges needed beyond the app directory)
+# Optional:
+#   VPS_DIR          remote directory, default ~/apps/dare-engine
+#
+# The job calls the same scripts/deploy-pm2.sh a human runs, so the automated
+# path cannot drift from the manual one. It uploads only the cloud half,
+# rebuilds on the server, health-checks, and restores the previous tree if the
+# health check fails.
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [main]
+
+# One deploy at a time; a push while one is running queues behind it instead of
+# two rsyncs fighting over the same directories.
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # Cheap breakage gate before anything touches the server.
+      - name: Sanity checks
+        run: |
+          python3 -m compileall -q api/app
+          bash -n scripts/deploy-pm2.sh scripts/setup-pm2.sh scripts/build-web-standalone.sh
+
+      - name: Connect
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/vps_deploy"
+          chmod 600 "$HOME/.ssh/vps_deploy"
+          ssh-keyscan -t ed25519,rsa "${VPS_SSH_TARGET#*@}" >> "$HOME/.ssh/known_hosts"
+
+      - name: Deploy
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_SSH_TARGET }}
+          VPS_DIR: ${{ secrets.VPS_DIR }}
+        run: scripts/deploy-pm2.sh

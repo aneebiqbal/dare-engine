@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Deploy the cloud half to the PM2 host (no Docker required).
+#
+#   VPS_HOST=deploy@162.35.45.37 VPS_DIR=~/apps/dare-engine scripts/deploy-pm2.sh
+#
+# The same script runs from GitHub Actions on every merge to main and by hand,
+# so the automated path is never a second, drift-prone procedure.
+#
+# Safe by design:
+#   - refuses a dirty tree, and refuses when local main is behind origin/main
+#     (a merge that is not fully pushed never deploys)
+#   - backs up the current tree on the server before touching it, keeps three,
+#     and restores automatically if the health check fails
+#   - uploads only the cloud paths, so docs, screenshots, tests, benchmarks,
+#     desktop shell, release binaries and the 569 MB downloads folder never
+#     reach the VPS
+#   - rebuilds the web bundle on the server and reloads PM2 (zero-downtime)
+set -euo pipefail
+
+HOST="${VPS_HOST:-deploy@162.35.45.37}"
+DIR="${VPS_DIR:-~/apps/dare-engine}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+DRY_RUN=0
+[ "${1:-}" = "--dry-run" ] && DRY_RUN=1
+
+SSH_OPTS=(-o ConnectTimeout=10 -o BatchMode=yes)
+if [ -n "${VPS_SSH_KEY:-}" ]; then
+  SSH_OPTS=(-i "$VPS_SSH_KEY" "${SSH_OPTS[@]}")
+fi
+export RSYNC_RSH="ssh ${SSH_OPTS[*]}"
+
+# What the cloud half actually needs. Everything else stays off the VPS.
+DIRS=(api shared skills contracts scripts web)
+FILES=(worker/clip/templates.json ecosystem.config.cjs)
+EXCLUDES=(--exclude 'node_modules' --exclude '.next' --exclude '.venv'
+          --exclude 'public/downloads' --exclude '*.pyc' --exclude '__pycache__'
+          --exclude '.DS_Store' --exclude 'releases')
+
+echo "== preflight =="
+if ! git diff --quiet || [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+  echo "refusing: uncommitted changes in the working tree" >&2
+  exit 1
+fi
+if ! git diff --quiet --cached; then
+  echo "refusing: staged but uncommitted changes" >&2
+  exit 1
+fi
+git fetch --quiet origin main 2>/dev/null || true
+LOCAL="$(git rev-parse HEAD)"
+REMOTE="$(git rev-parse origin/main 2>/dev/null || echo "")"
+if [ -n "$REMOTE" ] && [ "$LOCAL" != "$REMOTE" ]; then
+  echo "refusing: local $LOCAL is not origin/main ($REMOTE); push first" >&2
+  exit 1
+fi
+ssh "${SSH_OPTS[@]}" "$HOST" true || { echo "cannot reach $HOST" >&2; exit 4; }
+echo "commit $LOCAL -> $HOST:$DIR"
+
+upload() {
+  local item="$1"
+  if [ -d "$item" ]; then
+    # Trailing slash: contents land inside the existing directory, and
+    # --delete keeps each synced subtree exact without touching anything else.
+    rsync -az --delete "${EXCLUDES[@]}" "$item/" "$HOST:$DIR/$item/"
+  else
+    rsync -az "${EXCLUDES[@]}" "$item" "$HOST:$DIR/$item"
+  fi
+}
+
+if [ "$DRY_RUN" = "1" ]; then
+  echo "== dry run: nothing uploaded =="
+  local_slash=()
+  for d in "${DIRS[@]}"; do local_slash+=("$d/"); done
+  rsync -azn --itemize-changes "${EXCLUDES[@]}" "${local_slash[@]}" "$HOST:$DIR/" | head -40
+  rsync -azn --itemize-changes "${EXCLUDES[@]}" "${FILES[@]}" "$HOST:$DIR/" | head -20
+  exit 0
+fi
+
+echo "== backup (server) =="
+ssh "${SSH_OPTS[@]}" "$HOST" "set -e; mkdir -p ~/deploy-backups; \
+  ts=\$(date -u +%Y%m%dT%H%M%SZ); \
+  tar czf \"\$HOME/deploy-backups/tree-\$ts.tgz\" -C \"$(dirname "$DIR")\" \
+    --exclude node_modules --exclude .next --exclude .venv --exclude public/downloads \
+    \"$(basename "$DIR")\"; \
+  ls -t \$HOME/deploy-backups/*.tgz | tail -n +4 | xargs -r rm -f; \
+  ls -t \$HOME/deploy-backups/*.tgz | head -1"
+
+echo "== upload =="
+for d in "${DIRS[@]}"; do upload "$d"; done
+for f in "${FILES[@]}"; do upload "$f"; done
+
+echo "== build + roll out =="
+ssh "${SSH_OPTS[@]}" "$HOST" "set -e; cd '$DIR'
+  scripts/setup-pm2.sh | tail -1
+  scripts/build-web-standalone.sh | tail -1
+  pm2 reload ecosystem.config.cjs | tail -2
+  sleep 8
+  curl -fsS http://127.0.0.1:8000/healthz >/dev/null
+  curl -fsS http://127.0.0.1:8000/healthz/ready >/dev/null
+  curl -fsS -o /dev/null http://127.0.0.1:3100/api/health"
+RC=$?
+
+if [ "$RC" -ne 0 ]; then
+  echo "HEALTH FAILED — restoring the previous tree" >&2
+  ssh "${SSH_OPTS[@]}" "$HOST" "set -e; latest=\$(ls -t \$HOME/deploy-backups/*.tgz | head -1); \
+    tar xzf \"\$latest\" -C '$(dirname "$DIR")'; cd '$DIR'; pm2 reload ecosystem.config.cjs | tail -2"
+  exit "$RC"
+fi
+
+echo "== space =="
+ssh "${SSH_OPTS[@]}" "$HOST" "df -h ~ | tail -1; du -sh '$DIR' 2>/dev/null | cut -f1"
+echo "== deployed $(git rev-parse --short HEAD) to $HOST:$DIR =="
