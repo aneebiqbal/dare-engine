@@ -822,13 +822,20 @@ def test_the_background_writer_keeps_order_and_swallows_errors():
 
 
 def test_prewarm_queues_one_tiny_warm_job_and_never_raises(monkeypatch):
-    fake = CountingDB(lambda sql, p: ("warm-1",))
+    def answer(sql, _params):
+        # no existing warm-up, then the INSERT's RETURNING id
+        return None if sql.lstrip().startswith("SELECT") else ("warm-1",)
+
+    fake = CountingDB(answer)
     monkeypatch.setattr(remote_inference.db, "session", fake.session)
     monkeypatch.setattr(remote_inference, "_run_state", lambda run_id: (False, 1000.0))
     job = remote_inference.prewarm("u1", "topic_candidates", "qwen3.8:27b-mlx", "r1",
                                    prefix=("SYSTEM", "Channel niche: editing\n"))
-    assert job == "warm-1" and len(fake.statements) == 1 and fake.statements[0][2]
-    sql, params, _a = fake.statements[0]
+    assert job == "warm-1" and len(fake.statements) == 2, \
+        "one dedup SELECT then one INSERT"
+    select_sql, _sel_params, _s = fake.statements[0]
+    assert "payload->>'warm' = 'true'" in select_sql and "state IN" in select_sql
+    sql, params, _a = fake.statements[1]
     assert "ON CONFLICT (idempotency_key) DO NOTHING" in sql
     body = json.loads(params[2])
     assert body["warm"] is True and body["model"] == "qwen3.8:27b-mlx"
@@ -840,6 +847,24 @@ def test_prewarm_queues_one_tiny_warm_job_and_never_raises(monkeypatch):
     assert remote_inference.prewarm("u1", "topic_candidates", None, "r1") is None
     monkeypatch.setattr(remote_inference, "_run_state", lambda run_id: 1 / 0)
     assert remote_inference.prewarm("u1", "topic_candidates", None, "r1") is None
+
+
+def test_prewarm_reuses_a_queued_or_running_warm_job(monkeypatch):
+    """The golden period: never stack a second identical model load."""
+    inserts: list[str] = []
+
+    def answer(sql, _params):
+        if sql.lstrip().startswith("SELECT"):
+            return ("warm-existing",)   # already queued/running
+        inserts.append(sql)
+        return ("warm-new",)
+
+    fake = CountingDB(answer)
+    monkeypatch.setattr(remote_inference.db, "session", fake.session)
+    monkeypatch.setattr(remote_inference, "_run_state", lambda run_id: (False, 1.0))
+    assert remote_inference.prewarm("u1", "topic_candidates", "qwen3.8:27b-mlx", "r2") \
+        == "warm-existing"
+    assert inserts == [], "a queued warm-up is reused, not duplicated"
 
 
 def test_prewarm_ideation_loads_the_ideation_model_and_only_runs_remote(monkeypatch):

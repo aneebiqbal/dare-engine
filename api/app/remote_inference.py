@@ -548,10 +548,26 @@ def prewarm(user_id: str, kind: str, model: str | None = None,
         if run_id:
             body["run_id"] = str(run_id)
         # One warm-up per run and model: a resumed run does not queue another.
+        # A run without an id (standalone regenerate) uses a stable "any" scope
+        # so repeated calls cannot mint a fresh key every time.
         key = "warm:" + hashlib.sha256(
-            json.dumps([user_id, str(run_id or uuid.uuid4()), name or ""]).encode()
+            json.dumps([user_id, str(run_id or "any"), name or ""]).encode()
         ).hexdigest()[:24]
         with _trip() as cur:
+            # Golden period: if this device already has a warm-up queued or
+            # running for the same model, reuse it instead of stacking another
+            # model-loading request (the owner saw repeated qwen3.8:27b-mlx
+            # loads). A finished warm-up is not reused: the model may have been
+            # evicted since.
+            cur.execute(
+                "SELECT id FROM jobs WHERE state IN ('queued','running') "
+                "AND payload->>'warm' = 'true' AND user_id = %s "
+                "AND payload->>'model' IS NOT DISTINCT FROM %s LIMIT 1",
+                (user_id, name or ""),
+            )
+            row = cur.fetchone()
+            if row:
+                return str(row[0])
             cur.execute(
                 "INSERT INTO jobs (kind, capability, payload, user_id, state, "
                 "available_at, idempotency_key) VALUES (%s, %s, %s, %s, 'queued', "
