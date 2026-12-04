@@ -181,6 +181,16 @@ def worker_model(kind: str, requested: str | None = None) -> str:
         name = (settings.worker_text_model or "").strip()
     if not name and settings.llm_is_local:
         name = (settings.llm_model or "").strip()
+    if not name:
+        # No explicit stage/config model: choose from the verified registry by
+        # capability, profile and the memory that is actually available.
+        from . import model_router
+
+        resident = tuple(m.strip() for m in
+                         (settings.worker_resident_models or "").split(",") if m.strip())
+        name = model_router.select_for_kind(
+            kind, profile=settings.model_profile,
+            available_gb=settings.model_available_gb, resident=resident) or ""
     return name
 
 

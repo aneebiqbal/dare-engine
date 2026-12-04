@@ -93,6 +93,13 @@ class Settings(BaseSettings):
     # and is never sent to a device unless LLM_BASE_URL is itself local.
     worker_text_model: str = ""
     worker_creative_model: str = ""
+    # Adaptive routing (api/app/model_router.py). `automatic` uses the strongest
+    # registered model that fits `model_available_gb`, else the balanced choice.
+    model_profile: str = "automatic"
+    model_available_gb: float = 36.0
+    # Comma-separated Ollama tags the device already has resident; the router
+    # prefers them so a batch does not pay a reload.
+    worker_resident_models: str = ""
     # Queue namespace. Jobs are stamped with it and the research runner claims
     # only its own. Empty = derived from APP_ENV and a hash of the database
     # host and name (never from a credential). Two deployments that share one

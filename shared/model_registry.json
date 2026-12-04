@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "updated": "2026-12-05",
+  "profiles": {
+    "fast": {"max_resident_gb": 8, "note": "smallest model that can do the job"},
+    "balanced": {"max_resident_gb": 20, "note": "quality/speed trade-off"},
+    "quality": {"max_resident_gb": 24, "note": "strongest model that fits"},
+    "automatic": {"max_resident_gb": 24, "note": "quality when it fits, else balanced"}
+  },
+  "models": {
+    "qwen3.8:27b-mlx": {
+      "params": "27.8B", "active_params": "27.8B", "size_gb": 18, "resident_gb": 18,
+      "context": 262144, "quant": "nvfp4", "license": "Apache-2.0",
+      "capabilities": ["creative", "reasoning", "vision", "tools", "thinking"],
+      "quality": {"creative": 0.86, "coding": 0.72, "speed": 0.45, "reasoning": 0.8},
+      "available": true, "source": "ollama:qwen3.8:27b-mlx", "verified": "2026-12-05"
+    },
+    "qwen3.6:35b-mlx": {
+      "params": "35B-A3B", "active_params": "3B", "size_gb": 23, "resident_gb": 23,
+      "context": 262144, "quant": "nvfp4", "license": "Apache-2.0",
+      "capabilities": ["creative", "reasoning", "vision", "tools", "thinking", "coding"],
+      "quality": {"creative": 0.88, "coding": 0.86, "speed": 0.7, "reasoning": 0.85},
+      "available": false, "source": "ollama:qwen3.6:35b-mlx", "verified": "2026-12-05",
+      "note": "MoE; 3B active per token, so decode is faster than the size suggests"
+    },
+    "muse-glimmer:30b-mlx": {
+      "params": "30B", "active_params": "30B", "size_gb": 19, "resident_gb": 19,
+      "context": 131072, "quant": "q4_k_m", "license": "Apache-2.0",
+      "capabilities": ["creative", "reasoning", "vision", "tools", "thinking", "agentic"],
+      "quality": {"creative": 0.84, "coding": 0.8, "speed": 0.6, "reasoning": 0.82},
+      "available": false, "source": "ollama:muse-glimmer:30b-mlx", "verified": "2026-12-05",
+      "note": "Meta; DFlash speculative decoding and MLX on Apple Silicon"
+    },
+    "qwen3.6:27b-mlx": {
+      "params": "27B", "active_params": "27B", "size_gb": 19, "resident_gb": 19,
+      "context": 262144, "quant": "nvfp4", "license": "Apache-2.0",
+      "capabilities": ["creative", "reasoning", "vision", "tools", "thinking"],
+      "quality": {"creative": 0.85, "coding": 0.82, "speed": 0.55, "reasoning": 0.83},
+      "available": false, "source": "ollama:qwen3.6:27b-mlx", "verified": "2026-12-05"
+    },
+    "qwen2.5-coder:14b": {
+      "params": "14.8B", "active_params": "14.8B", "size_gb": 9, "resident_gb": 9,
+      "context": 32768, "quant": "Q4_K_M", "license": "Apache-2.0",
+      "capabilities": ["coding", "reasoning", "tools"],
+      "quality": {"creative": 0.55, "coding": 0.78, "speed": 0.7, "reasoning": 0.6},
+      "available": true, "source": "ollama:qwen2.5-coder:14b", "verified": "2026-12-05"
+    },
+    "qwen2.5-coder-16k:latest": {
+      "params": "14.8B", "active_params": "14.8B", "size_gb": 9, "resident_gb": 9,
+      "context": 32768, "quant": "Q4_K_M", "license": "Apache-2.0",
+      "capabilities": ["coding", "reasoning", "tools"],
+      "quality": {"creative": 0.55, "coding": 0.78, "speed": 0.7, "reasoning": 0.6},
+      "available": true, "source": "ollama:qwen2.5-coder-16k:latest", "verified": "2026-12-05"
+    },
+    "qwen2.5vl:7b": {
+      "params": "8.3B", "active_params": "8.3B", "size_gb": 6, "resident_gb": 6,
+      "context": 131072, "quant": "Q4_K_M", "license": "Apache-2.0",
+      "capabilities": ["vision", "reasoning"],
+      "quality": {"creative": 0.4, "coding": 0.45, "speed": 0.8, "reasoning": 0.5},
+      "available": true, "source": "ollama:qwen2.5vl:7b", "verified": "2026-12-05"
+    },
+    "qwen3:4b": {
+      "params": "4.0B", "active_params": "4.0B", "size_gb": 2.5, "resident_gb": 2.5,
+      "context": 262144, "quant": "Q4_K_M", "license": "Apache-2.0",
+      "capabilities": ["fast", "reasoning", "tools"],
+      "quality": {"creative": 0.4, "coding": 0.45, "speed": 0.95, "reasoning": 0.45},
+      "available": true, "source": "ollama:qwen3:4b", "verified": "2026-12-05"
+    },
+    "qwen3-embedding:4b": {
+      "params": "4.0B", "active_params": "4.0B", "size_gb": 3, "resident_gb": 3,
+      "context": 32768, "quant": "Q4", "license": "Apache-2.0",
+      "capabilities": ["embedding"],
+      "quality": {"creative": 0.0, "coding": 0.0, "speed": 0.9, "reasoning": 0.0},
+      "available": false, "source": "ollama:qwen3-embedding:4b", "verified": "2026-12-05"
+    }
+  },
+  "kind_capability": {
+    "video_script": "creative", "video_script_part": "creative", "script": "creative",
+    "ideate": "creative", "original_angles": "creative", "creative_critique": "creative",
+    "concept": "creative", "deepen": "creative", "evidence_plan": "creative",
+    "claim_review": "reasoning", "hook_rewrite": "creative", "studio_hooks": "creative",
+    "studio_beat": "creative", "opportunity_slate": "creative", "pool_review": "creative",
+    "editor": "coding", "suggest": "fast", "help": "fast", "claim_verify": "reasoning",
+    "results_summary": "fast", "export": "fast", "clip_review": "vision",
+    "onboarding_audit": "reasoning", "trending": "reasoning", "warmup": "fast"
+  },
+  "capability_fallback": {
+    "creative": ["creative", "reasoning", "coding", "fast"],
+    "reasoning": ["reasoning", "coding", "fast"],
+    "coding": ["coding", "reasoning", "fast"],
+    "vision": ["vision", "reasoning", "fast"],
+    "embedding": ["embedding"],
+    "fast": ["fast", "reasoning", "coding"]
+  }
+}
