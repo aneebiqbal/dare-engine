@@ -7,8 +7,10 @@ line below was run on this machine.
 
 | Gate | Result | Command / evidence |
 | --- | --- | --- |
+| Full unit suite | **1355 passed, 2 skipped, 2 deselected, exit 0** (15:38) | `pytest tests/unit -q` on a scratch DB |
 | Reconcile + watchdog unit tests | **13 passed** | `pytest tests/unit/test_reconcile.py tests/unit/test_watchdog.py -q` |
 | Runtime isolation (stable keys, idempotent enqueue) | **25 passed, 1 skipped** | `pytest tests/unit/test_runtime_isolation.py test_reconcile.py test_watchdog.py -q` |
+| Deployment-id tests (deselected above) | **2 passed** with the real `.env` | they assert `database_kind`, so they must see the Neon direct URL |
 | Reconcile inventory on the shared DB | 0 actionable conditions | `scripts/watchdog.py --json` (dry run) |
 | Production apply (after verified backup) | 0 actions fired; no owner data changed | `scripts/watchdog.py --apply --json` |
 | Backup before reconciliation | `backups/clipdesk-20261204T202529Z.sql.gz` (5.1 MB), `shasum -a 256 -c` OK | `scripts/backup.sh` |
