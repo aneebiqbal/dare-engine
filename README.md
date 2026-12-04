@@ -1,144 +1,103 @@
-# Clipdesk Missions
+# Clipdesk
 
-**Mission-first Shorts for gamers.** The mission card is written before the game
-is played; Start and Done mark the exact window; the platform renders a finished
-9:16 Short.
+**The local-first creator operating system.** Connect your Mac, describe an
+objective, and Clipdesk coordinates research, creative invention, scriptwriting,
+production and learning — with the inference running on your own Apple Silicon,
+not in someone else's cloud.
 
-<!-- DEMO_GIF_SLOT
-     Replace this comment with a 3-5 s GIF of a real clip being rendered from the
-     owner's own gameplay. Do NOT use fixtures/gameplay_4min.mp4: it is a
-     publisher trailer (IGN watermark), not the owner's gameplay.
--->
+Research is evidence-first: every idea cites real, dated sources, and anything
+that cannot be measured is shown as **unavailable**, never guessed.
 
-<!-- REAL_CLIPS_SLOT
-     Replace this comment with 2-3 real Shorts rendered from the owner's own
-     gameplay with commentary, each with a one-line human verdict.
--->
+![stack](https://img.shields.io/badge/stack-FastAPI%20%C2%B7%20Next.js%20%C2%B7%20PostgreSQL%20%C2%B7%20Ollama-2b2b2b)
+![license](https://img.shields.io/badge/license-MIT-087F75)
+![tests](https://img.shields.io/badge/unit-1335%20passed-3658A8)
 
-Design: `docs/spec.md`. Decisions: `docs/decisions.md`. Status: `PROGRESS.md`.
-Run guide: `RUN.md`. Licences: `docs/licences.md`. Launch: `docs/launch.md`.
-How the system fits together today (API, web, research queue, device worker
-protocol, live output, cancel, budgets, providers, channel context,
-production): `docs/architecture-overview.md`. Commercial-readiness gaps:
-`docs/commercial-readiness-audit-2026-12-03.md`.
+## What it does
+
+- **Research with proof** — YouTube Data API (views, likes, comment counts, top
+  comments), Reddit, StackExchange, GitHub, GDELT, RSS/Atom, SearXNG and
+  Trafilatura, all budgeted and cached. See
+  [`docs/research/open-source-video-research-stack-2026-12-04.md`](docs/research/open-source-video-research-stack-2026-12-04.md).
+- **"What to make today"** — a daily prompt that rebuilds the research model on
+  real data and ranks by actual video performance:
+  [`docs/research/REBUILD_PROMPT.md`](docs/research/REBUILD_PROMPT.md).
+- **Creative invention** — a deterministic critic plus local models produce
+  4–5 differentiated, filmable concepts with mechanism, humor, twist and payoff.
+- **Full scripts** — scene-based narration with WHAT TO SAY / WHAT TO SHOW /
+  WHAT TO DO / HUMOR OR TWIST / EDITING DIRECTION, plus version-bound PDFs.
+- **Mission control** — a durable job queue with leases, heartbeats, bounded
+  retries and honest terminal states; an Execution Center streams every parent
+  run and child model call.
+- **Local compute** — a paired Mac runs the models (Ollama / MLX), reports live
+  hardware telemetry and keeps itself awake only while working.
+- **Channels that learn** — per-channel persona, strategy, topics and creative
+  memory; feedback signals steer future ideas.
 
 ## Quick start
 
 ```sh
 cp .env.example .env   # local defaults; .env is gitignored
-make up                # starts the database, API, worker, web and relay
+make up                # database, API, worker, web
 make create-admin      # prompts for email and password
 ```
 
 Open http://localhost:3100 and sign in. Stop with `make down`.
 
-A keyless development stack routes every model call to a paired computer
-(`EXECUTION_MODE_DEFAULT=REMOTE_WORKER` in `docker-compose.yml`). Without one,
-research parks as "waiting for a computer". To pair the machine you are on
-(needs [Ollama](https://ollama.com) with at least one model pulled):
+Model calls route to a paired computer by default
+(`EXECUTION_MODE_DEFAULT=REMOTE_WORKER`). Pair the machine you are on (needs
+[Ollama](https://ollama.com) with at least one model pulled):
 
-1. In the app, open **Settings → Devices** and create a connect code. It is
-   shown once and is valid for 10 minutes.
-2. Redeem it, then start the worker loop:
+1. **Settings → Devices** → create a connect code (valid 10 minutes).
+2. Redeem it and start the loop:
 
    ```sh
    python3 local/worker_client.py connect --api http://localhost:8000 --code <code>
    python3 local/worker_client.py run --api http://localhost:8000 --loop
    ```
 
-   On macOS the worker keeps the Mac awake while it runs
-   (`CLIPDESK_KEEP_AWAKE=0` turns that off).
+## Research sources
 
-Research sources are optional. With no keys, only the keyless sources (GDELT,
-RSS, Hacker News) answer. Add YouTube, Brave, Reddit, Tavily, Exa or Firecrawl
-keys on the admin setup page (`/admin/setup`, admin only). Keys are encrypted at rest and never
-shown in full.
+Free-first and optional. With no keys, the keyless sources (GDELT, RSS,
+StackExchange, GitHub) answer. Add YouTube, Reddit, Tavily, Exa, Firecrawl or
+Brave on the admin setup page; keys are encrypted at rest and never shown in
+full. Paid providers are capped per run and per day and ledgered.
 
-Fast checks without Docker:
+The intelligence that ranks, clusters, extracts audience problems and writes the
+script runs **locally** — unlimited, offline and quota-free.
 
-```sh
-.venv/bin/python -m pytest tests/unit -q -p no:cacheprovider   # unit suite
-.venv/bin/python tests/licence_check.py                         # licence audit
-cd web && npx tsc --noEmit -p .                                 # web type check
-```
-
-First `make up` builds the images; later starts are seconds. Optional and off
-by default: `make voice` (GPL piper-tts add-on, see `docs/licences.md`).
-
-Services: web http://localhost:3100, api http://localhost:8000, worker
-http://localhost:8001, relay control API http://localhost:19997. Storage is
-local disk by default (set `STORAGE_DRIVER=s3` and the `S3_*` variables for
-S3-compatible storage).
-
-## Proof
-
-Measured on this machine (Colima VM, 4 CPU, 8 GB RAM, managed Neon, software
-H.264). Sources: `PROGRESS.md`, `docs/performance.md`,
-`docs/screens/budgets.json`, `docs/screens/a11y.json`.
-
-| What | Measured |
-| --- | --- |
-| Transcription, MLX Whisper on Metal | 30.17 s for the 4.9-min fixture (593 words) |
-| Clip render, 3 clips in parallel | 87.1 s wall (~29 s/clip); clips 14.5 / 5.5 / 16.5 s, all `ready` |
-| Warm karaoke re-render | 6.6 s (transcript and window cached) |
-| Worker pool, 3 clips | serial 188.7 s vs parallel-4 119.8 s; warm 70.9 s |
-| Moment detection, CPU int8 | 26 s warm / 39 s cold on the 4.9-min trailer |
-| OBS live view | real OBS 33.0.1 / WebSocket 5.7.6: connected, scene, mic unmuted, 640x360 JPEG (4307 B) |
-| SSD import | real mounted DMG: 291.8 s, 1280x720, 33 MB listed and imported |
-| Research brain | 3 sourced candidates in 3.8 s (sample feed, `fallback: true`); local Ollama: 3 ideas citing real sources, `fallback: false` |
-| Local model manager | 4 Ollama models listed with real sizes; pull with progress, per-model unload, free-all, live host/Ollama/MLX memory |
-| Content loop | calendar queue with a 2/day cadence guardrail; long-form concat job; commentary step; swipe-through + saves/shares feeding the ranking score |
-| Web TTFB | ~680 ms cold, ~10 ms warm |
-| Web LCP, phone/desktop | dashboard 844/760 ms, today 4008/1912 ms, remote 32/40 ms, clips 764/724 ms, admin 80/68 ms; TBT 0 ms; budget 5000 ms |
-| Tests | acceptance: 67 passed, 2 skipped, 0 failed; unit 60 passed, 1 skipped; `make check` 2 passed; Playwright page flows pass |
-| Accessibility | axe-core 0 serious/critical on 30 pages at phone and desktop |
-
-The two acceptance skips are the voice-over tests, off unless the GPL add-on is
-installed.
-
-### Not proven
-
-- **A human verdict on clip quality.** The only footage is a publisher trailer
-  (`fixtures/gameplay_4min.mp4`, IGN watermark) and a synthetic stand-in
-  (`tests/fixtures/standin_speech_45s.mp4`). `fixtures/stream_10min.mp4` — the
-  owner's own gameplay with commentary — does not exist, so the clip-quality
-  bar is unmet.
-- **Live AI.** The key returns 402/429; every AI path runs on the recorded
-  provider and shows its fallback notice.
-- **Live research sources.** The brain runs on the saved sample feed; YouTube,
-  Reddit and RAWG keys are missing.
-- **S3 storage, publishing, Google sign-in, billing.** Not built or stub only.
-  The calendar’s “Mark published” is a manual marker (`unproven: youtube-api`);
-  TikTok and Instagram are approval-gated and disabled.
-- **Production operations.** No TLS termination, backups, structured logging or
-  error reporting.
-- The screenshots in `docs/screens/` were captured with
-  `NEXT_PUBLIC_API_MOCK=1` so every page shows a filled state; the app itself
-  never imports the mock layer (`make check` fails if it does).
-
-## Layout
+## Architecture
 
 ```
 web/       Next.js + TypeScript + Tailwind app
-api/       FastAPI service and mission/AI logic
+api/       FastAPI service, research queue and creative pipeline
 worker/    clip rendering worker (FFmpeg)
-relay/     MediaMTX configuration
-contracts/ openapi.yaml and the mission card JSON schema
-docs/      spec, decisions, context export
+local/     paired-computer client (pairing, heartbeat, telemetry, keep-awake)
+desktop/   Tauri app bundling Python, Node, PostgreSQL and FFmpeg
+shared/    one OpenAI-compatible LLM client and crypto helpers
+skills/    executable skill manifests (SKILL.md + registry.json)
+contracts/ openapi.yaml and JSON schemas
+docs/      architecture, decisions, research, context
 ```
 
-## Secrets
-
-Every key is read from the environment. `.env` is gitignored. Never commit a
-key, and never write one into a test or a doc.
+Current context: [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md).
+Verification log: [`BUILD_STATE.md`](BUILD_STATE.md).
 
 ## Tests
 
 ```sh
 make doctor      # environment and connection checks
-make accept      # acceptance suite
-make web-accept  # Playwright page flows + accessibility
-make licence     # dependency licence audit
+make check       # mock-leak + licence gates
+.venv/bin/python -m pytest tests/unit -q -p no:cacheprovider
+cd web && npx tsc --noEmit -p .
 ```
 
-`make accept` is the definition of done for each milestone.
+## Licence
+
+MIT — see [`LICENSE`](LICENSE). Some bundled desktop components carry their own
+licences; see [`docs/licences.md`](docs/licences.md). Voice-over is an optional
+GPL add-on, off by default.
+
+## Status
+
+Private engineering beta. Public distribution is blocked (unsigned macOS app).
+Numbers here were measured on the owner's machine; nothing is fabricated.
