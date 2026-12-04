@@ -80,6 +80,14 @@ no always-on cloud inference.
   `MAX_RETRIES = 4` with backoff; parks are now uncounted. The 2026-12-05
   inventory still shows 37 historical jobs with `attempts > 8` (max 44); those
   are old rows, not new behaviour.
+- **Zero-evidence research (fixed 2026-12-05, commit `d84a917`).** A run returned
+  "every source failed or returned nothing" because StackExchange/GitHub issues
+  were only planned for software topics and the remaining lanes (GDELT, one
+  Guardian RSS feed) are unreachable from this network; the dead lanes then ate
+  the whole 25 s sweep so YouTube/Tavily/Exa never started. The keyless lanes
+  are now planned for every topic, a relevance-filtered keyless fallback runs if
+  a sweep still returns zero, and audience lanes are held for publisher feeds
+  only for an 8 s grace. Live: 0 → 18 records for "Video editing".
 - **First-idea latency misses the 90 s target.** Measured ~3.4 min to the first
   qualified idea and ~8.5 min to a complete script on the 27B model.
   Needs a faster creative model or a smaller pool.
