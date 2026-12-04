@@ -1310,6 +1310,8 @@ def test_a_finished_run_reports_queued_active_and_wall_time(monkeypatch):
     assert counters["active_seconds"] >= 0
     assert counters["wall_seconds"] >= 0
     assert counters["budget_remaining_seconds"] >= 0
+    assert counters["budget_remaining_seconds"] <= counters["budget_seconds"], \
+        "queue credit must never make the remaining budget exceed the budget"
     assert result["budget_exhausted"] is False
 
 

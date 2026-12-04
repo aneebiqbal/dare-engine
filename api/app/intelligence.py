@@ -5777,8 +5777,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         active_seconds = round(time.monotonic() - started, 2)
         counters["active_seconds"] = active_seconds
         counters["budget_seconds"] = budget_seconds
+        # The generation ceiling is the budget; queue credit protects a queued
+        # call but must never make the remaining budget look larger than the
+        # budget (the owner saw "remaining" exceed the initial budget).
         counters["budget_remaining_seconds"] = round(
-            max(0.0, _effective(deadline_epoch) - time.time()), 2
+            min(float(budget_seconds),
+                max(0.0, _effective(deadline_epoch) - time.time())), 2
         )
         if run.get("created_at"):
             # queued = total - active: admission wait plus every park.
