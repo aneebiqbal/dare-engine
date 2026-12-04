@@ -455,7 +455,7 @@ def section_shared_prefix(guard, payloads, model, out, run) -> None:
     context = row["payload"]["prompt"].split("\n\nPLAN THE SCRIPT FIRST.")[0]
     outline = _parse_output(row["output"])
     beats = [dict(b) for b in (outline.get("beats") or [])[:scripts.OUTLINE_BEATS]]
-    per_beat = max(8, -(-scripts.TARGET_SENTENCES // len(beats)))
+    per_beat = scripts.LINES_PER_BEAT
     chunk = list(range(0, min(scripts.BEATS_PER_CALL, len(beats))))
     system, prompt = scripts.narration_request(
         {"name": ""}, {}, outline, beats, chunk, per_beat, [], None, context)

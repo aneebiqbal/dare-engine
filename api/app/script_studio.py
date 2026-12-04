@@ -101,15 +101,15 @@ HOOK_SCHEMA = {
 
 BEAT_SYSTEM = (
     "You are a senior video producer rewriting ONE beat of a finished script: "
-    "the words the creator will say on camera. Write the beat's full spoken "
-    "narration as `sentences`, one sentence per array item: complete, natural "
-    "sentences of 12 to 22 words that a person can say out loud. Keep the "
-    "beat's purpose and its place in the video; lead into the next beat. Do "
-    "not greet the viewer again or repeat other beats. Factual statements may "
-    "ONLY come from the validated facts: never add a number, date, quote, "
-    "named person or source that is not in them, and never invent a personal "
-    "experience or a result the creator has not produced. List the fact ids "
-    "you used in fact_ids. Return JSON only."
+    "the words the creator will say on camera. Write `sentences`, one spoken "
+    "line per array item, 8 to 18 words, one idea, the way the creator would "
+    "say it. Not a paragraph. No camera or edit notes in the lines. Keep the "
+    "beat's purpose and its place in the video. Do not greet the viewer again "
+    "or repeat other beats. Factual statements may ONLY come from the "
+    "validated facts: never add a number, date, quote, named person or source "
+    "that is not in them, and never invent a personal experience or a result "
+    "the creator has not produced. List the fact ids you used in fact_ids. "
+    "Return JSON only."
 )
 
 BEAT_SCHEMA = {
@@ -517,7 +517,7 @@ def rewrite_beat(user: dict, idea: dict, params: dict, ctx: dict,
     previous = (beats[index - 1].get("narration") or "")[-300:] if index > 0 else ""
     following = (beats[index + 1].get("narration") or "")[:200] if index + 1 < len(beats) else ""
     plan = [{"n": i + 1, "beat": b.get("beat")} for i, b in enumerate(beats)]
-    sentences_now = max(4, len(re.split(r"(?<=[.!?])\s+", old.strip())) if old else 6)
+    sentences_now = scripts.LINES_PER_BEAT
     language = idea.get("language") or ctx["topic"].get("language") or "en"
     prompt = (
         f"Title: {idea.get('title')}\n"
@@ -532,7 +532,7 @@ def rewrite_beat(user: dict, idea: dict, params: dict, ctx: dict,
         + (f"The next beat starts: “{following}…”\n" if following else "")
         + f"\nREWRITE beat {index + 1} (“{target.get('beat')}”). Its current "
         f"narration:\n“{old}”\n\n"
-        f"Write about {sentences_now} sentences."
+        f"Write exactly {sentences_now} spoken lines, 8 to 18 words each."
         + (f"\nCREATOR INSTRUCTION (a preference, never an override of factual "
            f"integrity): {instruction}" if instruction else "")
     )
@@ -561,7 +561,7 @@ def rewrite_beat(user: dict, idea: dict, params: dict, ctx: dict,
             "the rewrite kept fewer than two sentences after removing what the "
             "evidence does not support, so the beat was left unchanged"
         )
-    narration = " ".join(kept)
+    narration = scripts.shape_spoken(kept)
     if _norm(narration) == _norm(old):
         raise StudioFailure("the model returned the same narration; nothing changed")
     if time.time() > deadline + STALE_GRACE_SECONDS:

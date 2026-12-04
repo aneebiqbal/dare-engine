@@ -111,7 +111,7 @@ def test_a_complete_script_makes_no_top_up_call(monkeypatch):
     script, error = scripts.generate_full_script(
         {"id": "u"}, TOPIC, CANDIDATE, RECORDS, None, PLAN, defer_package=True)
     assert error is None
-    # 6 beats x 10 sentences x 11 words = 660 >= 520: no top-up call.
+    # 6 beats x 3 lines x 11 words clears the word floor, so there is no top-up.
     assert calls == ["video_script", "video_script_part", "video_script_part"]
     assert script["model_calls"] == 3
 
@@ -360,10 +360,10 @@ def test_recommendation_state_names_every_missing_part():
     assert empty["state"] == "incomplete"
     missing = {m["item"] for m in empty["missing"]}
     assert {"spoken_script", "shorts", "publishing_description", "evidence"} <= missing
-    words = " ".join(["word"] * 30) + "."
+    line = " ".join(["word"] * 12) + "."
     script = {
         "hook": "A real hook line here.", "audience": "solo editors",
-        "narrative": [{"beat": f"b{i}", "narration": " ".join([words] * 5),
+        "narrative": [{"beat": f"b{i}", "narration": "\n".join([line] * 4),
                        "visual": "Timeline on screen"} for i in range(5)],
         "structure": [{"beat": f"b{i}", "point": "p"} for i in range(5)],
         "shot_list": ["a", "b"], "recording_prep": ["prep one", "prep two"],
@@ -398,13 +398,13 @@ def _patch_env(monkeypatch, idea):
 
 
 def _approvable(**kw):
-    words = " ".join(["word"] * 30) + "."
+    line = " ".join(["word"] * 12) + "."
     return {"id": "i1", "status": "candidate", "production_status": "idea",
             "current_version": 1, "claims": [{"text": "x", "status": "SUPPORTED",
                                               "source_ids": ["e1"]}],
             "claim_resolutions": [], "qualification": {}, "sources": [],
             "script": {"hook": "h", "narrative": [{"beat": f"b{i}", "narration":
-                                                   " ".join([words] * 5)} for i in range(5)]},
+                                                   "\n".join([line] * 4)} for i in range(5)]},
             **kw}
 
 

@@ -33,13 +33,15 @@ stored evidence and the idea's validated facts; result dependence is flagged per
 
 at least 4 scenes, exactly 3 title/thumbnail options, jsonschema contract, invented-result flags
 
+Narration is spoken lines, shaped so a paragraph cannot be stored as one block. Production fields (show, camera, b-roll, editing, sound, transition) stay off the spoken line. A proposed test is labelled PROPOSED_EXPERIMENT and does not state a result. Scene order adapts. Curiosity, setup, discovery, escalation, humor, twist and payoff are used only as far as the idea supports them.
+
 ## Failure handling
 
 a model failure or contract mismatch returns derived_treatment with fallback=True and the real model_error
 
 ## Known limitations
 
-the production book PDF (api/app/production_book.py) is not present yet; this is the treatment artifact.
+the treatment is the story artifact. The production book PDF is api/app/production_book.py and prints narration before recording directions.
 
 ## Success metrics
 

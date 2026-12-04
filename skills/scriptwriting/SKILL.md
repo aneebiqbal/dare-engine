@@ -33,6 +33,8 @@ validated facts and labelled records
 
 claim review; unsupported claims are flagged and block approval
 
+Narration is short spoken lines. One line is at most 22 words. One beat is at most 80 words and at most 4 lines. A single paragraph is not a complete script. Camera, b-roll, editing and sound are production fields, not lines to say. A test that has not been run is labelled PROPOSED_EXPERIMENT. The script says what the creator will do. It does not state a measured result.
+
 ## Failure handling
 
 no complete script returns a real error; unsupported claims are flagged, not fatal to saving the idea

@@ -13,6 +13,7 @@ from __future__ import annotations
 import html
 
 from . import creative, ideas as idea_store
+from .scripts import scene_direction
 
 
 def production_integrity(idea: dict) -> dict:
@@ -127,15 +128,26 @@ def build(idea: dict, *, channel: dict | None = None,
         }
         for b in narrative if isinstance(b, dict)
     ]
-    directions = [
-        {
-            "beat": b.get("beat"),
-            "visual": b.get("visual"),
-            "duration_seconds": b.get("duration_seconds"),
-            "on_screen": _on_screen(b),
-        }
-        for b in narrative if isinstance(b, dict)
-    ]
+    scene_beats = [b for b in narrative if isinstance(b, dict)]
+    directions = []
+    for index, beat in enumerate(scene_beats):
+        card = scene_direction(beat, index, len(scene_beats))
+        # Spoken words stay on spoken_script. This card is how to record.
+        directions.append({
+            "beat": card["beat"],
+            "role": card["role"],
+            "purpose": card["purpose"],
+            "duration_seconds": card["duration_seconds"],
+            "visual": card["visual"],
+            "show": card["show"],
+            "action": card["action"],
+            "camera": card["camera"],
+            "on_screen": card["on_screen"] or _on_screen(beat),
+            "broll": card["broll"],
+            "editing": card["editing"],
+            "sound": card["sound"],
+            "transition": card["transition"],
+        })
     prep_items = [p.strip() for p in script.get("recording_prep") or []
                   if isinstance(p, str) and p.strip()]
     shorts = _shorts(script)
@@ -207,8 +219,14 @@ def build(idea: dict, *, channel: dict | None = None,
             "hook": script.get("hook") or idea.get("hook"),
             "lines": spoken,
             "payoff": script.get("payoff"),
+            "experiment_status": experiment_status,
+            "outcome_pending": outcome_pending,
         },
-        "recording_directions": {"scenes": directions},
+        "recording_directions": {
+            "experiment_status": experiment_status,
+            "outcome_pending": outcome_pending,
+            "scenes": directions,
+        },
         "recording_script": {
             "hook": script.get("hook"),
             "beats": [

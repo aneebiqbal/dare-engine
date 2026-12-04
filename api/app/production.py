@@ -373,20 +373,33 @@ def recording_plan(idea: dict) -> dict:
         shots.append({"key": key, "text": text,
                       "scene": idx + 1 if idx is not None else None, "done": done(key)})
 
+    from .scripts import scene_direction
+
     scenes = []
     start = 0
     for i, beat in enumerate(beats, start=1):
         dur = int(beat.get("duration_seconds") or 0)
         narration = (beat.get("narration") or "").strip()
         key = scene_key(i, beat)
+        card = scene_direction(beat, i - 1, len(beats))
         scenes.append({
             "key": key, "index": i, "beat": beat.get("beat") or f"Beat {i}",
-            "narration": narration, "visual": (beat.get("visual") or "").strip(),
+            "narration": narration, "visual": (beat.get("visual") or card["visual"] or "").strip(),
             "duration_seconds": dur, "start_seconds": start,
             "words": len(narration.split()),
             "shots": [s for s in shots if s["scene"] == i],
             "shorts": [t for t in shorts_by_beat.get(i - 1, []) if t],
             "recorded": done(key),
+            "role": card["role"],
+            "purpose": card["purpose"],
+            "show": card["show"],
+            "action": card["action"],
+            "camera": card["camera"],
+            "on_screen": card["on_screen"],
+            "broll": card["broll"],
+            "editing": card["editing"],
+            "sound": card["sound"],
+            "transition": card["transition"],
         })
         start += dur
 
@@ -438,6 +451,11 @@ def recording_plan(idea: dict) -> dict:
         "integrity": integrity(idea),
         "hook": (script.get("hook") or "").strip(),
         "payoff": (script.get("payoff") or "").strip(),
+        "experiment_status": (
+            (idea.get("concept") or {}).get("experiment_status")
+            or script.get("experiment_status")
+            or "PROPOSED_EXPERIMENT"
+        ),
         "planned_seconds": start,
         "scenes": scenes,
         "shots": shots,

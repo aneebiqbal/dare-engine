@@ -13,6 +13,8 @@ model: none
 
 How to record an idea scene by scene. `api/app/production.py:recording_plan` turns the current script into scenes, shots, B-roll, demo and prep items with stable keys.
 
+Each scene has a purpose, a duration, the words to say, what to show, the action, camera and on-screen text, B-roll, an editing note, a sound or humor cue, and a transition. The words to say are the narration. The other fields are recording directions. The order adapts to the number of scenes. It runs curiosity, setup, discovery, escalation, then humor only when a beat is spare, then twist and payoff. A proposed test carries the label PROPOSED_EXPERIMENT.
+
 ## Inputs
 
 idea (current script version)
@@ -32,6 +34,8 @@ the current script version and its claims
 ## Validation rules
 
 script, claims, approval and recording gates; shots matched back to beats
+
+Spoken narration is not copied into the camera, b-roll, editing or sound fields. A beat whose narration is one long paragraph fails the script length check.
 
 ## Failure handling
 

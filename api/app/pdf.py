@@ -638,11 +638,33 @@ def _spoken_beat(pdf: DossierPDF, i: int, line: dict, start: int) -> int:
     return start + dur
 
 
+def _experiment_banner(pdf: DossierPDF, dossier: dict) -> None:
+    """Label a proposed test so a spoken line is not read as a measured result."""
+    spoken = dossier.get("spoken_script")
+    creative = dossier.get("creative_direction") or {}
+    directions = dossier.get("recording_directions") or {}
+    status = ""
+    if isinstance(spoken, dict):
+        status = _clean(spoken.get("experiment_status"))
+    if not status and isinstance(directions, dict):
+        status = _clean(directions.get("experiment_status"))
+    if not status:
+        status = _clean(creative.get("experiment_status"))
+    if status != "PROPOSED_EXPERIMENT":
+        return
+    _note_box(
+        pdf, "PROPOSED_EXPERIMENT",
+        "This test has not been run. Say what you will do. Do not state a measured result.",
+        fill=(255, 255, 255), bar=WARN,
+    )
+
+
 def _script(pdf: DossierPDF, dossier: dict) -> None:
     _section(pdf, 3, SECTIONS[2], new_page=True)
     _mc(pdf, "Words to say. Camera and edit notes are in the next section.",
         size=10, height=5.2, color=MUTED, align="L")
     pdf.ln(1)
+    _experiment_banner(pdf, dossier)
     spoken = dossier.get("spoken_script")
     script = dossier.get("recording_script") or {}
     hook = spoken.get("hook") if isinstance(spoken, dict) else None
@@ -664,11 +686,34 @@ def _script(pdf: DossierPDF, dossier: dict) -> None:
         _note_box(pdf, "Say — close", payoff, bar=OK, fill=(255, 255, 255))
 
 
+def _direction_details(pdf: DossierPDF, scene: dict, index: int) -> None:
+    """Production fields for one scene. Spoken narration is not printed."""
+    rows = [
+        ("Purpose", scene.get("purpose")),
+        ("Action", scene.get("action")),
+        ("Camera", scene.get("camera")),
+        ("B-roll", scene.get("broll")),
+        ("Editing", scene.get("editing")),
+        ("Sound / humor", scene.get("sound")),
+        ("Transition", scene.get("transition")),
+    ]
+    present = [(label, value) for label, value in rows if _clean(value)]
+    if not present:
+        return
+    _ensure(pdf, 28)
+    pdf.ln(1.5)
+    _mc(pdf, f"Scene {index}", size=11, height=6, bold=True)
+    for label, value in present:
+        _label_value(pdf, label, value)
+
+
 def _directions(pdf: DossierPDF, dossier: dict) -> None:
     _section(pdf, 4, SECTIONS[3], new_page=True)
     _mc(pdf, "What to record and put on screen. The words to say are not repeated here.",
         size=10, height=5.2, color=MUTED, align="L")
-    pdf.ln(2)
+    pdf.ln(1)
+    _experiment_banner(pdf, dossier)
+    pdf.ln(1)
     scenes = direction_scenes(dossier)
     if not scenes:
         _mc(pdf, "No scene directions are stored for this version.", color=MUTED)
@@ -691,6 +736,8 @@ def _directions(pdf: DossierPDF, dossier: dict) -> None:
     pdf.ln(1)
     _table(pdf, ("#", "Time", "Scene", "Record", "On screen"),
            rows, (8, 24, 36, 70, 36))
+    for i, scene in enumerate(scenes, start=1):
+        _direction_details(pdf, scene, i)
 
 
 def _scene_name(shot: str, beats: list[dict]) -> str:

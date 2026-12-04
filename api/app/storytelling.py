@@ -379,7 +379,7 @@ def assemble_treatment(raw: dict, idea: dict, records: list[dict]) -> dict:
             "number": i,
             "purpose": _s(item.get("purpose")),
             "duration_seconds": item.get("duration_seconds") or 30,
-            "narration": _s(item.get("narration")),
+            "narration": scripts.shape_spoken(_s(item.get("narration"))),
             "show": _s(item.get("show")),
             "camera": _s(item.get("camera")),
             "broll": _s(item.get("broll")),

@@ -73,7 +73,7 @@ def assemble_compact_script(raw: dict, candidate: dict | None = None) -> dict:
     title = candidate.get("title") or raw.get("title") or ""
     hook = raw.get("hook") or ""
     angle = raw.get("angle") or ""
-    narrative = raw.get("narrative") or []
+    narrative = finish_narrative(raw.get("narrative") or [])
     effort = str(raw.get("production_effort") or "").strip().lower()
     # Packaging is assembled deterministically, but it is still specific to this
     # opportunity: a hardcoded thumbnail or "a practical guide" title would be
@@ -141,6 +141,19 @@ SCRIPT_SCHEMA = {
                     "narration": {"type": "string"},
                     "visual": {"type": "string"},
                     "duration_seconds": {"type": "number", "minimum": 1, "maximum": 300},
+                    "role": {"type": "string", "enum": [
+                        "curiosity", "setup", "discovery", "escalation",
+                        "humor", "twist", "payoff",
+                    ]},
+                    "purpose": {"type": "string"},
+                    "show": {"type": "string"},
+                    "action": {"type": "string"},
+                    "camera": {"type": "string"},
+                    "broll": {"type": "string"},
+                    "editing": {"type": "string"},
+                    "sound": {"type": "string"},
+                    "transition": {"type": "string"},
+                    "on_screen": {"type": "string"},
                 },
                 "required": ["beat", "narration"],
             },
@@ -177,10 +190,10 @@ SYSTEM = (
     "a creator. Factual statements may ONLY come from the supplied validated "
     "facts, and you must list the ids you used in used_fact_ids. Never invent a "
     "personal experience, a statistic, a date, a quote or a source. General "
-    "framing without specific facts is allowed. Write narration a person can "
-    "actually say out loud, with one idea per beat and a concrete visual for "
-    "each beat. The opening hook must be spoken in the first seconds. Return "
-    "JSON only."
+    "framing without specific facts is allowed. Narration is what the creator "
+    "says, in short spoken lines, one idea each. Camera, b-roll, editing and "
+    "sound stay out of the narration. The opening hook must be spoken in the "
+    "first seconds. Return JSON only."
 )
 
 
@@ -767,12 +780,21 @@ def generate_script(user: dict, topic: dict, candidate: dict, records: list[dict
 # is still not a complete script is a failure with the reason, never a
 # "complete" idea.
 
-SCRIPT_TARGET_WORDS = 600     # what a long-form script is asked for
-SCRIPT_MIN_WORDS = 520        # below this the script is incomplete: failed
+# A recordable script is several short spoken beats, not one essay.
+# 6 beats x 3 lines x ~11 words clears the floor. A paragraph beat does not.
+SCRIPT_TARGET_WORDS = 180
+SCRIPT_MIN_WORDS = 140
 SCRIPT_MIN_BEATS = 4
 OUTLINE_BEATS = 6             # beats the outline is asked for (and capped at)
 BEATS_PER_CALL = 3            # beats narrated in one call
-TARGET_SENTENCES = 60         # spoken sentences across the script (~11 words each)
+LINES_PER_BEAT = 3            # spoken lines written for one beat
+TOP_UP_EXTRA_LINES = 2        # one top-up may ask for a few more lines
+MAX_LINE_WORDS = 22           # one spoken line, readable on a teleprompter
+MAX_BEAT_LINES = 4            # one beat stays one screen
+MAX_BEAT_WORDS = 80
+SCENE_ROLES = (
+    "curiosity", "setup", "discovery", "escalation", "humor", "twist", "payoff",
+)
 
 OUTLINE_SCHEMA = {
     "type": "object",
@@ -809,16 +831,18 @@ OUTLINE_SCHEMA = {
 
 OUTLINE_INSTRUCTION = (
     "\n\nPLAN THE SCRIPT FIRST. Do not write the narration yet.\n"
-    f"- Plan exactly {OUTLINE_BEATS} beats: a cold-open hook, the question and "
-    "why it matters to this viewer, three body beats that each establish one "
-    "point, and a payoff that answers the title.\n"
+    f"- Plan exactly {OUTLINE_BEATS} beats. Use this order when the idea supports "
+    "it, and skip a step the idea does not need: curiosity, setup, discovery, "
+    "escalation, twist, payoff. Add a humor beat only when the idea has a real "
+    "joke. Do not force every label onto a short idea.\n"
     "- For each beat give `beat` (a short name), `point` (one sentence: the "
     "single thing this beat establishes, using a validated fact where one "
-    "applies), `fact_ids` (the validated facts it uses), `visual` (one concrete "
-    "instruction of at most 20 words: a chart, a document, a map or a worked "
-    "example on screen, never 'b-roll of money') and `duration_seconds`.\n"
+    "applies), `fact_ids` (the validated facts it uses), `visual` (what the "
+    "viewer sees, at most 12 words: a chart, a document, a screen or a worked "
+    "example, never 'b-roll of money') and `duration_seconds`.\n"
     "- `hook` is the first sentence the creator says. `payoff` is what the "
-    "viewer can now do or understand.\n"
+    "viewer can now do or understand. Neither states a result the test has "
+    "not produced.\n"
     "- `why_now` says why this is worth making for this audience. Claim recency "
     "only when a dated fact supports it.\n"
     "- Use only the validated facts; list every id you relied on in "
@@ -838,7 +862,7 @@ NARRATION_SCHEMA = {
                     # model writes forty words and stops; asked for ten
                     # sentences it writes ten.
                     "sentences": {
-                        "type": "array", "minItems": 2, "maxItems": 20,
+                        "type": "array", "minItems": 2, "maxItems": 8,
                         "items": {"type": "string", "minLength": 1},
                     },
                 },
@@ -850,17 +874,16 @@ NARRATION_SCHEMA = {
 }
 
 NARRATION_SYSTEM = (
-    "You are a senior video producer writing the words a creator will say on "
-    "camera. You are given the plan of a video and told which beats to write "
-    "now. For each of those beats write the full spoken narration as "
-    "`sentences`, one sentence per array item: complete, natural sentences of "
-    "15 to 22 words that a person can say out loud. Explain the mechanism in "
-    "plain language, give a plain example, and lead into the next beat. Not "
-    "notes, not bullets, not a summary of what to say. Factual statements may "
-    "ONLY come from the validated facts: never add a number, date, quote, named "
-    "person or source that is not in them, and never invent a personal "
-    "experience. Do not greet the viewer again or repeat an earlier beat. "
-    "Return JSON only."
+    "You write the words a creator says on camera, the way they would talk to "
+    "one person. For each beat you are given, write `sentences`: one spoken "
+    "line per array item, 8 to 18 words, one idea, the kind of line someone "
+    "can read once and say. Sound like a person, not a paper. Do not write a "
+    "paragraph. Do not put camera, b-roll, editing or sound notes in the "
+    "lines. Factual statements may ONLY come from the validated facts: never "
+    "add a number, date, quote, named person or source that is not in them, "
+    "and never invent a personal experience or a result. If the test has not "
+    "been run, say what you will do, not what already happened. Do not greet "
+    "the viewer again or repeat an earlier beat. Return JSON only."
 )
 
 
@@ -933,6 +956,159 @@ def word_count(script: dict | None) -> int:
     )
 
 
+def spoken_lines_of(text: str) -> list[str]:
+    """Non-empty lines of a narration. A block with no line break is one line."""
+    lines = [ln.strip() for ln in str(text or "").splitlines() if ln.strip()]
+    return lines or ([str(text).strip()] if str(text or "").strip() else [])
+
+
+def beat_length_problem(text: str) -> str | None:
+    """Why this narration is not a short spoken beat, or None when it is."""
+    lines = spoken_lines_of(text)
+    for line in lines:
+        count = len(line.split())
+        if count > MAX_LINE_WORDS:
+            return (f"a spoken line is {count} words; keep each line to "
+                    f"{MAX_LINE_WORDS}")
+    words = len(str(text or "").split())
+    if words > MAX_BEAT_WORDS:
+        return f"a beat is {words} words; keep each beat to {MAX_BEAT_WORDS}"
+    return None
+
+
+def narration_problem(script: dict | None) -> str | None:
+    """The first beat a creator cannot read as short lines, or None."""
+    for beat in (script or {}).get("narrative") or []:
+        if not isinstance(beat, dict):
+            continue
+        problem = beat_length_problem(str(beat.get("narration") or ""))
+        if problem:
+            name = beat.get("beat") or "a beat"
+            return f"{name}: {problem}"
+    return None
+
+
+def scene_roles(count: int) -> list[str]:
+    """Progression for `count` scenes. Humor is used only when a beat is spare.
+
+    The ends stay curiosity and payoff. The middle is setup, discovery and
+    escalation. A twist sits before the payoff once there are five scenes.
+    A humor beat is inserted only at seven or more, so a short idea is not
+    forced to tell a joke.
+    """
+    count = max(0, int(count))
+    if count == 0:
+        return []
+    if count == 1:
+        return ["payoff"]
+    if count == 2:
+        return ["curiosity", "payoff"]
+    if count == 3:
+        return ["curiosity", "discovery", "payoff"]
+    head = ["curiosity", "setup"]
+    tail = ["twist", "payoff"] if count >= 5 else ["payoff"]
+    if count >= 7:
+        tail = ["humor", "twist", "payoff"]
+    middle_n = count - len(head) - len(tail)
+    cycle = ("discovery", "escalation")
+    middle = [cycle[i % 2] for i in range(max(0, middle_n))]
+    return head + middle + tail
+
+
+_ROLE_NOTES = {
+    "curiosity": {
+        "action": "Ask the question to the lens and stop.",
+        "camera": "Close-up. Eyes to the lens, then the object.",
+        "editing": "Cut before the answer.",
+        "sound": "Room tone. No music under the question.",
+        "transition": "Hard cut to the setup.",
+    },
+    "setup": {
+        "action": "Show the setup you will use. Name it in one line.",
+        "camera": "Medium shot, then the setup filling the frame.",
+        "editing": "One setup shot. No montage.",
+        "sound": "Light room tone.",
+        "transition": "Cut to the first discovery.",
+    },
+    "discovery": {
+        "action": "Do the step on camera. Let the result appear on screen.",
+        "camera": "Screen or hands, large enough to read.",
+        "editing": "Cut on the action. Hold on what appears.",
+        "sound": "Keep the room. No whoosh.",
+        "transition": "Cut to the next step.",
+    },
+    "escalation": {
+        "action": "Do the harder step. Stay with the difficulty.",
+        "camera": "Tighter on the problem, then the attempt.",
+        "editing": "Shorter cuts. Hold when something almost fails.",
+        "sound": "Drop any music under this step.",
+        "transition": "Cut into the turn.",
+    },
+    "humor": {
+        "action": "One dry aside, then back to the point.",
+        "camera": "Same frame as the previous shot.",
+        "editing": "Leave the pause. Cut any explanation of the joke.",
+        "sound": "Humor cue. One dry aside, then silence.",
+        "transition": "Cut back to the point.",
+    },
+    "twist": {
+        "action": "Say the turn in one line. Show the thing that changes it.",
+        "camera": "The reveal fills the frame.",
+        "editing": "Hold the reveal. No cutaway during the line.",
+        "sound": "Quiet under the turn.",
+        "transition": "Cut to the payoff.",
+    },
+    "payoff": {
+        "action": "State what the viewer can do now. Show it once.",
+        "camera": "You and the result in one frame.",
+        "editing": "End on the result, not on a goodbye.",
+        "sound": "Let the last line sit. No button sting.",
+        "transition": "End.",
+    },
+}
+
+
+def _clean_line(value) -> str:
+    return " ".join(str(value or "").split())
+
+
+def _on_screen_text(beat: dict) -> str:
+    for key in ("on_screen", "on_screen_text", "overlay"):
+        text = _clean_line(beat.get(key))
+        if text:
+            return text
+    return ""
+
+
+def scene_direction(beat: dict, index: int, total: int, role: str | None = None) -> dict:
+    """Production card for one scene. Spoken narration is not copied onto it."""
+    beat = beat or {}
+    roles = scene_roles(total)
+    chosen = _clean_line(role or beat.get("role"))
+    if chosen not in _ROLE_NOTES:
+        chosen = roles[index] if 0 <= index < len(roles) else "payoff"
+    notes = _ROLE_NOTES[chosen]
+    visual = _clean_line(beat.get("show") or beat.get("visual"))
+    purpose = _clean_line(beat.get("purpose") or beat.get("point") or beat.get("beat"))
+    return {
+        "beat": beat.get("beat") or purpose or f"Scene {index + 1}",
+        "role": chosen,
+        "purpose": purpose,
+        "duration_seconds": beat.get("duration_seconds"),
+        "show": visual,
+        "visual": visual,
+        "action": _clean_line(beat.get("action")) or notes["action"],
+        "camera": _clean_line(beat.get("camera")) or notes["camera"],
+        "on_screen": _on_screen_text(beat),
+        "broll": _clean_line(beat.get("broll")) or (
+            f"Capture this. {visual}" if visual else "No separate B-roll. Stay on the action."
+        ),
+        "editing": _clean_line(beat.get("editing")) or notes["editing"],
+        "sound": _clean_line(beat.get("sound") or beat.get("humor_cue")) or notes["sound"],
+        "transition": _clean_line(beat.get("transition")) or notes["transition"],
+    }
+
+
 def completeness(script: dict | None) -> tuple[bool, str | None]:
     """(complete, reason). A script the creator cannot record is not complete."""
     beats = (script or {}).get("narrative") or []
@@ -942,6 +1118,9 @@ def completeness(script: dict | None) -> tuple[bool, str | None]:
     if words < SCRIPT_MIN_WORDS:
         return False, (f"the script has {words} spoken words; a long-form script "
                        f"needs at least {SCRIPT_MIN_WORDS}")
+    problem = narration_problem(script)
+    if problem:
+        return False, problem
     if not str((script or {}).get("hook") or "").strip():
         return False, "the script has no hook"
     return True, None
@@ -1044,25 +1223,109 @@ def _sentences(text: str) -> list[str]:
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text or "") if s.strip()]
 
 
-def _short_from(beat: dict) -> dict | None:
-    """A Short cut from one beat: consecutive sentences it already says."""
+def shape_spoken(source) -> str:
+    """Spoken lines a creator can read. One idea per line, capped per beat.
+
+    A model paragraph is split on sentence boundaries and then on word count.
+    Lines already within the cap are unchanged, so shaping twice is a no-op.
+    """
+    if isinstance(source, (list, tuple)):
+        raw = "\n".join(str(part) for part in source if str(part).strip())
+    else:
+        raw = str(source or "")
+    lines: list[str] = []
+    for block in raw.splitlines() or [""]:
+        pieces = _sentences(block) or ([block.strip()] if block.strip() else [])
+        for piece in pieces:
+            words = piece.split()
+            while words and len(lines) < MAX_BEAT_LINES:
+                chunk = words[:MAX_LINE_WORDS]
+                words = words[MAX_LINE_WORDS:]
+                if chunk:
+                    lines.append(" ".join(chunk))
+            if len(lines) >= MAX_BEAT_LINES:
+                break
+        if len(lines) >= MAX_BEAT_LINES:
+            break
+    kept: list[str] = []
+    total = 0
+    for line in lines:
+        count = len(line.split())
+        if kept and total + count > MAX_BEAT_WORDS:
+            break
+        kept.append(line)
+        total += count
+    return "\n".join(kept)
+
+
+def finish_narrative(beats: list[dict]) -> list[dict]:
+    """Spoken lines plus the production card. Narration stays out of the card."""
+    usable = [b for b in beats or [] if isinstance(b, dict)]
+    total = len(usable)
+    roles = scene_roles(total)
+    out = []
+    for index, beat in enumerate(usable):
+        narration = shape_spoken(beat.get("narration") or "")
+        card = scene_direction(beat, index, total, role=roles[index])
+        row = {
+            "beat": beat.get("beat") or card["beat"],
+            "narration": narration,
+            "visual": card["visual"],
+            "duration_seconds": beat.get("duration_seconds") or 30,
+            "role": card["role"],
+            "purpose": card["purpose"],
+            "show": card["show"],
+            "action": card["action"],
+            "camera": card["camera"],
+            "broll": card["broll"],
+            "editing": card["editing"],
+            "sound": card["sound"],
+            "transition": card["transition"],
+        }
+        if card["on_screen"]:
+            row["on_screen"] = card["on_screen"]
+        out.append(row)
+    return out
+
+
+def _short_from(beats, start: int | None = None) -> dict | None:
+    """A Short cut from consecutive spoken lines the script already says.
+
+    Pass one beat dict, or a list of beats plus the index to start at. A short
+    beat continues into the next beat until the cut is long enough. Nothing is
+    written that those beats do not already say.
+    """
+    if isinstance(beats, dict):
+        beats = [beats]
+        start = 0
+    beats = list(beats or [])
+    if start is None:
+        start = 0
+    if start < 0 or start >= len(beats):
+        return None
     picked: list[str] = []
     words = 0
-    for sentence in _sentences(beat.get("narration") or ""):
-        n = len(sentence.split())
-        if words + n > SHORT_MAX_WORDS and words >= SHORT_MIN_WORDS:
-            break
-        picked.append(sentence)
-        words += n
-        if words >= SHORT_MAX_WORDS:
+    for beat in beats[start:start + 3]:
+        for sentence in _sentences((beat or {}).get("narration") or ""):
+            count = len(sentence.split())
+            if not count:
+                continue
+            if words and words + count > SHORT_MAX_WORDS:
+                break
+            picked.append(sentence)
+            words += count
+            if words >= SHORT_MIN_WORDS:
+                break
+        if words >= SHORT_MIN_WORDS or (words and words + 1 > SHORT_MAX_WORDS):
             break
     if words < SHORT_MIN_WORDS or not picked:
         return None
-    point = str(beat.get("point") or beat.get("beat") or "").strip()
+    origin = beats[start]
+    point = str(origin.get("point") or origin.get("beat") or "").strip()
     return {
         "title": (point or picked[0])[:90],
         "hook": picked[0],
-        "from_beat": beat.get("beat") or "",
+        "from_beat": origin.get("beat") or "",
         "script": " ".join(picked),
         "source": "script_excerpt",
     }
@@ -1101,13 +1364,18 @@ def deterministic_package(script: dict, candidate: dict) -> dict:
         prep.append(f"Rehearse the opening line: {hook}")
     # The strongest beats: the ones carrying validated facts, then the longest.
     ranked = sorted(
-        (b for b in narrative[1:] or narrative),
-        key=lambda b: (bool(b.get("fact_ids")), len(str(b.get("narration") or "").split())),
+        range(1, len(narrative)) or range(len(narrative)),
+        key=lambda i: (
+            bool(narrative[i].get("fact_ids")),
+            len(str(narrative[i].get("narration") or "").split()),
+        ),
         reverse=True,
     )
+    if not ranked:
+        ranked = list(range(len(narrative)))
     shorts: list[dict] = []
-    for beat in ranked:
-        cut = _short_from(beat)
+    for index in ranked:
+        cut = _short_from(narrative, index)
         if cut:
             shorts.append(cut)
         if len(shorts) >= MAX_SHORTS:
@@ -1278,7 +1546,8 @@ def narration_request(topic: dict, candidate: dict, outline: dict,
         + "WRITE NOW beats "
         + ", ".join(str(i + 1) for i in chunk)
         + f". Give each of them exactly {per_beat} sentences, in this order, "
-        "with the same `beat` names."
+        "with the same `beat` names. Each sentence is one spoken line of 8 to "
+        "18 words. No camera or edit notes in the lines."
     )
     if context is not None:
         # Same system prompt and leading block as the outline call: the
@@ -1352,7 +1621,7 @@ def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
             break
         sentences = [str(x).strip() for x in written[position].get("sentences") or []
                      if str(x).strip()]
-        narration = " ".join(sentences)
+        narration = shape_spoken(sentences)
         # A retry only ever replaces a beat with a longer one.
         if len(narration.split()) > len((beats[index].get("narration") or "").split()):
             beats[index]["narration"] = narration
@@ -1361,7 +1630,8 @@ def _narrate(user: dict, topic: dict, candidate: dict, outline: dict,
 
 # A beat shorter than this after its part was written is treated as broken and
 # repaired on its own (a dropped or truncated item in the part's reply).
-MIN_BEAT_WORDS = 25
+# A usable beat is a few short lines, so the floor is one line, not a paragraph.
+MIN_BEAT_WORDS = 12
 # Extra narration calls per script beyond one per part: repairs of failed or
 # broken parts plus the one top-up. Bounded, and every call is still clamped
 # by the run deadline.
@@ -1498,7 +1768,7 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         {"id": f"f{i + 1}", "text": fact.get("text")}
         for i, fact in enumerate((plan or {}).get("facts") or [])
     ]
-    per_beat = max(8, -(-TARGET_SENTENCES // len(beats)))
+    per_beat = LINES_PER_BEAT
     chunks = [list(range(i, min(i + BEATS_PER_CALL, len(beats))))
               for i in range(0, len(beats), BEATS_PER_CALL)]
     for chunk in chunks:
@@ -1524,17 +1794,17 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
                     facts, creator, shared):
             repaired += part
     hook, hook_repair = repair_hook(outline, candidate, beats)
+    hook = shape_spoken(hook) or hook
     body = {**outline, "hook": hook, "narrative": beats}
     topped_up = False
-    # A top-up only when the script is below the completeness bar: a script
-    # of 520-600 words is complete and recordable, and the extra ~30 s call
-    # used to run for every one of them.
+    # A top-up only when the script is below the word floor. A script of short
+    # beats is already recordable, and the extra call used to run for every one.
     if word_count(body) < SCRIPT_MIN_WORDS and extra < MAX_EXTRA_NARRATION_CALLS:
         shortest = min(chunks, key=lambda c: sum(_beat_words(beats[i]) for i in c))
         extra += 1
         calls += 1
         topped_up = _narrate(user, topic, candidate, outline, beats, shortest,
-                             per_beat + 4, facts, creator, shared)
+                             per_beat + TOP_UP_EXTRA_LINES, facts, creator, shared)
     progress["calls"] = progress.get("calls", 0) + calls
     missing = [b.get("beat") for b in beats if not (b.get("narration") or "").strip()]
     if missing:
@@ -1555,18 +1825,18 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         "audience": outline.get("audience") or candidate.get("audience") or "",
         "angle": outline.get("angle") or candidate.get("angle") or "",
         "hook": hook,
-        "narrative": [
-            {"beat": b.get("beat"), "narration": b.get("narration"),
-             "visual": b.get("visual") or "",
-             "duration_seconds": b.get("duration_seconds") or 30}
-            for b in beats
-        ],
+        "narrative": finish_narrative(beats),
+        "experiment_status": (
+            (candidate.get("concept") or {}).get("experiment_status")
+            or "PROPOSED_EXPERIMENT"
+        ),
         # The narrative structure at a glance: what each beat establishes and
         # the validated facts it rests on (claim review tries those first).
         "structure": [{"beat": b.get("beat"), "point": b.get("point"),
                        "fact_ids": [str(f) for f in b.get("fact_ids") or []]}
                       for b in beats],
-        "payoff": outline.get("payoff") or candidate.get("promise") or "",
+        "payoff": shape_spoken(outline.get("payoff") or candidate.get("promise") or "")
+        or outline.get("payoff") or candidate.get("promise") or "",
         "estimated_minutes": outline.get("estimated_minutes") or 6,
         "used_fact_ids": outline.get("used_fact_ids") or [],
         **package,
