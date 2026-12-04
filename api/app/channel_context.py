@@ -398,6 +398,13 @@ def analyze_uploads(videos: list[dict], now: datetime.datetime | None = None) ->
                         "duration_seconds": r.get("duration_seconds")})
         out["performance"] = {"sampled": len(rated), "median_views_per_day": round(median_rate, 1),
                               "top": top}
+    # Compliance: Shorts and long-form are never ranked together, and a
+    # one-day-old upload is never compared with a five-year-old one. This is
+    # additive; the aggregate above stays for older clients.
+    from . import outliers
+
+    out["performance_by_format"] = outliers.analyse(
+        [video for _, video in dated], now=now)
     return out
 
 
