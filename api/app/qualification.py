@@ -14,7 +14,7 @@ from . import demand
 from .scripts import _tokens
 from editorial import DIMENSIONS, score_opportunity
 
-QUALIFICATION_VERSION = "ccie-qualification-1"
+QUALIFICATION_VERSION = "ccie-qualification-2"
 
 GENERIC_PREMISE = re.compile(
     r"\b(future of|what (we|to) can expect|everything you need|top \d+|"
@@ -99,7 +99,7 @@ def _items(value) -> list[str]:
 
 
 def hard_gates(candidate: dict, creator: dict | None,
-               records: list[dict]) -> list[str]:
+               records: list[dict], *, steer: dict | None = None) -> list[str]:
     """Gates that reject a candidate outright. Each is a documented reason."""
     gates: list[str] = []
     title = candidate.get("title") or ""
@@ -139,11 +139,21 @@ def hard_gates(candidate: dict, creator: dict | None,
         haystack = f"{title} {angle}".lower()
         if any(a and a in haystack for a in avoid | exclusions):
             gates.append("incompatible_creator_preferences")
-    from . import creative
+        existing = creator.get("existing_ideas") or creator.get("prior_ideas") or []
+        dup = near_duplicate_gate(candidate, existing)
+        if dup:
+            gates.append(dup)
+    from . import creative, playbook
+
     for code in creative.entertainment_block_codes(candidate):
         lowered = code.lower()
         if lowered not in gates:
             gates.append(lowered)
+    if playbook.is_tech_entertainment_channel(creator):
+        if not playbook.allows_generic_packaging(candidate, steer):
+            generic = set(creative.defects(candidate)) & playbook._GENERIC_ENTERTAINMENT_DEFECTS
+            if generic:
+                gates.append("generic_entertainment_packaging")
     return gates
 
 
@@ -198,28 +208,86 @@ def _titles(existing) -> list[str]:
 
 
 def _distinctiveness(candidate: dict, existing_titles: list) -> int:
-    """0-4 originality against the channel's existing ideas. Heuristic."""
-    tokens = _tokens(f"{candidate.get('title')} {candidate.get('angle')}")
-    if not tokens:
+    """0-4 originality against the channel's existing ideas.
+
+    Uses token Jaccard via ``semantic.jaccard`` (embedding-ready) with a
+    fallback to set overlap on titles alone. Dict ideas also compare premise
+    text so near-duplicate angles do not hide behind a reworded title.
+    """
+    from . import semantic
+
+    hay = f"{candidate.get('title') or ''} {candidate.get('angle') or ''} {candidate.get('premise') or ''}"
+    if not hay.strip():
         return 0
     best = 0.0
-    for title in _titles(existing_titles):
-        other = _tokens(title)
-        if not other:
+    for item in existing_titles or []:
+        if isinstance(item, dict):
+            other = f"{item.get('title') or ''} {item.get('angle') or ''} {item.get('premise') or item.get('concept') or ''}"
+        else:
+            other = str(item or "")
+        if not other.strip():
             continue
-        overlap = len(tokens & other) / max(len(tokens), 1)
-        best = max(best, overlap)
-    if best >= 0.7:
+        best = max(best, semantic.jaccard(hay, other))
+    if best >= 0.72:
         return 0
-    if best >= 0.4:
+    if best >= 0.45:
         return 2
-    if best >= 0.2:
+    if best >= 0.25:
         return 3
     return 4
 
 
+def near_duplicate_gate(candidate: dict, existing: list) -> str | None:
+    """Reject near-duplicates of prior channel ideas. None when distinct.
+
+    Uses both Jaccard (title/angle/premise) and ``creative.concept_similarity``
+    so reworded titles with the same demonstration still fail.
+    """
+    from . import creative
+
+    if _distinctiveness(candidate, existing) == 0:
+        return "near_duplicate_existing_idea"
+    for item in existing or []:
+        if not isinstance(item, dict):
+            item = {"title": str(item)}
+        sim = creative.concept_similarity(candidate, item)
+        score = float(sim.get("similarity") or 0) if isinstance(sim, dict) else float(sim or 0)
+        if score >= 0.78:
+            return "near_duplicate_existing_idea"
+    return None
+
+
+def _demand_evidenced(observed: list, indirect: list, demand_match: bool,
+                      lenses: list[dict]) -> bool:
+    if observed and demand_match:
+        return True
+    if indirect:
+        return True
+    demand_lenses = {
+        "AUDIENCE_QUESTION", "CONTRADICTORY_ADVICE", "MISSING_DEMONSTRATION",
+        "PRACTICAL_EXPERIMENT", "UNEXPLORED_COMPARISON", "OUTDATED_TUTORIAL",
+    }
+    return any(l.get("lens") in demand_lenses and l.get("evidence_ids") for l in lenses)
+
+
+def _differentiation_evidenced(candidate: dict, originality: int,
+                             lenses: list[dict], prior_titles: list) -> bool:
+    concept = candidate.get("concept") if isinstance(candidate.get("concept"), dict) else {}
+    contrib = (concept.get("unique_contribution") or candidate.get("contribution")
+               or "").strip()
+    if len(contrib) >= 12:
+        return True
+    if originality >= 3 and prior_titles:
+        return True
+    gap_lenses = {"MISSING_DEMONSTRATION", "UNEXPLORED_COMPARISON",
+                  "CONTRADICTORY_ADVICE", "HIDDEN_DISCOVERY"}
+    return any(l.get("lens") in gap_lenses and l.get("evidence_ids") for l in lenses)
+
+
 def score(candidate: dict, records: list[dict], signals: list[dict],
-          creator: dict | None, existing_titles: list) -> tuple[dict, dict]:
+          creator: dict | None, existing_titles: list,
+          *, memory_patterns: list[str] | None = None,
+          steer: dict | None = None) -> tuple[dict, dict]:
     """Return (editorial, qualification) for one candidate.
 
     Ratings are computed from evidence; `evidenced` is true only when the
@@ -269,8 +337,9 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
         ratings["verified_current_demand"] = 2
         evidence["verified_current_demand"] = True
     elif records:
+        # Stored evidence shows coverage, not audience demand; never treat it as
+        # verified demand (owner directive: do not invent demand).
         ratings["verified_current_demand"] = 1
-        evidence["verified_current_demand"] = True
 
     originality = _distinctiveness(candidate, existing_titles)
     ratings["originality_differentiation"] = originality
@@ -325,19 +394,32 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
         ratings["evidence_quality"] = 1
         evidence["evidence_quality"] = True
 
+    prior_pool = list(existing_titles or [])
+    for text in memory_patterns or []:
+        snippet = " ".join(str(text or "").split())
+        if len(snippet) >= 12:
+            prior_pool.append({"title": snippet[:140], "status": "memory",
+                               "concept": {"premise": snippet[:320]}})
+
     editorial = score_opportunity(ratings, evidence)
-    gates = hard_gates(candidate, creator, records)
+    gates = hard_gates(candidate, creator, records, steer=steer)
     unsupported = [
         c for c in (candidate.get("claims") or [])
         if c.get("status") in ("UNSUPPORTED", "DISPUTED")
     ]
     classification = classify_opportunity(candidate, records, signals)
     creative_quality = creative.assess(candidate, records, signals, creator,
-                                       list(existing_titles or []))
+                                       prior_pool)
     if creative_quality["near_duplicates"]:
         # "Research again" must bring a different premise, not a rewording of
         # an idea the channel already has or rejected.
         gates.append("near_duplicate_premise")
+    lenses = creative_quality.get("lenses") or []
+    if not _demand_evidenced(observed, indirect, demand_match, lenses):
+        gates.append("no_evidenced_demand")
+    originality = ratings.get("originality_differentiation") or 0
+    if not _differentiation_evidenced(candidate, originality, lenses, prior_pool):
+        gates.append("weak_differentiation")
     qualification = {
         "algorithm_version": QUALIFICATION_VERSION,
         "classification": classification,

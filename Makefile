@@ -14,7 +14,10 @@ TEST_ENV := DEV_AUTH_ENABLED=true NEXT_PUBLIC_DEV_AUTH=1 LLM_PROVIDER=recorded \
 	EXECUTION_MODE_DEFAULT=UNAVAILABLE \
 	RATE_LIMIT_REQUESTS=100000 RATE_LIMIT_AUTH=100000
 
-.PHONY: up down status up-cert down-cert logs accept test check web-accept screens budgets doctor create-admin voice cleanup contract types research setup-engine research-local ssd-bridge mlx-bridge flow backup desktop vision-model vision-run pipeline-demo certify-sources certify-model certify native-up native-down native-accept
+.PHONY: up down status up-cert down-cert logs accept test check web-accept screens budgets doctor create-admin voice cleanup contract types research setup-engine research-local ssd-bridge mlx-bridge flow backup desktop vision-model vision-run pipeline-demo certify-sources certify-model certify certify-dry native-up native-down native-accept worker-install worker-status worker-run
+
+# Local device worker (macOS LaunchAgent); see docs/worker-mac.md
+WORKER_API ?= http://127.0.0.1:8000
 
 # Starts whatever `.env` describes, then prints the resolved execution mode,
 # deployment id and database kind (names only, never a value from a secret).
@@ -181,6 +184,29 @@ certify-model:
 	MODEL=$(if $(MODEL),$(MODEL),qwen2.5-coder:14b) .venv/bin/python scripts/benchmark_local_model.py
 
 certify: certify-sources certify-model
+
+# Journey A–J definitions and dry-run report (no network; not live certification).
+certify-dry: $(VENV)/bin/python
+	$(PYTHON) scripts/certify_journeys.py --dry-run
+
+# Local Mac worker (LaunchAgent). Pair first — expired tokens exit 78 and do not restart.
+worker-status:
+	bash scripts/worker-status.sh
+
+worker-install:
+	bash scripts/install-worker-launchd.sh
+
+worker-run: $(VENV)/bin/python
+	$(VENV)/bin/python local/worker_client.py run --api $${CLIPDESK_API:-http://127.0.0.1:8000} --loop --interval 3
+
+# Journey definitions without live providers/models.
+certify-dry: $(VENV)/bin/python
+	$(VENV)/bin/python scripts/certify_journeys.py --dry-run
+
+creative-regression: $(VENV)/bin/python
+	DATABASE_URL=$${DATABASE_URL:-postgresql://mac@127.0.0.1:5432/clipdesk_unit} \
+	DATABASE_URL_DIRECT=$${DATABASE_URL_DIRECT:-$${DATABASE_URL}} \
+	$(VENV)/bin/python -m pytest tests/unit/test_creative_quality_regression.py -q
 
 # Native acceptance path (no image build needed): throwaway Postgres + host API
 # and worker. Used when Docker Hub is unreachable.

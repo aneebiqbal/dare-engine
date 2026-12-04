@@ -1578,9 +1578,13 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
     last_lock_note = 0.0
     while True:
         if beat is not None and beat.unauthorized:
-            raise SystemExit(
-                "the worker token was rejected (expired or revoked); pair again"
-            )
+            # Exit 78 (EX_CONFIG): permanent until the owner re-pairs. LaunchAgent
+            # KeepAlive must use SuccessfulExit=false so this does not crash-loop.
+            print("the worker token was rejected (expired or revoked); "
+                  "pair again via Settings → Devices, then: "
+                  "python local/worker_client.py connect --api <url> --code <code>",
+                  flush=True)
+            raise SystemExit(78)
         lock = _try_heavy_lock()
         if lock is None:
             if not loop:
@@ -1607,15 +1611,21 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
                 claimed = claim(api, token)
             except WorkerHTTPError as exc:
                 if exc.code == 401:
-                    raise SystemExit(
-                        "the worker token was rejected (expired or revoked); pair again"
-                    )
+                    print("the worker token was rejected (expired or revoked); "
+                          "pair again via Settings → Devices", flush=True)
+                    raise SystemExit(78)
                 print(exc, flush=True)
                 if not loop:
                     return
                 # 426: this client is too old for the server. Only an update
                 # fixes it, so ask again rarely instead of every interval.
-                time.sleep(max(interval, 300) if exc.code == 426 else interval)
+                # 403 after repeated auth failures: back off hard.
+                if exc.code == 426:
+                    time.sleep(max(interval, 300))
+                elif exc.code in (403, 429):
+                    time.sleep(max(interval, 60))
+                else:
+                    time.sleep(interval)
                 continue
             except Exception as exc:  # noqa: BLE001 - a restart must not kill the loop
                 print(f"{type(exc).__name__}: {exc}", flush=True)

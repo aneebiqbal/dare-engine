@@ -3,49 +3,55 @@
 <!--
   Clipdesk local worker — user-level LaunchAgent (example).
 
-  DO NOT install until the owner authorizes it and the Mac is paired under
-  the intended account (aneeb@bpulse.dev for breakthroughPulse).
+  The worker must be paired before this agent can stay healthy. An expired
+  token exits with code 78; KeepAlive below does NOT restart on that exit, so
+  the Mac will not crash-loop until you re-pair.
 
-  Install (owner only):
-    1. Pair via Settings → This computer (browser), while logged in as the
-       owner account against the intended API (Neon / localhost:8000).
+  Install (after pairing against the intended API):
+    scripts/install-worker-launchd.sh
+  Or manually:
+    1. Pair via Settings → Devices (browser), redeem with:
+         .venv/bin/python local/worker_client.py connect --api URL --code CODE
     2. Copy this file to ~/Library/LaunchAgents/com.clipdesk.worker.plist
-    3. Edit WorkingDirectory / ProgramArguments paths for this machine
+    3. Replace REPLACE_* placeholders (or use the install script)
     4. launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.clipdesk.worker.plist
-    5. launchctl enable gui/$(id -u)/com.clipdesk.worker
 
-  Unload:
-    launchctl bootout gui/$(id -u)/com.clipdesk.worker
+  Status:  scripts/worker-status.sh
+  Unload:  launchctl bootout gui/$(id -u)/com.clipdesk.worker
 -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
   <string>com.clipdesk.worker</string>
   <key>WorkingDirectory</key>
-  <string>/Users/REPLACE/Desktop/products/clipdesk</string>
+  <string>REPLACE_ROOT</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/Users/REPLACE/Desktop/products/clipdesk/.venv/bin/python</string>
-    <string>/Users/REPLACE/Desktop/products/clipdesk/local/worker_client.py</string>
+    <string>REPLACE_PYTHON</string>
+    <string>REPLACE_ROOT/local/worker_client.py</string>
     <string>run</string>
     <string>--api</string>
-    <string>http://127.0.0.1:8000</string>
+    <string>REPLACE_API</string>
     <string>--model</string>
-    <string>qwen2.5-coder:14b</string>
+    <string>REPLACE_MODEL</string>
     <string>--loop</string>
     <string>--interval</string>
     <string>3</string>
   </array>
   <key>RunAtLoad</key>
   <true/>
+  <!-- Restart after crashes only — not after a clean auth/config exit (78). -->
   <key>KeepAlive</key>
-  <true/>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
   <key>ThrottleInterval</key>
-  <integer>10</integer>
+  <integer>30</integer>
   <key>StandardOutPath</key>
-  <string>/Users/REPLACE/Library/Logs/clipdesk-worker.log</string>
+  <string>REPLACE_HOME/Library/Logs/Clipdesk/worker.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/REPLACE/Library/Logs/clipdesk-worker.err.log</string>
+  <string>REPLACE_HOME/Library/Logs/Clipdesk/worker.err.log</string>
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key>

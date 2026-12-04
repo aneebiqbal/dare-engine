@@ -1,6 +1,24 @@
 # Build state
 
-Updated 2026-12-05 (Phase 0–8 platform reconstruction sprint).
+Updated 2026-12-05 (Phase 4/9 sprint — opportunity, personas, certification, worker).
+
+## Phase 4/9 local sprint, verified 2026-12-05
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Worker crash-loop root cause | **Expired token**; LaunchAgent exit 1 ×280 | `~/Library/Logs/clipdesk-worker.err.log`; agent unloaded |
+| Worker auth exit | Exit **78**; KeepAlive SuccessfulExit=false | `local/worker_client.py`, plist example |
+| Worker tooling | `make worker-status/install/run` | `scripts/worker-status.sh`, `install-worker-launchd.sh`, `docs/worker-mac.md` |
+| Creative regression | **5 passed** | `tests/unit/test_creative_quality_regression.py` |
+| Near-duplicate gate | Wired into `hard_gates` via semantic + concept_similarity | `api/app/qualification.py` |
+| Multi-persona | Migration **0097** + API; **tests green** | `api/app/channel_personas.py`, `test_channel_personas.py` (15 suite with creative+journeys) |
+| Certification harness | Dry-run lists **10 journeys A–J** | `scripts/certify_journeys.py --dry-run` |
+| Opportunity landscape | **47 URLs** / research doc | `docs/research/opportunity-intelligence-landscape-2026-12-05.md` |
+| Model pulls | qwen3.6:35b-mlx ~27% (in progress) | `/tmp/pull_qwen36.log` |
+| GitHub push / deploy | **Still blocked** — remotes scrubbed of credentials | owner must re-auth + rotate PAT |
+| Worker re-pair | **Owner action required** | Settings → Devices → connect code |
+
+Prior Phase 0–8: `docs/PHASE0_TRUTH_2026-12-05.md`.
 
 ## Phase 0–8 session, verified 2026-12-05
 
