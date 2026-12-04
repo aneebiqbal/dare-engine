@@ -1,0 +1,28 @@
+# Authenticated internal gateway in front of the private SearXNG.
+# Only GET /search and GET /healthz, only with the bearer token, only from the
+# compose network (no published port). {$SEARXNG_TOKEN} is substituted from the
+# environment when Caddy starts; the compose overlay refuses an empty token.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	@authorized {
+		method GET
+		path /search /healthz
+		header Authorization "Bearer {$SEARXNG_TOKEN}"
+	}
+	handle @authorized {
+		reverse_proxy searxng:8080 {
+			header_up -Authorization
+		}
+	}
+	handle {
+		respond 401
+	}
+	log {
+		output stdout
+		format json
+	}
+}

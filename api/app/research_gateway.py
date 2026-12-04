@@ -1180,6 +1180,10 @@ def _research_topic(inp: ResearchTopicInput, ctx: Ctx) -> tuple[list[dict], dict
             count=evidence,
             error_kind=(failure or {}).get("reason") if failed else None,
             detail=(failure or {}).get("detail") if failed else None))
+    for entry in plan["skipped"]:
+        outcomes.append(ProviderOutcome(provider=entry["source"],
+                                        category=_category_of(entry["source"]),
+                                        status="skipped", detail=entry.get("reason")))
     coverage = {k: counters.get(k) for k in (
         "requests", "retrieved", "duplicates_removed", "evidence", "providers",
         "coverage", "unavailable", "fallback_used") if k in counters}

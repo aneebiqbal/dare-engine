@@ -110,10 +110,10 @@ def allowlist() -> tuple[str, ...]:
 def _private_address(ip: ipaddress._BaseAddress) -> bool:
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
         ip = ip.ipv4_mapped
+    if ip.is_loopback:  # before is_reserved: IPv6 ::1 sits inside reserved ::/8
+        return True
     if ip.is_link_local or ip.is_multicast or ip.is_unspecified or ip.is_reserved:
         return False
-    if ip.is_loopback:
-        return True
     if isinstance(ip, ipaddress.IPv4Address) and ip in _CGNAT:
         return True
     return bool(ip.is_private) and not ip.is_global
@@ -356,8 +356,12 @@ def _get(path: str, params: dict | None, timeout: float) -> tuple[int, bytes]:
     target = f"{base}{path}"
     if params:
         target += "?" + urllib.parse.urlencode(params)
+    # Accept-Language is always sent: SearXNG's optional bot limiter rejects a
+    # /search without one. Keep the limiter off on the private instance (or
+    # list the gateway in pass_ip): it also rejects Accept-Encoding identity.
+    language = str((params or {}).get("language") or "en")
     headers = {"Accept": "application/json", "User-Agent": connectors.USER_AGENT,
-               "Accept-Encoding": "identity"}
+               "Accept-Encoding": "identity", "Accept-Language": language}
     token = (getattr(settings, "searxng_token", "") or "").strip()
     if token:
         headers["Authorization"] = f"Bearer {token}"

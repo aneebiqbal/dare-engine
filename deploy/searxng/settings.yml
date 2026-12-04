@@ -1,0 +1,78 @@
+# Private SearXNG for Clipdesk research (api/app/searxng.py).
+# Unmodified upstream image + this configuration file (configuration is not a
+# modification of the AGPL-3.0 program). Do not expose this service publicly.
+use_default_settings:
+  engines:
+    # Approved engines only: upstreams with a published API or that permit
+    # programmatic queries. Scraped commercial result pages (Google, Bing,
+    # DuckDuckGo, Brave, Startpage, ...) are deliberately excluded; their terms
+    # restrict automated querying. Keep in step with searxng.DEFAULT_ENGINES.
+    keep_only:
+      - wikipedia
+      - wikidata
+      - wikinews
+      - arxiv
+      - crossref
+      - openalex
+      - semantic scholar
+      - pubmed
+      - github
+      - stackoverflow
+      - superuser
+      - askubuntu
+
+general:
+  instance_name: "clipdesk-research"
+  enable_metrics: true
+
+search:
+  safe_search: 1
+  autocomplete: ""
+  default_lang: "en"
+  # json is required by the research gateway; html stays for operator checks.
+  formats:
+    - html
+    - json
+
+server:
+  # Overridden at runtime by SEARXNG_SECRET (required by the compose overlay).
+  secret_key: "overridden-by-SEARXNG_SECRET"
+  # Private instance behind the authenticated gateway. The bot limiter would
+  # reject the gateway's JSON client (no gzip Accept-Encoding); it is off, and
+  # the service is unreachable except through the gateway.
+  limiter: false
+  public_instance: false
+  image_proxy: false
+  method: "GET"
+
+outgoing:
+  request_timeout: 3.0
+  max_request_timeout: 6.0
+  pool_connections: 20
+  pool_maxsize: 10
+
+engines:
+  - name: wikipedia
+    disabled: false
+  - name: wikidata
+    disabled: false
+  - name: wikinews
+    disabled: false
+  - name: arxiv
+    disabled: false
+  - name: crossref
+    disabled: false
+  - name: openalex
+    disabled: false
+  - name: semantic scholar
+    disabled: false
+  - name: pubmed
+    disabled: false
+  - name: github
+    disabled: false
+  - name: stackoverflow
+    disabled: false
+  - name: superuser
+    disabled: false
+  - name: askubuntu
+    disabled: false

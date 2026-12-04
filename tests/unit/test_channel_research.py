@@ -128,7 +128,11 @@ def test_cooking_topic_never_queries_tech_feeds(monkeypatch):
     # No key: YouTube is reported skipped with the reason, never silently used.
     assert {"source": "youtube",
             "reason": "no YouTube Data API key configured"} in plan["skipped"]
-    assert [s["source"] for s in plan["sources"]] == ["gdelt", "rss"]
+    names = [s["source"] for s in plan["sources"]]
+    assert names[:2] == ["gdelt", "rss"]
+    # The keyless audience lanes are planned for every topic: they are the
+    # safety net when the topic's feeds or news index are unreachable.
+    assert {"github_issues", "stackexchange"} <= set(names)
 
 
 def test_finance_question_gets_finance_and_economics_feeds(monkeypatch):

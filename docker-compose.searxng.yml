@@ -1,0 +1,51 @@
+# Optional private SearXNG for keyless web discovery.
+#
+#   SEARXNG_SECRET=$(openssl rand -hex 32) SEARXNG_TOKEN=$(openssl rand -hex 32) \
+#     docker compose -f docker-compose.yml -f docker-compose.searxng.yml up -d
+#
+# The API then reaches it as SEARXNG_URL=http://searxng-gateway:8080 with the
+# same SEARXNG_TOKEN. SearXNG itself has no published port and is not on the
+# API's network: only the gateway can reach it, and only with the token.
+# Images are pinned by tag AND digest (verified 2026-12-05 on Docker Hub).
+
+services:
+  searxng:
+    image: searxng/searxng:2026.12.4-e734a72f5@sha256:a20a461d9fc6b6ac3715291d8aa2b180ba0ce479a0663cbe068a5ee95e77f7b9
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?set SEARXNG_SECRET (openssl rand -hex 32)}
+      SEARXNG_BASE_URL: http://searxng:8080/
+    volumes:
+      - ./deploy/searxng/settings.yml:/etc/searxng/settings.yml:ro
+    networks:
+      - searxng_private   # gateway <-> searxng only (internal, no egress)
+      - searxng_egress    # outbound to the approved engines' upstreams
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  searxng-gateway:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      SEARXNG_TOKEN: ${SEARXNG_TOKEN:?set SEARXNG_TOKEN (openssl rand -hex 32)}
+    volumes:
+      - ./deploy/searxng/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      - default           # reachable by the API container only
+      - searxng_private
+    depends_on: [searxng]
+    read_only: true
+    tmpfs: [/data, /config]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  api:
+    environment:
+      SEARXNG_URL: ${SEARXNG_URL:-http://searxng-gateway:8080}
+      SEARXNG_TOKEN: ${SEARXNG_TOKEN}
+
+networks:
+  searxng_private:
+    internal: true
+  searxng_egress: {}
