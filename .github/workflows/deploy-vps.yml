@@ -39,11 +39,17 @@ jobs:
       - name: Connect
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_SSH_TARGET: ${{ secrets.VPS_SSH_TARGET }}
         run: |
+          : "${VPS_SSH_KEY:?secret VPS_SSH_KEY is missing or empty}"
+          : "${VPS_SSH_TARGET:?secret VPS_SSH_TARGET is missing or empty}"
           install -d -m 700 "$HOME/.ssh"
           printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/vps_deploy"
           chmod 600 "$HOME/.ssh/vps_deploy"
-          ssh-keyscan -t ed25519,rsa "${VPS_SSH_TARGET#*@}" >> "$HOME/.ssh/known_hosts"
+          # Host keys are verified on first use with accept-new (set in the
+          # deploy script's SSH options); no separate keyscan needed.
+          ssh -i "$HOME/.ssh/vps_deploy" -o BatchMode=yes \
+              -o StrictHostKeyChecking=accept-new "$VPS_SSH_TARGET" 'echo connected; hostname'
 
       - name: Deploy
         env:

@@ -27,7 +27,7 @@ cd "$ROOT"
 DRY_RUN=0
 [ "${1:-}" = "--dry-run" ] && DRY_RUN=1
 
-SSH_OPTS=(-o ConnectTimeout=10 -o BatchMode=yes)
+SSH_OPTS=(-o ConnectTimeout=10 -o BatchMode=yes -o StrictHostKeyChecking=accept-new)
 if [ -n "${VPS_SSH_KEY:-}" ]; then
   SSH_OPTS=(-i "$VPS_SSH_KEY" "${SSH_OPTS[@]}")
 fi
