@@ -134,6 +134,12 @@ class RemoteUnavailable(Exception):
     pass
 
 
+class Backpressure(RemoteUnavailable):
+    """The account already has more queued/running inference than the device can
+    reasonably finish. Raised at admission so the run parks instead of stacking
+    another impossible job."""
+
+
 class RunCancelled(Exception):
     """The owner cancelled the research run this call belongs to. Raised at
     enqueue and within one poll of the cancel, so a cancel never waits for a
@@ -261,7 +267,20 @@ def _enqueue(cur, user_id: str, capability: str, key: str, body: dict) -> str:
     has it refreshed, and a failed one — typically a device that refused or
     abandoned it on an earlier, expired deadline — is re-queued with it instead
     of failing every later retry of the same prompt forever. A running or done
-    job is left alone; its answer is what the caller wants."""
+    job is left alone; its answer is what the caller wants.
+
+    Backpressure: an account at ``max_pending_inference_per_user`` queued or
+    running inference jobs is refused, so a burst of runs cannot accumulate
+    hundreds of jobs no device could finish in their deadlines."""
+    cur.execute(
+        "SELECT count(*) FROM jobs WHERE user_id = %s "
+        "AND kind LIKE '%%INFERENCE%%' AND state IN ('queued','running')",
+        (user_id,),
+    )
+    row = cur.fetchone()
+    if row and int(row[0]) >= max(1, int(settings.max_pending_inference_per_user)):
+        raise Backpressure(
+            f"{row[0]} inference jobs already queued for this account")
     cur.execute(
         "INSERT INTO jobs (kind, capability, payload, user_id, state, available_at, "
         "idempotency_key) VALUES (%s, %s, %s, %s, 'queued', now(), %s) "
@@ -396,7 +415,12 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
         _event(run_id, "model_loading", f"Queued {capability} for local worker",
                stage="inference", model=body.get("model"))
         with _trip() as cur:
-            job_id = _enqueue(cur, user_id, capability, key, body)
+            try:
+                job_id = _enqueue(cur, user_id, capability, key, body)
+            except Backpressure:
+                # Admission refused: park the run (free its slot) instead of
+                # stacking another job the device cannot finish in time.
+                raise RemotePending(None, claimed=False, reason="backpressure")
     deadline = time.monotonic() + wait
     started = time.monotonic()
     poll = max(0.25, float(settings.remote_worker_poll_seconds))

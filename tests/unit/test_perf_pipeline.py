@@ -749,6 +749,8 @@ def _remote_db(monkeypatch, states, cancel=False):
     def answer(sql, params):
         if sql.startswith("INSERT INTO jobs"):
             return ("job-1",)
+        if sql.startswith("SELECT count(*)"):
+            return (0,)          # backpressure head-room
         if sql.startswith("SELECT state"):
             state = seq.pop(0) if len(seq) > 1 else seq[0]
             result = {"output": '{"ok": true}', "usage": {"completion_tokens": 3}} \
@@ -778,7 +780,7 @@ def test_a_model_call_polls_in_one_autocommit_statement_and_writes_events_off_pa
     polls = [s for s, _p, _a in fake.statements if s.startswith("SELECT state")]
     assert len(polls) == 4 and all("cancel_requested" in s for s in polls), \
         "job state and the run's cancel flag in ONE statement per poll"
-    assert fake.round_trips() == len(fake.statements) == 5   # enqueue + 4 polls
+    assert fake.round_trips() == len(fake.statements) == 6   # head-room SELECT + enqueue + 4 polls
     # model_loading, model_running, device_lease_acquired, model_idle: queued
     # on the ordered background writer, never paid inline
     assert len(later) == 4
@@ -1146,6 +1148,8 @@ def test_partial_output_reaches_the_reader_while_the_device_writes(monkeypatch):
     def answer(sql, params):
         if sql.startswith("INSERT INTO jobs"):
             return ("job-1",)
+        if sql.startswith("SELECT count(*)"):
+            return (0,)
         state, result = seq.pop(0) if len(seq) > 1 else seq[0]
         return (state, result, None, "a1", "dev", False)
 

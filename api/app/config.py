@@ -215,6 +215,10 @@ class Settings(BaseSettings):
     # its checkpoint (releasing its slot) when no device is online or another
     # run is waiting for a slot. 0 disables early parking.
     research_park_after_seconds: float = 15.0
+    # Backpressure: an account may not stack more than this many queued/running
+    # inference jobs. Beyond it a new call parks the run instead of adding to an
+    # already-impossible queue.
+    max_pending_inference_per_user: int = 20
 
     # After this many consecutive failures a provider is skipped for the rest of
     # the sweep instead of repeating an identical request into a rate limiter.
