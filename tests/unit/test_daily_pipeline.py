@@ -375,8 +375,10 @@ def test_research_worker_runs_parks_and_retries_channel_jobs(monkeypatch):
     monkeypatch.setattr(settings, "deployment_id", "dev-a")
     stamp = {"deployment_id": "dev-a", "contract": 2, "user_id": "u1"}
     seen = []
+    # park() is truthy when the job was re-queued under MAX_PARKS; a falsy
+    # return would take the fail_now branch and hit the real database.
     for name in ("finish", "park"):
-        monkeypatch.setattr(rw, name, lambda job_id, _n=name: seen.append(_n))
+        monkeypatch.setattr(rw, name, lambda job_id, _n=name: seen.append(_n) or True)
     monkeypatch.setattr(rw, "fail", lambda job_id, err: seen.append(("fail", err)))
     outcomes = iter(["park", "done"])
     monkeypatch.setattr(dp, "execute_job", lambda job_id, payload: next(outcomes))

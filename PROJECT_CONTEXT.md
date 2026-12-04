@@ -1,0 +1,120 @@
+# Clipdesk — project context
+
+Compact living index. Updated only after something was run and observed.
+Detailed history: `BUILD_STATE.md` (verification log), `docs/cycle-*-report.md`,
+`docs/context/*` (Sprint-1 deep dive, partly historical). When this file and a
+report disagree, the newer run wins.
+
+Last updated: 2026-12-04.
+
+## What it is
+
+A local-first creator operating system. A creator connects their Mac, describes
+an objective, and Clipdesk coordinates research, creative invention,
+scriptwriting, production and learning. Inference runs on the owner's Apple
+Silicon through a paired local worker (Ollama / MLX); the cloud API orchestrates
+and stores everything in PostgreSQL. There is no unrestricted remote shell and
+no always-on cloud inference.
+
+## Architecture
+
+| Piece | Where | Notes |
+| --- | --- | --- |
+| API | `api/app/*.py` (FastAPI, Python 3.14) | 342 routes; every route calls `current_user`/`require_admin` first |
+| Web | `web/` (Next.js App Router, TypeScript, Tailwind) | 61 routes; dark graphite + burnt coral |
+| Worker | `worker/worker_app/*`, `worker/clip/*` | claims media/vision jobs, renders Shorts |
+| Local client | `local/worker_client.py` | pairing, heartbeat, telemetry, keep-awake |
+| Desktop | `desktop/` (Tauri) | bundles Python/Node/Postgres/FFmpeg; unsigned |
+| Database | PostgreSQL | 82 migrations; managed Neon in prod, local in tests |
+| Queue | `jobs` table | atomic claims, leases, heartbeats, bounded retries |
+| Shared | `shared/llm.py`, `shared/key_crypto.py` | one OpenAI-compatible client, copied into both images |
+
+## Verified functionality (2026-12-04)
+
+- Unit suite: **1335 passed, 2 skipped, 0 failed** (`pytest tests/unit -q`, exit 0).
+  Hermetic guards in `tests/unit/conftest.py` fail fast on a test that would open
+  a real research-worker connection or read shared provider/plan state.
+- TypeScript clean (`cd web && npx tsc --noEmit`); production build exit 0.
+- Fresh database: all 82 migrations apply.
+- Live API on `127.0.0.1:8000`: `/healthz` ok, `/healthz/ready` ready,
+  `/dashboard` and `/me/execution` return 401 unauthenticated (not 404).
+- Research → ideas → scripts → production book/PDF pipeline verified end to end
+  on the local 27B model (see `BUILD_STATE.md`).
+- Skill hierarchy: 33 registered skills, each with a real code target; a target
+  that does not resolve is reported `MISSING`, never hidden.
+- Execution Center: SSE stream of parent runs + child model calls, with replay.
+- Hardware telemetry: device-sampled CPU/GPU/memory/swap/temperature, stored in
+  `worker_telemetry`, system vs Clipdesk-separated, unavailable stays `None`.
+
+## Outstanding defects / limits
+
+- **First-idea latency misses the 90 s target.** Measured ~3.4 min to the first
+  qualified idea and ~8.5 min to a complete script on the 27B model; the 5-minute
+  budget produced empty runs and was reported as missed rather than enforced.
+  Needs a faster creative model or a smaller pool.
+- **2 concurrent inference requests measured 1.01×** on a contended runtime — do
+  not raise concurrency.
+- **Unsigned macOS .dmg**; Windows blocked (no runner); Urdu ASR not measured.
+- **No Google OAuth credentials**, so YouTube channel OAuth is unproven.
+- **Billing is test-mode only**; no payment provider, no live refunds.
+- **Relay control API** has no native auth (loopback-only; accepted risk).
+- `docs/context/*` describes the older gameplay "Missions" product and is kept
+  for history, not as current truth.
+
+## Product decisions
+
+- Local inference is the default; cloud providers are optional and budgeted.
+- No fabricated analytics: CTR/retention/revenue/overlap stay `null` unless a
+  provider actually returns them.
+- No fabricated ideas to satisfy a count; insufficient concepts are reported as
+  exploratory directions.
+- Research jobs are versioned and deployment-stamped so multiple API replicas or
+  an old deploy cannot claim or reap each other's work.
+- Queue waiting is credited back to a run's generation budget; parked time is
+  not generation time.
+- Monetary refunds stay disabled until explicit policy and limits are approved.
+
+## Active skills
+
+33 registered (`skills/registry.json`), families: mission/creator intelligence,
+research planning and retrieval, evidence verification, trend/topic/opportunity
+discovery, creative invention, humor/twist/curiosity/originality, criticism,
+storytelling, scriptwriting, scene direction, fact-checking, production planning,
+editing, short-form, publishing, preference learning, skill evaluation, claim
+validation. Exposed at `GET /skills/registry` and in Pipeline Center.
+
+## Pipeline contracts
+
+- Research job kinds: `research_topic.v2`, `research_deepen.v2`,
+  `channel_audit.v2`, `channel_daily.v2`; capability `API_RESEARCH`; payload
+  carries `deployment_id` + `contract` (`research_worker.py`).
+- Two bounded pools: research (default 4 slots) and audit (default 1). A run
+  whose model call no device picks up parks and frees its slot; `MAX_PARKS = 24`.
+- Failure classes: transient network, provider unavailable, quota, auth, worker
+  offline, model failure, invalid output, validation, deadline, permanent config.
+  Transient retries are bounded (`MAX_RETRIES = 4`, backoff 5·2^n capped 300 s);
+  permanent failures are not retried.
+- Every mission reaches a truthful terminal state; a timed-out request does not
+  release its physical execution slot while computation is still running.
+
+## Performance measurements
+
+| Metric | Measured | Target |
+| --- | --- | --- |
+| First qualified idea | ~3.4 min (27B) | 90 s (missed) |
+| First complete script | ~8.5 min end to end | 300 s (missed) |
+| 2 concurrent inference | 1.01× throughput | — (do not raise) |
+| Unit suite | ~2-7 min, no network | hermetic |
+
+## Acceptance criteria / how to verify
+
+```sh
+.venv/bin/python -m pytest tests/unit -q          # green, no non-loopback sockets
+cd web && npx tsc --noEmit                        # clean
+cd web && npm run build                           # exit 0
+make check                                        # mock-leak + licence gates
+make accept                                       # API acceptance, throwaway DB
+```
+
+A change is done when: its own tests pass, the full unit suite is green, and the
+result was observed on this machine (no fabricated numbers).

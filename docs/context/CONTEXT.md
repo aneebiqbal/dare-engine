@@ -1,5 +1,10 @@
 # Clipdesk Missions — context index
 
+> **Historical.** This set describes the earlier gameplay "Missions" product and
+> is kept for history. The current product context is
+> [`PROJECT_CONTEXT.md`](../../PROJECT_CONTEXT.md); the verification log is
+> [`BUILD_STATE.md`](../BUILD_STATE.md).
+
 Read this first. It summarises the application as it exists in the repository
 today and links the detailed documents. Everything here was read from the code;
 unverified claims are marked **not verified**.

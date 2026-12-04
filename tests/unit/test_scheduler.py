@@ -127,7 +127,10 @@ def test_a_parked_topic_run_is_requeued_with_the_reason_delay(monkeypatch):
     job = ("j1", research_worker.KIND_TOPIC,
            {**research_worker.stamp({"user_id": "u", "run_id": "r", "topic_id": "t"})})
     monkeypatch.setattr(research_worker, "claim", lambda worker_id: job)
-    monkeypatch.setattr(research_worker, "park", lambda job_id, delay=None: parked.append(delay))
+    # park() is truthy when the job was re-queued under MAX_PARKS; falsy would
+    # take the fail_now branch and write to the real database with a fake id.
+    monkeypatch.setattr(research_worker, "park",
+                        lambda job_id, delay=None: parked.append(delay) or True)
 
     def execute(*a, **k):
         seen_policy.append(scheduler.current_park_policy())

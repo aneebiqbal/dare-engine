@@ -135,3 +135,33 @@ def _no_shared_plan_reads(request, monkeypatch):
         "role": None, "email_verified": True, "organization_id": None,
         "plan": None, "status": None, "source": "settings", "limits": {}})
     yield
+
+
+@_pytest.fixture(autouse=True)
+def _no_research_worker_db(monkeypatch):
+    """`research_worker` opens its own direct connection: row locks do not
+    survive PgBouncer transaction pooling, so it cannot use `db.session`. A
+    unit test that forgets to patch `_session` therefore ran its CLAIM /
+    finish / fail UPDATE against whatever database the host `.env` names —
+    measured on 2026-12-04: the managed Neon instance over the internet, with
+    a fake job id, which surfaced as `invalid input syntax for type uuid`.
+    Fail fast instead. Tests that exercise the real SQL patch `_session`
+    themselves (see test_scheduler.py)."""
+    api = str(ROOT / "api")
+    if api not in sys.path:
+        sys.path.insert(0, api)
+    try:
+        from app import research_worker
+    except Exception:  # noqa: BLE001 - a test that never imports the API
+        yield
+        return
+
+    def _blocked():
+        raise RuntimeError(
+            "unit test opened a real research-worker database connection; "
+            "patch research_worker._session in the test")
+
+    monkeypatch.setattr(research_worker, "_connect", _blocked)
+    research_worker._local.conn = None
+    yield
+    research_worker._local.conn = None
