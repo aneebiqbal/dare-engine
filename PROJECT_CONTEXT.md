@@ -156,9 +156,11 @@ validation. Exposed at `GET /skills/registry` and in Pipeline Center.
 - Web: `https://clipdesk.bpulse.dev` (Caddy TLS, PM2 `clipdesk-web` :3100).
 - API: PM2 `clipdesk-api` :8000 on `deploy@162.35.45.37`, directory
   `/home/deploy/apps/dare-engine`, key `~/.ssh/relay_vps`.
-- **The VPS and the local API share one Neon database** (`neondb`). A channel or
-  topic written locally is already production data; there is no separate
-  production dataset to sync.
+- **Database: the VPS's own PostgreSQL 16** (`postgresql://clipdesk@127.0.0.1:5432/clipdesk`,
+  98 tables, 84 migrations). Moved off Neon on 2026-12-05 because the Neon
+  `free_v3` project exceeded its quota and refused every connection. The Neon
+  data is **not** in the VPS database (it could not be exported while over
+  quota) — the VPS DB starts empty.
 - Deploy: `VPS_SSH_KEY=~/.ssh/relay_vps scripts/deploy-pm2.sh` (backs up, rsyncs
   the cloud paths, rebuilds web, reloads PM2, health-checks, auto-rolls back).
   Last verified deploy: `5b3e878` (md5 of `api/app/invention.py` matched).
