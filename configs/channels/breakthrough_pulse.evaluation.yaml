@@ -1,0 +1,83 @@
+# Breakthrough Pulse — owner-approved evaluation profile for certification.
+# This is channel input for journeys and creative-quality scoring.
+# It must NOT be baked into the general-purpose opportunity engine.
+#
+# Load via: api.app.evaluation_profiles.load("breakthrough_pulse")
+
+id: breakthrough_pulse
+display_name: Breakthrough Pulse
+tagline: "Technology. Tested Differently."
+role: primary_creative_quality_certification
+
+positioning:
+  framing: entertainment-first
+  subject: multi-topic technology
+  identity: "Making technology unexpectedly entertaining"
+
+personality:
+  - curious
+  - humorous
+  - intelligent
+  - relatable
+  - experimental
+
+content_pillars:
+  - id: ai_experiments
+    label: AI experiments and challenges
+  - id: myth_testing
+    label: Technology comparisons and myth testing
+  - id: ridiculous_builds
+    label: Building ridiculous and interesting products
+  - id: free_vs_paid
+    label: Free versus paid software
+  - id: creative_tech
+    label: Creative technology, filmmaking and editing
+  - id: internet_curiosities
+    label: Internet curiosities and forgotten technology
+
+production_constraints:
+  hardware:
+    - Apple Silicon Mac
+    - existing camera and screen-recording setup
+  skills:
+    - software engineering
+    - occasional team assistance
+  realism: Prefer ideas filmable with current equipment in one focused session.
+
+avoid:
+  - generic AI news roundups
+  - dense technical tutorials
+  - repetitive listicles
+  - corporate promotional content
+  - ideas that are technically correct but creatively boring
+
+creative_requirements:
+  - strong curiosity trigger
+  - clear stakes
+  - satisfying viewer payoff
+  - original angle versus existing coverage
+  - realistic production effort
+
+preferred_mechanisms:
+  - playful_challenge
+  - absurd_constraint
+  - unexpected_combination
+  - technology_behaving_unexpectedly
+  - before_after_transformation
+  - hidden_discovery
+  - surprising_explanation
+
+certification:
+  primary: true
+  journeys:
+    - A
+    - B
+    - F
+  measure:
+    - qualified_idea_count
+    - complete_script_count
+    - originality
+    - evidence_accuracy
+    - production_feasibility
+    - research_duration
+    - creative_entertainment_fit

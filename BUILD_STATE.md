@@ -1,6 +1,19 @@
 # Build state
 
-Updated 2026-12-05 (Phase 4/9 sprint — opportunity, personas, certification, worker).
+Updated 2026-12-05 (intelligence optimization sprint — models, BP certification, creative, performance).
+
+## Intelligence optimization sprint, in progress 2026-12-05
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Breakthrough Pulse evaluation profile | **loaded + 3 unit tests passed** | `configs/channels/breakthrough_pulse.evaluation.yaml`, `api/app/evaluation_profiles.py` — steers certification only; not engine defaults |
+| BP proposal pillars | **updated** (named proposal table only) | `channel_profile._PROPOSALS["breakthrough pulse"]` tagline + six pillars + avoid-list |
+| Model pull qwen3.6:35b-mlx | **~61%** (~14/23 GB) | `/tmp/pull_qwen36.log`; sequential queue: `scripts/queue_model_pulls.sh` |
+| Embedding candidate | **registry entry** `qwen3-embedding:0.6b` | falls back to 4b if tag missing; not yet installed |
+| Muse Glimmer 30B | **queued after 35b** | not installed yet |
+| Worker | **paired earlier**; deferred under memory pressure / heavy.lock during pulls | local connect to `:8000` succeeded; claims deferred while pull holds lock |
+| GitHub push | **intermittent 403** (wrong GitHub user `fizza04`) | owner must use authorized account; do not retry invalid auth |
+| Progressive scripts / creative / cert runners | **agents in flight** | parallel implementation |
 
 ## Phase 4 opportunity intelligence, verified 2026-12-05
 

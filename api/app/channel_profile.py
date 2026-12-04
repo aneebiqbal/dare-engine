@@ -2548,16 +2548,24 @@ _PROPOSALS = {
         "identity": "Making technology unexpectedly entertaining.",
         "personality": [
             "curious", "humorous", "playful", "inventive", "surprising",
-            "intelligent but accessible",
+            "intelligent but accessible", "relatable", "experimental",
         ],
         "humor_style": "Playful and surprising, intelligent enough to teach and easy to follow.",
         "positioning": (
-            "Technology is the subject. People watch for entertainment, discovery, "
-            "and a useful change. More than one topic is fine."
+            "Technology. Tested Differently. Entertainment-first, multi-topic "
+            "technology: people watch for curiosity, discovery and a useful change."
         ),
         "interests": [
-            "AI", "editing", "software", "experiments", "productivity",
-            "gaming tech", "creative tools",
+            "AI experiments and challenges",
+            "Technology comparisons and myth testing",
+            "Building ridiculous and interesting products",
+            "Free versus paid software",
+            "Creative technology, filmmaking and editing",
+            "Internet curiosities and forgotten technology",
+        ],
+        "avoid": [
+            "generic AI news", "dense technical tutorials",
+            "repetitive listicles", "corporate promotional content",
         ],
     },
 }

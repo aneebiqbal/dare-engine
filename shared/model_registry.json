@@ -66,6 +66,14 @@
       "quality": {"creative": 0.4, "coding": 0.45, "speed": 0.95, "reasoning": 0.45},
       "available": true, "source": "ollama:qwen3:4b", "verified": "2026-12-05"
     },
+    "qwen3-embedding:0.6b": {
+      "params": "0.6B", "active_params": "0.6B", "size_gb": 0.6, "resident_gb": 0.6,
+      "context": 32768, "quant": "Q8_0", "license": "Apache-2.0",
+      "capabilities": ["embedding"],
+      "quality": {"creative": 0.0, "coding": 0.0, "speed": 0.98, "reasoning": 0.0},
+      "available": false, "source": "ollama:qwen3-embedding:0.6b", "verified": "2026-12-05",
+      "note": "Preferred embedder when the Ollama tag exists; falls back to 4b"
+    },
     "qwen3-embedding:4b": {
       "params": "4.0B", "active_params": "4.0B", "size_gb": 3, "resident_gb": 3,
       "context": 32768, "quant": "Q4", "license": "Apache-2.0",

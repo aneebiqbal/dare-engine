@@ -211,8 +211,10 @@ class Settings(BaseSettings):
     # complete script (943 words) at 8.5 min end to end. At 300 s every run ended
     # with 0 ideas and 0 scripts, so the 5-minute target is reported as missed
     # (see docs/research-engine-2026-12-03.md) instead of being enforced into
-    # empty runs. Time queued behind other work is credited back (capped).
-    run_budget_seconds: int = 600
+    # empty runs. Daily default is 900 s (15 min) so five-to-six scripts can finish
+    # under healthy conditions; continue_scripts still covers overruns. Time
+    # queued behind other work is credited back (capped).
+    run_budget_seconds: int = 900
     quick_run_budget_seconds: int = 90
     deep_run_budget_seconds: int = 1500
     # Do not start a full script unless this much of the run budget remains: a
