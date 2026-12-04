@@ -168,6 +168,19 @@ class Settings(BaseSettings):
     tavily_daily_credits: int = 30
     exa_daily_requests: int = 20
     firecrawl_daily_credits: int = 10
+    # Optional private SearXNG (api/app/searxng.py, deploy/searxng/). Empty URL
+    # = off; keyless lanes still run. The URL must resolve to a private
+    # address: public instances are refused. SEARXNG_TOKEN is the internal
+    # gateway's bearer token (environment only). SEARXNG_ENGINES overrides the
+    # approved engine list (comma-separated); empty = searxng.DEFAULT_ENGINES.
+    searxng_url: str = ""
+    searxng_token: str = ""
+    searxng_engines: str = ""
+    searxng_timeout: float = 8.0
+    searxng_cache_seconds: int = 900
+    # The research gateway (api/app/research_gateway.py) never calls a paid
+    # provider unless the request opts in AND this is true. Default off.
+    research_gateway_allow_paid: bool = False
     research_enabled: bool = True
     research_hour: int = 5
     research_timezone: str = "UTC"

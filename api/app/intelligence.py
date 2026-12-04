@@ -736,12 +736,41 @@ def source_plan(topic: dict, persona: dict | None = None,
             "role": "audience",
         })
     else:
-        skipped.append({"source": "github_issues",
-                        "reason": "not a software / developer topic"})
-        skipped.append({"source": "stackexchange",
-                        "reason": "not a software / developer topic"})
-        skipped.append({"source": "github_releases",
-                        "reason": "not a software / developer topic"})
+        # Keyless audience-problem lanes are planned for EVERY topic, not just
+        # software: they are the safety net when the topic's curated feeds or
+        # news index are unreachable (a dead RSS host or an exhausted index
+        # must never leave a run with zero evidence).
+        sources.append({
+            "source": "github_issues",
+            "reason": "public GitHub issues naming this subject "
+                      "(audience problems; keyless, rate limited)",
+            "role": "audience",
+        })
+        sources.append({
+            "source": "stackexchange",
+            "reason": "Stack Exchange questions on this subject "
+                      "(audience problems; keyless, rate limited)",
+            "role": "audience",
+        })
+        skipped.append({
+            "source": "github_releases",
+            "reason": "not a software / developer topic"})
+    # Private SearXNG: keyless web discovery through our own instance and its
+    # approved API-backed engines (api/app/searxng.py). Planned only when
+    # SEARXNG_URL is set; it never needs a commercial key.
+    from . import searxng
+
+    if searxng.configured():
+        sources.append({
+            "source": "searxng",
+            "reason": "keyless web discovery via the private SearXNG instance "
+                      f"({len(searxng.allowlist())} approved engines)",
+            "role": "facts",
+            "provider": "searxng",
+        })
+    else:
+        skipped.append({"source": "searxng",
+                        "reason": "no private SearXNG instance configured (SEARXNG_URL)"})
     # Tavily / Exa / Firecrawl: key-managed, budgeted web research, planned
     # whenever a key exists so evidence still arrives when YouTube's quota or
     # GDELT's rate limit is spent. Key check is bounded and cached there.
@@ -1015,6 +1044,9 @@ _AUDIENCE_LANES = frozenset({
 # Providers that are not asked a second time in a run once a request fails.
 _ONE_STRIKE = ("gdelt",)
 GDELT_TIMEOUT = 8
+# How long an audience/discussion lane waits for the publisher feeds before it
+# is released anyway. A dead feed host must not hold the whole sweep.
+_AUDIENCE_HOLD_SECONDS = 8.0
 
 
 # Stop collecting once quality coverage is enough — more evidence rarely yields
@@ -1035,6 +1067,35 @@ def evidence_is_sufficient(records: list[dict]) -> bool:
     if cov.get("authoritative", 0) >= 3 and cov.get("total", 0) >= SUFFICIENT_TOTAL:
         return True
     return False
+
+
+def _fallback_evidence(topic: dict, timeout: int) -> list[dict]:
+    """Keyless lanes of last resort, relevance-filtered.
+
+    A run must not end with zero evidence because one curated feed or news index
+    was unreachable. Stack Exchange and GitHub issues are keyless and answer for
+    almost any real subject; their items go through the same relevance rule as a
+    feed, so an off-topic answer is dropped, never invented.
+    """
+    phrases, tokens = _topic_terms(topic)
+    concepts = connectors.concept_terms(topic.get("name") or "",
+                                        *(topic.get("keywords") or []))
+    out: list[dict] = []
+    queries = [topic.get("name") or "", *_queries(topic)[:1]]
+    for query in queries:
+        query = (query or "").strip()
+        if not query:
+            continue
+        for fn in (connectors.stackexchange_search,
+                   connectors.github_issues_search):
+            try:
+                rows = fn(query, max_results=8, timeout=timeout)
+            except Exception:  # noqa: BLE001 - a fallback never raises
+                rows = []
+            for record in rows or []:
+                if _feed_relevant(record, phrases, tokens, concepts, False):
+                    out.append(record)
+    return out
 
 
 def collect_evidence(topic: dict, plan: dict | None = None,
@@ -1153,6 +1214,13 @@ def collect_evidence(topic: dict, plan: dict | None = None,
             "stackexchange", "stackexchange",
             lambda q=primary_query: connectors.stackexchange_search(q, timeout=timeout),
         ))
+    if "searxng" in planned and primary_query:
+        from . import searxng
+
+        tasks.append((
+            "searxng", "searxng",
+            lambda q=primary_query: searxng.evidence_lane(q, timeout=timeout),
+        ))
     if "github_releases" in planned:
         from . import topic_discovery as discovery
 
@@ -1242,6 +1310,7 @@ def collect_evidence(topic: dict, plan: dict | None = None,
     results: dict[int, list] = {}
     sinks: dict[int, dict] = {}
     deadline_at = time.monotonic() + deadline
+    sweep_started = time.monotonic()
 
     def scoped(index: int, provider: str, fn):
         """Run one task under its provider's timeouts, the sweep deadline and
@@ -1286,7 +1355,12 @@ def collect_evidence(topic: dict, plan: dict | None = None,
                         skipped_for_sufficiency += 1
                         continue
                     if provider in _AUDIENCE_LANES and keep_pending:
-                        continue  # leave queued until publisher feeds settle
+                        # Bounded hold: a sufficient publisher pack can skip the
+                        # audience lanes, but a dead feed or news index must not
+                        # hold them past a short grace — otherwise the whole
+                        # sweep's deadline is spent and the run gets nothing.
+                        if time.monotonic() - sweep_started <= _AUDIENCE_HOLD_SECONDS:
+                            continue
                 if inflight.get(provider, 0) >= _LANE_WIDTH.get(provider, 1):
                     continue
                 waiting.remove(index)
@@ -1382,6 +1456,19 @@ def collect_evidence(topic: dict, plan: dict | None = None,
         raw.extend(got)
 
     unique, duplicates = connectors.dedupe(raw)
+    fallback_used = 0
+    if not unique:
+        # Every planned lane failed or returned nothing. Try the keyless lanes
+        # directly before the run gives up, so a dead feed host or an exhausted
+        # index cannot produce a zero-evidence run. Bounded by the time the
+        # sweep has left: a run already at its deadline does not start it.
+        remaining = deadline_at - time.monotonic()
+        if remaining > 0.5:
+            fallback = _fallback_evidence(topic, max(1.0, min(timeout, remaining)))
+            if fallback:
+                raw.extend(fallback)
+                unique, duplicates = connectors.dedupe(raw)
+                fallback_used = len(unique)
     unique = rank_evidence(topic, unique)
     enriched = 0
     if web_research and "firecrawl" in planned and unique:
@@ -1452,6 +1539,8 @@ def collect_evidence(topic: dict, plan: dict | None = None,
         # Skipped without a request: [{provider, kind, reason, resets_at, detail}].
         "unavailable": list(unavailable.values()),
         "skipped_for_sufficiency": skipped_for_sufficiency,
+        # True when the keyless fallback lanes rescued a zero-evidence sweep.
+        "fallback_used": fallback_used,
     }
     return unique, counters
 

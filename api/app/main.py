@@ -12,6 +12,7 @@ from .audience_problems import router as audience_problems_router
 from .competitor_intel import router as competitor_intel_router
 from .creative_memory import router as creative_memory_router
 from .reconcile import router as reconcile_router
+from .research_gateway import router as research_gateway_router
 from .references import router as references_router
 from .admin import router as admin_router
 from .admin_overview import router as admin_overview_router
@@ -229,6 +230,7 @@ for router in (
     ui_feeds_router,
     wizard_router,
     worker_router,
+    research_gateway_router,
 ):
     app.include_router(router, dependencies=[Depends(csrf_protect)])
 app.include_router(hooks_router)

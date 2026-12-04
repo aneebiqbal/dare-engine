@@ -688,9 +688,11 @@ def test_software_topics_plan_github_and_stackexchange():
     assert len(releases["repos"]) <= 4
     other = intelligence.source_plan(_topic(
         "Who controls the worldwide money?", categories=("finance",)))
+    names = {s["source"] for s in other["sources"]}
+    # The keyless audience lanes are planned for every topic: they are the
+    # safety net when the topic's feeds or news index are unreachable.
+    assert "github_issues" in names and "stackexchange" in names
     skipped = {s["source"]: s["reason"] for s in other["skipped"]}
-    assert skipped["github_issues"] == "not a software / developer topic"
-    assert skipped["stackexchange"] == "not a software / developer topic"
     assert skipped["github_releases"] == "not a software / developer topic"
 
 
