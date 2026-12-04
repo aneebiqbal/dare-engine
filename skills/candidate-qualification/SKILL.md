@@ -23,7 +23,7 @@ model call and its deterministic gates.
 | Input | evidence records, prior channel titles/rejections, creator feedback (`build_steer`), creator preferences |
 | Output | `{candidates, rejected, stats: {generated, rounds, rejected_generic, rejected_duplicate, rejected_already_covered, rejected_gates}, fallback}` |
 | Model requirement | `settings.creative_model or settings.script_model` — routable to a sharper, slower specialist without touching every other stage |
-| Target pool | `TARGET_CANDIDATES` qualified concepts; stops early once `MIN_QUALIFIED` is reached, so a strong first round does not force a second one just to pad the count |
+| Target pool | `TARGET_CANDIDATES` (4) qualified concepts in one reply; `developed_limit` keeps a fifth when the clock covers another develop call and a script. A strong first round does not force a second one just to pad the count |
 | Deterministic checks | near-duplicate title/angle (Jaccard overlap, `concept_similarity`), already-covered vs. the channel's own history (`drop_covered`), generic/vague title and promise (`explain_quality`'s `TITLE_CHECK` bar), unsupported citation (no evidence id) |
 | Failure behavior | a round that returns zero qualified candidates is reported in `stats`, not padded with a fabricated one; `ideate` can legitimately return fewer than `TARGET_CANDIDATES`, including zero |
 | Fixtures | `tests/unit/test_intelligence.py`, `tests/unit/test_intelligence_research.py` (existing, not new to this change) |

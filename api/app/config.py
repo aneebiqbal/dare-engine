@@ -232,9 +232,10 @@ class Settings(BaseSettings):
     # The deterministic creative critic always runs. This optional model pass
     # adds a second opinion but costs another large-model call; off by default.
     creative_critique: bool = False
-    # Concepts asked for per ideation call (2-4). Three by default: each
-    # developed concept is ~430 completion tokens (~18 s) on the 27B.
-    ideation_candidates: int = 3
+    # Mirrors intelligence.TARGET_CANDIDATES (4). The schema cap lives there:
+    # raising this field does not widen one reply. A fifth concept is a
+    # second call when the clock allows (intelligence.developed_limit).
+    ideation_candidates: int = 4
     # Competing angles from the model after the scripts (~25 s per concept on
     # the 14B, measured 2026-12-03). Off: research runs attach deterministic
     # angles; generate_angles stays available for an explicit request.

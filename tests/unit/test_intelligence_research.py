@@ -902,7 +902,8 @@ def test_package_failure_keeps_the_script_and_names_what_is_pending(monkeypatch)
 def test_daily_writes_scripts_quick_stays_concept_level_and_budgets_are_bounded():
     assert intelligence.mode_script_limit("daily", 5) > 0
     assert intelligence.mode_script_limit("quick", 5) == 0
-    assert intelligence.MAX_SCRIPTS_PER_RUN == intelligence.TARGET_CANDIDATES == 3
+    assert intelligence.MAX_SCRIPTS_PER_RUN == intelligence.TARGET_CANDIDATES == 4
+    assert intelligence.DEVELOPED_CEILING == 5
     assert intelligence.CREATIVE_EVIDENCE_LIMIT >= 12
     assert intelligence.CANDIDATE_GENERATE_SCHEMA[
         "properties"]["candidates"]["maxItems"] == intelligence.TARGET_CANDIDATES
@@ -1258,7 +1259,7 @@ def test_a_finished_run_reports_queued_active_and_wall_time(monkeypatch):
 
 
 def test_premise_tournament_shapes_and_ranks_before_develop(monkeypatch):
-    """Mandate §8: 8–12 concise premises are compared; strongest developed first."""
+    """Mandate §8: 10–16 concise premises are compared; strongest developed first."""
     labelled = [
         {"id": "e1", "authority": "official", "title": "Node.js security release",
          "summary": "OpenSSL fixes", "published_at": "2026-11-01T00:00:00+00:00",
@@ -1289,9 +1290,10 @@ def test_premise_tournament_shapes_and_ranks_before_develop(monkeypatch):
     assert briefs[0]["evidence_refs"][0]["authority"] == "official"
     assert briefs[0]["evidence_refs"][0]["id"] == "e1"
     assert briefs[0]["sources"]
-    assert intelligence.PREMISE_TOURNAMENT_MIN == 8
-    assert intelligence.PREMISE_TOURNAMENT_MAX == 12
-    assert intelligence.PREMISE_TOURNAMENT_SCHEMA["properties"]["candidates"]["minItems"] == 8
+    assert intelligence.PREMISE_TOURNAMENT_MIN == 10
+    assert intelligence.PREMISE_TOURNAMENT_MAX == 16
+    assert intelligence.PREMISE_TOURNAMENT_SCHEMA["properties"]["candidates"]["minItems"] == 10
+    assert intelligence.PREMISE_TOURNAMENT_SCHEMA["properties"]["candidates"]["maxItems"] == 16
     from app import creative as creative_mod
     order = creative_mod.rank_premises(
         briefs, labelled, [], "Node.js security releases")
@@ -1362,8 +1364,54 @@ def test_premise_tournament_runs_only_when_the_budget_allows():
     assert intelligence.premise_tournament_allowed("daily", None) is True
     assert intelligence.premise_tournament_allowed("deep", 10_000) is True
     assert intelligence.premise_tournament_allowed("daily", 30) is False
-    assert intelligence.PREMISE_TOURNAMENT_MIN == 8
-    assert intelligence.PREMISE_TOURNAMENT_MAX == 12
+    assert intelligence.PREMISE_TOURNAMENT_MIN == 10
+    assert intelligence.PREMISE_TOURNAMENT_MAX == 16
+    # Four fit one reply. Five needs the script reserve plus the premise headroom.
+    floor = intelligence.script_reserve_seconds(None) + intelligence.PREMISE_TOURNAMENT_RESERVE_SECONDS
+    assert intelligence.developed_limit(None) == 4
+    assert intelligence.developed_limit(floor - 1) == 4
+    assert intelligence.developed_limit(floor) == 5
+    assert intelligence.CANDIDATE_GENERATE_SCHEMA[
+        "properties"]["candidates"]["maxItems"] == 4
+
+
+def test_a_rich_clock_keeps_a_fifth_concept_in_a_second_call(monkeypatch):
+    """One reply stays at four. The fifth is another develop call, and only
+    when the clock can still start a script."""
+    titles = [
+        "The 12 Votes That Set the Price of Your Mortgage",
+        "Why the Dollar Is in 58% of the World's Reserves",
+        "One Euro Followed From the ECB to a Bakery in Lisbon",
+        "The Overnight Window That Prices Tomorrow's Loan",
+        "A Reserve Note Read Out Loud Next to a Grocery Receipt",
+        "The Swap Line a Central Bank Opens and Never Explains",
+    ]
+    batches = [
+        [_candidate(title, f"Show {title.lower()} on one document, on camera")
+         for title in titles[:4]],
+        [_candidate(title, f"Show {title.lower()} on one document, on camera")
+         for title in titles[4:]],
+    ]
+    calls = []
+
+    def fake_generate(*_a, **_k):
+        calls.append(1)
+        return [dict(c) for c in batches[len(calls) - 1]], False
+
+    monkeypatch.setattr(intelligence, "generate_with_user", fake_generate)
+    monkeypatch.setattr(
+        intelligence, "run_premise_tournament", lambda *a, **k: ([], True, 0))
+    records = [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")]
+    tight = intelligence.ideate(
+        {"id": "u"}, _topic(), records, record_rules=False, remaining_seconds=30)
+    assert len(calls) == 1 and len(tight["candidates"]) == 4
+    assert tight["stats"]["developed_limit"] == 4
+
+    calls.clear()
+    rich = intelligence.ideate(
+        {"id": "u"}, _topic(), records, record_rules=False, remaining_seconds=10_000)
+    assert len(calls) == 2 and len(rich["candidates"]) == 5
+    assert rich["stats"]["developed_limit"] == 5
 
 
 def test_ideate_skips_the_premise_tournament_when_the_budget_is_tight(monkeypatch):

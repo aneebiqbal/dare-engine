@@ -37,33 +37,49 @@ RESEARCH_WINDOW_DAYS = 14
 # nothing a fact could rest on. Fourteen ranked items measure ~2.6k prompt
 # tokens on the local 14B model, well inside its context.
 CREATIVE_EVIDENCE_LIMIT = 14
-MIN_QUALIFIED = 3            # below this, another bounded ideation pass runs
 MAX_IDEATION_ROUNDS = 3      # at most three model calls
 # Rounds after the opening proposal. Two is the ceiling, and it already sits
 # inside MAX_IDEATION_ROUNDS (one opening call + two recoveries). When those
 # passes and rescue still have nothing to keep, one of the two — never a
 # fourth model call — carries the stronger refine / adjacent steer.
 MAX_RECOVERY_ROUNDS = min(2, max(0, MAX_IDEATION_ROUNDS - 1))
-# Concepts asked for per ideation call (settings.ideation_candidates, 2-4).
-# Measured 2026-12-03: four developed concepts were 1,715 completion tokens,
-# 70.7 s of generation on the 27B; three are ~3/4 of that. The run still stops
-# after the first round that qualifies one, so fewer per call is not fewer
-# qualified ideas per run unless a round yields none.
-TARGET_CANDIDATES = max(2, min(4, int(getattr(settings, "ideation_candidates", 3) or 3)))
+# Concepts asked for in one develop call. Measured 2026-12-03: four developed
+# concepts were 1,715 completion tokens and fit the local worker reply. A
+# fifth item in that same reply truncated it and dropped every concept, so
+# the schema cap stays here. ``developed_limit`` keeps a fifth only as a
+# second call when the clock can still start a script.
+TARGET_CANDIDATES = 4
+DEVELOPED_CEILING = 5
 MAX_SCRIPTS_PER_RUN = TARGET_CANDIDATES  # script generations in one run
 # Mandate §8: compare many concise premises before writing full scripts.
-# Short fields only so 8–12 fit the local worker reply; full concepts stay at
-# TARGET_CANDIDATES after ``rank_premises`` picks the winners.
-PREMISE_TOURNAMENT_MIN = 8
-PREMISE_TOURNAMENT_MAX = 12
+# Short fields only. 10–16 is the pool when ``premise_tournament_allowed``
+# says the clock can still start a script; a tight clock skips the pass.
+# Full concepts stay at ``TARGET_CANDIDATES`` after ``rank_premises``.
+PREMISE_TOURNAMENT_MIN = 10
+PREMISE_TOURNAMENT_MAX = 16
 # One short premise call. A script still needs its reserve afterwards, so a
 # tight clock skips the comparison and develops the usual shortlist.
 PREMISE_TOURNAMENT_RESERVE_SECONDS = 70
 
 
+def developed_limit(remaining_seconds: float | None = None) -> int:
+    """How many developed concepts this run may keep.
+
+    Four fit one local reply. Five only when the remaining clock covers
+    another develop call and still leaves a script reserve. A missing clock
+    stays at four: a caller that did not opt in does not pay for the extra call.
+    """
+    if remaining_seconds is None:
+        return TARGET_CANDIDATES
+    reserve = script_reserve_seconds(None)
+    if float(remaining_seconds) >= float(reserve) + PREMISE_TOURNAMENT_RESERVE_SECONDS:
+        return DEVELOPED_CEILING
+    return TARGET_CANDIDATES
+
+
 def premise_tournament_allowed(mode: str | None,
                                remaining_seconds: float | None = None) -> bool:
-    """Whether this run can compare 8–12 premises and still start a script.
+    """Whether this run can compare 10–16 premises and still start a script.
 
     Quick discovery does not script, so it skips the pass. A missing clock
     means the caller did not opt out. A clock that cannot cover the pass plus
@@ -222,9 +238,9 @@ CANDIDATE_GENERATE_SCHEMA = json.loads(json.dumps(CANDIDATE_SCHEMA))
 CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]["properties"].pop(
     "ratings", None
 )
-# Four developed concepts fit the local worker's bounded reply; a fifth does
-# not, and a truncated reply loses all of them. The run asks for
-# TARGET_CANDIDATES (three by default); the schema caps the reply at that.
+# Four developed concepts fit the local worker's bounded reply; a fifth in
+# the same reply does not, and a truncated reply loses all of them. The schema
+# caps one reply at TARGET_CANDIDATES. A fifth concept is a later call.
 CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["maxItems"] = TARGET_CANDIDATES
 CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["minItems"] = 2
 # Schema-constrained decoding writes ONLY required fields (shortest valid
@@ -2191,7 +2207,7 @@ def run_premise_tournament(user: dict, topic: dict, records: list[dict],
                            evidence_limit: int | None = None,
                            steer: dict | None = None,
                            ) -> tuple[list[dict], bool, int]:
-    """Ask for 8–12 concise premises, rank them, return winners (best first).
+    """Ask for 10–16 concise premises, rank them, return winners (best first).
 
     Returns ``(winners, fallback, premise_count)``. On model failure
     ``([], True, 0)`` so ideation falls through to the normal develop call.
@@ -3789,20 +3805,21 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
            creator: dict | None = None, signals: list[dict] | None = None,
            prior: list[dict] | None = None, steer: dict | None = None,
            preferences: dict | None = None, evidence_limit: int | None = None,
-           record_rules: bool = True, tournament: bool | None = None) -> dict:
+           record_rules: bool = True, tournament: bool | None = None,
+           remaining_seconds: float | None = None) -> dict:
     """Propose, filter, de-duplicate and gate concepts. At most three develop calls.
 
-    When ``tournament`` is true, the opening round first compares 8–12 concise
+    When ``tournament`` is true, the opening round first compares 10–16 concise
     premises and develops the winners, strongest first. The research run turns
     this on only when the remaining budget covers the pass and a script.
-    A later develop pass runs only when an earlier one left no
-    qualifying concepts; it
-    is told exactly what was rejected and why. When those passes still leave
-    nothing rescue can keep, one of them — never a call past
-    ``MAX_IDEATION_ROUNDS`` — carries a stronger steer: refine the question and
-    try an adjacent direction. When every gate still rejects but a proposal is
-    filmable, the best soft-gated proposals are rescued. Invented padding is
-    never used.
+    One reply holds ``TARGET_CANDIDATES`` concepts. When ``developed_limit``
+    is higher and the first round already qualified something, one later pass
+    asks for the rest. A pass that qualified nothing is a recovery: it is told
+    exactly what was rejected and why. When those passes still leave nothing
+    rescue can keep, one of them — never a call past ``MAX_IDEATION_ROUNDS`` —
+    carries a stronger steer: refine the question and try an adjacent
+    direction. When every gate still rejects but a proposal is filmable, the
+    best soft-gated proposals are rescued. Invented padding is never used.
 
     Returns ``{"candidates", "rejected", "stats", "fallback"}``.
     """
@@ -3811,10 +3828,12 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     qualified: list[dict] = []
     rejected: list[dict] = []
     assessed_pool: list[dict] = []
+    limit = developed_limit(remaining_seconds)
     stats = {"generated": 0, "rounds": 0, "rejected_generic": 0,
              "rejected_duplicate": 0, "rejected_already_covered": 0,
              "rejected_gates": 0, "rescued": 0, "recovery_rounds": 0,
-             "tournament_premises": 0, "tournament_winners": 0}
+             "tournament_premises": 0, "tournament_winners": 0,
+             "developed_limit": limit}
     fallback = False
     recovery_calls = 0
     recovery_steer_sent = False
@@ -3825,7 +3844,11 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
                 break
             recovery_calls += 1
         round_steer = _with_broad_topic_steer(steer, topic)
-        round_steer["wanted"] = TARGET_CANDIDATES - len(qualified)
+        need = max(0, limit - len(qualified))
+        # The reply schema requires at least two candidates. Asking for the
+        # one remaining slot still accepts two and the slice below keeps
+        # ``limit``.
+        round_steer["wanted"] = min(TARGET_CANDIDATES, max(2, need)) if need else 2
         if round_no > 1:
             round_steer["retry"] = [
                 {"title": r.get("title"),
@@ -3844,7 +3867,7 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
                     (topic or {}).get("name") or "")
                 recovery_steer_sent = True
                 stats["recovery_rounds"] = 1
-        # Opening round: rank 8–12 concise premises, then develop the winners
+        # Opening round: rank 10–16 concise premises, then develop the winners
         # (mandate §8). Skip when the budget cannot cover it, the creator
         # already chose an opportunity, or the tournament call fails — full
         # generate still runs.
@@ -3876,7 +3899,7 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
                     }
                     for w in winners
                 ]
-        elif tournament_winners:
+        elif tournament_winners and not qualified:
             round_steer["tournament_winners"] = [
                 {
                     "title": w.get("title"),
@@ -3900,7 +3923,8 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
         if not generated:
             # An empty reply cannot be rescued. Spend the one stronger steer
             # when a recovery slot remains; do not keep calling after it.
-            if recovery_steer_sent or recovery_calls >= MAX_RECOVERY_ROUNDS:
+            # A fill round that adds nothing keeps the concepts already kept.
+            if qualified or recovery_steer_sent or recovery_calls >= MAX_RECOVERY_ROUNDS:
                 break
             continue
         stats["generated"] += len(generated)
@@ -3926,10 +3950,12 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
             row["round"] = round_no
         rejected += generic + covered_rows + repeats + gated
         qualified += passed
-        if qualified:
-            # Prioritise the first complete script (mandate §8): one qualifying
-            # concept is enough to move on. Extra rounds cost more budget than
-            # they are worth and starve the script stage.
+        if len(qualified) >= limit:
+            break
+        if qualified and (round_no >= 2 or limit <= TARGET_CANDIDATES):
+            # One qualifying round is enough when four is the whole target.
+            # A clock that bought a fifth spends one more develop call, and
+            # only one: the schema still cannot hold five in a single reply.
             break
     if not qualified and assessed_pool:
         # Evidence was gathered and the model proposed angles; soft-gated ones
@@ -3949,7 +3975,7 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     else:
         qualified.sort(key=_rank_key, reverse=True)
     return {
-        "candidates": qualified[:TARGET_CANDIDATES], "rejected": rejected,
+        "candidates": qualified[:limit], "rejected": rejected,
         "stats": stats, "fallback": fallback,
     }
 
@@ -5129,14 +5155,15 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
 
             partial_token = set_partial_callback(early_reader)
             try:
+                remaining = _effective(deadline_epoch) - time.time()
                 outcome = ideate(
                     user, topic, records, creator=creator_now,
                     signals=run_signals,
                     prior=prior, steer=steer,
                     preferences=preferences,
                     evidence_limit=evidence_limit,
-                    tournament=premise_tournament_allowed(
-                        mode, _effective(deadline_epoch) - time.time()),
+                    remaining_seconds=remaining,
+                    tournament=premise_tournament_allowed(mode, remaining),
                 )
             finally:
                 reset_partial_callback(partial_token)
