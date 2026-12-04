@@ -7,7 +7,7 @@ not a video, so the module is built in two layers, mirroring ``creative.py``:
 * deterministic — breadth rejection, duplication against the channel's ideas and
   the lab's own earlier runs, mechanism diversity and the ten-criteria ranking.
   Tests exercise these with synthetic input and no model.
-* model — one bounded call proposes a pool of 10-16 premises, one critic call
+ * model — one bounded call proposes a pool sized by the run's budget, one critic call
   rejects the boring/predictable/impractical with a written reason.
 
 Nothing here treats the model's words as evidence: every candidate must cite a
@@ -40,8 +40,23 @@ router = APIRouter(tags=["lab"])
 KIND_LAB = "lab_invent.v1"
 POLL_SECONDS = 1.0
 SELECT_LIMIT = 5
-MIN_POOL = 10
-MAX_POOL = 16
+MIN_POOL = 5
+MAX_POOL = 8
+
+
+def _pool_size(mode: str) -> tuple[int, int]:
+    """Pool bounds per mode.
+
+    Measured on this machine's shared runtime, one candidate costs roughly
+    500 output tokens; a 16-candidate pool took the 27B model ~8 minutes and
+    blew a 300 s run budget. A smaller pool still selects 4-5 but finishes
+    inside the budget the research experience promises.
+    """
+    if mode == "quick":
+        return 4, 6
+    if mode == "deep":
+        return 6, 10
+    return MIN_POOL, MAX_POOL
 
 # The instruction lenses the lab draws from. A candidate names exactly one.
 MECHANISMS = (
@@ -123,16 +138,16 @@ LAB_SCHEMA = {
             "items": {
                 "type": "object",
                 "properties": {
-                    "title": {"type": "string", "minLength": 12, "maxLength": 140},
-                    "premise": {"type": "string", "minLength": 20},
-                    "audience": {"type": "string", "minLength": 3},
-                    "reason_to_watch": {"type": "string", "minLength": 10},
-                    "audience_problem": {"type": "string", "minLength": 10},
-                    "originality_note": {"type": "string"},
-                    "humor_mechanism": {"type": "string"},
-                    "twist": {"type": "string"},
-                    "visual_direction": {"type": "string"},
-                    "viewer_payoff": {"type": "string"},
+                    "title": {"type": "string", "minLength": 12, "maxLength": 120},
+                    "premise": {"type": "string", "minLength": 20, "maxLength": 220},
+                    "audience": {"type": "string", "minLength": 3, "maxLength": 60},
+                    "reason_to_watch": {"type": "string", "minLength": 10, "maxLength": 140},
+                    "audience_problem": {"type": "string", "minLength": 10, "maxLength": 160},
+                    "originality_note": {"type": "string", "maxLength": 160},
+                    "humor_mechanism": {"type": "string", "maxLength": 160},
+                    "twist": {"type": "string", "maxLength": 160},
+                    "visual_direction": {"type": "string", "maxLength": 200},
+                    "viewer_payoff": {"type": "string", "maxLength": 160},
                     "effort": {"type": "string", "enum": ["quick", "moderate", "heavy"]},
                     "resources": {"type": "array", "items": {"type": "string"}, "maxItems": 8},
                     "source_ids": {"type": "array", "minItems": 1, "maxItems": 4,
@@ -472,7 +487,8 @@ def select_concepts(scored: list[dict], limit: int = SELECT_LIMIT) -> tuple[list
 # --- prompt and generation -----------------------------------------------------
 
 def _prompt(topic: dict, records: list[dict], creator: dict | None,
-            steer: dict, labelled: list[dict]) -> str:
+            steer: dict, labelled: list[dict],
+            pool: tuple[int, int] = (MIN_POOL, MAX_POOL)) -> str:
     shown = [
         {"id": item["id"], "authority": item["authority"], "title": item["title"],
          "date": str(item.get("published_at") or "")[:10] or None,
@@ -489,7 +505,7 @@ def _prompt(topic: dict, records: list[dict], creator: dict | None,
         + creative.lens_brief(labelled)
         + "\n\nMECHANISMS — give each candidate a different one:\n"
         + _mechanism_brief()
-        + "\n\nPROPOSE " + f"{MIN_POOL}–{MAX_POOL} candidate premises. "
+        + "\n\nPROPOSE " + f"{pool[0]}–{pool[1]} candidate premises. "
         "Each is a different video: a different mechanism, a different audience "
         "problem and a different on-camera demonstration. Prefer quick ideas "
         "this creator can film in one sitting. Never pad with a variation."
@@ -497,29 +513,40 @@ def _prompt(topic: dict, records: list[dict], creator: dict | None,
     )
 
 
-def _relaxed_schema() -> dict:
-    """One bounded retry for a model that cannot fill every field."""
+def _schema_for(pool: tuple[int, int]) -> dict:
+    """The pool bounds the run's mode actually asked for."""
     schema = json.loads(json.dumps(LAB_SCHEMA))
     items = schema["properties"]["candidates"]
-    items["minItems"] = 6
-    items["items"]["required"] = ["title", "premise", "source_ids", "mechanism"]
+    items["minItems"], items["maxItems"] = pool
+    return schema
+
+
+def _relaxed_schema(pool: tuple[int, int]) -> dict:
+    """One bounded retry for a model that cannot fill every field."""
+    schema = _schema_for(pool)
+    schema["properties"]["candidates"]["items"]["required"] = [
+        "title", "premise", "source_ids", "mechanism",
+    ]
     return schema
 
 
 def generate_pool(user: dict, topic: dict, records: list[dict],
-                  creator: dict | None, steer: dict) -> tuple[list[dict], bool]:
+                  creator: dict | None, steer: dict,
+                  mode: str = "daily") -> tuple[list[dict], bool]:
     """A bounded pool of cited candidates. Returns (candidates, fallback)."""
     labelled = intelligence.ideation_evidence(records)
-    prompt = _prompt(topic, records, creator, steer, labelled)
+    prompt = _prompt(topic, records, creator, steer, labelled, _pool_size(mode))
+    pool = _pool_size(mode)
     model = settings.creative_model or settings.script_model or None
     result, fallback = run_ai(
-        user, "lab", "lab_invent", SYSTEM, prompt, LAB_SCHEMA,
+        user, "lab", "lab_invent", SYSTEM, prompt, _schema_for(pool),
         model=model, durable=True,
     )
     if fallback or not result or not result.get("candidates"):
         result, fallback = run_ai(
             user, "lab", "lab_invent_retry", SYSTEM,
-            prompt + "\n\nReturn at least six candidates.", _relaxed_schema(),
+            prompt + f"\n\nReturn at least {pool[0]} candidates.",
+            _relaxed_schema(pool),
             model=model, durable=True,
         )
     if fallback or not result:
@@ -860,7 +887,7 @@ def execute_lab_run(run_id: str, topic_id: str, user: dict, job_id: str | None =
         steer = {**_prior_lab_steer(topic_id), **(run.get("steer") or {})}
         db.write_one("UPDATE lab_runs SET steer = %s WHERE id = %s",
                      (json.dumps(steer), run_id))
-        pool, fallback = generate_pool(user, topic, records, creator, steer)
+        pool, fallback = generate_pool(user, topic, records, creator, steer, mode)
         counters["generated"] = len(pool)
         counters["fallback"] = bool(fallback)
         if fallback and not pool:

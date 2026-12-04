@@ -215,3 +215,30 @@ def test_research_again_steer_names_prior_titles_and_mechanisms():
     assert "Converting a Nespresso timer" in text
     assert "simple_invention" in text
     assert "research again" in text
+
+
+def test_pool_size_follows_the_run_budget():
+    """A tighter budget buys fewer candidates: one candidate costs ~500 output
+    tokens, and an oversized pool is what made live runs blow their deadline."""
+    assert invention._pool_size("quick") == (4, 6)
+    assert invention._pool_size("daily") == (invention.MIN_POOL, invention.MAX_POOL)
+    assert invention._pool_size("deep") == (6, 10)
+
+
+def test_schema_bounds_match_the_mode(monkeypatch):
+    seen = {}
+
+    def fake_run_ai(user, page, kind, system, prompt, schema=None, model=None,
+                    durable=False):
+        seen["schema"] = schema
+        seen["prompt"] = prompt
+        return {"candidates": []}, True
+
+    monkeypatch.setattr(invention, "run_ai", fake_run_ai)
+    monkeypatch.setattr(invention.intelligence, "ideation_evidence",
+                        lambda records, limit=None: [])
+    invention.generate_pool({"id": "u"}, {"name": "video editing"}, RECORDS,
+                            None, {}, mode="quick")
+    items = seen["schema"]["properties"]["candidates"]
+    assert (items["minItems"], items["maxItems"]) == (4, 6)
+    assert "4–6 candidate premises" in seen["prompt"]
