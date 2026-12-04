@@ -70,3 +70,15 @@ profile, measured free memory and the selected model per capability.
   appears.
 * No Docker container, browser, editor or unrelated process is stopped; only
   Clipdesk's own worker lock is taken during a benchmark.
+
+## First measurements (installed models, 3 channel-audit tasks, 2026-12-05)
+
+| Model | Gen tok/s | TTFT (cold / warm) | JSON schema valid |
+| --- | --- | --- | --- |
+| `qwen3.8:27b-mlx` | 28.1 | 0.70 s / — | 3/3 |
+| `qwen2.5-coder:14b` | 27.2–29.1 | 4.69 s / 0.36 s | 3/3 |
+| `qwen3:4b` | 81.7–81.9 | 2.07 s / 0.12 s | 3/3 |
+
+The 4B model is ~3× the decode speed of the 14B/27B on short structured tasks;
+this is the measured basis for the `fast` profile. Full 30-task results land in
+`benchmarks/results/` once the shortlisted models finish downloading.
