@@ -114,18 +114,18 @@ class _FakeCur:
 
 
 def test_inventory_is_read_only_and_counts():
-    cur = _FakeCur([7, 2, 1, 9, 35])
+    cur = _FakeCur([7, 2, 1, 9, 35, 4])
     inv = reconcile.inventory(cur)
     assert inv == {"orphaned_children": 7, "stale_running": 2,
                    "duplicate_pending_inference": 1, "amplified_attempts": 9,
-                   "queued_inference": 35,
+                   "queued_inference": 35, "expired_queued": 4,
                    "stale_running_seconds": reconcile.STALE_RUNNING_SECONDS}
     assert not [w for w in cur.writes if w.startswith("UPDATE")], \
         "inventory must not write"
 
 
 def test_reconcile_cancels_queued_children_of_terminal_parents():
-    cur = _FakeCur([7, 2, 1, 9, 35])
+    cur = _FakeCur([7, 2, 1, 9, 35, 4])
     out = reconcile.reconcile(cur, dry_run=True)
     updates = [w for w in cur.writes if w.startswith("UPDATE")]
     assert any("state='cancelled'" in w for w in updates)
@@ -135,8 +135,16 @@ def test_reconcile_cancels_queued_children_of_terminal_parents():
 
 
 def test_reconcile_requeues_stale_running_jobs():
-    cur = _FakeCur([0, 2, 0, 0, 0])
+    cur = _FakeCur([0, 2, 0, 0, 0, 0])
     reconcile.reconcile(cur, dry_run=False)
     updates = [w for w in cur.writes if w.startswith("UPDATE")]
     assert any("state='queued'" in w and "attempts=attempts + 1" in w
                for w in updates), "a stale lease returns to the queue, honestly"
+
+
+def test_reconcile_expires_queued_jobs_past_their_deadline():
+    cur = _FakeCur([0, 0, 0, 0, 0, 6])
+    reconcile.reconcile(cur, dry_run=False)
+    updates = [w for w in cur.writes if w.startswith("UPDATE")]
+    assert any("state='failed'" in w and "deadline passed" in w
+               for w in updates), "an expired queue entry fails honestly"

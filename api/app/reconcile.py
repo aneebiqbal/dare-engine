@@ -55,12 +55,18 @@ def inventory(cur) -> dict:
     cur.execute(
         "SELECT count(*) FROM jobs WHERE state='queued' AND kind LIKE '%INFERENCE%'")
     queued_inference = int(cur.fetchone()[0])
+    cur.execute(
+        "SELECT count(*) FROM jobs WHERE state='queued' "
+        "AND (payload->>'deadline_epoch') IS NOT NULL "
+        "AND (payload->>'deadline_epoch')::float < extract(epoch from now())")
+    expired_queued = int(cur.fetchone()[0])
     return {
         "orphaned_children": orphaned,
         "stale_running": stale,
         "duplicate_pending_inference": duplicates,
         "amplified_attempts": amplified,
         "queued_inference": queued_inference,
+        "expired_queued": expired_queued,
         "stale_running_seconds": STALE_RUNNING_SECONDS,
     }
 
@@ -98,6 +104,18 @@ def reconcile(cur, *, dry_run: bool = True) -> dict:
         (STALE_RUNNING_SECONDS,),
     )
     result["actions"]["requeued_stale_running"] = len(cur.fetchall())
+
+    # 3. A queued job whose own deadline already passed can never be finished in
+    #    time; fail it honestly instead of letting it sit in the queue forever.
+    cur.execute(
+        """UPDATE jobs SET state='failed', locked_by=NULL,
+             error='expired: the deadline passed while this job was queued',
+             updated_at=now()
+           WHERE state='queued' AND (payload->>'deadline_epoch') IS NOT NULL
+             AND (payload->>'deadline_epoch')::float < extract(epoch from now())
+           RETURNING id"""
+    )
+    result["actions"]["expired_queued"] = len(cur.fetchall())
     return result
 
 
