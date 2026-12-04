@@ -48,9 +48,22 @@ no always-on cloud inference.
 
 ## Outstanding defects / limits
 
+- **Execution recovery (P0, fixed 2026-12-04, commit `b7bdb08`).** Measured on
+  the production DB: `channel_daily.v2` jobs reached `attempts=44` because every
+  park counted as an attempt; `run_once` reset the run deadline on each park, so
+  a 10-minute budget could overrun by parking; Execution Center displayed
+  `remaining = deadline + queue credit` (a 10-minute run could show 21 minutes);
+  and 6 queued inference jobs were orphaned under terminal parents. Fixes:
+  `park()` returns the claim's attempt, the park deadline reset is removed, the
+  displayed remaining is clamped to the budget, and `api/app/reconcile.py`
+  (`GET|POST /admin/reconcile`, dry-run by default) cancels orphaned queued
+  children and requeues stale leases. Only job state changes; research, scripts
+  and evidence are never deleted.
+- **Retry amplification is capped, not eliminated.** Research retries are
+  `MAX_RETRIES = 4` with backoff; parks are now uncounted. Re-run the inventory
+  to confirm the attempt distribution stays low.
 - **First-idea latency misses the 90 s target.** Measured ~3.4 min to the first
-  qualified idea and ~8.5 min to a complete script on the 27B model; the 5-minute
-  budget produced empty runs and was reported as missed rather than enforced.
+  qualified idea and ~8.5 min to a complete script on the 27B model.
   Needs a faster creative model or a smaller pool.
 - **2 concurrent inference requests measured 1.01×** on a contended runtime — do
   not raise concurrency.
