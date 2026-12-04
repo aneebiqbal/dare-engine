@@ -29,7 +29,19 @@ DRY_RUN=0
 
 SSH_OPTS=(-o ConnectTimeout=10 -o BatchMode=yes -o StrictHostKeyChecking=accept-new)
 if [ -n "${VPS_SSH_KEY:-}" ]; then
-  SSH_OPTS=(-i "$VPS_SSH_KEY" "${SSH_OPTS[@]}")
+  # Accept either a path to a private key (local runs) or the key material
+  # itself (CI passes the repository secret straight through).
+  case "$VPS_SSH_KEY" in
+    -----BEGIN*)
+      KEY_FILE="$(mktemp)"
+      chmod 600 "$KEY_FILE"
+      printf '%s\n' "$VPS_SSH_KEY" > "$KEY_FILE"
+      SSH_OPTS=(-i "$KEY_FILE" "${SSH_OPTS[@]}")
+      ;;
+    *)
+      SSH_OPTS=(-i "$VPS_SSH_KEY" "${SSH_OPTS[@]}")
+      ;;
+  esac
 fi
 export RSYNC_RSH="ssh ${SSH_OPTS[*]}"
 
