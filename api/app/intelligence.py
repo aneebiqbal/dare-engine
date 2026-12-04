@@ -117,6 +117,46 @@ STAGES = (
     "angle", "gate", "script", "validate", "save",
 )
 
+# Seconds that must remain AFTER a stage begins so later work still fits inside
+# a ten-minute (600s) daily run. Scaled by mode budget / 600. A stage that would
+# leave less than its reserve is skipped (or the run stops) at a checkpoint.
+# Script keeps min_script_budget_seconds as its hard floor.
+_STAGE_TAIL_RESERVE_AT_600 = {
+    "plan": 560,
+    "retrieve": 450,
+    "demand": 400,
+    "cluster": 380,
+    "gap": 340,
+    "qualify": 300,
+    "ideate": 180,
+    "angle": 160,
+    "gate": 150,
+    "script": 0,
+    "validate": 0,
+    "save": 0,
+}
+
+
+def stage_tail_reserve(stage: str, budget_seconds: int) -> float:
+    """Minimum seconds that must remain when ``stage`` starts."""
+    base = _STAGE_TAIL_RESERVE_AT_600.get(stage)
+    if base is None:
+        return 0.0
+    scale = max(1.0, float(budget_seconds or 600) / 600.0)
+    return float(base) * scale
+
+
+def stage_fits(stage: str, deadline_epoch: float, budget_seconds: int) -> bool:
+    """True when starting ``stage`` still leaves its reserved tail.
+
+    Quick runs (under 5 minutes) keep the older single-ceiling behaviour; the
+    ten-minute daily path is where stage shares matter.
+    """
+    if int(budget_seconds or 0) < 300:
+        return True
+    remaining = _effective(deadline_epoch) - time.time()
+    return remaining >= stage_tail_reserve(stage, budget_seconds)
+
 SYSTEM = (
     "You are a creator-intelligence editor. From the evidence below you write "
     "specific, recordable video opportunities for this topic and audience. "
@@ -3071,6 +3111,18 @@ def _check_budget(deadline_epoch: float) -> None:
         raise BudgetExhausted()
 
 
+def _check_stage(stage: str, deadline_epoch: float, budget_seconds: int) -> None:
+    """Refuse to start a stage that would leave too little time for the rest."""
+    _check_budget(deadline_epoch)
+    if not stage_fits(stage, deadline_epoch, budget_seconds):
+        remaining = int(_effective(deadline_epoch) - time.time())
+        raise BudgetExhausted(
+            f"only {remaining}s left before {stage}; "
+            f"need {int(stage_tail_reserve(stage, budget_seconds))}s reserved "
+            f"for later stages inside the {budget_seconds}s run"
+        )
+
+
 def _check_script_budget(deadline_epoch: float, budget_seconds: int) -> None:
     """Do not start a full script unless enough of the budget remains to finish
     it. A script that cannot finish is never started and abandoned."""
@@ -4993,6 +5045,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             prestart["warm"] = prestart_pool.submit(
                 _prewarm_ideation, user, topic, str(run_id), prestart["creator"])
         if "retrieve" not in checkpoints:
+            _check_stage("retrieve", deadline_epoch, budget_seconds)
             plan = source_plan(
                 topic, _channel_persona(user, run.get("channel_id")),
                 _channel_references(run.get("channel_id")),
@@ -5137,43 +5190,49 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             clusters = cache.get("clusters") or []
 
         if "gap" not in checkpoints:
-            progress("gap", "Asking targeted follow-up questions…", counters=counters)
-            stage_started = time.monotonic()
-            records, gap_trace = _bounded_gap(
-                topic, records, clusters, run_id, user, run.get("channel_id"),
-                counters,
-            )
-            counters["gap_skipped"] = next(
-                (r["skipped"] for r in gap_trace if r.get("skipped")), None)
-            counters["gap_rounds"] = sum(1 for r in gap_trace if not r.get("skipped"))
-            counters["gap_added"] = sum(r.get("added", 0) for r in gap_trace)
-            cache["gap_trace"] = gap_trace
-            # Follow-up records are evidence too: store them, then fix the order
-            # the model will read so a resumed run builds the identical prompt.
-            if counters["gap_added"]:
-                with db.session() as conn:
-                    with conn.cursor() as cur:
-                        store_evidence(cur, topic_id, records)
-            records = rank_evidence(topic, records)
-            cache["evidence_fps"] = [r["fingerprint"] for r in records[:PACK_SIZE]]
-            counters.update(_counts(records))
-            counters["coverage"] = connectors.coverage(records)
-            # skills/freshness-check: a deterministic version-drift signal,
-            # not a verdict — see classify_freshness's docstring.
-            freshness = classify_freshness(records)
-            counters["freshness"] = freshness
-            cache["freshness"] = freshness
-            timed("gap", stage_started)
-            progress(
-                "gap",
-                (f"Follow-up searches skipped: {counters['gap_skipped']}"
-                 if counters["gap_skipped"] else
-                 f"{counters['gap_rounds']} follow-up round(s), "
-                 f"{counters['gap_added']} new record(s)"),
-                counters=counters, checkpoint="gap", result=cache,
-            )
-            checkpoints.append("gap")
-            _check_control(run_id, deadline_epoch)
+            if not stage_fits("gap", deadline_epoch, budget_seconds):
+                cache["gap_trace"] = [{"skipped": "stage ceiling: not enough "
+                                      "time left for follow-ups before ideation"}]
+                progress("gap", "Skipped follow-ups to protect the ten-minute ceiling",
+                         counters=counters, checkpoint="gap", result=cache)
+                checkpoints.append("gap")
+                gap_trace = cache["gap_trace"]
+            else:
+                progress("gap", "Asking targeted follow-up questions…",
+                         counters=counters)
+                stage_started = time.monotonic()
+                records, gap_trace = _bounded_gap(
+                    topic, records, clusters, run_id, user, run.get("channel_id"),
+                    counters,
+                )
+                counters["gap_skipped"] = next(
+                    (r["skipped"] for r in gap_trace if r.get("skipped")), None)
+                counters["gap_rounds"] = sum(
+                    1 for r in gap_trace if not r.get("skipped"))
+                counters["gap_added"] = sum(r.get("added", 0) for r in gap_trace)
+                cache["gap_trace"] = gap_trace
+                if counters["gap_added"]:
+                    with db.session() as conn:
+                        with conn.cursor() as cur:
+                            store_evidence(cur, topic_id, records)
+                records = rank_evidence(topic, records)
+                cache["evidence_fps"] = [r["fingerprint"] for r in records[:PACK_SIZE]]
+                counters.update(_counts(records))
+                counters["coverage"] = connectors.coverage(records)
+                freshness = classify_freshness(records)
+                counters["freshness"] = freshness
+                cache["freshness"] = freshness
+                timed("gap", stage_started)
+                progress(
+                    "gap",
+                    (f"Follow-up searches skipped: {counters['gap_skipped']}"
+                     if counters["gap_skipped"] else
+                     f"{counters['gap_rounds']} follow-up round(s), "
+                     f"{counters['gap_added']} new record(s)"),
+                    counters=counters, checkpoint="gap", result=cache,
+                )
+                checkpoints.append("gap")
+                _check_control(run_id, deadline_epoch)
         else:
             gap_trace = cache.get("gap_trace") or []
 
@@ -5192,6 +5251,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
 
         candidates = list(cache.get("candidates") or [])
         if "ideate" not in checkpoints:
+            _check_stage("ideate", deadline_epoch, budget_seconds)
             progress("ideate", "Asking the model for original angles…", counters=counters)
             stage_started = time.monotonic()
             # Explicit avoid/steer context: what the channel already has, what
@@ -5224,12 +5284,23 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             # must resume with the identical prompt so the same inference job
             # is reused, even if another run saved ideas in the meantime.
             if not isinstance(steer, dict):
+                live = _take_instructions(run_id, cache)
+                if channel:
+                    try:
+                        from . import creative_memory
+                        block = creative_memory.memory_prompt_block(
+                            channel, purpose="ideation",
+                            topic=str(topic_id), limit=5)
+                        if block:
+                            live = [block, *live][:10]
+                    except Exception:  # noqa: BLE001 - steer still works
+                        pass
                 steer = build_steer(
                     existing_titles,
                     rejected_now or [],
                     (extras or {}).get("feedback"),
                     freshness_note=freshness_note(cache.get("freshness") or {}),
-                    live_instructions=_take_instructions(run_id, cache),
+                    live_instructions=live,
                     topic_name=topic.get("name"),
                 )
                 if prior:

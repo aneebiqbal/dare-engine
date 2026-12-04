@@ -192,7 +192,85 @@ def _avoid_text(steer: dict) -> str:
         parts.append(str(steer["prompt"]).strip()[:400])
     if steer.get("note"):
         parts.append(f"Creator note: {str(steer['note']).strip()[:300]}")
+    memory = steer.get("memory_block") or ""
+    if memory:
+        parts.append(str(memory)[:1200])
     return ("\n\n" + "\n\n".join(parts)) if parts else ""
+
+
+def packaging_pack(candidate: dict) -> list[dict]:
+    """Three deterministic title/thumbnail directions. No extra model call."""
+    title = (candidate.get("title") or "").strip()
+    visual = (candidate.get("visual_direction") or "").strip()
+    twist = (candidate.get("twist") or "").strip()
+    humor = (candidate.get("humor_mechanism") or "").strip()
+    payoff = (candidate.get("viewer_payoff") or "").strip()
+    problem = (candidate.get("audience_problem") or "").strip()
+    focal = visual or payoff or title
+    packs = [
+        {
+            "title": title[:120],
+            "thumbnail": {
+                "composition": "close subject mid-action",
+                "focal_point": focal[:120],
+                "contrast": "before vs after in one frame" if twist else "face vs result",
+                "text": " ".join(title.split()[:4])[:24],
+                "curiosity": (twist or humor or problem)[:120],
+            },
+        },
+        {
+            "title": ((twist or humor or problem)[:90] or title)[:120],
+            "thumbnail": {
+                "composition": "wide setup then inset result",
+                "focal_point": (payoff or visual or title)[:120],
+                "contrast": "expectation vs what happens",
+                "text": " ".join((twist or title).split()[:3])[:24],
+                "curiosity": (humor or problem or title)[:120],
+            },
+        },
+        {
+            "title": ((problem or payoff or title)[:90])[:120],
+            "thumbnail": {
+                "composition": "hands-on demo, readable UI or prop",
+                "focal_point": (visual or payoff or title)[:120],
+                "contrast": "mundane tool doing something unexpected",
+                "text": " ".join((payoff or title).split()[:4])[:24],
+                "curiosity": (candidate.get("reason_to_watch") or title)[:120],
+            },
+        },
+    ]
+    return packs
+
+
+def enrich_idea_artifact(candidate: dict) -> dict:
+    """Additive idea fields the creative contract expects on a selected concept."""
+    out = dict(candidate)
+    effort = (out.get("effort") or "moderate").lower()
+    level = {"quick": "easy", "moderate": "moderate", "heavy": "hard"}.get(effort, "moderate")
+    out["premise_sentence"] = out.get("premise") or ""
+    out["target_audience"] = out.get("audience") or ""
+    out["supporting_evidence_ids"] = list(out.get("source_ids") or out.get("evidence_ids") or [])
+    out["original_contribution"] = out.get("originality_note") or ""
+    out["production_effort"] = {
+        "level": level,
+        "why": (out.get("resources") and ", ".join(out["resources"][:3]))
+               or f"{level} one-sitting record",
+    }
+    out["required_resources"] = list(out.get("resources") or [])
+    out["packaging"] = packaging_pack(out)
+    out["readiness"] = "concept_ready"
+    out["exploratory"] = False
+    out["critic_notes"] = [
+        str(n.get("reason") or n.get("defect") or n)[:200]
+        for n in (out.get("critic") or [])
+    ][:8]
+    notes = out.get("specialist_notes") or {}
+    if isinstance(notes, dict):
+        out["specialist_notes"] = {
+            **notes,
+            "producer": notes.get("producer") or out["production_effort"]["why"],
+        }
+    return out
 
 
 def shape_lab_candidates(raw_candidates, labelled) -> list[dict]:
@@ -607,6 +685,8 @@ _CONCEPT_COLUMNS = (
 
 
 def _concept_json(row) -> dict:
+    notes = row[17] or {}
+    packaging = notes.get("packaging") if isinstance(notes, dict) else None
     return {
         "id": str(row[0]), "run_id": str(row[1]), "topic_id": str(row[2]),
         "title": row[3], "premise": row[4], "audience": row[5],
@@ -614,7 +694,10 @@ def _concept_json(row) -> dict:
         "originality_note": row[8], "humor_mechanism": row[9], "twist": row[10],
         "visual_direction": row[11], "viewer_payoff": row[12], "effort": row[13],
         "resources": row[14] or [], "evidence_ids": row[15] or [],
-        "mechanism": row[16], "specialist_notes": row[17] or {},
+        "mechanism": row[16], "specialist_notes": notes,
+        "packaging": packaging if isinstance(packaging, list) else [],
+        "production_effort": (notes.get("production_effort")
+                              if isinstance(notes, dict) else None),
         "status": row[18], "score": row[19], "reasons": row[20] or [],
         "created_at": _iso(row[21]),
     }
@@ -622,6 +705,13 @@ def _concept_json(row) -> dict:
 
 def _insert_concept(cur, run_id: str, topic_id: str, candidate: dict,
                     status: str, score: int, reasons: list) -> None:
+    notes = dict(candidate.get("specialist_notes") or {})
+    if candidate.get("packaging"):
+        notes["packaging"] = candidate["packaging"]
+    if candidate.get("production_effort"):
+        notes["production_effort"] = candidate["production_effort"]
+    if candidate.get("critic_notes"):
+        notes["critic_notes"] = candidate["critic_notes"]
     cur.execute(
         "INSERT INTO lab_concepts (run_id, topic_id, title, premise, audience, "
         "reason_to_watch, audience_problem, originality_note, humor_mechanism, "
@@ -637,9 +727,9 @@ def _insert_concept(cur, run_id: str, topic_id: str, candidate: dict,
             candidate.get("visual_direction") or "", candidate.get("viewer_payoff") or "",
             candidate.get("effort") or "moderate",
             json.dumps(candidate.get("resources") or []),
-            json.dumps(candidate.get("source_ids") or []),
+            json.dumps(candidate.get("source_ids") or candidate.get("evidence_ids") or []),
             candidate.get("mechanism") or "",
-            json.dumps(candidate.get("specialist_notes") or {}),
+            json.dumps(notes),
             status, int(score), json.dumps([str(r)[:400] for r in reasons][:12]),
         ),
     )
@@ -868,9 +958,19 @@ def execute_lab_run(run_id: str, topic_id: str, user: dict, job_id: str | None =
         if not records:
             return _fail_run(run_id, "no stored evidence for this topic; run research first",
                              counters)
-        creator = intelligence._creator_context(user, None)
+        channel_id = topic.get("channel_id")
+        creator = intelligence._creator_context(user, channel_id)
         prior = _prior_concepts(user, topic_id)
         steer = {**_prior_lab_steer(topic_id), **(run.get("steer") or {})}
+        if channel_id:
+            try:
+                from . import creative_memory
+                block = creative_memory.memory_prompt_block(
+                    channel_id, purpose="lab", topic=topic_id, limit=6)
+                if block:
+                    steer["memory_block"] = block
+            except Exception:  # noqa: BLE001 - memory must never sink a lab run
+                pass
         db.write_one("UPDATE lab_runs SET steer = %s WHERE id = %s",
                      (json.dumps(steer), run_id))
         pool, fallback = generate_pool(user, topic, records, creator, steer, mode)
@@ -920,6 +1020,8 @@ def execute_lab_run(run_id: str, topic_id: str, user: dict, job_id: str | None =
                 "stage": "selection",
                 "reasons": [entry.get("reason") or "lower_ranked"],
             })
+        for entry in selected:
+            entry["candidate"] = enrich_idea_artifact(entry["candidate"])
         counters["rejected"] = len(rejected)
         _persist(run_id, topic_id, selected, rejected, counters)
         return {"run_id": run_id, "status": "done", "selected": len(selected)}
@@ -999,6 +1101,37 @@ def invent(request: Request, payload: dict):
     run_id = _create_run(topic_id, user["id"], mode, steer, len(records))
     start()
     return {"run_id": run_id, "status": "queued", "evidence": len(records)}
+
+
+@router.post("/lab/concepts/{concept_id}/signal")
+def lab_concept_signal(request: Request, concept_id: str, payload: dict):
+    """Record creative feedback on a lab concept and return a fresh invent hint."""
+    user = current_user(request)
+    body = payload or {}
+    signal = str(body.get("signal") or "").strip()
+    note = body.get("note")
+    rows = db.read(
+        "SELECT c.id, c.topic_id, c.title, t.channel_id "
+        "FROM lab_concepts c JOIN topics t ON t.id = c.topic_id "
+        "WHERE c.id = %s",
+        (concept_id,),
+    )
+    if not rows:
+        raise HTTPException(404, "concept not found")
+    _cid, topic_id, title, channel_id = rows[0]
+    if not channel_id:
+        raise HTTPException(422, "topic has no channel; cannot store memory")
+    from . import creative_memory
+    if signal not in creative_memory.SIGNALS:
+        raise HTTPException(422, f"unknown signal; expected one of "
+                                 f"{sorted(creative_memory.SIGNALS)}")
+    recorded = creative_memory.record_signal(
+        user["id"], str(channel_id), str(concept_id), signal,
+        note=str(note) if note else f"Lab concept: {title}",
+        topic_id=str(topic_id),
+    )
+    return {"ok": True, "signal": recorded, "topic_id": str(topic_id),
+            "title": title}
 
 
 @router.get("/lab/runs/{run_id}")

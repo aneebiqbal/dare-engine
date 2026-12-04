@@ -153,13 +153,13 @@ const STEERS = [
   "Make every idea easier to record",
 ];
 
-const FEEDBACK: { id: string; label: string; steer: string }[] = [
-  { id: "more", label: "More like this", steer: "More like this concept" },
-  { id: "funnier", label: "Funnier", steer: "Make it funnier" },
-  { id: "surprising", label: "More surprising", steer: "Make it more surprising" },
-  { id: "easier", label: "Easier to record", steer: "Make it easier to record" },
-  { id: "generic", label: "Too generic", steer: "Less generic, much more specific" },
-  { id: "direction", label: "Different direction", steer: "A completely different direction" },
+const FEEDBACK: { id: string; label: string; steer: string; signal: string }[] = [
+  { id: "more", label: "More like this", steer: "More like this concept", signal: "more_like_this" },
+  { id: "funnier", label: "Funnier", steer: "Make it funnier", signal: "funnier" },
+  { id: "surprising", label: "More surprising", steer: "Make it more surprising", signal: "more_surprising" },
+  { id: "easier", label: "Easier to record", steer: "Make it easier to record", signal: "easier_to_record" },
+  { id: "generic", label: "Too generic", steer: "Less generic, much more specific", signal: "too_generic" },
+  { id: "direction", label: "Different direction", steer: "A completely different direction", signal: "different_direction" },
 ];
 
 const TERMINAL = new Set([
@@ -186,7 +186,7 @@ function ConceptCard({
 }: {
   concept: LabConcept;
   busy: boolean;
-  onFeedback: (steer: string) => void;
+  onFeedback: (steer: string, signal: string) => void;
   onArchive: () => void;
 }) {
   const evidence = concept.evidence_ids?.length ?? 0;
@@ -230,7 +230,7 @@ function ConceptCard({
               key={f.id}
               type="button"
               disabled={busy}
-              onClick={() => onFeedback(f.steer)}
+              onClick={() => onFeedback(f.steer, f.signal)}
               className={CHIP}
             >
               {f.label}
@@ -355,20 +355,30 @@ export function LabWorkspace() {
     void startInvent(steer);
   }
 
-  function feedback(concept: LabConcept, steer: string) {
+  function feedback(concept: LabConcept, steer: string, signal: string) {
     if (feedbackBusy) return;
     setFeedbackBusy(concept.id ?? concept.title);
-    void startInvent(`${steer} — inspired by “${concept.title}”`).finally(() =>
-      setFeedbackBusy(null),
-    );
+    const remember = concept.id
+      ? post(`/lab/concepts/${encodeURIComponent(concept.id)}/signal`, {
+          signal,
+          note: concept.title,
+        }).catch(() => null)
+      : Promise.resolve(null);
+    void remember
+      .then(() => startInvent(`${steer} — inspired by “${concept.title}”`))
+      .finally(() => setFeedbackBusy(null));
   }
 
-  // shortcut: no /lab archive endpoint yet, so Archive only hides the card;
-  // upgrade when the backend exposes a concept archive route.
   function archive(concept: LabConcept) {
     if (!window.confirm(`Archive “${concept.title}”? It leaves this list.`)) return;
     const key = concept.id ?? concept.title;
     setArchived((prev) => new Set(prev).add(key));
+    if (concept.id) {
+      void post(`/lab/concepts/${encodeURIComponent(concept.id)}/signal`, {
+        signal: "archived",
+        note: concept.title,
+      }).catch(() => null);
+    }
     toast(`Archived “${concept.title}”`, "success");
   }
 
@@ -508,7 +518,7 @@ export function LabWorkspace() {
               key={c.id ?? `${c.title}-${i}`}
               concept={c}
               busy={feedbackBusy === (c.id ?? c.title)}
-              onFeedback={(steer) => feedback(c, steer)}
+              onFeedback={(steer, signal) => feedback(c, steer, signal)}
               onArchive={() => archive(c)}
             />
           ))}

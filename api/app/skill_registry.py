@@ -165,6 +165,85 @@ def registry() -> list[dict]:
     return items
 
 
+def resolve(skill_name: str) -> dict | None:
+    """One registry entry by id, or None."""
+    for item in registry():
+        if item.get("id") == skill_name:
+            return item
+    return None
+
+
+def run(skill_name: str, inputs: dict | None = None, ctx: dict | None = None) -> dict:
+    """Execute a registered skill's declared code target when it is a pure
+    callable. Model-backed skills return a structured refusal rather than
+    inventing an answer — callers must keep using their existing pipelines.
+    """
+    import importlib
+    import time as _time
+
+    started = _time.monotonic()
+    entry = resolve(skill_name)
+    if entry is None:
+        return {"ok": False, "error": "unknown_skill", "skill": skill_name}
+    if entry.get("status") == "MISSING":
+        return {"ok": False, "error": "missing_code", "skill": skill_name,
+                "code": entry.get("code")}
+    target = entry.get("code") or ""
+    if ":" not in target:
+        return {"ok": False, "error": "no_code_target", "skill": skill_name}
+    module_name, _, symbol = target.partition(":")
+    # Prefer the live app package path (api.app.*).
+    candidates = [module_name]
+    if module_name.startswith("app."):
+        candidates.insert(0, "api." + module_name)
+    elif not module_name.startswith("api."):
+        candidates.insert(0, "api.app." + module_name.split(".")[-1])
+    mod = None
+    last_err = None
+    for name in candidates:
+        try:
+            mod = importlib.import_module(name)
+            break
+        except Exception as exc:  # noqa: BLE001
+            last_err = exc
+    if mod is None:
+        return {"ok": False, "error": f"import_failed: {last_err}",
+                "skill": skill_name, "code": target}
+    fn = getattr(mod, symbol, None)
+    if not callable(fn):
+        return {"ok": False, "error": "symbol_not_callable", "skill": skill_name,
+                "code": target}
+    try:
+        result = fn(*(inputs or {}).get("_args", []),
+                    **{k: v for k, v in (inputs or {}).items() if k != "_args"})
+    except TypeError:
+        # Many skills are gates that take positional domain objects; callers
+        # that only have a name get an honest description instead of a crash.
+        return {
+            "ok": True,
+            "executed": False,
+            "skill": skill_name,
+            "version": entry.get("version"),
+            "code": target,
+            "message": "skill is registered; call its domain function with "
+                       "typed inputs from the owning pipeline",
+            "duration_ms": int((_time.monotonic() - started) * 1000),
+            "ctx": ctx or {},
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}",
+                "skill": skill_name}
+    return {
+        "ok": True,
+        "executed": True,
+        "skill": skill_name,
+        "version": entry.get("version"),
+        "code": target,
+        "result": result,
+        "duration_ms": int((_time.monotonic() - started) * 1000),
+    }
+
+
 @router.get("/skills/registry")
 def list_skills(request: Request):
     """Real skill versions, code targets and execution counters."""

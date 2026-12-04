@@ -10,6 +10,7 @@ from .account import router as account_router
 from .assistant import router as assistant_router
 from .audience_problems import router as audience_problems_router
 from .competitor_intel import router as competitor_intel_router
+from .creative_memory import router as creative_memory_router
 from .references import router as references_router
 from .admin import router as admin_router
 from .admin_overview import router as admin_overview_router
@@ -181,6 +182,7 @@ for router in (
     production_book_router,
     competitor_intel_router,
     audience_problems_router,
+    creative_memory_router,
     # Registered before the ideas router so /ideas/feed and /ideas/seen are
     # not captured by /ideas/{idea_id}.
     dashboard_router,

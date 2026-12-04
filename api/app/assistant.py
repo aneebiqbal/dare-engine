@@ -116,14 +116,31 @@ def _owned_channel(user: dict, channel_id: str | None) -> dict | None:
 
 
 def _signal(code: str, user: dict, subject_id: str | None = None,
-            topic_id: str | None = None, note: str | None = None) -> None:
+            topic_id: str | None = None, note: str | None = None,
+            channel_id: str | None = None) -> None:
+    channel = channel_id
+    if not channel:
+        owned = _owned_channel(user, None)
+        channel = owned["id"] if owned else None
+    if channel:
+        try:
+            from . import creative_memory
+            if code in creative_memory.SIGNALS:
+                creative_memory.record_signal(
+                    user["id"], channel, subject_id, code,
+                    note=note, topic_id=topic_id,
+                )
+                return
+        except Exception:  # noqa: BLE001 - fall through to raw insert
+            pass
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO creative_signals "
-                "(user_id, kind, code, subject_type, subject_id, topic_id, note) "
-                "VALUES (%s, 'steer', %s, 'idea', %s, %s, %s)",
-                (user["id"], code, subject_id, topic_id, note),
+                "(user_id, channel_id, kind, code, subject_type, subject_id, "
+                "topic_id, note) "
+                "VALUES (%s, %s, 'steer', %s, 'idea', %s, %s, %s)",
+                (user["id"], channel, code, subject_id, topic_id, note),
             )
 
 
