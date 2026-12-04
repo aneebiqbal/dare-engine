@@ -60,6 +60,11 @@ no always-on cloud inference.
   the M3 Max hardware limits. Semantic dedupe/rerank lives in
   `api/app/semantic.py` (embeddings when present, deterministic token overlap
   otherwise).
+- Competitor outlier analysis (`api/app/outliers.py`): format-segmented
+  (Shorts vs long-form), age-gated, median + MAD robust z, minimum sample size,
+  explicit uncertainty. Exposed additively as
+  `channel_context.analyze_uploads()["performance_by_format"]`; it never
+  produces CTR, retention or revenue.
 
 ## Outstanding defects / limits
 
