@@ -28,6 +28,16 @@ def cand(title, hook="", archetype=None, **concept):
 
 # --- the playbook itself ------------------------------------------------------------
 
+def test_creative_dna_is_editable_and_mechanisms_match_the_lab():
+    from app import invention
+
+    book = playbook.as_dict()
+    assert book["creative_dna"]["identity"] == "Making technology unexpectedly entertaining"
+    assert [item["id"] for item in book["mechanisms"]] == list(invention.MECHANISMS)
+    assert playbook.mechanism_named("a funny misunderstanding in the kitchen")
+    assert not playbook.mechanism_named("a product overview of the editor")
+
+
 def test_every_principle_is_labelled_and_platform_guidance_has_an_official_url():
     book = playbook.as_dict()
     assert book["version"] == playbook.PLAYBOOK_VERSION

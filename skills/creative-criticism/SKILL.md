@@ -11,7 +11,7 @@ model: creative_model|script_model
 
 ## What it decides
 
-What is wrong with a candidate. `api/app/creative.py:critique` returns model criticisms; the deterministic assess() returns defects, opportunity lenses, near-duplicates and five scores.
+What is wrong with a candidate. `api/app/creative.py:critique` returns model criticisms. The deterministic `assess()` and `entertainment_findings()` return defects, including technical explainers, boring product summaries, article recommendations, predictable "I try X" packaging, and empty humor. They also return opportunity lenses, near-duplicates, and five scores.
 
 ## Inputs
 

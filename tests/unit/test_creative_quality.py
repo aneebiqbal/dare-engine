@@ -583,6 +583,99 @@ def test_rank_qualified_falls_back_to_the_given_order_on_error(monkeypatch):
     assert intelligence._rank_qualified(items, [], [], "t", lead=False) == items
 
 
+def test_tutorial_and_boring_premises_fail_and_entertaining_ones_pass():
+    technical = cand(
+        "How PostgreSQL WAL replay works under the hood",
+        premise="A technical explanation of how write-ahead log replay works.",
+        demonstration="Walk through the internals and explain each step.")
+    assert "TECHNICAL_EXPLANATION" in creative.defects(technical)
+
+    summary = cand(
+        "A full overview of the new video editor release",
+        premise="A product summary of specs and features in the new editor.")
+    assert "BORING_SUMMARY" in creative.defects(summary)
+
+    article = cand(
+        "Seven tips this article recommends for a faster export",
+        premise="The article recommends seven export tips.")
+    assert "ARTICLE_RECOMMENDATION" in creative.defects(article)
+
+    trial = cand(
+        "I try the new AI video editor",
+        premise="I try the new editor and talk through the menus.")
+    assert "PREDICTABLE_TRY" in creative.defects(trial)
+
+    tutorial = cand(
+        "How to install the proxy workflow step by step",
+        demonstration="A step-by-step tutorial on how to use it.")
+    assert "GENERIC_TUTORIAL" in creative.defects(tutorial)
+
+    joke = cand(
+        "The autocomplete that finishes your insults",
+        premise="A phone's autocomplete has been taking the other side of every argument.",
+        humor_mechanism="random jokes")
+    assert "EMPTY_HUMOR" in creative.defects(joke)
+
+    allowed = cand(
+        "I try the toaster that misunderstands the brief",
+        premise="The toaster misunderstands a color grade and answers back.",
+        humor_mechanism="the toaster thinks it is the colorist")
+    assert "PREDICTABLE_TRY" not in creative.defects(allowed)
+
+    entertaining = cand(
+        "The autocomplete that finishes your insults",
+        premise="A phone's autocomplete has been taking the other side of every argument.",
+        demonstration="Type one ordinary sentence and reveal the suggestion that picks a fight.",
+        visible_result="The rude suggestion beside the setting that caused it.",
+        unique_contribution="Treats the suggestion as a character who misunderstood the sentence.",
+        humor_mechanism="the phone thinks it is in the argument",
+        archetype="HIDDEN_DISCOVERY",
+        effort="quick",
+    )
+    assert creative.defects(entertaining) == []
+
+    reversal = cand(
+        "A toaster grades one photo and the photo grades it back",
+        premise="The toaster thinks it is the colorist, and the photo gets the last word.",
+        demonstration="Reveal the toaster prompt and the photo's reply on one screen.",
+        visible_result="The prompt and the reply, side by side.",
+        unique_contribution="The tool and the picture swap who is doing the grading.",
+        humor_mechanism="role reversal: the photo judges the toaster",
+        archetype="TRANSFORMATION",
+        effort="quick",
+    )
+    assert creative.defects(reversal) == []
+
+
+def test_channel_creative_dna_replaces_the_default_identity():
+    from app import playbook
+
+    default = playbook.creative_dna(None)
+    assert default["identity"] == "Making technology unexpectedly entertaining"
+    assert "humorous" in default["personality"]
+    custom = playbook.creative_dna({
+        "creative_dna": {"identity": "from profile"},
+        "persona": {"creative_dna": {
+            "identity": "Making kitchens unexpectedly entertaining",
+            "subject": "cooking",
+        }},
+    })
+    assert custom["identity"] == "Making kitchens unexpectedly entertaining"
+    assert custom["subject"] == "cooking"
+    assert "playful" in custom["personality"]
+    text = creative.concept_instruction({"persona": {"creative_dna": {
+        "identity": "Making kitchens unexpectedly entertaining",
+    }}})
+    assert "Making kitchens unexpectedly entertaining" in text
+    assert "Making technology unexpectedly entertaining" not in text
+    gates = qualification.hard_gates(
+        cand("How PostgreSQL WAL replay works under the hood",
+             premise="An explanation of how replay works under the hood."),
+        None, [])
+    # cand() has no sources, so fabricated_evidence is also present.
+    assert "technical_explanation" in gates
+
+
 def test_existing_concepts_carry_the_concept_not_only_the_title(monkeypatch):
     from app import ideas, intelligence
     rows = [{"title": "Old idea", "angle": "x", "status": "draft", "promise": "p",

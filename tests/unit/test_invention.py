@@ -217,12 +217,36 @@ def test_research_again_steer_names_prior_titles_and_mechanisms():
     assert "research again" in text
 
 
+def test_a_tutorial_is_rejected_and_an_entertaining_premise_is_kept():
+    tutorial = _candidate(
+        "How PostgreSQL WAL replay works under the hood",
+        premise="A technical explanation of how write-ahead log replay works.",
+    )
+    fun = _candidate(
+        "The autocomplete that finishes your insults",
+        premise="The phone has been taking the other side of every argument.",
+        mechanism="funny_misunderstanding",
+        humor_mechanism="the phone thinks it is in the argument",
+    )
+    kept, rejected = invention.reject_broad([tutorial, fun])
+    assert [c["title"] for c in kept] == [fun["title"]]
+    assert "technical_explanation" in rejected[0]["reasons"]
+
+
+def test_a_joke_without_a_mechanism_is_rejected():
+    _kept, rejected = invention.reject_broad([
+        _candidate("Converting a Nespresso timer into a pocket shot clock",
+                   humor_mechanism="random jokes"),
+    ])
+    assert rejected and "empty_humor" in rejected[0]["reasons"]
+
+
 def test_pool_size_follows_the_run_budget():
     """A tighter budget buys fewer candidates: one candidate costs ~500 output
     tokens, and an oversized pool is what made live runs blow their deadline."""
     assert invention._pool_size("quick") == (4, 6)
     assert invention._pool_size("daily") == (invention.MIN_POOL, invention.MAX_POOL)
-    assert invention._pool_size("deep") == (6, 10)
+    assert invention._pool_size("deep") == (10, 16)
 
 
 def test_schema_bounds_match_the_mode(monkeypatch):

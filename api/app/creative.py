@@ -102,7 +102,19 @@ DEFECTS = (
     "NEAR_DUPLICATE_PREMISE",
     # Creative Playbook (api/app/playbook.py, docs/creative-playbook.md).
     "SPOILED_HOOK", "FORCED_COMPARISON", "NEWS_AS_TITLE",
+    # Entertaining Breakthrough-style concepts. Technology can be the subject.
+    # A tutorial, a technical explainer, a product summary, an article list,
+    # predictable "I try X" packaging, or a joke with no mechanism cannot.
+    "TECHNICAL_EXPLANATION", "BORING_SUMMARY", "ARTICLE_RECOMMENDATION",
+    "PREDICTABLE_TRY", "EMPTY_HUMOR",
 )
+
+# Packaging the entertainment bar rejects outright. Rescue must not put these
+# back on the Ideas tab after the gate refused them.
+ENTERTAINMENT_BLOCKS = frozenset({
+    "TECHNICAL_EXPLANATION", "BORING_SUMMARY", "ARTICLE_RECOMMENDATION",
+    "PREDICTABLE_TRY", "EMPTY_HUMOR", "GENERIC_TUTORIAL",
+})
 
 # A concept is a proposal until the creator has actually run it. The model must
 # say which of these it is; a title that asserts a measured outcome while the
@@ -381,77 +393,79 @@ CONCEPT_FIELDS = (
     "experiment_status",
     # Creative Playbook: the kind of video, what keeps a viewer to the end,
     # and the creator's realistic effort (quick | moderate | heavy).
-    "archetype", "why_keep_watching", "effort",
+    "archetype", "why_keep_watching", "effort", "humor_mechanism",
 )
 
 
-def _concept_instruction() -> str:
+def concept_instruction(creator: dict | None = None) -> str:
+    """The concept contract, with this channel's creative DNA filled in."""
     from . import playbook
 
     return (
-        "\n\nA broad subject is NOT a video. Give each candidate a DIFFERENT "
-        "archetype:\n" + playbook.archetype_brief() + "\n"
+        "\n\n" + playbook.dna_line(playbook.creative_dna(creator)) + "\n"
+        "A broad subject is NOT a video. Give each candidate a DIFFERENT "
+        "archetype and one mechanism (unexpected combination, role reversal, "
+        "absurd constraint, before and after, funny misunderstanding, simple "
+        "invention, tech behaving unexpectedly, everyday frustration, hidden "
+        "discovery, surprising explanation, unexpected ending):\n"
+        + playbook.archetype_brief() + "\n"
         "Fields, one or two sentences each:\n"
         "  archetype: one code above\n"
-        "  audience_problem: the exact person and what they want or hit\n"
-        "  premise: the one-sentence idea a viewer remembers (why they click)\n"
-        "  why_keep_watching: what unfolds that keeps them to the end\n"
-        "  demonstration: the genuinely interesting thing that happens on screen\n"
-        "  visible_result: the payoff the viewer literally sees at the end\n"
-        "  unique_contribution: what this creator adds that existing videos lack\n"
-        "  effort: quick (one session), moderate or heavy, for THIS creator\n"
+        "  audience_problem: the exact person and what they hit\n"
+        "  premise: one sentence a non-expert would click\n"
+        "  why_keep_watching: what unfolds until the end\n"
+        "  demonstration: the visual thing that happens on screen\n"
+        "  visible_result: the payoff the viewer sees\n"
+        "  unique_contribution: what existing videos do not do\n"
+        "  humor_mechanism: the comic logic (a misunderstanding, reversal, or "
+        "constraint). Not a random joke.\n"
+        "  effort: quick, moderate, or heavy, for THIS creator\n"
         "  experiment_status: PROPOSED_EXPERIMENT (not run yet), "
         "CREATOR_SUPPLIED_EXPERIENCE, VERIFIED_COMPLETED_EXPERIMENT, "
         "OBSERVED_EXTERNAL_RESULT or HYPOTHETICAL_OUTCOME\n"
         "Rules:\n"
-        "- Prefer quick ideas a creator can film in one sitting with gear they "
-        "already have. The premise must be easy to understand in one sentence "
-        "and catchy enough that a stranger would click; practical value and a "
-        "visible payoff beat clever packaging. Use a test or comparison only "
-        "when its result is unknown and is the point; never do a long task "
-        "twice to compare.\n"
-        "- Never present a proposed result as a completed fact: if it has not "
+        "- Reject excessively technical explanations, generic tutorials, boring "
+        "product summaries, article recommendations, and predictable 'I try X' "
+        "packaging when the try is not the hook.\n"
+        "- Prefer a quick idea filmable in one sitting. Use a test only when its "
+        "result is unknown and is the point; never do a long task twice.\n"
+        "- Never present a proposed result as a completed fact. If it has not "
         "been run, use PROPOSED_EXPERIMENT and describe what you EXPECT. A title "
         "states an outcome ONLY for VERIFIED_COMPLETED_EXPERIMENT, "
         "CREATOR_SUPPLIED_EXPERIENCE or OBSERVED_EXTERNAL_RESULT.\n"
-        "- The hook opens the question; it never states the conclusion.\n"
-        "- News is the why_now, not the title: the title carries the question or "
-        "discovery, never '<release>: I try it'.\n"
-        "- Never invent a source, statistic, quote, version number or personal "
-        "experience.\n"
-        "- The title names the specific tool, feature, document or situation. A "
-        "number, a question mark or an 'I tried' opener is not specificity. Do not "
-        "copy an evidence title.\n"
-        "- Titles never use: for beginners, guide, tutorial, explained, "
-        "step-by-step, complete, ultimate, comprehensive, deep dive, overview, "
-        "introduction to, crash course, best practices, tips, review, top N, the "
-        "future of, the truth about, what you need to know, why X matters, the "
-        "impact of, the evolution of, how to build/make/create/start/use/learn; "
-        "never open with Understanding, Exploring, Discovering, Learning or "
-        "Mastering.\n"
-        "- The promise names what the viewer walks away with; never 'you'll "
-        "learn', 'you'll understand', discover, explore or unlock.\n"
-        "- why_now: 'this week', 'latest', 'recently' or 'breaking' ONLY with an "
-        "evidence item from the last 7 days.\n"
-        "- Cite official, authoritative or news items for facts; a `video` item "
-        "shows what already exists (the gap you fill), never as the source of a "
-        "fact. A craft fix may rest on a viewer's question.\n"
+        "- The hook opens the question. It never states the conclusion.\n"
+        "- News is the why_now, not the title. Never '<release>: I try it'.\n"
+        "- Never invent a source, statistic, quote, version number, or personal "
+        "experience. 'I tried' is not specificity. Do not copy an evidence title.\n"
+        "- Titles never use explained, tutorial, step-by-step, the truth about, "
+        "Understanding, guide, for beginners, deep dive, overview, or how to.\n"
+        "- The promise never says you'll learn, you'll understand, discover, "
+        "explore, or unlock.\n"
+        "- why_now uses 'this week', 'latest', 'recently', or 'breaking' ONLY "
+        "with an evidence item from the last 7 days.\n"
+        "- Cite official, authoritative, or news items for facts. A `video` item "
+        "is never as the source of a fact. A craft fix may rest on a viewer's "
+        "question.\n"
     )
 
 
-CONCEPT_INSTRUCTION = _concept_instruction()
+CONCEPT_INSTRUCTION = concept_instruction(None)
 
 
 # --- bounded model critique ------------------------------------------------
 
 CRITIQUE_SYSTEM = (
-    "You are a demanding editorial critic. For each candidate concept, decide "
-    "whether it is a specific, filmable video or a broad subject in disguise. "
-    "Check: a named audience problem, a premise the creator can actually film, a "
-    "demonstration with a visible result, a real viewer transformation, and a "
-    "contribution only this creator could make. Reject a concept whose title is "
-    "the subject plus 'for beginners', 'guide', 'tutorial', 'questions', 'tips', "
-    "'review' or 'deep dive'. Never invent evidence. Return JSON only."
+    "You are a demanding editorial critic. Technology may be the subject. A "
+    "non-expert watches for entertainment, discovery, or a useful change. "
+    "Reject an excessively technical explanation, a generic tutorial, a boring "
+    "product summary, an article recommendation, and predictable 'I try X' "
+    "packaging when the try is not the hook. Also reject a broad subject and a "
+    "title that is the subject plus 'for beginners', 'guide', 'tutorial', "
+    "'questions', 'tips', 'review', or 'deep dive'. A humor line that is only "
+    "'be funny' or a random joke is EMPTY_HUMOR. A real concept has one "
+    "clickable sentence, a recognizable hook, something to watch, a payoff, a "
+    "humor mechanism, and a feasible production. Never invent evidence. "
+    "Return JSON only."
 )
 CRITIQUE_SCHEMA = {
     "type": "object",
@@ -491,7 +505,10 @@ def critique(user: dict, candidates: list[dict], records: list[dict],
         }
         for i, c in enumerate(candidates)
     ]
+    from . import playbook
+
     prompt = (
+        playbook.dna_line(playbook.creative_dna(creator)) + "\n"
         f"Channel niche: {(creator or {}).get('niche') or 'unspecified'}\n"
         f"Creator expertise: {', '.join((creator or {}).get('expertise') or []) or 'unspecified'}\n"
         f"Evidence titles: {json.dumps([r.get('title') for r in records[:8]], ensure_ascii=False)}\n\n"
@@ -570,6 +587,18 @@ DEFECT_ADVICE = {
     "NEWS_AS_TITLE": "the title is a news item plus a generic act; the news is the "
                      "why_now, the title carries the question or discovery it "
                      "raises (playbook P21)",
+    "TECHNICAL_EXPLANATION": "it explains how something works instead of showing "
+                             "a surprising, watchable event; keep the technology "
+                             "and invent a hook a non-expert would click",
+    "BORING_SUMMARY": "it summarizes a product, release, or feature list; show "
+                      "one thing behaving in a way the viewer did not expect",
+    "ARTICLE_RECOMMENDATION": "it retells an article's recommendations; the "
+                              "video has to do something the article did not film",
+    "PREDICTABLE_TRY": "the title is 'I try X' and the try is not the hook; name "
+                       "the unexpected event, and let the try stay in the method",
+    "EMPTY_HUMOR": "the humor line is a random joke or 'be funny'; name the "
+                   "comic logic (misunderstanding, reversal, constraint, or "
+                   "the tool behaving unexpectedly)",
 }
 
 _NUM_WORD = (r"(?:(?<![.\d])\d+|one|two|three|four|five|six|seven|eight|nine|"
@@ -1070,6 +1099,140 @@ def payoff_device(candidate: dict) -> str | None:
     return None
 
 
+# --- entertainment bar -------------------------------------------------------
+#
+# Technology can be the subject. A non-expert still has to want to click.
+# These patterns are the failure modes the prompts name. A recognizable
+# mechanism in the hook keeps a technical subject that is actually a video.
+
+_TECH_EXPLAIN = re.compile(
+    r"\b(?:how (?:the |a |an |your )?(?:[\w'-]+ ){0,6}?works\b|"
+    r"under the hood|\binternals?\b|"
+    r"(?:technical|in-depth|detailed) (?:explanation|breakdown|overview)|"
+    r"architecture (?:of|overview)|algorithm behind|"
+    r"source[- ]code (?:walkthrough|tour)|implementation details)\b",
+    re.I,
+)
+_BORING_SUMMARY = re.compile(
+    r"\b(?:product (?:summary|overview|roundup|review)|"
+    r"specs?(?: and|&) features|"
+    r"feature (?:list|overview|summary|tour)|"
+    r"(?:quick |brief |full |complete )?(?:summary|overview|rundown) of "
+    r"(?:the )?(?:new )?(?:[\w-]+ ){0,3}?(?:product|app|tool|software|release|"
+    r"update|editor)|"
+    r"everything (?:new|included) in|what(?:'s| is) included|"
+    r"hands-?on overview)\b",
+    re.I,
+)
+_ARTICLE_REC = re.compile(
+    r"\b(?:this article|according to (?:the |this )?(?:article|blog post|post|blog)|"
+    r"(?:the |this )article (?:recommends|suggests|says)|"
+    r"based on (?:the |this )?(?:article|blog post)|"
+    r"(?:tips|tools|apps|ideas|things) (?:from|in) (?:the |this )?(?:article|"
+    r"blog post|post)|"
+    r"as (?:the )?(?:article|post) (?:says|recommends|suggests))\b",
+    re.I,
+)
+_TRY_PACKAGING = re.compile(
+    r"^(?:i|we)\s+(?:try|tried|test|tested|use|used|review|reviewed)\b",
+    re.I,
+)
+_JOKE_STUB = re.compile(
+    r"^(?:none|n/?a|no humor|no humour|random jokes?|just (?:be )?funny|"
+    r"add (?:some |a )?jokes?|haha+|lol+|be humorous|make it funny|"
+    r"throw in (?:a |some )?jokes?)\.?$",
+    re.I,
+)
+_COMIC_LOGIC = re.compile(
+    r"\b(?:misread\w*|misunderstand\w*|role reversal|"
+    r"thinks? (?:it|they|the)|judges?|refuses?|confesses?|"
+    r"as if|punchline|the joke is|swaps? places)\b",
+    re.I,
+)
+
+
+def humor_is_meaningful(text: str) -> bool:
+    """True when the line names comic logic, not a request to be funny."""
+    from . import playbook
+
+    text = " ".join((text or "").split())
+    if len(text) < 12 or _JOKE_STUB.match(text):
+        return False
+    return bool(playbook.mechanism_named(text) or _COMIC_LOGIC.search(text))
+
+
+def _hook_blob(candidate: dict) -> str:
+    concept = _concept(candidate)
+    return " ".join(str(part) for part in (
+        candidate.get("title"), candidate.get("hook"), concept.get("premise"),
+    ) if part)
+
+
+def _has_creative_hook(candidate: dict) -> bool:
+    from . import playbook
+
+    blob = _hook_blob(candidate)
+    return bool(playbook.mechanism_named(blob) or _COMIC_LOGIC.search(blob))
+
+
+def _humor_slot(candidate: dict):
+    """The humor field when the concept actually carries one, else None.
+
+    A legacy candidate with no humor field is not failed here. A blank or
+    joke-stub field is, because the generator was asked for the logic.
+    """
+    concept = candidate.get("concept")
+    if isinstance(concept, dict) and "humor_mechanism" in concept:
+        return concept.get("humor_mechanism") or ""
+    if "humor_mechanism" in candidate:
+        return candidate.get("humor_mechanism") or ""
+    return None
+
+
+def entertainment_findings(candidate: dict) -> list[dict]:
+    """Deterministic entertainment failures. Each item matches ``explain_defects``."""
+    out: list[dict] = []
+
+    def add(code: str, reason: str, field: str = "title") -> None:
+        out.append({"code": code, "reason": reason, "field": field,
+                    "evidence_ids": []})
+
+    concept = _concept(candidate)
+    title = (candidate.get("title") or "").strip()
+    premise = (concept.get("premise") or "").strip()
+    promise = (candidate.get("promise") or "").strip()
+    angle = (candidate.get("angle") or "").strip()
+    body = " ".join(part for part in (title, premise, promise, angle) if part)
+    if tech := _TECH_EXPLAIN.search(title) or _TECH_EXPLAIN.search(premise):
+        if not _has_creative_hook(candidate):
+            add("TECHNICAL_EXPLANATION",
+                f"it explains the mechanism ('{tech.group(0)}') instead of a "
+                "hook a non-expert would click")
+    if summary := _BORING_SUMMARY.search(title) or _BORING_SUMMARY.search(premise):
+        add("BORING_SUMMARY",
+            f"it summarizes a product ('{summary.group(0)}') instead of showing "
+            "one surprising event", "title" if _BORING_SUMMARY.search(title) else "premise")
+    if article := _ARTICLE_REC.search(body):
+        add("ARTICLE_RECOMMENDATION",
+            f"it recommends what an article already said ('{article.group(0)}')",
+            "premise" if _ARTICLE_REC.search(premise) else "title")
+    if _TRY_PACKAGING.search(title) and not _has_creative_hook(candidate):
+        add("PREDICTABLE_TRY",
+            "the title is 'I try X' packaging and the try is not the hook")
+    slot = _humor_slot(candidate)
+    if slot is not None and not humor_is_meaningful(slot):
+        shown = " ".join(str(slot).split())[:80] or "empty"
+        add("EMPTY_HUMOR",
+            f"humor has no mechanism ('{shown}')", "humor_mechanism")
+    return out
+
+
+def entertainment_block_codes(candidate: dict) -> list[str]:
+    """Defect codes the entertainment bar fires, in DEFECTS order."""
+    found = {item["code"] for item in entertainment_findings(candidate)}
+    return [code for code in DEFECTS if code in found]
+
+
 # --- format and evidence rules -----------------------------------------------
 
 def quality_findings(candidate: dict,
@@ -1084,6 +1247,7 @@ def quality_findings(candidate: dict,
     title = (candidate.get("title") or "").strip()
     if not title:
         return out
+    out.extend(entertainment_findings(candidate))
     concept = _concept(candidate)
     demo = concept.get("demonstration") or ""
     tests = bool(_STRONG_TEST.search(demo))
@@ -1713,11 +1877,12 @@ def quality_scores(candidate: dict, records: list[dict] | None = None,
     if re.search(r"\b(?:whether|which|does|if)\b", f"{title} {premise}", re.I):
         value += 1
         reasons.append("names the unknown the video resolves")
-    if codes & {"UNVERIFIED_OUTCOME_CLAIM", "GENERIC_TOPIC", "LISTICLE"}:
+    flat = codes & ({"UNVERIFIED_OUTCOME_CLAIM", "GENERIC_TOPIC", "LISTICLE"}
+                    | ENTERTAINMENT_BLOCKS)
+    if flat:
         value -= 2
-        reasons.append("curiosity comes from a stated result or packaging: "
-                       + ", ".join(sorted(codes & {"UNVERIFIED_OUTCOME_CLAIM",
-                                                   "GENERIC_TOPIC", "LISTICLE"})))
+        reasons.append("curiosity comes from packaging or a flat premise: "
+                       + ", ".join(sorted(flat)))
     score("curiosity", value, reasons,
           [i for l in lenses for i in l["evidence_ids"]])
 
@@ -1733,10 +1898,10 @@ def quality_scores(candidate: dict, records: list[dict] | None = None,
         value -= 3 if dupes[0]["similarity"] >= 0.8 else 2
         reasons.append(f"repeats '{dupes[0]['title']}' "
                        f"(similarity {dupes[0]['similarity']})")
-    if codes & {"GENERIC_TUTORIAL", "LISTICLE", "GENERIC_TOPIC"}:
+    generic = codes & ({"LISTICLE", "GENERIC_TOPIC"} | ENTERTAINMENT_BLOCKS)
+    if generic:
         value -= 2
-        reasons.append("generic format: " + ", ".join(sorted(
-            codes & {"GENERIC_TUTORIAL", "LISTICLE", "GENERIC_TOPIC"})))
+        reasons.append("generic format: " + ", ".join(sorted(generic)))
     if not lenses:
         value -= 1
         reasons.append("no opportunity lens")
@@ -1756,12 +1921,13 @@ def quality_scores(candidate: dict, records: list[dict] | None = None,
     if device:
         value += 1
         reasons.append(f"the payoff happens on camera ({device})")
-    if not (codes & {"WEAK_VIEWER_PROMISE", "NO_DEMONSTRABLE_PAYOFF", "GENERIC_TUTORIAL"}):
+    payoff_defects = codes & (
+        {"WEAK_VIEWER_PROMISE", "NO_DEMONSTRABLE_PAYOFF"} | ENTERTAINMENT_BLOCKS)
+    if not payoff_defects:
         value += 1
         reasons.append("no vague-promise or walkthrough defect")
     else:
-        reasons.append("payoff defect: " + ", ".join(sorted(
-            codes & {"WEAK_VIEWER_PROMISE", "NO_DEMONSTRABLE_PAYOFF", "GENERIC_TUTORIAL"})))
+        reasons.append("payoff defect: " + ", ".join(sorted(payoff_defects)))
     score("payoff", value, reasons)
 
     # Audience relevance: the channel's own audience and pillars, plus a real
@@ -2363,8 +2529,9 @@ def research_again_prompt(steer: dict) -> str:
 # without changing the concept.
 WORDING_DEFECTS = ("UNVERIFIED_OUTCOME_CLAIM", "INVENTED_EXPERIENCE",
                    # Playbook: a spoiled hook or a news-headline title is
-                   # packaging; the idea under it may be sound.
-                   "SPOILED_HOOK", "NEWS_AS_TITLE")
+                   # packaging; the idea under it may be sound. "I try X" is
+                   # the same kind of packaging when a real hook sits under it.
+                   "SPOILED_HOOK", "NEWS_AS_TITLE", "PREDICTABLE_TRY")
 # Gates (qualification / intelligence) a rewrite or a citation can fix.
 FIXABLE_GATES = ("video_only_evidence", "unsupported_urgency",
                  "missing_audience", "missing_audience_value", "too_short")

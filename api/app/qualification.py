@@ -139,6 +139,11 @@ def hard_gates(candidate: dict, creator: dict | None,
         haystack = f"{title} {angle}".lower()
         if any(a and a in haystack for a in avoid | exclusions):
             gates.append("incompatible_creator_preferences")
+    from . import creative
+    for code in creative.entertainment_block_codes(candidate):
+        lowered = code.lower()
+        if lowered not in gates:
+            gates.append(lowered)
     return gates
 
 

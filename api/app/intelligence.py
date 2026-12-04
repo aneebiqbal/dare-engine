@@ -124,7 +124,9 @@ SYSTEM = (
     "and catchy enough that a stranger would click — a clear hook and practical "
     "payoff, never vague topics or empty clickbait. Ground the premise in an "
     "audience frustration when the evidence has one. Entertaining and accessible "
-    "beats a technical comparison or a restated article or video title. Every "
+    "beats a technical comparison or a restated article or video title. "
+    "Reject technical explainers, generic tutorials, product summaries, "
+    "article recommendations, and predictable 'I try X' packaging. Every "
     "candidate must cite at least one evidence id exactly. Never invent a source, "
     "a statistic or a quote. Reject vague topics. Return JSON only."
 )

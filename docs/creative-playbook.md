@@ -1,4 +1,4 @@
-# Creative Playbook — `creative-playbook-1` (2026-12-03)
+# Creative Playbook (`creative-playbook-2`, 2026-12-04)
 
 The prose half of `api/app/playbook.py`. The ideation prompt, the deterministic gates in
 `api/app/creative.py` and Today's Best Opportunities (`api/app/opportunities.py`) all read the
@@ -307,3 +307,29 @@ was copied into a fresh channel. The device is the SIMULATED one from `scripts/q
     carries it.
   - The simulated cards repeated earlier ones, so the slate held 0 cards, with the stated
     reason "4 repeated an earlier idea".
+
+## Creative DNA and mechanisms
+
+`creative-playbook-2` adds an editable creative DNA and the mechanism list the
+invention lab uses.
+
+The default DNA is a proposal. A channel replaces any field by storing
+`creative_dna` on its creator profile or persona. Unset fields keep the default.
+
+The default identity is "Making technology unexpectedly entertaining."
+The personality is curious, humorous, playful, inventive, surprising, intelligent
+but accessible, visual, and human. Technology is the subject. People watch for
+entertainment, discovery, or a useful change.
+
+`creative.entertainment_findings` rejects an excessively technical explanation,
+a generic tutorial, a boring product summary, an article recommendation,
+predictable "I try X" packaging when that try is not the hook, and a humor
+line that is only a random joke.
+
+A developed concept names one clickable sentence, a hook, a visual moment, a
+payoff, a humor mechanism, and a feasible production. Mechanism ids live on
+`playbook.CREATIVE_MECHANISMS` and `invention.MECHANISMS`. A deep lab run asks
+for 10 to 16 premises and keeps up to 5. One develop reply still holds 4,
+because a fifth concept in that same reply truncated the set on the measured
+local worker. A later call keeps the fifth when the clock allows
+(`intelligence.developed_limit`).

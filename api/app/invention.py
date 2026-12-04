@@ -25,7 +25,7 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, Request
 
-from . import creative, db, intelligence, research_worker
+from . import creative, db, intelligence, playbook, research_worker
 from .ai import (reset_queue_credit, run_ai, set_research_deadline,
                  set_research_run_id)
 from .config import settings
@@ -47,54 +47,22 @@ MAX_POOL = 8
 def _pool_size(mode: str) -> tuple[int, int]:
     """Pool bounds per mode.
 
-    Measured on this machine's shared runtime, one candidate costs roughly
-    500 output tokens; a 16-candidate pool took the 27B model ~8 minutes and
-    blew a 300 s run budget. A smaller pool still selects 4-5 but finishes
-    inside the budget the research experience promises.
+    One candidate costs roughly 500 output tokens. A 16-candidate pool
+    measured about 8 minutes on the 27B and missed a 300s daily budget.
+    Deep mode's budget is 900s, which is where 10-16 premises fit.
     """
     if mode == "quick":
         return 4, 6
     if mode == "deep":
-        return 6, 10
+        return 10, 16
     return MIN_POOL, MAX_POOL
 
 # The instruction lenses the lab draws from. A candidate names exactly one.
-MECHANISMS = (
-    "unexpected_combination",
-    "role_reversal",
-    "absurd_constraint",
-    "before_after_transformation",
-    "funny_misunderstanding",
-    "simple_invention",
-    "playful_challenge",
-    "technology_behaving_unexpectedly",
-    "everyday_frustration",
-    "hidden_discovery",
-    "surprising_explanation",
-    "unexpected_ending",
-)
-MECHANISM_BRIEF = {
-    "unexpected_combination": "two unrelated things combined into one video",
-    "role_reversal": "the viewer, the tool or the creator swaps places",
-    "absurd_constraint": "one ridiculous rule the video must obey",
-    "before_after_transformation": "a visible before turned into an after",
-    "funny_misunderstanding": "someone reasonable reads a situation wrong",
-    "simple_invention": "a small, useful thing built from what is at hand",
-    "playful_challenge": "a game with a win condition the viewer watches",
-    "technology_behaving_unexpectedly": "a tool does something its own docs deny",
-    "everyday_frustration": "a small daily annoyance made the subject",
-    "hidden_discovery": "something plain hiding in plain sight is revealed",
-    "surprising_explanation": "a counter-intuitive cause is traced and shown",
-    "unexpected_ending": "the payoff lands somewhere the setup did not point",
-}
-HUMOR_MECHANISMS = {
-    "role_reversal", "absurd_constraint", "funny_misunderstanding",
-    "playful_challenge", "technology_behaving_unexpectedly", "unexpected_ending",
-}
-VISUAL_MECHANISMS = {
-    "before_after_transformation", "hidden_discovery", "surprising_explanation",
-    "unexpected_ending", "simple_invention",
-}
+# The playbook owns the list so prompts and gates share one catalog.
+MECHANISMS = tuple(item[0] for item in playbook.CREATIVE_MECHANISMS)
+MECHANISM_BRIEF = {item[0]: item[1] for item in playbook.CREATIVE_MECHANISMS}
+HUMOR_MECHANISMS = {item[0] for item in playbook.CREATIVE_MECHANISMS if item[2]}
+VISUAL_MECHANISMS = {item[0] for item in playbook.CREATIVE_MECHANISMS if item[3]}
 
 # The critic's defects that reject a candidate outright. The rest are recorded
 # as reasons and lower the ranking; a model criticism is never ground truth.
@@ -103,6 +71,8 @@ CRITIC_BLOCKING = frozenset({
     "NO_DIFFERENTIATION", "REPETITIVE_FORMAT", "NEAR_DUPLICATE_PREMISE",
     "IMPLAUSIBLE_PRODUCTION", "FORCED_COMPARISON", "SPOILED_HOOK",
     "RESTATED_SOURCE", "EVIDENCE_MISMATCH",
+    "TECHNICAL_EXPLANATION", "BORING_SUMMARY", "ARTICLE_RECOMMENDATION",
+    "PREDICTABLE_TRY", "EMPTY_HUMOR",
 })
 
 SPECIALISTS = (
@@ -119,13 +89,18 @@ SPECIALISTS = (
 SYSTEM = (
     "You are a room of six specialists inventing short-video concepts for one "
     "creator and one topic. " + SPECIALISTS + "\n"
+    "Creative DNA, editable per channel: making technology unexpectedly "
+    "entertaining. Technology is the subject. A non-expert watches for "
+    "entertainment, discovery, or a useful change. "
     "Every candidate uses exactly ONE mechanism from the list. Vary the "
-    "mechanisms across the pool; never repeat one. A broad subject is NOT a "
-    "video: each candidate names a specific audience problem, a premise a "
-    "stranger understands in one sentence, and something the viewer watches "
-    "happen on camera. Never invent a source, a statistic or a personal "
-    "experience. Every candidate cites at least one evidence id exactly. "
-    "Return JSON only."
+    "mechanisms. A broad subject is NOT a video. Reject technical explainers, "
+    "generic tutorials, product summaries, article recommendations, and "
+    "'I try X' packaging when the try is not the hook. Each candidate names a "
+    "specific audience problem, one sentence a stranger would click, a humor "
+    "mechanism that is the comic logic rather than a random joke, and something "
+    "the viewer watches happen on camera. Never invent a source, a statistic "
+    "or a personal experience. Every candidate cites at least one evidence id "
+    "exactly. Return JSON only."
 )
 
 LAB_SCHEMA = {
@@ -156,7 +131,8 @@ LAB_SCHEMA = {
                     "specialist_notes": {"type": "object"},
                 },
                 "required": ["title", "premise", "audience", "reason_to_watch",
-                             "audience_problem", "source_ids", "mechanism", "effort"],
+                             "audience_problem", "humor_mechanism", "source_ids",
+                             "mechanism", "effort"],
             },
         }
     },
@@ -293,6 +269,15 @@ def reject_broad(candidates: list[dict]) -> tuple[list[dict], list[dict]]:
             gates.append("missing_reason_to_watch")
         if not (candidate.get("mechanism") or "").strip():
             gates.append("missing_mechanism")
+        for code in creative.entertainment_block_codes(candidate):
+            lowered = code.lower()
+            if lowered not in gates:
+                gates.append(lowered)
+        # The lab always asks for comic logic. A missing field is the same
+        # failure as a joke stub. Ideation leaves legacy rows without the field.
+        if "empty_humor" not in gates and not creative.humor_is_meaningful(
+                candidate.get("humor_mechanism") or ""):
+            gates.append("empty_humor")
         if gates:
             rejected.append({
                 "title": title, "mechanism": candidate.get("mechanism") or "",
@@ -497,6 +482,7 @@ def _prompt(topic: dict, records: list[dict], creator: dict | None,
     ]
     return (
         intelligence.creator_brief(creator, topic)
+        + playbook.dna_line(playbook.creative_dna(creator)) + "\n"
         + f"Topic: {topic['name']}\n"
         + f"Region: {topic.get('region') or 'unspecified'}\n"
         + f"Language: {topic.get('language') or 'unspecified'}\n\n"
@@ -918,7 +904,8 @@ def execute_lab_run(run_id: str, topic_id: str, user: dict, job_id: str | None =
             scores = score_concept(candidate, records, creator, prior)
             scored.append({"index": index, "candidate": candidate,
                            "scores": scores, "mechanism": candidate.get("mechanism") or ""})
-        selected, rejected_select = select_concepts(scored)
+        selected, rejected_select = select_concepts(
+            scored, 4 if mode == "quick" else SELECT_LIMIT)
         counters["selected"] = len(selected)
         if not selected:
             _persist_rejected(run_id, topic_id, rejected)

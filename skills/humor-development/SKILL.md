@@ -1,7 +1,7 @@
 ---
 name: Humor development
 version: 1.0.0
-summary: Recognises humor-related feedback ('funnier') and records it as a creative signal. No humor generation or scoring exists yet.
+summary: Requires a humor mechanism with comic logic, scores that signal in the lab, and still records a 'funnier' feedback click.
 model: none
 ---
 
@@ -11,7 +11,7 @@ model: none
 
 ## What it decides
 
-Whether a message is humor feedback. `api/app/assistant.py:_parse_intent` maps 'funnier / funny / more humor' to the feedback code 'funnier'; the assistant records it as a creative_signals row.
+Two checks. `api/app/creative.py:humor_is_meaningful` accepts a humor line only when it names comic logic (a misunderstanding, a reversal, a tool that judges or refuses). A stub such as "random jokes" is `EMPTY_HUMOR`. The lab gate `invention.reject_broad` requires that line on every candidate. `invention.score_concept` still reports `humor_potential` from the line, the twist, and the mechanism. Separately, `api/app/assistant.py:_parse_intent` maps 'funnier / funny / more humor' to the feedback code 'funnier' and records a creative_signals row.
 
 ## Inputs
 
@@ -39,14 +39,14 @@ an unknown code is refused, never silently recorded
 
 ## Known limitations
 
-NOT-YET-EXECUTED: no humor generation, humor rubric or humor score exists. The code only recognises the request and stores a signal; personalization.REASONS does not yet include a humor code, so the signal is not a ranking adjustment.
+The feedback click is still only a stored signal. personalization.REASONS does not include a humor code, so that click is not a ranking adjustment. Generation does not invent jokes. It rejects a humor field that has no mechanism.
 
 ## Success metrics
 
-humor feedback signals recorded; humor quality not yet measured
+humor feedback signals recorded; empty humor rejected; lab humor_potential scored 0-4
 
 ## Fixtures
 
 tests/unit/test_personalization.py
 
-Code target: `app.assistant:_parse_intent`.
+Code target: `app.creative:humor_is_meaningful` and `app.assistant:_parse_intent`.

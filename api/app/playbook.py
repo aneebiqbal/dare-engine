@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 
-PLAYBOOK_VERSION = "creative-playbook-1"   # bump with docs/creative-playbook.md
+PLAYBOOK_VERSION = "creative-playbook-2"   # bump with docs/creative-playbook.md
 LABELS = ("PLATFORM_GUIDANCE", "CREATOR_REPORTED", "OBSERVED", "HYPOTHESIS")
 
 SOURCES = {
@@ -188,6 +188,114 @@ EFFORTS = ("quick", "moderate", "heavy")
 MIX_CLASSES = ("high_curiosity", "easy_educational", "timely", "investigation", "evergreen")
 MIX_LABEL = {"high_curiosity": "High curiosity", "easy_educational": "Easy educational",
              "timely": "Timely", "investigation": "Investigation", "evergreen": "Evergreen"}
+
+# Editable creative DNA. The default is a proposal for a technology channel.
+# A channel replaces any field by storing ``creative_dna`` on the creator
+# profile or on ``persona``. Unset fields keep the default. It is not a claim
+# that every channel uses this identity.
+DEFAULT_CREATIVE_DNA = {
+    "identity": "Making technology unexpectedly entertaining",
+    "personality": (
+        "curious", "humorous", "playful", "inventive", "surprising",
+        "intelligent-but-accessible", "visual", "human",
+    ),
+    "subject": "technology",
+    "why_watch": ("entertainment", "discovery", "useful transformation"),
+    "accessibility": "A non-expert can understand the sentence and still learn something real",
+}
+
+# Invention mechanisms. ``humor`` and ``visual`` match the lab's score weights.
+# Ids stay stable so a stored candidate still names a known mechanism.
+CREATIVE_MECHANISMS = (
+    ("unexpected_combination", "two unrelated things combined into one video", False, False),
+    ("role_reversal", "the viewer, the tool or the creator swaps places", True, False),
+    ("absurd_constraint", "one ridiculous rule the video must obey", True, False),
+    ("before_after_transformation", "a visible before turned into an after", False, True),
+    ("funny_misunderstanding", "someone reasonable reads a situation wrong", True, False),
+    ("simple_invention", "a small useful thing built from what is at hand", False, True),
+    ("playful_challenge", "a game with a win condition the viewer watches", True, False),
+    ("technology_behaving_unexpectedly", "a tool does something its own docs deny", True, False),
+    ("everyday_frustration", "a small daily annoyance made the subject", False, False),
+    ("hidden_discovery", "something plain hiding in plain sight is revealed", False, True),
+    ("surprising_explanation", "a counter-intuitive cause is traced and shown", False, True),
+    ("unexpected_ending", "the payoff lands somewhere the setup did not point", True, True),
+)
+_MECHANISM_PHRASE = re.compile(
+    r"\b(?:unexpected combinations?|role reversals?|absurd constraints?|"
+    r"funny misunderstandings?|misunderstands?|misreads?|"
+    r"simple inventions?|behaving unexpectedly|everyday frustrations?|"
+    r"hidden discover(?:y|ies)|surprising explanations?|unexpected endings?|"
+    r"before and after|before-and-after)\b",
+    re.I,
+)
+
+
+def _dna_list(value, fallback: tuple[str, ...]) -> list[str]:
+    if isinstance(value, str):
+        parts = [part.strip() for part in value.split(",") if part.strip()]
+    elif isinstance(value, (list, tuple)):
+        parts = [str(part).strip() for part in value if str(part).strip()]
+    else:
+        parts = []
+    return parts[:12] or list(fallback)
+
+
+def creative_dna(creator: dict | None = None) -> dict:
+    """The channel's creative DNA, or the default proposal when unset."""
+    base = {
+        "identity": DEFAULT_CREATIVE_DNA["identity"],
+        "personality": list(DEFAULT_CREATIVE_DNA["personality"]),
+        "subject": DEFAULT_CREATIVE_DNA["subject"],
+        "why_watch": list(DEFAULT_CREATIVE_DNA["why_watch"]),
+        "accessibility": DEFAULT_CREATIVE_DNA["accessibility"],
+    }
+    raw: dict = {}
+    if isinstance(creator, dict):
+        direct = creator.get("creative_dna")
+        if isinstance(direct, dict):
+            raw.update(direct)
+        persona = creator.get("persona")
+        if isinstance(persona, dict) and isinstance(persona.get("creative_dna"), dict):
+            raw.update(persona["creative_dna"])
+    for key in ("identity", "subject", "accessibility"):
+        value = raw.get(key)
+        if isinstance(value, str):
+            text = " ".join(value.split())
+            if text:
+                base[key] = text[:180]
+    if "personality" in raw:
+        base["personality"] = _dna_list(
+            raw.get("personality"), DEFAULT_CREATIVE_DNA["personality"])
+    if "why_watch" in raw:
+        base["why_watch"] = _dna_list(
+            raw.get("why_watch"), DEFAULT_CREATIVE_DNA["why_watch"])
+    return base
+
+
+def dna_line(dna: dict | None = None) -> str:
+    """One prompt line. A channel override replaces only the fields it sets."""
+    dna = dna or creative_dna(None)
+    subject = str(dna["subject"])
+    if subject[:1].islower():
+        subject = subject[:1].upper() + subject[1:]
+    access = str(dna["accessibility"]).rstrip(".")
+    return (
+        f"Channel creative DNA, editable. {dna['identity']}. "
+        f"Personality is {', '.join(dna['personality'])}. "
+        f"{subject} is the subject. "
+        f"People watch for {', '.join(dna['why_watch'])}. {access}."
+    )
+
+
+def mechanism_named(text: str) -> bool:
+    """True when the text names a creative mechanism, not a subject alone."""
+    return bool(_MECHANISM_PHRASE.search(text or ""))
+
+
+def mechanism_brief() -> str:
+    """The mechanisms as compact prompt lines."""
+    return "\n".join(f"- {mid}: {brief}" for mid, brief, *_rest in CREATIVE_MECHANISMS)
+
 
 # The six questions every concept must answer (the task's contract).
 CONCEPT_QUESTIONS = (
@@ -509,4 +617,9 @@ def as_dict() -> dict:
             "sources": [{"id": k, "label": v[0], "title": v[1], "url": v[2]}
                         for k, v in SOURCES.items()],
             "principles": [principle(p[0]) for p in PRINCIPLES],
-            "archetypes": ARCHETYPES, "mix_classes": MIX_LABEL}
+            "archetypes": ARCHETYPES, "mix_classes": MIX_LABEL,
+            "creative_dna": creative_dna(None),
+            "mechanisms": [
+                {"id": mid, "brief": brief, "humor": humor, "visual": visual}
+                for mid, brief, humor, visual in CREATIVE_MECHANISMS
+            ]}

@@ -1,7 +1,7 @@
 ---
 name: Creative invention
 version: 1.0.0
-summary: Generates a cited concept pool with the lab mechanisms, rejects broad and duplicate ideas, critiques and selects 4-5.
+summary: Generates a cited concept pool from the editable creative DNA and lab mechanisms, rejects tutorials and flat jokes, critiques and selects 4-5.
 model: creative_model|script_model
 ---
 
@@ -11,7 +11,7 @@ model: creative_model|script_model
 
 ## What it decides
 
-The creative invention lab. `api/app/invention.py:execute_lab_run` generates a 10-16 candidate pool with the mechanism brief, rejects broad and duplicate concepts, applies the critic, scores and selects.
+The creative invention lab. `api/app/invention.py:execute_lab_run` reads `playbook.creative_dna` and `playbook.CREATIVE_MECHANISMS`. A deep run asks for 10-16 premises. Quick and daily stay smaller because a 16-candidate reply measured about 8 minutes and missed a 300s budget. The run rejects broad, tutorial, technical-explainer, and empty-humor concepts, applies the critic, scores, and selects 4 on a quick run or 5 otherwise.
 
 ## Inputs
 
