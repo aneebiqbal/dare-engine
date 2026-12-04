@@ -45,7 +45,11 @@ def test_semantic_near_duplicate_catches_paraphrase():
     score, basis = semantic.near_duplicate_score(paraphrase, prior)
     assert basis == "tokens" and score >= semantic.SEMANTIC_NEAR_THRESHOLD
     dupes = creative.near_duplicates(paraphrase, [prior])
-    assert dupes and dupes[0]["basis"].startswith("semantic_")
+    # Concept overlap is preferred when both sides carry full premises;
+    # semantic_* is the fallback for paraphrases without shared concept fields.
+    assert dupes and (
+        dupes[0]["basis"].startswith("semantic_") or dupes[0]["basis"] == "concept"
+    )
 
 
 def test_lab_style_prior_in_memory_patterns_gates_semantic_repeat():

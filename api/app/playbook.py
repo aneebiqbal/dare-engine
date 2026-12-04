@@ -349,10 +349,14 @@ def entertainment_format_penalty(candidate: dict, creator: dict | None = None,
         return 0
     from . import creative as _creative
 
+    arch = archetype_of(candidate)
+    # Filmable preferred formats (experiments, challenges, comparisons…) keep
+    # their score even when soft packaging defects also fire.
+    if arch in PREFERRED_ENTERTAINMENT_ARCHETYPES:
+        return 0
     codes = defects if defects is not None else set(_creative.defects(candidate))
     if codes & GENERIC_ENTERTAINMENT_DEFECTS:
         return 3
-    arch = archetype_of(candidate)
     if arch and arch not in PREFERRED_ENTERTAINMENT_ARCHETYPES:
         if arch == "TECHNICAL_BREAKTHROUGH":
             return 2

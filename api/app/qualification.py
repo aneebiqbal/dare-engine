@@ -259,10 +259,17 @@ def near_duplicate_gate(candidate: dict, existing: list) -> str | None:
 
 def _demand_evidenced(observed: list, indirect: list, demand_match: bool,
                       lenses: list[dict]) -> bool:
+    """Demand is evidenced only by demand signals — never by bare source rows.
+
+    Opportunity lenses may describe how a concept uses evidence, but they must
+    not invent OBSERVED_DEMAND when the run produced none.
+    """
     if observed and demand_match:
         return True
     if indirect:
         return True
+    if not observed and not indirect:
+        return False
     demand_lenses = {
         "AUDIENCE_QUESTION", "CONTRADICTORY_ADVICE", "MISSING_DEMONSTRATION",
         "PRACTICAL_EXPERIMENT", "UNEXPLORED_COMPARISON", "OUTDATED_TUTORIAL",

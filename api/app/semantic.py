@@ -59,11 +59,17 @@ def concept_blob(item) -> str:
     return " ".join(parts)
 
 
-def shared_source_overlap(a: dict, b: dict) -> bool:
+def shared_source_overlap(a, b) -> bool:
     """True when both sides cite the same evidence URLs or fingerprints."""
-    def urls(side: dict) -> set[str]:
+    def urls(side) -> set[str]:
+        if isinstance(side, str):
+            return set()
+        if not isinstance(side, dict):
+            return set()
         out = {str(u).strip() for u in (side.get("sources") or []) if str(u).strip()}
         for ref in side.get("evidence_refs") or []:
+            if not isinstance(ref, dict):
+                continue
             if ref.get("url"):
                 out.add(str(ref["url"]).strip())
             if ref.get("fingerprint"):

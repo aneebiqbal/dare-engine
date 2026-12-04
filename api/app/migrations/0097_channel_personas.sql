@@ -80,4 +80,22 @@ CREATE UNIQUE INDEX channel_strategy_one_draft_idx
 CREATE UNIQUE INDEX channel_strategy_one_approved_idx
     ON channel_strategy_proposals (channel_id, persona_id) WHERE status = 'approved';
 
--- research_runs still stamp from creator_channels (the active persona mirror).
+-- research_runs stamp from creator_channels (the active persona mirror).
+CREATE OR REPLACE FUNCTION research_runs_stamp_intelligence() RETURNS trigger AS $$
+BEGIN
+    IF NEW.channel_id IS NOT NULL THEN
+        SELECT c.persona_version, c.strategy_version, c.context_version
+          INTO NEW.persona_version, NEW.strategy_version, NEW.context_version
+          FROM creator_channels c
+         WHERE c.id = NEW.channel_id;
+        SELECT p.id INTO NEW.strategy_proposal_id
+          FROM channel_strategy_proposals p
+          JOIN creator_channels c ON c.id = p.channel_id
+         WHERE p.channel_id = NEW.channel_id AND p.status = 'approved'
+           AND p.persona_id IS NOT DISTINCT FROM c.active_persona_id
+         ORDER BY p.approved_at DESC NULLS LAST
+         LIMIT 1;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
