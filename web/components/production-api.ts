@@ -53,6 +53,16 @@ export type PlanScene = {
   shots: PlanItem[];
   shorts: string[];
   recorded: boolean;
+  role: string;
+  purpose: string;
+  show: string;
+  action: string;
+  camera: string;
+  on_screen: string;
+  broll: string;
+  editing: string;
+  sound: string;
+  transition: string;
 };
 
 export type RecordingPlan = {
@@ -66,6 +76,7 @@ export type RecordingPlan = {
   channel_name?: string | null;
   hook: string;
   payoff: string;
+  experiment_status: string;
   planned_seconds: number;
   scenes: PlanScene[];
   shots: PlanItem[];

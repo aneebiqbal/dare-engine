@@ -147,9 +147,10 @@ function DossierPreview({ dossier }: { dossier: Record<string, unknown> }) {
         <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Recording script</span>
         <ol className="ml-4 list-decimal gap-1">
           {beats.map((beat, i) => (
-            <li key={i} className="mb-1">
-              <strong>{beat.beat}</strong> — {beat.narration}
-              {beat.visual ? <span className="text-muted"> · {beat.visual}</span> : null}
+            <li key={i} className="mb-2">
+              <strong>{beat.beat}</strong>
+              <p className="whitespace-pre-line">{beat.narration}</p>
+              {beat.visual ? <p className="text-muted">Show. {beat.visual}</p> : null}
             </li>
           ))}
         </ol>

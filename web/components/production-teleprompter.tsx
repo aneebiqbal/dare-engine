@@ -10,9 +10,10 @@
  *    a "mark scene recorded" tick that is saved to the idea's checklist.
  *
  * Keys: Space play/pause · ↑/↓ speed · ←/→ previous/next beat · +/− text size
- * · M mirror · N notes · S switch mode · R mark scene recorded · F full screen
- * · Home back to the start. Respects prefers-reduced-motion (starts in scene
- * mode, never animates on its own) and holds a screen wake lock while open.
+ * · M mirror · N notes · J just the line · S switch mode · R mark scene recorded
+ * · F full screen · Home back to the start. Respects prefers-reduced-motion
+ * (starts in scene mode, never animates on its own) and holds a screen wake
+ * lock while open.
  */
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -20,10 +21,25 @@ import { errorMessage } from "@/lib/research-api";
 import { fmtTime, productionApi, type PlanScene, type RecordingPlan } from "./production-api";
 
 type Mode = "scroll" | "scenes";
-type Settings = { speed: number; size: number; mirror: boolean; notes: boolean; mode: Mode };
+type Settings = {
+  speed: number;
+  size: number;
+  mirror: boolean;
+  notes: boolean;
+  mode: Mode;
+  simplify: boolean;
+};
 
 const SETTINGS_KEY = "clipdesk.teleprompter.v1";
-const DEFAULTS: Settings = { speed: 5, size: 56, mirror: false, notes: true, mode: "scroll" };
+const NOTES_KEY = "clipdesk.teleprompter.notes.v1";
+const DEFAULTS: Settings = {
+  speed: 5,
+  size: 56,
+  mirror: false,
+  notes: true,
+  mode: "scenes",
+  simplify: false,
+};
 const SPEED_MIN = 1;
 const SPEED_MAX = 20;
 const SIZE_MIN = 28;
@@ -52,7 +68,8 @@ function loadSettings(): Settings {
       size: clamp(Number(s.size) || DEFAULTS.size, SIZE_MIN, SIZE_MAX),
       mirror: !!s.mirror,
       notes: s.notes !== false,
-      mode: s.mode === "scenes" ? "scenes" : "scroll",
+      mode: s.mode === "scroll" ? "scroll" : "scenes",
+      simplify: !!s.simplify,
     };
   } catch {
     return DEFAULTS;
@@ -203,12 +220,13 @@ function BeatBlock({
 
 /* ------------------------------------------------------------ the page */
 
-export function Teleprompter({ ideaId }: { ideaId: string }) {
+export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initialScene?: number }) {
   const [plan, setPlan] = useState<RecordingPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [playing, setPlaying] = useState(false);
   const [sceneIdx, setSceneIdx] = useState(0);
+  const [sceneNotes, setSceneNotes] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -228,6 +246,14 @@ export function Teleprompter({ ideaId }: { ideaId: string }) {
   useEffect(() => {
     if (loaded.current) window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   }, [settings]);
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(NOTES_KEY);
+      if (raw) setSceneNotes(JSON.parse(raw) as Record<string, string>);
+    } catch {
+      /* a bad note cache is ignored */
+    }
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -236,14 +262,16 @@ export function Teleprompter({ ideaId }: { ideaId: string }) {
       .then((p) => {
         if (!live) return;
         setPlan(p);
+        const fromUrl =
+          initialScene && initialScene >= 1 && initialScene <= p.scenes.length ? initialScene - 1 : -1;
         const firstOpen = p.scenes.findIndex((s) => !s.recorded);
-        setSceneIdx(firstOpen >= 0 ? firstOpen : 0);
+        setSceneIdx(fromUrl >= 0 ? fromUrl : firstOpen >= 0 ? firstOpen : 0);
       })
       .catch((e) => live && setError(errorMessage(e, "Could not load the script")));
     return () => {
       live = false;
     };
-  }, [ideaId]);
+  }, [ideaId, initialScene]);
 
   const scenes = plan?.scenes ?? [];
   const scene = scenes[sceneIdx] ?? null;
@@ -386,6 +414,10 @@ export function Teleprompter({ ideaId }: { ideaId: string }) {
         case "N":
           update({ notes: !settings.notes });
           break;
+        case "j":
+        case "J":
+          update({ simplify: !settings.simplify });
+          break;
         case "s":
         case "S":
           setPlaying(false);
@@ -523,6 +555,13 @@ export function Teleprompter({ ideaId }: { ideaId: string }) {
         <Ctl label="Show visual notes (N)" pressed={settings.notes} onClick={() => update({ notes: !settings.notes })}>
           Notes
         </Ctl>
+        <Ctl
+          label="Just the line (J)"
+          pressed={settings.simplify}
+          onClick={() => update({ simplify: !settings.simplify })}
+        >
+          Just the line
+        </Ctl>
         <Ctl label={fullscreen ? "Exit full screen (F)" : "Full screen (F)"} onClick={toggleFullscreen} pressed={fullscreen}>
           {fullscreen ? "Exit full" : "Full screen"}
         </Ctl>
@@ -534,6 +573,12 @@ export function Teleprompter({ ideaId }: { ideaId: string }) {
           <span title="Screen wake lock">{wakeText}</span>
         </span>
       </div>
+
+      {plan.experiment_status === "PROPOSED_EXPERIMENT" ? (
+        <p className="border-b border-[#e0b15e]/40 bg-[#e0b15e]/10 px-4 py-2 text-sm text-[#f5d9a8]">
+          PROPOSED_EXPERIMENT. This test has not been run. Say what you will do. Do not state a measured result.
+        </p>
+      ) : null}
 
       {settings.mode === "scroll" ? (
         <div className="relative min-h-0 flex-1">
@@ -586,13 +631,33 @@ export function Teleprompter({ ideaId }: { ideaId: string }) {
             className="flex shrink-0 flex-col gap-4 border-t border-white/10 bg-white/[0.04] p-5 lg:w-[360px] lg:border-l lg:border-t-0"
             aria-label="Recording note"
           >
-            <div>
-              <h2 className="mb-1 font-mono text-xs uppercase tracking-wider text-white/50">Visual / recording note</h2>
-              <p dir="auto" className="text-base leading-snug text-[#f5d9a8]">
-                {scene.visual || "No visual note for this beat."}
-              </p>
-            </div>
-            {scene.shots.length ? (
+            {settings.notes && !settings.simplify ? (
+              <dl className="flex flex-col gap-3">
+                {(
+                  [
+                    ["Purpose", scene.purpose],
+                    ["Show", scene.show || scene.visual],
+                    ["Action", scene.action],
+                    ["Camera", scene.camera],
+                    ["On screen", scene.on_screen],
+                    ["B-roll", scene.broll],
+                    ["Editing", scene.editing],
+                    ["Sound / humor", scene.sound],
+                    ["Transition", scene.transition],
+                  ] as const
+                )
+                  .filter(([, value]) => value)
+                  .map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="mb-1 font-mono text-xs uppercase tracking-wider text-white/50">{label}</dt>
+                      <dd dir="auto" className="text-base leading-snug text-[#f5d9a8]">
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
+            ) : null}
+            {settings.notes && !settings.simplify && scene.shots.length ? (
               <div>
                 <h2 className="mb-1 font-mono text-xs uppercase tracking-wider text-white/50">Shots</h2>
                 <ul className="list-disc pl-5 text-sm text-white/85">
@@ -604,7 +669,7 @@ export function Teleprompter({ ideaId }: { ideaId: string }) {
                 </ul>
               </div>
             ) : null}
-            {scene.shorts.length ? (
+            {settings.notes && !settings.simplify && scene.shorts.length ? (
               <div>
                 <h2 className="mb-1 font-mono text-xs uppercase tracking-wider text-white/50">Shorts from this beat</h2>
                 <ul className="list-disc pl-5 text-sm text-white/85">
@@ -615,6 +680,27 @@ export function Teleprompter({ ideaId }: { ideaId: string }) {
                   ))}
                 </ul>
               </div>
+            ) : null}
+            {settings.notes ? (
+              <label className="flex flex-col gap-1 text-xs text-white/50">
+                Your note
+                <textarea
+                  dir="auto"
+                  value={sceneNotes[`${ideaId}:${scene.key}`] ?? ""}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    const key = `${ideaId}:${scene.key}`;
+                    setSceneNotes((prev) => {
+                      const next = { ...prev, [key]: value };
+                      window.localStorage.setItem(NOTES_KEY, JSON.stringify(next));
+                      return next;
+                    });
+                  }}
+                  rows={3}
+                  className="resize-y rounded bg-white/10 px-2 py-1.5 text-sm text-white placeholder:text-white/30"
+                  placeholder="A reminder for this scene"
+                />
+              </label>
             ) : null}
             <p className="text-xs text-white/50">
               {scene.words} words
@@ -690,6 +776,7 @@ export function Teleprompter({ ideaId }: { ideaId: string }) {
         <span>+/− size</span>
         <span>M mirror</span>
         <span>N notes</span>
+        <span>J just the line</span>
         <span>S mode</span>
         <span>R recorded</span>
         <span>F full screen</span>

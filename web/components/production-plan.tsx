@@ -159,15 +159,32 @@ export function ProductionPlan({ ideaId }: { ideaId: string }) {
                       {s.duration_seconds ? ` · ${s.duration_seconds}s` : ""} · {s.words} words
                     </span>
                   </Tick>
-                  <p dir="auto" className="line-clamp-2 pl-6 text-xs text-muted">
+                  {s.purpose ? (
+                    <p dir="auto" className="pl-6 text-xs text-muted">
+                      {s.purpose}
+                    </p>
+                  ) : null}
+                  <p dir="auto" className="line-clamp-3 whitespace-pre-line pl-6 text-sm">
                     {s.narration}
                   </p>
+                  <Link
+                    href={`/production/teleprompter/${ideaId}?scene=${s.index}`}
+                    className="mt-1 inline-block pl-6 text-xs font-medium text-accent hover:underline"
+                  >
+                    Record this scene
+                  </Link>
                 </div>
                 <div className="min-w-0 pl-6 text-xs md:pl-0">
                   <p dir="auto">
-                    <span className="folio mr-1.5">Visual</span>
-                    {s.visual || <span className="text-muted">no note</span>}
+                    <span className="folio mr-1.5">Show</span>
+                    {s.show || s.visual || <span className="text-muted">no picture</span>}
                   </p>
+                  {s.action ? (
+                    <p dir="auto" className="mt-1">
+                      <span className="folio mr-1.5">Action</span>
+                      {s.action}
+                    </p>
+                  ) : null}
                   {s.shots.length ? (
                     <p className="mt-1 text-muted">
                       <span className="folio mr-1.5">Shots</span>
