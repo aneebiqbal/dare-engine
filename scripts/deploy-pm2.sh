@@ -96,6 +96,7 @@ ssh "${SSH_OPTS[@]}" "$HOST" "set -e; mkdir -p ~/deploy-backups; \
   ts=\$(date -u +%Y%m%dT%H%M%SZ); \
   tar czf \"\$HOME/deploy-backups/tree-\$ts.tgz\" -C \"$(dirname "$DIR")\" \
     --exclude node_modules --exclude .next --exclude .venv --exclude public/downloads \
+    --exclude .git --warning=no-file-changed \
     \"$(basename "$DIR")\"; \
   ls -t \$HOME/deploy-backups/*.tgz | tail -n +4 | xargs -r rm -f; \
   ls -t \$HOME/deploy-backups/*.tgz | head -1"
