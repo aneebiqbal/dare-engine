@@ -2058,9 +2058,96 @@ def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None)
 
 
 # Hard ceiling for one script written outside a research run: outline, two
-# narration parts, an optional top-up and the package at ~35 s each on the
-# local 14B model, plus queueing behind one other job.
-SCRIPT_DEADLINE_SECONDS = 360
+# narration parts, an optional top-up and the package. Sized for the local
+# 27B creative model (~25–35 tok/s) plus queueing behind other work; queue
+# wait is credited back separately (see remote_inference / queue_credit).
+SCRIPT_DEADLINE_SECONDS = 600
+
+
+@router.post("/me/channels/{channel_id}/retry-failed-scripts")
+def retry_failed_scripts(channel_id: str, request: Request, payload: dict | None = None):
+    """Write every failed (or listed) script for this channel, one at a time.
+
+    Retry all used to fire N parallel regenerates; each burned its own 360s
+    deadline while waiting behind one Mac. This path hands them to
+    ``continue_scripts`` so state goes failed → generating → ready|failed
+    under one sequential pipeline with queue credit.
+    """
+    user = current_user(request)
+    from .user_limits import enforce
+    from . import intelligence
+
+    enforce(user, "script")
+    owned = db.read(
+        "SELECT c.id FROM creator_channels c JOIN creator_profiles p "
+        "ON p.id = c.profile_id WHERE c.id = %s AND p.user_id = %s",
+        (channel_id, user["id"]),
+    )
+    if not owned:
+        raise HTTPException(404, "channel not found")
+    wanted = [str(x) for x in ((payload or {}).get("idea_ids") or []) if x]
+    if wanted:
+        rows = db.read(
+            "SELECT id::text, topic_id::text, title, angle, audience, why_now, "
+            "hook, promise, platform, sources, concept, script_state "
+            "FROM video_ideas WHERE channel_id = %s AND id::text = ANY(%s) "
+            "AND COALESCE(status, '') <> 'archived' "
+            "ORDER BY script_updated_at NULLS LAST, created_at",
+            (channel_id, wanted),
+        )
+    else:
+        rows = db.read(
+            "SELECT id::text, topic_id::text, title, angle, audience, why_now, "
+            "hook, promise, platform, sources, concept, script_state "
+            "FROM video_ideas WHERE channel_id = %s AND script_state = 'failed' "
+            "AND COALESCE(status, '') <> 'archived' "
+            "ORDER BY script_updated_at NULLS LAST, created_at",
+            (channel_id,),
+        )
+    if not rows:
+        return {"queued": 0, "idea_ids": [], "deadline_seconds": SCRIPT_DEADLINE_SECONDS}
+
+    by_topic: dict[str, list] = {}
+    for row in rows:
+        topic_id = row[1]
+        if not topic_id:
+            continue
+        by_topic.setdefault(topic_id, []).append({
+            "idea_id": row[0],
+            "candidate": {
+                "title": row[2], "angle": row[3], "audience": row[4],
+                "why_now": row[5], "hook": row[6], "promise": row[7],
+                "platform": row[8], "sources": row[9] or [],
+                "concept": row[10] or {},
+            },
+            "partial": load_script_progress(row[0]),
+            "plan": None,
+            "index": 0,
+        })
+
+    queued: list[str] = []
+    for topic_id, items in by_topic.items():
+        topic_row = db.read(
+            "SELECT id::text, slug, name, region, language FROM topics WHERE id = %s",
+            (topic_id,),
+        )
+        if not topic_row:
+            continue
+        t = topic_row[0]
+        topic = {"id": t[0], "slug": t[1], "name": t[2], "region": t[3], "language": t[4]}
+        records = intelligence.rank_evidence(topic, _records_for_topic(topic_id))
+        queued.extend(intelligence.continue_scripts(
+            user, topic, items, records, run_id=None,
+            deadline_seconds=SCRIPT_DEADLINE_SECONDS, background=True,
+        ))
+    audit(user["id"], "channel.scripts.retry", "creator_channel", channel_id,
+          {"queued": len(queued), "idea_ids": queued})
+    return {
+        "queued": len(queued),
+        "idea_ids": queued,
+        "deadline_seconds": SCRIPT_DEADLINE_SECONDS,
+        "mode": "sequential",
+    }
 
 
 def _write_in_background(user: dict, idea: dict, topic: dict, candidate: dict,

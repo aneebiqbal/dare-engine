@@ -18,7 +18,7 @@ const ROW_BTN =
 
 /* --------------------------------------------------------------- actions */
 
-function useIdeaActions(onChanged: () => void) {
+function useIdeaActions(channelId: string, onChanged: () => void) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -51,13 +51,12 @@ function useIdeaActions(onChanged: () => void) {
     /** More evidence for this one idea: the durable deepen run. */
     refine: (i: WorkspaceIdea) =>
       void act(`refine:${i.id}`, () => workspaceApi.deepen(i.id), `Researching “${i.title}” further`, "Could not research further"),
+    /** One sequential pipeline on the Mac — not N parallel regenerates. */
     retryAll: (ids: string[]) =>
       void act(
         "retry-all",
-        async () => {
-          for (const id of ids) await workspaceApi.regenerate(id);
-        },
-        `Writing ${ids.length} script${ids.length === 1 ? "" : "s"} again`,
+        () => workspaceApi.retryFailedScripts(channelId, ids),
+        `Queued ${ids.length} script${ids.length === 1 ? "" : "s"} one-by-one on your computer`,
         "Could not retry the scripts",
       ),
     /** Hide an idea you do not want — it stays out of research and the feed. */
@@ -204,7 +203,7 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
   const [archived, setArchived] = useState<{ id: string; title: string }[] | null>(null);
   const [archBusy, setArchBusy] = useState(false);
   const [archErr, setArchErr] = useState<string | null>(null);
-  const a = useIdeaActions(() => {
+  const a = useIdeaActions(channelId, () => {
     setArchTick((n) => n + 1);
     void reload(true);
   });
@@ -425,7 +424,7 @@ export function ChannelIdeasTab({ channelId, data, reload }: { channelId: string
  * and not started — each with the action that recovers or uses it.
  */
 export function ChannelScriptsTab({ channelId, data, reload }: { channelId: string; data: Workspace | null; reload: (fresh?: boolean) => Promise<void> }) {
-  const a = useIdeaActions(() => void reload(true));
+  const a = useIdeaActions(channelId, () => void reload(true));
   if (!data) return <Skeleton className="h-64" />;
   const s = data.scripts;
   const btn = (i: WorkspaceIdea, label: string) => (

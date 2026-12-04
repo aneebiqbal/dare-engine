@@ -470,10 +470,12 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
                 except Exception:  # noqa: BLE001 - a reader never breaks the call
                     pass
         now = time.monotonic()
-        if job["state"] == "queued" and run_id:
-            # Waiting behind other work on the computer is not this run's
-            # execution: credit it back (capped) and keep the device-side
-            # deadline in step, so the job is not refused on arrival.
+        if job["state"] == "queued":
+            # Waiting behind other work on the computer is not this call's
+            # generation budget: credit it back (capped) and keep the
+            # device-side deadline in step. Applies to research runs and to
+            # standalone regenerates — without this, Retry all burns the
+            # 360s script deadline while fifteen jobs sit behind one Mac.
             from .ai import add_queue_credit
 
             applied = add_queue_credit(now - last_poll)

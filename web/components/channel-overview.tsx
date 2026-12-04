@@ -209,21 +209,19 @@ export function useFixes(channelId: string, onDone: () => void, onTab: (tab: str
 
   const retryScripts = async (key: string, ids: string[]) => {
     setBusy(key);
-    let ok = 0;
-    let last = "";
-    for (const id of ids) {
-      try {
-        await workspaceApi.regenerate(id);
-        ok += 1;
-      } catch (e) {
-        last = errorText(e, "Could not write the script");
-      }
+    try {
+      const res = await workspaceApi.retryFailedScripts(channelId, ids);
+      const n = res.queued ?? ids.length;
+      toast(
+        n
+          ? `Queued ${n} script${n === 1 ? "" : "s"} one-by-one on your computer`
+          : "No failed scripts to retry",
+        n ? "success" : "danger",
+      );
+    } catch (e) {
+      toast(errorText(e, "Could not write the scripts"), "danger");
     }
     setBusy(null);
-    toast(
-      ok ? `Writing ${ok} script${ok === 1 ? "" : "s"} on your computer — a few minutes each` : `Nothing started: ${last}`,
-      ok ? "success" : "danger",
-    );
     onDone();
   };
 

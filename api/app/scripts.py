@@ -1585,13 +1585,12 @@ def raise_if_deadline_spent(kind: str) -> None:
     failure: raise, so the caller hands the written parts to a continuation
     instead of "repairing" beats with no time left (the simulated replay of
     run 014ee5e4 failed a script as "no narration was written" this way)."""
-    from .ai import _research_deadline
+    from .ai import current_research_deadline
     from .remote_inference import RunBudgetSpent
 
-    # The base deadline, without queue credit: a job refused on arrival
-    # ("its deadline passed before a device could start it") falls back
-    # while the credited deadline still looks open.
-    deadline = _research_deadline.get()
+    # Effective deadline includes queue credit: time spent waiting for the
+    # Mac must not look like the generation budget ran out.
+    deadline = current_research_deadline()
     if deadline is not None and time.time() >= deadline - 1:
         raise RunBudgetSpent(
             f"the run's execution budget ran out during the '{kind}' call")

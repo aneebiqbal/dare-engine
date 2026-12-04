@@ -243,6 +243,13 @@ export const workspaceApi = {
   instruct: (runId: string, text: string) =>
     dashboardRequest<unknown>("POST", `/me/research-runs/${runId}/instructions`, { text }),
   regenerate: (ideaId: string) => dashboardRequest<unknown>("POST", `/ideas/${ideaId}/regenerate`),
+  /** Sequential script recovery for a channel (failed → generating → ready). */
+  retryFailedScripts: (channelId: string, ideaIds?: string[]) =>
+    dashboardRequest<{ queued?: number; idea_ids?: string[]; mode?: string }>(
+      "POST",
+      `/me/channels/${channelId}/retry-failed-scripts`,
+      ideaIds?.length ? { idea_ids: ideaIds } : {},
+    ),
   deepen: (ideaId: string) => dashboardRequest<{ id?: string; status?: string }>("POST", `/ideas/${ideaId}/deepen`, {}),
 };
 
