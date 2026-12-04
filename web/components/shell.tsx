@@ -10,6 +10,7 @@ import { Icon } from "./icons";
 import { Badge, Button } from "./ui";
 import { ActivityProvider } from "./activity-provider";
 import { ActivityButton, ContextRail } from "./context-rail";
+import { AssistantDock } from "./assistant-dock";
 import { RailContextProvider } from "./right-rail";
 
 type NavItem = { href: string; label: string; icon: string };
@@ -20,6 +21,7 @@ const NAV: NavItem[] = [
   { href: "/", label: "Dashboard", icon: "grid" },
   { href: "/channels", label: "Channels", icon: "layers" },
   { href: "/research", label: "Research", icon: "search" },
+  { href: "/lab", label: "Creative Lab", icon: "spark" },
   { href: "/production", label: "Production", icon: "film" },
   { href: "/settings", label: "Settings", icon: "gear" },
 ];
@@ -287,6 +289,9 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
 
         {/* Live visibility and control of what the AI is doing, on every page. */}
         <ContextRail />
+
+        {/* Chat with the assistant from anywhere: suggest topics, steer a run. */}
+        <AssistantDock />
 
         {tourOpen && <Tour tourId={user.role === "admin" ? "admin" : "creator"} onClose={() => setTourOpen(false)} />}
       </div>

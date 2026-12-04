@@ -298,8 +298,21 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
         return result, fallback
 
     llm = get_llm()
+    # A scheduled run's budget must bound its own model calls. The client's
+    # socket timeout is per attempt and it retries once, so without this clamp
+    # a slow provider could chain attempts past the run deadline and quietly
+    # overrun the ten-minute research experience.
+    deadline = current_research_deadline()
+    original_timeout = getattr(llm, "timeout", None)
+    if deadline:
+        remaining = int(deadline - time.time())
+        if remaining > 0:
+            per_attempt = int(original_timeout or settings.llm_timeout)
+            llm.timeout = max(1, min(per_attempt, remaining))
     error = None
     try:
+        if deadline and time.time() >= deadline:
+            raise LLMError("the run's execution budget was spent before this call")
         result = llm.complete_json(
             system, prompt, schema or _schema(kind), kind=kind, model=model
         )
@@ -310,6 +323,10 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
     except Exception as exc:
         result, fallback = None, True
         error = f"{type(exc).__name__}: {exc}"[:500]
+    finally:
+        if original_timeout is not None:
+            # The instance is shared; leave it as the next caller expects.
+            llm.timeout = original_timeout
     usage = getattr(llm, "last_usage", {})
     with db.session() as conn:
         with conn.cursor() as cur:

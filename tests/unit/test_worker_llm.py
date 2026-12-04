@@ -112,3 +112,66 @@ def test_shared_client_retries_once_then_raises():
     with pytest.raises(llm_shared.LLMError):
         llm.complete_json("s", "u", None, kind="beats")
     server.shutdown()
+
+
+def test_shared_client_bounds_a_trickling_response():
+    """A provider that dribbles bytes must not hold a run past its timeout.
+
+    The socket timeout resets on every chunk, so without a wall-clock bound a
+    slow model can silently outlive the run's budget.
+    """
+    import time
+
+    class Trickle(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length", 0)) or 0)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", "100000")
+            self.end_headers()
+            for _ in range(1000):
+                try:
+                    self.wfile.write(b"{")
+                    self.wfile.flush()
+                except BrokenPipeError:
+                    return
+                time.sleep(0.05)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Trickle)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    llm = llm_shared.OpenAICompatibleLLM(
+        f"http://127.0.0.1:{server.server_port}", "k", "m", timeout=1
+    )
+    started = time.monotonic()
+    with pytest.raises(llm_shared.LLMError, match="timed out"):
+        llm.complete_json("s", "u", None, kind="beats")
+    elapsed = time.monotonic() - started
+    server.shutdown()
+    assert elapsed < 5, f"the call ran {elapsed:.1f}s; the deadline was not enforced"
+
+
+def test_shared_client_refuses_an_unbounded_response():
+    class Huge(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length", 0)) or 0)
+            body = json.dumps({"choices": [{"message": {"content": "x" * (9 * 1024 * 1024)}}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Huge)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    llm = llm_shared.OpenAICompatibleLLM(
+        f"http://127.0.0.1:{server.server_port}", "k", "m", timeout=30
+    )
+    with pytest.raises(llm_shared.LLMError, match="too large"):
+        llm.complete_json("s", "u", None, kind="beats")
+    server.shutdown()

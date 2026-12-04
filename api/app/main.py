@@ -7,6 +7,9 @@ from fastapi.responses import JSONResponse
 
 from . import db, storage
 from .account import router as account_router
+from .assistant import router as assistant_router
+from .audience_problems import router as audience_problems_router
+from .competitor_intel import router as competitor_intel_router
 from .references import router as references_router
 from .admin import router as admin_router
 from .admin_overview import router as admin_overview_router
@@ -26,6 +29,7 @@ from .engine import router as engine_router
 from .games import router as games_router
 from .hooks import router as hooks_router
 from .ideas import router as ideas_router
+from .invention import router as invention_router
 from .keys import router as keys_router
 from .longform import router as longform_router
 from .missions import router as missions_router
@@ -38,13 +42,16 @@ from .pipeline import router as pipeline_router
 from .pipeline_catalog import router as pipeline_catalog_router
 from .projects import router as projects_router
 from .production import router as production_router
+from .production_book import router as production_book_router
 from .provider import router as provider_router
 from .rules import router as rules_router
 from .runtime_status import router as runtime_status_router
 from .socialcrawl import router as socialcrawl_router
 from .ratelimit import RateLimitMiddleware
 from .script_studio import router as script_studio_router
+from .skill_registry import router as skill_registry_router
 from .ssd import router as ssd_router
+from .storytelling import router as storytelling_router
 from .studio import router as studio_router
 from .system_status import router as system_status_router
 from .topics import router as topics_router
@@ -97,6 +104,20 @@ async def lifespan(app: FastAPI):
         from .research_worker import start as start_research_worker
 
         start_research_worker()
+    # Lab runs are enqueued by POST /lab/invent; a restart must still drain the
+    # queue instead of leaving them parked until the next request.
+    try:
+        from .invention import start as start_lab_worker
+
+        start_lab_worker()
+    except Exception:
+        pass  # a lab worker must never block API startup
+    try:
+        from .competitor_intel import start_worker as start_intel_worker
+
+        start_intel_worker()
+    except Exception:
+        pass  # same rule for the competitor refresh runner
     yield
 
 
@@ -153,6 +174,13 @@ except Exception:  # pragma: no cover - psycopg always present in the app
 
 for router in (
     auth_router,
+    assistant_router,
+    skill_registry_router,
+    invention_router,
+    storytelling_router,
+    production_book_router,
+    competitor_intel_router,
+    audience_problems_router,
     # Registered before the ideas router so /ideas/feed and /ideas/seen are
     # not captured by /ideas/{idea_id}.
     dashboard_router,

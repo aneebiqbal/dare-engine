@@ -16,6 +16,29 @@ from .worker_protocol import CAPABILITIES
 
 router = APIRouter(tags=["pipelines"])
 
+
+def _job_kinds() -> dict:
+    """Real job-kind stamps from the modules that own them, with safe defaults."""
+    kinds: dict = {"lab": "lab_invent.v1", "intel": "intel_competitors.v1"}
+    try:
+        from .invention import KIND_LAB
+
+        kinds["lab"] = KIND_LAB
+    except Exception:
+        pass
+    try:
+        from .competitor_intel import KIND as INTEL_KIND
+
+        kinds["intel"] = INTEL_KIND
+    except Exception:
+        pass
+    return kinds
+
+
+_KINDS = _job_kinds()
+invention_KIND_LAB = _KINDS["lab"]
+intel_KIND = _KINDS["intel"]
+
 # Logical workflows requested by Channel Intelligence Studio V2.
 # status reflects implementation truth, not aspiration.
 CATALOG = (
@@ -182,6 +205,77 @@ CATALOG = (
         "notes": "Strategy evolution proposals from learning are not implemented yet.",
     },
     {
+        "id": "CREATIVE_LAB",
+        "label": "Creative invention lab",
+        "status": "AVAILABLE",
+        "trigger": "POST /lab/invent (topic, optional steer)",
+        "input": "Channel evidence + prior concepts to avoid",
+        "output": "4-5 qualified concepts with mechanism, humor, twist and payoff",
+        "required_worker": "Local device for model inference",
+        "required_model": "CREATIVE_INFERENCE",
+        "stages": ["invent", "critique", "select"],
+        "job_kinds": [invention_KIND_LAB],
+        "dependencies": ["topics", "lab_runs", "lab_concepts", "RESEARCH"],
+        "notes": "Deterministic breadth/duplication gates run before the critic; "
+                 "an empty or all-rejected pool is reported as failed, not as zero ideas.",
+    },
+    {
+        "id": "STORYTREATMENT",
+        "label": "Storytelling treatment and scene plan",
+        "status": "AVAILABLE",
+        "trigger": "POST /story/treatment {idea_id}",
+        "input": "Approved idea + its saved script version",
+        "output": "Title/thumbnail alternatives, humor beats, scene-by-scene plan",
+        "required_worker": "Local device for model inference",
+        "required_model": "CREATIVE_INFERENCE",
+        "stages": ["treatment"],
+        "job_kinds": [],
+        "dependencies": ["video_ideas", "story_treatments"],
+    },
+    {
+        "id": "PRODUCTION_BOOK",
+        "label": "Production book PDF",
+        "status": "AVAILABLE",
+        "trigger": "GET /production/book/{idea_id}",
+        "input": "Saved idea + script version + claims + sources",
+        "output": "Version-bound production PDF, recording script, editing handoff",
+        "required_worker": "None",
+        "required_model": "None",
+        "stages": ["book"],
+        "job_kinds": [],
+        "dependencies": ["story_treatments", "claim_resolutions"],
+        "notes": "Reflects the exact saved version; never regenerates AI content at export.",
+    },
+    {
+        "id": "COMPETITOR_INTEL",
+        "label": "Competitor intelligence and audience problems",
+        "status": "AVAILABLE",
+        "trigger": "GET /intel/competitors, GET /intel/audience-problems",
+        "input": "Stored evidence + permitted reference channels",
+        "output": "Editorial profiles, audience problem map",
+        "required_worker": "API_RESEARCH runner",
+        "required_model": "Optional TEXT_INFERENCE for phrasing",
+        "stages": ["profiles", "problems"],
+        "job_kinds": [intel_KIND],
+        "dependencies": ["references", "research_runs"],
+        "notes": "Never invents CTR, retention, revenue or audience overlap; those stay null.",
+    },
+    {
+        "id": "ASSISTANT",
+        "label": "Assistant chat (every page)",
+        "status": "AVAILABLE",
+        "trigger": "POST /assistant/chat",
+        "input": "Message + page context",
+        "output": "Reply + real action (add topic, start research, record feedback)",
+        "required_worker": "None for actions; local device for a model answer",
+        "required_model": "Optional TEXT_INFERENCE",
+        "stages": ["intent", "act", "reply"],
+        "job_kinds": [],
+        "dependencies": ["assistant_threads", "creative_signals"],
+        "notes": "Every action is re-checked server-side; an unavailable model is "
+                 "reported, never answered from memory.",
+    },
+    {
         "id": "RESEARCH_DEEPEN",
         "label": "Idea deepen / research more (idea)",
         "status": "AVAILABLE",
@@ -306,4 +400,34 @@ def list_pipelines(request: Request):
         "contract_version": JOB_CONTRACT_VERSION,
         "capabilities": list(CAPABILITIES),
         "research_stages": list(STAGES),
+        # Real skill versions and counters, read from the same registry the
+        # Settings skill page uses — never a second copy of the truth.
+        "skills": _skills_brief(),
+    }
+
+
+def _skills_brief() -> dict:
+    try:
+        from .skill_registry import registry
+
+        entries = registry()
+    except Exception:
+        return {"items": [], "counts": {"total": 0, "active": 0, "missing": 0}}
+    return {
+        "items": [
+            {
+                "id": entry["id"],
+                "name": entry["name"],
+                "version": entry["version"],
+                "status": entry["status"],
+                "model": entry.get("model"),
+                "stats": entry.get("stats") or {},
+            }
+            for entry in entries
+        ],
+        "counts": {
+            "total": len(entries),
+            "active": sum(1 for e in entries if e["status"] == "ACTIVE"),
+            "missing": sum(1 for e in entries if e["status"] == "MISSING"),
+        },
     }

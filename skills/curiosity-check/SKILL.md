@@ -1,3 +1,10 @@
+---
+name: Curiosity check
+version: 1.0.0
+summary: Rejects curiosity manufactured by phrasing alone
+model: none
+---
+
 # Curiosity-check skill
 
 `curiosity-check` · v1 · deterministic, no model call.

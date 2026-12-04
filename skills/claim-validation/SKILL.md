@@ -1,3 +1,10 @@
+---
+name: Claim validation
+version: 3.0.0
+summary: Whether a factual claim in a script is supported, disputed or needs creator verification
+model: TEXT_INFERENCE
+---
+
 # Claim-validation skill
 
 `claim-validation` · v3 (`CLAIM_VALIDATOR_VERSION = "clipdesk-claim-validator-3"`)

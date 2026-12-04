@@ -1,3 +1,10 @@
+---
+name: Candidate qualification
+version: 1.0.0
+summary: Which video concepts survive the ideation tournament
+model: CREATIVE_INFERENCE
+---
+
 # Candidate-qualification skill
 
 `candidate-qualification` · v1 · one model call per ideation round + deterministic gates.

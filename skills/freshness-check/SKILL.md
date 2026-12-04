@@ -1,3 +1,10 @@
+---
+name: Freshness check
+version: 1.0.0
+summary: Flags evidence naming an older tool or software version than the newest seen
+model: none
+---
+
 # Freshness-check skill
 
 `freshness-check` · v1 · deterministic, no model call.

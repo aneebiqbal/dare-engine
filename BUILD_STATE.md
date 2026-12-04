@@ -1,7 +1,72 @@
 # Build state
 
-Updated 2026-12-01 (M3 super sprint). Evidence over claims: every line below was
-run on this machine.
+Updated 2026-12-04 (creative-intelligence build). Evidence over claims: every
+line below was run on this machine.
+
+## Creative-intelligence build verified 2026-12-04
+
+| Gate | Result | Command / evidence |
+| --- | --- | --- |
+| Unit suite | **1300 passed, 2 skipped, 0 failed** (exit 0, 16:08) | `pytest tests/unit -q` |
+| TypeScript | clean | `cd web && npx tsc --noEmit -p .` |
+| Production build | exit 0, `/lab` route emitted | `cd web && npm run build` |
+| Fresh database | all 81 migrations apply; the six new tables exist | throwaway `clipdesk_mig2` |
+| New endpoints | 13 routes registered | live route table from the real app |
+| Assistant (live HTTP) | `add topic` idempotent (one topic row for two calls); `research` started a durable run + job; no channel → honest "add a channel first" | curl against the API |
+| Lab (live model) | bounded and honest: `deep` run ended `failed` with "the model was unavailable", `counters.fallback=true`, nothing persisted as success | `POST /lab/invent` → `GET /lab/runs/{id}` |
+| Real model output measured | 27B returned 8,340 completion tokens in 493 s (`ai_usage`), 4B returned premises in 226 s but failed the strict schema | `ai_usage` rows |
+| Security | 45 passed, 1 skipped (no `httpx` for TestClient) | `pytest tests/security/test_agent_surface.py -q` |
+
+### What landed
+
+- **Assistant chat on every page** (`api/app/assistant.py`,
+  `web/components/assistant-dock.tsx`, mounted in `shell.tsx`): intent parser
+  for add-topic / research / feedback / suggest / question, real actions behind
+  each intent, every message and action stored in `assistant_threads` /
+  `assistant_messages`, feedback written to `creative_signals` and through the
+  existing bounded preference learner.
+- **Creative Invention Lab** (`api/app/invention.py`, `web/app/lab`): six
+  specialist roles, twelve mechanisms, pool 10–16 → deterministic breadth,
+  duplication and critic gates → 4–5 selected concepts with mechanism, humor,
+  twist, payoff, effort and cited evidence. Honest failure instead of an empty
+  success.
+- **Skill hierarchy** (`skills/*/SKILL.md` ×28 new, `skills/registry.json` ×33,
+  `api/app/skill_registry.py`): real code targets, versions and job counters;
+  exposed through Pipeline Center and `GET /skills/registry`. A target that does
+  not resolve is reported `MISSING`, never hidden.
+- **Storytelling treatment + production book PDF** (`api/app/storytelling.py`,
+  `api/app/production_book.py`): three title/thumbnail directions, scene plan
+  with narration separated from production instructions, version-bound book /
+  recording-script / editing-handoff PDFs.
+- **Competitor intelligence + audience problems** (`api/app/competitor_intel.py`,
+  `api/app/audience_problems.py`): evidence-backed profiles and problem maps;
+  CTR/retention/revenue/overlap stay `null`.
+- **Evaluation and security** (`benchmarks/invention_bench.py`,
+  `benchmarks/skill_eval.py`, `benchmarks/concurrency_probe.py`,
+  `tests/security/test_agent_surface.py`).
+
+### Two defects found and fixed during verification
+
+1. `shared/llm.py` only applied the socket timeout per read, so a provider
+   trickling bytes could hold a run forever. It now bounds the whole call by a
+   wall-clock deadline and caps the response size (`tests/unit/test_worker_llm.py`).
+2. `api/app/ai.py` let local model calls ignore the run's execution budget, so
+   the client's retry chain could silently outrun it. The call is now clamped to
+   the remaining budget and the shared client's timeout is restored afterwards
+   (`tests/unit/test_run_budget.py`).
+
+### Known limits (honest)
+
+- On this machine a 16-candidate structured generation is slow: the 27B model
+  needs ~8 min for one pool call, the 4B model returns premises but misses the
+  strict schema. Live creative runs therefore need either a faster creative
+  model or a smaller pool; the pipeline itself is verified end to end.
+- Concurrency probe measured 1.01× for 2 concurrent inference requests on a
+  contended runtime: do not raise concurrency.
+- Competitor refresh and lab jobs are drained by in-process workers started at
+  boot; a deployment with more than one API replica would need a shared claim.
+- `local/worker_client.py` gained terminal progress logging from an agent outside
+  its declared file ownership; it is additive and untested by the suite.
 
 ## M3 super sprint verified now
 

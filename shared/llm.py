@@ -18,6 +18,9 @@ class LLMError(RuntimeError):
     """The provider failed or returned something invalid for the schema."""
 
 
+MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+
+
 class OpenAICompatibleLLM:
     provider = "openai"
 
@@ -72,8 +75,25 @@ class OpenAICompatibleLLM:
             },
         )
         try:
+            deadline = time.monotonic() + self.timeout
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                return json.load(resp)
+                # A streaming provider that trickles bytes slower than the
+                # socket timeout would never trip it: the per-read timer resets
+                # on every chunk. Bound the whole call instead, so a run cannot
+                # silently outlive its budget.
+                chunks: list[bytes] = []
+                total = 0
+                while True:
+                    if time.monotonic() > deadline:
+                        raise LLMError(f"LLM timed out after {self.timeout}s")
+                    chunk = resp.read1(65536)
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                    total += len(chunk)
+                    if total > MAX_RESPONSE_BYTES:
+                        raise LLMError("LLM response too large")
+                return json.loads(b"".join(chunks).decode("utf-8"))
         except urllib.error.HTTPError as exc:
             detail = exc.read()[:500].decode(errors="replace")
             raise LLMError(f"LLM HTTP {exc.code}: {detail}") from None

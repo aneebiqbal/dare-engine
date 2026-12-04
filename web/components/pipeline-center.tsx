@@ -4,6 +4,16 @@ import { useEffect, useState } from "react";
 import { api, type PipelineRun } from "@/lib/api";
 import { Badge, Card, PageState, Skeleton } from "@/components/ui";
 import { Section, WorkHeader } from "./work";
+import { Rows } from "./dashboard-sections";
+
+type SkillRow = {
+  id: string;
+  name: string;
+  version: string;
+  status: string;
+  model: string | null;
+  stats?: { runs_24h?: number; failures_24h?: number; last_success_at?: string | null };
+};
 
 function tone(status: string): "success" | "danger" | "muted" | "needs" {
   if (status === "done" || status === "running") return "success";
@@ -12,8 +22,17 @@ function tone(status: string): "success" | "danger" | "muted" | "needs" {
   return "muted";
 }
 
+const SKILL_TONE: Record<string, "success" | "danger" | "muted" | "needs"> = {
+  ACTIVE: "success",
+  NO_CODE_TARGET: "needs",
+  NO_SKILL_FILE: "needs",
+  MISSING: "danger",
+};
+
 export function PipelineCenter() {
   const [items, setItems] = useState<PipelineRun[] | null>(null);
+  const [skills, setSkills] = useState<SkillRow[] | null>(null);
+  const [skillCounts, setSkillCounts] = useState<{ total: number; active: number; missing: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -30,6 +49,14 @@ export function PipelineCenter() {
         setItems([]);
         setError(e instanceof Error ? e.message : "Could not load pipelines");
       });
+    fetch("/api/skills/registry", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        setSkills(data.items || []);
+        setSkillCounts(data.counts || null);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -84,6 +111,37 @@ export function PipelineCenter() {
         </Section>
       </PageState>
       {items === null && !error ? <Skeleton className="h-40" /> : null}
+
+      <Section title="Skills" count={skillCounts?.active ?? undefined}>
+        {!skills ? (
+          <Skeleton className="h-16" />
+        ) : skills.length === 0 ? (
+          <p className="text-sm text-muted">No skills are registered on this server.</p>
+        ) : (
+          <Rows>
+            {skills.map((s) => (
+              <li key={s.id} className="flex items-center gap-2 px-4 py-2 text-xs">
+                <span className="min-w-0 flex-1 truncate text-sm">{s.name}</span>
+                <span className="font-mono text-[11px] text-muted">v{s.version}</span>
+                <Badge tone={SKILL_TONE[s.status] ?? "muted"}>{s.status}</Badge>
+                <span className="text-muted">
+                  {s.stats?.runs_24h != null
+                    ? `${s.stats.runs_24h} run${s.stats.runs_24h === 1 ? "" : "s"}/24h${
+                        s.stats.failures_24h ? ` · ${s.stats.failures_24h} failed` : ""
+                      }`
+                    : "no queue activity"}
+                </span>
+              </li>
+            ))}
+          </Rows>
+        )}
+        {skillCounts && skillCounts.missing > 0 ? (
+          <p className="text-xs text-danger">
+            {skillCounts.missing} registered skill{skillCounts.missing === 1 ? "" : "s"} point at code that does not
+            exist. They are listed, not hidden.
+          </p>
+        ) : null}
+      </Section>
     </div>
   );
 }

@@ -1,3 +1,10 @@
+---
+name: Clip scoring
+version: 1.0.0
+summary: Which moments in a transcript become clips
+model: VISION_INFERENCE
+---
+
 # Clip scoring skill
 
 Editable tuning surface for the moment picker. **No code change is needed** to

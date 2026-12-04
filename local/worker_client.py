@@ -934,6 +934,8 @@ class Cancelled(RuntimeError):
 # How often the live output is sent while the model writes. Each post also
 # renews the lease, so the owner sees text appear within about two seconds.
 LIVE_POST_SECONDS = float(os.environ.get("CLIPDESK_LIVE_POST_SECONDS", "1.5") or 1.5)
+# Mirror live progress on this terminal (tok/s, chars). Off with CLIPDESK_LOCAL_LOG=0.
+LOCAL_LOG = os.environ.get("CLIPDESK_LOCAL_LOG", "1").strip() not in ("0", "false", "no")
 
 
 class LiveOutput:
@@ -1002,7 +1004,7 @@ class LiveOutput:
 
     # -- poster side
     def start(self) -> None:
-        if self._post is None:
+        if self._post is None and not LOCAL_LOG:
             return
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
@@ -1012,10 +1014,22 @@ class LiveOutput:
             self.post_now()
 
     def post_now(self) -> None:
-        if self._post is None or self.cancelled:
+        if self.cancelled:
+            return
+        snap = self.snapshot()
+        if LOCAL_LOG:
+            tps = snap.get("tokens_per_second")
+            tps_s = f"{tps} tok/s" if isinstance(tps, (int, float)) else "…"
+            print(
+                f"  [{snap.get('phase')}] {snap.get('model') or '?'} "
+                f"{snap.get('tokens') or 0} tok · {snap.get('chars') or 0} chars · "
+                f"{tps_s} · {snap.get('elapsed_ms') or 0} ms",
+                flush=True,
+            )
+        if self._post is None:
             return
         try:
-            self._post(self.snapshot())
+            self._post(snap)
         except WorkerHTTPError as exc:
             if exc.code == 409:
                 self.cancelled = True
@@ -1066,7 +1080,9 @@ def _stream_chat(body: dict, timeout: float, live: LiveOutput) -> dict:
                     break
                 if time.monotonic() >= deadline:
                     raise TimeoutError("the job's deadline passed while the model was writing")
-        except (ValueError, OSError):
+        except (ValueError, OSError, AttributeError):
+            # AttributeError: response.fp is None after abort() closes the
+            # socket mid-read (cancel, kickstart, or a second local worker).
             if not live.cancelled:
                 raise
     if live.cancelled:
@@ -1292,8 +1308,13 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
         "output": output[:24000],
         "usage": usage,
     })
-    print(json.dumps({"id": out.get("id"), "status": out.get("status"),
-                      "model": use_model, "chars": len(output)}), flush=True)
+    print(json.dumps({
+        "id": out.get("id"), "status": out.get("status"),
+        "model": use_model, "chars": len(output),
+        "prompt_tokens": usage.get("prompt_tokens"),
+        "completion_tokens": usage.get("completion_tokens"),
+        "tokens_per_second": usage.get("tokens_per_second"),
+    }), flush=True)
     return out
 
 
@@ -1455,6 +1476,7 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
         print(f"worker online: polling {api} every {interval:g}s, "
               f"heartbeat every {HEARTBEAT_SECONDS}s", flush=True)
     last_job_at: float | None = None
+    last_lock_note = 0.0
     while True:
         if beat is not None and beat.unauthorized:
             raise SystemExit(
@@ -1465,6 +1487,11 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
             if not loop:
                 print("another local worker holds the heavy execution lock")
                 return
+            now = time.monotonic()
+            if LOCAL_LOG and now - last_lock_note >= 30:
+                print("waiting: another local worker holds the heavy lock "
+                      f"({HEAVY_LOCK_PATH})", flush=True)
+                last_lock_note = now
             time.sleep(interval)
             continue
         try:
@@ -1492,6 +1519,8 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
                     if not loop:
                         print(claimed.get("reason") or "device busy")
                         return
+                    if LOCAL_LOG:
+                        print(claimed.get("reason") or "device busy", flush=True)
                     time.sleep(interval)
                     continue
                 jobs = claimed.get("items") or []
@@ -1504,6 +1533,14 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
                 time.sleep(idle_delay(interval, last_job_at))
                 continue
             for job in jobs:
+                if LOCAL_LOG:
+                    payload = job.get("payload") if isinstance(job.get("payload"), dict) else {}
+                    print(
+                        f"claimed {job.get('id')} "
+                        f"kind={job.get('capability') or payload.get('kind') or '?'} "
+                        f"model={payload.get('model') or model or 'auto'}",
+                        flush=True,
+                    )
                 try:
                     _run_job(api, token, job, model)
                 except Exception as exc:  # noqa: BLE001 - report and keep polling

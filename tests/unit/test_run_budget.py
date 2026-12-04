@@ -1,0 +1,104 @@
+"""A scheduled run's budget must bound its own model calls.
+
+The shared client's socket timeout is per attempt and it retries once, so a
+slow provider could otherwise chain attempts past the run deadline and quietly
+overrun the bounded research experience.
+"""
+import pathlib
+import sys
+import time
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "api"))
+sys.path.insert(0, str(ROOT / "shared"))
+
+from app import ai  # noqa: E402
+
+
+class FakeLLM:
+    provider = "fake"
+    model = "fake-model"
+
+    def __init__(self, timeout=300):
+        self.timeout = timeout
+        self.last_usage = {}
+        self.seen_timeout = None
+
+    def complete_json(self, system, prompt, schema=None, kind=None, model=None):
+        self.seen_timeout = self.timeout
+        return {"ok": True}
+
+
+class FakeCursor:
+    def __execute__(self, *a, **k):  # pragma: no cover - never used
+        pass
+
+    def execute(self, *a, **k):
+        self.last = a
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class FakeConn:
+    def __init__(self):
+        self.cursor_instance = FakeCursor()
+
+    def cursor(self):
+        return self.cursor_instance
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def _patch(monkeypatch, fake, deadline_in=2.0):
+    conn = FakeConn()
+    monkeypatch.setattr(ai, "get_llm", lambda: fake)
+    monkeypatch.setattr(ai, "_schema", lambda kind: None)
+    monkeypatch.setattr(ai, "db", type("Db", (), {"session": staticmethod(lambda: conn)})(),
+                        raising=False)
+    monkeypatch.setattr(ai, "current_research_deadline",
+                        lambda: time.time() + deadline_in)
+    # The local-provider path, not remote-worker queueing.
+    from app import execution
+
+    monkeypatch.setattr(execution, "is_remote", lambda: False)
+
+
+def test_the_run_budget_clamps_the_model_call(monkeypatch):
+    fake = FakeLLM(timeout=300)
+    _patch(monkeypatch, fake, deadline_in=2.0)
+    result, fallback = ai.run_ai({"id": "u"}, "lab", "pool", "s", "p")
+    assert fallback is False and result == {"ok": True}
+    assert fake.seen_timeout is not None and fake.seen_timeout <= 2
+
+
+def test_the_shared_client_is_left_as_it_was(monkeypatch):
+    fake = FakeLLM(timeout=300)
+    _patch(monkeypatch, fake, deadline_in=2.0)
+    ai.run_ai({"id": "u"}, "lab", "pool", "s", "p")
+    assert fake.timeout == 300
+
+
+def test_a_spent_budget_fails_honestly_before_calling(monkeypatch):
+    fake = FakeLLM(timeout=300)
+    _patch(monkeypatch, fake, deadline_in=-1.0)
+    result, fallback = ai.run_ai({"id": "u"}, "lab", "pool", "s", "p")
+    assert fallback is True and result is None
+    assert fake.seen_timeout is None, "no call may start once the budget is spent"
+
+
+def test_interactive_calls_keep_the_configured_timeout(monkeypatch):
+    fake = FakeLLM(timeout=120)
+    _patch(monkeypatch, fake, deadline_in=0.0)
+    monkeypatch.setattr(ai, "current_research_deadline", lambda: None)
+    ai.run_ai({"id": "u"}, "assistant", "chat", "s", "p")
+    assert fake.seen_timeout == 120
