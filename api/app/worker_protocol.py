@@ -913,6 +913,13 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
         limit = max(1, min(DEVICE_HEAVY_LIMIT, int((payload or {}).get("limit", 1))))
     except (TypeError, ValueError):
         limit = DEVICE_HEAVY_LIMIT
+    from .telemetry import MEM_PRESSURE_DEFER_REASON, device_defers_heavy_admission
+
+    # Memory-pressure scheduling (Phase 6): idle devices defer claiming heavy
+    # work while macOS reports warning/critical VM pressure (or heavy swap when
+    # pressure is unknown). Missing/stale telemetry does not block.
+    if device_defers_heavy_admission(device["id"]):
+        return {"items": [], "deferred": True, "reason": MEM_PRESSURE_DEFER_REASON}
     if _was_offline(device):
         _wake_waiting_runs(device)
     caps = device["capabilities"] or list(CAPABILITIES)

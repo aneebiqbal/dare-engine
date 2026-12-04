@@ -140,8 +140,14 @@ def test_job_kind_mapping_stays_inside_the_contract():
 
 
 def test_progress_and_connection():
-    assert dashboard.progress_for("plan") == {"done": 0, "total": 12}
-    assert dashboard.progress_for("save") == {"done": 11, "total": 12}
+    plan = dashboard.progress_for("plan")
+    assert plan == {
+        "done": 0, "total": 12, "label": "Stage 1 of 12", "kind": "stage_index",
+    }
+    save = dashboard.progress_for("save")
+    assert save == {
+        "done": 11, "total": 12, "label": "Stage 12 of 12", "kind": "stage_index",
+    }
     assert dashboard.progress_for("queued") is None
     assert dashboard.connection_label("manual", False, False) == "planned"
     assert dashboard.connection_label("public_reference", False, True) == "public"

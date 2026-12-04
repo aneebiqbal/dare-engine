@@ -36,7 +36,7 @@ export type ActivityItem = {
   status: ActivityStatus | string;
   stage: string | null;
   detail: string | null;
-  progress: { done: number; total: number } | null;
+  progress: { done: number; total: number; label?: string; kind?: string } | null;
   counters: Record<string, unknown> | null;
   started_at: string | null;
   updated_at: string | null;
@@ -360,7 +360,15 @@ function normActivity(r: Raw): ActivityItem {
     status: str(r.status) ?? "running",
     stage: str(r.stage),
     detail: str(r.detail),
-    progress: done != null && total != null ? { done, total } : null,
+    progress:
+      done != null && total != null
+        ? {
+            done,
+            total,
+            label: str(p?.label) ?? undefined,
+            kind: str(p?.kind) ?? undefined,
+          }
+        : null,
     counters: obj(r.counters),
     started_at: str(r.started_at),
     updated_at: str(r.updated_at),

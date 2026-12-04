@@ -88,6 +88,16 @@ def test_ffmpeg_plans_audience_lanes_without_a_release_feed():
     assert skipped["github_releases"] == "software topic with no mapped project release feed"
 
 
+def test_non_software_topic_plans_github_and_stackexchange(monkeypatch):
+    monkeypatch.setattr(connectors, "resolve", lambda name: "")
+    plan = intelligence.source_plan({
+        "name": "Sourdough starter", "keywords": ["baking"],
+        "categories": ["food"], "region": None, "language": None,
+    })
+    names = {s["source"] for s in plan["sources"]}
+    assert "github_issues" in names and "stackexchange" in names
+
+
 def test_stackexchange_parses_questions_and_honors_backoff(monkeypatch):
     _reset_stackexchange(monkeypatch)
     calls = []

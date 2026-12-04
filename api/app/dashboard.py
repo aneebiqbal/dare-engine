@@ -235,8 +235,19 @@ def connection_label(method: str | None, verified: bool, resolved: bool) -> str:
 
 
 def progress_for(stage: str | None) -> dict | None:
+    """Stage position only — never a completion percentage.
+
+    Research stages are unequal in duration. Clients must show
+    ``Stage {done+1} of {total}`` (or the stage name), not a progress bar.
+    """
     if stage in STAGES:
-        return {"done": STAGES.index(stage), "total": len(STAGES)}
+        index = STAGES.index(stage)
+        return {
+            "done": index,
+            "total": len(STAGES),
+            "label": f"Stage {index + 1} of {len(STAGES)}",
+            "kind": "stage_index",
+        }
     return None
 
 

@@ -959,7 +959,9 @@ def test_package_failure_keeps_the_script_and_names_what_is_pending(monkeypatch)
 def test_daily_writes_scripts_quick_stays_concept_level_and_budgets_are_bounded():
     assert intelligence.mode_script_limit("daily", 5) > 0
     assert intelligence.mode_script_limit("quick", 5) == 0
-    assert intelligence.MAX_SCRIPTS_PER_RUN == intelligence.TARGET_CANDIDATES == 4
+    assert intelligence.TARGET_CANDIDATES == 4
+    assert intelligence.DEVELOPED_CEILING == 6
+    assert intelligence.MAX_SCRIPTS_PER_RUN == 6
     assert intelligence.DEVELOPED_CEILING == 5
     assert intelligence.CREATIVE_EVIDENCE_LIMIT >= 12
     assert intelligence.CANDIDATE_GENERATE_SCHEMA[

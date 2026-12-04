@@ -7,8 +7,11 @@ actionable channel health.
    weekly time and creative preferences. The bank is deterministic; follow-ups
    appear or change wording and options from earlier answers (``questions``).
    Every question takes several choices where that makes sense and the
-   creator's own words. At most one light model call may add two questions
-   specific to the chosen interests (``request_followups``).
+   creator's own words. When a channel context document exists (after an
+   audit), up to three bank or audit-specific questions are promoted or
+   injected to close gaps the context and intelligence read still show. At most
+   one light model call may add two questions specific to the chosen interests
+   (``request_followups``).
 
 2. **Channel intelligence.** The durable ``channel_audit.v2`` job
    (channel_context.execute_audit_job) gains one checkpointed stage when the
@@ -59,6 +62,8 @@ INTEL_BUDGET_SECONDS = 30.0        # the intelligence reads, all DB-local
 FOLLOWUP_KIND = "channel_profile_followups"
 FOLLOWUP_DEADLINE_SECONDS = 90
 MAX_FOLLOWUP_CALLS_PER_DAY = 3
+MAX_AUDIT_FOLLOWUPS = 3
+MAX_QUESTIONNAIRE_QUESTIONS = 18   # ~3 minutes at SECONDS_PER_QUESTION
 STUCK_DAYS = 7
 RESEARCH_FRESH_DAYS = 7
 RESEARCH_STALE_DAYS = 21
@@ -223,7 +228,9 @@ def interest_seeds(channel: dict) -> list[dict]:
 
 def questions(answers: dict | None, seeds: list[dict] | None = None,
               model_questions: list[dict] | None = None,
-              channel_language: str | None = None) -> list[dict]:
+              channel_language: str | None = None,
+              audit_context: dict | None = None,
+              audit_intel: dict | None = None) -> list[dict]:
     """The questions that apply given the answers so far, in order.
 
     Pure and deterministic. Follow-ups appear only once the answer they build
@@ -308,9 +315,218 @@ def questions(answers: dict | None, seeds: list[dict] | None = None,
     if "income" in _ids(a, "goals"):
         out.append(_q("monetise", "How would you like the channel to earn?", MONETISE,
                       multi=True, group="followup", why="you want the channel to earn"))
+    if audit_context is not None or audit_intel is not None:
+        out = _apply_audit_fed_questions(out, a, seeds, channel_language, audit_context, audit_intel)
     for mq in model_questions or []:
         out.append({**mq, "group": "model", "source": "model_inference"})
+    seen: set[str] = set()
+    deduped: list[dict] = []
+    for q in out:
+        if q["id"] in seen:
+            continue
+        seen.add(q["id"])
+        deduped.append(q)
+    return deduped[:MAX_QUESTIONNAIRE_QUESTIONS]
+
+
+# --- audit-fed gaps (context + intelligence) ------------------------------------
+
+CONTEXT_FIELD_TO_QUESTION = {
+    "audience": "audience",
+    "audience_level": "audience",
+    "formats": "content",
+    "weekly_time": "time",
+    "publishing_cadence": "cadence",
+    "preferred_duration": "length",
+    "tone": "tone",
+    "expertise": "expertise",
+    "differentiation": "firsthand",
+    "avoid": "avoid",
+    "equipment": "recording",
+    "languages": "languages",
+    "goals": "goals",
+}
+_COMPETITOR_FOCUS = [_o("youtube", "Other YouTube channels in my niche"),
+                     _o("creators", "Creators I want to be like"),
+                     _o("brands", "Brands or media in my space"),
+                     _o("searching", "Still looking"), _o("unsure", "Not sure yet")]
+
+
+def _context_field_text(fields: dict, key: str) -> str | None:
+    item = fields.get(key)
+    if not isinstance(item, dict):
+        return None
+    value = item.get("value")
+    if value in (None, "", [], {}):
+        return None
+    if isinstance(value, list):
+        parts = [_clean_text(v, 120) for v in value if _clean_text(v, 120)]
+        return "; ".join(parts) if parts else None
+    return _clean_text(value, 200)
+
+
+def audit_gap_targets(context: dict | None, intel: dict | None, answers: dict | None) -> list[dict]:
+    """Up to ``MAX_AUDIT_FOLLOWUPS`` questionnaire ids that close gaps the
+    stored context document and intelligence read still show. Pure."""
+    if not context or not isinstance(context, dict):
+        return []
+    fields = context.get("fields") if isinstance(context.get("fields"), dict) else {}
+    by_qid: dict[str, dict] = {}
+
+    def offer(qid: str, why: str, rank: int) -> None:
+        if _values(answers, qid):
+            return
+        prev = by_qid.get(qid)
+        if prev is not None and rank >= prev["rank"]:
+            return
+        by_qid[qid] = {"qid": qid, "why": why, "rank": rank}
+
+    for key in context.get("unknown") or []:
+        qid = CONTEXT_FIELD_TO_QUESTION.get(key)
+        if qid:
+            offer(qid, f"your channel context still lacks {key.replace('_', ' ')}", 40)
+    if not _context_field_text(fields, "niche") and not _values(answers, "interests"):
+        offer("interests", "your niche is unclear from public channel data", 50)
+    if not _values(answers, "recording") and not _context_field_text(fields, "equipment"):
+        offer("recording", "production capability is still unknown", 10)
+    if not _values(answers, "audience") and not _context_field_text(fields, "audience"):
+        offer("audience", "who the videos are for is still unclear", 15)
+    if intel is not None and not (intel.get("competitors") or []):
+        offer("competitor_focus", "the channel audit has no saved competitors yet", 12)
+    for entry in (fields.get("gaps") or {}).get("items") or []:
+        if not isinstance(entry, dict):
+            continue
+        text = _clean_text(entry.get("text"), 160)
+        if len(text) < 8 or "competitor" not in text.lower():
+            continue
+        offer("competitor_focus", text[:160], 16)
+        break
+    targets = sorted(by_qid.values(), key=lambda t: t["rank"])
+    return targets[:MAX_AUDIT_FOLLOWUPS]
+
+
+def _standalone_bank_question(qid: str, answers: dict, seeds: list[dict] | None,
+                              channel_language: str | None) -> dict | None:
+    """One bank question without the adaptive gates that normally hide it."""
+    interests = _values(answers, "interests")
+    focus = ", ".join(interests[:2]) or "your subjects"
+    if qid == "interests":
+        return _q("interests", "What do you want to make videos about?", list(seeds or []), multi=True,
+                  required=True, hint="Pick or type up to five. Suggestions come from your channel.")
+    if qid == "expertise":
+        return _q("expertise", "How well do you know these subjects?", EXPERTISE, multi=False)
+    if qid == "content":
+        return _q("content", "What kind of videos do you want to make?", CONTENT, multi=True,
+                  required=True)
+    if qid == "recording":
+        return _q("recording", "What can you actually record?", RECORDING, multi=True, required=True,
+                  hint="Ideas that need anything else are flagged as not producible.")
+    if qid == "time":
+        return _q("time", "How much time can you give the channel each week?", TIME, multi=False,
+                  required=True)
+    if qid == "languages":
+        languages = list(LANGUAGES)
+        if channel_language and not _option(languages, channel_language.split("-")[0]):
+            languages.insert(0, _o(channel_language, channel_language))
+        return _q("languages", "Which languages will you publish in?", languages, multi=True)
+    if qid == "goals":
+        return _q("goals", "What should the channel do for you?", GOALS, multi=True)
+    if qid == "audience":
+        expertise = _ids(answers, "expertise")
+        audiences = ([_o("pros", "Professionals in my field"),
+                      _o("intermediate", "People who know the basics"),
+                      _o("beginners", "Beginners")] if expertise & {"pro", "experienced"}
+                     else [_o("beginners", "Complete beginners"),
+                           _o("same_problem", "People with the same problem I had"),
+                           _o("hobbyists", "Hobbyists like me")])
+        content = _ids(answers, "content")
+        if content & {"stories", "compilations", "commentary"}:
+            audiences.append(_o("general", "General viewers looking to be entertained"))
+        return _q("audience", "Who are the videos mainly for?", audiences, multi=True,
+                 group="followup")
+    if qid == "firsthand":
+        return _q("firsthand", f"Which parts of {focus} can you speak about first-hand?",
+                  [_o(i, i) for i in interests[:5]]
+                  + [_o("tools", "The tools and workflows I use every day"),
+                     _o("mistakes", "Mistakes I made and fixed")],
+                  multi=True, group="followup")
+    if qid == "length":
+        time_id = next(iter(_ids(answers, "time")), None)
+        rank = [t["id"] for t in TIME].index(time_id) if _option(TIME, time_id) else None
+        lengths = LENGTHS[:2] if rank == 0 else LENGTHS[:3] if rank == 1 else LENGTHS
+        return _q("length", "How long should a typical video be?", lengths, multi=True,
+                 group="followup")
+    if qid == "cadence":
+        time_id = next(iter(_ids(answers, "time")), None)
+        rank = [t["id"] for t in TIME].index(time_id) if _option(TIME, time_id) else None
+        cadences = CADENCES[: 2 + (rank or 0) + (1 if (rank or 0) >= 2 else 0)] if rank is not None \
+            else CADENCES
+        return _q("cadence", "How often do you want to publish?", cadences, multi=False,
+                 group="followup")
+    if qid == "tone":
+        tones = list(TONES)
+        if _ids(answers, "content") & {"compilations", "stories"}:
+            tones.append(_o("inspirational", "Inspirational and motivational"))
+        return _q("tone", "How should your videos feel?", tones, multi=True, group="creative")
+    if qid == "avoid":
+        return _q("avoid", "Anything you never want to cover or show?", AVOIDS, multi=True,
+                 group="creative")
+    if qid == "competitor_focus":
+        return _q("competitor_focus",
+                  "Which channels or creators are closest to what you want to make?",
+                  _COMPETITOR_FOCUS, multi=True, group="audit",
+                  hint="Names are enough; we use them in research.")
+    return None
+
+
+def _apply_audit_fed_questions(out: list[dict], answers: dict, seeds: list[dict] | None,
+                               channel_language: str | None, context: dict | None,
+                               intel: dict | None) -> list[dict]:
+    targets = audit_gap_targets(context, intel, answers)
+    if not targets:
+        return out
+    insert_at = 1 if out and out[0]["id"] == "interests" else 0
+    fed = 0
+    for target in targets:
+        if fed >= MAX_AUDIT_FOLLOWUPS or len(out) >= MAX_QUESTIONNAIRE_QUESTIONS:
+            break
+        qid, why = target["qid"], target["why"]
+        existing = next((i for i, q in enumerate(out) if q["id"] == qid), None)
+        if existing is not None:
+            q = {**out.pop(existing), "why": why, "source": "audit_context"}
+            if existing < insert_at:
+                insert_at -= 1
+        else:
+            q = _standalone_bank_question(qid, answers, seeds, channel_language)
+            if q is None:
+                continue
+            q = {**q, "why": why, "source": "audit_context"}
+        out.insert(min(insert_at, len(out)), q)
+        insert_at += 1
+        fed += 1
     return out
+
+
+def load_audit_inputs(channel_id: str, facts: dict | None = None) -> tuple[dict | None, dict | None]:
+    """Context and intelligence for audit-fed questions; both None when no
+    audit has run yet."""
+    try:
+        rows = db.read(
+            "SELECT display_name, description, video_count, subscriber_count, language, category, "
+            "niche, niches, resolved_handle, persona, strategy, context, context_version "
+            "FROM creator_channels WHERE id = %s", (channel_id,))
+    except Exception:  # noqa: BLE001 - treat as no audit context
+        return None, None
+    if not rows or int(rows[0][12] or 0) <= 0:
+        return None, None
+    context = _as_dict(rows[0][11])
+    if not context:
+        return None, None
+    row = {"display_name": rows[0][0], "description": rows[0][1], "video_count": rows[0][2],
+           "subscriber_count": rows[0][3], "language": rows[0][4], "category": rows[0][5],
+           "niche": rows[0][6], "niches": rows[0][7], "resolved_handle": rows[0][8],
+           "persona": rows[0][9], "strategy": rows[0][10]}
+    return context, gather_intel(channel_id, row, facts)
 
 
 def progress(qs: list[dict], answers: dict, skipped) -> dict:
@@ -414,7 +630,9 @@ def questionnaire(channel_id: str, stored: dict | None = None,
     for value in _values(answers, "interests"):
         if value.lower() not in (s["id"].lower() for s in seeds):
             seeds.append({"id": value, "label": value, "from": "your answer"})
-    qs = questions(answers, seeds, _model_questions(stored["followups"]), facts.get("language"))
+    audit_context, audit_intel = load_audit_inputs(channel_id, facts)
+    qs = questions(answers, seeds, _model_questions(stored["followups"]), facts.get("language"),
+                    audit_context, audit_intel)
     known = {q["id"] for q in qs}
     return {
         "questions": qs,

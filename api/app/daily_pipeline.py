@@ -51,11 +51,11 @@ OPPORTUNITY_WAIT_SECONDS = 600  # how long the parent waits for Today's slate
 
 DEFAULTS = {
     "enabled": False, "run_hour": 7, "timezone": "UTC", "quiet_start": None,
-    "quiet_end": None, "max_interests": 3, "max_ideas": 5, "deadline_minutes": 15,
+    "quiet_end": None, "max_interests": 3, "max_ideas": 6, "deadline_minutes": 15,
     "daily_run_budget": 4,
 }
 LIMITS = {
-    "run_hour": (0, 23), "max_interests": (1, 5), "max_ideas": (3, 5),
+    "run_hour": (0, 23), "max_interests": (1, 5), "max_ideas": (3, 6),
     "deadline_minutes": (5, 60), "daily_run_budget": (0, 12),
 }
 MAX_PARALLEL = 2              # topic investigations live at once, at most

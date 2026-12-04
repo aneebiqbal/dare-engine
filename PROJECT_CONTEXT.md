@@ -161,6 +161,13 @@ validation. Exposed at `GET /skills/registry` and in Pipeline Center.
   `free_v3` project exceeded its quota and refused every connection. The Neon
   data is **not** in the VPS database (it could not be exported while over
   quota) — the VPS DB starts empty.
+- **Local dev reaches the same VPS DB** through an SSH tunnel
+  (`ssh -N -L 15432:127.0.0.1:5432 deploy@162.35.45.37`); `.env` points at
+  `127.0.0.1:15432` and the Docker stack at `host.docker.internal:15432`.
+  `DEPLOYMENT_ID` is aligned (`production-6d20f83f`) so local and VPS are one
+  queue, not two competing deployments.
+- Team accounts on the VPS DB: aneeb@bpulse.dev (admin), hassan@bpulse.dev
+  (admin), najiullah@, madiha@, dawood@bpulse.dev (creators).
 - Deploy: `VPS_SSH_KEY=~/.ssh/relay_vps scripts/deploy-pm2.sh` (backs up, rsyncs
   the cloud paths, rebuilds web, reloads PM2, health-checks, auto-rolls back).
   Last verified deploy: `5b3e878` (md5 of `api/app/invention.py` matched).

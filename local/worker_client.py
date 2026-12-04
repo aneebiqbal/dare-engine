@@ -370,6 +370,10 @@ TELEMETRY_SECONDS = float(os.environ.get("CLIPDESK_TELEMETRY_SECONDS", "3") or 3
 TELEMETRY_POST_SECONDS = float(os.environ.get("CLIPDESK_TELEMETRY_POST_SECONDS", "5") or 5)
 TELEMETRY_ENABLED = os.environ.get("CLIPDESK_TELEMETRY", "1").strip() not in ("0", "false", "no")
 _PRESSURE_LEVEL = {1: "normal", 2: "warning", 4: "critical"}
+# Keep aligned with api.app.telemetry defer_heavy_for_memory / thresholds.
+_ELEVATED_MEM_PRESSURE = frozenset({"warning", "critical"})
+_SWAP_SATURATED_RATIO = 0.90
+MEM_PRESSURE_DEFER_REASON = "mem_pressure_elevated"
 _OLLAMA_PROCS = ("ollama", "llama-server", "ollama_llama_server")
 _current_live: "LiveOutput | None" = None
 _last_tps: float | None = None
@@ -397,6 +401,43 @@ def _run_text(cmd: list[str], timeout: float = 3) -> str | None:
 def _sysctl(name: str) -> str | None:
     out = _run_text([_SYSCTL, "-n", name])
     return out.strip() if out else None
+
+
+def local_memory_admission_signals() -> tuple[str | None, int | None, int | None]:
+    """Current VM pressure and swap for local admission gating (darwin only)."""
+    if sys.platform != "darwin":
+        return None, None, None
+    level = _sysctl("kern.memorystatus_vm_pressure_level")
+    pressure = _PRESSURE_LEVEL.get(int(level)) if level and level.isdigit() else None
+    swap_used, swap_total = parse_swapusage(_sysctl("vm.swapusage"))
+    return pressure, swap_used, swap_total
+
+
+def defer_heavy_for_memory(
+    *,
+    mem_pressure: str | None = None,
+    swap_used_bytes: int | None = None,
+    swap_total_bytes: int | None = None,
+) -> bool:
+    if mem_pressure in _ELEVATED_MEM_PRESSURE:
+        return True
+    if mem_pressure == "normal":
+        return False
+    if (
+        swap_used_bytes is not None
+        and swap_total_bytes is not None
+        and swap_total_bytes > 0
+        and swap_used_bytes / swap_total_bytes >= _SWAP_SATURATED_RATIO
+    ):
+        return True
+    return False
+
+
+def local_defer_heavy_admission() -> bool:
+    pressure, swap_used, swap_total = local_memory_admission_signals()
+    return defer_heavy_for_memory(
+        mem_pressure=pressure, swap_used_bytes=swap_used, swap_total_bytes=swap_total,
+    )
 
 
 _MB = {"K": 1024, "M": 1024**2, "G": 1024**3, "T": 1024**4}
@@ -1416,6 +1457,13 @@ def warm_model(model: str, prefix: dict | None = None,
 def _run_warm(api: str, token: str, job: dict, use_model: str, timeout: float) -> dict:
     job_id, attempt_id = job["id"], job.get("attempt_id") or ""
     payload = job.get("payload") or {}
+    if local_defer_heavy_admission():
+        message = "elevated memory pressure; warm-up deferred"
+        try:
+            fail(api, token, job_id, attempt_id, message)
+        except Exception:  # noqa: BLE001
+            pass
+        raise RuntimeError(message)
     _set_current_job({"id": job_id, "kind": job.get("capability"), "model": use_model,
                       "task": "warmup", "stage": None})
     try:
@@ -1546,6 +1594,15 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
             time.sleep(interval)
             continue
         try:
+            if local_defer_heavy_admission():
+                if not loop:
+                    print(MEM_PRESSURE_DEFER_REASON)
+                    return
+                if LOCAL_LOG:
+                    p, _, _ = local_memory_admission_signals()
+                    print(f"deferring claim: memory pressure {p or 'swap-saturated'}", flush=True)
+                time.sleep(interval)
+                continue
             try:
                 claimed = claim(api, token)
             except WorkerHTTPError as exc:
@@ -1569,11 +1626,12 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
             # claim() historically returned a list; the API now returns a dict.
             if isinstance(claimed, dict):
                 if claimed.get("deferred"):
+                    reason = claimed.get("reason") or "device busy"
                     if not loop:
-                        print(claimed.get("reason") or "device busy")
+                        print(reason)
                         return
                     if LOCAL_LOG:
-                        print(claimed.get("reason") or "device busy", flush=True)
+                        print(reason, flush=True)
                     time.sleep(interval)
                     continue
                 jobs = claimed.get("items") or []

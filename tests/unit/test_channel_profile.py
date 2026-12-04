@@ -120,6 +120,43 @@ def test_answers_become_persona_keys_research_prompts_read():
     assert "equipment" in cc.BRIEF_ORDER and "production" in cc.BRIEF_ORDER
 
 
+def test_without_audit_context_questionnaire_behavior_is_unchanged():
+    first = [q["id"] for q in cp.questions({})]
+    assert first == [q["id"] for q in cp.questions({}, audit_context={}, audit_intel={})]
+    assert cp.audit_gap_targets(None, None, {}) == []
+
+
+def test_audit_gaps_inject_audience_and_competitor_questions():
+    context = {
+        "unknown": ["audience", "equipment"],
+        "fields": {"niche": {"value": None}, "audience": {"value": None}},
+    }
+    intel = {"competitors": []}
+    targets = cp.audit_gap_targets(context, intel, {})
+    assert {t["qid"] for t in targets} >= {"audience", "recording", "competitor_focus"}
+    qs = cp.questions({}, seeds=[], audit_context=context, audit_intel=intel)
+    ids = [q["id"] for q in qs]
+    assert ids.index("audience") < ids.index("expertise")
+    assert "competitor_focus" in ids
+    assert qs[ids.index("audience")]["source"] == "audit_context"
+    assert len(qs) * cp.SECONDS_PER_QUESTION <= 180
+
+
+def test_answered_audit_gaps_are_not_re_asked():
+    context = {
+        "unknown": ["audience"],
+        "fields": {"audience": {"value": None}},
+    }
+    intel = {"competitors": []}
+    answered = {"expertise": ["experienced"], "audience": ["beginners"],
+                "competitor_focus": ["unsure"]}
+    assert "audience" not in {t["qid"] for t in cp.audit_gap_targets(context, intel, answered)}
+    assert "competitor_focus" not in {t["qid"] for t in cp.audit_gap_targets(context, intel, answered)}
+    qs = cp.questions(answered, seeds=[], audit_context=context, audit_intel=intel)
+    assert sum(1 for q in qs if q["id"] == "audience") == 1
+    assert "competitor_focus" not in [q["id"] for q in qs]
+
+
 def test_model_follow_ups_are_filtered_and_capped():
     raw = {"questions": [
         {"prompt": "Which DaVinci page do you use most?", "options": ["Color", "Fusion"]},

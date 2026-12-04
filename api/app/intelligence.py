@@ -48,9 +48,12 @@ MAX_RECOVERY_ROUNDS = min(2, max(0, MAX_IDEATION_ROUNDS - 1))
 # fifth item in that same reply truncated it and dropped every concept, so
 # the schema cap stays here. ``developed_limit`` keeps a fifth only as a
 # second call when the clock can still start a script.
+# One local structured reply reliably holds four concepts; a fifth/sixth
+# requires another develop call when the clock still covers a script reserve.
+# Scripts may continue past the run budget via ``continue_scripts``.
 TARGET_CANDIDATES = 4
-DEVELOPED_CEILING = 5
-MAX_SCRIPTS_PER_RUN = TARGET_CANDIDATES  # script generations in one run
+DEVELOPED_CEILING = 6
+MAX_SCRIPTS_PER_RUN = 6  # mandate: five-to-six qualified packages per full run
 # Mandate §8: compare many concise premises before writing full scripts.
 # Short fields only. 10–16 is the pool when ``premise_tournament_allowed``
 # says the clock can still start a script; a tight clock skips the pass.
@@ -65,7 +68,7 @@ PREMISE_TOURNAMENT_RESERVE_SECONDS = 70
 def developed_limit(remaining_seconds: float | None = None) -> int:
     """How many developed concepts this run may keep.
 
-    Four fit one local reply. Five only when the remaining clock covers
+    Four fit one local reply. Up to six when the remaining clock covers
     another develop call and still leaves a script reserve. A missing clock
     stays at four: a caller that did not opt in does not pay for the extra call.
     """

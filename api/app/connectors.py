@@ -2122,11 +2122,12 @@ SOURCE_REGISTRY: tuple[dict, ...] = (
     {"id": "reddit", "label": "Reddit"},
     {"id": "x", "label": "X (Twitter)"},
     {"id": "web_search", "label": "Web search (Brave)"},
+    {"id": "searxng", "label": "SearXNG (private meta-search, no commercial key)"},
     {"id": "tavily", "label": "Tavily web research"},
     {"id": "exa", "label": "Exa semantic discovery"},
     {"id": "firecrawl", "label": "Firecrawl page extraction (enriches top sources)"},
     {"id": "quora", "label": "Quora (indexed discovery only, not an official API)"},
-    {"id": "github_issues", "label": "GitHub issues (software problems; public search, no key)"},
+    {"id": "github_issues", "label": "GitHub issues (public search, no key)"},
     {"id": "github_releases", "label": "GitHub releases (public Atom, no key)"},
     {"id": "stackexchange", "label": "Stack Exchange questions (public API, no key)"},
     {"id": "instagram", "label": "Instagram"},
@@ -2204,6 +2205,21 @@ def source_status() -> list[dict]:
             status = "available" if brave_ok else "unavailable"
             reason = ("Brave Search key configured" if brave_ok
                       else "no Brave Search key configured")
+        elif sid == "searxng":
+            from . import searxng as sx
+            from .config import settings
+
+            if sx.configured():
+                status = "available"
+                engines = len(sx.allowlist())
+                reason = (f"private SearXNG instance configured (SEARXNG_URL); "
+                          f"keyless web discovery through {engines} approved engine(s)")
+                token = (getattr(settings, "searxng_token", "") or "").strip()
+                if token:
+                    reason += "; gateway bearer token set (SEARXNG_TOKEN)"
+            else:
+                status = "unavailable"
+                reason = "no private SearXNG instance configured (SEARXNG_URL)"
         elif sid in ("tavily", "exa", "firecrawl"):
             ok = bool(resolve(sid))
             status = "available" if ok else "unavailable"
@@ -2211,8 +2227,8 @@ def source_status() -> list[dict]:
                       if ok else f"no {sid.title()} API key configured")
         elif sid == "github_issues":
             status = "available"
-            reason = ("public issue search, no key; asked only for software and tool "
-                      "topics, at most one request every "
+            reason = ("public issue search, no key; audience problems for every "
+                      "topic, at most one request every "
                       f"{GITHUB_MIN_INTERVAL:.0f}s, answers cached for "
                       f"{int(GITHUB_CACHE_SECONDS // 60)} min")
         elif sid == "github_releases":
@@ -2221,8 +2237,8 @@ def source_status() -> list[dict]:
                       "a mapped project only")
         elif sid == "stackexchange":
             status = "available"
-            reason = ("public Stack Exchange API, no key for light use; software "
-                      "topics only; backoff is honored")
+            reason = ("public Stack Exchange API, no key for light use; audience "
+                      "questions for every topic; backoff is honored")
         elif sid == "quora":
             brave_ok = bool(resolve("brave"))
             status = "available" if brave_ok else "unavailable"
@@ -2294,6 +2310,15 @@ PROVIDER_SETUP: dict[str, dict] = {
         "settings_field": "Brave Search (web search + Quora indexed discovery)",
         "steps": "api-dashboard.search.brave.com → subscribe to the free plan → API keys.",
     },
+    "searxng": {
+        "label": "SearXNG", "cost": "free, no commercial key (self-hosted)",
+        "docs": "https://docs.searxng.org/",
+        "env": "SEARXNG_URL (+ optional SEARXNG_TOKEN for the internal gateway)",
+        "settings_field": None,
+        "steps": "Run the private stack (docker-compose.searxng.yml). SEARXNG_URL must "
+                 "point at a private address; set SEARXNG_TOKEN when the gateway requires "
+                 "a bearer token. Keyless web discovery runs only when SEARXNG_URL is set.",
+    },
     "reddit": {
         "label": "Reddit", "cost": "free (app-only OAuth)",
         "docs": "https://www.reddit.com/prefs/apps",
@@ -2317,8 +2342,8 @@ PROVIDER_SETUP: dict[str, dict] = {
         "label": "GitHub issues", "cost": "free, no key (10 searches/min per IP)",
         "docs": "https://docs.github.com/en/rest/search/search#search-issues-and-pull-requests",
         "env": None, "settings_field": None,
-        "steps": "No key needed. Asked only for software/tool topics, rate limited "
-                 "and cached; audience problems, never a factual source.",
+        "steps": "No key needed. Planned for every topic as audience problems (rate "
+                 "limited and cached); never a factual source.",
     },
     "github_releases": {
         "label": "GitHub releases", "cost": "free, no key (public Atom)",
@@ -2331,8 +2356,8 @@ PROVIDER_SETUP: dict[str, dict] = {
         "label": "Stack Exchange", "cost": "free, no key (300 requests/day per IP)",
         "docs": "https://api.stackexchange.com/docs/advanced-search",
         "env": None, "settings_field": None,
-        "steps": "No key needed for light use. Honor the backoff field. Asked only "
-                 "for software topics; audience questions, not a factual source.",
+        "steps": "No key needed for light use. Honor the backoff field. Planned for "
+                 "every topic as audience questions, not a factual source.",
     },
 }
 

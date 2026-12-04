@@ -338,6 +338,22 @@ def test_a_user_cannot_see_revoke_or_share_another_users_device(store):
     assert worker_protocol.list_my_devices(_Request(ALICE))["items"] == []
 
 
+def test_claim_defers_when_device_memory_pressure_is_elevated(store, monkeypatch):
+    from app import telemetry
+
+    alice = _pair(store, ALICE, "mem-pressure-mac")
+    store.jobs = [
+        {"id": "pressure-job", "user_id": ALICE, "capability": "TEXT_INFERENCE", "state": "queued"},
+    ]
+    monkeypatch.setattr(telemetry, "device_defers_heavy_admission", lambda _did: True)
+    assert worker_protocol.claim_jobs(alice, {"limit": 1}) == {
+        "items": [],
+        "deferred": True,
+        "reason": telemetry.MEM_PRESSURE_DEFER_REASON,
+    }
+    assert store.jobs[0]["state"] == "queued"
+
+
 def test_a_private_device_never_claims_another_users_job(store):
     alice = _pair(store, ALICE, "alice-mac")
     store.jobs = [

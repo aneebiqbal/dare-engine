@@ -19,7 +19,7 @@ import {
   type WorkerSummary,
 } from "@/lib/dashboard-api";
 import { researchApi, type ResearchExecutionEvent } from "@/lib/research-api";
-import { Badge, Button, Progress } from "./ui";
+import { Badge, Button } from "./ui";
 import { Icon } from "./icons";
 import { LiveDot, Section } from "./work";
 import { WatchAI } from "./live-output";
@@ -531,7 +531,11 @@ export function LiveExecution({
             const meta = ACTIVITY_STATUS[status] ?? { label: humanize(status), tone: "muted" as const };
             const executing = status === "running";
             const watchId = liveJobId(a);
-            const pct = a.progress && a.progress.total > 0 ? (a.progress.done / a.progress.total) * 100 : null;
+            // Stage index is not work share — never render it as a percent bar.
+            const stageLabel =
+              a.progress && a.progress.total > 0
+                ? (a.progress.label ?? `Stage ${a.progress.done + 1} of ${a.progress.total}`)
+                : null;
             const time = elapsed(a.started_at, now);
             const partialIdeas = a.partial?.ideas;
             const isResearch = a.source === "research_run";
@@ -604,7 +608,7 @@ export function LiveExecution({
                     parts={[
                       a.stage ? humanize(a.stage) : null,
                       a.detail,
-                      a.progress ? `${a.progress.done}/${a.progress.total}` : null,
+                      stageLabel,
                       queuePart(a.queue_ahead),
                       budgetPart(a.counters, now),
                       ...counterParts(a.counters),
@@ -619,7 +623,6 @@ export function LiveExecution({
                       {a.reason}
                     </p>
                   )}
-                  {pct != null && <Progress value={pct} className="mt-2" label={`${a.label} progress`} />}
                   <SourcesSummary sources={a.sources} className="mt-1.5" />
                   {isResearch && <RunEventTimeline runId={a.id} executing={executing} />}
                   {isResearch && <InstructionRow item={a} onInstruct={onInstruct} />}

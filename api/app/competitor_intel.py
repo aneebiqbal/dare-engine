@@ -443,28 +443,80 @@ def _loop() -> None:
             time.sleep(WORKER_POLL_SECONDS)
 
 
+_CLAIM_SQL = """
+    UPDATE jobs
+       SET state = 'running', locked_by = %s, attempts = attempts + 1,
+           attempt_id = gen_random_uuid(), updated_at = now()
+     WHERE id = (
+         SELECT j.id FROM jobs j
+          WHERE j.kind = %s AND j.state = 'queued' AND j.available_at <= now()
+            AND j.payload->>'deployment_id' = %s
+            AND j.payload->>'contract' = %s
+            AND j.attempts < %s
+          ORDER BY j.available_at, j.id
+          FOR UPDATE OF j SKIP LOCKED LIMIT 1
+     )
+    RETURNING id, payload, attempt_id
+"""
+
+_fence = threading.local()
+_FENCE = " AND (%s::uuid IS NULL OR attempt_id = %s::uuid)"
+
+
+def _hold(job_id: str, attempt_id) -> None:
+    held = getattr(_fence, "held", None)
+    if held is None:
+        held = _fence.held = {}
+    if attempt_id:
+        held[job_id] = str(attempt_id)
+    else:
+        held.pop(job_id, None)
+
+
+def _held(job_id: str) -> str | None:
+    return (getattr(_fence, "held", None) or {}).get(job_id)
+
+
+def _fenced_write(sql: str, params: tuple, job_id: str) -> None:
+    aid = _held(job_id)
+    try:
+        with db.session(direct=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute(sql + _FENCE + " RETURNING id", (*params, aid, aid))
+                cur.fetchone()
+            conn.commit()
+    except Exception:  # noqa: BLE001 - loop must survive a write failure
+        traceback.print_exc()
+
+
 def run_once() -> bool:
+    """Claim one deployment-owned intel job. Other deployments never match."""
     with db.session(direct=True) as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE jobs SET state = 'running', locked_by = %s, updated_at = now() "
-                "WHERE id = (SELECT id FROM jobs WHERE kind = %s AND state = 'queued' "
-                "AND available_at <= now() ORDER BY available_at, id "
-                "FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING id, payload",
-                ("intel-competitors", KIND),
+                _CLAIM_SQL,
+                ("intel-competitors", KIND, research_worker.deployment_id(),
+                 str(research_worker.JOB_CONTRACT_VERSION),
+                 research_worker.POISON_ATTEMPTS),
             )
             row = cur.fetchone()
     if row is None:
         return False
     job_id, payload = str(row[0]), row[1]
+    _hold(job_id, row[2] if len(row) > 2 else None)
     try:
-        run_refresh(payload or {})
-    except Exception as exc:  # noqa: BLE001 - the job records the real failure
-        traceback.print_exc()
-        db.write_one("UPDATE jobs SET state = 'failed', error = %s, locked_by = NULL, "
-                     "updated_at = now() WHERE id = %s", (f"{type(exc).__name__}: {exc}"[:2000],
-                                                          job_id))
-    else:
-        db.write_one("UPDATE jobs SET state = 'done', error = NULL, locked_by = NULL, "
-                     "updated_at = now() WHERE id = %s", (job_id,))
-    return True
+        try:
+            run_refresh(payload or {})
+        except Exception as exc:  # noqa: BLE001 - the job records the real failure
+            traceback.print_exc()
+            _fenced_write(
+                "UPDATE jobs SET state = 'failed', error = %s, locked_by = NULL, "
+                "updated_at = now() WHERE id = %s",
+                (f"{type(exc).__name__}: {exc}"[:2000], job_id), job_id)
+        else:
+            _fenced_write(
+                "UPDATE jobs SET state = 'done', error = NULL, locked_by = NULL, "
+                "updated_at = now() WHERE id = %s", (job_id,), job_id)
+        return True
+    finally:
+        _hold(job_id, None)

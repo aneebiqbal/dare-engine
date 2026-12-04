@@ -305,8 +305,8 @@ export function ChannelStrategyReview({
               {audit.cancel_requested ? "Stopping…" : "Cancel"}
             </Button>
           ) : null}
-          <Button size="sm" variant="outline" disabled={running || !!busy || !view.profile.answered} onClick={() => void act("generate", () => profileApi.generate(channelId), "Refreshing the strategy")}>
-            {running ? "Working…" : approved || draft ? "Refresh strategy" : "Generate strategy"}
+          <Button size="sm" variant="outline" disabled={running || !!busy || !view.profile.answered} onClick={() => void act("generate", () => profileApi.generate(channelId), "Re-evaluating the channel")} title="Re-run channel intelligence and propose strategy updates. Your approved strategy is never overwritten until you approve.">
+            {running ? "Working…" : approved || draft ? "Re-evaluate channel" : "Generate strategy"}
           </Button>
         </div>
       </div>

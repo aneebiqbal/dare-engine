@@ -174,10 +174,15 @@ def reconcile(cur, *, dry_run: bool = True) -> dict:
     result["actions"]["cancelled_orphaned_children"] = len(cur.fetchall())
 
     # 2. A running job with an expired lease returns to the queue, honestly.
+    # API_RESEARCH / lab / intel jobs have their own reapers and attempt_id
+    # fencing; bumping attempts here would double-count parks and fight those
+    # paths. Only device/media work (capability NULL or *INFERENCE*) is
+    # requeued globally.
     cur.execute(
         """UPDATE jobs SET state='queued', locked_by=NULL, attempts=attempts + 1,
              available_at=now(), updated_at=now()
            WHERE state='running'
+             AND coalesce(capability, '') <> 'API_RESEARCH'
              AND coalesce(lease_expires_at, heartbeat_at)
                  < now() - make_interval(secs => %s)
            RETURNING id""",

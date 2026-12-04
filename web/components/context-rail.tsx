@@ -20,7 +20,7 @@ import { LiveOutput } from "./live-output";
 import { useStickyId, useStickyOpen } from "./run-controls";
 import { RailPipelines, groupedIds, usePipelines, visiblePipelines } from "./rail-pipelines";
 import { Icon } from "./icons";
-import { Badge, Progress, useToast } from "./ui";
+import { Badge, useToast } from "./ui";
 import { LiveDot } from "./work";
 import { RailPageContext } from "./right-rail";
 
@@ -390,12 +390,17 @@ function RunningItem({ a, now, actions }: { a: ActivityItem; now: number; action
   const st = itemState(a, p);
   const time = elapsed(a.started_at, now);
   const status = effectiveStatus(a);
-  const pct = a.progress && a.progress.total > 0 ? (a.progress.done / a.progress.total) * 100 : null;
+  // Stage index is not work share — never render it as a percent bar.
+  const stageLabel =
+    a.progress && a.progress.total > 0
+      ? (a.progress.label ?? `Stage ${a.progress.done + 1} of ${a.progress.total}`)
+      : null;
   // A run's current model call is null for the 7-8 s between two calls; keep
   // showing the last one instead of unmounting the panel (it used to vanish).
   const jobId = useStickyId(`rail:${a.id}`, liveJobId(a));
   const facts = [
     a.detail ?? (a.stage ? humanize(a.stage) : null),
+    stageLabel,
     status === "queued" ? queuePart(a.queue_ahead) : null,
     budgetPart(a.counters, now),
     typeof a.partial?.ideas === "number" && a.partial.ideas > 0 ? `${a.partial.ideas} ideas so far` : null,
@@ -446,7 +451,6 @@ function RunningItem({ a, now, actions }: { a: ActivityItem; now: number; action
             )}
           </p>
         )}
-        {pct != null && <Progress value={pct} label={`${a.label} progress`} />}
         {a.child && (
           <p className="break-words text-xs text-muted">
             <span aria-hidden className="text-border">

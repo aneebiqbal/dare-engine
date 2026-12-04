@@ -293,6 +293,35 @@ def test_health_without_configuration(monkeypatch):
     assert "token" in out and out["token"] is False
 
 
+def test_source_status_lists_searxng_from_searxng_url(monkeypatch):
+    ids = {e["id"] for e in connectors.SOURCE_REGISTRY}
+    assert "searxng" in ids
+    monkeypatch.setattr(settings, "searxng_url", "http://searxng-gateway:8080")
+    monkeypatch.setattr(settings, "searxng_token", "")
+    by_id = {s["id"]: s for s in connectors.source_status()}
+    row = by_id["searxng"]
+    assert row["status"] == "available"
+    assert "SEARXNG_URL" in row["reason"]
+    assert "approved engine" in row["reason"]
+    monkeypatch.setattr(settings, "searxng_url", "")
+    by_id = {s["id"]: s for s in connectors.source_status()}
+    assert by_id["searxng"]["status"] == "unavailable"
+    assert "SEARXNG_URL" in by_id["searxng"]["reason"]
+    monkeypatch.setattr(settings, "searxng_url", "http://searxng-gateway:8080")
+    monkeypatch.setattr(settings, "searxng_token", "gateway-tok")
+    by_id = {s["id"]: s for s in connectors.source_status()}
+    assert by_id["searxng"]["status"] == "available"
+    assert "SEARXNG_TOKEN" in by_id["searxng"]["reason"]
+
+
+def test_source_status_github_and_stackexchange_not_software_only():
+    by_id = {s["id"]: s for s in connectors.source_status()}
+    gh = by_id["github_issues"]["reason"].lower()
+    se = by_id["stackexchange"]["reason"].lower()
+    assert "software" not in gh and "every topic" in gh
+    assert "software" not in se and "every topic" in se
+
+
 # --- research sweep integration ---------------------------------------------------
 
 def test_source_plan_lists_searxng_planned_or_skipped(monkeypatch):

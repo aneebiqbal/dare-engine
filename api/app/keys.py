@@ -615,8 +615,9 @@ def provider_status(live: bool = False):
         "routing": "free first: YouTube, RSS, GDELT; then SocialCrawl, Tavily, Exa, "
                    "Brave and Reddit when configured. While YouTube's quota is used up, "
                    "discovery goes to SocialCrawl (youtube platform), Tavily, Exa and RSS. "
-                   "Audience problems for software topics also come from GitHub issues "
-                   "(public search, no key, rate limited and cached).",
+                   "Audience problems for every topic also come from GitHub issues and "
+                   "Stack Exchange (public APIs, no key, rate limited and cached). "
+                   "Keyless SearXNG web discovery runs when SEARXNG_URL is set.",
         # Paid calls reserve the deployment's daily cap and the user's daily
         # share together (web_research.reserve_pair); see docs/provider-setup.md.
         "budgets": {p: {"daily_cap": web_research.daily_cap(p),

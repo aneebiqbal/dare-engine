@@ -848,22 +848,66 @@ def _normalize_steer(value) -> dict:
 
 
 # --- worker -------------------------------------------------------------------
+# Same attempt_id fence as research_worker: a reaped-but-alive thread must not
+# finish/fail/park a job another process has already re-claimed.
+
+_fence = threading.local()
+_FENCE = " AND (%s::uuid IS NULL OR attempt_id = %s::uuid)"
 
 _LAB_CLAIM_SQL = """
     UPDATE jobs
        SET state = 'running', locked_by = %s, attempts = attempts + 1,
+           attempt_id = gen_random_uuid(),
            heartbeat_at = now(), updated_at = now()
      WHERE id = (
          SELECT j.id FROM jobs j
           WHERE j.kind = %s AND j.state = 'queued' AND j.available_at <= now()
             AND j.payload->>'deployment_id' = %s
             AND j.payload->>'contract' = %s
+            AND j.attempts < %s
           ORDER BY j.available_at, j.id
           FOR UPDATE OF j SKIP LOCKED LIMIT 1
      )
-    RETURNING id, kind, payload
+    RETURNING id, kind, payload, attempt_id
 """
 
+
+def _hold(job_id: str, attempt_id) -> None:
+    held = getattr(_fence, "held", None)
+    if held is None:
+        held = _fence.held = {}
+    if attempt_id:
+        held[job_id] = str(attempt_id)
+    else:
+        held.pop(job_id, None)
+
+
+def _held(job_id: str) -> str | None:
+    return (getattr(_fence, "held", None) or {}).get(job_id)
+
+
+def _lease_lost(job_id: str, action: str) -> None:
+    print(f"[lab-worker] lease lost on job {job_id}: {action} skipped "
+          "(another worker holds it now)", flush=True)
+
+
+def _fenced_write(sql: str, params: tuple, job_id: str, action: str) -> bool:
+    """UPDATE ... RETURNING id only while this thread still holds the lease."""
+    aid = _held(job_id)
+    try:
+        with db.session(direct=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute(sql + _FENCE + " RETURNING id", (*params, aid, aid))
+                row = cur.fetchone()
+            conn.commit()
+    except Exception:  # noqa: BLE001 - report lease loss rather than crash the loop
+        traceback.print_exc()
+        _lease_lost(job_id, action)
+        return False
+    if row is None:
+        _lease_lost(job_id, action)
+        return False
+    return True
 
 def _claim(worker_id: str):
     try:
@@ -872,7 +916,8 @@ def _claim(worker_id: str):
                 cur.execute(
                     _LAB_CLAIM_SQL,
                     (worker_id, KIND_LAB, research_worker.deployment_id(),
-                     str(research_worker.JOB_CONTRACT_VERSION)),
+                     str(research_worker.JOB_CONTRACT_VERSION),
+                     research_worker.POISON_ATTEMPTS),
                 )
                 return cur.fetchone()
     except Exception:  # noqa: BLE001 - the loop must survive a dead connection
@@ -881,29 +926,32 @@ def _claim(worker_id: str):
 
 
 def _finish(job_id: str) -> None:
-    db.write_one(
+    _fenced_write(
         "UPDATE jobs SET state = 'done', locked_by = NULL, heartbeat_at = now(), "
-        "updated_at = now() WHERE id = %s", (job_id,))
+        "updated_at = now() WHERE id = %s", (job_id,), job_id, "finish")
 
 
 def _release(job_id: str) -> None:
-    db.write_one(
+    _fenced_write(
         "UPDATE jobs SET state = 'queued', locked_by = NULL, "
-        "attempts = GREATEST(attempts - 1, 0) WHERE id = %s", (job_id,))
+        "attempts = GREATEST(attempts - 1, 0) WHERE id = %s",
+        (job_id,), job_id, "release")
 
 
 def _park(job_id: str, delay: int = 5) -> None:
-    db.write_one(
+    # A park is a wait, not a failed attempt: claim() already incremented.
+    _fenced_write(
         "UPDATE jobs SET state = 'queued', locked_by = NULL, "
+        "attempts = GREATEST(attempts - 1, 0), "
         "available_at = now() + make_interval(secs => %s), updated_at = now() "
-        "WHERE id = %s", (max(1, int(delay)), job_id))
+        "WHERE id = %s", (max(1, int(delay)), job_id), job_id, "park")
 
 
 def _fail(job_id: str, error: str) -> None:
-    db.write_one(
+    _fenced_write(
         "UPDATE jobs SET state = 'failed', error = %s, locked_by = NULL, "
-        "updated_at = now() WHERE id = %s", (error[-2000:], job_id))
-
+        "updated_at = now() WHERE id = %s",
+        (error[-2000:], job_id), job_id, "fail")
 
 def _create_run(topic_id: str, user_id: str, mode: str, steer: dict,
                 evidence_count: int) -> str:
@@ -1037,27 +1085,30 @@ def run_lab_once(worker_id: str = "api-lab") -> bool:
     if row is None:
         return False
     job_id, _kind, payload = str(row[0]), row[1], row[2]
-    if not research_worker.owns(payload):
-        _release(job_id)
-        return False
-    run_id = (payload or {}).get("run_id")
-    user_id = (payload or {}).get("user_id")
-    if not run_id or not user_id:
-        _fail(job_id, "LabRun: no run or user on the job")
-        return True
+    _hold(job_id, row[3] if len(row) > 3 else None)
     try:
-        execute_lab_run(run_id, (payload or {}).get("topic_id"), {"id": user_id},
-                        job_id=job_id, mode=(payload or {}).get("mode") or "daily")
-        _finish(job_id)
-    except RemotePending:
-        _park(job_id)
-    except (RunCancelled, RunBudgetSpent) as exc:
-        _fail(job_id, f"{type(exc).__name__}: {exc}")
-    except Exception as exc:  # noqa: BLE001 - reported, never silent
-        traceback.print_exc()
-        _fail(job_id, f"{type(exc).__name__}: {exc}")
-    return True
-
+        if not research_worker.owns(payload):
+            _release(job_id)
+            return False
+        run_id = (payload or {}).get("run_id")
+        user_id = (payload or {}).get("user_id")
+        if not run_id or not user_id:
+            _fail(job_id, "LabRun: no run or user on the job")
+            return True
+        try:
+            execute_lab_run(run_id, (payload or {}).get("topic_id"), {"id": user_id},
+                            job_id=job_id, mode=(payload or {}).get("mode") or "daily")
+            _finish(job_id)
+        except RemotePending:
+            _park(job_id)
+        except (RunCancelled, RunBudgetSpent) as exc:
+            _fail(job_id, f"{type(exc).__name__}: {exc}")
+        except Exception as exc:  # noqa: BLE001 - reported, never silent
+            traceback.print_exc()
+            _fail(job_id, f"{type(exc).__name__}: {exc}")
+        return True
+    finally:
+        _hold(job_id, None)
 
 _started = False
 

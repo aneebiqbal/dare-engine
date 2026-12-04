@@ -73,6 +73,12 @@ CLIPDESK_FIELDS = {
 }
 PRESSURE = ("normal", "warning", "critical")
 THERMAL = ("nominal", "fair", "serious", "critical")
+# Phase 6 scheduling: defer new heavy inference at elevated VM pressure (never
+# kill apps or purge caches). ``warning``/``critical`` from macOS sysctl; when
+# pressure is unknown, swap >= 90% full is treated as elevated.
+ELEVATED_MEM_PRESSURE = frozenset({"warning", "critical"})
+SWAP_SATURATED_RATIO = 0.90
+MEM_PRESSURE_DEFER_REASON = "mem_pressure_elevated"
 
 # In-process fallback ring: device_id -> deque of (epoch, sample).
 _RING: dict[str, collections.deque] = {}
@@ -143,6 +149,45 @@ def sanitize_sample(raw, *, offset: float = 0.0, now: float | None = None) -> di
         "clipdesk": own,
         "sources": {str(k)[:24]: _text(v, 40) for k, v in list(sources.items())[:16]},
     }
+
+
+def defer_heavy_for_memory(
+    *,
+    mem_pressure: str | None = None,
+    swap_used_bytes: int | float | None = None,
+    swap_total_bytes: int | float | None = None,
+) -> bool:
+    """True when new heavy inference admission should wait for memory to ease."""
+    if mem_pressure in ELEVATED_MEM_PRESSURE:
+        return True
+    if mem_pressure == "normal":
+        return False
+    if (
+        swap_used_bytes is not None
+        and swap_total_bytes is not None
+        and swap_total_bytes > 0
+        and swap_used_bytes / swap_total_bytes >= SWAP_SATURATED_RATIO
+    ):
+        return True
+    return False
+
+
+def latest_admission_memory(device_id: str) -> dict:
+    """Latest fresh telemetry for admission gating, or unknowns when stale."""
+    snap = summarize(_history(device_id, STALE_SECONDS + 5))
+    if snap.get("stale") or not snap.get("latest"):
+        return {"mem_pressure": None, "swap_used_bytes": None, "swap_total_bytes": None}
+    system = snap["latest"].get("system") if isinstance(snap["latest"].get("system"), dict) else {}
+    return {
+        "mem_pressure": system.get("mem_pressure"),
+        "swap_used_bytes": system.get("swap_used_bytes"),
+        "swap_total_bytes": system.get("swap_total_bytes"),
+    }
+
+
+def device_defers_heavy_admission(device_id: str) -> bool:
+    signals = latest_admission_memory(device_id)
+    return defer_heavy_for_memory(**signals)
 
 
 def _ring(device_id: str) -> collections.deque:
