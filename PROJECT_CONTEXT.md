@@ -92,6 +92,12 @@ no always-on cloud inference.
 - `docs/context/*` describes the older gameplay "Missions" product and is kept
   for history, not as current truth.
 
+- **Concurrent work (uncommitted, preserved).** The working tree carries a
+  research-fallback change (`api/app/intelligence.py`,
+  `tests/unit/test_evidence_fallback.py`): keyless StackExchange / GitHub-issues
+  lanes when every planned lane fails, so a dead feed cannot produce a
+  zero-evidence run. It is not part of commit `a329f6d` and was left untouched.
+
 ## Product decisions
 
 - Local inference is the default; cloud providers are optional and budgeted.
