@@ -12,8 +12,10 @@ sys.path.insert(0, str(ROOT / "shared"))
 from journey_certification import (  # noqa: E402
     JOURNEY_LETTERS,
     JOURNEYS,
+    LiveContext,
     dry_run_report,
     evaluate_criteria,
+    missing_prerequisites,
     validate_definitions,
 )
 
@@ -30,6 +32,13 @@ def test_journey_registry_covers_a_through_j():
         assert defn.criteria, letter
 
 
+def test_journey_j_skips_without_e2e_flag():
+    miss = missing_prerequisites(
+        JOURNEYS["J"], LiveContext(api_url="http://127.0.0.1:1", allow_long=True)
+    )
+    assert miss and "--e2e" in miss
+
+
 def test_dry_run_report_is_never_certified():
     report = dry_run_report()
     assert report["mode"] == "dry_run"
@@ -39,6 +48,7 @@ def test_dry_run_report_is_never_certified():
     for journey in report["journeys"]:
         assert journey["status"] == "dry_run_only"
         assert journey["certified"] is False
+        assert journey.get("evidence_kind") == "unit"
         assert all(cr["passed"] for cr in journey["criteria_results"])
 
 

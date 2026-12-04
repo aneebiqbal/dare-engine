@@ -34,3 +34,11 @@ def test_overlay_feeds_creative_dna_without_changing_defaults():
 
 def test_list_profiles_includes_breakthrough_pulse():
     assert "breakthrough_pulse" in evaluation_profiles.list_profiles()
+
+
+def test_certification_creator_for_journey_a_and_j():
+    a = evaluation_profiles.certification_creator_for_journey("A")
+    assert a and a["persona"]["evaluation_profile_id"] == "breakthrough_pulse"
+    assert evaluation_profiles.certification_creator_for_journey("G") is None
+    j = evaluation_profiles.certification_creator_for_journey("J")
+    assert j and j["persona"]["evaluation_profile_id"] == "breakthrough_pulse"

@@ -391,11 +391,13 @@ def build_journey_entry(
         else:
             status = "failed"
     certified = mode == "live" and status == "passed"
+    evidence_kind: Literal["unit", "live"] = "unit" if mode == "dry_run" else "live"
     return {
         "id": defn.id,
         "title": defn.title,
         "status": status,
         "certified": certified,
+        "evidence_kind": evidence_kind,
         "definition": journey_definition_dict(defn),
         "criteria_results": crit_results,
         "evidence": evidence or {},
@@ -485,6 +487,8 @@ def missing_prerequisites(defn: JourneyDefinition, ctx: LiveContext) -> str | No
         return "CLIPDESK_WEB_URL not set"
     if "playwright" in req and not ctx.run_browser:
         return "browser journeys disabled (pass --browser)"
+    if defn.id == "J" and not ctx.run_e2e:
+        return "Journey J e2e harness disabled (pass --e2e)"
     if "worker" in req and not ctx.allow_long:
         return "long-running worker journeys disabled (pass --allow-long-runs)"
     return None

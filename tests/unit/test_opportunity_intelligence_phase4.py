@@ -96,6 +96,19 @@ def test_observed_demand_and_contribution_clear_integrity_gates():
     assert "weak_differentiation" not in block["gates"]
 
 
+def test_boring_tech_explainer_gets_boring_gate():
+    explain = _cand(
+        "How the PostgreSQL WAL replay pipeline works under the hood",
+        premise="A technical explanation of write-ahead log replay.",
+        demo="Slide through architecture diagrams.",
+        contrib="",
+        refs=(QUESTION,),
+    )
+    explain["sources"] = [QUESTION["url"]]
+    gates = qualification.hard_gates(explain, BP_CREATOR, [QUESTION])
+    assert "boring_tech_entertainment" in gates or "technical_explanation" in gates
+
+
 def test_breakthrough_pulse_listicle_gets_generic_entertainment_gate():
     listicle = _cand(
         "Top 5 AI video tools every editor should try this week",

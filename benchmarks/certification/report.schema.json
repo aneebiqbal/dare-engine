@@ -52,6 +52,7 @@
             ]
           },
           "certified": { "type": "boolean" },
+          "evidence_kind": { "type": "string", "enum": ["unit", "live"] },
           "definition": { "type": "object" },
           "criteria_results": {
             "type": "array",

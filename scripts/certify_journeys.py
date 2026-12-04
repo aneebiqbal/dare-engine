@@ -25,6 +25,7 @@ import time
 import urllib.error
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "api"))
 sys.path.insert(0, str(ROOT / "shared"))
 sys.path.insert(0, str(ROOT / "tests" / "acceptance"))
 
@@ -43,6 +44,25 @@ from journey_certification import (  # noqa: E402
 
 DEFAULT_OUT_DIR = ROOT / "benchmarks" / "certification" / "reports"
 SHARED_STACK_MARKERS = (":8000", ":3100")
+TERMINAL_RUN = frozenset({
+    "done", "partially_completed", "budget_exhausted", "failed",
+    "cancelled", "interrupted",
+})
+TERMINAL_DEEPEN = frozenset({"done", "failed", "cancelled"})
+PYTHON = ROOT / ".venv" / "bin" / "python"
+
+
+def _eval_profile_evidence(journey_id: str) -> dict:
+    from app import evaluation_profiles  # noqa: WPS433 — on sys.path for certification
+
+    overlay = evaluation_profiles.certification_creator_for_journey(journey_id)
+    if not overlay:
+        return {}
+    persona = overlay.get("persona") or {}
+    return {
+        "evaluation_profile_id": persona.get("evaluation_profile_id"),
+        "evaluation_profile": "breakthrough_pulse",
+    }
 
 
 def _parse_journeys(raw: str | None) -> tuple[str, ...]:
@@ -186,6 +206,211 @@ def _run_live_c() -> dict:
     }
 
 
+def _poll_channel_run(client, channel_id: str, run_id: str, *, timeout: float = 3600) -> dict | None:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        payload = client.get(f"/me/channels/{channel_id}/research")
+        for run in payload.get("runs") or []:
+            if str(run.get("id")) == str(run_id):
+                if run.get("status") in TERMINAL_RUN:
+                    return run
+                break
+        time.sleep(4)
+    return None
+
+
+def _run_live_d(ctx: LiveContext) -> dict:
+    from helpers import dev_sign_in  # noqa: E402
+
+    client = dev_sign_in(f"cert-bilingual-{int(time.time())}")
+    ch = client.post(
+        "/me/channels",
+        {
+            "display_name": "Cert Urdu English Kitchen",
+            "allow_draft": True,
+            "platform": "youtube",
+            "ref": "",
+            "persona": {
+                "display_name": "Bilingual Kitchen",
+                "language": "ur",
+                "tagline": "Urdu and English home cooking",
+            },
+            "strategy": {"positioning": "Bilingual Pakistani cooking"},
+        },
+    )
+    client.post(
+        f"/me/channels/{ch['id']}/interests",
+        {
+            "items": [
+                {
+                    "label": "Chicken shwarma at home",
+                    "question": "Exact spices explained in Urdu and English?",
+                }
+            ]
+        },
+    )
+    evidence = {
+        "status": "ok",
+        "channel_id": ch["id"],
+        "language": "ur-en",
+        "ideas_count": 0,
+    }
+    if not ctx.allow_long:
+        evidence["research_skipped"] = "pass --allow-long-runs for live research"
+        return evidence
+    started = client.post(f"/me/channels/{ch['id']}/research", {"mode": "quick"})
+    runs = started.get("runs") or []
+    run_id = next((r.get("run_id") for r in runs if r.get("run_id")), None)
+    if not run_id:
+        evidence["status"] = "failed"
+        evidence["reason"] = "research did not start"
+        return evidence
+    run = _poll_channel_run(client, ch["id"], str(run_id))
+    if not run:
+        evidence["status"] = "failed"
+        evidence["reason"] = "research timed out"
+        return evidence
+    ideas = [
+        i for i in client.get("/ideas")["items"]
+        if str(i.get("run_id")) == str(run_id)
+    ]
+    evidence["run_status"] = run.get("status")
+    evidence["topic_id"] = run.get("topic_id")
+    evidence["ideas_count"] = len(ideas)
+    return evidence
+
+
+def _run_live_e(_ctx: LiveContext) -> dict:
+    from helpers import dev_sign_in  # noqa: E402
+
+    client = dev_sign_in(f"cert-deepen-{int(time.time())}")
+    ideas = client.get("/ideas")["items"]
+    idea = next(
+        (
+            i for i in ideas
+            if i.get("script_state") in ("ready", "generating")
+            or i.get("readiness") in ("ready", "script_ready", "developed")
+        ),
+        None,
+    )
+    if idea is None:
+        return {
+            "status": "failed",
+            "http_200": False,
+            "reason": "no idea with a script found; run a research journey first",
+        }
+    t0 = time.time()
+    status, payload = _http_status_client(client, "POST", f"/ideas/{idea['id']}/deepen", {})
+    if status != 200:
+        return {
+            "status": "failed",
+            "http_200": False,
+            "reason": f"deepen POST returned HTTP {status}",
+        }
+    elapsed = 0.0
+    final = payload if isinstance(payload, dict) else {}
+    deadline = time.time() + 900
+    while time.time() < deadline:
+        st, body = _http_status_client(client, "GET", f"/ideas/{idea['id']}/deepen")
+        if st == 200 and isinstance(body, dict):
+            final = body
+            if body.get("status") in TERMINAL_DEEPEN:
+                break
+        time.sleep(5)
+    elapsed = round(time.time() - t0, 1)
+    detail = client.get(f"/ideas/{idea['id']}")
+    versions = detail.get("versions") or []
+    return {
+        "status": "ok" if final.get("status") == "done" else "failed",
+        "http_200": True,
+        "idea_id": idea["id"],
+        "deepen_status": final.get("status"),
+        "script_version": final.get("version") or (versions[-1].get("version") if versions else None),
+        "revised": final.get("revised"),
+        "elapsed_s": elapsed,
+    }
+
+
+def _run_live_h(ctx: LiveContext) -> dict:
+    script = ROOT / "scripts" / "qa_journeys.py"
+    env = os.environ.copy()
+    if ctx.api_url:
+        env["CLIPDESK_API_URL"] = ctx.api_url
+    if ctx.web_url:
+        env["CLIPDESK_WEB_URL"] = ctx.web_url
+    proc = subprocess.run(
+        [str(PYTHON), str(script), "journey"],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=3600,
+    )
+    results_path = ROOT / "docs" / "screens" / "qa" / "journey-results.json"
+    claims_visible = None
+    if results_path.is_file():
+        try:
+            blob = json.loads(results_path.read_text())
+            claims_visible = any(
+                "claim" in str(step.get("step", "")).lower()
+                for step in (blob.get("steps") or [])
+            )
+        except json.JSONDecodeError:
+            claims_visible = False
+    return {
+        "status": "ok" if proc.returncode == 0 else "failed",
+        "qa_journey_ok": proc.returncode == 0,
+        "claims_visible": bool(claims_visible),
+        "stderr_tail": (proc.stderr or "")[-400:],
+    }
+
+
+def _run_live_j(ctx: LiveContext) -> dict:
+    script = ROOT / "scripts" / "e2e_creative_journey.py"
+    device = os.environ.get("JOURNEY_J_DEVICE", "fake")
+    out_dir = ROOT / "benchmarks" / "certification" / "e2e-runs" / time.strftime(
+        "%Y%m%dT%H%M%SZ", time.gmtime()
+    )
+    env = os.environ.copy()
+    proc = subprocess.run(
+        [
+            str(PYTHON),
+            str(script),
+            "--api",
+            ctx.api_url,
+            "--device",
+            device,
+            "--out",
+            str(out_dir),
+        ],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=7200,
+    )
+    report_path = out_dir / "report.json"
+    simulation_labelled = True
+    e2e_ok = proc.returncode == 0
+    if report_path.is_file():
+        try:
+            report = json.loads(report_path.read_text())
+            e2e_ok = e2e_ok and report.get("overall") in ("PASS", "PARTIAL")
+            labels = json.dumps(report).upper()
+            simulation_labelled = device == "fake" or "SIMULATED" in labels
+        except json.JSONDecodeError:
+            e2e_ok = False
+    elif proc.returncode != 0:
+        simulation_labelled = False
+    return {
+        "status": "ok" if e2e_ok else "failed",
+        "e2e_ok": e2e_ok,
+        "simulation_labelled": simulation_labelled,
+        "device": device,
+        "stdout_tail": (proc.stdout or "")[-500:],
+    }
+
+
 def _run_live_long_placeholder(journey_id: str, topic: str) -> dict:
     """Invoke live_creator_journey for research journeys; no fabricated metrics."""
     script = ROOT / "scripts" / "live_creator_journey.py"
@@ -233,6 +458,7 @@ def _run_live_long_placeholder(journey_id: str, topic: str) -> dict:
     if journey_id == "B":
         evidence.setdefault("all_viable", False)
         evidence.setdefault("no_ai_fallback", True)
+    evidence.update(_eval_profile_evidence(journey_id))
     return evidence
 
 
@@ -240,6 +466,10 @@ LIVE_RUNNERS = {
     "G": lambda _ctx: _run_live_g(),
     "I": _run_live_i,
     "C": lambda _ctx: _run_live_c(),
+    "D": _run_live_d,
+    "E": _run_live_e,
+    "H": _run_live_h,
+    "J": _run_live_j,
     "A": lambda _ctx: _run_live_long_placeholder("A", os.environ.get("JOURNEY_A_TOPIC", "Real-World Python Project")),
     "B": lambda _ctx: _run_live_long_placeholder("B", os.environ.get("JOURNEY_B_TOPIC", "Retro arcade and classic games")),
     "F": lambda _ctx: _run_live_long_placeholder("F", os.environ.get("JOURNEY_F_TOPIC", "QZX wyvern ledger")),
@@ -282,6 +512,7 @@ def run_live(letters: tuple[str, ...], ctx: LiveContext) -> dict:
             evidence = {"status": "failed", "reason": "timeout"}
         except Exception as exc:  # noqa: BLE001 - certification must report the real failure
             evidence = {"status": "failed", "reason": f"{type(exc).__name__}: {exc}"}
+        evidence = {**(evidence or {}), **_eval_profile_evidence(letter)}
         entry = build_journey_entry(defn, "live", evidence=evidence)
         if evidence.get("status") == "unavailable":
             entry["status"] = "unavailable"
@@ -321,6 +552,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Enable Playwright journey H (qa_journeys)",
     )
+    parser.add_argument(
+        "--e2e",
+        action="store_true",
+        help="Enable Journey J e2e_creative_journey harness",
+    )
     args = parser.parse_args(argv)
     letters = _parse_journeys(args.journeys)
 
@@ -339,6 +575,7 @@ def main(argv: list[str] | None = None) -> int:
         web_url=args.web.strip(),
         allow_long=args.allow_long_runs,
         run_browser=args.browser,
+        run_e2e=args.e2e,
     )
     if not ctx.api_url:
         print("warning: CLIPDESK_API_URL / --api not set; most live journeys will be unavailable", flush=True)

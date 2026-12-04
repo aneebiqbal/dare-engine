@@ -101,3 +101,21 @@ def as_creator_overlay(profile: dict) -> dict:
 def breakthrough_pulse_overlay() -> dict:
     """Convenience loader for the primary creative-quality certification channel."""
     return as_creator_overlay(load("breakthrough_pulse"))
+
+
+def certification_creator_for_journey(journey_id: str) -> dict | None:
+    """Creator overlay when ``breakthrough_pulse.evaluation.yaml`` lists this journey.
+
+    Journey J (full creative OS gate) uses the profile whenever the file exists.
+    Returns None when the profile is missing or the journey is out of scope.
+    """
+    path = profile_path("breakthrough_pulse")
+    if not path.is_file():
+        return None
+    profile = load("breakthrough_pulse")
+    cert = profile.get("certification") or {}
+    listed = {str(j).upper() for j in (cert.get("journeys") or [])}
+    letter = str(journey_id or "").strip().upper()
+    if letter not in listed and letter != "J":
+        return None
+    return as_creator_overlay(profile)

@@ -404,10 +404,8 @@ def concept_instruction(creator: dict | None = None) -> str:
     return (
         "\n\n" + playbook.dna_line(playbook.creative_dna(creator)) + "\n"
         "A broad subject is NOT a video. Give each candidate a DIFFERENT "
-        "archetype and one mechanism (unexpected combination, role reversal, "
-        "absurd constraint, before and after, funny misunderstanding, simple "
-        "invention, tech behaving unexpectedly, everyday frustration, hidden "
-        "discovery, surprising explanation, unexpected ending):\n"
+        "archetype and exactly one creative mechanism:\n"
+        + playbook.mechanism_brief() + "\n"
         + playbook.archetype_brief() + "\n"
         "Fields, one or two sentences each:\n"
         "  archetype: one code above\n"

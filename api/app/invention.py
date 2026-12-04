@@ -86,22 +86,22 @@ SPECIALISTS = (
     "actually has."
 )
 
-SYSTEM = (
-    "You are a room of six specialists inventing short-video concepts for one "
-    "creator and one topic. " + SPECIALISTS + "\n"
-    "Creative DNA, editable per channel: making technology unexpectedly "
-    "entertaining. Technology is the subject. A non-expert watches for "
-    "entertainment, discovery, or a useful change. "
-    "Every candidate uses exactly ONE mechanism from the list. Vary the "
-    "mechanisms. A broad subject is NOT a video. Reject technical explainers, "
-    "generic tutorials, product summaries, article recommendations, and "
-    "'I try X' packaging when the try is not the hook. Each candidate names a "
-    "specific audience problem, one sentence a stranger would click, a humor "
-    "mechanism that is the comic logic rather than a random joke, and something "
-    "the viewer watches happen on camera. Never invent a source, a statistic "
-    "or a personal experience. Every candidate cites at least one evidence id "
-    "exactly. Return JSON only."
-)
+def lab_system(creator: dict | None = None) -> str:
+    """Bounded lab system prompt with this channel's creative DNA (not engine defaults)."""
+    return (
+        "You are a room of six specialists inventing short-video concepts for one "
+        "creator and one topic. " + SPECIALISTS + "\n"
+        + playbook.dna_line(playbook.creative_dna(creator)) + "\n"
+        "Every candidate uses exactly ONE mechanism from the list. Vary the "
+        "mechanisms. A broad subject is NOT a video. Reject technical explainers, "
+        "generic tutorials, product summaries, article recommendations, and "
+        "'I try X' packaging when the try is not the hook. Each candidate names a "
+        "specific audience problem, one sentence a stranger would click, a humor "
+        "mechanism that is the comic logic rather than a random joke, and something "
+        "the viewer watches happen on camera. Never invent a source, a statistic "
+        "or a personal experience. Every candidate cites at least one evidence id "
+        "exactly. Return JSON only."
+    )
 
 LAB_SCHEMA = {
     "type": "object",
@@ -602,13 +602,14 @@ def generate_pool(user: dict, topic: dict, records: list[dict],
     prompt = _prompt(topic, records, creator, steer, labelled, _pool_size(mode))
     pool = _pool_size(mode)
     model = settings.creative_model or settings.script_model or None
+    system = lab_system(creator)
     result, fallback = run_ai(
-        user, "lab", "lab_invent", SYSTEM, prompt, _schema_for(pool),
+        user, "lab", "lab_invent", system, prompt, _schema_for(pool),
         model=model, durable=True,
     )
     if fallback or not result or not result.get("candidates"):
         result, fallback = run_ai(
-            user, "lab", "lab_invent_retry", SYSTEM,
+            user, "lab", "lab_invent_retry", system,
             prompt + f"\n\nReturn at least {pool[0]} candidates.",
             _relaxed_schema(pool),
             model=model, durable=True,
