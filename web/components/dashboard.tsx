@@ -460,6 +460,8 @@ export function Dashboard() {
           <Welcome worker={data.worker} />
         ) : (
           <TodaysOpportunitiesSlot
+            channelId={best?.channel_id ?? channels[0]?.id}
+            onResearch={() => kick.current()}
             fallback={
               <BestOpportunity
                 idea={best}

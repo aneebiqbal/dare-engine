@@ -154,6 +154,837 @@ paths:
           content:
             application/json:
               schema: {}
+  /auth/verification:
+    get:
+      summary: Verification Status
+      operationId: verification_status_auth_verification_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /auth/verify-email/request:
+    post:
+      summary: Request Verification
+      description: Send (to the outbox) a fresh verification link for the signed-in
+        user.
+      operationId: request_verification_auth_verify_email_request_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /auth/verify-email/confirm:
+    post:
+      summary: Confirm Verification
+      description: 'Redeem a verification link. Needs no session: the token is the
+        proof.
+
+        Single use; only valid while the account''s address is still the one the
+
+        link was sent to.'
+      operationId: confirm_verification_auth_verify_email_confirm_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenBody'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /auth/forgot-password:
+    post:
+      summary: Forgot Password
+      description: 'Start a self-service reset. The answer never says whether the
+        address
+
+        has an account. The link goes to the email outbox (no delivery provider is
+
+        configured), is stored hashed, works once and expires in an hour.'
+      operationId: forgot_password_auth_forgot_password_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPassword'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /auth/sessions:
+    get:
+      summary: List Sessions
+      description: The signed-in user's active sessions. Never returns a token or
+        its hash.
+      operationId: list_sessions_auth_sessions_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /auth/sessions/{session_id}/revoke:
+    post:
+      summary: Revoke Session
+      operationId: revoke_session_auth_sessions__session_id__revoke_post
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Session Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /auth/sessions/revoke-others:
+    post:
+      summary: Revoke Other Sessions
+      operationId: revoke_other_sessions_auth_sessions_revoke_others_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /me/organizations:
+    get:
+      summary: My Organizations
+      operationId: my_organizations_me_organizations_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+    post:
+      summary: Create Organization
+      operationId: create_organization_me_organizations_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewOrg'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/organizations/{org_id}/activate:
+    post:
+      summary: Activate Organization
+      operationId: activate_organization_me_organizations__org_id__activate_post
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Org Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /organizations/{org_id}:
+    get:
+      summary: Get Organization
+      operationId: get_organization_organizations__org_id__get
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Org Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    patch:
+      summary: Rename Organization
+      operationId: rename_organization_organizations__org_id__patch
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Org Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Rename'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /organizations/{org_id}/invites:
+    post:
+      summary: Invite Member
+      operationId: invite_member_organizations__org_id__invites_post
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Org Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewInvite'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      summary: List Invites
+      operationId: list_invites_organizations__org_id__invites_get
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Org Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /organizations/{org_id}/invites/{invite_id}/revoke:
+    post:
+      summary: Revoke Invite
+      operationId: revoke_invite_organizations__org_id__invites__invite_id__revoke_post
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Org Id
+      - name: invite_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Invite Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /organizations/invites/accept:
+    post:
+      summary: Accept Invite
+      operationId: accept_invite_organizations_invites_accept_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptInvite'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /organizations/{org_id}/members/{member_id}:
+    patch:
+      summary: Change Member Role
+      operationId: change_member_role_organizations__org_id__members__member_id__patch
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Org Id
+      - name: member_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Member Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberRole'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      summary: Remove Member
+      description: 'Remove a member (owner/admin), or leave (any member, for themselves).
+
+
+        Whatever the removed person shared with this organization stops at once:
+
+        their devices shared to it are unshared, so they can no longer claim the
+
+        organization''s jobs.'
+      operationId: remove_member_organizations__org_id__members__member_id__delete
+      parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Org Id
+      - name: member_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Member Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/organizations:
+    get:
+      summary: Admin Organizations
+      description: 'Platform superadmin only: every organization with its plan state.'
+      operationId: admin_organizations_admin_organizations_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /hooks/billing/webhook:
+    post:
+      summary: Billing Webhook
+      description: Signed, test-mode-only subscription events from a billing provider.
+      operationId: billing_webhook_hooks_billing_webhook_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /admin/billing/test-transition:
+    post:
+      summary: Test Transition
+      description: 'Platform admin only: move an organization''s subscription by hand,
+        with
+
+        the same transition rules as the webhook. Test mode; touches no provider.'
+      operationId: test_transition_admin_billing_test_transition_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestTransition'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/billing/plans:
+    get:
+      summary: List Plans
+      operationId: list_plans_admin_billing_plans_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /auth/dev/outbox:
+    get:
+      summary: Dev Outbox
+      description: Development viewer. 404 unless DEV_AUTH_ENABLED (never in production).
+      operationId: dev_outbox_auth_dev_outbox_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /admin/email-outbox:
+    get:
+      summary: Admin Outbox
+      operationId: admin_outbox_admin_email_outbox_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /me/entitlements:
+    get:
+      summary: My Entitlements
+      operationId: my_entitlements_me_entitlements_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /assistant/chat:
+    post:
+      tags:
+      - assistant
+      summary: Chat
+      operationId: chat_assistant_chat_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: true
+              type: object
+              title: Payload
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /assistant/history:
+    get:
+      tags:
+      - assistant
+      summary: History
+      operationId: history_assistant_history_get
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 30
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /assistant/overview:
+    get:
+      tags:
+      - assistant
+      summary: Overview
+      description: What the assistant can act on right now, so the UI never offers
+        a dead end.
+      operationId: overview_assistant_overview_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /skills/registry:
+    get:
+      tags:
+      - skills
+      summary: List Skills
+      description: Real skill versions, code targets and execution counters.
+      operationId: list_skills_skills_registry_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /lab/invent:
+    post:
+      tags:
+      - lab
+      summary: Invent
+      operationId: invent_lab_invent_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: true
+              type: object
+              title: Payload
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /lab/runs/{run_id}:
+    get:
+      tags:
+      - lab
+      summary: Lab Run
+      operationId: lab_run_lab_runs__run_id__get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /story/treatment:
+    post:
+      tags:
+      - storytelling
+      summary: Story Treatment
+      description: 'Generate (or regenerate) the complete story treatment for an idea.
+
+
+        Every call appends an immutable version. A model failure is returned with
+
+        ``fallback: true`` and the real ``model_error``; it is never presented as
+        a
+
+        generated treatment.'
+      operationId: story_treatment_story_treatment_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - additionalProperties: true
+                type: object
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /production/book/{idea_id}:
+    get:
+      tags:
+      - production-book
+      summary: Production Book
+      description: The complete production book for the saved treatment version.
+      operationId: production_book_production_book__idea_id__get
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      - name: version
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Version
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /production/book/{idea_id}/script:
+    get:
+      tags:
+      - production-book
+      summary: Production Script
+      description: 'The recording script: the spoken lines and the scene instructions.'
+      operationId: production_script_production_book__idea_id__script_get
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /production/book/{idea_id}/handoff:
+    get:
+      tags:
+      - production-book
+      summary: Production Handoff
+      description: 'The editing handoff: shots, visual and sound, edit plan, Shorts,
+        status.'
+      operationId: production_handoff_production_book__idea_id__handoff_get
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /intel/competitors:
+    get:
+      tags:
+      - intel
+      summary: Competitors
+      operationId: competitors_intel_competitors_get
+      parameters:
+      - name: channel_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /intel/competitors/refresh:
+    post:
+      tags:
+      - intel
+      summary: Refresh
+      operationId: refresh_intel_competitors_refresh_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - additionalProperties: true
+                type: object
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /intel/audience-problems:
+    get:
+      tags:
+      - intel
+      summary: Audience Problems
+      operationId: audience_problems_intel_audience_problems_get
+      parameters:
+      - name: topic_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Topic Id
+      - name: rewrite
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Rewrite
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /dashboard:
     get:
       summary: Dashboard
@@ -196,16 +1027,15 @@ paths:
       description: 'Cancel the caller''s OWN queued inference job.
 
 
-        Owner-scoped: another user''s job does not exist here, admin or not. Only
-        a
+        Owner-scoped: another user''s job does not exist here, admin or not. A
 
-        job no device has claimed can be cancelled; a claimed one is already
+        queued job is never started; a running one is stopped on the device at its
 
-        running on the device and finishes or fails there. A run that was waiting
+        next live-output post (the device gets 409 and closes the model stream).
 
-        on the job sees it as a failed inference, exactly as if the model had
+        A run that was waiting on the job sees it as a failed inference, exactly
 
-        failed; nothing is fabricated in its place.'
+        as if the model had failed; nothing is fabricated in its place.'
       operationId: cancel_job_dashboard_jobs__job_id__cancel_post
       parameters:
       - name: job_id
@@ -670,15 +1500,14 @@ paths:
   /me/channels/{channel_id}/interests/suggest:
     post:
       summary: Suggest Interests
-      description: 'Starting points taken only from what the creator already told
-        us.
+      description: 'Unique, research-backed starting points for this channel.
 
 
-        ``source`` is ``curated``: these are the channel''s own stated pillars,
+        Prefers topics mined from the channel''s own audience questions and stored
 
-        interests and niches, offered back as candidates. No model is called and
+        evidence (never a repeat of what it already has); falls back to the
 
-        nothing is presented as researched demand.'
+        channel''s stated pillars only when there is no research history yet.'
       operationId: suggest_interests_me_channels__channel_id__interests_suggest_post
       parameters:
       - name: channel_id
@@ -687,6 +1516,130 @@ paths:
         schema:
           type: string
           title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/interests/trending:
+    post:
+      summary: Trending Interests
+      description: 'Topics trending in this channel''s niche right now, from real
+        YouTube
+
+        views and upload dates over the last two weeks. No model call: seconds,
+
+        not minutes. Each item carries its evidence and a plain "why now".'
+      operationId: trending_interests_me_channels__channel_id__interests_trending_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/topic-suggestions:
+    get:
+      summary: Topic Suggestions
+      operationId: topic_suggestions_me_channels__channel_id__topic_suggestions_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: tz
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Tz
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/topic-suggestions/refresh:
+    post:
+      summary: Refresh Topic Suggestions
+      operationId: refresh_topic_suggestions_me_channels__channel_id__topic_suggestions_refresh_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/topic-suggestions/actions:
+    post:
+      summary: Topic Suggestion Actions
+      operationId: topic_suggestion_actions_me_channels__channel_id__topic_suggestions_actions_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
       responses:
         '200':
           description: Successful Response
@@ -767,9 +1720,63 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /me/research-runs/{run_id}/events:
+    get:
+      summary: Research Run Events
+      description: Incremental execution timeline for one research pipeline.
+      operationId: research_run_events_me_research_runs__run_id__events_get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/research-runs/{run_id}/events/stream:
+    get:
+      summary: Research Run Events Stream
+      description: SSE of new execution events; reconnect with Last-Event-ID or ?after=.
+      operationId: research_run_events_stream_me_research_runs__run_id__events_stream_get
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /me/research-runs/{run_id}/cancel:
     post:
       summary: Cancel Run
+      description: 'Stop a running, waiting or paused run. Everything already finished
+        is
+
+        kept. D5: a paused run used to be refused ("Nothing to stop") and lingered;
+
+        nothing executes a paused run, so it is finalized at once.'
       operationId: cancel_run_me_research_runs__run_id__cancel_post
       parameters:
       - name: run_id
@@ -790,11 +1797,623 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /me/research-runs/{run_id}/pause:
+    post:
+      summary: Pause Run
+      description: 'Pause at a safe checkpoint. The pipeline finishes whatever stage
+        it is
+
+        already in, then stops before the next one; it does not kill an in-flight
+
+        model call. D4: a run parked waiting for a device never reaches a
+
+        checkpoint, so it is paused at once (status ``paused``); the queued model
+
+        call is kept for Resume.'
+      operationId: pause_run_me_research_runs__run_id__pause_post
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/research-runs/{run_id}/resume:
+    post:
+      summary: Resume Run
+      description: 'Continue a paused/failed/interrupted run from its last checkpoint.
+
+        Never repeats a stage that already completed.'
+      operationId: resume_run_me_research_runs__run_id__resume_post
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/research-runs/{run_id}/instructions:
+    post:
+      summary: Add Instruction
+      description: "Live guidance for a running pipeline \u2014 a preference applied\
+        \ at the\nnext safe checkpoint, never an override of the hard rules.\n\nD10:\
+        \ guidance for a run that already ended is not an input error. It\nanswers\
+        \ ``{\"ok\": false, \"status\": ...}`` like pause and cancel do (it used\n\
+        to be a 422 that surfaced as a console error)."
+      operationId: add_instruction_me_research_runs__run_id__instructions_post
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Run Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /research/sources:
     get:
       summary: Research Sources
       description: Every source the product knows, with its honest state.
       operationId: research_sources_research_sources_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /me/channels/{channel_id}/automation:
+    get:
+      summary: Get Automation
+      description: "This channel's trend-radar settings: a bounded, staged, opt-in\
+        \ scan \u2014\nnever a full research-and-script pipeline on a timer. See\n\
+        ``trend_radar.py``."
+      operationId: get_automation_me_channels__channel_id__automation_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      summary: Save Automation
+      operationId: save_automation_me_channels__channel_id__automation_put
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/research/batch:
+    post:
+      summary: Research Batch
+      description: '"Research selected topics", "Research all" and "Research again".
+
+
+        ``interest_ids``: the selected interests (at most ``MAX_RUNS_PER_REQUEST``);
+
+        ``all``: every active interest (first ``MAX_RUNS_PER_REQUEST`` by priority);
+
+        ``again``: a new pass even for a topic researched today.'
+      operationId: research_batch_me_channels__channel_id__research_batch_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/context/cancel:
+    post:
+      summary: Cancel Context Audit
+      operationId: cancel_context_audit_me_channels__channel_id__context_cancel_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/memory:
+    get:
+      summary: Channel Memory
+      description: 'What the channel has accumulated (findings, rejections, feedback,
+
+        outcomes), dated and sourced, as the slice a task would see.'
+      operationId: channel_memory_me_channels__channel_id__memory_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: task
+        in: query
+        required: false
+        schema:
+          type: string
+          default: audit
+          title: Task
+      - name: topic
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Topic
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/daily:
+    get:
+      summary: Daily Status
+      operationId: daily_status_me_channels__channel_id__daily_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/daily/settings:
+    put:
+      summary: Daily Settings
+      operationId: daily_settings_me_channels__channel_id__daily_settings_put
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/daily/run:
+    post:
+      summary: Daily Run Now
+      description: '"Discover today''s best opportunities": run the daily pipeline
+        now.'
+      operationId: daily_run_now_me_channels__channel_id__daily_run_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/daily/reports/{report_id}:
+    get:
+      summary: Daily Report
+      operationId: daily_report_me_channels__channel_id__daily_reports__report_id__get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Report Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/daily/reports/{report_id}/cancel:
+    post:
+      summary: Daily Cancel
+      operationId: daily_cancel_me_channels__channel_id__daily_reports__report_id__cancel_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Report Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/opportunities:
+    get:
+      summary: Get Opportunities
+      operationId: get_opportunities_me_channels__channel_id__opportunities_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/opportunities/generate:
+    post:
+      summary: Generate
+      operationId: generate_me_channels__channel_id__opportunities_generate_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/opportunities/research:
+    post:
+      summary: Research Many
+      description: 'Research selected cards (``{"ids": [...]}``) or every open card
+
+        (``{"all": true}``).'
+      operationId: research_many_me_channels__channel_id__opportunities_research_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/opportunities/{card_id}/research:
+    post:
+      summary: Research One
+      operationId: research_one_me_channels__channel_id__opportunities__card_id__research_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: card_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Card Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/opportunities/{card_id}/angle:
+    post:
+      summary: Angle
+      operationId: angle_me_channels__channel_id__opportunities__card_id__angle_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: card_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Card Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/opportunities/{card_id}/dismiss:
+    post:
+      summary: Dismiss
+      operationId: dismiss_me_channels__channel_id__opportunities__card_id__dismiss_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: card_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Card Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/opportunities/{card_id}/save:
+    post:
+      summary: Save
+      description: 'Save for later; ``{"saved": false}`` puts it back.'
+      operationId: save_me_channels__channel_id__opportunities__card_id__save_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: card_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Card Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/playbook:
+    get:
+      summary: Get Playbook
+      operationId: get_playbook_me_playbook_get
       responses:
         '200':
           description: Successful Response
@@ -1979,6 +3598,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /projects/from-idea:
+    post:
+      summary: Create Project From Idea
+      description: Start production from an approved idea, idempotently.
+      operationId: create_project_from_idea_projects_from_idea_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: true
+              type: object
+              title: Payload
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /projects/{project_id}:
     get:
       summary: Get Project
@@ -2137,6 +3781,229 @@ paths:
           content:
             application/json:
               schema: {}
+  /production/board:
+    get:
+      summary: Production Board
+      description: Everything the production page needs, in one request.
+      operationId: production_board_production_board_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /production/move:
+    post:
+      summary: Production Move
+      description: Drop a card on a lane. Valid only when real state allows (see move_check).
+      operationId: production_move_production_move_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: true
+              type: object
+              title: Payload
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /production/bulk:
+    post:
+      summary: Production Bulk
+      description: 'Start production or write scripts for several cards at once.
+
+
+        Each card is validated against the live board; ineligible cards are
+
+        skipped with the reason, never forced.'
+      operationId: production_bulk_production_bulk_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: true
+              type: object
+              title: Payload
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /production/ideas/{idea_id}/plan:
+    get:
+      summary: Production Plan
+      description: Scene-by-scene recording plan, checklist and gates (teleprompter
+        source).
+      operationId: production_plan_production_ideas__idea_id__plan_get
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /production/ideas/{idea_id}/checklist:
+    post:
+      summary: Production Checklist
+      description: 'Tick or untick plan items. Merged atomically into video_ideas.checklist,
+
+        so the teleprompter and the project page never overwrite each other.'
+      operationId: production_checklist_production_ideas__idea_id__checklist_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /production/ideas/{idea_id}/package:
+    get:
+      summary: Production Package
+      description: The editing hand-off and publishing preparation for one idea.
+      operationId: production_package_production_ideas__idea_id__package_get
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /production/ideas/{idea_id}/outcome:
+    post:
+      summary: Production Outcome
+      description: 'Record what actually happened after publishing, as the creator
+        reports it.
+
+
+        Stored on the idea (`video_ideas.production_feedback`) and exposed through
+
+        GET /production/feedback for channel intelligence. A published idea moves
+        to
+
+        `learning` (ideas.TRANSITIONS) once its first outcome is recorded.'
+      operationId: production_outcome_production_ideas__idea_id__outcome_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /production/feedback:
+    get:
+      summary: Production Feedback
+      description: Outcome reviews the creator recorded after publishing (never estimated).
+      operationId: production_feedback_production_feedback_get
+      parameters:
+      - name: channel_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Channel Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 200
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /m/{slug}:
     get:
       summary: Mission Page
@@ -2277,6 +4144,14 @@ paths:
   /account/export:
     get:
       summary: Export Account
+      description: 'Everything this account owns, as one JSON download.
+
+
+        Every user-owned table is included, scoped to this user only. Credential
+
+        material (OAuth tokens, encrypted values, token hashes, secrets) is
+
+        stripped from every row. Streamed directly: no temp file is left behind.'
       operationId: export_account_account_export_get
       responses:
         '200':
@@ -2284,16 +4159,52 @@ paths:
           content:
             application/json:
               schema: {}
-  /account:
-    delete:
-      summary: Delete Account
-      operationId: delete_account_account_delete
+  /account/delete:
+    post:
+      summary: Delete Account Confirmed
+      operationId: delete_account_confirmed_account_delete_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccount'
+        required: true
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /account:
+    delete:
+      summary: Delete Account
+      operationId: delete_account_account_delete
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/DeleteAccount'
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /admin/templates:
     get:
       summary: Templates
@@ -2371,6 +4282,33 @@ paths:
     post:
       summary: Reset Link
       operationId: reset_link_admin_users__user_id__reset_link_post
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: User Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/users/{user_id}/verify-email:
+    post:
+      summary: Verify Email
+      description: 'Platform admin marks an address verified (e.g. confirmed out of
+        band
+
+        while no email provider is configured). Recorded with source ''admin''.'
+      operationId: verify_email_admin_users__user_id__verify_email_post
       parameters:
       - name: user_id
         in: path
@@ -2555,6 +4493,20 @@ paths:
           content:
             application/json:
               schema: {}
+  /admin/operations:
+    get:
+      summary: Operations
+      description: 'Organization health for the admin dashboard. Never cached: it
+        is the
+
+        view an admin uses to decide whether to act.'
+      operationId: operations_admin_operations_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /me/profile:
     get:
       summary: Profile
@@ -2725,6 +4677,398 @@ paths:
         schema:
           type: string
           title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/context:
+    get:
+      summary: Channel Context Get
+      operationId: channel_context_get_me_channels__channel_id__context_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      summary: Channel Context Edit
+      operationId: channel_context_edit_me_channels__channel_id__context_put
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/context/refresh:
+    post:
+      summary: Channel Context Refresh
+      description: Run the bounded channel audit again ("Refresh channel context").
+      operationId: channel_context_refresh_me_channels__channel_id__context_refresh_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/profile:
+    get:
+      summary: Channel Profile Get
+      operationId: channel_profile_get_me_channels__channel_id__profile_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      summary: Channel Profile Answer
+      description: 'Body: {"answers": {question_id: [values]}, "skip": [question_id]}.
+        An
+
+        empty list clears an answer; values that are not option ids are the
+
+        creator''s own words.'
+      operationId: channel_profile_answer_me_channels__channel_id__profile_put
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/profile/followups:
+    post:
+      summary: Channel Profile Followups
+      description: 'The one optional model call: up to two interest-specific questions.'
+      operationId: channel_profile_followups_me_channels__channel_id__profile_followups_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/profile/complete:
+    post:
+      summary: Channel Profile Complete
+      description: Answers -> persona version, then the intelligence job proposes
+        a strategy.
+      operationId: channel_profile_complete_me_channels__channel_id__profile_complete_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/strategy:
+    get:
+      summary: Channel Strategy Get
+      operationId: channel_strategy_get_me_channels__channel_id__strategy_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/strategy/generate:
+    post:
+      summary: Channel Strategy Generate
+      description: Run the channel intelligence job; its proposal lands as a draft.
+      operationId: channel_strategy_generate_me_channels__channel_id__strategy_generate_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/strategy/sections/{key}:
+    put:
+      summary: Channel Strategy Edit
+      description: 'Body: {"value": text | [labels or {label, detail}]}. Edits the
+        draft, or
+
+        starts one from the approved strategy; never edits the approved row.'
+      operationId: channel_strategy_edit_me_channels__channel_id__strategy_sections__key__put
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/strategy/approve:
+    post:
+      summary: Channel Strategy Approve
+      operationId: channel_strategy_approve_me_channels__channel_id__strategy_approve_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/strategy/discard:
+    post:
+      summary: Channel Strategy Discard
+      operationId: channel_strategy_discard_me_channels__channel_id__strategy_discard_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/health:
+    get:
+      summary: Channel Health Get
+      operationId: channel_health_get_me_channels__channel_id__health_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/health/pause-topics:
+    post:
+      summary: Channel Health Pause
+      description: The health action for research topics outside the approved strategy.
+      operationId: channel_health_pause_me_channels__channel_id__health_pause_topics_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
       responses:
         '200':
           description: Successful Response
@@ -3254,7 +5598,8 @@ paths:
   /admin/games/{game_id}/research:
     post:
       summary: Run Game Research
-      description: Start a run and return its id; the admin polls the run's real stage.
+      description: "Legacy game research. Opt-in only \u2014 channel research is the\
+        \ canonical path."
       operationId: run_game_research_admin_games__game_id__research_post
       parameters:
       - name: game_id
@@ -3324,6 +5669,9 @@ paths:
   /ideas:
     get:
       summary: Ideas Index
+      description: 'Ideas, each with ``recommendation`` ({state, missing}) and
+
+        ``readiness``. ``?recommendation=complete|incomplete`` filters on it.'
       operationId: ideas_index_ideas_get
       parameters:
       - name: status
@@ -3358,6 +5706,14 @@ paths:
           - type: string
           - type: 'null'
           title: Channel Id
+      - name: recommendation
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Recommendation
       responses:
         '200':
           description: Successful Response
@@ -3523,6 +5879,89 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/claims:
+    get:
+      summary: Idea Claim Review
+      description: 'The claim-level review of the current script (claim-review.tsx).
+
+
+        Each row: id, sentence, normalized, kind, location, status, explanation,
+
+        source {id,title,url,authority,published_at,relation}, excerpt,
+
+        correction, script_version. ``summary`` counts by status; ``excluded``
+
+        counts the sentences that are not claims, by kind.'
+      operationId: idea_claim_review_ideas__idea_id__claims_get
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/claims/{claim_id}/revalidate:
+    post:
+      summary: Revalidate One Claim
+      description: 'Correct ONE claim and/or recheck it, without rewriting the script.
+
+
+        ``{"text": "corrected sentence"}`` replaces exactly that sentence in the
+
+        current script (a new version; every other sentence and its review stay)
+
+        and reviews it again; ``{"evidence_ids": ["e4"]}`` rechecks it against
+
+        those sources first (they must actually support it). With neither, the
+
+        claim is simply rechecked. Approval binding is cleared by a text change.'
+      operationId: revalidate_one_claim_ideas__idea_id__claims__claim_id__revalidate_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      - name: claim_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Claim Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /ideas/{idea_id}/deepen:
     post:
       summary: Deepen Idea
@@ -3642,7 +6081,10 @@ paths:
   /director/team:
     get:
       summary: Director Team
-      description: Creators and editors available for assignment.
+      description: 'Creators and editors available for assignment: people who share
+        an
+
+        organization with the caller (everyone, for the platform admin).'
       operationId: director_team_director_team_get
       responses:
         '200':
@@ -3907,6 +6349,151 @@ paths:
           content:
             application/json:
               schema: {}
+  /ideas/{idea_id}/studio/improve-hook:
+    post:
+      summary: Studio Improve Hook
+      operationId: studio_improve_hook_ideas__idea_id__studio_improve_hook_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/studio/rewrite-beat:
+    post:
+      summary: Studio Rewrite Beat
+      operationId: studio_rewrite_beat_ideas__idea_id__studio_rewrite_beat_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/studio/verify-claims:
+    post:
+      summary: Studio Verify Claims
+      operationId: studio_verify_claims_ideas__idea_id__studio_verify_claims_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/studio/apply-hook:
+    post:
+      summary: Studio Apply Hook
+      description: 'Make one of the stored alternative hooks the script''s hook.
+
+
+        Only a hook already stored on the current version (and so already checked
+
+        against the evidence) can be applied. The replaced hook stays available as
+
+        an alternative; the change is a new version and the hook counts as a
+
+        creator edit, so a later regeneration keeps it.'
+      operationId: studio_apply_hook_ideas__idea_id__studio_apply_hook_post
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ideas/{idea_id}/studio:
+    get:
+      summary: Studio Status
+      description: 'Everything the Script Studio panel polls: the running action (with
+        its
+
+        device job for the live view), the script state, readiness and checklist.'
+      operationId: studio_status_ideas__idea_id__studio_get
+      parameters:
+      - name: idea_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Idea Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /live/obs:
     get:
       summary: Obs Status
@@ -3949,6 +6536,36 @@ paths:
               type: object
               title: Payload
         required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/keys/providers:
+    get:
+      summary: Provider Status
+      description: 'Every research provider: configured, last live result (HTTP status
+        and
+
+        plain reason), quota or credits, routing order and setup instructions.
+
+        ``live=true`` also reads the providers'' own free usage endpoints.'
+      operationId: provider_status_admin_keys_providers_get
+      parameters:
+      - name: live
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Live
       responses:
         '200':
           description: Successful Response
@@ -4162,6 +6779,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /pipelines:
+    get:
+      tags:
+      - pipelines
+      summary: List Pipelines
+      description: Catalog of real pipelines for the Pipeline Center.
+      operationId: list_pipelines_pipelines_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /admin/provider:
     get:
       summary: Provider
@@ -4183,6 +6813,71 @@ paths:
               type: object
               title: Payload
         required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/socialcrawl:
+    get:
+      tags:
+      - socialcrawl
+      summary: Admin Overview
+      operationId: admin_overview_admin_socialcrawl_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+    patch:
+      tags:
+      - socialcrawl
+      summary: Admin Patch
+      operationId: admin_patch_admin_socialcrawl_patch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: true
+              type: object
+              title: Payload
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/socialcrawl/test:
+    post:
+      tags:
+      - socialcrawl
+      summary: Admin Test
+      description: Connection test (0 credits) or bounded live multi search.
+      operationId: admin_test_admin_socialcrawl_test_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - additionalProperties: true
+                type: object
+              - type: 'null'
+              title: Payload
       responses:
         '200':
           description: Successful Response
@@ -5175,6 +7870,154 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /me/ui/pipelines:
+    get:
+      summary: My Pipelines
+      operationId: my_pipelines_me_ui_pipelines_get
+      parameters:
+      - name: runs
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Runs
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/ui/pipelines:
+    get:
+      summary: Admin Pipelines
+      operationId: admin_pipelines_admin_ui_pipelines_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /me/ui/projects/{project_id}/clips:
+    get:
+      summary: Project Clips
+      description: 'The clips of ONE production project: those rendered from the project''s
+
+        recording (the link `projects.project_state` counts them by). `/clips`
+
+        lists every clip of the user, so the project page used to show them all.'
+      operationId: project_clips_me_ui_projects__project_id__clips_get
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/ui/recordings:
+    get:
+      summary: My Recordings
+      description: 'The signed-in user''s own studio recordings, for "Attach" on a
+        production
+
+        project (`POST /projects/{id}/attach` accepts only the owner''s recordings;
+
+        `/studio/recordings` is the admin studio''s list).'
+      operationId: my_recordings_me_ui_recordings_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /me/ui/channels/{channel_id}/workspace:
+    get:
+      summary: Channel Workspace
+      operationId: channel_workspace_me_ui_channels__channel_id__workspace_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: fresh
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Fresh
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/ui/channels/{channel_id}/operations:
+    get:
+      summary: Channel Operations
+      operationId: channel_operations_me_ui_channels__channel_id__operations_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/ui/completed:
+    get:
+      summary: Admin Completed
+      description: 'What finished in the last 24 h across every channel: research
+        runs (with
+
+        the ideas each saved), scripts that became ready, daily pipelines. Channel
+
+        names only: no user identity leaves this route.'
+      operationId: admin_completed_admin_ui_completed_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /admin/wizard:
     get:
       summary: Wizard
@@ -5251,8 +8094,8 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
   /admin/worker-devices/{device_id}/revoke:
     post:
-      summary: Revoke Device
-      operationId: revoke_device_admin_worker_devices__device_id__revoke_post
+      summary: Admin Revoke Device
+      operationId: admin_revoke_device_admin_worker_devices__device_id__revoke_post
       parameters:
       - name: device_id
         in: path
@@ -5338,8 +8181,20 @@ paths:
   /me/worker-devices/{device_id}/share:
     post:
       summary: Share My Device
-      description: 'Owner-only switch: let this device run other accounts'' jobs,
-        or stop.'
+      description: 'Owner-only switch: let this device run jobs for ONE organization''s
+
+        members, or stop.
+
+
+        Turning sharing ON requires the device owner to be an owner or admin of
+
+        the target organization (default: the owner''s active organization). A
+
+        shared device claims only jobs whose owner is a member of that
+
+        organization; it never serves other tenants. Turning it OFF is always
+
+        allowed for the owner. Every change is audit-logged.'
       operationId: share_my_device_me_worker_devices__device_id__share_post
       parameters:
       - name: device_id
@@ -5443,7 +8298,14 @@ paths:
   /admin/local-jobs:
     post:
       summary: Enqueue Local Job
-      description: 'Queue a typed job for a local worker. Honest state: WAITING_FOR_WORKER.'
+      description: 'Queue a typed job for a local worker. Honest state: WAITING_FOR_WORKER.
+
+
+        Admin-only: it accepts an arbitrary typed payload and, for an admin, a
+
+        target `user_id`. Open to every creator it let anyone run a prompt on a
+
+        victim''s own computer and flood their queue.'
       operationId: enqueue_local_job_admin_local_jobs_post
       requestBody:
         content:
@@ -5509,6 +8371,64 @@ paths:
               type: object
               additionalProperties: true
               title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /worker/jobs/{job_id}/stream:
+    post:
+      summary: Job Stream
+      description: "Renew the lease and record the partial output.\n\nA 409 tells\
+        \ the device its attempt no longer owns the job \u2014 the owner\ncancelled\
+        \ the run, or the lease moved \u2014 and it must stop generating now."
+      operationId: job_stream_worker_jobs__job_id__stream_post
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/jobs/{job_id}/live:
+    get:
+      summary: Job Live
+      description: What the model is writing for one of the caller's jobs, right now.
+      operationId: job_live_me_jobs__job_id__live_get
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
       responses:
         '200':
           description: Successful Response
@@ -5654,6 +8574,164 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /worker/heartbeat/telemetry:
+    post:
+      summary: Post Telemetry
+      description: Accept up to MAX_BATCH samples. Returns how many were kept.
+      operationId: post_telemetry_worker_heartbeat_telemetry_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: true
+              type: object
+              title: Payload
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/telemetry:
+    get:
+      summary: My Telemetry
+      description: The caller's devices with up to 15 minutes of samples each.
+      operationId: my_telemetry_me_telemetry_get
+      parameters:
+      - name: minutes
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 15
+          title: Minutes
+      - name: device_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Device Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/execution:
+    get:
+      summary: Execution
+      description: 'Polling fallback: snapshot, timeline events after ``after`` (an
+        SSE
+
+        id), and the stored text of the listed jobs (comma separated).'
+      operationId: execution_me_execution_get
+      parameters:
+      - name: history
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 180
+          title: History
+      - name: after
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: After
+      - name: narration_for
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Narration For
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/execution/jobs/{job_id}/narration:
+    get:
+      summary: Job Narration
+      operationId: job_narration_me_execution_jobs__job_id__narration_get
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/execution/stream:
+    get:
+      summary: Execution Stream
+      description: 'SSE. Events: ``snapshot`` (whole state, when it changes), ``execution``
+
+        (timeline rows; their id is the replay cursor), ``narration`` (a model
+
+        call''s stored text, when it changes). On connect it replays every
+
+        timeline row after ``Last-Event-ID`` (or the recent tail) and the current
+
+        text of every running call, so a refresh loses nothing.'
+      operationId: execution_stream_me_execution_stream_get
+      parameters:
+      - name: history
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 180
+          title: History
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /hooks/relay/auth:
     post:
       summary: Auth
@@ -5748,6 +8826,17 @@ paths:
               schema: {}
 components:
   schemas:
+    AcceptInvite:
+      properties:
+        token:
+          type: string
+          maxLength: 200
+          minLength: 10
+          title: Token
+      type: object
+      required:
+      - token
+      title: AcceptInvite
     AssignIn:
       properties:
         user_id:
@@ -5819,6 +8908,20 @@ components:
       - current_password
       - new_password
       title: ChangePassword
+    DeleteAccount:
+      properties:
+        password:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Password
+        confirm:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Confirm
+      type: object
+      title: DeleteAccount
     DevSignIn:
       properties:
         display_name:
@@ -5828,6 +8931,16 @@ components:
       required:
       - display_name
       title: DevSignIn
+    ForgotPassword:
+      properties:
+        email:
+          type: string
+          maxLength: 320
+          title: Email
+      type: object
+      required:
+      - email
+      title: ForgotPassword
     HTTPValidationError:
       properties:
         detail:
@@ -5856,6 +8969,15 @@ components:
           title: Now
       type: object
       title: LifecycleIn
+    MemberRole:
+      properties:
+        role:
+          type: string
+          title: Role
+      type: object
+      required:
+      - role
+      title: MemberRole
     MissionIn:
       properties:
         mission_id:
@@ -5865,6 +8987,30 @@ components:
       required:
       - mission_id
       title: MissionIn
+    NewInvite:
+      properties:
+        email:
+          type: string
+          title: Email
+        role:
+          type: string
+          title: Role
+          default: member
+      type: object
+      required:
+      - email
+      title: NewInvite
+    NewOrg:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Name
+      type: object
+      required:
+      - name
+      title: NewOrg
     NewUser:
       properties:
         email:
@@ -5900,6 +9046,17 @@ components:
       required:
       - questions
       title: QuestionsIn
+    Rename:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Name
+      type: object
+      required:
+      - name
+      title: Rename
     ReportIn:
       properties:
         message:
@@ -6007,6 +9164,35 @@ components:
       required:
       - mission_id
       title: SwapIn
+    TestTransition:
+      properties:
+        organization_id:
+          type: string
+          title: Organization Id
+        status:
+          type: string
+          title: Status
+        plan:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Plan
+      type: object
+      required:
+      - organization_id
+      - status
+      title: TestTransition
+    TokenBody:
+      properties:
+        token:
+          type: string
+          maxLength: 200
+          minLength: 10
+          title: Token
+      type: object
+      required:
+      - token
+      title: TokenBody
     ValidationError:
       properties:
         loc:

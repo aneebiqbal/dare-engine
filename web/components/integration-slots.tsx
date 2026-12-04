@@ -4,9 +4,9 @@
  * Mount points for components other workstreams are building in parallel.
  *
  * Each slot names the file and export it expects and the props it passes. While
- * the file does not exist the slot renders a small, clearly labelled
- * "pending integration" marker — never placeholder data, never a dead button.
- * To wire one up: import the component here and return it from the slot.
+ * a component is unwired the slot renders the fallback it is given — never
+ * placeholder data, never a dead button. To wire one up: import the component
+ * here and return it from the slot.
  *
  *   TodaysOpportunitiesSlot  ← todays-opportunities.tsx  TodaysOpportunities  (E)
  *   ExecutionSummarySlot     ← execution-center.tsx      ExecutionCenter      (B)
@@ -24,40 +24,23 @@ import { ChannelStrategyPanel } from "./channel-strategy-panel";
 import { ExecutionCenter } from "./execution-center";
 import { HardwareMonitor } from "./hardware-monitor";
 import { TopicSuggestions } from "./topic-suggestions";
+// Workstream E (wired): today's per-channel opportunity slate.
+import { TodaysOpportunities } from "./todays-opportunities";
 
-export function PendingSlot({
-  name,
-  file,
-  owner,
-  children,
+/** What to create today: 5-6 ranked opportunities. `channelId` narrows to one channel. */
+export function TodaysOpportunitiesSlot({
+  channelId,
+  onResearch,
+  fallback,
 }: {
-  name: string;
-  file: string;
-  owner: string;
-  /** Real content shown meanwhile (an existing, working panel), if any. */
-  children?: ReactNode;
+  channelId?: string;
+  onResearch?: (runs: { id: string; run_id?: string; error?: string }[]) => void;
+  fallback?: ReactNode;
 }) {
-  return (
-    <div className="flex flex-col gap-3" data-pending-integration={file}>
-      <p className="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[11px] text-muted">
-        <span className="folio">Pending integration</span>
-        <span>
-          {name} — <code className="font-mono">{file}</code> ({owner})
-        </span>
-      </p>
-      {children}
-    </div>
-  );
-}
-
-/** What to create today: 5–6 ranked opportunities. `channelId` narrows to one channel. */
-export function TodaysOpportunitiesSlot({ channelId, fallback }: { channelId?: string; fallback?: ReactNode }) {
-  void channelId;
-  return (
-    <PendingSlot name="Today's opportunities" file="todays-opportunities.tsx" owner="workstream E">
-      {fallback}
-    </PendingSlot>
-  );
+  // Nothing to scope to (an admin looking at only other people's work): keep
+  // the existing panel instead of rendering an empty per-channel one.
+  if (!channelId) return <>{fallback}</>;
+  return <TodaysOpportunities channelId={channelId} onResearch={onResearch} />;
 }
 
 /** What is running: the execution summary. `compact` for the rail and overview cards. */
