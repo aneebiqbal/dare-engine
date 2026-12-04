@@ -14,7 +14,11 @@ Updated 2026-12-05 (intelligence optimization sprint — models, BP certificatio
 | Worker | **paired earlier**; deferred under memory pressure / heavy.lock during pulls | local connect to `:8000` succeeded; claims deferred while pull holds lock |
 | GitHub push | **intermittent 403** (wrong GitHub user `fizza04`) | owner must use authorized account; do not retry invalid auth |
 | Installed-model 30-task bench | **90 rows; 27B best creative tok/s (28.5)** | `benchmarks/results/router_installed_2026-12-05.jsonl`; registry speed scores updated |
-| Progressive scripts / creative / cert / autonomous | **agents in flight** | parallel implementation |
+| Daily run budget | **900 s** | `settings.run_budget_seconds` aligned to 15-minute five-to-six script target |
+| Early script kickoff | **implemented + unit tested** | `kickoff_early_script` / `await_early_script` after ideation returns; overlaps gate |
+| Creative mechanisms | **+4** (myth_testing, free_vs_paid_showdown, internet_investigation, personal_experience) | `playbook.CREATIVE_MECHANISMS`; blind fixture eval `test_creative_blind_eval.py` |
+| Production book | **Humor/reveal + checklist sections** | `production_book.BOOK_SECTIONS` |
+| Parallel agents | **quota-blocked** on Claude/GPT-5.5; composer retry in flight | continue local implementation |
 
 ## Phase 4 opportunity intelligence, verified 2026-12-05
 

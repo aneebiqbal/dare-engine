@@ -4913,6 +4913,56 @@ def _early_first(qualified: list[dict], early: dict | None) -> list[dict]:
     return (same[:1] or [early["candidate"]]) + rest
 
 
+def kickoff_early_script(user: dict, topic: dict, early: dict, records: list[dict],
+                         *, creator: dict | None, run_id: str,
+                         counters: dict) -> bool:
+    """Start the first qualified idea's script as soon as ideation returns.
+
+    Ideation and scripting share one local GPU, so this never runs *during*
+    the streaming generate call. It starts immediately after that call so the
+    first script overlaps gate/critique bookkeeping and later round trips.
+    Returns True when a background continuation was started.
+    """
+    if not early or not early.get("idea_id") or not early.get("candidate"):
+        return False
+    if settings.creative_critique:
+        return False  # critique is part of gating for the early concept
+    if early.get("candidate", {}).get("rescued"):
+        return False
+    idea_id = str(early["idea_id"])
+    if idea_id in set(ideas.continuing_ids()):
+        return False
+    row = ideas.get_idea(idea_id) or {}
+    if row.get("script_state") in ("ready", "failed"):
+        return False
+    continue_scripts(
+        user, topic,
+        [{"index": 0, "idea_id": idea_id, "candidate": early["candidate"],
+          "plan": None, "partial": None}],
+        records, creator=creator, run_id=run_id, background=True,
+    )
+    counters["early_script_started"] = True
+    counters["early_script_idea_id"] = idea_id
+    return True
+
+
+def await_early_script(idea_id: str, *, timeout: float = 420.0,
+                       poll: float = 1.0) -> str | None:
+    """Block until the early script leaves ``generating``, or timeout.
+
+    Returns the final ``script_state`` (``ready`` / ``failed`` / ``generating``).
+    """
+    deadline = time.monotonic() + max(1.0, float(timeout))
+    state = "generating"
+    while time.monotonic() < deadline:
+        row = ideas.get_idea(idea_id) or {}
+        state = row.get("script_state") or "generating"
+        if state in ("ready", "failed", "none"):
+            return state
+        time.sleep(max(0.2, float(poll)))
+    return state
+
+
 def _early_idea_reader(run_id, topic_id, user, channel_id, topic, records, signals,
                        creator, prior, preferences, evidence_limit, mode, cache,
                        counters, signal_ids, gap_trace, started, progress,
@@ -5502,6 +5552,16 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 )
             finally:
                 reset_partial_callback(partial_token)
+            # First script starts as soon as ideation returns — not after every
+            # remaining concept is gated. Overlaps with critique/gate DB work;
+            # never overlaps the ideation GPU call (shared local device).
+            if kickoff_early_script(
+                    user, topic, cache.get("early_idea") or {}, records,
+                    creator=creator_now, run_id=run_id, counters=counters):
+                progress(
+                    "script",
+                    "First script started while remaining concepts are gated",
+                    counters=counters, result=cache)
             ai_fallback = ai_fallback or outcome["fallback"]
             # skills/curiosity-check: reject curiosity manufactured only by
             # sensational phrasing, before these candidates consume any more
@@ -5732,6 +5792,52 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             fingerprint = scripts.idea_fingerprint(
                 topic_id, candidate.get("title", ""), candidate.get("angle", "")
             )
+            idea_id = row.get("idea_id")
+            early_id = str(counters.get("early_script_idea_id") or "")
+            if (counters.get("early_script_started") and idea_id
+                    and str(idea_id) == early_id):
+                # Already kicked off after ideation; wait instead of rewriting.
+                progress("script",
+                         f"Waiting on early script {index + 1}/{total}: "
+                         f"{candidate.get('title', '')[:80]}",
+                         counters=counters)
+                stage_started = time.monotonic()
+                remaining = max(30.0, _effective(deadline_epoch) - time.time())
+                state = await_early_script(
+                    str(idea_id), timeout=min(remaining, 480.0))
+                counters.setdefault("stage_seconds", {})[key] = round(
+                    time.monotonic() - stage_started, 2)
+                live = ideas.get_idea(str(idea_id)) or {}
+                if state == "ready":
+                    words = scripts.word_count(live.get("script") or {})
+                    row.update(script_state="ready", words=words, error=None,
+                               package="ready")
+                    detail = (f"Script {index + 1}/{total} ready from early "
+                              f"kickoff ({words} words)")
+                    if "first_script_seconds" not in counters:
+                        counters["first_script_seconds"] = round(
+                            time.monotonic() - started, 2)
+                elif state == "failed":
+                    err = live.get("script_error") or "early script failed"
+                    failures.append({
+                        "index": index, "title": candidate.get("title"),
+                        "idea_id": idea_id, "reason": err,
+                    })
+                    cache["script_failures"] = failures
+                    row.update(script_state="failed", error=err)
+                    detail = f"Script {index + 1}/{total} failed: {err}"
+                    ai_fallback = True
+                else:
+                    hand_off_from(index)
+                    break
+                idea_rows[str(index)] = row
+                cache["idea_rows"] = idea_rows
+                cache["idea_ids"] = saved_ids
+                _publish_ideas(run_id, counters, idea_rows, persist=False)
+                progress("script", detail, counters=counters, checkpoint=key,
+                         result=cache, ideas_count=len(idea_rows))
+                checkpoints.append(key)
+                continue
             can_start, remaining = script_can_start(deadline_epoch, counters)
             if not can_start:
                 # Reserve at the decision to start: with less than a script's
@@ -5772,7 +5878,6 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             counters.setdefault("stage_seconds", {})[key] = round(
                 time.monotonic() - stage_started, 2
             )
-            idea_id = row.get("idea_id")
             attached = False
             if written["error"]:
                 ai_fallback = True

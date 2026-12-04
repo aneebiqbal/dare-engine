@@ -38,7 +38,9 @@ BOOK_SECTIONS = (
     "Shot list",
     "Visual and sound direction",
     "Editing plan",
+    "Humor and reveal",
     "Potential Shorts",
+    "Production checklist",
     "Publishing description",
     "Fact-check status",
     "Original sources",
@@ -508,6 +510,41 @@ def _editing(pdf: ProductionBookPDF, book: dict, n: int) -> None:
         pdf.ln(2)
 
 
+def _humor_reveal(pdf: ProductionBookPDF, book: dict, n: int) -> None:
+    _section(pdf, n, "Humor and reveal")
+    direction = book.get("creative_direction") or {}
+    narration = book.get("narration") or {}
+    if direction.get("humor_beats"):
+        _list(pdf, "Humor opportunities", direction.get("humor_beats"))
+    else:
+        _mc(pdf, "No humor beats are stored; keep the comic logic visible on camera.",
+            color=MUTED)
+        pdf.ln(2)
+    reveal = (direction.get("twist_beat") or narration.get("payoff")
+              or book.get("final_reveal"))
+    if reveal:
+        _note_box(pdf, "Final reveal / viewer payoff", reveal,
+                  bar=OK, fill=(255, 255, 255))
+    else:
+        _mc(pdf, "No final reveal is stored on this version.", color=MUTED)
+        pdf.ln(2)
+
+
+def _checklist(pdf: ProductionBookPDF, book: dict, n: int) -> None:
+    _section(pdf, n, "Production checklist")
+    items = list(book.get("production_checklist") or [])
+    if not items:
+        items = [
+            "Confirm spoken narration is separate from camera notes",
+            "Prep demonstrations and any props before recording",
+            "Capture B-roll called out in the scene list",
+            "Record the reveal / payoff cleanly",
+            "Mark Shorts-worthy moments while reviewing the take",
+            "Fact-check unresolved claims before publish",
+        ]
+    _list(pdf, "Before you call it done", items, numbered=True)
+
+
 def _shorts(pdf: ProductionBookPDF, book: dict, n: int) -> None:
     _section(pdf, n, "Potential Shorts")
     shorts = [s for s in book.get("shorts") or [] if isinstance(s, dict)]
@@ -631,10 +668,12 @@ def render_book(book: dict, mode: str = "book") -> bytes:
         _shots(pdf, book, 7)
         _visual_sound(pdf, book, 8)
         _editing(pdf, book, 9)
-        _shorts(pdf, book, 10)
-        _publishing(pdf, book, 11)
-        _fact_check(pdf, book, 12)
-        _sources(pdf, book, 13)
+        _humor_reveal(pdf, book, 10)
+        _shorts(pdf, book, 11)
+        _checklist(pdf, book, 12)
+        _publishing(pdf, book, 13)
+        _fact_check(pdf, book, 14)
+        _sources(pdf, book, 15)
     return bytes(pdf.output())
 
 

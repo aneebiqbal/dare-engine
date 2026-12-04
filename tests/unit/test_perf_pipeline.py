@@ -1227,6 +1227,41 @@ def test_early_first_keeps_the_published_idea_even_if_the_reply_lost_it():
     assert intelligence._early_first(later, None) == later
 
 
+def test_kickoff_early_script_starts_background_continuation(monkeypatch):
+    calls = []
+    monkeypatch.setattr(intelligence.settings, "creative_critique", False)
+    monkeypatch.setattr(intelligence.ideas, "continuing_ids", lambda: [])
+    monkeypatch.setattr(intelligence.ideas, "get_idea",
+                        lambda iid: {"id": iid, "script_state": "generating"})
+    monkeypatch.setattr(
+        intelligence, "continue_scripts",
+        lambda *a, **k: calls.append({"args": a, "kwargs": k}) or ["idea-1"])
+    counters = {}
+    early = {"idea_id": "idea-1", "candidate": {"title": "T", "angle": "a"}}
+    assert intelligence.kickoff_early_script(
+        {"id": "u"}, {"id": "t", "name": "T"}, early, [],
+        creator=None, run_id="run-1", counters=counters) is True
+    assert counters["early_script_started"] is True
+    assert counters["early_script_idea_id"] == "idea-1"
+    assert calls and calls[0]["kwargs"].get("background") is True
+    # No early idea → no kickoff
+    assert intelligence.kickoff_early_script(
+        {"id": "u"}, {"id": "t"}, {}, [],
+        creator=None, run_id="run-1", counters={}) is False
+
+
+def test_await_early_script_returns_when_ready(monkeypatch):
+    states = iter([
+        {"script_state": "generating"},
+        {"script_state": "generating"},
+        {"script_state": "ready"},
+    ])
+    monkeypatch.setattr(intelligence.ideas, "get_idea",
+                        lambda iid: next(states))
+    monkeypatch.setattr(intelligence.time, "sleep", lambda *_: None)
+    assert intelligence.await_early_script("idea-1", timeout=5, poll=0.01) == "ready"
+
+
 def test_early_gates_are_the_finished_replys_gates(monkeypatch):
     from app import platform_rules
     monkeypatch.setattr(platform_rules, "applicable_versions", lambda **k: [])

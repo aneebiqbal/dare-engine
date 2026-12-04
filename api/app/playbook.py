@@ -219,13 +219,19 @@ CREATIVE_MECHANISMS = (
     ("hidden_discovery", "something plain hiding in plain sight is revealed", False, True),
     ("surprising_explanation", "a counter-intuitive cause is traced and shown", False, True),
     ("unexpected_ending", "the payoff lands somewhere the setup did not point", True, True),
+    ("myth_testing", "a common belief is put on camera and proven or broken", False, True),
+    ("free_vs_paid_showdown", "the free tool and the paid tool face the same task", False, True),
+    ("internet_investigation", "a viral claim or forgotten tech is chased to a real answer", False, True),
+    ("personal_experience", "the creator's own attempt becomes the evidence on screen", True, False),
 )
 _MECHANISM_PHRASE = re.compile(
     r"\b(?:unexpected combinations?|role reversals?|absurd constraints?|"
     r"funny misunderstandings?|misunderstands?|misreads?|"
     r"simple inventions?|behaving unexpectedly|everyday frustrations?|"
     r"hidden discover(?:y|ies)|surprising explanations?|unexpected endings?|"
-    r"before and after|before-and-after)\b",
+    r"before and after|before-and-after|myth tests?|myth testing|"
+    r"free vs paid|free versus paid|internet investigations?|"
+    r"personal experiences?)\b",
     re.I,
 )
 
@@ -355,13 +361,18 @@ def entertainment_format_penalty(candidate: dict, creator: dict | None = None,
     if arch in PREFERRED_ENTERTAINMENT_ARCHETYPES:
         return 0
     codes = defects if defects is not None else set(_creative.defects(candidate))
+    entertainment = set(_creative.entertainment_block_codes(candidate))
+    penalty = 0
     if codes & GENERIC_ENTERTAINMENT_DEFECTS:
-        return 3
+        penalty += 4
+    if entertainment & {"TECHNICAL_EXPLANATION", "BORING_SUMMARY", "ARTICLE_RECOMMENDATION"}:
+        penalty += 2
     if arch and arch not in PREFERRED_ENTERTAINMENT_ARCHETYPES:
         if arch == "TECHNICAL_BREAKTHROUGH":
-            return 2
-        return 1
-    return 0
+            penalty += 3
+        else:
+            penalty += 2
+    return penalty
 
 
 def mechanism_brief() -> str:
