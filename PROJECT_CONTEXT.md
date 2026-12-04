@@ -45,6 +45,13 @@ no always-on cloud inference.
 - Execution Center: SSE stream of parent runs + child model calls, with replay.
 - Hardware telemetry: device-sampled CPU/GPU/memory/swap/temperature, stored in
   `worker_telemetry`, system vs Clipdesk-separated, unavailable stays `None`.
+- Independent watchdog (`scripts/watchdog.py`, PM2 `clipdesk-watchdog`, make
+  target `watchdog`): a 2026-12-05 dry run and apply against the shared DB both
+  reported 0 actionable conditions (0 orphaned children, 0 stale leases, 0
+  duplicate pending inference, 0 expired queued jobs, 0 stale warm-ups, 0
+  expired workflows). `unconsumed_results` (~650) is historical completed
+  output whose runs already ended, not an active fault. `api/app/db.close()`
+  keeps standalone shutdown quiet.
 
 ## Outstanding defects / limits
 
@@ -59,9 +66,20 @@ no always-on cloud inference.
   (`GET|POST /admin/reconcile`, dry-run by default) cancels orphaned queued
   children and requeues stale leases. Only job state changes; research, scripts
   and evidence are never deleted.
+- **Reconciliation completed 2026-12-05.** `api/app/reconcile.py` now also
+  expires live workflows past their deadline (truthful `budget_exhausted`),
+  cancels duplicate pending inference (one idempotency key, one job), cancels
+  stale model warm-ups, abandons queued inference only past the 24 h admission
+  ceiling (a renewable call is no longer killed at its generation deadline),
+  and counts unconsumed completed results. `scripts/watchdog.py` runs the same
+  safe repairs outside the API process (PM2 `clipdesk-watchdog`, dry run by
+  default). Research job keys are stable execution identities
+  (`research:{run_id}`, `deepen:{run_id}`, `research:{run_id}:resume:{gen}`);
+  `research_worker.enqueue` is idempotent on the unique key.
 - **Retry amplification is capped, not eliminated.** Research retries are
-  `MAX_RETRIES = 4` with backoff; parks are now uncounted. Re-run the inventory
-  to confirm the attempt distribution stays low.
+  `MAX_RETRIES = 4` with backoff; parks are now uncounted. The 2026-12-05
+  inventory still shows 37 historical jobs with `attempts > 8` (max 44); those
+  are old rows, not new behaviour.
 - **First-idea latency misses the 90 s target.** Measured ~3.4 min to the first
   qualified idea and ~8.5 min to a complete script on the 27B model.
   Needs a faster creative model or a smaller pool.

@@ -1,7 +1,34 @@
 # Build state
 
-Updated 2026-12-04 (creative-intelligence build). Evidence over claims: every
+Updated 2026-12-05 (execution-recovery hardening). Evidence over claims: every
 line below was run on this machine.
+
+## Execution-recovery hardening verified 2026-12-05
+
+| Gate | Result | Command / evidence |
+| --- | --- | --- |
+| Reconcile + watchdog unit tests | **13 passed** | `pytest tests/unit/test_reconcile.py tests/unit/test_watchdog.py -q` |
+| Runtime isolation (stable keys, idempotent enqueue) | **25 passed, 1 skipped** | `pytest tests/unit/test_runtime_isolation.py test_reconcile.py test_watchdog.py -q` |
+| Reconcile inventory on the shared DB | 0 actionable conditions | `scripts/watchdog.py --json` (dry run) |
+| Production apply (after verified backup) | 0 actions fired; no owner data changed | `scripts/watchdog.py --apply --json` |
+| Backup before reconciliation | `backups/clipdesk-20261204T202529Z.sql.gz` (5.1 MB), `shasum -a 256 -c` OK | `scripts/backup.sh` |
+| New SQL validated on the shared DB | 0 expired / 0 abandoned / 0 stale warm-ups / 0 expired workflows | `psql` count query |
+| Watchdog dry run is read-only | no sweep runs, savepoint rolled back | `tests/unit/test_watchdog.py::test_dry_run_is_read_only` |
+
+What landed:
+
+- `api/app/reconcile.py`: expires live workflows past their deadline, cancels
+  duplicate pending inference (one idempotency key, one job), cancels stale
+  model warm-ups, abandons queued inference only past the 24 h admission
+  ceiling, and counts unconsumed completed results. A renewable inference call
+  is no longer failed at its generation deadline (the previous `expired_queued`
+  rule killed calls the worker protocol still renews).
+- `scripts/watchdog.py` + PM2 `clipdesk-watchdog`: the same safe repairs run
+  outside the API process. Dry run by default and genuinely read-only.
+- Stable execution identities: research jobs key on `research:{run_id}`,
+  `deepen:{run_id}`, `research:{run_id}:resume:{generation}`;
+  `research_worker.enqueue` is idempotent on the unique key.
+- `api/app/db.close()` for quiet standalone shutdown.
 
 ## Creative-intelligence build verified 2026-12-04
 

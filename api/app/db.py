@@ -52,6 +52,11 @@ def session(direct: bool = False):
         yield conn
 
 
+def close() -> None:
+    """Close the pool. Standalone scripts call this so shutdown is quiet."""
+    _pool.close()
+
+
 def read(sql: str, params=None) -> list[tuple]:
     """Run ONE read-only statement in autocommit and return every row.
 

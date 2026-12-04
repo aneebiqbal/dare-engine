@@ -51,5 +51,24 @@ module.exports = {
         API_URL: `http://127.0.0.1:${process.env.API_PORT || "8000"}`,
       },
     },
+    {
+      // Independent execution watchdog: applies the same safe repairs as the
+      // API scheduler even if the API process is down. Dry-run itself by
+      // removing --apply; every action is a job/run state change only.
+      name: "clipdesk-watchdog",
+      namespace: "clipdesk",
+      cwd: __dirname,
+      script: ".venv/bin/python",
+      args: "scripts/watchdog.py --apply --interval 60",
+      interpreter: "none",
+      autorestart: true,
+      max_restarts: 10,
+      min_uptime: "10s",
+      restart_delay: 3000,
+      env: {
+        PYTHONUNBUFFERED: "1",
+        PYTHONPATH: `${__dirname}/.pm2/py:${__dirname}/api`,
+      },
+    },
   ],
 };

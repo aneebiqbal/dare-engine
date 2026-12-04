@@ -73,6 +73,10 @@ check: $(VENV)/bin/python
 licence: $(VENV)/bin/python
 	$(VENV)/bin/python tests/licence_check.py
 
+# Independent execution watchdog. Dry run by default; pass WATCHDOG_ARGS=--apply.
+watchdog: $(VENV)/bin/python
+	$(VENV)/bin/python scripts/watchdog.py $(WATCHDOG_ARGS)
+
 # Web page flows and accessibility against the real backend.
 web-accept: $(VENV)/bin/python
 	$(TEST_ENV) $(COMPOSE_TEST) up -d --wait --build

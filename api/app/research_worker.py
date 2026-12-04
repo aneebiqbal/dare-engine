@@ -189,11 +189,21 @@ def enqueue(cur, kind: str, payload: dict, idempotency_key: str) -> str:
     """
     if kind not in KINDS:
         raise ValueError(f"not a current research job kind: {kind!r}")
+    body = json.dumps(stamp(payload))
+    # Stable execution identity: the same idempotency key is the same logical
+    # execution, so a repeated dispatch (a retry, a second replica, a double
+    # click) returns the existing job instead of stacking a duplicate.
     cur.execute(
         "INSERT INTO jobs (kind, capability, payload, idempotency_key) "
-        "VALUES (%s, %s, %s, %s) RETURNING id",
-        (kind, CAPABILITY, json.dumps(stamp(payload)), idempotency_key),
+        "VALUES (%s, %s, %s, %s) ON CONFLICT (idempotency_key) DO NOTHING "
+        "RETURNING id",
+        (kind, CAPABILITY, body, idempotency_key),
     )
+    row = cur.fetchone()
+    if row:
+        return str(row[0])
+    cur.execute("SELECT id FROM jobs WHERE idempotency_key = %s",
+                (idempotency_key,))
     return str(cur.fetchone()[0])
 
 

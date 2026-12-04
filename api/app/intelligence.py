@@ -4595,7 +4595,7 @@ def _enqueue(run_id: str, topic_id: str, user_id: str | None,
 
             job_id = research_worker.enqueue(
                 cur, research_worker.KIND_TOPIC, payload,
-                f"research:{run_id}:{uuid.uuid4().hex}",
+                f"research:{run_id}",
             )
             cur.execute(
                 "UPDATE research_runs SET job_id = %s WHERE id = %s", (job_id, run_id)
@@ -6313,7 +6313,7 @@ def start_deepen(idea_id: str, user: dict) -> dict:
             job_id = research_worker.enqueue(
                 cur, research_worker.KIND_DEEPEN,
                 {"run_id": run_id, "idea_id": idea_id, "user_id": user["id"]},
-                f"deepen:{run_id}:{uuid.uuid4().hex}",
+                f"deepen:{run_id}",
             )
             cur.execute(
                 "UPDATE deep_research_runs SET job_id = %s WHERE id = %s",
@@ -6646,7 +6646,6 @@ def resume_topic_run(run_id: str, user: dict) -> dict:
     # concurrent Resume clicks cannot queue two jobs for one run, and the run
     # can never be left `running` without a job (D6).
     from . import research_worker
-    import uuid as _uuid
 
     job_id = None
     with db.session() as conn:
@@ -6681,12 +6680,19 @@ def resume_topic_run(run_id: str, user: dict) -> dict:
                 "- 'queue_credit_seconds' - 'parked_at' WHERE id = %s", (run_id,),
             )
             if not active:
+                # attempt_generation: a deliberate resume is a new bounded
+                # attempt, so its job key must not collide with the previous
+                # attempt's; the run row is locked above, so the count is stable.
+                cur.execute(
+                    "SELECT count(*) FROM jobs WHERE payload->>'run_id' = %s "
+                    "AND kind LIKE 'research_topic.%'", (run_id,))
+                generation = int(cur.fetchone()[0])
                 job_id = research_worker.enqueue(
                     cur, research_worker.KIND_TOPIC,
                     {"run_id": run_id, "topic_id": run["topic_id"],
                      "user_id": user["id"], "resume": True,
                      "mode": run.get("mode") or "daily"},
-                    f"research:{run_id}:{_uuid.uuid4().hex}",
+                    f"research:{run_id}:resume:{generation}",
                 )
                 cur.execute("UPDATE research_runs SET job_id = %s WHERE id = %s",
                             (job_id, run_id))

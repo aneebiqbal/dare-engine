@@ -144,6 +144,40 @@ def test_enqueue_refuses_a_legacy_kind():
         rw.enqueue(_Cur(), "research_topic", {}, "k")
 
 
+class _ConflictCur:
+    """The INSERT hits the unique key (no row), the fallback SELECT finds it."""
+
+    def __init__(self):
+        self.calls = []
+
+    def execute(self, sql, args=None):
+        self.calls.append((sql, args))
+
+    def fetchone(self):
+        return None if "ON CONFLICT" in self.calls[-1][0] else \
+            ("22222222-2222-2222-2222-222222222222",)
+
+
+def test_enqueue_is_idempotent_on_a_stable_key(monkeypatch):
+    monkeypatch.setattr(settings, "deployment_id", "dev-a")
+    cur = _ConflictCur()
+    job_id = rw.enqueue(cur, rw.KIND_TOPIC, {"run_id": "r", "user_id": "u"},
+                        "research:r")
+    assert job_id.startswith("2222"), "a repeated dispatch reuses the job"
+    assert "ON CONFLICT (idempotency_key) DO NOTHING" in cur.calls[0][0]
+    assert any("SELECT id FROM jobs WHERE idempotency_key" in sql
+               for sql, _ in cur.calls)
+
+
+def test_research_enqueue_keys_are_stable_identities():
+    src = (ROOT / "api" / "app" / "intelligence.py").read_text()
+    assert 'f"research:{run_id}:{uuid.uuid4().hex}"' not in src
+    assert 'f"deepen:{run_id}:{uuid.uuid4().hex}"' not in src
+    assert 'f"research:{run_id}"' in src
+    assert 'f"deepen:{run_id}"' in src
+    assert 'f"research:{run_id}:resume:{generation}"' in src
+
+
 def test_owns_rejects_other_deployments_and_other_contracts(monkeypatch):
     monkeypatch.setattr(settings, "deployment_id", "dev-a")
     assert rw.owns({"deployment_id": "dev-a", "contract": 2})
