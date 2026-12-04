@@ -823,7 +823,8 @@ def rotate(api: str, token: str) -> dict:
 
 def claim(api: str, token: str, limit: int = 1) -> dict:
     """Return the claim payload (`items`, optional `deferred` / `reason`)."""
-    return _request("POST", f"{api}/worker/jobs/claim", {"limit": limit},
+    return _request("POST", f"{api}/worker/jobs/claim",
+                    {"limit": limit, "client_version": CLIENT_VERSION},
                     token=token)
 
 
@@ -1555,7 +1556,9 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
                 print(exc, flush=True)
                 if not loop:
                     return
-                time.sleep(interval)
+                # 426: this client is too old for the server. Only an update
+                # fixes it, so ask again rarely instead of every interval.
+                time.sleep(max(interval, 300) if exc.code == 426 else interval)
                 continue
             except Exception as exc:  # noqa: BLE001 - a restart must not kill the loop
                 print(f"{type(exc).__name__}: {exc}", flush=True)

@@ -43,9 +43,15 @@ def test_empty_sources_yield_no_invented_evidence(monkeypatch):
     monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: [])
     monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: [])
     monkeypatch.setattr(connectors, "curated_for", lambda cats: [])
+    asked: list[str] = []
+    monkeypatch.setattr(connectors, "stackexchange_search",
+                        lambda *a, **k: asked.append("se") or [])
+    monkeypatch.setattr(connectors, "github_issues_search",
+                        lambda *a, **k: asked.append("gh") or [])
     records, counters = intelligence.collect_evidence({
         "name": "Anything", "keywords": [], "categories": [],
     })
     assert records == []
     assert counters["evidence"] == 0
     assert counters["providers"] == {}
+    assert asked, "the keyless fallback must be attempted, never a fabrication"

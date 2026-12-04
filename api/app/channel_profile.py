@@ -1905,6 +1905,23 @@ def legacy_strategy(strategy: dict, version: int, approved_at: str) -> dict:
     }
 
 
+def merge_approved_strategy(current, approved: dict) -> dict:
+    """The channel's strategy record after an approval.
+
+    The approved proposal wins for every key it actually states. Keys it does
+    not state (a cadence the creator saved, a positioning approved in the
+    creative brief, anything a runtime added) are kept: before this an
+    approval replaced the whole record and silently erased them. An empty
+    value in the proposal (None, "", []) never erases an existing one."""
+    base = dict(current) if isinstance(current, dict) else {}
+    for key, value in (approved or {}).items():
+        if value is None or value == "" or value == []:
+            base.setdefault(key, value)
+            continue
+        base[key] = value
+    return base
+
+
 def approve(user_id: str, channel_id: str, proposal_id: str | None = None) -> dict:
     """Approve the open draft: it becomes the approved strategy, the previous
     one is kept as superseded, and the legacy strategy keys get a version."""
@@ -1926,12 +1943,25 @@ def approve(user_id: str, channel_id: str, proposal_id: str | None = None) -> di
                         "approved_at = now(), approved_by = %s, updated_at = now() "
                         "WHERE id = %s RETURNING approved_at", (user_id, draft["id"]))
             approved_at = _iso(cur.fetchone()[0])
-            creators._save_version(cur, channel_id, "strategy",
-                                   legacy_strategy(draft["strategy"], draft["version"], approved_at),
-                                   user_id)
+            cur.execute("SELECT strategy FROM creator_channels WHERE id = %s", (channel_id,))
+            row = cur.fetchone()
+            creators._save_version(
+                cur, channel_id, "strategy",
+                merge_approved_strategy(
+                    row[0] if row else None,
+                    legacy_strategy(draft["strategy"], draft["version"], approved_at)),
+                user_id)
     try:
         channel_context.refresh_plan_fields(user_id, channel_id, "strategy_approved")
     except Exception:  # noqa: BLE001 - the approval stands; the next audit refreshes the context
+        pass
+    try:
+        # The approved strategy's six research directions become research
+        # topics at once (api/app/directions.py): strategy leads into research.
+        from . import directions
+
+        directions.sync(channel_id)
+    except Exception:  # noqa: BLE001 - the approval stands; "refresh directions" retries
         pass
     return strategy_view(user_id, channel_id)
 

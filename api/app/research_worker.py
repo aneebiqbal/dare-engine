@@ -29,8 +29,10 @@ The legacy kinds are never claimed here: an old deployment keeps creating them
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
+import random
 import threading
 import time
 import traceback
@@ -66,6 +68,15 @@ STALE_SECONDS = int(os.environ.get("RESEARCH_STALE_SECONDS", "600"))
 # queue is not blocked for the full STALE_SECONDS after an API restart.
 LIVE_SECONDS = max(30, int(os.environ.get("RESEARCH_LIVE_SECONDS", "90")))
 MAX_RETRIES = 4
+# A job claimed this many times without ever finishing is a poison job: it
+# crashes or hangs its process, so every requeue path (the reaper, reconcile,
+# boot recovery) would hand it out forever. The claim refuses it and the
+# reaper fails it, visibly. Above MAX_RETRIES so ordinary failures, which
+# fail() closes at MAX_RETRIES, never reach it.
+POISON_ATTEMPTS = 6
+# Errors that are a property of the job or the code, not of the moment: a
+# retry four times with backoff cannot help, it only delays the honest answer.
+PERMANENT_ERRORS = (KeyError, TypeError, AttributeError, NotImplementedError)
 # How many times a run may park waiting for a device before it is failed as
 # unstartable. Each park frees the slot and resumes from the last checkpoint;
 # the cap only stops a run nobody can ever execute.
@@ -181,14 +192,42 @@ def owns(payload: dict | None) -> bool:
     )
 
 
+# Claim priority of research jobs (lower first; scheduler.priority_sql reads
+# payload.priority). Work a creator is waiting for goes ahead of work the
+# scheduler started on its own, so a background sweep never starves a click.
+PRIORITY_INTERACTIVE = _scheduler.PRIORITY_INTERACTIVE
+PRIORITY_BACKGROUND = 2
+_origin = threading.local()
+
+
+@contextlib.contextmanager
+def background():
+    """Research enqueued inside this block is background work (scheduler
+    ticks, and the topic runs a background pipeline starts)."""
+    previous = getattr(_origin, "background", False)
+    _origin.background = True
+    try:
+        yield
+    finally:
+        _origin.background = previous
+
+
+def current_priority() -> int:
+    return PRIORITY_BACKGROUND if getattr(_origin, "background", False) \
+        else PRIORITY_INTERACTIVE
+
+
 def enqueue(cur, kind: str, payload: dict, idempotency_key: str) -> str:
     """Insert one research job under the current contract; returns its id.
 
     The only supported way to create a research job. It refuses a legacy kind
     so a caller cannot put current work where an old runner would take it.
+    The job carries its claim priority (see ``background``).
     """
     if kind not in KINDS:
         raise ValueError(f"not a current research job kind: {kind!r}")
+    payload = {**(payload or {})}
+    payload.setdefault("priority", current_priority())
     body = json.dumps(stamp(payload))
     # Stable execution identity: the same idempotency key is the same logical
     # execution, so a repeated dispatch (a retry, a second replica, a double
@@ -213,11 +252,13 @@ def enqueue(cur, kind: str, payload: dict, idempotency_key: str) -> str:
 CLAIM_SQL = """
     UPDATE jobs
        SET state = 'running', locked_by = %s, attempts = attempts + 1,
+           attempt_id = gen_random_uuid(),
            heartbeat_at = now(), updated_at = now()
      WHERE id = (
          SELECT j.id FROM jobs j
           WHERE j.kind = ANY(%s) AND j.state = 'queued'
              AND j.available_at <= now()
+             AND j.attempts < %s
              AND j.payload->>'deployment_id' = %s
              AND j.payload->>'contract' = %s
              AND (
@@ -229,11 +270,16 @@ CLAIM_SQL = """
                     AND coalesce(live.heartbeat_at, live.updated_at)
                         > now() - make_interval(secs => %s)
              ) < %s
-          ORDER BY j.available_at, j.id
+          ORDER BY __PRIORITY__,
+                   -- fairness: an account with fewer research jobs running goes first
+                   (SELECT count(*) FROM jobs mine
+                     WHERE mine.state = 'running' AND mine.capability = j.capability
+                       AND mine.payload->>'user_id' = j.payload->>'user_id'),
+                   j.available_at, j.id
           FOR UPDATE OF j SKIP LOCKED LIMIT 1
      )
-    RETURNING id, kind, payload
-"""
+    RETURNING id, kind, payload, attempt_id
+""".replace("__PRIORITY__", _scheduler.priority_sql("j"))
 
 REAP_SQL = """
     UPDATE jobs SET state = 'queued', locked_by = NULL
@@ -246,6 +292,17 @@ REAP_SQL = """
          OR (heartbeat_at IS NULL
              AND updated_at < now() - interval '15 minutes')
        )
+"""
+
+
+# Poison jobs the claim now refuses are failed where an operator sees them.
+QUARANTINE_SQL = """
+    UPDATE jobs SET state = 'failed', locked_by = NULL, updated_at = now(),
+           error = 'quarantined: claimed ' || attempts || ' times without finishing '
+                   '(the job crashes or hangs its worker); resume the run to retry'
+     WHERE kind = ANY(%s) AND state = 'queued' AND attempts >= %s
+       AND payload->>'deployment_id' = %s
+       AND payload->>'contract' = %s
 """
 
 
@@ -270,13 +327,42 @@ def claim(worker_id: str, pool: str | None = None):
                 cur.execute("SELECT pg_advisory_xact_lock(%s)", (lock,))
                 cur.execute(
                     CLAIM_SQL,
-                    (worker_id, kinds, deployment, contract,
+                    (worker_id, kinds, POISON_ATTEMPTS, deployment, contract,
                      kinds, deployment, contract, LIVE_SECONDS, cap),
                 )
                 row = cur.fetchone()
                 conn.commit()
                 return row
     return _retrying(attempt)
+
+
+# The attempt this thread holds for each job it is executing (its fencing
+# token). A thread whose lease was reaped and re-claimed by another worker
+# still runs; without the token its finish()/fail() would overwrite the new
+# holder's state. Thread-local, so the finish/fail signatures do not change.
+_fence = threading.local()
+
+
+def _hold(job_id: str, attempt_id) -> None:
+    held = getattr(_fence, "held", None)
+    if held is None:
+        held = _fence.held = {}
+    if attempt_id:
+        held[job_id] = str(attempt_id)
+    else:
+        held.pop(job_id, None)
+
+
+def _held(job_id: str) -> str | None:
+    return (getattr(_fence, "held", None) or {}).get(job_id)
+
+
+_FENCE = " AND (%s::uuid IS NULL OR attempt_id = %s::uuid)"
+
+
+def _lease_lost(job_id: str, action: str) -> None:
+    print(f"[research-worker] lease lost on job {job_id}: {action} skipped "
+          "(another worker holds it now)", flush=True)
 
 
 def _write(sql: str, params: tuple) -> None:
@@ -297,12 +383,36 @@ def release(job_id: str) -> None:
     )
 
 
+def _fenced(sql: str, params: tuple, job_id: str, action: str) -> bool:
+    """Run an UPDATE ... RETURNING id only while this thread holds the job.
+    Returns False (and writes nothing) when the lease was lost."""
+    aid = _held(job_id)
+
+    def attempt():
+        with _session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(sql + _FENCE + " RETURNING id", (*params, aid, aid))
+                row = cur.fetchone()
+            conn.commit()
+            return row
+    if _retrying(attempt) is None:
+        _lease_lost(job_id, action)
+        return False
+    return True
+
+
 def finish(job_id: str) -> None:
-    _write(
+    _fenced(
         "UPDATE jobs SET state = 'done', locked_by = NULL, "
         "heartbeat_at = now(), updated_at = now() WHERE id = %s",
-        (job_id,),
+        (job_id,), job_id, "finish",
     )
+
+
+def retry_delay(retry_count: int) -> float:
+    """Exponential backoff with jitter: 5·2^n seconds (capped at 300) scaled by
+    0.75-1.25, so runs that failed together do not retry together."""
+    return round(min(300, 5 * (2 ** retry_count)) * random.uniform(0.75, 1.25), 1)
 
 
 def fail(job_id: str, error: str) -> None:
@@ -314,24 +424,29 @@ def fail(job_id: str, error: str) -> None:
                 cur.execute("SELECT retry_count FROM jobs WHERE id = %s", (job_id,))
                 row = cur.fetchone()
                 retry_count = int(row[0]) if row and row[0] else 0
-                delay = min(300, 5 * (2 ** retry_count))
+                delay = retry_delay(retry_count)
                 state = "queued" if retry_count < MAX_RETRIES - 1 else "failed"
+                aid = _held(job_id)
                 cur.execute(
                     "UPDATE jobs SET state = %s, error = %s, retry_count = %s, "
                     "available_at = now() + make_interval(secs => %s), "
-                    "locked_by = NULL, updated_at = now() WHERE id = %s",
-                    (state, error[-2000:], retry_count + 1, delay, job_id),
+                    "locked_by = NULL, updated_at = now() WHERE id = %s"
+                    + _FENCE + " RETURNING id",
+                    (state, error[-2000:], retry_count + 1, delay, job_id, aid, aid),
                 )
+                written = cur.fetchone()
             conn.commit()
-    _retrying(attempt)
+            return written
+    if _retrying(attempt) is None:
+        _lease_lost(job_id, "fail")
 
 
 def fail_now(job_id: str, error: str) -> None:
     """Fail without a retry: the job's run will never execute again."""
-    _write(
+    _fenced(
         "UPDATE jobs SET state = 'failed', error = %s, locked_by = NULL, "
         "updated_at = now() WHERE id = %s",
-        (error[-2000:], job_id),
+        (error[-2000:], job_id), job_id, "fail_now",
     )
 
 
@@ -360,9 +475,9 @@ def park(job_id: str, delay_seconds: int | None = None) -> bool:
                     # reports 25 "attempts" and looks like retry amplification.
                     "attempts = GREATEST(attempts - 1, 0), "
                     "updated_at = now() "
-                    "WHERE id = %s AND COALESCE((payload->>'parks')::int, 0) < %s "
-                    "RETURNING id",
-                    (delay, job_id, MAX_PARKS),
+                    "WHERE id = %s AND COALESCE((payload->>'parks')::int, 0) < %s"
+                    + _FENCE + " RETURNING id",
+                    (delay, job_id, MAX_PARKS, _held(job_id), _held(job_id)),
                 )
                 row = cur.fetchone()
             conn.commit()
@@ -375,12 +490,20 @@ def park(job_id: str, delay_seconds: int | None = None) -> bool:
 
 
 def run_once(worker_id: str, pool: str | None = None) -> bool:
-    from . import intelligence
-
     row = claim(worker_id) if pool is None else claim(worker_id, pool)
     if row is None:
         return False
     job_id, kind, payload = str(row[0]), row[1], row[2]
+    _hold(job_id, row[3] if len(row) > 3 else None)
+    try:
+        return _execute_claimed(job_id, kind, payload)
+    finally:
+        _hold(job_id, None)
+
+
+def _execute_claimed(job_id: str, kind: str, payload: dict) -> bool:
+    from . import intelligence
+
     if kind not in KINDS or not owns(payload):
         # The claim predicate already excludes these; this is the second lock.
         # Another deployment's job is never executed, failed or finished here.
@@ -435,6 +558,9 @@ def run_once(worker_id: str, pool: str | None = None) -> bool:
         reason = getattr(exc, "reason", None)
         if not park(job_id, _scheduler.park_delay(reason)):
             fail_now(job_id, f"parked {MAX_PARKS} times waiting for a device: {exc}")
+    except PERMANENT_ERRORS as exc:
+        traceback.print_exc()
+        fail_now(job_id, f"permanent: {type(exc).__name__}: {exc}")
     except Exception as exc:
         traceback.print_exc()
         fail(job_id, f"{type(exc).__name__}: {exc}")
@@ -452,15 +578,19 @@ def _run_channel_job(job_id: str, kind: str, payload: dict) -> bool:
     its own checkpoint before it returns or raises, so a retry, a reaped lease
     or an API restart resumes from the last completed stage.
     """
+    # A background pipeline's own topic runs stay background work.
+    origin = background() if (payload or {}).get("priority") == PRIORITY_BACKGROUND \
+        else contextlib.nullcontext()
     try:
-        if kind == KIND_AUDIT:
-            from . import channel_context
+        with origin:
+            if kind == KIND_AUDIT:
+                from . import channel_context
 
-            outcome = channel_context.execute_audit_job(job_id, payload)
-        else:
-            from . import daily_pipeline
+                outcome = channel_context.execute_audit_job(job_id, payload)
+            else:
+                from . import daily_pipeline
 
-            outcome = daily_pipeline.execute_job(job_id, payload)
+                outcome = daily_pipeline.execute_job(job_id, payload)
     except Exception as exc:
         traceback.print_exc()
         fail(job_id, f"{type(exc).__name__}: {exc}")
@@ -478,6 +608,7 @@ def reap() -> None:
     try:
         kinds, deployment, contract = _scope()
         _write(REAP_SQL, (kinds, deployment, contract, STALE_SECONDS))
+        _write(QUARANTINE_SQL, (kinds, POISON_ATTEMPTS, deployment, contract))
     except Exception:
         traceback.print_exc()
 

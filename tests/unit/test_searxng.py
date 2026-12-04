@@ -169,9 +169,27 @@ def test_language_time_range_and_domain_reach_the_request(monkeypatch):
                          domain="python.org")
     params = seen[0]["params"]
     assert params["q"] == "asyncio site:python.org"
-    assert params["language"] == "en-GB" and params["time_range"] == "month"
-    assert [r["source_url"] for r in out["records"]] == [
-        "https://docs.python.org/3/library/asyncio.html"]
+    assert params["language"] == "en-GB"
+    # Never sent upstream: SearXNG would drop every approved engine.
+    assert "time_range" not in params
+    assert out["time_filter"] == {"range": "month", "applied": "client", "undated_dropped": 1}
+    assert out["records"] == []  # the on-domain result is undated: recency unproven
+
+
+def test_time_range_is_applied_on_publication_dates(monkeypatch):
+    import datetime as dt
+
+    now = dt.datetime.now(dt.timezone.utc)
+    fresh = (now - dt.timedelta(days=3)).isoformat()
+    stale = (now - dt.timedelta(days=90)).isoformat()
+    _answer(monkeypatch, {"results": [
+        _result("https://example.org/fresh", "Fresh", date=fresh),
+        _result("https://example.org/stale", "Stale", date=stale),
+        _result("https://example.org/undated", "Undated"),
+    ]})
+    out = searxng.search("tidal news", time_range="month")
+    assert [r["source_url"] for r in out["records"]] == ["https://example.org/fresh"]
+    assert out["time_filter"]["undated_dropped"] == 1
 
 
 # --- results ---------------------------------------------------------------------
@@ -273,3 +291,77 @@ def test_health_without_configuration(monkeypatch):
     out = searxng.health()
     assert out["configured"] is False and "keyless lanes still run" in out["detail"]
     assert "token" in out and out["token"] is False
+
+
+# --- research sweep integration ---------------------------------------------------
+
+def test_source_plan_lists_searxng_planned_or_skipped(monkeypatch):
+    from app import intelligence
+
+    topic = {"name": "Tidal power", "keywords": [], "categories": ["science"],
+             "region": None, "language": None}
+    plan = intelligence.source_plan(topic)
+    assert "searxng" in {s["source"] for s in plan["sources"]}
+    monkeypatch.setattr(settings, "searxng_url", "")
+    plan = intelligence.source_plan(topic)
+    skipped = {s["source"]: s["reason"] for s in plan["skipped"]}
+    assert "SEARXNG_URL" in skipped["searxng"]
+
+
+def test_sweep_reads_the_searxng_lane(monkeypatch):
+    from app import intelligence
+
+    monkeypatch.setattr(searxng, "search", lambda q, **k: {"records": [connectors._record(
+        "searxng", "search", "https://en.wikipedia.org/wiki/Tidal_power",
+        "Tidal power", summary="Tidal power converts tides into electricity",
+        published_at="2026-11-01T00:00:00+00:00")]})
+    plan = {"sources": [{"source": "searxng", "reason": "test"}], "skipped": [],
+            "feeds": [], "reference_feeds": []}
+    monkeypatch.setattr(intelligence, "_fallback_evidence", lambda topic, timeout: [],
+                        raising=False)
+    records, counters = intelligence.collect_evidence(
+        {"name": "Tidal power", "keywords": []}, plan, deadline=5)
+    assert [r["provider"] for r in records] == ["searxng"]
+    queried = {row["source"]: row for row in counters["sources_queried"]}
+    assert queried["searxng"]["evidence"] == 1
+
+
+def test_sweep_lane_drops_off_topic_results(monkeypatch):
+    rows = [connectors._record("searxng", "search", f"https://example.org/{i}", title)
+            for i, title in enumerate([
+                "Tidal power plant output forecasts",
+                "Wikinews interviews a council candidate",
+                "Submitting Python request to ASP.Net form service"])]
+    monkeypatch.setattr(searxng, "search", lambda q, **k: {"records": rows})
+    kept = searxng.evidence_lane("Tidal power")
+    assert [r["title"] for r in kept] == ["Tidal power plant output forecasts"]
+
+
+def test_results_pointing_at_the_instance_are_dropped():
+    data = {"results": [_result("http://searxng-gateway:8080/preferences", "Preferences"),
+                        _result("https://example.org/real", "Real")]}
+    assert [r["source_url"] for r in searxng.parse_results(data)] == ["https://example.org/real"]
+
+
+# --- deployment stays in step with the code ----------------------------------------
+
+def test_deployed_settings_match_the_approved_engines():
+    import yaml
+
+    cfg = yaml.safe_load((ROOT / "deploy" / "searxng" / "settings.yml").read_text())
+    assert tuple(cfg["use_default_settings"]["engines"]["keep_only"]) == searxng.DEFAULT_ENGINES
+    assert "json" in cfg["search"]["formats"]
+    assert cfg["server"]["limiter"] is False and cfg["server"]["public_instance"] is False
+    assert {e["name"] for e in cfg["engines"]} == set(searxng.DEFAULT_ENGINES)
+
+
+def test_compose_overlay_pins_images_and_publishes_no_port():
+    import yaml
+
+    compose = yaml.safe_load((ROOT / "docker-compose.searxng.yml").read_text())
+    for name in ("searxng", "searxng-gateway"):
+        service = compose["services"][name]
+        assert "@sha256:" in service["image"], name
+        assert "ports" not in service, name
+    assert compose["networks"]["searxng_private"]["internal"] is True
+    assert "default" not in compose["services"]["searxng"]["networks"]

@@ -710,10 +710,14 @@ def start_scheduler() -> None:
                     daily_research()
                 except Exception:
                     pass
+            # Everything this scheduler starts is background work: it claims
+            # after research a creator is waiting for (research_worker.background).
+            from .research_worker import background
             try:
                 from .intelligence import daily_topic_research
 
-                daily_topic_research()
+                with background():
+                    daily_topic_research()
             except Exception:
                 pass
             # Opt-in, per-channel trend radar: the same loop, a second gated
@@ -723,7 +727,8 @@ def start_scheduler() -> None:
             try:
                 from . import trend_radar
 
-                trend_radar.scan_due_channels()
+                with background():
+                    trend_radar.scan_due_channels()
             except Exception:
                 pass
             # Opt-in daily intelligence pipeline per channel: one bounded
@@ -732,7 +737,8 @@ def start_scheduler() -> None:
             try:
                 from . import daily_pipeline
 
-                daily_pipeline.scan_due()
+                with background():
+                    daily_pipeline.scan_due()
             except Exception:
                 pass
             time.sleep(300)

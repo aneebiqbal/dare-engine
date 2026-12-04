@@ -585,6 +585,23 @@
       "fixtures": "tests/unit/test_claim_eval.py, tests/unit/test_claim_resolution.py, tests/unit/test_no_fabricated_scores.py",
       "metrics": "SUPPORTED / PARTIALLY_SUPPORTED / DISPUTED / UNSUPPORTED distribution",
       "job_kinds": []
+    },
+    {
+      "id": "research-gateway",
+      "name": "Research gateway",
+      "version": "1.0.0",
+      "summary": "One typed, bounded entry point to every research source, free first; paid only on explicit opt-in.",
+      "model": "none",
+      "code": "app.research_gateway:execute",
+      "inputs": "operation name, typed payload, ResearchSession, user, Policy(allow_paid, authorized, providers)",
+      "outputs": "GatewayResult: status, items (source identity, retrieved_at, published_at), document, per-provider outcomes",
+      "evidence": "provider responses; URL provenance per session; relevance gate on SearXNG results",
+      "budget": "per-operation timeout, max providers per call, stop at enough items; paid budgets via web_research",
+      "validation": "pydantic input models (extra fields refused); SSRF-pinned fetches; known-or-owner URL policy",
+      "failure": "one provider failing is an explicit partial result with a classified error_kind; nothing is skipped silently",
+      "fixtures": "tests/unit/test_research_gateway.py, tests/unit/test_searxng.py",
+      "metrics": "items per provider, provider outcomes, elapsed_ms, cache hits",
+      "job_kinds": []
     }
   ]
 }

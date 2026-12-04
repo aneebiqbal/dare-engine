@@ -650,12 +650,24 @@ export const scriptReady = (i: Pick<IdeaSummary, "has_script" | "script_state">)
  * failed gate). Ideas without a score rank below scored ones, newest first.
  * Returns null when nothing qualifies; never promotes an unqualified idea.
  */
-export function bestOpportunity(ideas: IdeaSummary[]): IdeaSummary | null {
+/** Ideas older than this are history, not today's recommendation. They stay
+ *  in Ideas and the channel's research history; only active views skip them
+ *  (matches the health panel's "older than 3 weeks"). */
+export const STALE_IDEA_DAYS = 21;
+
+export function bestOpportunity(ideas: IdeaSummary[], now: number = Date.now()): IdeaSummary | null {
+  const t = (i: IdeaSummary) => (i.created_at ? Date.parse(i.created_at) || 0 : 0);
+  const cutoff = now - STALE_IDEA_DAYS * 86_400_000;
   const pool = ideas.filter(
-    (i) => i.recommended && scriptReady(i) && i.status !== "rejected" && i.status !== "archived",
+    (i) =>
+      i.recommended &&
+      scriptReady(i) &&
+      i.status !== "rejected" &&
+      i.status !== "archived" &&
+      // An undated idea cannot be shown to be stale; a dated old one is.
+      (t(i) === 0 || t(i) >= cutoff),
   );
   if (pool.length === 0) return null;
-  const t = (i: IdeaSummary) => (i.created_at ? Date.parse(i.created_at) || 0 : 0);
   return [...pool].sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity) || t(b) - t(a))[0];
 }
 

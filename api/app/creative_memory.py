@@ -100,14 +100,9 @@ def retrieve(channel_id: str, purpose: str, topic: str | None = None,
             (channel_id, topic, topic, limit * 3),
         )
     except Exception:  # noqa: BLE001 - pre-migration or missing column
-        try:
-            rows = db.read(
-                "SELECT code, note, subject_id, created_at FROM creative_signals "
-                "WHERE reversed_at IS NULL ORDER BY created_at DESC LIMIT %s",
-                (limit * 3,),
-            )
-        except Exception:
-            rows = []
+        # No channel-blind fallback: reading every channel's signals here
+        # leaked one creator's preferences into another's prompts.
+        rows = []
     seen: set[str] = set()
     for code, note, subject_id, _created in rows or []:
         kind = _SIGNAL_KIND.get(code, "preference")
@@ -222,6 +217,14 @@ def memory_prompt_block(channel_id: str, purpose: str = "ideation",
     return "\n".join(lines)
 
 
+def _owned(user: dict, channel_id: str) -> str:
+    """The channel id when the signed-in user owns it; 404 otherwise (the same
+    answer as a channel that does not exist, so ids cannot be probed)."""
+    from .creators import _owned_channel_id
+
+    return _owned_channel_id(user, channel_id)
+
+
 @router.post("/creative-memory/signal")
 def post_signal(request: Request, body: dict):
     """Record an explicit creative signal from the lab or idea card."""
@@ -235,6 +238,7 @@ def post_signal(request: Request, body: dict):
         raise HTTPException(422, f"unknown signal; expected one of {sorted(SIGNALS)}")
     if not channel_id:
         raise HTTPException(422, "channel_id is required")
+    channel_id = _owned(user, channel_id)
     try:
         return record_signal(user["id"], channel_id, idea_id, signal,
                              note=str(note) if note else None, topic_id=topic_id)
@@ -245,7 +249,8 @@ def post_signal(request: Request, body: dict):
 @router.get("/creative-memory")
 def get_memory(request: Request, channel_id: str, purpose: str = "ideation",
                topic: str | None = None, limit: int = 8):
-    current_user(request)
+    user = current_user(request)
     if not channel_id:
         raise HTTPException(422, "channel_id is required")
+    channel_id = _owned(user, channel_id)
     return {"items": retrieve(channel_id, purpose, topic=topic, limit=limit)}

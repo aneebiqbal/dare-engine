@@ -509,6 +509,10 @@ class Ctx:
     deadline: float
     user: dict | None = None
     policy: Policy = dataclasses.field(default_factory=Policy)
+    notes: list[str] = dataclasses.field(default_factory=list)
+    # A composite's original question: follow-up queries widen recall but are
+    # judged against these words, not their own shorter ones.
+    relevance_terms: list[str] | None = None
 
     def left(self) -> float:
         return self.deadline - time.monotonic()
@@ -535,11 +539,24 @@ def _language(inp) -> str | None:
     return None
 
 
+query_terms = searxng.query_terms
+relevant_to = searxng.relevant_to
+
+
 def _searx(inp, ctx: Ctx, *, engines=None, domain=None, query=None):
-    return searxng.search(query or inp.query, engines=engines, language=_language(inp),
+    text = query or inp.query
+    rows = searxng.search(text, engines=engines, language=_language(inp),
                           time_range=getattr(inp, "time_range", None), domain=domain,
-                          max_results=getattr(inp, "max_results", 10),
+                          max_results=searxng.MAX_RESULTS,
                           timeout=ctx.timeout(8.0))["records"]
+    terms = ctx.relevance_terms or query_terms(searxng.sanitize_query(text))
+    kept = [r for r in rows if relevant_to(r, terms)]
+    if rows and not kept:
+        ctx.notes.append(f"searxng: {len(rows)} result(s) dropped as off-topic "
+                         "(too few of the query's words)")
+    elif len(kept) < len(rows):
+        ctx.notes.append(f"searxng: {len(rows) - len(kept)} off-topic result(s) dropped")
+    return kept[: getattr(inp, "max_results", 10)]
 
 
 def _paid_budget(ctx: Ctx):
@@ -1107,27 +1124,30 @@ def _research_question(inp: ResearchQuestionInput, ctx: Ctx) -> tuple[list[dict]
         kind, detail = classify(exc)
         outcomes.append(ProviderOutcome(provider="local_evidence", category="LOCAL",
                                         status="failed", error_kind=kind, detail=detail))
-    concepts = connectors.concept_terms(inp.question)
+    terms = query_terms(inp.question)
+    ctx.relevance_terms = terms or None
     queries = [inp.question]
-    if concepts:
-        alt = " ".join(concepts[:4])
-        if alt.lower() != inp.question.lower():
-            queries.append(alt)
+    if len(terms) >= 2:
+        queries.append(" ".join(terms[:5]))
     sub_budget = max(5.0, ctx.left() / 3)
     for name, payload in (("search_questions", {"query": inp.question[:300], "max_results": 8}),
-                          ("search_web", {"query": inp.question[:300], "max_results": 8,
+                          ("search_web", {"query": queries[-1][:300], "max_results": 8,
                                           "time_range": inp.time_range})):
         if ctx.left() < 3:
             break
         sub = _execute_inner(name, payload, ctx, timeout=min(sub_budget, ctx.left() - 1))
         records += [_as_record(i) for i in sub.items]
         outcomes += sub.providers
-    # Gap check: thin coverage gets one broader follow-up query.
-    if len(records) < 4 and len(queries) > 1 and ctx.left() > 4:
-        sub = _execute_inner("search_web", {"query": queries[1][:300], "max_results": 8},
+        ctx.notes += [w for w in sub.warnings if w not in ctx.notes]
+    # Gap check: thin coverage gets one broader follow-up (the three most
+    # distinctive words), never an unbounded loop.
+    if len(records) < 4 and len(terms) > 3 and ctx.left() > 4:
+        queries.append(" ".join(terms[:3]))
+        sub = _execute_inner("search_web", {"query": queries[-1], "max_results": 8},
                              ctx, timeout=min(sub_budget, ctx.left() - 1))
         records += [_as_record(i) for i in sub.items]
         outcomes += sub.providers
+        ctx.notes += [w for w in sub.warnings if w not in ctx.notes]
     pages: list[dict] = []
     if inp.max_documents:
         ranked = sorted(
@@ -1205,7 +1225,7 @@ def _category_of(provider: str) -> str:
 
 def _execute_inner(name: str, payload: dict, ctx: Ctx, *, timeout: float) -> GatewayResult:
     inner = Ctx(session=ctx.session, deadline=time.monotonic() + max(1.0, timeout),
-                user=ctx.user, policy=ctx.policy)
+                user=ctx.user, policy=ctx.policy, relevance_terms=ctx.relevance_terms)
     return execute(name, payload, session=ctx.session, user=ctx.user, policy=ctx.policy,
                    _ctx=inner)
 
@@ -1245,6 +1265,10 @@ def execute(name: str, payload: dict | None, *, session: ResearchSession | None 
                 warnings=["the gateway only fetches URLs returned by earlier research "
                           "results or typed by the owner"])
     key = _cache_key(name, inp, policy, user) if spec.cache_seconds else None
+    if key and _ctx is not None and _ctx.relevance_terms:
+        # Filtered by a parent question's words: a different answer than the
+        # same query on its own, so a different cache entry.
+        key += ":" + ",".join(_ctx.relevance_terms)
     if key:
         with _cache_lock:
             hit = _result_cache.get(key)
@@ -1275,9 +1299,13 @@ def execute(name: str, payload: dict | None, *, session: ResearchSession | None 
         items = items[: inp.max_results]
     elif hasattr(inp, "max_results") and name not in ("research_question",):
         items = items[: inp.max_results]
+    warnings += [n for n in ctx.notes if n not in warnings]
     if not any(o.status in ("ok", "empty", "failed") for o in outcomes):
         warnings.append("no provider could answer: see providers[].detail for each reason")
-    status = _status_of(items, document, outcomes)
+    # A composite always carries a document (queries, clusters, coverage); it
+    # is not an answer by itself. Only items count for those.
+    composite = name in ("research_question", "research_topic", "discover_trends")
+    status = _status_of(items, None if composite else document, outcomes)
     if status == "unavailable" and not outcomes:
         warnings.append("no provider offers this capability in this deployment")
     session.remember(i.url for i in items)

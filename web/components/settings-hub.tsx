@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type Me, type Settings as SettingsData } from "@/lib/api";
-import { errorMessage, researchApi, type ResearchSource } from "@/lib/research-api";
+import {
+  errorMessage,
+  researchApi,
+  type GatewayProvider,
+  type ResearchSource,
+  type SearxngHealth,
+} from "@/lib/research-api";
 import { EmailVerification, PlanUsage, PrivacyPanel, SessionsPanel } from "./account-security";
 import { OrganizationSummary } from "./organization-settings";
 import { Settings } from "./settings";
@@ -223,6 +229,110 @@ function ResearchSources() {
   return <Section title="Research sources">{body}</Section>;
 }
 
+const CATEGORY_LABEL: Record<GatewayProvider["category"], string> = {
+  LOCAL: "Local",
+  KEYLESS: "Free, no key",
+  FREE_QUOTA: "Free quota (key)",
+  OPTIONAL_PAID: "Paid (opt-in)",
+  AUTHORIZATION_REQUIRED: "Needs authorization",
+};
+
+/* The research gateway's provider registry: what each source can answer, what
+   it needs, and why it is not available right now. Read-only; free first. */
+function ResearchGateway({ admin }: { admin: boolean }) {
+  const [providers, setProviders] = useState<GatewayProvider[] | null>(null);
+  const [paid, setPaid] = useState(false);
+  const [searx, setSearx] = useState<SearxngHealth | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    researchApi
+      .gatewayProviders()
+      .then((r) => {
+        setProviders(r.providers ?? []);
+        setPaid(Boolean(r.paid_enabled));
+      })
+      .catch((e) => {
+        setProviders([]);
+        setError(errorMessage(e, "Could not load the research gateway"));
+      });
+    if (admin) {
+      researchApi
+        .searxngHealth()
+        .then(setSearx)
+        .catch(() => setSearx(null));
+    }
+  }, [admin]);
+
+  if (providers === null) return <Section title="Research gateway"><Skeleton className="h-20" /></Section>;
+  if (error) {
+    return (
+      <Section title="Research gateway">
+        <Card>
+          <p className="text-sm text-danger">{error}</p>
+        </Card>
+      </Section>
+    );
+  }
+  const order = Object.keys(CATEGORY_LABEL) as GatewayProvider["category"][];
+  const openEngines = (searx?.engines ?? []).filter((e) => e.state === "open");
+  return (
+    <Section title="Research gateway">
+      <Card>
+        <p className="mb-3 text-xs text-muted">
+          Sources are asked in this order: local first, then free sources, then free quotas.{" "}
+          {paid
+            ? "Paid sources are allowed, but only when a request opts in."
+            : "Paid sources are switched off."}
+        </p>
+        {order.map((category) => {
+          const rows = providers.filter((p) => p.category === category);
+          if (rows.length === 0) return null;
+          return (
+            <div key={category} className="border-t border-border pt-2.5 first:border-0 first:pt-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                {CATEGORY_LABEL[category]}
+              </p>
+              <ul className="flex flex-col">
+                {rows.map((p) => (
+                  <li key={p.id} className="flex items-start justify-between gap-3 py-2">
+                    <div className="min-w-0">
+                      <span className="text-sm font-medium">{p.id.replaceAll("_", " ")}</span>
+                      <p className="text-xs text-muted">{p.available ? p.quota : p.reason}</p>
+                    </div>
+                    <Badge tone={p.available ? "success" : "muted"}>
+                      {p.available ? "available" : "off"}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+        {admin && searx ? (
+          <div className="mt-2 border-t border-border pt-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Private SearXNG</p>
+            <p className="py-1.5 text-xs text-muted">
+              {searx.configured
+                ? `${searx.reachable ? "Reachable" : "Not reachable"}: ${searx.detail ?? ""}`
+                : searx.detail}
+            </p>
+            {openEngines.length ? (
+              <ul className="text-xs text-muted">
+                {openEngines.map((e) => (
+                  <li key={e.engine}>
+                    {e.engine}: paused ({e.reason}); retries in {e.retry_in_seconds ?? "?"} s
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
+      </Card>
+    </Section>
+  );
+}
+
 export function SettingsHub({
   user,
   initial,
@@ -250,6 +360,8 @@ export function SettingsHub({
       </Section>
 
       <ResearchSources />
+
+      <ResearchGateway admin={admin} />
 
       <Diagnostics />
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import {
@@ -419,6 +420,10 @@ export function Dashboard() {
   const best = data
     ? bestOpportunity(mergeIdeas(qualified ?? [], data.ideas.filter((i) => i.recommended)))
     : null;
+  // The channel Today recommends for: the best idea's, else the first. Shown,
+  // never chosen silently.
+  const activeChannelId = best?.channel_id ?? channels[0]?.id;
+  const activeChannel = channels.find((c) => c.id === activeChannelId) ?? null;
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
   const openPicker = () => {
     setStartError(null);
@@ -429,7 +434,7 @@ export function Dashboard() {
     <div className="flex flex-col gap-8">
       <WorkHeader
         eyebrow={today}
-        title="Dashboard"
+        title="What should you create today?"
         status={headerStatus}
         actions={
           data && channels.length > 0 ? (
@@ -447,6 +452,16 @@ export function Dashboard() {
 
       {loadError && <InlineError message={loadError} onRetry={() => void loadFull(false)} />}
 
+      {activeChannel && !firstRun ? (
+        <p className="-mt-5 text-sm text-muted">
+          Recommendations for{" "}
+          <Link href={`/channels/${activeChannel.id}`} className="font-medium text-text hover:text-accent">
+            {activeChannel.name}
+          </Link>
+          {channels.length > 1 ? ` · ${channels.length - 1} other channel${channels.length > 2 ? "s" : ""}` : ""}
+        </p>
+      ) : null}
+
       {loading && !data ? (
         <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-label="Loading dashboard">
           <Skeleton className="h-36" />
@@ -460,7 +475,7 @@ export function Dashboard() {
           <Welcome worker={data.worker} />
         ) : (
           <TodaysOpportunitiesSlot
-            channelId={best?.channel_id ?? channels[0]?.id}
+            channelId={activeChannelId}
             onResearch={() => kick.current()}
             fallback={
               <BestOpportunity

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const user = await requireUser();
   return (
-    <AppPage user={user} eyebrow="Clipdesk" title="Dashboard" header={false}>
+    <AppPage user={user} eyebrow="Clipdesk" title="Today" header={false}>
       <Dashboard />
     </AppPage>
   );

@@ -13,7 +13,7 @@ import {
   type WorkspaceIdea,
   type WorkspaceRun,
 } from "@/lib/workspace-api";
-import { Badge, Button, Progress, Skeleton, useToast } from "./ui";
+import { Badge, Button, Skeleton, useToast } from "./ui";
 import { Icon } from "./icons";
 import { LiveDot } from "./work";
 import { RunControls } from "./run-controls";
@@ -505,11 +505,13 @@ const DAILY_STAGE_LABEL: Record<string, string> = {
   report: "Writing the report",
 };
 
-function stagePct(stage: string | null | undefined, order: readonly string[]): number | null {
+/* Where the run is, said plainly. A stage index is not a share of the work
+   done (the last stage can be the longest), so no percent bar is drawn. */
+function stageStep(stage: string | null | undefined, order: readonly string[]): string | null {
   if (!stage) return null;
   const i = order.indexOf(stage);
   if (i < 0) return null;
-  return Math.round(((i + 1) / order.length) * 100);
+  return `Stage ${i + 1} of ${order.length}`;
 }
 
 function stageLine(status: string, stage: string | null, detail: string | null, labels: Record<string, string>): string | null {
@@ -527,7 +529,7 @@ type WorkItem = {
   key: string;
   title: string;
   stage: string | null;
-  progress: number | null;
+  step: string | null;
   runId?: string;
   status?: string;
   /** Set when the daily pipeline is live and has no research run to pause yet. */
@@ -539,7 +541,7 @@ function runWork(r: WorkspaceRun): WorkItem {
     key: r.id,
     title: r.label,
     stage: stageLine(r.status, r.stage, r.detail, RESEARCH_STAGE_LABEL),
-    progress: stagePct(r.stage, RESEARCH_STAGES),
+    step: stageStep(r.stage, RESEARCH_STAGES),
     runId: r.id,
     status: r.status,
   };
@@ -561,7 +563,7 @@ function workItems(data: Workspace): WorkItem[] {
       stage: only
         ? stageLine(only.status, only.stage, only.detail, RESEARCH_STAGE_LABEL)
         : stageLine(dailyLive.state, dailyLive.stage, null, DAILY_STAGE_LABEL),
-      progress: stagePct(dailyLive.stage, DAILY_STAGES) ?? (only ? stagePct(only.stage, RESEARCH_STAGES) : null),
+      step: stageStep(dailyLive.stage, DAILY_STAGES) ?? (only ? stageStep(only.stage, RESEARCH_STAGES) : null),
       runId: only?.id,
       status: only?.status,
       dailyId: only ? undefined : dailyLive.id,
@@ -584,7 +586,7 @@ function workItems(data: Workspace): WorkItem[] {
         key: t.run_id,
         title: t.label,
         stage: "Paused",
-        progress: stagePct(t.stage, RESEARCH_STAGES),
+        step: stageStep(t.stage, RESEARCH_STAGES),
         runId: t.run_id,
         status: "paused",
       });
@@ -648,9 +650,7 @@ function WorkCard({ item, channelId, onChanged }: { item: WorkItem; channelId: s
           <StopDaily channelId={channelId} reportId={item.dailyId} onChanged={onChanged} />
         ) : null}
       </div>
-      {item.progress != null ? (
-        <Progress value={item.progress} className="!bg-surface-3" label={`${item.title} progress`} />
-      ) : null}
+      {item.step ? <p className="mt-1 text-[11px] tabular-nums text-muted">{item.step}</p> : null}
     </li>
   );
 }

@@ -6,7 +6,7 @@ import { ThemeToggle } from "./theme";
 const LINKS: [string, string][] = [
   ["/welcome", "Home"],
   ["/landing", "Download"],
-  ["/", "Dashboard"],
+  ["/", "Today"],
   ["/channels", "Channels"],
   ["/research", "Research"],
   ["/production", "Production"],

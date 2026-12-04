@@ -3,7 +3,24 @@
 Updated 2026-12-05 (execution-recovery hardening). Evidence over claims: every
 line below was run on this machine.
 
-## Execution-recovery hardening verified 2026-12-05
+## Research gateway, execution repairs and six directions, verified 2026-12-05
+
+Full record: `docs/sprint-2026-12-05-gateway-recovery-directions.md`.
+
+| Gate | Result | Command / evidence |
+| --- | --- | --- |
+| Full unit suite (hermetic) | **1457 passed, 2 skipped, 4 failed**, 75 s | `DATABASE_URL=… local scratch DB pytest tests/unit -q`; the 4 are explained in the sprint record |
+| New and repair tests | 101 passed across 9 new files | gateway 31, SearXNG 37, fencing 8, version gate 8, directions 6, memory isolation 4, strategy merge 3, daily cap 2, build info 2 |
+| Migrations from empty | through `0095` apply | throwaway `clipdesk_mig0094` / `clipdesk_dirs` |
+| Live SearXNG behind token gateway | 401 without/wrong token; 8 results in 3.4 s | pinned `searxng/searxng:2026.12.4-e734a72f5` |
+| Claim priority/fairness/poison/fencing | verified on real Postgres | throwaway `clipdesk_claim` |
+| TypeScript | clean | `cd web && npx tsc --noEmit -p .` |
+
+**Run unit tests against a scratch database.** With `.env` pointing at the
+shared managed database, `pytest tests/unit` opens connections to it. Use
+`DATABASE_URL=postgresql://mac@127.0.0.1:5432/clipdesk_unit` (and the same
+`DATABASE_URL_DIRECT`).
+
 
 | Gate | Result | Command / evidence |
 | --- | --- | --- |

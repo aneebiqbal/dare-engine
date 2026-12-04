@@ -18,11 +18,12 @@ type NavItem = { href: string; label: string; icon: string };
 // One navigation for every role. Admin tools live under Settings → Advanced;
 // retired gaming-first pages are redirected in next.config.mjs.
 const NAV: NavItem[] = [
-  { href: "/", label: "Dashboard", icon: "grid" },
+  { href: "/", label: "Today", icon: "grid" },
   { href: "/channels", label: "Channels", icon: "layers" },
   { href: "/research", label: "Research", icon: "search" },
   { href: "/lab", label: "Creative Lab", icon: "spark" },
   { href: "/production", label: "Production", icon: "film" },
+  { href: "/clips", label: "Library", icon: "film" },
   { href: "/settings", label: "Settings", icon: "gear" },
 ];
 
@@ -36,7 +37,6 @@ const OPERATIONS_PAGES = ["/admin/overview", "/admin/jobs", "/admin/local-worker
 // Deep pages that have no nav entry of their own light up their new home.
 const HOME_OF: [string, string][] = [
   ["/admin", "/settings"],
-  ["/clips", "/production"],
   ["/export", "/production"],
   ["/creators", "/channels"],
 ];

@@ -65,6 +65,12 @@ SCHOLARLY_ENGINES: tuple[str, ...] = ("arxiv", "crossref", "openalex",
 NEVER_ENGINES = frozenset({"hackernews"})
 
 TIME_RANGES = ("day", "month", "year")
+# Measured 2026-12-05 against the pinned image: with ``time_range`` set,
+# SearXNG drops every engine without time-range support, and none of the
+# approved API engines has it (101 results without, 0 with). The window is
+# therefore applied here, on each result's publishedDate; an undated result is
+# dropped because its recency cannot be shown.
+_WINDOW_DAYS = {"day": 1, "month": 31, "year": 366}
 MAX_QUERY = 300
 MAX_RESULTS = 30
 MAX_BYTES = 2_000_000
@@ -293,6 +299,8 @@ def _iso(value) -> str | None:
 def parse_results(data: dict, *, domain: str | None = None,
                   limit: int = MAX_RESULTS) -> list[dict]:
     """SearXNG JSON → evidence records, deduplicated by normalized URL."""
+    own_host = (urllib.parse.urlparse(getattr(settings, "searxng_url", "") or "").hostname
+                or "").lower() or None
     out: list[dict] = []
     seen: dict[str, dict] = {}
     for item in (data or {}).get("results") or []:
@@ -304,6 +312,8 @@ def parse_results(data: dict, *, domain: str | None = None,
             continue
         if domain and not _host_in(url, domain):
             continue
+        if own_host and (urllib.parse.urlparse(url).hostname or "").lower() == own_host:
+            continue  # the instance's own pages (/preferences, /stats) are not results
         engines = item.get("engines") or ([item["engine"]] if item.get("engine") else [])
         engines = sorted({str(e).lower() for e in engines if e})
         key = normalize_url(url)
@@ -325,6 +335,61 @@ def parse_results(data: dict, *, domain: str | None = None,
         if len(out) >= limit:
             break
     return out
+
+
+def within_window(records: list[dict], days: int,
+                  now: datetime.datetime | None = None) -> tuple[list[dict], int]:
+    """(records published within ``days``, how many undated were dropped)."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    cutoff = now - datetime.timedelta(days=days)
+    kept, undated = [], 0
+    for record in records:
+        published = record.get("published_at")
+        if not published:
+            undated += 1
+            continue
+        try:
+            when = datetime.datetime.fromisoformat(published)
+        except ValueError:
+            undated += 1
+            continue
+        if when >= cutoff:
+            kept.append(record)
+    return kept, undated
+
+
+_QUERY_STOP = {
+    "the", "and", "for", "with", "from", "into", "that", "this", "what", "why", "how",
+    "who", "whom", "when", "where", "which", "does", "did", "are", "was", "were", "can",
+    "could", "should", "would", "will", "your", "you", "our", "their", "about", "there",
+    "best", "way", "ways", "get", "make", "use", "using", "vs", "versus", "not", "any",
+}
+
+
+def query_terms(query: str) -> list[str]:
+    """The distinctive words of a query (lowercase, 3+ letters, no filler)."""
+    out: list[str] = []
+    for word in re.findall(r"[a-z0-9][a-z0-9+#.\-]*", (query or "").lower()):
+        word = word.strip(".-")
+        if len(word) >= 3 and word not in _QUERY_STOP and word not in out:
+            out.append(word)
+    return out[:8]
+
+
+def relevant_to(record: dict, terms: list[str]) -> bool:
+    """Most of the query's distinctive words appear in the title or summary.
+
+    Measured 2026-12-05: the approved scholarly engines treat a question as a
+    bag of words ("stutter" matched speech-therapy papers for a video-export
+    question). Two of three words, three of five, are required; a one-word
+    query needs that word."""
+    if not terms:
+        return True
+    text = f"{record.get('title') or ''} {record.get('summary') or ''}".lower()
+    hits = sum(1 for t in terms
+               if re.search(rf"\b{re.escape(t)}(?:s|es|ed|ing)?\b", text))
+    need = min(len(terms), max(2, -(-len(terms) * 3 // 5)))
+    return hits >= need
 
 
 # --- transport -----------------------------------------------------------------
@@ -454,9 +519,7 @@ def search(query: str, *, engines=None, categories=None, language: str | None = 
         params["categories"] = ",".join(str(c) for c in categories)
     if language:
         params["language"] = language
-    if time_range:
-        params["time_range"] = time_range
-    key = hashlib.sha256(json.dumps([params, limit], sort_keys=True).encode()).hexdigest()
+    key = hashlib.sha256(json.dumps([params, limit, time_range], sort_keys=True).encode()).hexdigest()
     cached = _cache_get(key)
     if cached is not None:
         cached["engines_skipped"] = skipped
@@ -485,8 +548,12 @@ def search(query: str, *, engines=None, categories=None, language: str | None = 
     except ValueError:
         connectors._status(PROVIDER, False, "non-JSON response", kind="provider_error")
         raise SearxngError("SearXNG returned a non-JSON response", "provider_error") from None
-    records = parse_results(data, domain=domain, limit=limit)
+    records = parse_results(data, domain=domain, limit=MAX_RESULTS * 4)
     answered = {e for r in records for e in (r.get("engines") or [])}
+    undated = 0
+    if time_range:
+        records, undated = within_window(records, _WINDOW_DAYS[time_range])
+    records = records[:limit]
     unresponsive = [
         {"engine": str(p[0]).lower(), "reason": " ".join(str(p[1] if len(p) > 1 else "").split())[:160]}
         for p in (data.get("unresponsive_engines") or [])
@@ -496,17 +563,21 @@ def search(query: str, *, engines=None, categories=None, language: str | None = 
     connectors.note_provider_ok(PROVIDER)
     connectors._status(PROVIDER, True, f"{len(records)} result(s)")
     value = {"records": records, "engines_used": use, "engines_skipped": skipped,
-             "unresponsive": unresponsive, "cached": False}
+             "unresponsive": unresponsive, "cached": False,
+             "time_filter": {"range": time_range, "applied": "client",
+                             "undated_dropped": undated} if time_range else None}
     _cache_put(key, value)
     return value
 
 
 def evidence_lane(query: str, *, timeout: float | None = None,
                   max_results: int = 10) -> list[dict]:
-    """Research-sweep lane: records only. Raises on failure so the sweep
-    classifies it like every other provider."""
+    """Research-sweep lane: on-topic records only (``relevant_to``). Raises on
+    failure so the sweep classifies it like every other provider."""
     try:
-        return search(query, timeout=timeout, max_results=max_results)["records"]
+        rows = search(query, timeout=timeout, max_results=MAX_RESULTS)["records"]
+        terms = query_terms(sanitize_query(query))
+        return [r for r in rows if relevant_to(r, terms)][:max_results]
     except SearxngError as exc:
         if exc.kind == "unavailable":
             raise connectors.ProviderUnavailable(

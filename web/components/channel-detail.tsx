@@ -49,6 +49,7 @@ import { RunControls } from "./run-controls";
 import { WatchAI } from "./live-output";
 import { ChannelOverview, liveRunCount, useWorkspace } from "./channel-overview";
 import { ChannelResearchTab } from "./channel-research-tab";
+import { ChannelDirections } from "./channel-directions";
 import { ChannelIdeasTab, ChannelScriptsTab } from "./channel-ideas-tab";
 import { ChannelOperationsTab } from "./channel-operations";
 import { ChannelHealthSlot, ChannelStrategySlot, TopicSuggestionsSlot } from "./integration-slots";
@@ -1508,7 +1509,7 @@ const TABS = [
   { id: "overview", label: "Overview" },
   { id: "health", label: "Health" },
   { id: "strategy", label: "Strategy" },
-  { id: "topics", label: "Topics" },
+  { id: "topics", label: "Directions" },
   { id: "research", label: "Research" },
   { id: "ideas", label: "Ideas" },
   { id: "scripts", label: "Scripts" },
@@ -1793,6 +1794,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
 
           {tab === "topics" ? (
             <div className="flex flex-col gap-6">
+              <ChannelDirections channelId={channelId} onResearch={onResearch} />
               <TopicSuggestionsSlot channelId={channelId} onAdded={onResearch} />
               <Interests channelId={channelId} channelName={name} onResearch={onResearch} runs={runs} reloadKey={runBump} />
               <section className="flex flex-col gap-3 rounded-md bg-surface p-5 ring-surface" aria-labelledby="daily-topics-title">

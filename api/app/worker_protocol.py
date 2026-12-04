@@ -316,7 +316,8 @@ def _one_trip(sql: str, params=()) -> list:
 DEVICE_AUTH_SQL = """
     WITH found AS (
       SELECT d.id, d.user_id, d.name, d.fingerprint, d.capabilities, d.status,
-             d.last_seen_at, t.id AS token_id, t.expires_at, t.revoked_at
+             d.last_seen_at, t.id AS token_id, t.expires_at, t.revoked_at,
+             d.runtime->'client'->>'version' AS client_version
         FROM worker_tokens t JOIN worker_devices d ON d.id = t.device_id
        WHERE t.token_hash = %s
     ),
@@ -334,7 +335,8 @@ DEVICE_AUTH_SQL = """
     )
     SELECT id, user_id, name, fingerprint, capabilities, status, last_seen_at,
            token_id, expires_at, revoked_at,
-           (SELECT count(*) FROM seen) + (SELECT count(*) FROM used)
+           (SELECT count(*) FROM seen) + (SELECT count(*) FROM used),
+           client_version
       FROM found
 """
 
@@ -354,6 +356,7 @@ def _device_from_token(token: str) -> dict | None:
         "id": str(row[0]), "user_id": str(row[1]), "name": row[2],
         "fingerprint": row[3], "capabilities": row[4] or [],
         "status": row[5], "last_seen_at": row[6], "token_id": str(row[7]),
+        "client_version": row[11] if len(row) > 11 else None,
     }
 
 
@@ -875,8 +878,36 @@ def _wake_runs_of(rows) -> None:
         later(wake_run, run_id)
 
 
+# The oldest local worker client this server hands work to. A client below it
+# speaks an older job contract: it gets HTTP 426 with an actionable message
+# instead of jobs it would run wrongly. Default = today's client (3).
+MIN_CLIENT_VERSION = int(os.environ.get("WORKER_MIN_CLIENT_VERSION", "3") or 3)
+
+
+def client_version_refusal(device: dict, payload: dict | None) -> str | None:
+    """Why this device's client is too old to claim, or None.
+
+    The version comes from the claim itself (current clients) or from the last
+    runtime report. An unknown version is allowed: a client that has not
+    reported yet is not proven old, and refusing it would strand every device
+    right after pairing."""
+    raw = (payload or {}).get("client_version") or device.get("client_version")
+    try:
+        version = int(str(raw).strip().split(".")[0]) if raw not in (None, "") else None
+    except ValueError:
+        version = None
+    if version is None or version >= MIN_CLIENT_VERSION:
+        return None
+    return (f"This computer runs Clipdesk worker version {version}; this server needs "
+            f"version {MIN_CLIENT_VERSION} or newer. Update the Clipdesk app or worker "
+            "on this computer, then it will pick up work again.")
+
+
 @router.post("/worker/jobs/claim")
 def claim_jobs(device: dict = Depends(current_device), payload: dict | None = None):
+    refusal = client_version_refusal(device, payload)
+    if refusal:
+        raise HTTPException(426, refusal)
     try:
         # Clients may ask for more; the device heavy lease still caps at one.
         limit = max(1, min(DEVICE_HEAVY_LIMIT, int((payload or {}).get("limit", 1))))

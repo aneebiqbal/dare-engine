@@ -84,6 +84,40 @@ Local disk is the default and needs nothing. To use S3-compatible storage:
 **Confirm:** `make doctor` prints `PASS local TTS command` and
 `PASS voice model present`.
 
+## 5a. Optional private SearXNG (keyless web discovery)
+
+Research works without it. SearXNG adds keyless web discovery through
+approved, API-backed engines only.
+
+1. Generate two values:
+
+   ```
+   SEARXNG_SECRET=$(openssl rand -hex 32)
+   SEARXNG_TOKEN=$(openssl rand -hex 32)
+   ```
+
+   Put both in `.env`, then set `SEARXNG_URL=http://searxng-gateway:8080`.
+2. Start it alongside the stack:
+
+   ```
+   docker compose -f docker-compose.yml -f docker-compose.searxng.yml up -d
+   ```
+
+   The images are pinned by digest. SearXNG publishes no port; only the
+   token-checking gateway can reach it.
+3. On a host without Docker (the PM2 VPS), install SearXNG bound to
+   `127.0.0.1`, enable `json` under `search.formats`, and keep
+   `limiter: false`. Then set `SEARXNG_URL=http://127.0.0.1:8888`.
+
+   A public SearXNG instance is refused by design. Do not point
+   `SEARXNG_URL` at someone else's server.
+
+**Confirm:** as an admin, `GET /admin/research/searxng` reports
+`reachable: true`. Run `GET /research/gateway/providers` and check that
+`searxng` shows `available: true`.
+
+Decisions and measurements: `docs/research-gateway-decision-record.md`.
+
 ## 6. Run it
 
 ```

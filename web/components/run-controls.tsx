@@ -191,8 +191,8 @@ export function RunControls({
             type="button"
             className={icons ? `${cls} text-accent` : `${cls} text-accent`}
             disabled={!!pending}
-            title={paused ? "Resume" : "Retry"}
-            aria-label={named(paused ? "Resume" : "Retry")}
+            title={paused ? "Resume" : "Retry failed steps (keeps finished work)"}
+            aria-label={named(paused ? "Resume" : "Retry failed steps")}
             onClick={() => void act("resume")}
           >
             {icons ? (
@@ -205,7 +205,7 @@ export function RunControls({
                     ? "Resume"
                     : status === "budget_exhausted"
                       ? "Continue"
-                      : "Retry"}
+                      : "Retry failed steps"}
                 {sr}
               </>
             )}
@@ -253,7 +253,7 @@ export function RunControls({
         ) : null}
         {finished && onAgain ? (
           <button type="button" className={`${BTN} text-accent`} disabled={!!pending} onClick={() => void act("again")}>
-            {pending === "again" ? "Starting…" : "Research again"}
+            {pending === "again" ? "Starting…" : "Run new research"}
             {sr}
           </button>
         ) : null}

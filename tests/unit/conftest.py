@@ -165,3 +165,28 @@ def _no_research_worker_db(monkeypatch):
     research_worker._local.conn = None
     yield
     research_worker._local.conn = None
+
+
+@_pytest.fixture(autouse=True)
+def _no_leaked_run_context():
+    """The run budget lives in contextvars (ai._queue_credit, the research
+    deadline, wait/partial callbacks). A test that sets one and never resets it
+    used to leak into later tests on the same thread: an earlier run's 900 s
+    queue-credit box turned test_scheduler's 1-second model wait into a
+    15-minute one, which looked like a suite hang at ~75%. Every test starts
+    with no run context."""
+    try:
+        from app import ai
+    except Exception:  # noqa: BLE001 - a test that never imports the API
+        yield
+        return
+    names = ("_on_wait", "_research_run_id", "_research_deadline", "_on_partial",
+             "_queue_credit")
+    tokens = [(var, var.set(None)) for var in
+              (getattr(ai, n, None) for n in names) if var is not None]
+    yield
+    for var, token in reversed(tokens):
+        try:
+            var.reset(token)
+        except ValueError:  # the test switched context; the default is fine
+            var.set(None)

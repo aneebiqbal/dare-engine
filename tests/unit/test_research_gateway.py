@@ -427,3 +427,35 @@ def test_classification_covers_the_connector_errors():
     for exc, kind in cases:
         assert gw.classify(exc)[0] == kind, exc
         assert kind in gw.ERROR_KINDS
+
+
+# --- relevance gate on SearXNG results (measured live 2026-12-05) -------------------
+
+def test_off_topic_bag_of_words_results_are_dropped(monkeypatch):
+    monkeypatch.setattr(settings, "searxng_url", "http://10.0.0.2:8080")
+    live_like = [
+        _rec("searxng", "https://arxiv.org/abs/1", "Stutter Diagnosis and Therapy System Based on Deep Learning"),
+        _rec("searxng", "https://doi.org/2", "Economic Complexity: can value-added exports explain growth?"),
+        _rec("searxng", "https://superuser.com/q/3", "DaVinci Resolve video export stutters on playback"),
+    ]
+    monkeypatch.setattr(searxng, "search", lambda *a, **k: {"records": [dict(r) for r in live_like]})
+    out = gw.execute("search_web", {"query": "Why do video exports stutter in DaVinci Resolve?"})
+    assert [i.url for i in out.items] == ["https://superuser.com/q/3"]
+    assert any("off-topic" in w for w in out.warnings)
+
+
+def test_query_terms_and_thresholds():
+    assert gw.query_terms("Why do video exports stutter in DaVinci Resolve?") == [
+        "video", "exports", "stutter", "davinci", "resolve"]
+    rec = {"title": "Tidal stream turbines", "summary": "energy output"}
+    assert gw.relevant_to(rec, ["tidal", "stream", "energy"])
+    assert not gw.relevant_to({"title": "Stream processing"}, ["tidal", "stream", "energy"])
+    assert gw.relevant_to({"title": "anything"}, [])
+
+
+def test_a_composite_with_no_items_is_empty_not_complete(monkeypatch):
+    for provider in ("stackexchange", "github_issues"):
+        _adapter(monkeypatch, "search_questions", provider, lambda inp, ctx: [])
+    out = gw.execute("research_question", {"question": "Why do exports stutter in my editor?"})
+    assert out.items == [] and out.status == "empty"
+    assert out.document["queries"]

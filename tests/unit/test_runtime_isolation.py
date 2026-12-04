@@ -135,8 +135,13 @@ def test_enqueue_stamps_kind_capability_deployment_and_contract(monkeypatch):
     assert "capability" in sql
     assert args[0] == "research_topic.v2" and args[1] == rw.CAPABILITY
     body = json.loads(args[2])
-    assert body == {"run_id": "r", "user_id": "u",
+    # priority 0: a job enqueued outside research_worker.background() is
+    # work a creator is waiting for and claims first.
+    assert body == {"run_id": "r", "user_id": "u", "priority": 0,
                     "deployment_id": "dev-a", "contract": 2}
+    with rw.background():
+        rw.enqueue(cur, rw.KIND_TOPIC, {"run_id": "r2", "user_id": "u"}, "k2")
+    assert json.loads(cur.calls[-1][1][2])["priority"] == rw.PRIORITY_BACKGROUND
 
 
 def test_enqueue_refuses_a_legacy_kind():

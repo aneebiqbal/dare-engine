@@ -207,6 +207,27 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (await res.json()) as T;
 }
 
+/** One provider of the research gateway (api/app/research_registry.py). */
+export type GatewayProvider = {
+  id: string;
+  category: "LOCAL" | "KEYLESS" | "FREE_QUOTA" | "OPTIONAL_PAID" | "AUTHORIZATION_REQUIRED";
+  capabilities: string[];
+  access: string;
+  terms: string;
+  quota: string;
+  timeout_seconds: number;
+  available: boolean;
+  reason: string | null;
+};
+
+export type SearxngHealth = {
+  configured: boolean;
+  reachable: boolean | null;
+  detail: string | null;
+  token: boolean;
+  engines: { engine: string; state: "open" | "closed"; reason: string | null; retry_in_seconds: number | null }[];
+};
+
 export const researchApi = {
   feed: (opts: { channelId?: string; filter?: IdeaFilter; limit?: number; before?: string | null } = {}) => {
     const q = new URLSearchParams();
@@ -227,6 +248,12 @@ export const researchApi = {
   retryScript: (ideaId: string) => request<unknown>("POST", `/ideas/${ideaId}/regenerate`, {}),
   productionBoard: () => request<ProductionBoard>("GET", "/production/board"),
   sources: () => request<{ sources: ResearchSource[] }>("GET", "/research/sources"),
+  gatewayProviders: () =>
+    request<{ providers: GatewayProvider[]; paid_enabled: boolean; categories: string[] }>(
+      "GET",
+      "/research/gateway/providers",
+    ),
+  searxngHealth: () => request<SearxngHealth>("GET", "/admin/research/searxng"),
   runEvents: (runId: string, after?: string | null) => {
     const q = new URLSearchParams();
     if (after) q.set("after", after);

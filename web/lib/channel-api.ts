@@ -615,6 +615,36 @@ export function forgetBatch(id: string) {
   }
 }
 
+export type DirectionSignal = { kind: string; text: string; ref?: string; at?: string };
+
+/** One research direction: a channel interest with its evidence card. */
+export type Direction = {
+  id: string;
+  label: string;
+  status: "active" | "paused";
+  favorite: boolean;
+  last_researched_at: string | null;
+  opportunity: string;
+  fit: string;
+  audience_problem: string;
+  signals: DirectionSignal[];
+  research_questions: string[];
+  formats: string[];
+  feasibility: string;
+  confidence: "low" | "medium" | "high";
+  effort: string;
+  rank: number;
+  strategy_version: number | null;
+};
+
+export type DirectionsView = {
+  directions: Direction[];
+  count: number;
+  target: number;
+  strategy_version: number | null;
+  insufficient: string | null;
+};
+
 export const channelApi = {
   list: () => get<{ items: ChannelFull[]; oauth_configured?: boolean }>("/me/channels"),
   resolve: (ref: string) => post<ResolveResult>("/me/channels/resolve", { ref }),
@@ -662,6 +692,11 @@ export const channelApi = {
   editContext: (id: string, fields: Record<string, string | string[] | null>) =>
     request<ChannelContextResult>("PUT", `/me/channels/${id}/context`, { fields }),
 
+  /** The six research directions from the approved strategy (api/app/directions.py). */
+  directions: (id: string) => get<DirectionsView>(`/me/channels/${id}/directions`),
+  refreshDirections: (id: string) => post<DirectionsView>(`/me/channels/${id}/directions/refresh`),
+  favoriteDirection: (id: string, iid: string, favorite: boolean) =>
+    post<{ id: string; favorite: boolean }>(`/me/channels/${id}/directions/${iid}/favorite`, { favorite }),
   interests: (id: string) => get<{ items: Interest[] }>(`/me/channels/${id}/interests`),
   addInterests: (id: string, items: { label: string; question?: string; source?: string }[]) =>
     post<{ items: Interest[] }>(

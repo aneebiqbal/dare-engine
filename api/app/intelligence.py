@@ -6897,6 +6897,18 @@ def pause_topic_run(run_id: str, user: dict) -> dict:
     return {"run_id": run_id, "pause_requested": True}
 
 
+MAX_SCHEDULED_ATTEMPTS_PER_DAY = 2
+
+
+def scheduled_attempts_since(topic_id: str, channel_id: str,
+                             since: datetime.datetime) -> int:
+    """Runs of this topic for this channel created since ``since`` (any status)."""
+    rows = db.read(
+        "SELECT count(*) FROM research_runs WHERE topic_id = %s AND channel_id = %s "
+        "AND created_at >= %s", (topic_id, channel_id, since))
+    return int(rows[0][0]) if rows else 0
+
+
 def daily_topic_research() -> list[str]:
     """Daily scheduling for creator topics bound to a channel.
 
@@ -6936,7 +6948,18 @@ def daily_topic_research() -> list[str]:
             now = datetime.datetime.now(datetime.timezone.utc)
         if now.hour < int(hour or 9):
             continue
+        local_midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
         for topic_id, channel_id in by_user.get(str(user_id), []):
+            # A run that failed is not a reason to start another one every
+            # scheduler tick for the rest of the day: at most
+            # MAX_SCHEDULED_ATTEMPTS_PER_DAY starts per topic and channel since
+            # the creator's own local midnight (one run, one retry).
+            try:
+                if scheduled_attempts_since(topic_id, channel_id, local_midnight) \
+                        >= MAX_SCHEDULED_ATTEMPTS_PER_DAY:
+                    continue
+            except Exception:  # noqa: BLE001 - unknown count: do not stack runs
+                continue
             try:
                 result = start_topic_run(
                     topic_id, {"id": str(user_id)}, channel_id=channel_id,
