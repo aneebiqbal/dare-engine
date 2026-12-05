@@ -173,10 +173,11 @@ Final index: 244 after PNGs across 61 route slugs (light/dark at 1440×900 and
 | Gate | Result |
 | --- | --- |
 | TypeScript | `cd web && ./node_modules/.bin/tsc --noEmit -p .` exit 0 |
-| Overflow sweep (Playwright, 46 routes × 1440/390) | 0 page-level overflows after the `/` fix |
-| axe sweep (wcag2a/2aa/21a/21aa, same matrix) | 0 violations on the app routes; the only remaining hits are the landing front door (porcelain-on-coral) and the Next dev portal |
-| Console errors | 0 on the re-captured app routes; `/settings` still logs one 422 (backend route conflict, below) |
 | Production build | `cd web && npm run build` exit 0 — all 60+ routes emitted, including `/forgot`, `/production/teleprompter/[ideaId]`, `/research/ideas/[id]`, `/landing/film` |
+| Overflow sweep (Playwright, 38 routes × 1440/390, production build) | **0 page-level overflows** |
+| axe sweep (wcag2a/2aa/21a/21aa, same matrix) | **0 violations**, one `h1` per page |
+| Console errors | 0 on the re-captured app routes; `/settings` still logs one 422 (backend route conflict, below) |
+| Screenshots | 244 after PNGs across 61 route slugs, light/dark at 1440×900 and 390×844 |
 
 Known non-UI blockers, unchanged by the restyle:
 
