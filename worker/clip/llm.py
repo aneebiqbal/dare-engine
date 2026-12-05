@@ -46,6 +46,5 @@ def get_llm():
         settings.llm_timeout,
         log_usage=_log_usage,
         num_ctx=getattr(settings, "ollama_num_ctx", None),
-        native_ollama=(getattr(settings, "ollama_native", True)
-                       and bool(getattr(settings, "llm_is_local", False))),
+        native_ollama=(settings.ollama_native and settings.llm_is_local),
     )
