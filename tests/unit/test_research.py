@@ -11,11 +11,14 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
 
 # The API imports the shared client as `llm_shared`; load it the same way the
-# worker unit tests do.
-_spec = importlib.util.spec_from_file_location("llm_shared", ROOT / "shared" / "llm.py")
-llm_shared = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(llm_shared)
-sys.modules["llm_shared"] = llm_shared
+# worker unit tests do. Reuse the conftest copy when there is one — a second
+# copy means a second `LLMError` class and order-dependent failures.
+llm_shared = sys.modules.get("llm_shared")
+if llm_shared is None:
+    _spec = importlib.util.spec_from_file_location("llm_shared", ROOT / "shared" / "llm.py")
+    llm_shared = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(llm_shared)
+    sys.modules["llm_shared"] = llm_shared
 
 from app import missions, research  # noqa: E402
 
