@@ -296,6 +296,8 @@ def test_regenerate_returns_immediately_and_writes_in_the_background(monkeypatch
             self.sql = sql
 
         def fetchone(self):
+            if "count(*)" in (self.sql or ""):
+                return (0,)
             return ("t1", "slug", "Topic", None, "en")
 
     class DB:
@@ -307,15 +309,7 @@ def test_regenerate_returns_immediately_and_writes_in_the_background(monkeypatch
         def cursor(self):
             yield Cur()
 
-    started = []
-
-    class FakeThread:
-        def __init__(self, target, args, name, daemon):
-            started.append((target, args))
-
-        def start(self):
-            pass
-
+    enqueued = []
     monkeypatch.setattr(ideas, "db", DB())
     monkeypatch.setattr(ideas, "current_user", lambda r: {"id": "u1", "role": "creator"})
     monkeypatch.setattr(ideas, "get_idea", lambda i: dict(idea))
@@ -323,16 +317,15 @@ def test_regenerate_returns_immediately_and_writes_in_the_background(monkeypatch
     monkeypatch.setattr(ideas, "audit", lambda *a, **k: None)
     monkeypatch.setattr(ideas, "_set_script_state",
                         lambda cur, i, state, error=None: states.append(state) or True)
-    monkeypatch.setattr(ideas.threading, "Thread", FakeThread)
+    monkeypatch.setattr(ideas, "enqueue_script_job",
+                        lambda cur, iid, uid, gen, mode="rewrite": enqueued.append(
+                            (iid, uid, gen, mode)) or "job-1")
 
     out = ideas.regenerate_idea(idea["id"], None)
     assert out["script_state"] == "generating" and out["queued"] is True
     assert states == ["generating"]
-    target, args = started[0]
-    assert target is ideas._write_in_background and args[-1] is False  # no script yet
-    # The stubbed thread never runs, so the continuation marker it would have
-    # cleared is still set; clear it or it leaks into later tests.
-    ideas.mark_continuing([idea["id"]], on=False)
+    # Durable: a job is enqueued, not a thread started inside the API process.
+    assert enqueued == [(idea["id"], "u1", 0, "new")]
 
 
 def test_a_partial_script_is_rewritten_not_retried(monkeypatch):
@@ -352,6 +345,8 @@ def test_a_partial_script_is_rewritten_not_retried(monkeypatch):
             self.sql = sql
 
         def fetchone(self):
+            if "count(*)" in (self.sql or ""):
+                return (0,)
             return ("t1", "slug", "Topic", None, "en")
 
     class DB:
@@ -363,15 +358,7 @@ def test_a_partial_script_is_rewritten_not_retried(monkeypatch):
         def cursor(self):
             yield Cur()
 
-    started = []
-
-    class FakeThread:
-        def __init__(self, target, args, name, daemon):
-            started.append((target, args))
-
-        def start(self):
-            pass
-
+    enqueued = []
     monkeypatch.setattr(ideas, "db", DB())
     monkeypatch.setattr(ideas, "current_user", lambda r: {"id": "u1", "role": "creator"})
     monkeypatch.setattr(ideas, "get_idea", lambda i: dict(idea))
@@ -379,11 +366,13 @@ def test_a_partial_script_is_rewritten_not_retried(monkeypatch):
     monkeypatch.setattr(ideas, "audit", lambda *a, **k: None)
     monkeypatch.setattr(ideas, "_set_script_state",
                         lambda cur, i, state, error=None: True)
-    monkeypatch.setattr(ideas.threading, "Thread", FakeThread)
+    monkeypatch.setattr(ideas, "enqueue_script_job",
+                        lambda cur, iid, uid, gen, mode="rewrite": enqueued.append(
+                            (iid, uid, gen, mode)) or "job-1")
 
     ideas.regenerate_idea(idea["id"], None)
-    assert started[0][1][-1] is True
-    ideas.mark_continuing([idea["id"]], on=False)
+    # A stored version with no narrative is a rewrite, not a first write.
+    assert enqueued == [(idea["id"], "u1", 0, "rewrite")]
 
 
 def test_background_writer_never_leaves_an_idea_generating(monkeypatch):

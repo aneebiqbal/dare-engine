@@ -2134,6 +2134,11 @@ def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
     try:
         written = intelligence.write_script(user, topic, candidate, records, None,
                                             progress=progress, resume=resume)
+    except (intelligence.RemotePending, intelligence.RunBudgetSpent):
+        # Waiting for the device is not a failure: the worker's park handler
+        # re-queues this job and it resumes from script_progress. Catching it
+        # here would fail a script that is merely queued behind other work.
+        raise
     except Exception as exc:  # noqa: BLE001 - recorded, never left generating
         written = {"error": f"{type(exc).__name__}: {str(exc)[:200]}"}
     finally:

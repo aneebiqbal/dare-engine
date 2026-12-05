@@ -459,7 +459,9 @@ def test_stranded_scripts_fail_only_without_a_live_run_and_after_grace(monkeypat
     assert "NOT EXISTS" in sql and "('running', 'waiting', 'paused')" in sql
     # a regeneration re-stamps the marker, so the grace window protects it
     assert "make_interval(mins => %s)" in sql
-    assert executed["params"] == (ideas.STRANDED_SCRIPT_ERROR, ideas.STRANDED_SCRIPT_MINUTES)
+    assert executed["params"] == (ideas.STRANDED_SCRIPT_ERROR,
+                                  ideas.STRANDED_SCRIPT_MINUTES,
+                                  ideas._script_job_kind())
     assert "Regenerate" in ideas.STRANDED_SCRIPT_ERROR
 
 

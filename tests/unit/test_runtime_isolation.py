@@ -79,7 +79,8 @@ MEDIA_CLAIM_SQL = """
 
 def test_current_kinds_are_versioned_and_disjoint_from_every_old_predicate():
     assert rw.KINDS == ("research_topic.v2", "research_deepen.v2",
-                        "channel_audit.v2", "channel_daily.v2")
+                        "script_write.v2", "channel_audit.v2",
+                        "channel_daily.v2")
     assert rw.JOB_CONTRACT_VERSION == 2
     assert not set(rw.KINDS) & set(OLD_KINDS)
     assert rw.LEGACY_KINDS == OLD_KINDS
