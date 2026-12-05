@@ -22,12 +22,36 @@ export default {
         "coral-ink": "var(--coral-ink)",
         lavender: "var(--lavender)",
         "lavender-ink": "var(--lavender-ink)",
-        needs: "var(--needs)",
+        needs: "rgb(var(--needs-rgb) / <alpha-value>)",
         "needs-soft": "var(--needs-soft)",
-        danger: "var(--danger)",
+        danger: "rgb(var(--danger-rgb) / <alpha-value>)",
         "danger-soft": "var(--danger-soft)",
-        success: "var(--success)",
+        success: "rgb(var(--success-rgb) / <alpha-value>)",
         "success-soft": "var(--success-soft)",
+        // These carry an alpha channel: the `/20` in `ring-danger/20` and the
+        // `/60` in `bg-surface-2/60` are used throughout the app.
+        bg: "rgb(var(--bg-rgb) / <alpha-value>)",
+        border: "rgb(var(--border-rgb) / <alpha-value>)",
+        text: "rgb(var(--text-rgb) / <alpha-value>)",
+        muted: "rgb(var(--muted-rgb) / <alpha-value>)",
+        accent: "rgb(var(--accent-rgb) / <alpha-value>)",
+        hi: "rgb(var(--hi-rgb) / <alpha-value>)",
+        coral: "rgb(var(--coral-rgb) / <alpha-value>)",
+        "coral-ink": "rgb(var(--coral-ink-rgb) / <alpha-value>)",
+        "surface-2": "rgb(var(--surface-2-rgb) / <alpha-value>)",
+      },
+      // Tailwind v3's ring palette does not inherit these names, so
+      // `ring-danger` alone emitted nothing and `ring-1` fell back to the
+      // default blue. Declared explicitly.
+      ringColor: {
+        danger: "rgb(var(--danger-rgb) / <alpha-value>)",
+        success: "rgb(var(--success-rgb) / <alpha-value>)",
+        needs: "rgb(var(--needs-rgb) / <alpha-value>)",
+        coral: "rgb(var(--coral-rgb) / <alpha-value>)",
+        accent: "rgb(var(--accent-rgb) / <alpha-value>)",
+        hi: "rgb(var(--hi-rgb) / <alpha-value>)",
+        text: "rgb(var(--text-rgb) / <alpha-value>)",
+        "surface-2": "rgb(var(--surface-2-rgb) / <alpha-value>)",
       },
       borderRadius: {
         sm: "var(--radius-sm)",

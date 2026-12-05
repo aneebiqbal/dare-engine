@@ -1130,3 +1130,20 @@ not be completed here.
 Golden Time now refuses heavy background work in exactly this state rather than
 queueing work the machine cannot carry — which is the intended behaviour, and the
 reason the earlier creative measurement is the last one this hardware produced.
+
+## 2026-12-05 later — inference repaired, keyless video solved, batch executed
+
+Full detail and artifacts: `docs/brain-final-optimization-report.md`.
+
+| Item | Measured result |
+| --- | --- |
+| Inference context | `qwen3:4b` 12.56 GB at a 65,536 window → **5.06 GB at `num_ctx=16384`** |
+| Thinking off + schema format | 413.6 s / 10,289 completion tokens → **35–39 s / ~1,100 tokens**, schema valid |
+| Certification harness defects | fixed `max_tokens`/`think` TypeError and a 300 s DB-reconnect stall (root cause, offline DB stub) |
+| Keyless video | 4 seeded reference channels → **11 real uploads** + brief, strict keyless, no credentials |
+| 13-topic batch | **13/13 durable terminal runs** (9 partial, 4 failed); every failure reason recorded |
+| Empty ideas | traced to `LLM unreachable: Connection refused` on a single shared Ollama slot, not to gates; re-run deferred |
+| Test collection | `pytest.ini` importlib mode fixes 4 same-basename collisions: 1,798+4 errors → **1,852 collected, 0 errors** |
+
+Not done here: weakening any quality gate; unloading unrelated processes;
+force-clearing swap; deploying.
