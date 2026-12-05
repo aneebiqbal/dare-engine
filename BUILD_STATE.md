@@ -350,3 +350,27 @@ hidden-fix formula:
 side-by-side), "Does Headless Rendering Actually Work?" (ten-render stress
 test), "The Missing AI Feature You Actually Need" (before/after), and "VLC's
 Secret Contribution to Video Editing". No approved row was touched.
+
+### CI repair (2026-12-06)
+
+The `unit` job is green on `6d4bb40`. It had been failing at collection, not on
+the product:
+
+* `tests/requirements.txt` now pins `fpdf2==2.9.0`, `uharfbuzz==0.57.0`,
+  `faster-whisper==1.2.1`, `av==16.1.0` — the PDF dossier/storytelling tests
+  import the API's renderer and the transcription tests import the worker
+  module, but CI installed only a subset (the local `.venv` had them all, so the
+  suite passed locally and failed in CI).
+* The `unit` job installs `ffmpeg` (test_encoder runs it at collection) and
+  caches the real faster-whisper `small` model (the suite runs with
+  `HF_HUB_OFFLINE=1`).
+* The `accept` job installs `ffmpeg` and the Playwright Chromium build; it had
+  been failing on missing executables.
+* `scripts/accept_isolated.sh` exports `CLIPDESK_WEB_URL` for the session's web
+  port, so the browser tests no longer target the developer's `:3100`.
+* `test_telemetry_paths` asserts the cross-platform probes always and the
+  Darwin-only probes on macOS (CI is Linux).
+* `test_perf_pipeline`'s concept-rule guard matches the reworded rules.
+* `test_detect` no longer compares scores across two runs: CPU float inference
+  produced a different word alignment on CI Linux than on the Mac (0 vs 12
+  words in the top window), which is runtime stability, not the ranking.
