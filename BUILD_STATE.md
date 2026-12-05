@@ -137,3 +137,13 @@ conftest's copy. Two copies means two `LLMError` classes, so `pytest.raises`
 passed or failed by import order — the intermittent provider-conformance
 failures (9 one run, 6 the next, different tests each time). It now reuses the
 registered module. Full suite: **1,791 passed, 3 skipped, 0 failed**.
+
+### Compounding memory: a keyless run reuses the last run's videos
+
+`video_discovery.discover` returns `skipped` with no key or a spent quota and the
+lane returned nothing, so a topic with ten already-discovered videos got an empty
+video lane and no brief. It now falls back to `video_discovery.load_videos(topic)`
+— the rows already in `discovered_videos`, newest first — marked `reused` with a
+plain note. Live on `clipdesk_ctx`: "AI image upscaling" returns four real videos
+with their `UC…` channel ids, which are exactly what `channel_expansion` reads on
+the next run. No quota is spent twice and nothing is invented.
