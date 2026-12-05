@@ -10,6 +10,7 @@ import {
   humanize,
   liveJobId,
   relativeTime,
+  type ActionItem,
   type ActivityItem,
   type IdeaSummary,
   type RecentItem,
@@ -247,6 +248,38 @@ function RailSection({ title, count, children, action }: { title: string; count?
 
 function Muted({ children }: { children: ReactNode }) {
   return <p className="rounded-md bg-surface-2/60 px-3 py-2 text-xs text-muted">{children}</p>;
+}
+
+/** What wants a decision: blockers and warnings the server already raised. */
+function NeedsYou({ items }: { items: ActionItem[] }) {
+  if (items.length === 0) return <Muted>Nothing is waiting on you.</Muted>;
+  return (
+    <ul className="flex flex-col gap-2">
+      {items.slice(0, 4).map((a) => (
+        <li
+          key={a.id}
+          className="flex flex-col gap-1.5 rounded-md border border-border bg-surface px-3 py-2.5"
+        >
+          <span className="flex items-center gap-2 text-sm">
+            <span
+              aria-hidden
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${a.severity === "blocker" ? "bg-danger" : "bg-hi"}`}
+            />
+            <span className="min-w-0 flex-1 truncate font-medium text-text">{a.title}</span>
+            {a.count ? (
+              <span className="shrink-0 font-mono text-[10px] text-muted">×{a.count}</span>
+            ) : null}
+          </span>
+          {a.detail ? <span className="pl-3.5 text-xs text-muted">{a.detail}</span> : null}
+          {a.href ? (
+            <Link href={a.href} className="pl-3.5 text-xs font-medium text-accent hover:underline">
+              Handle it
+            </Link>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /* ------------------------------------------------------- a. your computer */
@@ -741,6 +774,9 @@ function RailBody({ headerAction, titleId }: { headerAction: ReactNode; titleId:
         .slice(0, STOPPED_SHOWN),
     [snap, actions.hiddenRecent],
   );
+  const needs = (snap?.actions ?? []).filter(
+    (a) => a.severity === "blocker" || a.severity === "warning",
+  );
   const step = snap ? nextStep(snap, actions, pipes) : null;
   const runningCount = active.filter((a) => effectiveStatus(a) === "running").length;
   const updated = feed?.updatedAt ? relativeTime(new Date(feed.updatedAt).toISOString(), now) : null;
@@ -773,6 +809,10 @@ function RailBody({ headerAction, titleId }: { headerAction: ReactNode; titleId:
 
         <RailSection title="System space">
           <ComputerStatus snap={snap} now={now} />
+        </RailSection>
+
+        <RailSection title="Needs you" count={needs.length}>
+          {snap ? <NeedsYou items={needs} /> : <Muted>{feed?.error ? "Unavailable." : "Loading…"}</Muted>}
         </RailSection>
 
         {pipeCount > 0 ? (

@@ -1361,25 +1361,9 @@
   {
     "route": "/pricing",
     "theme": "light",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-light-1440x900.png",
-    "final_url": "http://localhost:3000/pricing?theme=light",
-    "errors": []
-  },
-  {
-    "route": "/pricing",
-    "theme": "light",
     "size": "390x844",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-light-390x844.png",
     "final_url": "http://localhost:3000/pricing?theme=light",
-    "errors": []
-  },
-  {
-    "route": "/pricing",
-    "theme": "dark",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-dark-1440x900.png",
-    "final_url": "http://localhost:3000/pricing?theme=dark",
     "errors": []
   },
   {
@@ -1732,194 +1716,6 @@
     "errors": []
   },
   {
-    "route": "/signin",
-    "slug": "signin",
-    "theme": "light",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-light-1440x900.png",
-    "final_url": "http://127.0.0.1:3000/signin?theme=light",
-    "errors": []
-  },
-  {
-    "route": "/signin",
-    "slug": "signin",
-    "theme": "dark",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-dark-1440x900.png",
-    "final_url": "http://127.0.0.1:3000/signin?theme=dark",
-    "errors": []
-  },
-  {
-    "route": "/signin",
-    "slug": "signin",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/signin?theme=light",
-    "errors": []
-  },
-  {
-    "route": "/signin",
-    "slug": "signin",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-dark-390x844.png",
-    "final_url": "http://127.0.0.1:3000/signin?theme=dark",
-    "errors": []
-  },
-  {
-    "route": "/signup",
-    "slug": "signup",
-    "theme": "light",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-light-1440x900.png",
-    "final_url": "http://127.0.0.1:3000/signup?theme=light",
-    "errors": []
-  },
-  {
-    "route": "/signup",
-    "slug": "signup",
-    "theme": "dark",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-dark-1440x900.png",
-    "final_url": "http://127.0.0.1:3000/signup?theme=dark",
-    "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-    ]
-  },
-  {
-    "route": "/signup",
-    "slug": "signup",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/signup?theme=light",
-    "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-    ]
-  },
-  {
-    "route": "/signup",
-    "slug": "signup",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-dark-390x844.png",
-    "final_url": "http://127.0.0.1:3000/signup?theme=dark",
-    "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-    ]
-  },
-  {
-    "route": "/reset",
-    "slug": "reset",
-    "theme": "light",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-light-1440x900.png",
-    "final_url": "http://127.0.0.1:3000/reset?theme=light",
-    "errors": [
-      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
-    ]
-  },
-  {
-    "route": "/reset",
-    "slug": "reset",
-    "theme": "dark",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-dark-1440x900.png",
-    "final_url": "http://127.0.0.1:3000/reset?theme=dark",
-    "errors": []
-  },
-  {
-    "route": "/reset",
-    "slug": "reset",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/reset?theme=light",
-    "errors": []
-  },
-  {
-    "route": "/reset",
-    "slug": "reset",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-dark-390x844.png",
-    "final_url": "http://127.0.0.1:3000/reset?theme=dark",
-    "errors": []
-  },
-  {
-    "route": "/verify",
-    "slug": "verify",
-    "theme": "light",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-light-1440x900.png",
-    "final_url": "http://127.0.0.1:3000/verify?theme=light",
-    "errors": []
-  },
-  {
-    "route": "/verify",
-    "slug": "verify",
-    "theme": "dark",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-dark-1440x900.png",
-    "final_url": "http://127.0.0.1:3000/verify?theme=dark",
-    "errors": []
-  },
-  {
-    "route": "/verify",
-    "slug": "verify",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/verify?theme=light",
-    "errors": []
-  },
-  {
-    "route": "/verify",
-    "slug": "verify",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-dark-390x844.png",
-    "final_url": "http://127.0.0.1:3000/verify?theme=dark",
-    "errors": []
-  },
-  {
-    "route": "/forgot",
-    "slug": "forgot",
-    "theme": "light",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-light-1440x900.png",
-    "final_url": "http://127.0.0.1:3000/forgot?theme=light",
-    "errors": []
-  },
-  {
-    "route": "/forgot",
-    "slug": "forgot",
-    "theme": "dark",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-dark-1440x900.png",
-    "final_url": "http://127.0.0.1:3000/forgot?theme=dark",
-    "errors": []
-  },
-  {
-    "route": "/forgot",
-    "slug": "forgot",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/forgot?theme=light",
-    "errors": []
-  },
-  {
-    "route": "/forgot",
-    "slug": "forgot",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-dark-390x844.png",
-    "final_url": "http://127.0.0.1:3000/forgot?theme=dark",
-    "errors": []
-  },
-  {
     "route": "/channels",
     "slug": "channels",
     "theme": "light",
@@ -2250,5 +2046,207 @@
     "errors": [
       "In HTML, %s cannot be a descendant of <%s>.\nThis will cause a hydration error.%s <div> p \n\n  ...\n    <ScrollAndFocusHandler segmentPath={[...]}>\n      <InnerScrollAndFocusHandler segmentPath={[...]} focusAndScrollRef={{apply:false, ...}}>\n        <ErrorBoundary errorComponent={undefined} errorStyles"
     ]
+  },
+  {
+    "route": "/signin",
+    "slug": "signin",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/signin?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/signin",
+    "slug": "signin",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/signin?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/signin",
+    "slug": "signin",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/signin?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/signin",
+    "slug": "signin",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/signin?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/signup",
+    "slug": "signup",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/signup?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/signup",
+    "slug": "signup",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/signup?theme=dark",
+    "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    ]
+  },
+  {
+    "route": "/signup",
+    "slug": "signup",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/signup?theme=light",
+    "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    ]
+  },
+  {
+    "route": "/signup",
+    "slug": "signup",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/signup?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/reset",
+    "slug": "reset",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/reset?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/reset",
+    "slug": "reset",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/reset?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/reset",
+    "slug": "reset",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/reset?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/reset",
+    "slug": "reset",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/reset?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/verify",
+    "slug": "verify",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/verify?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/verify",
+    "slug": "verify",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/verify?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/verify",
+    "slug": "verify",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/verify?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/verify",
+    "slug": "verify",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/verify?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/forgot",
+    "slug": "forgot",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/forgot?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/forgot",
+    "slug": "forgot",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/forgot?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/forgot",
+    "slug": "forgot",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/forgot?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/forgot",
+    "slug": "forgot",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/forgot?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/pricing",
+    "slug": "pricing",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/pricing?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/pricing",
+    "slug": "pricing",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/pricing?theme=dark",
+    "errors": []
   }
 ]

@@ -37,7 +37,7 @@ export function ForgotPassword() {
           onKeyDown={(e) => e.key === "Enter" && email && void submit()}
         />
       </Field>
-      <Button variant="outline" onClick={submit} disabled={busy || !email} data-magnetic>
+      <Button onClick={submit} disabled={busy || !email} data-magnetic>
         {busy ? "Sending…" : "Send a reset link"}
       </Button>
       {message ? (

@@ -192,7 +192,7 @@ export function ProductionProject({ projectId }: { projectId: string }) {
       </div>
 
       {tab === "Overview" ? (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
           <Card>
             <h2 className="mb-3 text-sm font-semibold">Production progress</h2>
             <ol className="flex flex-col gap-1">

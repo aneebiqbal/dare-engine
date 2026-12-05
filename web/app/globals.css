@@ -444,7 +444,7 @@
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background: var(--hi);
+    background: var(--muted);
     box-shadow: 0 0 0 1.5px #151515;
     animation: auth-thought 6s var(--ease-in-out) infinite;
   }

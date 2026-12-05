@@ -45,8 +45,8 @@ function Fragments({ className = "" }: { className?: string }) {
         <rect x="316" y="262" width="26" height="26" rx="5" />
         <rect x="296" y="150" width="18" height="18" rx="4" />
       </g>
-      <rect x="176" y="288" width="22" height="22" rx="5" fill="#D4FF45" stroke="none" />
-      <circle cx="240" cy="240" r="5" fill="#D4FF45" stroke="none" />
+      <rect x="176" y="288" width="22" height="22" rx="5" fill="currentColor" opacity="0.35" stroke="none" />
+      <circle cx="240" cy="240" r="5" fill="currentColor" opacity="0.35" stroke="none" />
     </svg>
   );
 }
@@ -87,7 +87,7 @@ export function AuthLayout({
             </Reveal>
             <AuthHeadline
               className="app-h1 text-[clamp(2.3rem,3.4vw,3.5rem)] leading-[0.98]"
-              lines={[["Never run out of ", { text: "great", serif: true }, " ", { text: "video ideas.", mark: true }]]}
+              lines={[["Never run out of ", { text: "great", serif: true }, " video ", { text: "ideas.", mark: true }]]}
             />
             <Reveal i={2} as="p" className="max-w-md text-[0.9375rem] leading-relaxed text-[#A9A49B]">
               {lede}

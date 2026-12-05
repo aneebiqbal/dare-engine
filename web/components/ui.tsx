@@ -493,7 +493,7 @@ export function Progress({
 export function Notice({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "warn" }) {
   const styles =
     tone === "warn"
-      ? "bg-surface text-danger border-border"
+      ? "bg-danger-soft text-danger border-danger/40"
       : "bg-surface-2 text-text border-border";
   return (
     <p className={`rounded-[10px] border px-4 py-3 text-sm leading-relaxed ${styles}`} role="status">

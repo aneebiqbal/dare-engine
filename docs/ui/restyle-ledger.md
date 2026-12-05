@@ -177,6 +177,11 @@ Known non-UI blockers, unchanged by the restyle:
    rather than using the app's `animate-*` classes. The concurrent auth pass
    chose this deliberately; recorded as a deviation from the earlier ledger
    decision.
+4. `/landing/film` logs a React hydration error (`<div>` inside `<p>`, from the
+   `f-markbg` highlight in `components/landing/film/film.tsx`). It is a landing
+   file and therefore out of scope for the app restyle; recorded, not changed.
+5. `/welcome` was removed by the concurrent pass (the signed-out `/` now serves
+   the launch page), so it is no longer an accessible route.
 
 
 
