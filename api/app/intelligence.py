@@ -3333,13 +3333,48 @@ def _heartbeat(job_id: str | None, stage: str) -> None:
         pass
 
 
+def _persist_credit(run_id: str | None) -> None:
+    """Write the accrued queue credit onto the run, so a lease loss or a
+    re-queued job cannot re-admit the run with a deadline that already passed.
+
+    The in-memory budget check (`ai._effective`) already includes the credit,
+    but the *persisted* `deadline_epoch` was only refreshed at stage boundaries.
+    A run that spent ten minutes queued behind one busy computer therefore
+    resumed from its stored deadline, found it spent, and died with
+    `active_seconds = 0` having generated nothing. Measured 2026-12-05 on 15
+    production runs.
+    """
+    if not run_id:
+        return
+    from .ai import queue_credit
+
+    credit = round(queue_credit(), 1)
+    if credit <= 0:
+        return
+    try:
+        _one_trip(
+            "UPDATE research_runs SET counters = counters || jsonb_build_object("
+            "'queue_credit_seconds', %s, 'deadline_epoch',"
+            " (counters->>'deadline_base_epoch')::numeric + %s) "
+            "WHERE id = %s AND counters ? 'deadline_base_epoch'",
+            (json.dumps(credit), credit, str(run_id)),
+        )
+    except Exception:  # noqa: BLE001 - a heartbeat is best effort
+        pass
+
+
 # A model wait polls every few seconds; the lease only needs refreshing well
 # inside research_worker.LIVE_SECONDS (90 s by default).
 WAIT_HEARTBEAT_SECONDS = 15.0
 
 
-def _wait_heartbeat(job_id: str | None):
-    """The model-wait callback: one heartbeat per WAIT_HEARTBEAT_SECONDS."""
+def _wait_heartbeat(job_id: str | None, run_id: str | None = None):
+    """The model-wait callback: one heartbeat per WAIT_HEARTBEAT_SECONDS.
+
+    The heartbeat keeps the research lease fresh *and* persists the queue
+    credit, so a long wait behind a busy computer is never mistaken for a
+    spent budget when the job is re-admitted.
+    """
     last = [0.0]
 
     def beat(_elapsed) -> None:
@@ -3347,6 +3382,7 @@ def _wait_heartbeat(job_id: str | None):
         if now - last[0] >= WAIT_HEARTBEAT_SECONDS:
             last[0] = now
             _heartbeat(job_id, "inference")
+            _persist_credit(run_id)
     return beat
 
 
@@ -5663,6 +5699,23 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         if credit:
             counters["queue_credit_seconds"] = round(credit, 1)
             counters["deadline_epoch"] = deadline_epoch + credit
+        # Where the wall clock went, in the brief's categories. Honest
+        # accounting: a busy computer shows up as queue + parked, never as a
+        # spent generation budget.
+        stages = counters.get("stage_seconds") or {}
+        counters["time_breakdown"] = {
+            "admission": counters.get("admission_seconds"),
+            "queue": round(credit, 1),
+            "parked": counters.get("parked_seconds"),
+            "retrieval": round(sum(
+                float(stages.get(k) or 0.0)
+                for k in ("retrieve", "demand", "gap", "cluster")), 1),
+            "inference": round(sum(
+                float(stages.get(k) or 0.0)
+                for k in ("plan", "qualify", "ideate", "angle", "gate",
+                          "script", "validate")), 1),
+        }
+        _persist_credit(run_id)
         _progress(run_id, stage=stage, detail=detail, job_id=job_id, **kw)
 
     def timed(name: str, since: float) -> None:
@@ -5688,7 +5741,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
     from .remote_inference import set_resume_job
 
     set_resume_job(counters.pop("parked_job_id", None))
-    set_wait_callback(_wait_heartbeat(job_id))
+    set_wait_callback(_wait_heartbeat(job_id, str(run_id)))
     # Scripts are saved before their package fill call (see fill_saved_package).
     package_token = scripts.set_package_deferred(True)
     set_research_run_id(str(run_id))

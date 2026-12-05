@@ -122,3 +122,48 @@ def test_a_run_that_cannot_be_resumed_does_not_count(monkeypatch):
     # The attempt is still counted: a run that refuses every time must reach
     # the bound and be reported, not retried without limit.
     assert _updates(db) == [('{"auto_resumes": 1}', "run-1")]
+
+
+def test_credit_is_persisted_so_a_re_admission_keeps_it(monkeypatch):
+    """A long wait behind a busy computer must survive a lease loss: the run's
+    stored deadline is refreshed with the credit, not only at stage boundaries."""
+    from app import ai
+
+    seen = []
+    monkeypatch.setattr(intelligence, "_one_trip",
+                        lambda sql, params: seen.append((sql, params)))
+    monkeypatch.setattr(ai, "queue_credit", lambda: 123.4)
+
+    intelligence._persist_credit("run-1")
+
+    assert len(seen) == 1
+    sql, params = seen[0]
+    assert "jsonb_build_object" in sql and "deadline_base_epoch" in sql
+    assert params == ('123.4', 123.4, "run-1")
+
+
+def test_no_credit_writes_nothing(monkeypatch):
+    from app import ai
+
+    seen = []
+    monkeypatch.setattr(intelligence, "_one_trip", lambda *a: seen.append(a))
+    monkeypatch.setattr(ai, "queue_credit", lambda: 0.0)
+
+    intelligence._persist_credit("run-1")
+
+    assert seen == []
+
+
+def test_a_run_without_a_base_deadline_is_left_alone(monkeypatch):
+    """The UPDATE's WHERE clause guards a run admitted before the base was
+    persisted; the write itself must still be attempted only when credit exists."""
+    from app import ai
+
+    seen = []
+    monkeypatch.setattr(intelligence, "_one_trip",
+                        lambda sql, params: seen.append(sql))
+    monkeypatch.setattr(ai, "queue_credit", lambda: 5.0)
+
+    intelligence._persist_credit("run-1")
+
+    assert "counters ? 'deadline_base_epoch'" in seen[0]
