@@ -4,8 +4,30 @@ Persistent task ledger for the Clipdesk Brain mandate. Updated as work lands.
 States: **DONE** (implemented and verified), **PARTIAL** (some of it, with the
 gap named), **BLOCKED** (genuine external dependency).
 
-Current branch: `feat/discover-workspace` in the isolated worktree
-`/Users/mac/Desktop/products/clipdesk-wt`.
+The Discover branch was merged to `main` (merge commit `0ad270f`, plus
+`631259a` and `3389691`) and **pushed to `origin/main`** at `58d4534` on
+2026-12-05. `origin` is scrubbed of credentials.
+
+## Model inventory (mandate §1), 2026-12-05
+
+Installed and measured (Ollama, MLX, Apple silicon):
+
+| Model | Params | Quant | Resident | Context | Licence | Measured | Schema |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `qwen3.6:35b-mlx` | 36.0B (3B active) | nvfp4 | 23 GB | 262,144 | Apache-2.0 | 87.7 tok/s benchmark; **~31 tok/s in production under load** | 30/30 |
+| `qwen3.8:27b-mlx` | 27.8B | nvfp4 | 18 GB | 262,144 | Apache-2.0 | 28.5 tok/s creative | 30/30 |
+| `qwen2.5-coder:14b` | 14.8B | Q4_K_M | 9 GB | 32,768 | Apache-2.0 | 11.1 tok/s creative | 30/30 |
+| `qwen2.5vl:7b` | 8.3B | Q4_K_M | 6 GB | 131,072 | Apache-2.0 | not measured | — |
+| `qwen3:4b` | 4.0B | Q4_K_M | 2.5 GB | 262,144 | Apache-2.0 | 28.2 tok/s creative | 30/30 |
+| `qwen2.5-coder-16k:latest` | 14.8B | Q4_K_M | 9 GB | 32,768 | Apache-2.0 | not measured | — |
+| `kimi-k2.6:cloud` | — | — | — | — | — | cloud; not local | — |
+
+Not installed: `muse-glimmer:30b-mlx`, `qwen3.6:27b-mlx` (registry entries only).
+Embedding: `qwen3-embedding:0.6b` is in the registry but **not installed**.
+
+The full inventory — including per-model usage over 30 days and the live
+task-to-model assignment — is now served by `GET /admin/models` and shown on the
+Models page.
 
 ## This mandate
 
