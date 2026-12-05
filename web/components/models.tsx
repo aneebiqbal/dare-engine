@@ -335,13 +335,15 @@ export function AdminModels() {
       <Card>
         <span className="folio">Model inventory</span>
         <p className="mt-1 text-sm text-muted">
-          What is installed here, what the registry knows about it, and what it
-          has actually been used for in the last 30 days. Throughput is the
-          measured Clipdesk figure, not the vendor's.
+          What is installed here, what the registry knows about it, what loading
+          it actually costs, and what it has been used for in the last 30 days.
+          Throughput is the measured Clipdesk figure, not the vendor&apos;s;
+          &ldquo;est&rdquo; marks a load figure the router estimated, not one
+          measured on this machine.
         </p>
         <div className="mt-4">
           <Table
-            head={["Model", "Size", "Context", "Quant", "License",
+            head={["Model", "Weights", "Loads", "Context", "Quant", "License",
                    "Measured", "Schema", "Uses", "Mean call", "Fallback",
                    "Capabilities"]}
             caption="Installed and known models"
@@ -358,6 +360,11 @@ export function AdminModels() {
                     </span>
                   </Td>
                   <Td>{m.resident_gb ? `${m.resident_gb} GB` : "—"}</Td>
+                  <Td>
+                    {m.footprint_gb
+                      ? `${m.footprint_gb} GB${m.footprint_measured ? "" : " est"}`
+                      : "—"}
+                  </Td>
                   <Td>{m.context ? m.context.toLocaleString() : "—"}</Td>
                   <Td>{m.quant || "—"}</Td>
                   <Td>{m.license || "—"}</Td>
@@ -456,7 +463,7 @@ export function AdminModels() {
           <Table head={["Model", "Size", "Fit", "Status", "Action"]} caption="Local Ollama models">
             {models.length === 0 && (
               <Tr>
-                <Td colSpan={11}>No models yet. Pull one above.</Td>
+                <Td colSpan={12}>No models yet. Pull one above.</Td>
               </Tr>
             )}
             {models.map((m) => {

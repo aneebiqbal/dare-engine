@@ -71,6 +71,29 @@ def capability_for_kind(kind: str | None) -> str:
     return registry().get("kind_capability", {}).get(str(kind or ""), "reasoning")
 
 
+# A loaded model costs far more than its weights: Ollama allocates the whole
+# context window up front. Measured 2026-12-05: `qwen3:4b` (2.5 GB of weights)
+# occupied **12.56 GB** (`/api/ps` `size_vram`) at its 65,536-token window. A
+# fit check on weights alone would load a model the machine cannot hold.
+_KV_MARGIN_GB = 8.0
+_KV_MARGIN_RATIO = 0.5
+
+
+def footprint_gb(model: dict) -> float:
+    """What loading this model actually costs, in GB.
+
+    A registry may carry a measured ``footprint_gb``; otherwise the weights are
+    grossed up by a KV-cache margin (a fixed floor plus a share of the weights,
+    which is how the one measured model behaves). This is an estimate, and the
+    admin inventory labels it as one.
+    """
+    measured = model.get("footprint_gb")
+    if isinstance(measured, (int, float)) and float(measured) > 0:
+        return float(measured)
+    size = float(model.get("resident_gb") or model.get("size_gb") or 8)
+    return round(size + max(_KV_MARGIN_GB, size * _KV_MARGIN_RATIO), 1)
+
+
 def _fallback_chain(capability: str) -> list[str]:
     return registry().get("capability_fallback", {}).get(
         capability, [capability, "reasoning", "fast"])
@@ -107,12 +130,12 @@ def select(capability: str, *, profile: str = "automatic",
                 continue
             if not model.get("available", True):
                 continue
-            size = float(model.get("resident_gb") or model.get("size_gb") or 8)
-            # A model already resident has already been paid for: its weights
-            # are not part of the memory this call still needs, so it is
-            # reusable even when the measured free memory is smaller than it.
-            # Without this, a loaded creative model was rejected the moment
-            # the machine had less free RAM than the model's size.
+            size = footprint_gb(model)
+            # A model already resident has already been paid for: its memory
+            # is not part of what this call still needs, so it is reusable even
+            # when the measured free memory is smaller than it. Without this, a
+            # loaded creative model was rejected the moment the machine had
+            # less free RAM than the model's size.
             if size > float(available_gb) and name not in resident:
                 continue
             candidates.append((name, model))

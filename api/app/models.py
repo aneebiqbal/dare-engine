@@ -92,6 +92,19 @@ def models(request: Request):
         chosen = model_router.for_stage(kind)
         assignments.append({"kind": kind, "capability": capability,
                             "model": chosen})
+    inventory = {}
+    for name in sorted(set(known) | set(installed)):
+        entry = dict(known.get(name, {}))
+        footprint = entry.get("footprint_gb")
+        inventory[name] = {
+            **entry,
+            "installed": name in installed,
+            "usage": usage.get(name),
+            # What loading it actually costs, and whether that number was
+            # measured or estimated (the router grosses up unmeasured models).
+            "footprint_gb": (model_router.footprint_gb(entry) if entry else None),
+            "footprint_measured": isinstance(footprint, (int, float)),
+        }
     return {
         "bridge": "up" if error is None else "down",
         "error": error,
@@ -106,12 +119,9 @@ def models(request: Request):
         },
         "engine": engine,
         # The definitive inventory: what the registry claims, what is actually
-        # installed here, and what each model has actually been used for.
-        "inventory": {
-            name: {**known.get(name, {}), "installed": name in installed,
-                   "usage": usage.get(name)}
-            for name in sorted(set(known) | set(installed))
-        },
+        # installed here, what loading it really costs, and what each model has
+        # actually been used for.
+        "inventory": inventory,
         "assignments": sorted(assignments, key=lambda a: a["kind"]),
         "profiles": model_router.profiles(),
         # Why the assignments are what they are: the memory actually free and

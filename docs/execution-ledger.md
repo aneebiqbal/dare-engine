@@ -63,6 +63,22 @@ the machine cannot take is returned to the queue unattempted. Exposed at
 Live reading: 4.5 GB free, 27 GB swap in use, AC power, load 8.45 → balanced
 mode reports the memory and swap blockers and defers heavy background work.
 
+### The router was fitting on weights, not on what a model loads
+
+Measured 2026-12-05 with the model resident (`/api/ps`):
+
+| Model | Weights (`resident_gb`) | Actual load (`size_vram`) | Context |
+| --- | --- | --- | --- |
+| `qwen3:4b` | 2.5 GB | **12.56 GB** | 65,536 |
+
+Ollama allocates the whole context window up front, so a fit check on the
+weight size understated the real cost by **5×** and let the router choose a
+model the machine could not hold — which is the thrashing seen all day (swap
+29.7 GB of 30.7 GB). `model_router.footprint_gb` now models the load: a measured
+`footprint_gb` from the registry when there is one (the 4B, 12.6 GB), otherwise
+the weights grossed up by a KV margin. The Models page shows the load figure and
+marks an unmeasured one "est".
+
 ## This mandate
 
 | # | Requirement | State | Evidence / gap |

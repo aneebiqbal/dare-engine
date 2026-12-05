@@ -243,8 +243,14 @@
         "creative_tok_s": 28.2,
         "reasoning_tok_s": 25.6,
         "schema_valid": "30/30",
-        "note": "Fast profile primary; schema-valid on short tasks but not selected for quality creative"
-      }
+        "note": "Fast profile primary; schema-valid on short tasks but not selected for quality creative",
+        "footprint": {
+          "size_vram_gb": 12.56,
+          "context_length": 65536,
+          "note": "/api/ps size_vram with the model resident; the 2.5 GB weights understate the load by 5x, so the router fits on footprint"
+        }
+      },
+      "footprint_gb": 12.6
     },
     "qwen3-embedding:0.6b": {
       "params": "0.6B",

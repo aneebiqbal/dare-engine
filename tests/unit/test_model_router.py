@@ -199,3 +199,26 @@ def test_for_stage_reads_the_real_resident_set(monkeypatch):
     assert model_router.for_stage("ideate") == "qwen3.6:35b-mlx"
     # An explicit stage model still wins over residency.
     assert model_router.for_stage("ideate", "qwen3:4b") == "qwen3:4b"
+
+
+def test_the_fit_check_uses_the_real_load_footprint_not_the_weights(monkeypatch):
+    """Measured 2026-12-05: qwen3:4b has 2.5 GB of weights but occupied
+    12.56 GB resident (`/api/ps` size_vram) at its 65,536-token window. Fitting
+    on weights alone let the router choose a model the machine cannot hold."""
+    reg = model_router.registry()
+    four_b = reg["models"]["qwen3:4b"]
+    assert four_b["resident_gb"] < 4
+    assert model_router.footprint_gb(four_b) >= 12.0
+
+    # A 10 GB machine fits the small model but not the 4B, whose weights fit.
+    tiny = {"resident_gb": 0.6, "size_gb": 0.6, "available": True,
+            "capabilities": ["reasoning"], "quality": {"reasoning": 0.5}}
+    monkeypatch.setattr(model_router, "registry",
+                        lambda: {**reg, "models": {"tiny": tiny, "qwen3:4b": four_b}})
+    chosen = model_router.select("reasoning", profile="balanced", available_gb=10.0)
+    assert chosen == "tiny"
+
+    # An unmeasured model is grossed up rather than trusted at its weight size.
+    unmeasured = {"resident_gb": 18, "size_gb": 18, "available": True,
+                  "capabilities": ["creative"], "quality": {"creative": 0.8}}
+    assert model_router.footprint_gb(unmeasured) > 18
