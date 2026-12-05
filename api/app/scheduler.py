@@ -49,10 +49,17 @@ PRIORITY_NORMAL = 1
 # Model-call kinds (``payload.kind``) a person waits on in the page. Small,
 # bounded by per-user daily limits, so letting them jump the queue cannot
 # starve research for long; research waits at most one such call each.
+#
+# Scripts and production packages are here on purpose (owner-approved): a
+# creator who approved an idea is waiting on that artifact, and a finished
+# script is worth more than starting a new mission. Research waits, fairly,
+# behind work that is nearly done.
 INTERACTIVE_KINDS = (
     "studio_hooks", "studio_beat", "claim_verify", "interest_suggestions",
     "hook_rewrite", "suggest", "help", "editor", "clip_review", "export",
     "results_summary", "pool_review",
+    "video_script", "video_script_part", "production_package",
+    "production_package_fill", "story_treatment",
 )
 INTERACTIVE_PREFIXES = ("onboarding_", "trending")
 

@@ -659,7 +659,7 @@ def start_scheduler() -> None:
         # Cheap, idempotent state repairs: every minute, so a stuck run is
         # reported within a minute instead of after the next 5-minute tick.
         for name in ("expire_stale_waiting", "reconcile_orphaned_waiting",
-                     "auto_resume_device_stops"):
+                     "auto_resume_device_stops", "prioritize_high_value_work"):
             try:
                 from . import intelligence
 

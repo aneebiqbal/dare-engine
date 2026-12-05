@@ -8118,6 +8118,108 @@ def auto_resume_device_stops() -> int:
     return resumed
 
 
+# ---scheduler deferral: finish nearly-done artifacts before starting new work ---
+#
+# The owner approved this as standing behaviour, not a one-off: when valuable
+# work is nearly finished (an approved idea's script, a production package),
+# new research missions wait. Deferred runs keep every checkpoint, stored
+# concept and idea, and resume automatically when the higher-priority queue
+# drains. `attention_required` runs are never deferred or resumed this way —
+# they have a real blocker a human must clear.
+DEFERRED_MARKER = "deferred_by_scheduler"
+# Kinds that outrank fresh research (see scheduler.INTERACTIVE_KINDS).
+HIGH_PRIORITY_KINDS = (
+    "video_script", "video_script_part", "production_package",
+    "production_package_fill", "story_treatment",
+)
+_RESUME_BATCH = 2
+
+
+def defer_active_research() -> int:
+    """Checkpoint and defer running research so nearly-finished artifacts win.
+
+    Nothing is failed or deleted: the run stops at its next checkpoint and its
+    evidence, candidates and ideas stay. Only runs that were not already paused
+    or cancelled are touched.
+    """
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE research_runs SET pause_requested = true, "
+                "counters = counters || jsonb_build_object(%s, true) "
+                "WHERE status IN ('running', 'waiting') "
+                "AND cancel_requested = false AND pause_requested = false "
+                "AND COALESCE(counters->>%s, '') <> 'true' "
+                "RETURNING id::text",
+                (DEFERRED_MARKER, DEFERRED_MARKER),
+            )
+            ids = [r[0] for r in cur.fetchall()]
+    for run_id in ids:
+        try:
+            from . import research_events
+
+            research_events.emit(run_id, "pipeline_deferred",
+                                 "Deferred: a nearly-finished artifact has the "
+                                 "computer. Resumes automatically when it is done.",
+                                 stage="queued", severity="info")
+        except Exception:  # noqa: BLE001
+            pass
+    return len(ids)
+
+
+def resume_deferred_research() -> int:
+    """Resume scheduler-deferred research, a few at a time, when nothing more
+    valuable is waiting. Never touches `attention_required` runs."""
+    row = db.read(
+        "SELECT count(*) FROM jobs WHERE state IN ('queued', 'running') "
+        "AND payload->>'kind' = ANY(%s)",
+        (list(HIGH_PRIORITY_KINDS),), fetch="one",
+    )
+    if row and int(row[0] or 0) >= _RESUME_BATCH:
+        return 0
+    rows = db.read(
+        "SELECT r.id::text, "
+        "(SELECT j.payload->>'user_id' FROM jobs j "
+        " WHERE j.payload->>'run_id' = r.id::text "
+        " AND j.kind = ANY(%s) ORDER BY j.created_at DESC LIMIT 1) "
+        "FROM research_runs r WHERE r.status = 'paused' "
+        "AND r.counters->>%s = 'true' AND r.cancel_requested = false "
+        "ORDER BY r.created_at LIMIT %s",
+        (_current_research_kinds(), DEFERRED_MARKER, _RESUME_BATCH),
+    ) or []
+    resumed = 0
+    for run_id, user_id in rows:
+        if not user_id:
+            continue
+        try:
+            resume_topic_run(run_id, {"id": user_id})
+            resumed += 1
+        except ValueError:
+            continue
+    return resumed
+
+
+def prioritize_high_value_work() -> dict:
+    """The standing priority rule, run by the per-minute sweeper.
+
+    While an approved idea's script or a production package is waiting on the
+    computer, new research is checkpointed and deferred; when that work drains,
+    deferred research resumes a few runs at a time. Lower-priority work is
+    delayed, never cancelled, and cannot starve forever.
+    """
+    row = db.read(
+        "SELECT count(*) FROM jobs WHERE state IN ('queued', 'running') "
+        "AND payload->>'kind' = ANY(%s)",
+        (list(HIGH_PRIORITY_KINDS),), fetch="one",
+    )
+    busy = bool(row and int(row[0] or 0))
+    if busy:
+        return {"deferred": defer_active_research(), "resumed": 0,
+                "high_priority_jobs": int(row[0] or 0)}
+    return {"deferred": 0, "resumed": resume_deferred_research(),
+            "high_priority_jobs": 0}
+
+
 def recover_interrupted() -> int:
     """Mark orphan runs interrupted; a run with a live lease belongs to a worker.
 
