@@ -749,7 +749,11 @@ export type ModelInventoryEntry = {
                            schema_valid?: string; [k: string]: unknown };
   note?: string;
   installed: boolean;
-  usage?: { calls: number; tokens: number; last_used: string | null };
+  footprint_gb?: number | null;
+  footprint_measured?: boolean;
+  usage?: { calls: number; tokens: number; last_used: string | null;
+            mean_latency_ms?: number; mean_prompt_tokens?: number;
+            mean_completion_tokens?: number; fallback_pct?: number };
 };
 
 export type ModelAssignment = {
@@ -777,6 +781,7 @@ export type ModelStatus = {
   inventory?: Record<string, ModelInventoryEntry>;
   assignments?: ModelAssignment[];
   profiles?: Record<string, { max_resident_gb?: number; note?: string }>;
+  router?: { available_gb: number | null; resident_models: string[] };
 };
 
 export type PullTask = {

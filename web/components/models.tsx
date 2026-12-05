@@ -342,14 +342,17 @@ export function AdminModels({ embedded = false }: { embedded?: boolean } = {}) {
       <Card>
         <span className="folio">Model inventory</span>
         <p className="mt-1 text-sm text-muted">
-          What is installed here, what the registry knows about it, and what it
-          has actually been used for in the last 30 days. Throughput is the
-          measured Clipdesk figure, not the vendor's.
+          What is installed here, what the registry knows about it, what loading
+          it actually costs, and what it has been used for in the last 30 days.
+          Throughput is the measured Clipdesk figure, not the vendor&apos;s;
+          &ldquo;est&rdquo; marks a load figure the router estimated, not one
+          measured on this machine.
         </p>
         <div className="mt-4">
           <Table
-            head={["Model", "Size", "Context", "Quant", "License",
-                   "Measured", "Schema", "Uses", "Capabilities"]}
+            head={["Model", "Weights", "Loads", "Context", "Quant", "License",
+                   "Measured", "Schema", "Uses", "Mean call", "Fallback",
+                   "Capabilities"]}
             caption="Installed and known models"
           >
             {Object.entries(status?.inventory || {}).map(([name, m]) => {
@@ -364,6 +367,11 @@ export function AdminModels({ embedded = false }: { embedded?: boolean } = {}) {
                     </span>
                   </Td>
                   <Td>{m.resident_gb ? `${m.resident_gb} GB` : "—"}</Td>
+                  <Td>
+                    {m.footprint_gb
+                      ? `${m.footprint_gb} GB${m.footprint_measured ? "" : " est"}`
+                      : "—"}
+                  </Td>
                   <Td>{m.context ? m.context.toLocaleString() : "—"}</Td>
                   <Td>{m.quant || "—"}</Td>
                   <Td>{m.license || "—"}</Td>
@@ -377,6 +385,16 @@ export function AdminModels({ embedded = false }: { embedded?: boolean } = {}) {
                     {m.usage
                       ? `${m.usage.calls} call${m.usage.calls === 1 ? "" : "s"} · ${m.usage.tokens.toLocaleString()} tok`
                       : "never"}
+                  </Td>
+                  <Td>
+                    {m.usage?.mean_latency_ms
+                      ? `${(m.usage.mean_latency_ms / 1000).toFixed(1)} s`
+                      : "—"}
+                  </Td>
+                  <Td>
+                    {m.usage?.fallback_pct === undefined
+                      ? "—"
+                      : `${m.usage.fallback_pct}%`}
                   </Td>
                   <Td>
                     <span className="line-clamp-2 text-xs text-muted">
@@ -395,6 +413,17 @@ export function AdminModels({ embedded = false }: { embedded?: boolean } = {}) {
             What the router picks right now for each job kind, given the models
             resident and the memory available.
           </p>
+          {status?.router && (
+            <p className="mt-2 font-mono text-xs text-muted">
+              {status.router.available_gb === null
+                ? "memory unavailable"
+                : `${status.router.available_gb} GB free`}
+              {" · "}
+              {status.router.resident_models.length
+                ? `resident: ${status.router.resident_models.join(", ")}`
+                : "no model resident"}
+            </p>
+          )}
           <div className="mt-3">
             <Table head={["Job kind", "Capability", "Model"]}
                    caption="Live model routing">
@@ -441,7 +470,7 @@ export function AdminModels({ embedded = false }: { embedded?: boolean } = {}) {
           <Table head={["Model", "Size", "Fit", "Status", "Action"]} caption="Local Ollama models">
             {models.length === 0 && (
               <Tr>
-                <Td colSpan={5}>No models yet. Pull one above.</Td>
+                <Td colSpan={12}>No models yet. Pull one above.</Td>
               </Tr>
             )}
             {models.map((m) => {

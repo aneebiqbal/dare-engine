@@ -15,13 +15,14 @@ import {
   type RuntimeDevice,
   type RuntimeModel,
 } from "@/lib/dashboard-api";
-import { useActivityFeed, useActivityControl } from "@/components/activity-provider";
+import { useActivityFeed, useActivityControl, type ActivitySnapshot } from "@/components/activity-provider";
 import { AgentDots } from "@/components/agent-dots";
 import { Icon } from "@/components/icons";
 import { LiveDot } from "@/components/work";
 import { useToast } from "@/components/ui";
 import { useChromeStats } from "./state";
 import { RailPageContext } from "@/components/right-rail";
+import { AutonomousControls } from "@/components/autonomous-controls";
 
 /**
  * The Activity remote — one panel that answers, in order:
@@ -248,6 +249,52 @@ function Pending({
 
 /* -------------------------------------------------------------- what to do */
 
+/** What Clipdesk actually produced — ideas and finished runs you can open. */
+function Accomplished({ snap }: { snap: ActivitySnapshot }) {
+  const ideas = (snap.ideas ?? []).slice(0, 4);
+  const runs = (snap.recent ?? []).filter((r) => r.href).slice(0, 4);
+  if (ideas.length === 0 && runs.length === 0) {
+    return <Empty>Nothing produced yet. Research writes the first idea here.</Empty>;
+  }
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {runs.map((r) => (
+        <li key={`r:${r.id}`}>
+          <Link
+            href={r.href!}
+            className="flex items-center gap-2 rounded-md bg-surface px-3 py-2 text-xs ring-surface transition hover:bg-surface-2"
+          >
+            <span aria-hidden className="shrink-0 text-success">
+              <Icon name="check" size={11} />
+            </span>
+            <span className="min-w-0 flex-1 truncate font-medium">{r.title ?? r.kind ?? "Research"}</span>
+            <span className="shrink-0 font-mono text-[10px] text-muted">{r.status ?? "done"}</span>
+          </Link>
+        </li>
+      ))}
+      {ideas.map((i) => (
+        <li key={`i:${i.id}`}>
+          <Link
+            href={`/research/ideas/${i.id}`}
+            className="flex items-center gap-2 rounded-md bg-surface px-3 py-2 text-xs ring-surface transition hover:bg-surface-2"
+            title={i.channel_name ?? undefined}
+          >
+            <span aria-hidden className="shrink-0 text-hi">
+              <Icon name="spark" size={12} />
+            </span>
+            <span className="min-w-0 flex-1 truncate font-medium">{i.title}</span>
+            {i.has_script ? (
+              <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-muted">
+                {i.script_state ?? "script"}
+              </span>
+            ) : null}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function NextAction({ stats }: { stats: ReturnType<typeof useChromeStats> }) {
   const n = stats.next;
   return (
@@ -403,9 +450,17 @@ function ActivityBody({ onNavigate }: { onNavigate?: () => void }) {
           <Pending queued={queued} readyIdeas={stats.readyIdeas} needs={needs} onHandle={onNavigate} />
         </Section>
 
+        <Section title="Accomplished" count={(snap?.ideas.length ?? 0) + (snap?.recent.filter((r) => r.href).length ?? 0)}>
+          {snap ? <Accomplished snap={snap} /> : <Empty>Loading…</Empty>}
+        </Section>
+
         <Section title="What to do">
           <NextAction stats={stats} />
         </Section>
+
+        {/* The operating mode and the machine's real resources: the controls
+            the panel exists to expose. */}
+        <AutonomousControls compact />
 
         {/* Page context (hardware, models, page actions) from right-rail. */}
         <RailPageContext />

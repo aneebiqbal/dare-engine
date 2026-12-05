@@ -44,20 +44,27 @@ def _post(path: str, payload: dict, timeout: float = 60):
 def _usage_by_model() -> dict:
     """What the installed models have actually been used for, from ai_usage.
 
-    Count, total tokens and last use per model over the last 30 days — real
-    usage, so the page can show which model is doing the work rather than which
-    one is merely installed.
+    Count, tokens, last use, mean latency and fallback rate per model over the
+    last 30 days — real usage, so the page can show which model is doing the
+    work and what it cost, rather than which one is merely installed.
     """
     from . import db
 
     rows = db.read(
         "SELECT model, count(*), COALESCE(sum(prompt_tokens + completion_tokens), 0), "
-        "max(created_at)::text FROM ai_usage "
-        "WHERE created_at > now() - interval '30 days' "
+        "max(created_at)::text, "
+        "COALESCE(round(avg(latency_ms)), 0), "
+        "COALESCE(round(avg(prompt_tokens)), 0), "
+        "COALESCE(round(avg(completion_tokens)), 0), "
+        "COALESCE(round(100.0 * count(*) FILTER (WHERE fallback) / nullif(count(*), 0)), 0) "
+        "FROM ai_usage WHERE created_at > now() - interval '30 days' "
         "GROUP BY model", ()) or []
     return {
         r[0]: {"calls": int(r[1] or 0), "tokens": int(r[2] or 0),
-               "last_used": r[3]}
+               "last_used": r[3], "mean_latency_ms": int(r[4] or 0),
+               "mean_prompt_tokens": int(r[5] or 0),
+               "mean_completion_tokens": int(r[6] or 0),
+               "fallback_pct": int(r[7] or 0)}
         for r in rows if r[0]
     }
 
@@ -79,9 +86,25 @@ def models(request: Request):
     # live assignment rather than a static wish.
     assignments = []
     for kind, capability in (registry.get("kind_capability") or {}).items():
-        chosen = model_router.select_for_kind(kind)
+        # The live choice, not a default-assumes-36-GB wish: the same path the
+        # pipeline takes, with the memory actually free and the models actually
+        # resident, so the page cannot claim a model the machine cannot run.
+        chosen = model_router.for_stage(kind)
         assignments.append({"kind": kind, "capability": capability,
                             "model": chosen})
+    inventory = {}
+    for name in sorted(set(known) | set(installed)):
+        entry = dict(known.get(name, {}))
+        footprint = entry.get("footprint_gb")
+        inventory[name] = {
+            **entry,
+            "installed": name in installed,
+            "usage": usage.get(name),
+            # What loading it actually costs, and whether that number was
+            # measured or estimated (the router grosses up unmeasured models).
+            "footprint_gb": (model_router.footprint_gb(entry) if entry else None),
+            "footprint_measured": isinstance(footprint, (int, float)),
+        }
     return {
         "bridge": "up" if error is None else "down",
         "error": error,
@@ -96,14 +119,17 @@ def models(request: Request):
         },
         "engine": engine,
         # The definitive inventory: what the registry claims, what is actually
-        # installed here, and what each model has actually been used for.
-        "inventory": {
-            name: {**known.get(name, {}), "installed": name in installed,
-                   "usage": usage.get(name)}
-            for name in sorted(set(known) | set(installed))
-        },
+        # installed here, what loading it really costs, and what each model has
+        # actually been used for.
+        "inventory": inventory,
         "assignments": sorted(assignments, key=lambda a: a["kind"]),
         "profiles": model_router.profiles(),
+        # Why the assignments are what they are: the memory actually free and
+        # the models actually resident, measured just now.
+        "router": {
+            "available_gb": model_router.measure_available_gb(),
+            "resident_models": list(model_router.resident_models()),
+        },
     }
 
 

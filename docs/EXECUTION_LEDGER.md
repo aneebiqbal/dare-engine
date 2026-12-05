@@ -121,3 +121,41 @@ Brain/tool-harness scaffold (W5), or further UI gaps.
 
 
 
+
+## Autonomous Activity Control Center — session 2026-12-05
+
+### §6 Deployment safety — done
+`scripts/deploy-release.sh`: exclusive `flock`, unique `releases/<ts>-<sha>/`,
+build in staging, health-check on a staging port, atomic symlink swap, automatic
+rollback, `releases/history.tsv`. The serving `.next` is never rebuilt.
+Verified: `web/.next/standalone -> releases/20261205T151203Z-…`, root/signin 200.
+**Open conflict:** another session still deploys in place and removes the
+symlink; until it adopts this script, releases can be clobbered.
+
+### §2/§3 Real model + hardware intelligence and autonomous controls — done
+Activity hosts `AutonomousControls` (compact): mode (interactive / balanced /
+maximum / overnight / paused), free memory, swap, load, resident models,
+blockers, admitted work and the last resource deferral — all from
+`GET /dashboard/golden-time`, never fabricated. The full card stays on the
+dashboard.
+
+### §5 Useful history — done
+New "Accomplished" section: finished runs and ideas, each linking to the
+artifact, with script state. Output, not job counts.
+
+### Activity panel — rebuilt
+`components/context-rail.tsx` deleted; `components/chrome/activity.tsx` is the
+new remote: Now · Agent space · Working · Pending · Accomplished · What to do ·
+Autonomous · Hardware · Models · History.
+
+### §1 Golden Time integration — wired
+The panel reads and drives the scheduler; the next-action command in the topbar
+comes from the same live state.
+
+### Still open
+- §4 Pause/Stop/Resume/Retry/Handle-it verified end to end on real jobs (needs a
+  paired worker to exercise).
+- §7 the outstanding Brain mandate (compact ideas, 13-topic research, keyless
+  discovery, routing, memory, recovery, certification).
+- Push remains blocked: only `fizza04` credentials exist and they are denied for
+  `aneebiqbal/dare-engine`.

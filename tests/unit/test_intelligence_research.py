@@ -1428,10 +1428,16 @@ def test_premise_tournament_shapes_and_ranks_before_develop(monkeypatch):
 
 
 def test_premise_tournament_runs_only_when_the_budget_allows():
+    # Ideas-only modes do not pay for the comparison pass: measured 2026-12-05,
+    # it cost 304 s / 6,447 completion tokens and only steered the develop call
+    # that produced the ideas anyway. Complete and deep go on to scripts.
     assert intelligence.premise_tournament_allowed("quick", 10_000) is False
-    assert intelligence.premise_tournament_allowed("daily", None) is True
+    assert intelligence.premise_tournament_allowed("standard", 10_000) is False
+    assert intelligence.premise_tournament_allowed("daily", None) is False
+    assert intelligence.premise_tournament_allowed("autonomous", 10_000) is False
     assert intelligence.premise_tournament_allowed("deep", 10_000) is True
-    assert intelligence.premise_tournament_allowed("daily", 30) is False
+    assert intelligence.premise_tournament_allowed("complete", 10_000) is True
+    assert intelligence.premise_tournament_allowed("deep", 30) is False
     assert intelligence.PREMISE_TOURNAMENT_MIN == 6
     assert intelligence.PREMISE_TOURNAMENT_MAX == 8
     # Four fit one reply. Six needs the script reserve plus the premise headroom.

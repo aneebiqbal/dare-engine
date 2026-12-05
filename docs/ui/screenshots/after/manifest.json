@@ -823,21 +823,9 @@
   },
   {
     "slug": "forgot",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-dark-390x844.png"
-  },
-  {
-    "slug": "forgot",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-light-1440x900.png"
-  },
-  {
-    "slug": "forgot",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-light-390x844.png"
   },
   {
     "slug": "front-door",
@@ -871,21 +859,9 @@
   },
   {
     "slug": "help",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-dark-390x844.png"
-  },
-  {
-    "slug": "help",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-light-1440x900.png"
-  },
-  {
-    "slug": "help",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-light-390x844.png"
   },
   {
     "slug": "home",
@@ -895,21 +871,9 @@
   },
   {
     "slug": "home",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-dark-390x844.png"
-  },
-  {
-    "slug": "home",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-light-1440x900.png"
-  },
-  {
-    "slug": "home",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-light-390x844.png"
   },
   {
     "slug": "lab",
@@ -1015,21 +979,9 @@
   },
   {
     "slug": "privacy",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-dark-390x844.png"
-  },
-  {
-    "slug": "privacy",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-light-1440x900.png"
-  },
-  {
-    "slug": "privacy",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-light-390x844.png"
   },
   {
     "slug": "production-a4e3f96e",
@@ -1159,21 +1111,9 @@
   },
   {
     "slug": "reset",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-dark-390x844.png"
-  },
-  {
-    "slug": "reset",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-light-1440x900.png"
-  },
-  {
-    "slug": "reset",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-light-390x844.png"
   },
   {
     "slug": "settings--devices",
@@ -1327,21 +1267,9 @@
   },
   {
     "slug": "signin",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-dark-390x844.png"
-  },
-  {
-    "slug": "signin",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-light-1440x900.png"
-  },
-  {
-    "slug": "signin",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-light-390x844.png"
   },
   {
     "slug": "signup",
@@ -1351,21 +1279,9 @@
   },
   {
     "slug": "signup",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-dark-390x844.png"
-  },
-  {
-    "slug": "signup",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-light-1440x900.png"
-  },
-  {
-    "slug": "signup",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-light-390x844.png"
   },
   {
     "slug": "styleguide",
@@ -1410,12 +1326,6 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/terms-light-1440x900.png"
   },
   {
-    "slug": "terms",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/terms-light-390x844.png"
-  },
-  {
     "slug": "verify",
     "theme": "dark",
     "size": "1440x900",
@@ -1423,21 +1333,9 @@
   },
   {
     "slug": "verify",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-dark-390x844.png"
-  },
-  {
-    "slug": "verify",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-light-1440x900.png"
-  },
-  {
-    "slug": "verify",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-light-390x844.png"
   },
   {
     "slug": "welcome",
@@ -1462,5 +1360,310 @@
     "theme": "light",
     "size": "390x844",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/welcome-light-390x844.png"
+  },
+  {
+    "route": "/",
+    "slug": "home",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/",
+    "slug": "home",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/signin",
+    "slug": "signin",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/signin?theme=light",
+    "auth_fail": true,
+    "errors": []
+  },
+  {
+    "route": "/signin",
+    "slug": "signin",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/signin?theme=dark",
+    "auth_fail": true,
+    "errors": []
+  },
+  {
+    "route": "/signup",
+    "slug": "signup",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/signup?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/signup",
+    "slug": "signup",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/signup?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/reset",
+    "slug": "reset",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/reset?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/reset",
+    "slug": "reset",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/reset?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/verify",
+    "slug": "verify",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/verify?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/verify",
+    "slug": "verify",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/verify?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/forgot",
+    "slug": "forgot",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/forgot?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/forgot",
+    "slug": "forgot",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/forgot?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to apply style from 'http://127.0.0.1:3000/_next/static/css/a8ee0705000df8b5.css' because its MIME type ('text/html') is not a supported stylesheet MIME type, and strict MIME checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/1517-e2be3e56f8bb7cec.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/webpack-d18f82d0e0399a5b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4bd1b696-1456120fd4d8cf2b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/5739-dba59670a09b3c3d.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/main-app-8c11fdccb489b843.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/layout-eb0a3802aaeda47f.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/8173-5aa30590a7a9f692.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/forgot/page-d8a06cc14d38cd1a.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled."
+    ]
+  },
+  {
+    "route": "/help",
+    "slug": "help",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/help?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Refused to apply style from 'http://127.0.0.1:3000/_next/static/css/a8ee0705000df8b5.css' because its MIME type ('text/html') is not a supported stylesheet MIME type, and strict MIME checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/webpack-d18f82d0e0399a5b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4bd1b696-1456120fd4d8cf2b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/1517-e2be3e56f8bb7cec.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/main-app-8c11fdccb489b843.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/5739-dba59670a09b3c3d.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/layout-eb0a3802aaeda47f.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/8173-5aa30590a7a9f692.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4197-846addbf84c01871.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/592-0feb478442447408.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/7075-c0b90a992a45d6a7.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/help/page-a97217d7f89e0a41.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled."
+    ]
+  },
+  {
+    "route": "/help",
+    "slug": "help",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/help?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Refused to apply style from 'http://127.0.0.1:3000/_next/static/css/a8ee0705000df8b5.css' because its MIME type ('text/html') is not a supported stylesheet MIME type, and strict MIME checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/webpack-d18f82d0e0399a5b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4bd1b696-1456120fd4d8cf2b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/1517-e2be3e56f8bb7cec.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/main-app-8c11fdccb489b843.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/5739-dba59670a09b3c3d.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/layout-eb0a3802aaeda47f.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/8173-5aa30590a7a9f692.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/592-0feb478442447408.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4197-846addbf84c01871.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/7075-c0b90a992a45d6a7.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/help/page-a97217d7f89e0a41.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled."
+    ]
+  },
+  {
+    "route": "/privacy",
+    "slug": "privacy",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/privacy?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Refused to apply style from 'http://127.0.0.1:3000/_next/static/css/a8ee0705000df8b5.css' because its MIME type ('text/html') is not a supported stylesheet MIME type, and strict MIME checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/webpack-d18f82d0e0399a5b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4bd1b696-1456120fd4d8cf2b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/1517-e2be3e56f8bb7cec.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/main-app-8c11fdccb489b843.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/5739-dba59670a09b3c3d.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/8173-5aa30590a7a9f692.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/592-0feb478442447408.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/layout-eb0a3802aaeda47f.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/privacy/page-756b3d7b048f8ab4.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled."
+    ]
+  },
+  {
+    "route": "/privacy",
+    "slug": "privacy",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/privacy?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Refused to apply style from 'http://127.0.0.1:3000/_next/static/css/a8ee0705000df8b5.css' because its MIME type ('text/html') is not a supported stylesheet MIME type, and strict MIME checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/webpack-d18f82d0e0399a5b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4bd1b696-1456120fd4d8cf2b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/1517-e2be3e56f8bb7cec.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/main-app-8c11fdccb489b843.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/5739-dba59670a09b3c3d.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/layout-eb0a3802aaeda47f.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/8173-5aa30590a7a9f692.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/592-0feb478442447408.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/privacy/page-756b3d7b048f8ab4.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled."
+    ]
+  },
+  {
+    "route": "/terms",
+    "slug": "terms",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/terms-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/terms?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Refused to apply style from 'http://127.0.0.1:3000/_next/static/css/a8ee0705000df8b5.css' because its MIME type ('text/html') is not a supported stylesheet MIME type, and strict MIME checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/webpack-d18f82d0e0399a5b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4bd1b696-1456120fd4d8cf2b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/1517-e2be3e56f8bb7cec.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/main-app-8c11fdccb489b843.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/5739-dba59670a09b3c3d.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/layout-eb0a3802aaeda47f.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/8173-5aa30590a7a9f692.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/592-0feb478442447408.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/terms/page-402bebdb5bbb4b2f.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled."
+    ]
   }
 ]

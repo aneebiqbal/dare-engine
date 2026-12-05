@@ -109,7 +109,7 @@ export function AuthLayout({
         {/* Form */}
         <section className="flex flex-col bg-bg px-5 py-8 sm:px-10 lg:justify-center lg:border-l lg:border-border lg:bg-surface">
           <div className="flex w-full max-w-md items-center gap-2.5 lg:hidden">
-            <Link href="/" className="flex items-center gap-2.5" aria-label="clipdesk">
+            <Link href="/" className="flex items-center gap-2.5">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-text text-bg">
                 <Logo size={18} />
               </span>

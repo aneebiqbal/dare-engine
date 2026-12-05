@@ -1,6 +1,37 @@
 # Build state
 
-Updated 2026-12-05 (YouTube-first discovery, quality-gate repairs, measured 35B routing).
+Updated 2026-12-05 (release-based deploys, activity remote, animated auth).
+
+## Deployment safety: release directories + exclusive lock, 2026-12-05
+
+The old path rebuilt `web/.next` **in place** while the web process was serving
+from it. Several sessions deploy to the same host, and that race took the site
+down twice (root 000, connection refused).
+
+`scripts/deploy-release.sh` removes the whole class of failure:
+
+| Property | How |
+| --- | --- |
+| Exclusive lock | `flock` on `~/apps/dare-engine/deploy.lock`, held for the whole host-side run; a second deploy refuses (`REFUSED: another deploy holds …`) |
+| Unique releases | `releases/<utc-ts>-<shortsha>/`; the build happens there, never in the serving directory |
+| Build before switch | `npm run build` + static/public copy complete in the staging release first |
+| Health before promotion | the new release is started on a staging port (`3211`) and must answer `/signin` before it can go live |
+| Atomic switch | the active target is a symlink (`web/.next/standalone`) swapped with `ln -sfn`; the previous release stays intact |
+| Automatic rollback | if the live health check fails, the symlink goes back and the previous release is restarted |
+| History + identity | `releases/history.tsv` records id, commit and time; every build writes `.release-commit` |
+| Retention | the last ten releases are kept; the active one is never deleted |
+
+The first run migrated the pre-existing in-place directory to
+`releases/legacy-20261205T150420Z`, so the swap is atomic from then on.
+
+Verified: build green in the staging release, staging health 200, promote, live
+health `root 200` / `signin 200`. Recovery used: stop → sync → build → start.
+
+**Known conflict:** another session still deploys in place
+(`rm -rf web/.next` + rebuild), which removes the symlink. Until that session
+uses this script, releases can be clobbered. The lock only protects deploys that
+take it.
+
 
 ## Discover workspace + park diagnostics, verified 2026-12-05
 
@@ -803,3 +834,99 @@ DATABASE_URL_DIRECT=$DATABASE_URL CLIPDESK_API_URL=http://127.0.0.1:18000 \
 make certify-sources   # real connectors, no Docker
 make certify-model     # local Ollama inference
 ```
+
+## Router correctness + Golden Time, verified 2026-12-05
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Unit suite | **1690 passed, 3 skipped, 0 failed** (70 s) | `pytest tests/unit tests/security` on `clipdesk_unit` |
+| Router kind coverage | **40 kinds mapped**, drift-guarded | `tests/unit/test_model_router.py::test_every_job_kind_in_the_codebase_has_a_capability` AST-scans every `run_ai`/`complete_json` call |
+| Residency | a loaded model is reusable past the free-memory check | `for_stage` reads `/api/ps`; `ideate` → 35B at 10 GB free, `suggest` → 4B |
+| Golden Time | **live, measured** | `GET /system/golden-time`: 4.5 GB free, 27 GB swap, AC, load 8.45 → balanced reports both blockers |
+| Mode control | **round-tripped** | `PUT /system/golden-time {mode: paused}` → read back `paused`, restored to `balanced` |
+| TypeScript | my files clean | the only `tsc` errors are the concurrent session's uncommitted `web/components/chrome/activity.tsx` |
+
+### What was actually wrong in the router
+
+1. **The flagship creative calls were routed as generic reasoning.**
+   `premise_tournament`, `topic_candidates`, `topic_candidates_legacy`,
+   `story_treatment`, `production_package`, `production_package_fill`,
+   `lab_invent`, `lab_invent_retry`, `audience_opportunity`, `editorial_review`
+   and `research` were missing from `kind_capability`; `cards`, `chat_answer`,
+   `channel_context`, `pairwise_rank` too. Unknown kinds fall back to
+   `reasoning` and the balanced profile, so the two calls that produce the
+   product's ideas were not using the creative capability at all.
+2. **A resident model was rejected when free memory dropped below its size.**
+   `select` filtered on `size > available_gb` unconditionally. On a machine with
+   the 35B loaded and 10 GB free, the router discarded the warm model and fell
+   back to the 4B. `for_stage` now reads the real resident set and a resident
+   model bypasses the fit check — its weights are already paid for.
+
+### Golden Time (mandate §6/§7)
+
+`api/app/golden_time.py` + `GET`/`PUT /system/golden-time` + the dashboard's
+Autonomous card.
+
+- Observes **real** resources: free memory (`vm_stat`), swap in use
+  (`vm.swapusage`), load average, power source (`pmset`), human idle time
+  (`IOHIDSystem.HIDIdleTime`) and the models Ollama holds (`/api/ps`). A probe
+  that cannot be taken is `null` and is shown as `—`, never invented.
+- Priority classes P0–P7: a click, interrupted work resuming, an approved idea
+  awaiting its script, topic research, scheduled channel research,
+  competitor/reference intelligence, persona maintenance, evaluation.
+- Modes: `interactive` (only the click), `balanced` (P0–P3), `maximum` (P0–P6),
+  `overnight` (all), `paused` (nothing new).
+- Heavy **background** work (P2+) is gated on free memory, swap and load with a
+  per-mode threshold. P0 and P1 are the user's own work and are not
+  resource-gated — that distinction is what keeps four runner tests from
+  depending on the host's memory.
+- Enforced twice: the scheduler consults admission before each background
+  sweep, and a claimed job the machine cannot take is returned to the queue
+  unattempted (`defer`), so nothing is lost and nothing retries forever.
+
+### §4 measurement (real, this machine, `qwen3:4b`)
+
+| Call | Latency | Prompt | Completion | Rate | Output |
+| --- | --- | --- | --- | --- | --- |
+| `premise_tournament` | 304.0 s | 2,152 | 6,447 | 21.2 tok/s | 6 premises, 4 winners |
+| `topic_candidates` | 288.7 s | 2,889 | 6,262 | 21.7 tok/s | 2 candidates |
+
+Two findings that change the plan:
+
+- **The 4B is slower here, not faster.** The same two calls cost ~473 s on the
+  35B and ~593 s on the 4B, and the 4B returned **2** candidates where the 35B
+  returned 2–6. Routing creative work to the smallest model is not a win on
+  this hardware under this memory pressure.
+- **A trivial answer costs 161–213 completion tokens** (`"ok"` → 171). The
+  reasoning models are thinking on every call, and Ollama's OpenAI-compatible
+  endpoint does not honour `think: false` for `qwen3:4b` — with `think:false`
+  the reasoning is emitted *into* `content` (161 tokens, content = "Hmm, the
+  user just asked me…"), with `think:true` it is separated (`thinking` 772
+  chars, content "ok"). Neither removes it.
+
+### Follow-up: `think` is not the lever, and the fit check was on weights
+
+Two controlled experiments the same day:
+
+1. **`think` has no measurable effect.** The same tournament schema, same model,
+   three calls: `think=false` 72.6 s / 3,606 completion tokens, `think=true`
+   64.0 s / 3,606, unset 70.1 s / 3,606. Identical token counts. `think:false`
+   was already being sent; it changes nothing, so reasoning is not the cost
+   driver — context is.
+2. **The router fitted on weights, not on load.** With `qwen3:4b` resident,
+   `/api/ps` reported `size_vram` **12.56 GB** against 2.5 GB of weights (Ollama
+   allocates the 65,536-token window up front). `model_router.footprint_gb` now
+   uses a measured `footprint_gb` when the registry has one and a KV-grossed
+   estimate otherwise, and the Models page marks an estimate "est".
+
+Also landed: ideas-only modes (`quick`, `standard`, `autonomous`) no longer run
+the premise tournament. It measured 304 s / 6,447 completion tokens and its
+winners only steered the develop call that produced the ideas anyway; it is a
+before-scripts comparison, so `complete` and `deep` keep it.
+
+**Honest conclusion for §4:** the 4B is *slower* than the 35B on this machine
+(593 s vs 473 s for the same two calls) and returned 2 candidates where the 35B
+returned 2–6. Routing creative work to the smallest model is not a win here.
+The 2,000–3,500-token target is not met by model choice; it needs the evidence
+context compacted, and that is a quality-sensitive change that must be measured
+before it becomes the default.

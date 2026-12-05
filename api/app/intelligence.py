@@ -97,11 +97,18 @@ def premise_tournament_allowed(mode: str | None,
                                remaining_seconds: float | None = None) -> bool:
     """Whether this run can compare 10–16 premises and still start a script.
 
-    Quick discovery does not script, so it skips the pass. A missing clock
-    means the caller did not opt out. A clock that cannot cover the pass plus
-    one script develops the usual shortlist instead.
+    The tournament exists to compare premises *before writing scripts*, and its
+    winners only steer the develop call. Measured 2026-12-05 on this machine:
+    304 s and 6,447 completion tokens for six premises, on top of the 289 s /
+    6,262-token develop call that produces the ideas by itself. An ideas-only
+    run (quick, standard, autonomous) therefore does not pay for it; complete
+    and deep do, because they go on to scripts.
+
+    A missing clock means the caller did not opt out. A clock that cannot cover
+    the pass plus one script develops the usual shortlist instead.
     """
-    if mode == "quick":
+    current = normalise_mode(mode)
+    if current in ("quick", "standard", "autonomous"):
         return False
     if remaining_seconds is None:
         return True
