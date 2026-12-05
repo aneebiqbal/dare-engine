@@ -623,6 +623,37 @@ def store_brief(cur, topic_id: str, brief: dict, counts: dict | None = None,
     )
 
 
+def load_videos(cur, topic_id: str, limit: int = 40) -> list[dict]:
+    """Stored videos for a topic, newest first.
+
+    Reuse: a keyless run (or one whose quota is spent) still gets a video lane
+    and a brief from what the last run really discovered, instead of an empty
+    lane. These rows are already persisted, so nothing is fetched.
+    """
+    if not topic_id:
+        return []
+    cur.execute(
+        "SELECT video_id, url, title, summary, youtube_channel_id, channel_title, "
+        "thumbnail_url, published_at, duration_seconds, view_count, like_count, "
+        "comment_count, format, families, strategy, matched_terms, provider, "
+        "method, retrieved_at "
+        "FROM discovered_videos WHERE topic_id = %s "
+        "ORDER BY retrieved_at DESC NULLS LAST, published_at DESC NULLS LAST "
+        "LIMIT %s",
+        (str(topic_id), int(limit)),
+    )
+    cols = ("video_id", "url", "title", "summary", "channel_id", "channel_title",
+            "thumbnail", "published_at", "duration_seconds", "view_count",
+            "like_count", "comment_count", "format", "families", "strategy",
+            "matched_terms", "provider", "method", "retrieved_at")
+    out = []
+    for row in cur.fetchall():
+        item = dict(zip(cols, row))
+        if item.get("video_id"):
+            out.append(item)
+    return out
+
+
 def load_brief(cur, topic_id: str) -> dict | None:
     """The stored brief for a topic: ``{brief, counts, updated_at}`` or None."""
     cur.execute(

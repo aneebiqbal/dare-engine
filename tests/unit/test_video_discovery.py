@@ -423,3 +423,38 @@ def test_a_rate_limited_answer_is_reported_not_counted_as_no_matches(monkeypatch
     # The brief must say so rather than presenting an empty result as "no match".
     brief = video_discovery.build_brief(_topic("sourdough"), [], out["counts"], [])
     assert any("rate_limited" in line for line in brief["evidence_limitations"])
+
+
+def test_load_videos_returns_the_last_discoveries():
+    class Cur:
+        def __init__(self):
+            self.sql = self.params = None
+
+        def execute(self, sql, params=()):
+            self.sql, self.params = sql, params
+
+        def fetchall(self):
+            return [
+                ("v2", "https://youtube.com/watch?v=v2", "Newer", None, "UC_two",
+                 "Two", None, "2026-11-20T00:00:00+00:00", 120, 5, 1, 0, "long",
+                 ["challenge"], "established", ["video"], "youtube",
+                 "search.list", "2026-12-05T00:00:00+00:00"),
+                ("v1", "https://youtube.com/watch?v=v1", "Older", None, None,
+                 None, None, None, None, None, None, None, None, None, None,
+                 None, None, None, None),
+            ]
+
+    cur = Cur()
+    rows = video_discovery.load_videos(cur, "t")
+    assert [r["video_id"] for r in rows] == ["v2", "v1"]
+    assert rows[0]["channel_id"] == "UC_two" and rows[0]["format"] == "long"
+    assert "discovered_videos" in cur.sql and "ORDER BY" in cur.sql
+    assert cur.params == ("t", 40)
+
+
+def test_load_videos_never_queries_without_a_topic():
+    class Cur:
+        def execute(self, *a, **k):
+            raise AssertionError("must not query without a topic")
+
+    assert video_discovery.load_videos(Cur(), None) == []

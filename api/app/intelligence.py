@@ -1294,7 +1294,14 @@ def collect_evidence(topic: dict, plan: dict | None = None,
             if found.get("skipped"):
                 discovery_counts["skipped"] = found["skipped"]
             rows = []
-            for video in found.get("videos") or []:
+            videos = found.get("videos") or []
+            if found.get("skipped") and not videos:
+                # No key (or the quota is spent): the last run's real videos are
+                # still this topic's video lane. Reuse them, clearly marked,
+                # rather than returning an empty lane and no brief. Nothing is
+                # fetched and nothing is invented.
+                videos = video_discovery.load_videos(topic.get("id"))
+            for video in videos:
                 rows.append({
                     **video,
                     "provider": "youtube",
@@ -1302,6 +1309,11 @@ def collect_evidence(topic: dict, plan: dict | None = None,
                     "_family": (video.get("families") or [None])[0],
                     "_strategy": video.get("strategy"),
                 })
+            if found.get("skipped") and rows:
+                for row in rows:
+                    row["reused"] = True
+                    row["reuse_note"] = ("reused from this topic's earlier "
+                                         "discovery; no key was available")
             return rows
 
         tasks.append(("youtube", "youtube", _youtube_lane))
