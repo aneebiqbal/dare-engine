@@ -11,6 +11,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      # The acceptance suite drives real media (ffmpeg/ffprobe) and a real
+      # browser (Playwright). Without these the job failed on missing
+      # executables, not on the product.
+      - name: Install test dependencies
+        run: pip install -r tests/requirements.txt
+
+      - name: System dependencies (ffmpeg, Playwright browsers)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m playwright install --with-deps chromium
+
       - name: Acceptance tests
         run: make accept
 
