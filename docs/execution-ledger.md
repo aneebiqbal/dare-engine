@@ -11,12 +11,12 @@ Current branch: `feat/discover-workspace` in the isolated worktree
 
 | # | Requirement | State | Evidence / gap |
 | --- | --- | --- | --- |
-| 1 | Fix the intelligence bottleneck | **PARTIAL** | instrumented every call; tournament 204.7→177.4 s; candidate call 359.8 s + failure → 195.2 s + 2 candidates. Still two sequential ~3-minute calls, so the 4-minute idea target is not met. |
+| 1 | Fix the intelligence bottleneck | **PARTIAL** | instrumented every call; the tournament 204.7→177.4 s; the candidate call went from 359.8 s **and a schema failure that saved zero ideas** to 195–249 s with real candidates. Two production-shaped calls still cost ~473 s at the ~31 tok/s this machine sustains under load, so the 4-minute idea target is not met. Next lever: one compact call, or the two calls concurrently. |
 | 2 | Never discard useful AI output | **DONE** | `creative_candidates` + `persist_creative`; premises/concepts written before ranking/gating; Discover "Stored concepts" with validation state |
 | 3 | Fix all research modes | **DONE** | quick/standard/complete/deep/autonomous; `daily` alias; ideas-only modes never script |
 | 4 | Parallel multi-topic research | **PARTIAL** | durable jobs per topic exist; fair scheduling/heartbeat done. A 13-topic batch has not been run. |
 | 5 | Genuinely keyless video research | **PARTIAL** | reference-channel upload feeds now produce real video references with no key; commercial credentials still present in the env, so a credential-free certification has not been run. |
-| 6 | Repair stalled jobs | **PARTIAL** | independent per-job heartbeat added; wall-clock deadlines already existed. The original stall was not reproduced to a root cause. |
+| 6 | Repair stalled jobs | **PARTIAL** | independent per-job heartbeat added and observed beating during a long model call (a lease that used to freeze at claim time now updates every 20 s). The original stall was not reproduced to a root cause. |
 | 7 | Integrate Discover with the Brain | **PARTIAL** | creator memory (signal in and shown), lab/production links, stored candidates. Personas, competitor intel, originality and continuous learning are not connected. |
 | 8 | Complete open-source tool integrations | **PARTIAL** | SearXNG integrated and fixed; Ollama profile; nothing else adopted (each needs the measure-then-adopt pass). |
 | 9 | Complete the approved UI system | **PARTIAL** | foundation tokens + fonts; 7 routes reviewed, restyle ledger written; the skill's remaining routes are unreviewed and `/styleguide` is incomplete. |
