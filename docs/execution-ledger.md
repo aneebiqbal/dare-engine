@@ -26,9 +26,17 @@ Current branch: `feat/discover-workspace` in the isolated worktree
 | 13 | Browser + visual certification | **PARTIAL** | Discover certified (12 states/widths, a11y pass); the other routes are not. |
 | 14 | Autonomous continuation | **DONE** | this ledger + BUILD_STATE.md |
 
+## Environment note
+
+`web/node_modules` is empty in the main tree (the concurrent session is
+reinstalling it) and this worktree symlinks to it, so `next dev` / `next build`
+cannot run here. The API (port 8010) is healthy and all backend work continues.
+
 ## Next independently executable
 
 1. Finish the 13-topic batch with the fair scheduler and report per-topic outcomes.
 2. Run a credential-free (keyless) certification and confirm a video brief.
-3. Run a real `complete` run and report whether ideas now land and how long they take.
+3. Confirm a real run now saves ideas (the schema fix should make the candidate
+   call succeed); then measure the time to the first idea against the 4-minute
+   target and remove or parallelise the second model call.
 4. Continue the clipdesk-ui per-route review, writing `docs/ui/restyle-ledger.md` rows.
