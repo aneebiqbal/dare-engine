@@ -63,6 +63,9 @@ creative_requirements:
   - satisfying viewer payoff
   - original angle versus existing coverage
   - realistic production effort
+  # Owner direction 2026-12-05: any idea, but it must read as a curious video
+  # with the potential to reach a million viewers. Assessed, never promised.
+  - mass_reach_potential
 
 preferred_mechanisms:
   - playful_challenge
@@ -87,3 +90,4 @@ certification:
     - production_feasibility
     - research_duration
     - creative_entertainment_fit
+    - reach_potential

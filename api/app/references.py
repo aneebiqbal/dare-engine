@@ -2,14 +2,17 @@
 
 A reference is not ownership. The director records why a channel matters to this
 creator's strategy, the pillars and formats worth learning from, and their own
-observations. Resolution goes through the permitted YouTube Data API and stores
-only what is publicly visible; when no key is configured, or the reference is a
-private example, it is stored as a creator-added reference with the source link
-the creator supplied. No analytics are invented.
+observations. A reference that already is a channel id or channel URL resolves
+keylessly (its public upload feed is derivable from it); a bare handle goes
+through the permitted YouTube Data API. Only what is publicly visible is
+stored; when no key is configured, or the reference is a private example, it is
+stored as a creator-added reference with the source link the creator supplied.
+No analytics are invented.
 """
 from __future__ import annotations
 
 import json
+import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
@@ -91,7 +94,19 @@ def _list(cur, channel_id: str, include_archived: bool = False) -> list[dict]:
 
 
 def _resolve(ref: str) -> dict | None:
-    """Resolve a public reference through the permitted API. Never raises."""
+    """Resolve a public reference, keylessly when the ref already is a channel.
+
+    A channel id (``UC…``) or a ``youtube.com/channel/UC…`` URL is complete in
+    itself: the public upload feed is derivable from it with no API key. Only a
+    bare handle needs the Data API, so a keyless deployment can still add the
+    reference channels its video lane depends on.
+    """
+    text = (ref or "").strip()
+    match = re.search(r"UC[0-9A-Za-z_-]{22}", text)
+    if match:
+        return {"resolved_id": match.group(0), "resolved_handle": None,
+                "display_name": None, "avatar_url": None,
+                "subscriber_count": None}
     try:
         return creators._youtube_public(ref)
     except Exception:

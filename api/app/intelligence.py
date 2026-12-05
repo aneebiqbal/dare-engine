@@ -2162,6 +2162,12 @@ REJECTION_ADVICE.setdefault(
     "over generic news, a listicle or a dense tutorial unless the creator asked "
     "for that format",
 )
+REJECTION_ADVICE.setdefault(
+    "low_curiosity",
+    "the premise holds no tension and names no open question, so it reads as a "
+    "topic rather than a curious video; frame it as a question whose answer is "
+    "not obvious, and name the specific thing the viewer will see happen",
+)
 
 # Read last, so it is what the model checks its answer against. The full word
 # lists are in creative.CONCEPT_INSTRUCTION; repeating them here cost ~150
@@ -2542,8 +2548,9 @@ def run_premise_tournament(user: dict, topic: dict, records: list[dict],
         "video premises. Each is ONE sentence the viewer remembers, a specific "
         "title (not a release announcement), one playbook archetype, and effort "
         "quick|moderate|heavy. Vary archetypes. Prefer an entertaining premise "
-        "a stranger understands in one sentence. Use a technical comparison "
-        "only when the unknown result is the point. "
+        "a stranger understands in one sentence. Every premise is a question "
+        "whose answer is not obvious — a curiosity, never a subject overview. "
+        "Use a technical comparison only when the unknown result is the point. "
         "A software release or changelog is evidence, not a premise.\n"
         "Keep each premise to one sentence of at most ~30 words and each title "
         "under 15 words; a premise that explains at length costs the run its "

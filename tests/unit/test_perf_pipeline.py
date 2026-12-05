@@ -369,13 +369,19 @@ def test_ideation_instructions_are_compact_and_keep_every_rule():
     # free-vs-paid, internet investigation, personal experience), adding
     # ~440 characters of prompt contract (CONCEPT_INSTRUCTION 4,479 + steer
     # 521). Bound stays a soft ceiling so the packet cannot grow unnoticed.
-    assert len(text) < 5100, len(text)
+    # 2026-12-05 (owner direction): curiosity and million-view *potential*
+    # became product requirements, adding two rules (~195 characters). The
+    # ceiling moved once, deliberately and here, rather than silently; the
+    # packet is ~30 prompt tokens larger, which does not move latency.
+    assert len(text) < 5400, len(text)
     for rule in ("PROPOSED_EXPERIMENT", "EXPECT", "Never present a proposed result",
                  "version number", "I tried", "Do not copy an evidence title",
                  "explained", "step-by-step", "the truth about", "Understanding",
                  "you'll learn", "last 7 days", "never as the source of a fact",
                  "PRACTICAL_SOLUTION", "never do a long task twice",
-                 "never states the conclusion", "Never pad"):
+                 "never states the conclusion", "Never pad",
+                 "curious video", "million viewers",
+                 "never claim, predict or imply"):
         assert rule in text, rule
 
 
