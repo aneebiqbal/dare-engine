@@ -72,5 +72,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
+      # test_detect/test_transcribe load the real faster-whisper 'small' model;
+      # the suite runs with HF_HUB_OFFLINE=1, so it must already be cached.
+      - name: Cache the faster-whisper model
+        run: >-
+          HF_HUB_OFFLINE=0 python -c
+          "from faster_whisper import WhisperModel; WhisperModel('small')"
+
       - name: Unit and security suites (isolated database)
         run: python -m pytest tests/unit tests/security -q
