@@ -1,6 +1,6 @@
 [
-  ["/research/ideas/", "Read the script and sources, then approve or reject. Research more if it is not right."],
-  ["/research", "Every idea across your channels, newest first. Run research per channel."],
+  ["/research/ideas/", "Follow the five steps left to right. The button at the top is always the next thing to do."],
+  ["/research", "Pick topics and a depth, then follow each run. Finished ideas appear under Ideas."],
   ["/production", "Approved ideas, assignments, recordings, clips and exports."],
   ["/clips/", "Retitle, trim, pick a layout, add a voice-over, then export."],
   ["/clips", "Upload a recording or watch a render."],

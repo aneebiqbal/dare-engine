@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { Go } from "./dash/kit";
+import { Status } from "./ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CONNECTION_LABEL,
@@ -143,47 +145,61 @@ function Header({
           channel.video_count != null ? `${compact(channel.video_count)} videos` : "videos unknown",
         ].filter(Boolean);
 
+  const topics = [channel.category, ...(channel.niches || [])].filter(Boolean);
+
   return (
-    <header className="flex flex-col gap-3">
-      <Link href="/channels" className="folio hover:text-text">
+    <header className="flex flex-col gap-5 animate-entry">
+      <Link href="/channels" className="folio self-start hover:text-text">
         ← Channels
       </Link>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-4">
-          <Avatar url={channel.avatar_url} name={name} size={56} />
-          <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="app-h1 truncate">
-              {name}
-            </h1>
-            <CreativeIdentity channelId={channel.id} compact />
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-              <Badge tone={connection === "oauth" ? "success" : "muted"}>{CONNECTION_LABEL[connection]}</Badge>
-              {facts.length ? <span className="font-mono text-[11px]">{facts.join(" · ")}</span> : null}
-              {channel.public_url ? (
-                <a href={channel.public_url} target="_blank" rel="noreferrer" className="text-accent hover:underline">
-                  View on YouTube
-                </a>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+        <div className="flex min-w-0 items-center gap-5">
+          <Avatar url={channel.avatar_url} name={name} size={64} />
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Status kind={connection === "oauth" ? "done" : connection === "planned" ? "planned" : "queued"}>
+                {CONNECTION_LABEL[connection]}
+              </Status>
+              {facts.length ? (
+                <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">{facts.join(" · ")}</span>
               ) : null}
-            </p>
-            {channel.category || channel.niches?.length ? (
-              <p className="text-xs text-muted">{[channel.category, ...(channel.niches || [])].filter(Boolean).join(" · ")}</p>
-            ) : null}
+            </div>
+            <h1 className="app-h1 break-words">{name}</h1>
           </div>
         </div>
-        {connection !== "planned" ? (
-          <div className="flex flex-col items-end gap-1">
-            <Button size="sm" variant="outline" onClick={() => void refresh()} disabled={busy}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Go href={`/research?channel=${channel.id}`} variant="primary">
+            Research
+          </Go>
+          <Go href={`/ideas?channel=${channel.id}`}>Ideas</Go>
+          {channel.public_url ? (
+            <a
+              href={channel.public_url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-[2.75rem] items-center rounded-full border-[1.5px] border-text px-3.5 text-[0.8125rem] font-[560] transition-colors duration-1 ease-out hover:bg-text hover:text-bg"
+            >
+              View on YouTube
+            </a>
+          ) : null}
+          {connection !== "planned" ? (
+            <Button size="sm" variant="ghost" onClick={() => void refresh()} disabled={busy}>
               {busy ? "Refreshing…" : "Refresh"}
             </Button>
-            <span className="text-xs text-muted">
-              {updated ? `Updated ${updated}` : channel.provider_status === "pending" ? "First refresh pending" : "Not refreshed yet"}
-            </span>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
-      {connection === "planned" ? (
-        <p className="text-xs text-muted">A plan inside Clipdesk. No YouTube channel is linked, so there is no public data to show.</p>
-      ) : null}
+      <CreativeIdentity channelId={channel.id} compact />
+      <p className="max-w-[70ch] text-[0.8125rem] leading-[1.5] text-muted">
+        {topics.length ? `${topics.join(" · ")}. ` : ""}
+        {connection === "planned"
+          ? "A plan inside Clipdesk. No YouTube channel is linked, so there is no public data to show."
+          : updated
+            ? `Public details updated ${updated}.`
+            : channel.provider_status === "pending"
+              ? "First refresh pending."
+              : "Not refreshed yet."}
+      </p>
       {failed ? (
         <Notice tone="warn">
           The last refresh failed. Showing saved data{lastOk ? ` from ${lastOk}` : ""}.

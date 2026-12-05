@@ -496,9 +496,9 @@ export function Notice({ children, tone = "info" }: { children: ReactNode; tone?
       ? "bg-danger-soft text-danger border-danger/40"
       : "bg-surface-2 text-text border-border";
   return (
-    <p className={`rounded-[10px] border px-4 py-3 text-sm leading-relaxed ${styles}`} role="status">
+    <div className={`rounded-[10px] border px-4 py-3 text-sm leading-relaxed ${styles}`} role="status">
       {children}
-    </p>
+    </div>
   );
 }
 

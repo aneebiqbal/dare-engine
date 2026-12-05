@@ -54,10 +54,10 @@ export function ChoiceCard({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`flex min-h-[2.75rem] w-full flex-col gap-1.5 rounded-md p-4 text-left transition duration-1 ${
+      className={`relative flex min-h-[2.75rem] w-full flex-col gap-1.5 rounded-[14px] border-[1.5px] p-5 text-left transition-[border-color,box-shadow,background-color] duration-1 ease-out ${
         selected
-          ? "bg-accent-soft ring-1 ring-accent/60"
-          : "bg-surface ring-surface hover:bg-surface-2"
+          ? "border-text bg-surface shadow-[4px_4px_0_0_var(--text)]"
+          : "border-border bg-surface hover:border-text"
       } ${className}`}
     >
       {children}

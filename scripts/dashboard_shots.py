@@ -57,8 +57,10 @@ def main() -> None:
             for path in args.paths:
                 for theme in args.themes.split(","):
                     errors.clear()
-                    sep = "&" if "?" in path else "?"
-                    page.goto(f"{WEB}{path}{sep}theme={theme}", wait_until="networkidle", timeout=60000)
+                    base, _, frag = path.partition("#")
+                    sep = "&" if "?" in base else "?"
+                    target = f"{WEB}{base}{sep}theme={theme}" + (f"#{frag}" if frag else "")
+                    page.goto(target, wait_until="networkidle", timeout=60000)
                     try:
                         skip = page.get_by_role("button", name="Skip tour")
                         if skip.count():

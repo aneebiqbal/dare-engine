@@ -27,9 +27,10 @@ import {
   type ScenariosResult,
   type SuggestedInterest,
 } from "@/lib/channel-api";
-import { Badge, Button, Card, Input, Notice, Skeleton, Textarea, useToast } from "@/components/ui";
+import { Badge, Button, Card, Input, Mark, Notice, Skeleton, Textarea, useToast } from "@/components/ui";
 import { WorkHeader } from "./work";
 import { Avatar, Chip, ChoiceCard } from "./channel-chip";
+import { Go, PageHead } from "./dash/kit";
 
 const STORE_KEY = "clipdesk.channel-wizard.v1";
 const STEPS = ["Start", "Category", "Niches", "Questions", "Direction", "Persona", "Interests"];
@@ -283,43 +284,63 @@ export function ChannelWizard() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
-      <WorkHeader
-        eyebrow="Channels"
-        title="Create a channel"
+    <div className="flex w-full max-w-5xl flex-col gap-10">
+      <PageHead
+        index={`New channel · step ${s.step + 1} of ${STEPS.length}`}
+        title={
+          <>
+            Give the Brain a <Mark>channel</Mark> to think for
+          </>
+        }
+        lede="Seven short steps. Your answers become the persona and strategy every idea is written against, and you can change any of them later."
         actions={
-          <div className="flex items-center gap-3">
+          <>
             {s.maxStep > 0 ? (
-              <button type="button" onClick={reset} className="text-sm text-muted hover:text-text">
+              <Button size="sm" variant="ghost" onClick={reset}>
                 Start over
-              </button>
+              </Button>
             ) : null}
-            <Link href="/channels" className="text-sm text-muted hover:text-text">
-              All channels
-            </Link>
-          </div>
+            <Go href="/channels">All channels</Go>
+          </>
         }
       />
 
-      <nav aria-label="Steps" className="flex flex-wrap gap-1.5">
-        {STEPS.map((label, i) => {
-          const can = reachable(i);
-          const current = s.step === i;
-          return (
-            <button
-              key={label}
-              type="button"
-              disabled={!can}
-              aria-current={current ? "step" : undefined}
-              onClick={() => go(i)}
-              className={`rounded-full px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] transition disabled:opacity-40 ${
-                current ? "bg-hi text-hi-ink" : "bg-surface-2 text-muted hover:text-text"
-              }`}
-            >
-              {i + 1} {label}
-            </button>
-          );
-        })}
+      <nav aria-label="Steps">
+        <ol className="grid grid-cols-7 border-y-[1.5px] border-text">
+          {STEPS.map((label, i) => {
+            const can = reachable(i);
+            const current = s.step === i;
+            const done = i < s.step;
+            return (
+              <li key={label} className={i > 0 ? "border-l border-border" : ""}>
+                <button
+                  type="button"
+                  disabled={!can}
+                  aria-current={current ? "step" : undefined}
+                  aria-label={`Step ${i + 1}: ${label}${done ? ", done" : ""}`}
+                  onClick={() => go(i)}
+                  className={`flex h-full min-h-[3.75rem] w-full flex-col items-start justify-between gap-1.5 px-2 py-2.5 text-left transition-colors duration-1 ease-out disabled:cursor-not-allowed sm:px-3 ${
+                    current ? "bg-text text-bg" : can ? "text-text hover:bg-surface-2" : "text-muted"
+                  }`}
+                >
+                  <span className="flex w-full items-center justify-between gap-1">
+                    <span className={`font-mono text-[0.72rem] tracking-[0.14em] ${current ? "text-bg/70" : "text-muted"}`}>
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span
+                      aria-hidden
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        done ? "bg-success" : current ? "bg-hi" : "border border-dashed border-muted"
+                      }`}
+                    />
+                  </span>
+                  <span className="hidden truncate text-[0.8125rem] font-medium md:block">{label}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="mt-3 text-[0.8125rem] font-medium md:hidden">{STEPS[s.step]}</p>
       </nav>
 
       {s.step === 0 && <StepStart s={s} update={update} next={() => go(1)} identityOk={identityOk} />}
@@ -362,13 +383,15 @@ function StepFrame({
   footer?: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-semibold tracking-[-0.01em]">{title}</h2>
-        {hint ? <p className="text-sm text-muted">{hint}</p> : null}
+    <section className="flex flex-col gap-6 animate-entry">
+      <div className="flex flex-col gap-2">
+        <h2 className="app-h2">{title}</h2>
+        {hint ? <p className="max-w-[62ch] text-[0.9375rem] leading-[1.55] text-muted">{hint}</p> : null}
       </div>
       {children}
-      {footer ? <div className="flex flex-wrap items-center gap-2 pt-1">{footer}</div> : null}
+      {footer ? (
+        <div className="flex flex-wrap items-center gap-3 border-t-[1.5px] border-text pt-5">{footer}</div>
+      ) : null}
     </section>
   );
 }
