@@ -428,9 +428,17 @@ export const api = {
       queued: { class: number; label: string; queued: number }[];
       active: { class: number; label: string; active: number }[];
       last_defer: { at: number; reason: string } | null;
+      last_recovery: { at: number; released: string | null; recovered: boolean;
+                       available_gb_before: number | null;
+                       available_gb_after: number | null } | null;
     }>("/system/golden-time"),
   setGoldenTimeMode: (mode: string) =>
     put<{ mode: string; modes: string[] }>("/system/golden-time", { mode }),
+  recoverGoldenTime: () =>
+    post<{ recovered: boolean; released: string | null;
+           available_gb_before: number | null; available_gb_after: number | null;
+           blockers_before: string[]; blockers_after: string[] }>(
+      "/system/golden-time/recover"),
   updateSettings: (fields: Record<string, unknown>) =>
     patch<{ ok: boolean } & Record<string, unknown>>("/settings", fields),
   deleteAccount: () => del("/account"),

@@ -22,6 +22,7 @@ The mode is deployment-wide (``global_settings``) and defaults to ``balanced``.
 """
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import time
@@ -341,4 +342,85 @@ def status() -> dict:
         "queued": _queue_counts(),
         "active": _active_counts(),
         "last_defer": last_defer(),
+        "last_recovery": last_recovery(),
     }
+
+
+# --- recovery -----------------------------------------------------------------
+
+RECOVERY_KEY = "golden_time:last_recovery"
+
+
+def _active_total() -> int:
+    return sum(row["active"] for row in _active_counts())
+
+
+def _free_models() -> str | None:
+    """Ask the local engine bridge to unload its models. Never raises.
+
+    This is the one resource Clipdesk actually owns: the models it asked Ollama
+    to load. The bridge may be absent (a remote deployment), in which case there
+    is nothing to release and the honest answer is None.
+    """
+    try:
+        import urllib.request
+
+        from . import model_router
+        from .config import settings
+
+        base = settings.model_bridge_url.rstrip("/")
+        req = urllib.request.Request(base + "/models/free", data=b"{}",
+                                     method="POST",
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            body = json.loads(resp.read() or b"{}")
+        model_router.invalidate_resident_cache()
+        return "unloaded" if body.get("ok", True) else str(body.get("error"))[:200]
+    except Exception:  # noqa: BLE001 - a release is best-effort, never a blocker
+        return None
+
+
+def note_recovery(summary: dict) -> None:
+    try:
+        store(RECOVERY_KEY, json.dumps(summary, ensure_ascii=False)[:400])
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def last_recovery() -> dict | None:
+    raw = stored(RECOVERY_KEY) or ""
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def recover() -> dict:
+    """The full lifecycle: observe, diagnose, release what we own, reassess.
+
+    Refusal alone is not a recovery. When heavy inference is blocked and no
+    Clipdesk job is running, the models Clipdesk loaded are the resource it can
+    give back, so they are released and the machine is reassessed. The result is
+    persisted so the Activity surface can show what happened rather than only
+    what is blocked.
+    """
+    before = probe()
+    blockers_before = resource_blockers(before)
+    released = None
+    current = mode()
+    if blockers_before and current not in ("paused", "interactive"):
+        if _active_total() == 0:
+            released = _free_models()
+    after = probe()
+    blockers_after = resource_blockers(after)
+    summary = {
+        "at": int(time.time()),
+        "blockers_before": blockers_before,
+        "released": released,
+        "available_gb_before": before.get("available_gb"),
+        "available_gb_after": after.get("available_gb"),
+        "blockers_after": blockers_after,
+        "recovered": bool(blockers_before) and not blockers_after,
+    }
+    note_recovery(summary)
+    return summary

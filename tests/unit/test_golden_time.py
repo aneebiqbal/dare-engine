@@ -130,3 +130,65 @@ def test_status_reports_mode_resources_and_queue():
     assert body["mode"] in golden_time.OPERATING_MODES
     assert "resources" in body and "queued" in body and "active" in body
     assert {row["class"] for row in body["queued"]} == set(golden_time.CLASS_LABELS)
+
+
+def _quiet(monkeypatch, blockers=("no memory",), active=0):
+    monkeypatch.setattr(golden_time, "mode", lambda: "balanced")
+    monkeypatch.setattr(golden_time, "resource_blockers",
+                        lambda sample=None: list(blockers))
+    monkeypatch.setattr(golden_time, "probe",
+                        lambda: {"available_gb": 1.0, "swap_used_gb": 30.0,
+                                 "load": 20.0, "power": "ac",
+                                 "resident_models": ["qwen3:4b"], "taken_at": 0})
+    monkeypatch.setattr(golden_time, "_active_counts",
+                        lambda: [{"class": 0, "label": "x", "active": active}])
+
+
+def test_recover_releases_owned_models_when_blocked_and_idle(monkeypatch):
+    _quiet(monkeypatch, active=0)
+    calls = []
+    monkeypatch.setattr(golden_time, "_free_models", lambda: calls.append(1) or "unloaded")
+    out = golden_time.recover()
+    assert calls == [1]
+    assert out["released"] == "unloaded"
+    assert out["blockers_before"] == ["no memory"]
+
+
+def test_recover_does_not_release_while_work_is_running(monkeypatch):
+    """Unloading a model under a running job would break it, not recover it."""
+    _quiet(monkeypatch, active=2)
+    monkeypatch.setattr(golden_time, "_free_models",
+                        lambda: (_ for _ in ()).throw(AssertionError("released")))
+    assert golden_time.recover()["released"] is None
+
+
+def test_recover_does_nothing_when_the_mode_says_stop(monkeypatch):
+    _quiet(monkeypatch, active=0)
+    monkeypatch.setattr(golden_time, "mode", lambda: "paused")
+    monkeypatch.setattr(golden_time, "_free_models",
+                        lambda: (_ for _ in ()).throw(AssertionError("released")))
+    assert golden_time.recover()["released"] is None
+
+
+def test_recover_reports_whether_the_blockers_cleared(monkeypatch):
+    """The first probe is the blocked machine; after the release, a good one."""
+    monkeypatch.setattr(golden_time, "mode", lambda: "balanced")
+    samples = iter(({"available_gb": 1.0, "swap_used_gb": 30.0, "load": 20.0,
+                     "power": "ac", "resident_models": ["qwen3:4b"], "taken_at": 0},
+                    {"available_gb": 9.0, "swap_used_gb": 4.0, "load": 2.0,
+                     "power": "ac", "resident_models": [], "taken_at": 0}))
+    monkeypatch.setattr(golden_time, "probe", lambda: next(samples))
+    monkeypatch.setattr(golden_time, "_active_counts",
+                        lambda: [{"class": 0, "label": "x", "active": 0}])
+    monkeypatch.setattr(golden_time, "resource_blockers",
+                        lambda sample=None: ([] if (sample or {}).get("available_gb", 0) > 5
+                                             else ["no memory"]))
+    monkeypatch.setattr(golden_time, "_free_models", lambda: "unloaded")
+    out = golden_time.recover()
+    assert out["recovered"] is True and out["blockers_after"] == []
+    assert out["available_gb_before"] == 1.0 and out["available_gb_after"] == 9.0
+
+
+def test_status_exposes_the_last_recovery():
+    body = golden_time.status()
+    assert "last_recovery" in body

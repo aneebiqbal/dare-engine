@@ -110,6 +110,22 @@ def golden_time_set_mode(request: Request, payload: dict) -> dict:
             "status": golden_time.status()}
 
 
+@router.post("/system/golden-time/recover")
+def golden_time_recover(request: Request) -> dict:
+    """Run the recovery lifecycle once: observe, release what we own, reassess.
+
+    Refusal alone is not recovery. This is the operator-triggered half; the
+    scheduler's own admission still prevents queueing work the machine cannot
+    carry.
+    """
+    from .users import require_admin
+
+    require_admin(request)
+    from . import golden_time
+
+    return golden_time.recover()
+
+
 @router.get("/system/status")
 def system_status(request: Request) -> dict:
     user = current_user(request)

@@ -1,5 +1,6 @@
 """Integration keys: masking, encryption and the live status mapping."""
 import importlib.util
+import os
 import pathlib
 import sys
 import urllib.error
@@ -156,20 +157,28 @@ def test_normal_mode_still_resolves_an_environment_key(monkeypatch):
     assert keys.resolve("youtube") == "env-key"
 
 
-def test_the_dotenv_source_is_controllable(monkeypatch):
+def test_the_dotenv_source_is_controllable():
     """`CLIPDESK_ENV_FILE` decides which dotenv file Pydantic reads, so a profile
     can deliberately avoid the default one. Without this the file silently
-    restores every credential however the environment was scrubbed."""
-    import importlib
-    import os
+    restores every credential however the environment was scrubbed.
 
-    monkeypatch.setenv("CLIPDESK_ENV_FILE", "/tmp/clipdesk-profile.env")
-    import app.config as config
+    Run in a subprocess: importing the settings module is what captures the
+    source, and reloading it in-process would leak into every other test.
+    """
+    import subprocess
 
-    importlib.reload(config)
-    try:
-        assert config.Settings.model_config["env_file"] == "/tmp/clipdesk-profile.env"
-    finally:
-        monkeypatch.delenv("CLIPDESK_ENV_FILE", raising=False)
-        importlib.reload(config)
-    assert config.Settings.model_config["env_file"] == ".env"
+    root = pathlib.Path(__file__).resolve().parents[2]
+    code = ("import os, sys;"
+            f"sys.path.insert(0, {str(root / 'api')!r});"
+            "from app.config import Settings;"
+            "print(Settings.model_config['env_file'])")
+    env = {k: v for k, v in os.environ.items() if k != "CLIPDESK_ENV_FILE"}
+    env["CLIPDESK_ENV_FILE"] = "/tmp/clipdesk-profile.env"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True,
+                         text=True, env=env, cwd=str(root)).stdout.strip()
+    assert out == "/tmp/clipdesk-profile.env"
+
+    env.pop("CLIPDESK_ENV_FILE")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True,
+                         text=True, env=env, cwd=str(root)).stdout.strip()
+    assert out == ".env"

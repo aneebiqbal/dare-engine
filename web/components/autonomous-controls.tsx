@@ -24,6 +24,9 @@ type GoldenTime = {
   queued: { class: number; label: string; queued: number }[];
   active: { class: number; label: string; active: number }[];
   last_defer: { at: number; reason: string } | null;
+  last_recovery?: { at: number; released: string | null; recovered: boolean;
+                    available_gb_before?: number | null;
+                    available_gb_after?: number | null } | null;
 };
 
 const MODE_HINT: Record<string, string> = {
@@ -72,6 +75,21 @@ export function AutonomousControls({ compact = false }: { compact?: boolean }) {
       toast(`Autonomous mode: ${mode}`, "success");
     } catch (exc) {
       toast(errorMessage(exc, "Could not change the mode."), "danger");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const recover = async () => {
+    setBusy("recover");
+    try {
+      const out = await api.recoverGoldenTime();
+      await load();
+      toast(out.recovered
+        ? `Recovered: ${out.available_gb_after} GB free`
+        : "No owned resources to release; still blocked.", out.recovered ? "success" : "info");
+    } catch (exc) {
+      toast(errorMessage(exc, "Recovery failed."), "danger");
     } finally {
       setBusy(null);
     }
@@ -263,6 +281,14 @@ export function AutonomousControls({ compact = false }: { compact?: boolean }) {
           </p>
         )}
 
+        {state.last_recovery && (
+          <p className="text-xs text-muted">
+            {state.last_recovery.recovered
+              ? `Recovered: ${state.last_recovery.available_gb_before ?? "—"} → ${state.last_recovery.available_gb_after ?? "—"} GB free`
+              : `Last recovery released nothing${state.last_recovery.released ? ` (${state.last_recovery.released})` : ""}; still blocked`}
+          </p>
+        )}
+
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
             Admits
@@ -272,9 +298,14 @@ export function AutonomousControls({ compact = false }: { compact?: boolean }) {
           </span>
         </div>
 
-        <Button size="sm" variant="outline" onClick={() => void load()} disabled={busy !== null}>
-          Refresh
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" onClick={() => void load()} disabled={busy !== null}>
+            Refresh
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => void recover()} disabled={busy !== null}>
+            Recover resources
+          </Button>
+        </div>
       </div>
     </Section>
   );
