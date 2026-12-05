@@ -135,3 +135,67 @@ def test_an_unset_stage_model_is_routed_by_job_kind():
     assert reg[fast]["resident_gb"] <= reg[creative]["resident_gb"]
     assert "fast" in reg[fast]["capabilities"] or "reasoning" in reg[fast]["capabilities"]
     assert "creative" in reg[creative]["capabilities"]
+
+
+def _used_kinds():
+    """Every job kind the codebase actually passes to run_ai/complete_json."""
+    import ast
+
+    root = pathlib.Path(__file__).resolve().parents[2]
+    kinds = set()
+    for path in (root / "api").rglob("*.py"):
+        try:
+            tree = ast.parse(path.read_text(errors="ignore"))
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            fn = node.func
+            name = fn.id if isinstance(fn, ast.Name) else (
+                fn.attr if isinstance(fn, ast.Attribute) else "")
+            if name not in ("run_ai", "complete_json", "worker_model",
+                            "select_for_kind"):
+                continue
+            if name == "run_ai" and len(node.args) > 2:
+                arg = node.args[2]
+                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                    kinds.add(arg.value)
+            for kw in node.keywords:
+                if (kw.arg == "kind" and isinstance(kw.value, ast.Constant)
+                        and isinstance(kw.value.value, str)):
+                    kinds.add(kw.value.value)
+    return kinds
+
+
+def test_every_job_kind_in_the_codebase_has_a_capability():
+    """A kind missing from the map silently routes as generic "reasoning".
+
+    That is exactly how `premise_tournament` and `topic_candidates` — the two
+    flagship creative calls — were routed to a small model.
+    """
+    known = set(model_router.registry().get("kind_capability", {}))
+    missing = _used_kinds() - known
+    assert not missing, f"job kinds with no capability mapping: {sorted(missing)}"
+
+
+def test_a_resident_model_is_reusable_even_when_it_exceeds_free_memory():
+    """A loaded model is already paid for; rejecting it because the machine now
+    has less free RAM than the model's size would throw away a warm model."""
+    reg = model_router.registry()["models"]
+    big = "qwen3.6:35b-mlx"
+    assert big in reg
+    chosen = model_router.select_for_kind(
+        "ideate", resident=(big,), available_gb=reg[big]["resident_gb"] - 1)
+    assert chosen == big
+    # A fast stage still must not be pushed onto the big model by residency.
+    assert model_router.select_for_kind(
+        "suggest", resident=(big,), available_gb=reg[big]["resident_gb"] - 1) != big
+
+
+def test_for_stage_reads_the_real_resident_set(monkeypatch):
+    monkeypatch.setattr(model_router, "resident_models", lambda: ("qwen3.6:35b-mlx",))
+    monkeypatch.setattr(model_router, "measure_available_gb", lambda: 10.0)
+    assert model_router.for_stage("ideate") == "qwen3.6:35b-mlx"
+    # An explicit stage model still wins over residency.
+    assert model_router.for_stage("ideate", "qwen3:4b") == "qwen3:4b"

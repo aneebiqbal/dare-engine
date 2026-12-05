@@ -22,6 +22,7 @@ import json
 import os
 import pathlib
 import threading
+import time
 
 _DEFAULT_REGISTRY_PATHS = (
     os.environ.get("MODEL_REGISTRY_PATH"),
@@ -107,7 +108,12 @@ def select(capability: str, *, profile: str = "automatic",
             if not model.get("available", True):
                 continue
             size = float(model.get("resident_gb") or model.get("size_gb") or 8)
-            if size > float(available_gb):
+            # A model already resident has already been paid for: its weights
+            # are not part of the memory this call still needs, so it is
+            # reusable even when the measured free memory is smaller than it.
+            # Without this, a loaded creative model was rejected the moment
+            # the machine had less free RAM than the model's size.
+            if size > float(available_gb) and name not in resident:
                 continue
             candidates.append((name, model))
         if candidates:
@@ -170,6 +176,8 @@ def for_stage(kind: str | None, explicit: str | None = None, *,
     if explicit and str(explicit).strip():
         return str(explicit).strip()
     capability = capability_for_kind(kind)
+    if not resident:
+        resident = resident_models()
     return select(
         capability,
         profile=_CAPABILITY_PROFILE.get(capability, "automatic"),
@@ -178,6 +186,42 @@ def for_stage(kind: str | None, explicit: str | None = None, *,
                       else available_gb),
         requested=None,
     )
+
+
+_resident_cache: tuple[float, tuple[str, ...]] | None = None
+_RESIDENT_TTL = 5.0
+
+
+def resident_models() -> tuple[str, ...]:
+    """The models Ollama currently holds in memory, cached for a few seconds.
+
+    Reused because a resident model costs nothing to call again, so the router
+    can prefer it. A failure (no Ollama, Docker without a host bridge) yields
+    an empty tuple, which is exactly the old behaviour.
+    """
+    global _resident_cache
+    now = time.monotonic()
+    if _resident_cache and now - _resident_cache[0] < _RESIDENT_TTL:
+        return _resident_cache[1]
+    names: tuple[str, ...] = ()
+    try:
+        import urllib.request
+
+        base = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+        with urllib.request.urlopen(base + "/api/ps", timeout=2) as resp:
+            data = json.loads(resp.read())
+        names = tuple(sorted(m.get("name", "") for m in data.get("models", [])
+                            if m.get("name")))
+    except Exception:  # noqa: BLE001 - residency is an optimisation, never a blocker
+        names = ()
+    _resident_cache = (now, names)
+    return names
+
+
+def invalidate_resident_cache() -> None:
+    """For tests and after an explicit pull/unload."""
+    global _resident_cache
+    _resident_cache = None
 
 
 def measure_available_gb() -> float | None:
