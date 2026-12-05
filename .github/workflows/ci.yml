@@ -47,8 +47,14 @@ jobs:
         with:
           python-version: "3.14"
 
+      # The unit suite imports the API (fpdf2, boto3, simpleobsws, ...) and the
+      # clip worker shells out to ffmpeg, so CI needs both or collection fails
+      # and the CI-gated deploy never runs.
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: Install test dependencies
-        run: pip install -r tests/requirements.txt
+        run: pip install -r api/requirements.txt -r tests/requirements.txt
 
       - name: Unit and security suites (isolated database)
         run: python -m pytest tests/unit tests/security -q

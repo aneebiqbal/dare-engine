@@ -10,6 +10,8 @@ import sys
 import tempfile
 import types
 
+import pytest
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
@@ -53,7 +55,9 @@ def test_mlx_configured_but_unreachable_still_uses_cpu(monkeypatch):
         def transcribe(self, *a, **k):
             return iter([]), None
 
-    monkeypatch.setattr("faster_whisper.WhisperModel", FakeModel)
+    # A stub module, so the test needs neither the package nor a model download.
+    monkeypatch.setitem(sys.modules, "faster_whisper",
+                        types.SimpleNamespace(WhisperModel=FakeModel))
     assert transcribe("unused.mp4") == []
     assert seen == {"device": "cpu", "compute_type": "int8"}
     assert actual_compute() == ("cpu", "int8")
@@ -68,6 +72,8 @@ def test_unload_drops_the_resident_model():
 def test_window_transcript_keeps_speech():
     if not TRAILER.exists():
         return
+    # Real speech recognition: needs the optional faster-whisper runtime.
+    pytest.importorskip("faster_whisper")
     with tempfile.TemporaryDirectory() as tmp:
         window = str(pathlib.Path(tmp) / "window.mp4")
         subprocess.run(
