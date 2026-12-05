@@ -3,6 +3,21 @@
 -- and strategy proposals are scoped by persona_id so switching personas does
 -- not collide version numbers or draft/approved rows.
 
+-- A database migrated before 0043 has the *old* single-persona table
+-- (id, channel_id, created_by, data, version, active). This file's schema is
+-- different, and `CREATE TABLE IF NOT EXISTS` silently no-ops on it, leaving
+-- every later statement failing on a column that is not there. Move the legacy
+-- table aside rather than losing its rows.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_name = 'channel_personas' AND column_name = 'active')
+       AND NOT EXISTS (SELECT 1 FROM information_schema.columns
+                WHERE table_name = 'channel_personas' AND column_name = 'is_active') THEN
+        ALTER TABLE channel_personas RENAME TO channel_personas_legacy;
+    END IF;
+END $$;
+
 CREATE TABLE IF NOT EXISTS channel_personas (
     id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     channel_id        uuid NOT NULL REFERENCES creator_channels(id) ON DELETE CASCADE,
