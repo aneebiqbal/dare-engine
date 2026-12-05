@@ -206,3 +206,33 @@ Concurrent work preserved, not committed: `shared/llm.py`, `model_router.py`,
 `tests/unit/test_context_budget.py` (context control) and `creative.py`,
 `intelligence.py`, `playbook.py` (creative mechanisms) are being edited by other
 agents in this checkout. Nothing was committed, pushed or deployed.
+
+## 2026-12-06 — durable queue credit + automatic reconciliation
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| `tests/unit` | **1715 passed, 2 skipped, 0 failed** | `clipdesk_unit`, full run |
+| Targeted (budget / live / reconcile / auto-resume) | **157 then 67 passed** | `test_auto_resume.py` 7 tests |
+| Site | **PASS, 0 failing routes** | `scripts/verify_site.py` |
+| Commits | `7f0938b`, `2266169` | pushed to `origin/main` |
+| API deploy | live | `pm2` `clipdesk-api` restarted, health 200 |
+
+Diagnosis: 15 runs ended `budget_exhausted` having generated nothing. Their
+model calls queued behind the one paired Mac for 10-25 min, but the run's
+`deadline_epoch` was persisted only at stage boundaries — so a lease loss or a
+re-queued job re-admitted the run with a deadline that had already passed and
+stopped with `active_seconds = 0`.
+
+Repairs: `_persist_credit` (written every 15 s by the model-wait heartbeat), a
+`time_breakdown` in the run counters (admission / queue / parked / retrieval /
+inference), and `auto_resume_device_stops` now reconciles every `budget_exhausted`
+and `interrupted` run from its last checkpoint. `QUEUE_CREDIT_CAP_SECONDS`
+900 → 3600; `RESEARCH_CONCURRENCY` 4 → 8.
+
+Measured after deploy: `budget_exhausted` 15 → **0**, `interrupted` 3 → **0**;
+28 of 42 runs active, 7 done, 4 partially completed, 3 failed (external).
+Production ideas: **53** (34 from live runs + 19 recovered exploratory).
+
+Next executable task: finish the model-call efficiency pass (single-pass vs
+multi-pass, model-affinity grouping, context right-sizing) and evaluate the 53
+ideas for duplicates and generic mechanisms.
