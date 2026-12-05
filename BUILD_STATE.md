@@ -1,6 +1,170 @@
 # Build state
 
-Updated 2026-12-05 (intelligence optimization sprint — models, BP certification, creative, performance).
+Updated 2026-12-05 (isolated dev lifecycle, keyless discovery, real-model run,
+Discover browser certification).
+
+## Isolated dev lifecycle + keyless + live model, verified 2026-12-05
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Dev stack lifecycle | **implemented** | `scripts/dev_stack.sh up\|down\|restart\|status\|health\|logs`; per-database runtime dir `.dev-<db>/`; pidfiles; refuses a port it did not start; refuses a non-local `DATABASE_URL` |
+| Manual env setup | **removed** | shims, storage, uploads, logs and pidfiles are created in one gitignored dir; `.dev/` and `.dev-*/` are ignored |
+| Accidental production DB | **guarded** | `refuse_remote_db()` exits on a non-loopback host and warns when the repo `.env` points elsewhere |
+| SearXNG (keyless) | **up + fixed** | `dev_stack.sh searxng up`; `docker-compose.dev.yml` publishes the gateway; fixed the missing `SEARXNG_CONTACT_URL` that stopped the Wikimedia engines registering |
+| Keyless engine certification | **37 real evidence records** | `scripts/dev_keyless.py` with `YOUTUBE_API_KEY=""`: planned `gdelt, github_issues, stackexchange, searxng, tavily, exa, firecrawl`; providers `{github_issues:10, searxng:10, exa:9, stackexchange:8}`; YouTube honestly skipped |
+| Real local model | **qwen3.6:35b-mlx** | `DEV_LLM=ollama` profile; `ai_usage` records the 35B on `topic_candidates` |
+| Discover states | **8 screenshots** | populated (52 cards), reference detail, loading, partial, rate-limited, error, no-channel, and 1920/1280/1024/390 — `benchmarks/screenshots/discover-2026-12-05/` |
+| Accessibility | **PASS** | `tests/screenshots/a11y.py` with axe-core: 0 serious/critical on `/discover` at phone/desktop × dark/light |
+| Duplicate-key defect | **found + fixed** | a video discovered under two topics rendered twice; the endpoint now picks one topic per `video_id` and the UI dedupes defensively |
+| Link-contrast defect | **found + fixed** | `right-rail.tsx` "Device setup" was colour-only; now always underlined (axe `link-in-text-block`) |
+
+### Real-model latency, measured 2026-12-05 (qwen3.6:35b-mlx)
+
+A `daily` run (900 s budget) on the topic "video editing experiments":
+
+| Stage | Measured |
+| --- | --- |
+| retrieve | **13.8 s** (43 evidence records, 20 video references, 18 channels) |
+| demand | 1.2 s |
+| ideate (candidates + premise tournament) | **~620 s** |
+| outcome | `budget_exhausted` at `qualify` — 267 s left, 270 s reserved |
+| model output | `premise_tournament`: 2,063 prompt tokens → **8,583 completion tokens** of real structured premises |
+
+So the model is not the throughput problem (87.7 tok/s measured): **prompt
+evaluation plus the number of sequential model stages is**. The mission's
+targets — first evidence <60 s, first idea <4 min, first script <7 min — are
+**not met** by this local configuration, and the run preserved its partial
+results (43 evidence, 20 references, the brief) rather than reporting success.
+`quick` mode (90 s) is not viable for a real run at all; `daily` is the honest
+mode.
+
+### Findings from the live runs
+
+* The **quick** run budget (90 s) is too tight for a real retrieval: a run with
+  33 videos and SearXNG reached `budget_exhausted` at `ideate`. `daily` (900 s)
+  is the honest mode for a real certification.
+* A keyless job stalled at `retrieve` with a frozen heartbeat and needed a
+  restart. The engine path itself is verified directly
+  (`scripts/dev_keyless.py`); the job-level stall is recorded as an open defect.
+* YouTube answered **HTTP 429** for a stretch; the planner recorded
+  `rate_limited: http 429` per query and produced no invented references. It
+  recovered later (33 videos on the next run).
+* `searxng` needed `SEARXNG_CONTACT_URL`; without it the Wikimedia engines
+  refuse to register and every query silently returns nothing.
+
+### Honest remaining blockers
+
+1. **No live worker pair.** The dev stacks run `EXECUTION_MODE=LOCAL_DIRECT`
+   with Ollama, which is real inference but not the production remote-worker
+   path.
+2. **Keyless topics get no video brief.** The brief needs a video-lane attempt;
+   with no YouTube key there is none, so the topic shows "No brief yet".
+3. **The `clipdesk-ui` restyle is foundation-only.** The token blocks in
+   `web/app/globals.css` now carry the mandated porcelain / graphite / lime
+   values, `hi`/`hi-ink` are Tailwind colours, Bricolage Grotesque + Instrument
+   Serif are loaded in `app/layout.tsx`, and headings use the display face.
+   `/discover`, `/`, `/landing`, `/channels`, `/research` and `/lab` were
+   re-screenshotted in dark and light with **0 console errors** and `/discover`
+   passes axe at four size/theme combinations. The remaining pages on the
+   skill's list have not been individually reviewed; `docs/ui/restyle-ledger.md`
+   does not exist yet.
+4. **Not committed.** Everything is in `/Users/mac/Desktop/products/clipdesk-wt`.
+
+## Discovery v2 + Discover workspace, verified 2026-12-05
+
+## Discovery v2 + Discover workspace, verified 2026-12-05
+
+Continues the YouTube-first correction. The first version searched five query
+families with `order=viewCount` inside a 30-day window; a live run returned eight
+references and the brief showed whole angles missing.
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Search strategies | **implemented + tested** | `video_discovery.STRATEGIES`: `evergreen` (viewCount, unbounded), `recent` (date, 21 d), `relevance` (relevance, unbounded). The 30-day window that hid the canon is gone. |
+| Adaptive allocation | **implemented + tested** | `allocate()` re-orders the remaining budget toward the strategy that has produced relevant evidence; an empty family no longer consumes its slot. |
+| Per-query metrics | **implemented + live** | `counts["per_query"]`: returned / unique / duplicates / relevant / matched_terms / information_gain / units / latency. A live run reported 5 queries, 500 units, 19 unique, 16 relevant. |
+| Quota planner | **implemented + tested** | `search_budget()` spends only `10,000 − used − 2,000` reserve; `connectors.youtube_units_today()` reads the ledger; `youtube_search` now ledger its 100 units. An unreadable ledger means no searches. |
+| Research brief | **migration 0099 + live** | `research_briefs` per topic: video landscape, channel landscape, formats, repeated premises, underexplored questions, audience problems, opportunities, limitations. Written by a real run (`brief: true`). |
+| Reference provenance | migration 0099 | `discovered_videos.strategy` + `matched_terms`. |
+| Discover workspace | **built + screenshot-verified** | `web/app/discover`, `web/components/discover.tsx`; nav entry "Discover". Filter/sort/save/compare/add-reference-channel all call real endpoints. |
+| Reference detail | **built + screenshot-verified** | `web/app/discover/[videoId]`, `web/components/video-reference.tsx`; metadata, research context, related, and an explicit "what this is not" panel. |
+| Live pipeline → references | **19 real videos / 19 channels** | a real `POST /me/channels/{id}/research` run stored 37 evidence records, 19 YouTube references and the brief, then stopped at `ideate` (no paired model). |
+| Browser | **0 console errors** | `scripts/shoot_discover.py`: Discover at 1440×900, a reference detail, and the 1920/1280/1024/390 matrix. `benchmarks/screenshots/discover-2026-12-05/`. |
+| Unit + security suite | **green** | `pytest tests/unit tests/security` — **1609 passed, 3 skipped, 0 failed** |
+| Contract + web types | **regenerated** | `contracts/openapi.yaml` (358 paths) + `web/lib/api-types.ts`; `tsc --noEmit` clean |
+
+### Defects found and fixed this sprint
+
+| Defect | Fix |
+| --- | --- |
+| A topic with a long keyword list spent the whole 5-query plan on keywords, so the challenge / comparison / question angles never ran | keywords are capped at 2 and interleaved with the angle families (`MAX_KEYWORD_QUERIES`) |
+| The YouTube lane was one task per family, so a family that raised never reached the run's status sink or the cross-run circuit | the lane is a single adaptive `discover()` call; failures report through `connectors.note_provider_failure` |
+| `youtube_search` never ledger its 100 units, so the quota planner could not see the dominant cost | `record_youtube_units(100)` on a successful `search.list` |
+| The pipeline tests stubbed the provider ledger to `None`, which the video lane reads as "no proven capacity" | tests state the day is unspent; the honest production default is unchanged |
+| A rate-limited key answers 200 with no items, so a 429 looked exactly like "nothing matched" and the brief said nothing | `discover` reads the connector's own status (only when this call wrote it) and records `rate_limited: http 429` per family and in the brief's limitations |
+
+### Honest remaining blockers
+
+1. **No live end-to-end creative run.** The local run reaches the retrieve
+   checkpoint and writes references + brief, then stops at `ideate` because no
+   model is paired. Re-pair the Mac worker (Settings → Devices → connect code).
+2. **YouTube rate-limited during verification.** After the live run the key
+   began answering HTTP 429; the planner correctly reported zero yield rather
+   than inventing references. Retry later in the day.
+3. **Creator notes on a reference are not stored.** The detail page says so
+   plainly instead of pretending.
+4. **Not committed.** Work is in the isolated worktree
+   `/Users/mac/Desktop/products/clipdesk-wt` so the concurrent session's edits
+   in the main tree are untouched.
+
+## YouTube-first discovery v1, verified 2026-12-05
+
+## YouTube-first discovery + gate repairs, verified 2026-12-05
+
+The fundamental product correction (mandate §1): the research object is a video,
+not an article. Before this sprint YouTube was one optional lane that a
+sufficient article pack could skip, and it searched the topic name repeatedly.
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Query families | **implemented + 14 unit tests** | `api/app/video_discovery.py` — subject, keywords, challenge / transformation / comparison / frustration / experiment / workflow / misconception / tools / questions; `MAX_VIDEO_QUERIES=5` (100 units each) |
+| Video never skipped for sufficiency | **landed** | `intelligence._SUFFICIENCY_KEEP` now includes `youtube` |
+| Channel + thumbnail on search records | **landed** | `connectors.youtube_search` keeps `channelTitle` / `channelId` / thumbnail |
+| Public duration + statistics | **landed** | `connectors.youtube_video_details` (`videos.list`, 1 unit, ≤50 ids) |
+| Video reference store | **migration 0098, upserted** | `discovered_videos` (channel, thumbnail, duration, public stats, `format`, query `families`, provider/method, retrieval time) |
+| Discovery API | **landed** | `GET /me/channels/{channel_id}/discovery` (owner-scoped) |
+| Live YouTube discovery | **8 real videos / 8 channels** | `discover("video editing", ["AI editing"])` → 5 families, formats + views + durations; no invented references |
+| Migration from empty | **applies** | throwaway `clipdesk_mig0098`; `\d discovered_videos` verified; upsert updates one row |
+| Unit + security suite | **green** | `pytest tests/unit tests/security` — 1596 passed, 3 skipped, 0 failed |
+| Contract + web types | **regenerated** | served methods == contract (403/403); `tsc --noEmit` clean |
+
+### Defects found and fixed while bringing the suite green
+
+| Defect | Fix |
+| --- | --- |
+| BP proposal key `avoid` was not a brief field → `stamp_proposal` raised `KeyError` | proposal key renamed to `dislikes` (the field that already collects avoid topics) |
+| BP pillars omitted gaming / gadgets / real-world engineering (mandate §14) | added to `channel_profile._PROPOSALS` and the evaluation profile |
+| `test_run_budget` expected the old 600 s daily budget | updated to the intentional 900 s |
+| Perf harness did not stub the new early-script DB/thread calls → real DB hit and a 420 s poll | `_wire` stubs `get_idea` / `continuing_ids` / `continue_scripts` deterministically |
+| `int(hour or 9)` treated a 00:00 research hour as 09:00, making the schedule time-of-day dependent | `9 if hour is None else int(hour)` |
+| Open-circuit test paid the keyless fallback's real network call (measured 2.3–8.9 s) | test stubs `_fallback_evidence`; the circuit path stays the subject |
+| Registry scored the 35B MoE as slow although the 30-task benchmark measured **87.7 tok/s** (27B: 27.1) | recorded `measured_2026_12_05` and corrected `speed`; router tests updated to the measured winner |
+| Security scanner flagged the lab/competitor lease fence (`sql + _FENCE + ...` in `execute`) | the fence is now part of each complete constant statement; nothing is assembled at the call |
+| `_run_job` published `_current_job` then a warm-up that deferred on memory pressure raised before its own `finally`, leaving a stale job in the next runtime report | the warm dispatch clears it in a `finally`; the warm test pins admission so it no longer depends on machine pressure |
+| Deployment-id tests read the ambient `DATABASE_URL_DIRECT`, so they asserted the host machine's database rather than the URL under test | `_settings` defaults `database_url_direct` to the URL it is given |
+| The idea prompt read at most **1** video reference, so the model rarely saw what already exists | `IDEATION_VIDEO_ITEMS` 1 → 3 (of 10 evidence items), `IDEATION_AUDIENCE_ITEMS` 3 → 5; a problem is still never crowded out |
+
+### Honest remaining blockers
+
+1. **Worker re-pair is an owner action**: the Mac worker process runs but its
+   token is rejected (HTTP 401), so no live end-to-end research run is possible
+   until Settings → Devices issues a connect code.
+2. **Discover UI not built**: the API and reference store exist; the screen does
+   not. `docs/architecture/youtube-discovery-engine.md` §Honest limits.
+3. **GitHub push**: the `origin` remote URL again embeds a PAT. Rotate it and
+   scrub the URL; do not push with it.
+4. `youtube_search` orders by `viewCount` inside a 30-day window, so broad-topic
+   families can return nothing; `counts` reports this honestly.
 
 ## Intelligence optimization sprint, in progress 2026-12-05
 
