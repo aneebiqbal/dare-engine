@@ -2229,6 +2229,17 @@ def steer_prompt(steer: dict | None) -> str:
                 for r in steer["retry"]
             )
         )
+        # Measured 2026-12-05: a run generated ten candidates that were ten
+        # wordings of ONE question ("why AI says no"), and the duplicates were
+        # rejected one by one while the model kept rewording it. Naming the
+        # titles is not enough; the retry has to force a different question.
+        if any("near_duplicate" in (r.get("reasons") or []) for r in steer["retry"]):
+            parts.append(
+                "Every rejected candidate above is the SAME question in different "
+                "words. Each new candidate must ask a DIFFERENT question about a "
+                "DIFFERENT situation: change the subject, the demonstration and the "
+                "audience, not the wording."
+            )
     if steer.get("accepted"):
         parts.append(
             "These concepts are already accepted for this run. Propose "
