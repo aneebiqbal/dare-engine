@@ -1147,3 +1147,77 @@ Full detail and artifacts: `docs/brain-final-optimization-report.md`.
 
 Not done here: weakening any quality gate; unloading unrelated processes;
 force-clearing swap; deploying.
+
+## Memory, keyless config and theme tokens, 2026-12-05 (later)
+
+### 1. The model's memory was the context window
+
+| Fact | Before | After |
+| --- | --- | --- |
+| `qwen3:4b` resident (`/api/ps size_vram`) | **12.56 GB** at context 65,536 | **3.88 GB** at context 8,192 |
+| System memory free | 24% | **61–78%** |
+| Swap in use | 30.6 GB of 31.7 GB | 22.2 GB of 23.6 GB |
+
+Ollama's OpenAI-compatible endpoint **ignores `num_ctx`** (8192 requested → 65,536
+allocated → 12.56 GB). Only the native `/api/chat` honours it. Clipdesk's calls
+are 3–12k tokens, so the window is a memory decision, not a capability one.
+`OpenAICompatibleLLM` now uses `/api/chat` when the provider is local, with
+`OLLAMA_NUM_CTX` (default 16,384), and maps the reply to the OpenAI shape so
+parsing and instrumentation are unchanged. The OpenAI-compatible path is
+untouched when the provider is not local.
+
+### 2. Credential-free configuration now holds
+
+Pydantic reads `.env` at import, so scrubbing the process environment did
+nothing — the "keyless" run still resolved YouTube, Tavily, Exa, Firecrawl,
+SocialCrawl and RAWG. Two independent locks, applied before import:
+
+- `CLIPDESK_ENV_FILE` selects the dotenv source; `deploy/keyless/clipdesk.env`
+  has no credentials.
+- `KEYLESS_MODE=1` makes `keys.resolve`/`resolve_many`/`configured_many` return
+  nothing, so nothing inherited or stored can be used either.
+
+`scripts/dev_keyless.py` reports what actually resolves and exits non-zero if
+any does. Regression tests prove normal mode still works, that the env file is
+controllable, and that strict mode resolves nothing.
+
+### 3. Keyless video-first certification — PASSED
+
+A reference channel added from a bare channel URL (`UC…`) with **no API key**
+(`references._resolve` now resolves a channel id or `/channel/UC…` URL
+keylessly; only a bare handle needs the API). Running the real pipeline under
+strict keyless:
+
+```
+strict keyless: True
+credentials resolving: none
+planned: ['gdelt', 'references', 'github_issues', 'stackexchange', 'searxng']
+stored evidence: 10 | brief written: True
+video_landscape: {"videos": 19, "channels": 19,
+                  "formats": {"long": 4, "shorts": 15}, "limitations": 2}
+```
+
+### 4. Theme: colours with an alpha channel rendered nothing
+
+Tailwind **v3.4** cannot apply `/20` to a bare `var(--x)`, and its ring palette
+does not inherit the theme names. Measured before:
+
+```
+bg-surface-2/60 -> rgba(0, 0, 0, 0)          ring-danger/20 -> rgba(59,130,246,.5)
+bg-danger/10    -> rgba(0, 0, 0, 0)          ring-danger     -> no ring
+```
+
+Every scrim, tint and soft badge using those classes was invisible, and every
+themed ring was blue or absent. The colours that carry an alpha channel are now
+`rgb(var(--x-rgb) / <alpha-value>)` (triplet declared for both themes) and
+`ringColor` is explicit. `tests/unit/test_theme_tokens.py` scans the components
+and fails if a colour is used with an opacity modifier or as a ring without that
+backing.
+
+### 5. Golden Time recovery
+
+`golden_time.recover()` runs the lifecycle — observe, diagnose, release what
+Clipdesk owns, reassess — and refuses to release while a job is active or when
+the mode says stop. `POST /system/golden-time/recover` (admin) triggers it, and
+the Autonomous card has a "Recover resources" action plus the last recovery
+result.
