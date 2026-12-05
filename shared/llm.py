@@ -40,13 +40,22 @@ class OpenAICompatibleLLM:
         self.last_usage: dict = {}
 
     def _report(self, kind, started, fallback, prompt_tokens=0, completion_tokens=0,
-                model: str | None = None):
+                model: str | None = None, attempts=1, prompt_chars=0,
+                completion_chars=0, validation_ms=0):
         self.last_usage = {
             "provider": self.provider,
             "model": model or self.model,
             "prompt_tokens": prompt_tokens,
             "completion_tokens": completion_tokens,
             "latency_ms": int((time.monotonic() - started) * 1000),
+            # Instrumentation for the latency investigation: how many provider
+            # attempts, how much text went in and came out, and what validation
+            # cost. `latency_ms` alone could not tell a slow prompt from a slow
+            # generation.
+            "attempts": attempts,
+            "prompt_chars": prompt_chars,
+            "completion_chars": completion_chars,
+            "validation_ms": validation_ms,
         }
         if self._log_usage is not None:
             self._log_usage(
@@ -59,13 +68,22 @@ class OpenAICompatibleLLM:
                 fallback=fallback,
             )
 
-    def _post(self, messages: list[dict], model: str | None = None) -> dict:
+    def _post(self, messages: list[dict], model: str | None = None,
+              max_tokens: int | None = None,
+              think: bool | None = None) -> dict:
         body = {
             "model": model or self.model,
             "messages": messages,
             "temperature": 0,
             "response_format": {"type": "json_object"},
         }
+        # A bounded reply stops a model that keeps explaining from consuming
+        # the whole run budget; `think: false` is the equivalent for reasoning
+        # models, which otherwise spend hundreds of hidden tokens per premise.
+        if max_tokens:
+            body["max_tokens"] = int(max_tokens)
+        if think is False:
+            body["think"] = False
         req = urllib.request.Request(
             f"{self.base_url}/chat/completions",
             data=json.dumps(body).encode(),
@@ -124,14 +142,20 @@ class OpenAICompatibleLLM:
         return parsed
 
     def complete_json(self, system: str, user: str, schema: dict | None = None,
-                      kind: str | None = None, model: str | None = None) -> dict:
+                      kind: str | None = None, model: str | None = None,
+                      max_tokens: int | None = None,
+                      think: bool | None = None) -> dict:
         prompt = f"{system}\n\n{user}\n\nReturn JSON only."
         if schema:
             prompt += f"\nSchema: {json.dumps(schema)}"
 
         started = time.monotonic()
         last_error: Exception | None = None
+        attempts = 0
+        validation_ms = 0
+        usage: dict = {}
         for attempt in range(2):  # one retry on invalid output
+            attempts = attempt + 1
             messages = [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user if attempt == 0 else prompt},
@@ -141,21 +165,29 @@ class OpenAICompatibleLLM:
                     {"role": "user", "content": "Your last answer was not valid JSON for the schema. Return only valid JSON."}
                 )
             try:
-                data = self._post(messages, model=model)
+                data = self._post(messages, model=model, max_tokens=max_tokens,
+                                  think=think)
                 parsed = self._parse(data)
                 if schema is not None:
+                    checked = time.monotonic()
                     jsonschema.validate(parsed, schema)
+                    validation_ms += int((time.monotonic() - checked) * 1000)
                 usage = data.get("usage") or {}
                 self._report(
                     kind, started, False,
                     int(usage.get("prompt_tokens") or 0),
                     int(usage.get("completion_tokens") or 0),
                     model=model,
+                    attempts=attempts,
+                    prompt_chars=len(prompt),
+                    completion_chars=len(json.dumps(parsed)),
+                    validation_ms=validation_ms,
                 )
                 return parsed
             except LLMError as exc:
                 last_error = exc
             except jsonschema.ValidationError as exc:
                 last_error = LLMError(f"schema mismatch: {exc.message}")
-        self._report(kind, started, True)
+        self._report(kind, started, True, attempts=attempts,
+                     prompt_chars=len(prompt))
         raise last_error or LLMError("LLM call failed")

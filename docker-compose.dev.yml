@@ -1,0 +1,12 @@
+# Development-only overlay for scripts/dev_stack.sh.
+#
+# The main compose file and docker-compose.searxng.yml are shared with
+# production; this file adds only what an isolated host run needs: a published
+# port for the SearXNG gateway so the host API can reach it. It never changes
+# the API, the web server or the database service.
+#
+#   scripts/dev_stack.sh searxng up
+services:
+  searxng-gateway:
+    ports:
+      - "${DEV_SEARXNG_PORT:-8888}:8080"

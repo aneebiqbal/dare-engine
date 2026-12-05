@@ -1278,9 +1278,11 @@ export function Create({ initialChannel = "", initialIdea = "" }: {
               onChange={(e) => setResearchMode(e.target.value)}
               aria-label="Research mode"
             >
-              <option value="quick">Quick discovery</option>
-              <option value="daily">Daily edition</option>
-              <option value="deep">Deep research</option>
+              <option value="quick">Quick — ideas only</option>
+              <option value="standard">Standard — research + original concepts</option>
+              <option value="complete">Complete — research, concepts and scripts</option>
+              <option value="deep">Deep — wider research</option>
+              <option value="autonomous">Autonomous — recurring edition</option>
             </Select>
             <Button onClick={() => researchNow(false)} disabled={busy || !topicId || run?.status === "running"}>
               Research now

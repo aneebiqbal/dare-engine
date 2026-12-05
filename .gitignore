@@ -81,3 +81,8 @@ desktop/runtime-dist/
 
 # Local agent/tool session state
 .claude/
+
+# Isolated dev stack runtime (scripts/dev_stack.sh): shims, storage, logs, pids
+.dev/
+.dev-*/
+.dev-current-db

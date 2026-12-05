@@ -342,7 +342,7 @@ def test_ideation_prompt_sends_no_urls_and_citations_still_resolve(monkeypatch):
     records = _evidence()
     seen = {}
 
-    def fake_run_ai(user, page, kind, system, prompt, schema, model=None, durable=False):
+    def fake_run_ai(user, page, kind, system, prompt, schema, model=None, durable=False, **kwargs):
         seen["prompt"], seen["schema"] = prompt, schema
         return {"candidates": [{"title": "Resolve 20 proxy menu timed on one clip",
                                 "angle": "a" * 30, "source_ids": ["e1", "e99"]}]}, False
@@ -353,7 +353,9 @@ def test_ideation_prompt_sends_no_urls_and_citations_still_resolve(monkeypatch):
     assert fallback is False
     assert "https://" not in seen["prompt"] and '"provider"' not in seen["prompt"]
     assert out[0]["sources"] == [records[0]["source_url"]], "e99 was never shown"
-    assert seen["schema"]["properties"]["candidates"]["maxItems"] == intelligence.TARGET_CANDIDATES
+    # One extra concept over the asked-for four must not invalidate the reply.
+    assert (seen["schema"]["properties"]["candidates"]["maxItems"]
+            == intelligence.TARGET_CANDIDATES + 4)
 
 
 def test_ideation_instructions_are_compact_and_keep_every_rule():
@@ -650,7 +652,7 @@ def _wire(monkeypatch, retrieval_counters=None, fill_raises=None):
 
 def test_the_first_script_is_saved_before_its_package_and_angles_are_deterministic(monkeypatch):
     events = _wire(monkeypatch)
-    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     kinds = [e[0] for e in events]
     first_attach = kinds.index("attach_script")
     first_fill = kinds.index("fill")
@@ -674,7 +676,7 @@ def test_the_first_script_is_saved_before_its_package_and_angles_are_determinist
 
 def test_a_packaging_call_that_cannot_run_never_parks_or_fails_the_run(monkeypatch):
     events = _wire(monkeypatch, fill_raises=RemotePending("job-1"))
-    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     assert result["counters"]["scripts"] == 2 and not result.get("budget_exhausted")
     rows = result["counters"]["idea_progress"]
     assert [r["package"] for r in rows] == ["pending", "pending"]
@@ -693,7 +695,7 @@ def test_a_spent_youtube_quota_skips_demand_and_gap_searches(monkeypatch):
     # when retrieval shows YouTube failing, whatever it found is discarded.
     monkeypatch.setattr(intelligence, "_demand_signals", lambda topic: events.append(
         ("demand_search",)) or [{"fingerprint": "q1", "classification": "OBSERVED_DEMAND"}])
-    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     kinds = [e[0] for e in events]
     assert "gap_search" not in kinds
     assert stored and all(s.get("fingerprint") != "q1" for s in stored[0]), \
@@ -705,7 +707,7 @@ def test_a_spent_youtube_quota_skips_demand_and_gap_searches(monkeypatch):
 
 def test_retrieval_counters_are_merged_so_the_deadline_survives(monkeypatch):
     _wire(monkeypatch)
-    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     assert result["counters"]["deadline_epoch"] and result["counters"]["budget_seconds"]
 
 
@@ -1075,7 +1077,7 @@ def test_demand_search_and_warm_up_start_while_retrieval_runs(monkeypatch):
         return original(topic, plan, **k)
 
     monkeypatch.setattr(intelligence, "collect_evidence", retrieval)
-    intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     kinds = [e[0] for e in events]
     assert kinds.index("demand_search") < kinds.index("retrieved")
     assert kinds.count("demand_search") == 1, "not asked again at the demand stage"
@@ -1228,7 +1230,7 @@ def test_the_first_qualified_idea_is_saved_before_ideation_ends_and_scripted_fir
                           "rejected_gates": 0}, "fallback": False}
 
     monkeypatch.setattr(intelligence, "ideate", ideate)
-    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     kinds = [e[0] for e in events]
     assert kinds.index("save_concept") < kinds.index("ideation_finished")
     counters = result["counters"]

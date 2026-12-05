@@ -1132,3 +1132,107 @@ export type CreatorOverview = {
   emerging: { topic_id: string | null; title: string; members: number; providers: string[]; newest: string | null }[];
   recent_activity: { id: string; kind: string; detail: string | null; created_at: string }[];
 };
+
+// --- Discover: YouTube-first video references (mandate §6) -------------------
+
+export type DiscoveredVideo = {
+  video_id: string;
+  url: string;
+  title: string;
+  summary: string | null;
+  channel_title: string | null;
+  channel_id: string | null;
+  thumbnail: string | null;
+  published_at: string | null;
+  duration_seconds: number | null;
+  view_count: number | null;
+  like_count: number | null;
+  comment_count: number | null;
+  format: "long" | "shorts" | "unknown";
+  families: string[];
+  strategy: string | null;
+  matched_terms: string[];
+  retrieved_at: string | null;
+  topic_name: string;
+  topic_id: string;
+};
+
+export type DiscoveryChannel = {
+  channel_id: string | null;
+  channel_title: string | null;
+  videos: number;
+  families: string[];
+  latest: string | null;
+};
+
+export type ResearchBrief = {
+  topic_id: string;
+  topic_name: string;
+  brief: {
+    video_landscape?: {
+      videos?: number;
+      channels?: number;
+      formats?: Record<string, number>;
+      families_covered?: string[];
+      published?: { newest?: string | null; oldest?: string | null };
+      strategies?: Record<string, number>;
+    };
+    channel_landscape?: DiscoveryChannel[];
+    existing_formats?: Record<string, number>;
+    repeated_premises?: { term: string; count: number; titles: string[] }[];
+    underexplored_questions?: string[];
+    audience_problems?: { problem: string; provider: string }[];
+    creative_opportunities?: { kind: string; detail: string }[];
+    evidence_limitations?: string[];
+    provenance?: Record<string, unknown>;
+  };
+  counts: Record<string, unknown>;
+  updated_at: string;
+};
+
+export type DiscoveryQuota = {
+  used_units: number | null;
+  remaining_units: number;
+  reserved_units: number;
+  daily_units: number;
+  units_per_query: number;
+  allowed_queries: number;
+  note: string;
+};
+
+export type Discovery = {
+  videos: DiscoveredVideo[];
+  channels: DiscoveryChannel[];
+  count: number;
+  briefs: ResearchBrief[];
+  quota: DiscoveryQuota;
+};
+
+// --- Creator memory (mandate §15: Discover is not an isolated browser) -------
+
+export type CreativeMemoryItem = {
+  kind: string;
+  text: string;
+  weight: number;
+  source: string;
+  created_at: string | null;
+};
+
+// --- Progressive creative candidates (mandate §2) ---------------------------
+
+export type StoredCandidate = {
+  id: string;
+  topic_id: string;
+  stage: "premise" | "concept" | "title";
+  title: string;
+  premise: string | null;
+  archetype: string | null;
+  effort: string | null;
+  angle: string | null;
+  hook: string | null;
+  source_ids: string[];
+  validation: "unvalidated" | "valid" | "rejected" | "failed_schema";
+  validation_reason: string | null;
+  rank: number | null;
+  created_at: string;
+};

@@ -23,6 +23,7 @@ type NavItem = { href: string; label: string; icon: string };
 const NAV: NavItem[] = [
   { href: "/", label: "Today", icon: "grid" },
   { href: "/channels", label: "Channels", icon: "layers" },
+  { href: "/discover", label: "Discover", icon: "target" },
   { href: "/research", label: "Research", icon: "search" },
   { href: "/lab", label: "Creative Lab", icon: "spark" },
   { href: "/production", label: "Production", icon: "film" },

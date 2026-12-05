@@ -155,6 +155,17 @@ _circuit_strikes: dict[str, int] = {}
 _circuit_lock = threading.Lock()
 
 
+def note_provider_failure(provider: str, detail: str, *, kind: str = "error") -> None:
+    """Record a provider failure a caller caught itself.
+
+    A discovery family or an enrichment batch swallows an exception so one bad
+    query cannot sink a run; without this the run's own status sink and the
+    cross-run circuit would never hear about it and the next run would repeat
+    the same failing call.
+    """
+    _status(provider, False, detail[:300], kind=kind)
+
+
 def note_network_failure(provider: str, reason: str,
                          now: datetime.datetime | None = None) -> dict | None:
     """Count a network-level failure; open the provider's circuit at the
@@ -960,8 +971,24 @@ def dedupe(records: list[dict]) -> tuple[list[dict], int]:
 
 # --- YouTube Data API -----------------------------------------------------
 
+def youtube_units_today() -> int | None:
+    """YouTube units ledgered today, or None when the ledger is unreadable.
+
+    Discovery planning reads this to spend only what is left after the reserve
+    for interactive creator requests (mandate §4). None means "unknown", which
+    callers must treat as "do not assume capacity", never as zero.
+    """
+    rows = bounded_read(
+        "SELECT units FROM provider_usage WHERE provider = 'youtube' "
+        "AND day = current_date", ())
+    if rows is None:
+        return None
+    return int(rows[0][0]) if rows else 0
+
+
 def youtube_search(query: str, published_after: str | None = None,
-                   max_results: int = 10, timeout: int | None = None) -> list[dict]:
+                   max_results: int = 10, timeout: int | None = None,
+                   order: str = "viewCount") -> list[dict]:
     api_key = resolve("youtube")
     if not api_key:
         return []
@@ -976,7 +1003,9 @@ def youtube_search(query: str, published_after: str | None = None,
     params = {
         "part": "snippet",
         "q": query,
-        "order": "viewCount",
+        # viewCount inside a 30-day window hides established references; the
+        # caller picks the order that fits the objective (see video_discovery).
+        "order": order,
         "type": "video",
         "maxResults": max_results,
         "key": api_key,
@@ -990,6 +1019,10 @@ def youtube_search(query: str, published_after: str | None = None,
             _status("youtube", False, "no response")
         return []
     _status("youtube", True, f"{len(data.get('items', []))} items")
+    # search.list costs 100 units whether or not it returns anything. The
+    # discovery planner reads this ledger to hold back the reserve for the
+    # owner's own requests, so an empty answer is still spent capacity.
+    record_youtube_units(100)
     out = []
     for item in (data or {}).get("items", []):
         video_id = (item.get("id") or {}).get("videoId")

@@ -99,6 +99,9 @@ AUDIT_CONCURRENCY = _scheduler.audit_concurrency()
 CLAIM_LOCK_KEY = 0x52455345  # "RESE"
 AUDIT_CLAIM_LOCK_KEY = 0x52455341  # "RESA"
 POLL_SECONDS = max(0.05, float(os.environ.get("RESEARCH_POLL_SECONDS", "1")))
+# A lease is considered stale after WORKER_STALE_SECONDS, so the beat must be
+# clearly faster than that or a healthy long job looks dead.
+HEARTBEAT_SECONDS = max(5.0, float(os.environ.get("RESEARCH_HEARTBEAT_SECONDS", "20")))
 POOLS = {
     "research": (RESEARCH_POOL_KINDS, CONCURRENCY, CLAIM_LOCK_KEY),
     "audit": (AUDIT_POOL_KINDS, AUDIT_CONCURRENCY, AUDIT_CLAIM_LOCK_KEY),
@@ -489,15 +492,43 @@ def park(job_id: str, delay_seconds: int | None = None) -> bool:
         return False
 
 
+def _heartbeat_loop(job_id: str, stop: threading.Event, interval: float) -> None:
+    """Keep a long job's lease fresh from its own thread.
+
+    The claim stamped `heartbeat_at` once; a job that spends ten minutes in a
+    model call therefore looked stale to any peer (and to the reaper) while it
+    was still working. The beat is best-effort: a missed one is not the job's
+    failure, and a job whose lease was genuinely lost will fail its own fenced
+    writes anyway.
+    """
+    while not stop.wait(interval):
+        try:
+            with _session() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "UPDATE jobs SET heartbeat_at = now(), updated_at = now() "
+                        "WHERE id = %s AND locked_by IS NOT NULL", (job_id,))
+                conn.commit()
+        except Exception:  # noqa: BLE001 - the job's own fence reports a lost lease
+            return
+
+
 def run_once(worker_id: str, pool: str | None = None) -> bool:
     row = claim(worker_id) if pool is None else claim(worker_id, pool)
     if row is None:
         return False
     job_id, kind, payload = str(row[0]), row[1], row[2]
     _hold(job_id, row[3] if len(row) > 3 else None)
+    stop = threading.Event()
+    beat = threading.Thread(
+        target=_heartbeat_loop, args=(job_id, stop, HEARTBEAT_SECONDS),
+        name=f"job-heartbeat-{job_id[:8]}", daemon=True)
+    beat.start()
     try:
         return _execute_claimed(job_id, kind, payload)
     finally:
+        stop.set()
+        beat.join(timeout=5)
         _hold(job_id, None)
 
 

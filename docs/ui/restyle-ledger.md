@@ -79,3 +79,18 @@ pass. Fixed from their findings:
   `--needs`, `--danger`, `--text`.
 - Regenerated `manifest.json` for both phases from the files on disk.
 
+
+---
+
+## Added by the Discover branch (2026-12-05)
+
+The ledger above was produced before the Discover workspace existed. The
+branch adds two routes and re-captured them:
+
+| # | Page | Files | Screenshots | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| — | `/discover` | `app/discover/page.tsx`, `components/discover.tsx` | `benchmarks/screenshots/discover-2026-12-05/` (12 states, five widths) | done | populated, reference detail, loading, partial, rate-limited, error, no-channel; axe PASS at phone/desktop x dark/light; 0 real console errors |
+| — | `/discover/[videoId]` | `components/video-reference.tsx` | same set | done | metadata, research context, related references, and an explicit "what this is not" panel |
+
+`components/right-rail.tsx` was fixed for an axe `link-in-text-block`
+violation (a link inside a sentence is now underlined, not colour-only).

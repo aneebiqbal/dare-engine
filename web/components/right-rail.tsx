@@ -154,7 +154,9 @@ function ModelStatus() {
     return (
       <p className="rounded-md bg-surface-2/60 px-3 py-2 text-xs text-muted">
         No model reported yet.{" "}
-        <Link href="/settings/devices" className="text-accent hover:underline">
+        {/* Underlined always, not only on hover: a link inside a sentence must
+            be distinguishable without relying on colour. */}
+        <Link href="/settings/devices" className="text-accent underline decoration-border underline-offset-4">
           Device setup
         </Link>
       </p>

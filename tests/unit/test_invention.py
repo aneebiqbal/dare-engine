@@ -253,7 +253,7 @@ def test_schema_bounds_match_the_mode(monkeypatch):
     seen = {}
 
     def fake_run_ai(user, page, kind, system, prompt, schema=None, model=None,
-                    durable=False):
+                    durable=False, **kwargs):
         seen["schema"] = schema
         seen["prompt"] = prompt
         return {"candidates": []}, True

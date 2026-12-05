@@ -17,7 +17,7 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, Request
 
-from . import connectors, db, intelligence
+from . import connectors, db, intelligence, video_discovery
 from .users import audit, current_user
 
 router = APIRouter()
@@ -792,9 +792,9 @@ def topic_suggestion_actions(channel_id: str, request: Request, payload: dict | 
     from .user_limits import enforce
 
     enforce(user, "research")
-    mode = payload.get("mode") or "daily"
+    mode = intelligence.normalise_mode(payload.get("mode") or "standard")
     if mode not in MODES:
-        raise HTTPException(422, "mode must be quick, daily or deep")
+        raise HTTPException(422, "mode must be one of " + ", ".join(MODES))
     active = _active_runs(channel_id)
     runs, started_ids = [], {}
     rows_by_id = {r["id"]: r for r in rows}
@@ -843,9 +843,9 @@ def start_research(channel_id: str, request: Request, payload: dict | None = Non
     enforce(user, "research")
     channel_id = _own(channel_id, user)
     payload = payload or {}
-    mode = payload.get("mode") or "daily"
+    mode = intelligence.normalise_mode(payload.get("mode") or "standard")
     if mode not in MODES:
-        raise HTTPException(422, "mode must be quick, daily or deep")
+        raise HTTPException(422, "mode must be one of " + ", ".join(MODES))
     more = bool(payload.get("more"))
     codes = payload.get("feedback") or []
     if not isinstance(codes, list) or any(
@@ -1023,26 +1023,48 @@ def channel_discovery(channel_id: str, request: Request, limit: int = 50,
     params.append(limit)
     with db.session() as conn:
         with conn.cursor() as cur:
+            # One video can be discovered under two topics of the same channel
+            # (a re-run, a second interest). The store allows that; the screen
+            # must not render the same reference twice, so pick the most recent
+            # topic per video id before ordering and limiting.
             cur.execute(
-                "SELECT v.video_id, v.url, v.title, v.summary, v.channel_title, "
-                "v.youtube_channel_id, v.thumbnail_url, v.published_at, "
-                "v.duration_seconds, v.view_count, v.like_count, v.comment_count, "
-                "v.format, v.families, v.retrieved_at, t.name, t.id "
-                "FROM discovered_videos v JOIN topics t ON t.id = v.topic_id "
-                f"WHERE t.channel_id = %s{topic_filter} "
-                "ORDER BY v.published_at DESC NULLS LAST, v.retrieved_at DESC "
+                "SELECT video_id, url, title, summary, channel_title, "
+                "youtube_channel_id, thumbnail_url, published_at, "
+                "duration_seconds, view_count, like_count, comment_count, "
+                "format, families, strategy, matched_terms, retrieved_at, "
+                "name, topic_id "
+                "FROM ("
+                "  SELECT DISTINCT ON (v.video_id) "
+                "         v.video_id, v.url, v.title, v.summary, v.channel_title, "
+                "         v.youtube_channel_id, v.thumbnail_url, v.published_at, "
+                "         v.duration_seconds, v.view_count, v.like_count, "
+                "         v.comment_count, v.format, v.families, v.strategy, "
+                "         v.matched_terms, v.retrieved_at, t.name, t.id AS topic_id "
+                "  FROM discovered_videos v JOIN topics t ON t.id = v.topic_id "
+                f"  WHERE t.channel_id = %s{topic_filter} "
+                "  ORDER BY v.video_id, v.published_at DESC NULLS LAST, "
+                "            v.retrieved_at DESC"
+                ") AS picked "
+                "ORDER BY published_at DESC NULLS LAST, retrieved_at DESC "
                 "LIMIT %s",
                 tuple(params),
             )
             rows = cur.fetchall()
+            cur.execute(
+                "SELECT b.topic_id, t.name, b.payload, b.counts, b.updated_at::text "
+                "FROM research_briefs b JOIN topics t ON t.id = b.topic_id "
+                "WHERE t.channel_id = %s ORDER BY b.updated_at DESC LIMIT 12",
+                (channel_id,))
+            brief_rows = cur.fetchall()
     videos = [{
         "video_id": r[0], "url": r[1], "title": r[2], "summary": r[3],
         "channel_title": r[4], "channel_id": r[5], "thumbnail": r[6],
         "published_at": r[7].isoformat() if r[7] else None,
         "duration_seconds": r[8], "view_count": r[9], "like_count": r[10],
         "comment_count": r[11], "format": r[12], "families": r[13] or [],
-        "retrieved_at": r[14].isoformat() if r[14] else None,
-        "topic_name": r[15], "topic_id": str(r[16]),
+        "strategy": r[14], "matched_terms": r[15] or [],
+        "retrieved_at": r[16].isoformat() if r[16] else None,
+        "topic_name": r[17], "topic_id": str(r[18]),
     } for r in rows]
     landscape: dict[str, dict] = {}
     for video in videos:
@@ -1064,7 +1086,67 @@ def channel_discovery(channel_id: str, request: Request, limit: int = 50,
           "latest": g["latest"]} for g in landscape.values()),
         key=lambda c: (-c["videos"], str(c["channel_title"] or "")),
     )
-    return {"videos": videos, "channels": channels, "count": len(videos)}
+    used = connectors.youtube_units_today()
+    allowed, remaining = video_discovery.search_budget(used)
+    briefs = [{
+        "topic_id": str(r[0]), "topic_name": r[1], "brief": r[2],
+        "counts": r[3] or {}, "updated_at": r[4],
+    } for r in brief_rows]
+    return {
+        "videos": videos, "channels": channels, "count": len(videos),
+        "briefs": briefs,
+        "quota": {
+            "used_units": used, "remaining_units": remaining,
+            "reserved_units": video_discovery.RESERVED_SEARCH_UNITS,
+            "daily_units": video_discovery.DEFAULT_DAILY_SEARCH_UNITS,
+            "units_per_query": video_discovery.SEARCH_UNITS_PER_QUERY,
+            "allowed_queries": allowed,
+            "note": ("units are the project's documented 10,000/day; verify in "
+                     "Google Cloud Console"),
+        },
+    }
+
+
+@router.get("/me/channels/{channel_id}/candidates")
+def channel_candidates(channel_id: str, request: Request, stage: str | None = None,
+                        validation: str | None = None, limit: int = 100):
+    """Every stored creative candidate for this channel, with its provenance.
+
+    Premises and concepts are written the moment the model returns them, so a
+    run that stops later still leaves its useful output inspectable. Nothing
+    here is presented as a verified recommendation: the validation field says
+    exactly what was checked.
+    """
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    limit = max(1, min(int(limit), 200))
+    topics = db.read("SELECT id FROM topics WHERE channel_id = %s", (channel_id,)) or []
+    if not topics:
+        return {"items": [], "count": 0}
+    ids = [str(t[0]) for t in topics]
+    placeholders = ",".join(["%s"] * len(ids))
+    sql = (f"SELECT id, topic_id, stage, title, premise, archetype, effort, angle, "
+           f"hook, source_ids, validation, validation_reason, rank, created_at::text "
+           f"FROM creative_candidates WHERE topic_id IN ({placeholders})")
+    params: list = list(ids)
+    if stage:
+        sql += " AND stage = %s"
+        params.append(stage)
+    if validation:
+        sql += " AND validation = %s"
+        params.append(validation)
+    sql += " ORDER BY created_at DESC, rank NULLS LAST LIMIT %s"
+    params.append(limit)
+    rows = db.read(sql, tuple(params)) or []
+    return {
+        "items": [{
+            "id": r[0], "topic_id": str(r[1]), "stage": r[2], "title": r[3],
+            "premise": r[4], "archetype": r[5], "effort": r[6], "angle": r[7],
+            "hook": r[8], "source_ids": r[9] or [], "validation": r[10],
+            "validation_reason": r[11], "rank": r[12], "created_at": r[13],
+        } for r in rows],
+        "count": len(rows),
+    }
 
 
 def _owned_run(run_id: str, user: dict) -> dict:
@@ -1339,9 +1421,9 @@ def research_batch(channel_id: str, request: Request, payload: dict | None = Non
     enforce(user, "research")
     channel_id = _own(channel_id, user)
     payload = payload or {}
-    mode = payload.get("mode") or "daily"
+    mode = intelligence.normalise_mode(payload.get("mode") or "standard")
     if mode not in MODES:
-        raise HTTPException(422, "mode must be quick, daily or deep")
+        raise HTTPException(422, "mode must be one of " + ", ".join(MODES))
     again = bool(payload.get("again"))
     if payload.get("all"):
         # Every active interest, not the first five: a 13-topic channel must be
