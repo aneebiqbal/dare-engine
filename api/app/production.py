@@ -920,6 +920,28 @@ def export_package(idea: dict, *, publishing: dict, dossier: dict,
     editing = dossier.get("editing_instructions") or {}
     preparation = dossier.get("preparation") or {}
     blocking = idea_store.blocking_claims(idea)
+    # The treatment is part of the package. It is generated in the job now, so
+    # the export no longer depends on a manual page; a missing or fallback
+    # treatment is reported as missing, never presented as complete.
+    from . import storytelling
+
+    try:
+        treatment_row = storytelling.treatment_version(idea.get("id"))
+    except Exception:  # noqa: BLE001 - an unreadable treatment is reported missing
+        treatment_row = None
+    treatment = dict((treatment_row or {}).get("payload") or {})
+    package_pending = list((script or {}).get("package_pending") or [])
+    missing: list[str] = []
+    if not script:
+        missing.append("script")
+    if package_pending:
+        missing.extend(package_pending)
+    if blocking:
+        missing.append("open_claims")
+    if not treatment_row:
+        missing.append("treatment")
+    elif treatment_row.get("fallback"):
+        missing.append("treatment_fallback")
     return {
         "idea_id": idea.get("id"),
         "script_version": idea.get("current_version"),
@@ -966,6 +988,23 @@ def export_package(idea: dict, *, publishing: dict, dossier: dict,
         },
         "publication_checklist": publishing.get("publication_checklist") or [],
         "disclosure_checklist": publishing.get("disclosure_checklist") or [],
+        "treatment": {
+            "present": bool(treatment_row),
+            "version": (treatment_row or {}).get("version"),
+            "fallback": bool((treatment_row or {}).get("fallback")),
+            "source": (treatment_row or {}).get("source"),
+            "creative_direction": {
+                "premise": treatment.get("premise"),
+                "viewer_promise": treatment.get("viewer_promise"),
+                "tone": treatment.get("tone"),
+                "hook": script.get("hook") or idea.get("hook"),
+                "humor_beats": treatment.get("humor_beats") or [],
+                "twist_beat": treatment.get("twist_beat") or "",
+            } if treatment_row else None,
+            "title_options": treatment.get("title_options") or [],
+        },
+        "complete": not missing,
+        "missing": missing,
         "ready_to_publish": bool(publishing.get("ready")),
         "publications": publications,
         "outcomes": outcomes,

@@ -455,3 +455,53 @@ def test_bold_text_mode_never_leaks(monkeypatch):
     if "Tr" in stream:
         before = stream[: stream.index("Tr")]
         assert before.rfind("q") > before.rfind("Q")
+
+
+def test_export_package_reports_a_missing_treatment(monkeypatch):
+    """A package is not complete without its treatment; the gap is named."""
+    from app import storytelling
+
+    monkeypatch.setattr(storytelling, "treatment_version", lambda *_a, **_k: None)
+    pkg = production.export_package(
+        _idea(), publishing={"title": "t", "alternative_titles": ["a", "b"],
+                             "description": "d", "format": "youtube_long", "ready": True},
+        dossier=dossier.build(_idea()), project=None, publications=[], outcomes=[],
+    )
+    assert pkg["treatment"]["present"] is False
+    assert "treatment" in pkg["missing"]
+    assert pkg["complete"] is False
+
+
+def test_export_package_is_complete_with_a_real_treatment(monkeypatch):
+    from app import storytelling
+
+    row = {"id": "tr1", "version": 1, "fallback": False, "source": "model",
+           "payload": {
+               "premise": "a premise", "viewer_promise": "a promise", "tone": "warm",
+               "humor_beats": ["a beat"], "twist_beat": "the twist",
+               "title_options": [{"title": "T", "thumbnail": "Th", "curiosity": "C"}],
+           }}
+    monkeypatch.setattr(storytelling, "treatment_version", lambda *_a, **_k: row)
+    pkg = production.export_package(
+        _idea(), publishing={"title": "t", "alternative_titles": ["a", "b"],
+                             "description": "d", "format": "youtube_long", "ready": True},
+        dossier=dossier.build(_idea()), project=None, publications=[], outcomes=[],
+    )
+    assert pkg["treatment"]["present"] is True
+    assert pkg["treatment"]["fallback"] is False
+    assert pkg["treatment"]["creative_direction"]["humor_beats"] == ["a beat"]
+    assert pkg["complete"] is True and pkg["missing"] == []
+
+
+def test_a_fallback_treatment_is_named_not_counted_complete(monkeypatch):
+    from app import storytelling
+
+    row = {"id": "tr1", "version": 1, "fallback": True, "source": "derived_structure",
+           "payload": {}}
+    monkeypatch.setattr(storytelling, "treatment_version", lambda *_a, **_k: row)
+    pkg = production.export_package(
+        _idea(), publishing={"title": "t", "alternative_titles": ["a", "b"],
+                             "description": "d", "format": "youtube_long", "ready": True},
+        dossier=dossier.build(_idea()), project=None, publications=[], outcomes=[],
+    )
+    assert "treatment_fallback" in pkg["missing"] and pkg["complete"] is False

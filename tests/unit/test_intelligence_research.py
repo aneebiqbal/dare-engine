@@ -1677,3 +1677,49 @@ def test_a_seeded_channel_does_not_report_the_limitation(monkeypatch):
     plan = intelligence.source_plan(_topic(), references=[])
     assert not any(s["source"] == "keyless_video" for s in plan["skipped"])
     assert any(s["source"] == "channel_expansion" for s in plan["sources"])
+
+
+def test_fill_treatment_generates_once_and_never_fails_the_script(monkeypatch):
+    """The treatment is part of the job: generated, idempotent, and a device
+    that is away leaves it pending instead of failing the saved script."""
+    from app import storytelling
+
+    generated = []
+
+    def gen(user, idea, records, creator=None):
+        generated.append(idea)
+        return {"premise": "p", "viewer_promise": "v", "tone": "warm",
+                "humor_beats": [], "twist_beat": "t", "title_options": [],
+                "scenes": []}, {"fallback": False, "source": "model",
+                                "model_error": None}
+
+    monkeypatch.setattr(storytelling, "generate_treatment", gen)
+    monkeypatch.setattr(storytelling, "treatment_version", lambda *_a, **_k: None)
+    monkeypatch.setattr(storytelling, "save_treatment",
+                        lambda *a, **k: {"id": "tr1", "version": 1})
+    user = {"id": "u1"}
+    candidate = {"title": "T", "concept": {"premise": "p"}, "promise": "v"}
+    first = intelligence.fill_treatment(user, _topic(), candidate, "i1",
+                                        {"hook": "h"}, [], None)
+    assert first["state"] == "ready" and first["version"] == 1
+    assert generated[0]["title"] == "T" and generated[0]["hook"] == "h"
+    # second call: an existing version means no second model call
+    monkeypatch.setattr(storytelling, "treatment_version",
+                        lambda *_a, **_k: {"version": 1, "fallback": False})
+    second = intelligence.fill_treatment(user, _topic(), candidate, "i1",
+                                         {"hook": "h"}, [], None)
+    assert second["state"] == "ready" and len(generated) == 1
+
+
+def test_fill_treatment_parks_when_the_device_is_away(monkeypatch):
+    from app import storytelling
+    from app.remote_inference import RemotePending
+
+    def gen(*a, **k):
+        raise RemotePending("worker not available")
+
+    monkeypatch.setattr(storytelling, "generate_treatment", gen)
+    monkeypatch.setattr(storytelling, "treatment_version", lambda *_a, **_k: None)
+    out = intelligence.fill_treatment({"id": "u1"}, _topic(), {"title": "T"},
+                                      "i1", {}, [], None)
+    assert out["state"] == "pending" and "deadline" in out["error"]
