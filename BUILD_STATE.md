@@ -1395,3 +1395,20 @@ contains that string, so the different-question steer was dead. Three changes:
   publishers it is.
 
 Suite: **1,758 passed, 3 skipped, 0 failed**; `tsc` clean.
+
+### A stale worktree API was executing this stack's jobs
+
+The first re-run on `:8012` reported `budget_seconds = 90` for `quick` runs even
+though `config.py` says 420 and a fresh process computes 420. The cause was not
+the code: the API on `:8010` (pid from an earlier session) runs from the old
+worktree `/Users/mac/Desktop/products/clipdesk-wt`, whose `config.py` still has
+`quick_run_budget_seconds = 90`, and it shares `DATABASE_URL=…/clipdesk_discover`
+with `EXECUTION_MODE=LOCAL_DIRECT`. Its in-process scheduler claimed the
+`research_topic.v2` jobs that `:8012` enqueued, so the runs were executed by
+stale code and measured a budget that no longer exists.
+
+`scripts/dev_stack.sh` has no fencing against a second stack on the same DB.
+The honest fix used here is a separate database: `:8013` / `clipdesk_ctx`
+executes the same jobs and reports `budget_seconds = 420`. The `:8010` process
+was left running — it is not Clipdesk's to kill — and is recorded as a hazard
+for anyone measuring on `clipdesk_discover`.
