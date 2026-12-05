@@ -2,6 +2,41 @@
 
 Updated 2026-12-05 (release-based deploys, activity remote, animated auth).
 
+## Idea delivery: stored concepts reach the creator, verified 2026-12-05
+
+Measured on the local stack (`clipdesk_discover`), not assumed:
+
+| Fact | Value |
+| --- | --- |
+| Research runs, last 24 h | 19 ended, **0 ideas saved** |
+| Stored concepts / premises | 37 concepts + 13 premises, every one `unvalidated`, none selected |
+| Why they stayed unvalidated | **Nothing ever read `creative_candidates` back.** `persist_creative` writes once; ideas were only saved from the run's in-memory list at its save step. A run that stopped earlier orphaned them. Not the curiosity gate. |
+| Why runs stopped | 13 `budget_exhausted` inside the ideate call (budget 90 s on the running API; the call itself averaged **253 s over 29 jobs**); 5 `ai_unavailable`; 5 `no_evidence` |
+| Why `no_evidence` | every source failed in the same minute: YouTube rate limited, GDELT TLS timeout, Stack Exchange backoff, Tavily 25 s deadline, Exa daily share used, GitHub no response. SearXNG answered when it was reached. |
+
+Fixed and verified:
+
+| Change | Evidence |
+| --- | --- |
+| `api/app/candidate_recovery.py`: validates each stored concept on its own (structure, then `creative.defects`) and saves usable ones as ideas with `qualification.state = "exploratory"` and provenance. Never regenerates, never marks qualified, keeps only cited sources. | `tests/unit/test_candidate_recovery.py` (8) |
+| Idempotent; at most 6 per topic per pass; the rest are held and a creator can ask for more | copy of the live DB: pass 1 created 8, pass 2 created 0 |
+| Recovery applied to the local DB | **8 exploratory ideas** now exist (was 0); 28 concepts held; tables backed up first |
+| A run that ends with no idea (normal end or out of budget) now delivers what it stored | hooks in `execute_topic_run`; full suite green |
+| Quick budget 240 -> 420 s, and stage reserves now scale with the budget (a 420 s run was asked to reserve 450 s and stopped before retrieval) | `stage_tail_reserve`; `test_quick_run_saves_concepts_and_writes_no_script` |
+| Creator dashboard: "Turn them into ideas" | Playwright click: POST 200, 2 ideas created, another creator gets 404, creator on the admin route gets 403 |
+| Activity panel hides Now / Working on `/` and `/admin/overview` only | 20 captures clean |
+
+| Gate | Result |
+| --- | --- |
+| Unit suite | **1695 passed, 2 skipped, 0 failed** (68 s, `clipdesk_unit`) |
+| TypeScript | clean |
+
+Not done: no real model run was executed in this pass, so "Quick saves ideas"
+is proven by the unit pipeline test, not by a live run. A model reply that
+arrives after its run was stopped is still discarded (the job finishes on the
+device; its result is not read back). Keyless discovery, the 13-topic batch,
+Golden Time auto-recovery and the remaining dense pages are not started.
+
 ## Admin and creator dashboards rebuilt, verified 2026-12-05
 
 Two desks from one navigation model (`web/components/chrome/nav-model.ts`).

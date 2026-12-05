@@ -320,6 +320,8 @@ function NextAction({ stats }: { stats: ReturnType<typeof useChromeStats> }) {
 /* ------------------------------------------------------------------ panel */
 
 function ActivityBody({ onNavigate }: { onNavigate?: () => void }) {
+  const where = usePathname();
+  const onDashboard = where === "/" || where === "/admin/overview";
   const feed = useActivityFeed();
   const control = useActivityControl();
   const stats = useChromeStats();
@@ -401,7 +403,9 @@ function ActivityBody({ onNavigate }: { onNavigate?: () => void }) {
       </p>
 
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-4">
-        {/* Now: the whole state in one line. */}
+        {/* Now: the whole state in one line. The two dashboards already open
+            on this, so the panel does not repeat it there. */}
+        {onDashboard ? null : (
         <Section title="Now">
           <div className="flex flex-col gap-1.5 rounded-md border-[1.5px] border-text bg-surface px-3 py-2.5">
             <span className="flex items-center gap-2">
@@ -429,11 +433,13 @@ function ActivityBody({ onNavigate }: { onNavigate?: () => void }) {
             </div>
           </div>
         </Section>
+        )}
 
         <Section title="Agent space">
           <AgentSpace devices={runtime?.devices ?? []} models={runtime?.models ?? []} />
         </Section>
 
+        {onDashboard ? null : (
         <Section title="Working" count={active.length}>
           {active.length === 0 ? (
             <Empty>Nothing is running.</Empty>
@@ -445,6 +451,7 @@ function ActivityBody({ onNavigate }: { onNavigate?: () => void }) {
             </ul>
           )}
         </Section>
+        )}
 
         <Section title="Pending" count={queued.length + stats.readyIdeas + needs.length}>
           <Pending queued={queued} readyIdeas={stats.readyIdeas} needs={needs} onHandle={onNavigate} />

@@ -85,3 +85,26 @@ export function duration(seconds: number | null | undefined): string {
 export function percent(rate: number | null | undefined): string {
   return rate == null || !Number.isFinite(rate) ? "—" : `${Math.round(rate * 100)}%`;
 }
+
+/** Stored concepts the model wrote that have not been delivered as ideas. */
+export type RecoveryStatus = { waiting: number; delivered: number; rejected: number };
+export type RecoveryResult = {
+  examined: number;
+  created: number;
+  already_ideas: number;
+  rejected: number;
+  held: number;
+  near_duplicates: number;
+  no_channel: number;
+  ideas: { id: string | null; title: string; defects: string[] }[];
+};
+
+/** Turn stored concepts into exploratory ideas. Nothing is regenerated. */
+export const recoveryApi = {
+  status: (channelId: string) =>
+    dashboardRequest<RecoveryStatus>("GET", `/me/channels/${channelId}/candidates/recovery`),
+  recover: (channelId: string, more = false) =>
+    dashboardRequest<RecoveryResult>("POST", `/me/channels/${channelId}/candidates/recover`, { more }),
+  adminStatus: () => dashboardRequest<RecoveryStatus>("GET", "/admin/candidates/recovery"),
+  adminRecover: () => dashboardRequest<RecoveryResult>("POST", "/admin/candidates/recover", {}),
+};

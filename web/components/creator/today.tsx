@@ -13,6 +13,7 @@ import {
   type DashboardData,
 } from "@/lib/dashboard-api";
 import type { StoredCandidate } from "@/lib/types";
+import { recoveryApi } from "@/lib/admin-command-api";
 import { ago, researchApi, type BoardCard, type IdeaSummary } from "@/lib/research-api";
 import { useActivityControl, useActivityFeed } from "@/components/activity-provider";
 import { AttentionSection, InlineError, Welcome } from "@/components/dashboard-sections";
@@ -88,6 +89,8 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
   const [boardBusy, setBoardBusy] = useState<string | null>(null);
   // What the model wrote that never became an idea: shown so the work is visible.
   const [concepts, setConcepts] = useState<StoredCandidate[] | null>(null);
+  const [waitingConcepts, setWaitingConcepts] = useState(0);
+  const [recovering, setRecovering] = useState(false);
   // Rendered on the client only, so the server and the browser agree.
   const [hour, setHour] = useState<number | null>(null);
   useEffect(() => setHour(new Date().getHours()), []);
@@ -136,6 +139,10 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
       .storedCandidates(channelId, "concept")
       .then((r) => setConcepts(r.items))
       .catch(() => setConcepts([]));
+    recoveryApi
+      .status(channelId)
+      .then((r) => setWaitingConcepts(r.waiting))
+      .catch(() => setWaitingConcepts(0));
   }, [channelId, loadIdeas]);
 
   // The shell's feed is the poller. When it reports different work or
@@ -219,6 +226,28 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
     .slice(0, 3);
   const stoppedRuns = (data?.recent ?? []).some((r) => r.resume);
   const needsYou = (data?.actions.length ?? 0) > 0 || stoppedRuns;
+
+  const recoverConcepts = async () => {
+    if (!channelId) return;
+    setRecovering(true);
+    try {
+      const res = await recoveryApi.recover(channelId, true);
+      toast(
+        res.created > 0
+          ? `${res.created} exploratory idea${res.created === 1 ? "" : "s"} added to your desk`
+          : res.near_duplicates + res.already_ideas > 0
+            ? "Those concepts were already on your desk"
+            : "Nothing usable was found in the stored concepts",
+        res.created > 0 ? "success" : undefined,
+      );
+      setWaitingConcepts((await recoveryApi.status(channelId)).waiting);
+      refresh();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not bring the concepts in", "danger");
+    } finally {
+      setRecovering(false);
+    }
+  };
 
   const active = feed?.snap?.active ?? data?.active ?? [];
   const running = active.filter((x) => effectiveStatus(x) === "running");
@@ -395,29 +424,37 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
             />
           </Block>
 
-          {concepts && concepts.length > 0 && !hero ? (
+          {waitingConcepts > 0 && channelId ? (
             <Block
-              index="Written, not qualified"
-              title={`${concepts.length} concept${concepts.length === 1 ? "" : "s"} did not become ideas`}
-              aside={channelId ? <Go href={`/channels/${channelId}#discover`}>All stored concepts</Go> : null}
+              index="Written, not yet on your desk"
+              title={`${waitingConcepts} concept${waitingConcepts === 1 ? "" : "s"} the Brain already wrote`}
+              aside={<Go href={`/channels/${channelId}#discover`}>All stored concepts</Go>}
             >
               <p className="max-w-[62ch] text-[0.9375rem] leading-[1.55] text-muted">
-                The Brain did write these, but none has passed the quality check, so nothing was saved as an idea.
-                They are leads, not recommendations.
+                Research wrote these and then stopped before saving them. Bring them in as exploratory ideas: each
+                is checked on its own, nothing is regenerated, and none is treated as a recommendation until it
+                passes the quality check.
               </p>
-              <ul className="flex flex-col divide-y divide-border border-y border-border">
-                {concepts.slice(0, 4).map((c) => (
-                  <li key={c.id} className="flex flex-col gap-1 py-4">
-                    <span className="text-[0.9375rem] font-medium leading-snug">{c.title}</span>
-                    {c.premise || c.hook ? (
-                      <span className="max-w-[68ch] text-[0.8125rem] leading-[1.5] text-muted">{c.premise || c.hook}</span>
-                    ) : null}
-                    <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
-                      {c.validation === "rejected" && c.validation_reason ? `Rejected: ${c.validation_reason}` : c.validation.replace(/_/g, " ")}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              {concepts && concepts.length > 0 ? (
+                <ul className="flex flex-col divide-y divide-border border-y border-border">
+                  {concepts
+                    .filter((c) => c.validation !== "rejected")
+                    .slice(0, 3)
+                    .map((c) => (
+                      <li key={c.id} className="flex flex-col gap-1 py-4">
+                        <span className="text-[0.9375rem] font-medium leading-snug">{c.title}</span>
+                        {c.premise || c.hook ? (
+                          <span className="max-w-[68ch] text-[0.8125rem] leading-[1.5] text-muted">{c.premise || c.hook}</span>
+                        ) : null}
+                      </li>
+                    ))}
+                </ul>
+              ) : null}
+              <div>
+                <Button size="lg" disabled={recovering} onClick={() => void recoverConcepts()}>
+                  {recovering ? "Bringing them in…" : "Turn them into ideas"}
+                </Button>
+              </div>
             </Block>
           ) : null}
 

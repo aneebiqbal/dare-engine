@@ -185,3 +185,16 @@ release under an active job or in a stopped mode.
 | Full unit suite, axe sweep | **NOT RUN** | next pass |
 
 Merged to local `main` by fast-forward. Not pushed, not deployed.
+
+## Idea delivery (2026-12-05)
+
+| Item | State | Evidence / gap |
+| --- | --- | --- |
+| Trace candidate lifecycle | **DONE** | write-only table; see BUILD_STATE.md |
+| Recover existing concepts | **DONE** | 8 exploratory ideas created locally, idempotent, 28 held |
+| Progressive delivery at run end | **DONE** | both run endings call `candidate_recovery.deliver_for_run` |
+| Quick mode budget and stage reserve | **DONE (unit)** | not yet certified with a live model run |
+| Research failures (no evidence) | **DIAGNOSED** | provider failures listed; no fix yet |
+| Late model replies after a stopped run | **OPEN** | job result is not read back |
+| Hide duplicate Activity sections on dashboards | **DONE** | |
+| Remaining dense pages, Golden Time, live certification | **NOT STARTED** | |

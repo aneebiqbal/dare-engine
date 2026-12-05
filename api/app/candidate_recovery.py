@@ -1,0 +1,367 @@
+"""Deliver stored creative candidates as exploratory ideas.
+
+A research run writes every premise and concept to ``creative_candidates`` the
+moment the model returns it, as ``unvalidated``. Nothing read them back: a run
+that ran out of budget, lost its device or failed before its save step left
+real, usable concepts that no creator could see.
+
+This module is the missing reader. For each stored *concept* it:
+
+1. rebuilds the candidate exactly as the model wrote it (no regeneration);
+2. validates it on its own, deterministically (structure, then the creative
+   defect checks the live pipeline uses);
+3. records the verdict on the candidate row (``valid`` / ``rejected`` + reason);
+4. saves a valid concept as an idea with ``qualification.state =
+   "exploratory"`` and its provenance (candidate, run, topic, cited sources).
+
+It never marks an idea as a qualified recommendation: that stays with the
+pipeline's own evaluation. It never invents evidence: an idea keeps only the
+sources its concept cited. It is idempotent: the idea fingerprint is unique, a
+delivered candidate is flagged ``selected`` and a second pass creates nothing.
+"""
+from __future__ import annotations
+
+import json
+import re
+
+from fastapi import APIRouter, HTTPException, Request
+
+from . import db
+from .users import current_user, require_admin
+
+router = APIRouter()
+
+DEFAULT_LIMIT = 6        # exploratory ideas delivered per topic in one pass
+MAX_LIMIT = 25
+MIN_TITLE = 12
+MIN_BODY = 40            # characters of premise + hook a concept needs to be usable
+ORIGIN = "recovered_candidate"
+
+_COLUMNS = ("c.id, c.topic_id, c.run_id, c.stage, c.title, c.premise, c.archetype, "
+            "c.effort, c.angle, c.hook, c.source_ids, c.raw, c.validation, c.selected, "
+            "c.created_at")
+
+
+def rebuild(row: dict) -> dict:
+    """The candidate as the model returned it, from the stored row."""
+    raw = row.get("raw") or {}
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            raw = {}
+    concept = dict(raw.get("concept") or {})
+    premise = (row.get("premise") or raw.get("premise") or concept.get("premise") or "").strip()
+    if premise and not concept.get("premise"):
+        concept["premise"] = premise
+    for key in ("archetype", "effort"):
+        if row.get(key) and not concept.get(key):
+            concept[key] = row[key]
+    refs = [r for r in (raw.get("evidence_refs") or []) if isinstance(r, dict)]
+    sources = [s for s in (raw.get("sources") or []) if isinstance(s, str) and s.strip()]
+    for ref in refs:
+        url = ref.get("url")
+        if isinstance(url, str) and url and url not in sources:
+            sources.append(url)
+    return {
+        "title": (row.get("title") or "").strip(),
+        "angle": (row.get("angle") or raw.get("angle") or premise or "").strip(),
+        "hook": (row.get("hook") or raw.get("hook") or "").strip(),
+        "premise": premise,
+        "concept": concept,
+        "sources": sources,
+        "evidence_refs": refs,
+    }
+
+
+def structural_reason(candidate: dict) -> str | None:
+    """Why a concept cannot be shown at all, or None when it is usable."""
+    title = candidate.get("title") or ""
+    if len(title) < MIN_TITLE:
+        return "title too short to be a video idea"
+    if not re.search(r"[A-Za-z]{3}", title):
+        return "title has no readable words"
+    body = f"{candidate.get('premise') or ''} {candidate.get('hook') or ''}".strip()
+    if len(body) < MIN_BODY:
+        return "no premise or hook to explain the idea"
+    return None
+
+
+def evaluate(candidate: dict) -> dict:
+    """One candidate's verdict. Deterministic, and never an exception.
+
+    ``state`` is ``rejected`` (unusable), or ``exploratory`` (shown to the
+    creator, with any creative defects listed so they know what to improve).
+    """
+    reason = structural_reason(candidate)
+    if reason:
+        return {"state": "rejected", "reason": reason, "defects": [], "score": 0}
+    defects: list[str] = []
+    score = 0
+    try:
+        from . import creative
+
+        defects = creative.defects(candidate, candidate.get("evidence_refs") or [])
+        score = int(creative.concept_score(candidate))
+    except Exception as exc:  # noqa: BLE001 - a check that cannot run is recorded, not fatal
+        defects = [f"quality_check_unavailable:{type(exc).__name__}"]
+    return {"state": "exploratory", "reason": None, "defects": defects, "score": score,
+            "evidenced": bool(candidate.get("sources"))}
+
+
+def idea_fields(candidate: dict, verdict: dict, row: dict) -> tuple[dict, dict, dict]:
+    """(candidate-for-save, script, qualification) for ``ideas.save_idea``."""
+    concept = candidate.get("concept") or {}
+    refs = candidate.get("evidence_refs") or []
+    dated = next((r for r in refs if r.get("title")), None)
+    for_save = {
+        "title": candidate["title"],
+        "angle": candidate.get("angle") or candidate.get("premise") or "",
+        "audience": (concept.get("audience_problem") or "").strip(),
+        # Only what the concept cited: no source means no "why now" claim.
+        "why_now": (f"Cited source: {dated['title']}" if dated else ""),
+        "hook": candidate.get("hook") or "",
+        "promise": (concept.get("viewer_transformation") or concept.get("visible_result") or "").strip(),
+        "sources": candidate.get("sources") or [],
+        "concept": concept,
+    }
+    script = {"hook": candidate.get("hook") or "", "narrative": [],
+              "production_effort": concept.get("effort")}
+    qualification = {
+        "state": "exploratory",
+        "origin": ORIGIN,
+        "candidate_id": str(row["id"]),
+        "source_run_id": str(row["run_id"]) if row.get("run_id") else None,
+        "defects": verdict.get("defects") or [],
+        "concept_score": verdict.get("score"),
+        "evidenced": bool(verdict.get("evidenced")),
+        "note": "Written by the model during research and recovered as written. "
+                "Not evaluated as a recommendation.",
+    }
+    return for_save, script, qualification
+
+
+def _rows(cur, where: str, params: tuple, include_held: bool = False) -> list[dict]:
+    cur.execute(
+        f"SELECT {_COLUMNS}, t.channel_id, p.user_id "
+        "FROM creative_candidates c "
+        "JOIN topics t ON t.id = c.topic_id "
+        "LEFT JOIN creator_channels ch ON ch.id = t.channel_id "
+        "LEFT JOIN creator_profiles p ON p.id = ch.profile_id "
+        "WHERE c.stage = 'concept' AND NOT c.selected "
+        + ("AND c.validation IN ('unvalidated', 'valid') " if include_held
+           else "AND c.validation = 'unvalidated' ")
+        + f"AND {where} "
+        "ORDER BY c.topic_id, c.rank NULLS LAST, c.created_at",
+        params,
+    )
+    names = ("id", "topic_id", "run_id", "stage", "title", "premise", "archetype", "effort",
+             "angle", "hook", "source_ids", "raw", "validation", "selected", "created_at",
+             "channel_id", "owner_id")
+    return [dict(zip(names, r)) for r in cur.fetchall()]
+
+
+def _norm(title: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (title or "").lower()).strip()
+
+
+_STOP = {"the", "a", "an", "your", "you", "why", "how", "what", "when", "it", "its", "is",
+         "does", "do", "to", "of", "and", "in", "on", "for", "with", "that", "this"}
+
+
+def _tokens(title: str) -> set[str]:
+    return {w for w in _norm(title).split() if w not in _STOP and len(w) > 1}
+
+
+def near_duplicate(title: str, seen: list[set[str]], threshold: float = 0.6) -> bool:
+    """True when most of the title's content words already head another idea."""
+    mine = _tokens(title)
+    if not mine:
+        return False
+    return any(len(mine & other) / max(1, len(mine | other)) >= threshold for other in seen)
+
+
+def recover(*, channel_id: str | None = None, topic_id: str | None = None,
+            run_id: str | None = None, limit: int = DEFAULT_LIMIT,
+            dry_run: bool = False, more: bool = False) -> dict:
+    """Evaluate stored concepts and save the usable ones as exploratory ideas.
+
+    At most ``limit`` ideas are created per topic per call, best concept first,
+    so one prolific topic cannot flood a creator's desk. The rest stay stored
+    and validated ("held"). A plain call only looks at concepts that have never
+    been evaluated, so repeating it changes nothing; ``more=True`` is the
+    creator asking for the next held concepts.
+    """
+    from . import ideas
+
+    limit = max(1, min(int(limit or DEFAULT_LIMIT), MAX_LIMIT))
+    where, params = "TRUE", ()
+    if run_id:
+        where, params = "c.run_id = %s", (run_id,)
+    elif topic_id:
+        where, params = "c.topic_id = %s", (topic_id,)
+    elif channel_id:
+        where, params = "t.channel_id = %s", (channel_id,)
+
+    out = {"examined": 0, "created": 0, "already_ideas": 0, "rejected": 0, "held": 0,
+           "near_duplicates": 0, "no_channel": 0, "ideas": [], "dry_run": dry_run}
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            rows = _rows(cur, where, params, include_held=more)
+            by_topic: dict[str, list[tuple[dict, dict, dict]]] = {}
+            for row in rows:
+                out["examined"] += 1
+                candidate = rebuild(row)
+                verdict = evaluate(candidate)
+                if verdict["state"] == "rejected":
+                    out["rejected"] += 1
+                    if not dry_run:
+                        cur.execute(
+                            "UPDATE creative_candidates SET validation = 'rejected', "
+                            "validation_reason = %s WHERE id = %s",
+                            (verdict["reason"][:200], row["id"]))
+                    continue
+                if not row.get("channel_id") or not row.get("owner_id"):
+                    # No channel means no owner to show it to: validated, never guessed.
+                    out["no_channel"] += 1
+                    if not dry_run:
+                        cur.execute(
+                            "UPDATE creative_candidates SET validation = 'valid', "
+                            "validation_reason = 'no channel to deliver to' WHERE id = %s",
+                            (row["id"],))
+                    continue
+                by_topic.setdefault(str(row["topic_id"]), []).append((row, candidate, verdict))
+
+            for topic, items in by_topic.items():
+                # Fewest defects first, then the most developed concept.
+                items.sort(key=lambda it: (len(it[2]["defects"]), -int(it[2]["score"] or 0)))
+                cur.execute("SELECT title FROM video_ideas WHERE topic_id = %s", (topic,))
+                existing = [r[0] for r in cur.fetchall()]
+                seen = {_norm(t) for t in existing}
+                seen_tokens = [_tokens(t) for t in existing]
+                made = 0
+                for row, candidate, verdict in items:
+                    note = "; ".join(verdict["defects"])[:200] or None
+                    key = _norm(candidate["title"])
+                    if key in seen:
+                        out["already_ideas"] += 1
+                        if not dry_run:
+                            cur.execute(
+                                "UPDATE creative_candidates SET validation = 'valid', "
+                                "validation_reason = 'already an idea', selected = TRUE "
+                                "WHERE id = %s", (row["id"],))
+                        continue
+                    if near_duplicate(candidate["title"], seen_tokens):
+                        out["near_duplicates"] += 1
+                        if not dry_run:
+                            cur.execute(
+                                "UPDATE creative_candidates SET validation = 'rejected', "
+                                "validation_reason = 'near duplicate of an existing idea' "
+                                "WHERE id = %s", (row["id"],))
+                        continue
+                    if made >= limit:
+                        out["held"] += 1
+                        if not dry_run:
+                            cur.execute(
+                                "UPDATE creative_candidates SET validation = 'valid', "
+                                "validation_reason = %s WHERE id = %s", (note, row["id"]))
+                        continue
+                    seen.add(key)
+                    seen_tokens.append(_tokens(candidate["title"]))
+                    made += 1
+                    if dry_run:
+                        out["created"] += 1
+                        out["ideas"].append({"id": None, "title": candidate["title"],
+                                             "defects": verdict["defects"]})
+                        continue
+                    for_save, script, qualification = idea_fields(candidate, verdict, row)
+                    idea_id, created = ideas.save_idea(
+                        cur, topic_id=topic, run_id=row.get("run_id"), candidate=for_save,
+                        script=script, claims=[], editorial={}, rules_applied=[],
+                        owner_id=str(row["owner_id"]), channel_id=str(row["channel_id"]),
+                        qualification=qualification, concept=for_save["concept"])
+                    cur.execute(
+                        "UPDATE creative_candidates SET validation = 'valid', "
+                        "validation_reason = %s, selected = TRUE WHERE id = %s",
+                        (note, row["id"]))
+                    if created and idea_id:
+                        cur.execute(
+                            "UPDATE video_ideas SET script_state = 'none' WHERE id = %s",
+                            (idea_id,))
+                        out["created"] += 1
+                        out["ideas"].append({"id": idea_id, "title": candidate["title"],
+                                             "defects": verdict["defects"]})
+                    else:
+                        out["already_ideas"] += 1
+        if not dry_run:
+            conn.commit()
+    return out
+
+
+def deliver_for_run(run_id: str | None) -> dict | None:
+    """Called when a run ends: whatever it wrote reaches the creator. Never raises."""
+    if not run_id:
+        return None
+    try:
+        return recover(run_id=str(run_id))
+    except Exception:  # noqa: BLE001 - delivery must never fail the run that called it
+        return None
+
+
+def pending_counts(channel_id: str | None = None) -> dict:
+    """Stored concepts that have not been delivered, for the dashboards."""
+    sql = ("SELECT count(*) FILTER (WHERE NOT c.selected AND c.validation <> 'rejected'), "
+           "count(*) FILTER (WHERE c.selected), count(*) FILTER (WHERE c.validation = 'rejected') "
+           "FROM creative_candidates c JOIN topics t ON t.id = c.topic_id "
+           "WHERE c.stage = 'concept'")
+    params: tuple = ()
+    if channel_id:
+        sql += " AND t.channel_id = %s"
+        params = (channel_id,)
+    rows = db.read(sql, params) or [(0, 0, 0)]
+    return {"waiting": int(rows[0][0] or 0), "delivered": int(rows[0][1] or 0),
+            "rejected": int(rows[0][2] or 0)}
+
+
+@router.get("/me/channels/{channel_id}/candidates/recovery")
+def channel_recovery_status(channel_id: str, request: Request):
+    from .creators import _owned_channel_id
+
+    user = current_user(request)
+    return pending_counts(_owned_channel_id(user, channel_id))
+
+
+@router.post("/me/channels/{channel_id}/candidates/recover")
+def channel_recover(channel_id: str, request: Request, payload: dict | None = None):
+    """Turn this channel's stored concepts into exploratory ideas. Owner only."""
+    from .creators import _owned_channel_id
+
+    user = current_user(request)
+    owned = _owned_channel_id(user, channel_id)
+    body = payload or {}
+    result = recover(channel_id=owned, limit=body.get("limit") or DEFAULT_LIMIT,
+                     more=bool(body.get("more")))
+    try:
+        from . import dashboard
+
+        dashboard.invalidate(str(user["id"]))
+    except Exception:  # noqa: BLE001
+        pass
+    return result
+
+
+@router.get("/admin/candidates/recovery")
+def admin_recovery_status(request: Request):
+    require_admin(request)
+    return pending_counts()
+
+
+@router.post("/admin/candidates/recover")
+def admin_recover(request: Request, payload: dict | None = None):
+    """Recover every channel's stored concepts for their own owners. Admin only."""
+    require_admin(request)
+    body = payload or {}
+    if body.get("limit") is not None and not isinstance(body.get("limit"), int):
+        raise HTTPException(422, "limit must be a number")
+    return recover(limit=body.get("limit") or DEFAULT_LIMIT, dry_run=bool(body.get("dry_run")),
+                   more=bool(body.get("more")))

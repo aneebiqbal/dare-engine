@@ -245,7 +245,9 @@ class Settings(BaseSettings):
     # retrieval 3-22 s, so 90 s could never fit a single idea — 9 of 13 topics in
     # a real batch died as `budget_exhausted` at the ideate checkpoint having
     # stored no ideas. 240 s is the measured floor.
-    quick_run_budget_seconds: int = 240
+    # One develop call averaged 253 s (289 s worst) across 29 real calls on
+    # 2026-12-05; 240 s stopped every quick run inside that call.
+    quick_run_budget_seconds: int = 420
     deep_run_budget_seconds: int = 1500
     # Do not start a full script unless this much of the run budget remains: a
     # script that cannot finish is marked incomplete, not started and abandoned.

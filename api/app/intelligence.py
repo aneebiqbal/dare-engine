@@ -144,7 +144,9 @@ def run_budget_for_mode(mode: str) -> int:
     if mode == "quick":
         # Ideas only, one bounded research sweep and one develop call. 90 s was
         # measured to be too tight for even that; 240 s is what the work needs.
-        return int(getattr(settings, "quick_run_budget_seconds", 240) or 240)
+        # 2026-12-05: 29 real develop calls averaged 253 s (289 s worst), so a
+        # 240 s budget stopped every quick run inside its only model call.
+        return int(getattr(settings, "quick_run_budget_seconds", 420) or 420)
     if mode == "deep":
         return int(getattr(settings, "deep_run_budget_seconds", 1500) or 1500)
     if mode == "autonomous":
@@ -185,7 +187,9 @@ def stage_tail_reserve(stage: str, budget_seconds: int) -> float:
     base = _STAGE_TAIL_RESERVE_AT_600.get(stage)
     if base is None:
         return 0.0
-    scale = max(1.0, float(budget_seconds or 600) / 600.0)
+    # A true share of the run: a 420 s run reserves 70% of each tail, not the
+    # full 600 s figure (which no run shorter than ten minutes could ever meet).
+    scale = float(budget_seconds or 600) / 600.0
     return float(base) * scale
 
 
@@ -6437,6 +6441,16 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         # an earlier idea to make the run look productive. A non-empty
         # candidate list is not enough: those rows may already belong to an
         # older run.
+        if ideas_count <= 0:
+            # Progressive delivery: concepts this run stored but never saved
+            # reach the creator as exploratory ideas instead of being orphaned.
+            from . import candidate_recovery
+
+            delivered = candidate_recovery.deliver_for_run(run_id) or {}
+            if delivered.get("created"):
+                ideas_count = int(delivered["created"])
+                counters["rescued"] = int(counters.get("rescued") or 0) + ideas_count
+                counters["ideas"] = ideas_count
         reason = no_new_reason_for(
             ideas_count=ideas_count,
             records=len(records) if records is not None else int(counters.get("evidence") or 0),
@@ -6550,6 +6564,18 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     "counters = %s, result = %s WHERE id = %s",
                     (at, reason, json.dumps(counters), json.dumps(result), run_id),
                 )
+        if not saved_ids:
+            # Out of time is not a reason to lose what the model already wrote.
+            from . import candidate_recovery
+
+            delivered = candidate_recovery.deliver_for_run(run_id) or {}
+            if delivered.get("created"):
+                db.write_one(
+                    "UPDATE research_runs SET ideas_count = %s, "
+                    "counters = counters || %s::jsonb WHERE id = %s",
+                    (int(delivered["created"]),
+                     json.dumps({"rescued": int(delivered["created"]),
+                                 "ideas": int(delivered["created"])}), run_id))
         try:
             from . import research_events
 
