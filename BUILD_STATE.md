@@ -903,3 +903,30 @@ Two findings that change the plan:
   the reasoning is emitted *into* `content` (161 tokens, content = "Hmm, the
   user just asked me…"), with `think:true` it is separated (`thinking` 772
   chars, content "ok"). Neither removes it.
+
+### Follow-up: `think` is not the lever, and the fit check was on weights
+
+Two controlled experiments the same day:
+
+1. **`think` has no measurable effect.** The same tournament schema, same model,
+   three calls: `think=false` 72.6 s / 3,606 completion tokens, `think=true`
+   64.0 s / 3,606, unset 70.1 s / 3,606. Identical token counts. `think:false`
+   was already being sent; it changes nothing, so reasoning is not the cost
+   driver — context is.
+2. **The router fitted on weights, not on load.** With `qwen3:4b` resident,
+   `/api/ps` reported `size_vram` **12.56 GB** against 2.5 GB of weights (Ollama
+   allocates the 65,536-token window up front). `model_router.footprint_gb` now
+   uses a measured `footprint_gb` when the registry has one and a KV-grossed
+   estimate otherwise, and the Models page marks an estimate "est".
+
+Also landed: ideas-only modes (`quick`, `standard`, `autonomous`) no longer run
+the premise tournament. It measured 304 s / 6,447 completion tokens and its
+winners only steered the develop call that produced the ideas anyway; it is a
+before-scripts comparison, so `complete` and `deep` keep it.
+
+**Honest conclusion for §4:** the 4B is *slower* than the 35B on this machine
+(593 s vs 473 s for the same two calls) and returned 2 candidates where the 35B
+returned 2–6. Routing creative work to the smallest model is not a win here.
+The 2,000–3,500-token target is not met by model choice; it needs the evidence
+context compacted, and that is a quality-sensitive change that must be measured
+before it becomes the default.
