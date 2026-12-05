@@ -238,6 +238,10 @@ CANDIDATE_SCHEMA = {
                     # in one candidate must not discard the whole result. The
                     # deterministic critic judges substance; this schema only
                     # guarantees structure and a citation.
+                    # No length caps here, deliberately: a verbose reply must
+                    # still validate (one long field must not cost the run all
+                    # four concepts). Brevity is asked for in the instruction
+                    # and bounded by max_tokens, not by rejecting the reply.
                     "title": {"type": "string", "minLength": 1},
                     "angle": {"type": "string"},
                     "audience": {"type": "string"},
@@ -2592,6 +2596,12 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
         # tutorial, missing demonstration, …) the evidence actually supports.
         + creative.lens_brief(labelled)
         + creative.concept_instruction(creator)
+        # Brevity is asked for, not enforced: a long field must still validate
+        # (one verbose value must not cost the whole reply), but the instruction
+        # and the max_tokens ceiling keep the reply inside the run's budget.
+        + "\nKeep every field short — a title under 15 words, each concept field "
+          "one or two sentences. Measured 2026-12-05: a 2,100-token concept "
+          "explains instead of proposing and costs the run its idea budget.\n"
         + steer_prompt(steer)
     )
     model = settings.creative_model or settings.script_model or None

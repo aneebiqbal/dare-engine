@@ -16,10 +16,24 @@ independent causes, both reproduced and fixed:
 
 Measured again on the same evidence and model (`scripts/bench_ideation.py`):
 
-| Stage | Before | After |
-| --- | --- | --- |
-| `premise_tournament` | 204.7 s, 0–12 premises | **177.4 s**, success |
-| `topic_candidates` | 359.8 s, **0 candidates (fallback)** | **195.2 s, 2 candidates** |
+| Stage | Before | After the contract fix | After the size fix |
+| --- | --- | --- | --- |
+| `premise_tournament` | 204.7 s, 12 premises, 8,583 tok | 177.4 s, 6,707 tok | 223.5 s, 6,137 tok |
+| `topic_candidates` | 359.8 s, **0 candidates (fallback)** | 195.2 s, 2 candidates | 249.3 s, 8,417 tok |
+| total | **564 s, zero ideas** | 373 s | **473 s** |
+
+The size fix removed the *failure* (zero ideas → real candidates). It did not
+make the two calls cheap, because this machine sustains only ~31 tok/s while it
+is busy: 14,554 completion tokens ÷ 473 s. The mission's four-minute idea target
+is therefore **not met**, and the honest number is that two sequential
+production-shaped calls cost ~8 minutes on this hardware. The next lever is
+removing a call (one compact generation instead of tournament-then-develop) or
+running them concurrently — not raising the budget again.
+
+A brevity instruction and a `max_tokens` ceiling were added after this
+measurement; length caps were deliberately kept out of the candidate schema
+because a long field must not invalidate a whole reply (a regression test pins
+that).
 
 The reported 87.7 tok/s **is** reproducible: warm probes run 95–118 tok/s. The
 first call after an idle period pays the model load (64 s for a 1,229-token
@@ -116,6 +130,11 @@ mode.
 
 ### Honest remaining blockers
 
+0. **`web/node_modules` is empty in the main tree** (the concurrent session is
+   reinstalling), and this worktree's `web/node_modules` is a symlink to it — so
+   `next dev` / `next build` cannot run here right now. Every web change in this
+   branch was typechecked and built before that happened; the browser pass could
+   not be repeated afterwards.
 1. **No live worker pair.** The dev stacks run `EXECUTION_MODE=LOCAL_DIRECT`
    with Ollama, which is real inference but not the production remote-worker
    path.
