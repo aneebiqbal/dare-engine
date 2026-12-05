@@ -7924,6 +7924,39 @@ AUTO_RESUME_MAX = 12
 # the honest "every source failed" answer, and retrying it until a provider
 # comes back would burn device time for nothing.
 AUTO_RESUME_STATUSES = ("budget_exhausted", "interrupted")
+# A run that has been resumed this many times with no new checkpoint and no new
+# idea is not recovering; it needs a human. Terminal, resumable by hand.
+ATTENTION_STATUS = "attention_required"
+STALL_LIMIT = 2
+# A resumed run gets at least this long before it can be resumed again, so a
+# run that stops immediately is not hot-looped by the per-minute sweeper.
+AUTO_RESUME_COOLDOWN = 600.0
+
+
+def _mark_attention_required(run_id: str, used: int, stalled: int) -> None:
+    """Stop auto-resuming a run that is not making progress. Nothing is lost:
+    checkpoints, stored concepts and ideas stay, and a creator can still Resume.
+    """
+    detail = (f"needs attention: {used} automatic resume(s) and no new progress "
+              f"in {stalled} consecutive attempt(s). Completed stages and ideas "
+              f"are kept; Resume continues from the last checkpoint.")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE research_runs SET status = %s, error = %s, "
+                "detail = %s, finished_at = coalesce(finished_at, now()), "
+                "counters = counters || jsonb_build_object("
+                "'attention_required', true) WHERE id = %s",
+                (ATTENTION_STATUS,
+                 f"no progress after {used} automatic resumes", detail, run_id),
+            )
+    try:
+        from . import research_events
+
+        research_events.emit(run_id, "pipeline_attention_required", detail,
+                             stage="queued", severity="warn")
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def auto_resume_device_stops() -> int:
@@ -7932,13 +7965,18 @@ def auto_resume_device_stops() -> int:
     A run that ended `budget_exhausted` or `interrupted` is not a failed
     generation: its completed stages are checkpointed, so resuming continues
     from the last one instead of repeating work. A cancelled or paused run is
-    never touched, and each run is auto-resumed at most ``AUTO_RESUME_MAX``
-    times; the count lives in its counters and survives a resume.
+    never touched.
+
+    Recovery is bounded and evidence-based rather than a plain retry counter:
+    a cooldown keeps the sweeper from hot-looping, and a run that resumes
+    without adding a checkpoint or an idea twice in a row becomes
+    `attention_required` instead of being resumed forever.
     """
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT r.id::text, r.counters, r.error, "
+                "SELECT r.id::text, r.counters, r.error, r.ideas_count, "
+                "jsonb_array_length(coalesce(r.checkpoints, '[]'::jsonb)), "
                 "(SELECT j.payload->>'user_id' FROM jobs j "
                 " WHERE j.payload->>'run_id' = r.id::text "
                 " AND j.kind = ANY(%s) "
@@ -7949,12 +7987,27 @@ def auto_resume_device_stops() -> int:
                 (_current_research_kinds(), list(AUTO_RESUME_STATUSES)),
             )
             rows = cur.fetchall()
+    now = time.time()
     resumed = 0
-    for run_id, counters, error, user_id in rows:
+    for run_id, counters, error, ideas, checkpoints, user_id in rows:
         if not user_id:
             continue
-        used = int((counters or {}).get("auto_resumes") or 0)
+        c = counters or {}
+        used = int(c.get("auto_resumes") or 0)
         if used >= AUTO_RESUME_MAX:
+            _mark_attention_required(run_id, used, int(c.get("stalled_resumes") or 0))
+            continue
+        if now < float(c.get("resume_after_epoch") or 0.0):
+            continue
+        progress = int(ideas or 0) + int(checkpoints or 0)
+        last = c.get("progress_at_resume")
+        stalled = int(c.get("stalled_resumes") or 0)
+        if last is not None and progress <= float(last):
+            stalled += 1
+        else:
+            stalled = 0
+        if stalled >= STALL_LIMIT:
+            _mark_attention_required(run_id, used, stalled)
             continue
         try:
             with db.session() as conn:
@@ -7962,7 +8015,12 @@ def auto_resume_device_stops() -> int:
                     cur.execute(
                         "UPDATE research_runs SET counters = counters || %s::jsonb "
                         "WHERE id = %s",
-                        (json.dumps({"auto_resumes": used + 1}), run_id),
+                        (json.dumps({
+                            "auto_resumes": used + 1,
+                            "stalled_resumes": stalled,
+                            "progress_at_resume": progress,
+                            "resume_after_epoch": now + AUTO_RESUME_COOLDOWN,
+                        }), run_id),
                     )
             resume_topic_run(run_id, {"id": user_id})
         except ValueError:

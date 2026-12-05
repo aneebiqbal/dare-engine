@@ -16,3 +16,39 @@ jobs:
 
       - name: Mock layer doesn't leak into app code
         run: make check
+
+  # Unit and security suites run on a private database per run, so two jobs can
+  # never share rows (see tests/isolated_db.py). No Docker Compose needed: the
+  # service container is the database the suite provisions itself from.
+  unit:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: clipdesk
+          POSTGRES_PASSWORD: clipdesk
+          POSTGRES_DB: clipdesk_test
+        ports:
+          - 15432:5432
+        options: >-
+          --health-cmd "pg_isready -U clipdesk -d clipdesk_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CLIPDESK_TEST_ISOLATE: "1"
+      DATABASE_URL: postgresql://clipdesk:clipdesk@127.0.0.1:15432/clipdesk_test
+      DATABASE_URL_DIRECT: postgresql://clipdesk:clipdesk@127.0.0.1:15432/clipdesk_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install test dependencies
+        run: pip install -r tests/requirements.txt
+
+      - name: Unit and security suites (isolated database)
+        run: python -m pytest tests/unit tests/security -q

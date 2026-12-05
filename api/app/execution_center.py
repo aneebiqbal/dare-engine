@@ -58,7 +58,8 @@ NARRATION_MAX = 6000
 SNAPSHOT_TTL = 1.5
 STREAM_TICK = 2.0
 LIVE_STATUSES = ("running", "waiting", "paused")
-RETRYABLE = ("failed", "interrupted", "cancelled", "budget_exhausted")
+RETRYABLE = ("failed", "interrupted", "cancelled", "budget_exhausted",
+             "attention_required")
 INFERENCE_KINDS = ("TEXT_INFERENCE", "CREATIVE_INFERENCE")
 
 # Logical agent and skill per model task. Unknown tasks are shown by name.
@@ -134,7 +135,7 @@ def controls_for(status: str, pause_requested: bool = False) -> dict:
     live = status in ("running", "waiting")
     return {
         "pause": live and not pause_requested,
-        "resume": status == "paused",
+        "resume": status in ("paused", "attention_required"),
         # D5: a paused run is cancellable (it used to be refused).
         "cancel": status in LIVE_STATUSES,
         "retry": status in RETRYABLE,

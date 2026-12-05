@@ -1430,10 +1430,14 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
         _report_now(api, token, model)
     if isinstance(usage.get("tokens_per_second"), (int, float)):
         _last_tps = usage["tokens_per_second"]
+    requested = payload.get("model")
     out = complete(api, token, job_id, attempt_id, f"{job_id}:{attempt_id}", {
         "kind": capability.lower(),
         "model": use_model,
-        "requested_model": payload.get("model"),
+        "requested_model": requested,
+        # Never a silent substitution: the cloud asked for one model, and if the
+        # device ran another it says so on the job where the request is recorded.
+        "substituted": bool(requested) and _canon(use_model) != _canon(requested),
         "output": output[:24000],
         "usage": usage,
     })

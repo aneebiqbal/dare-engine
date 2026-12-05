@@ -1,4 +1,4 @@
-# Auto-deploy to the PM2 host whenever code lands on main.
+# Deploy to the PM2 host only after CI has passed on the same commit.
 #
 # Required repository secrets (Settings -> Secrets and variables -> Actions):
 #   VPS_SSH_TARGET   user@host, e.g. deploy@162.35.45.37
@@ -13,9 +13,16 @@
 # health check fails.
 name: Deploy to VPS
 
+# Deploy only after CI has passed on the same commit on main. A push starts CI;
+# this workflow runs when that run completes, and the job below refuses to touch
+# the server unless the conclusion was `success`. `workflow_dispatch` remains for
+# an explicit operator deploy.
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: [main]
+  workflow_dispatch:
 
 # One deploy at a time; a push while one is running queues behind it instead of
 # two rsyncs fighting over the same directories.
@@ -25,6 +32,8 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name == 'workflow_dispatch' ||
+        github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
