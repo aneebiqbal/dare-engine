@@ -16,12 +16,17 @@ chronology is in `docs/archive/build-state-history-2026-12-05.md`.
 | Ordering bug found by isolation: provisioning imported the app **before** the hermetic env scrub, freezing a real YouTube key from `.env` into `settings` for the whole session. Provisioning now runs after the scrub. | isolated run reported `SET_YT ''` (was the live key); 3 retrieval tests that silently depended on that leak now pass honestly |
 | `scripts/runtime_preflight.py`: reports every deployment holding leases on a database, flags live conflicts and stale leases, exit 3 on conflict unless `CLIPDESK_ALLOW_SHARED_DB=1`. Wired into `scripts/dev_stack.sh up` and `make preflight`. | live report shows `production-6d20f83f` and `development-788999b6` sharing `clipdesk_discover` |
 | Records consolidated: `BUILD_STATE.md` rewritten as a concise current-state + acceptance matrix; full chronology archived to `docs/archive/build-state-history-2026-12-05.md`. | this file |
+| `.env` carried `DEPLOYMENT_ID=production-6d20f83f`, so every local runtime claimed production's queue namespace; removed. A garbled line (`RAWG_API_KEY=…EXECUTION_MODE=REMOTE_WORKER`) split back into two. `.env` is gitignored, so this is an operational change, not a commit. | preflight now resolves `development-788999b6` locally instead of the production id |
+| `scripts/dev_stack.sh`: each stack exports `DEPLOYMENT_ID=dev-$DB_NAME`, so two stacks on one database no longer derive the same identity. | `bash -n` clean; commit `9299bcd` |
+| Reasoning off by default on direct paths: `ai.run_ai` and `local/research_local.py` left `think` unset, so a reasoning model thought (413.6 s vs 35–39 s measured). Now `False` unless a caller passes `True`. | `tests/unit/test_inference_think_default.py` (3); targeted regression 61 passed |
+| **Second root cause** of the intermittent conformance failure: `local/research_local.py` loaded its own copy of `shared/llm.py`, creating a second `LLMError` class; an error raised by one copy is not an instance of the other, so the test failed whenever import order put that module first. It now reuses `sys.modules["llm_shared"]`. | commit `7d8eb4b`; identity regression test |
 
 | Gate | Result |
 | --- | --- |
-| `tests/unit` + `tests/security`, isolated DB | **1785 passed, 3 skipped, 0 failed** (62 s) |
+| `tests/unit` + `tests/security`, isolated DB | **1785 passed, 3 skipped, 0 failed** (62 s) before the module-dedup fix; re-run pending |
 | TypeScript | clean (`tsc --noEmit -p .`) |
 | Runtime conflict detector | works; detects the two-id sharing of the dev DB |
+| Preflight after the `.env` fix | resolves the local id, warns on the historical shared rows |
 
 Not done: production deploy (VPS `1d925404` < local `dad346f`) — not authorized;
 unit suite still absent from GitHub CI; cold-start keyless discovery still

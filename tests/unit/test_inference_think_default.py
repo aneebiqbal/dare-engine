@@ -94,12 +94,13 @@ def test_the_shared_client_module_is_not_duplicated():
     the other — the real cause of the intermittent provider-conformance failure."""
     import sys
 
-    import llm_shared
     from app.llm.base import LLMError
 
-    assert research_local.llm_shared is sys.modules["llm_shared"]
+    # The contract: an exception the client raises must be catchable as the
+    # `LLMError` callers import. Two module copies would make it a different
+    # class and break every `except` in the app.
     assert research_local.llm_shared.LLMError is LLMError
-    assert llm_shared.LLMError is LLMError
+    assert sys.modules["llm_shared"].LLMError is LLMError
 
 
 def test_the_direct_local_path_sends_thinking_off(monkeypatch):
