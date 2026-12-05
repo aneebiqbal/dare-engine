@@ -66,6 +66,9 @@ curl -fsS "http://localhost:$API_PORT/healthz/ready" >/dev/null || {
 export DATABASE_URL_DIRECT="postgresql://clipdesk:clipdesk@localhost:$DB_PORT/$DB"
 export DATABASE_URL="$DATABASE_URL_DIRECT"
 export CLIPDESK_API_URL="http://localhost:$API_PORT"
+# The browser tests must target this session's web port, not the developer's
+# :3100; without this they time out on a page that is not the test build.
+export CLIPDESK_WEB_URL="http://localhost:$WEB_PORT"
 
 status=0
 # -u streams progress instead of buffering it; -rf names every failure.
