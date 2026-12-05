@@ -1485,3 +1485,42 @@ The duplicate wordings are gone. Evidence was **2 items** on both post-fix runs
 (the paid providers were exhausted by then), so the counts are thin and the
 mechanism steer is measured on a starved run — a stronger run with real evidence
 should be used before calling it settled.
+
+## Scheduler interference — root cause and fix, 2026-12-06
+
+**Root cause.** The repository `.env` (gitignored, not committed) carries
+`DEPLOYMENT_ID=production-6d20f83f`. Every process whose cwd is the repo reads it
+through pydantic's dotenv source, so every dev stack shared **one** job
+namespace. The claim path filters on `payload->>'deployment_id'`, so a stale
+worktree process (`clipdesk-wt`, old code, same repo `.env`) claimed and executed
+the jobs another stack enqueued. `resolved_deployment_id` also derives from
+`APP_ENV` + database host/name, so two stacks on one database would collide even
+without the `.env` line.
+
+**Fix.**
+
+* `scripts/dev_stack.sh` exports an explicit `DEPLOYMENT_ID` per stack
+  (`dev-<port>-<db>`). Process environment beats the dotenv source, so stacks
+  started through the script are distinct even on one database.
+* `api/app/scheduler_lease.py`: one scheduler per deployment. A
+  `global_settings` row holds `{identity, expires}`; taking it is
+  `SELECT … FOR UPDATE` then upsert, so two processes cannot both win. The
+  scheduler loop renews it and skips its tick when another process holds it; a
+  dead holder is replaced at expiry. The idempotent sweeper still runs in every
+  replica.
+* `GET /healthz/runtime` reports pid, build label, source digest, database
+  host/name/kind, `deployment_id`, execution mode, scheduler identity, lease
+  holder and whether this process holds it.
+* `doctor` fails the deployment-id check when a non-production environment
+  carries a production-looking explicit id, with the reason.
+
+**Verified.** `:8013` reports `deployment_id: dev-8013-clipdesk_ctx`, holds its
+lease, `LOCAL_DIRECT`, and its own source digest. Eight tests cover lease
+contention, expiry takeover, per-process identity, a foreign deployment's job not
+being owned, a stale contract not being owned, and the doctor guard.
+
+**Not done:** the `.env` line itself was left in place — that file holds the
+owner's credentials. Remove `DEPLOYMENT_ID=production-6d20f83f` from `.env` (and
+set `EXECUTION_MODE=LOCAL_DIRECT` or a real per-stack id) so a bare `uvicorn`
+does not rejoin the production namespace. The `:8010` worktree process was left
+running; it is not Clipdesk's to kill.
