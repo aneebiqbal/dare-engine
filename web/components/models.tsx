@@ -187,7 +187,7 @@ export function AdminModels() {
     suggested.filter((s) => s.state === "not installed").reduce((n, s) => n + s.size, 0) / 1e9;
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <WorkHeader
         eyebrow="Manage"
         title="Models"

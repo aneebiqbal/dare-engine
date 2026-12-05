@@ -93,7 +93,7 @@ export function PlatformRules() {
                 <Card key={`${rule.slug}-${rule.version}`}>
                   <div className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-base font-medium leading-snug">{rule.category.replace(/_/g, " ")}</h3>
+                      <h3 className="app-h3 leading-snug">{rule.category.replace(/_/g, " ")}</h3>
                       <div className="flex items-center gap-2">
                         <Badge tone={toneFor(rule)}>{rule.status}</Badge>
                         <Badge tone="muted">v{rule.version}</Badge>

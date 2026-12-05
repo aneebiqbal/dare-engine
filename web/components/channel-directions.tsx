@@ -79,7 +79,7 @@ export function ChannelDirections({
     <section className="flex flex-col gap-3 rounded-md bg-surface p-5 ring-surface" aria-labelledby="directions-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="directions-title" className="text-base font-semibold">
+          <h2 id="directions-title" className="app-h3">
             Research directions
           </h2>
           <p className="text-xs text-muted">

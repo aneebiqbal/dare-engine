@@ -242,7 +242,7 @@ export function Script() {
               height={900}
               loading="lazy"
               decoding="async"
-              alt="Clipdesk teleprompter: the hook and first beat of a script in very large type, with scroll, speed, mirror and notes controls."
+              alt="Clipdesk teleprompter: the first scene of a script in very large type, with scroll, speed, mirror, notes and full-screen controls."
             />
             <figcaption className="cd-label">Real Clipdesk screen · Teleprompter</figcaption>
           </figure>
@@ -253,7 +253,7 @@ export function Script() {
               height={658}
               loading="lazy"
               decoding="async"
-              alt="Clipdesk Script Studio: alternative hooks to choose from, a control to rewrite a single beat, and a claims check listing unsupported claims."
+              alt="Clipdesk Script Studio: the current hook, a control to rewrite a single beat, and a claims check listing unsupported and verified claims."
             />
             <figcaption className="cd-label">Real Clipdesk screen · Script Studio</figcaption>
           </figure>

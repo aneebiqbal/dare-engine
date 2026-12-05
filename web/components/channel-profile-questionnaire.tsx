@@ -163,7 +163,7 @@ export function ChannelProfileQuestionnaire({
     <Card className="flex flex-col gap-5 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-base font-semibold">About you and this channel</h2>
+          <h2 className="app-h3">About you and this channel</h2>
           <p className="text-xs text-muted">
             {done} of {total} answered{left ? ` · about ${left} minute${left === 1 ? "" : "s"} left` : ""}. Every answer
             is saved as you go.
@@ -176,7 +176,7 @@ export function ChannelProfileQuestionnaire({
         ) : null}
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Questionnaire progress">
-        <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${pct}%` }} />
+        <div className="h-full bg-accent transition-[width] duration-2" style={{ width: `${pct}%` }} />
       </div>
       {error ? <Notice tone="warn">{error}</Notice> : null}
 
@@ -209,7 +209,7 @@ export function ChannelProfileQuestionnaire({
                   onClick={() => toggle(o.id)}
                   className={
                     on
-                      ? "rounded-full bg-accent px-3 py-1.5 text-sm text-accent-ink"
+                      ? "rounded-full bg-hi px-3 py-1.5 text-sm text-hi-ink"
                       : "rounded-full bg-surface-2 px-3 py-1.5 text-sm text-text ring-surface hover:bg-surface"
                   }
                 >
@@ -226,7 +226,7 @@ export function ChannelProfileQuestionnaire({
                   type="button"
                   aria-pressed
                   onClick={() => setPicked((prev) => prev.filter((x) => x !== v))}
-                  className="rounded-full bg-accent px-3 py-1.5 text-sm text-accent-ink"
+                  className="rounded-full bg-hi px-3 py-1.5 text-sm text-hi-ink"
                   title="Your own words: click to remove"
                 >
                   {v} ×

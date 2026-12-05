@@ -97,13 +97,13 @@ export function AdminCalendar() {
   const todayKey = dayKey(new Date());
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <WorkHeader
         eyebrow="Create"
         title="Calendar"
         status={unscheduled.length ? "needs" : entries.length ? "idle" : "idle"}
         actions={
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <Metric label="Scheduled" value={entries.length} />
             <Metric label="Waiting" value={unscheduled.length} />
             <Metric label="Cadence" value={`${limit}/day`} />
@@ -150,7 +150,7 @@ export function AdminCalendar() {
                     <span className="folio">
                       {d.toLocaleDateString(undefined, { weekday: "short" })}
                     </span>
-                    <span className="text-base font-semibold">{d.getDate()}</span>
+                    <span className="app-h3">{d.getDate()}</span>
                     <span className="font-mono text-xs text-muted">
                       {count}/{limit}
                     </span>

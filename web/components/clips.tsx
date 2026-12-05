@@ -37,13 +37,13 @@ export function Clips({ initial }: { initial: Clip[] }) {
     <div className="flex flex-wrap gap-2">
       <Link
         href="/production"
-        className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink"
+        className="rounded-full bg-hi px-4 py-2 text-sm font-medium text-hi-ink"
       >
         Open Production
       </Link>
       <Link
         href="/research/ideas"
-        className="rounded-md px-4 py-2 text-sm font-medium text-text ring-surface transition hover:bg-surface-2"
+        className="rounded-full border border-text px-4 py-2 text-sm font-[560] text-text transition hover:bg-surface-2"
       >
         Browse ideas
       </Link>
@@ -98,7 +98,7 @@ export function Clips({ initial }: { initial: Clip[] }) {
                     />
                     <span className="font-mono text-xs text-muted">{clip.stage ?? ""}</span>
                   </div>
-                  <h3 className="text-base font-medium leading-snug">{clip.title ?? "Untitled"}</h3>
+                  <h2 className="app-h3 leading-snug">{clip.title ?? "Untitled"}</h2>
                   {clip.state !== "ready" && clip.progress > 0 && (
                     <Progress value={clip.progress} label={`Render progress for ${clip.title ?? "this clip"}`} />
                   )}
@@ -111,14 +111,14 @@ export function Clips({ initial }: { initial: Clip[] }) {
                   <div className="mt-auto flex flex-wrap gap-2 pt-2">
                     <a
                       href={`/clips/${clip.id}`}
-                      className="inline-flex items-center rounded-md px-4 py-2 text-sm font-medium text-text ring-surface transition hover:bg-surface-2"
+                      className="inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-[560] text-text transition hover:bg-surface-2"
                     >
                       Review
                     </a>
                     {clip.download_url && (
                       <a
                         href={api.downloadClipUrl(clip.id)}
-                        className="inline-flex items-center rounded-md px-4 py-2 text-sm font-medium text-muted ring-surface transition hover:bg-surface-2 hover:text-text"
+                        className="inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-[560] text-muted hover:text-text transition hover:bg-surface-2 hover:text-text"
                       >
                         Download
                       </a>

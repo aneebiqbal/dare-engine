@@ -248,7 +248,7 @@ export function AdminGames() {
   const anyResearch = items.some((g) => g.last_run?.status === "running");
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <WorkHeader
         eyebrow="Plan"
         title="Games"
@@ -356,7 +356,7 @@ export function AdminGames() {
                     </Button>
                     <Link
                       href={`/admin/games/${game.id}`}
-                      className="inline-flex items-center rounded-md px-4 py-2 text-sm font-medium text-muted ring-surface transition hover:bg-surface hover:text-text"
+                      className="inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-[560] text-muted hover:text-text transition hover:bg-surface hover:text-text"
                     >
                       Open
                     </Link>
@@ -528,7 +528,7 @@ export function AdminGameProfile({ gameId }: { gameId: string }) {
   const activeRun = runs.find((r) => r.status === "running");
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <WorkHeader
         eyebrow="Plan"
         title={game.name}
@@ -593,7 +593,7 @@ export function AdminGameProfile({ gameId }: { gameId: string }) {
                       className="h-16 w-9 rounded-sm object-cover ring-surface"
                     />
                   </div>
-                  <h3 className="text-base font-medium leading-snug">{entry.card?.question}</h3>
+                  <h3 className="app-h3 leading-snug">{entry.card?.question}</h3>
                   <p className="text-sm text-muted">{entry.card?.hook_text}</p>
                   <div className="flex items-center gap-2">
                     <Badge tone={entry.score ? "accent" : "muted"}>
@@ -636,7 +636,7 @@ export function AdminGameProfile({ gameId }: { gameId: string }) {
                       className="h-16 w-9 rounded-sm object-cover ring-surface"
                     />
                   </div>
-                  <h3 className="text-base font-medium leading-snug">{entry.card?.question}</h3>
+                  <h3 className="app-h3 leading-snug">{entry.card?.question}</h3>
                   <Sources sources={entry.sources} />
                   <div className="mt-auto flex gap-2 pt-2">
                     <Button size="sm" variant="outline" onClick={() => setAssignFor(entry)}>Assign</Button>

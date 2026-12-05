@@ -1,5 +1,5 @@
 import { Page } from "@/components/page";
-import { Badge, Card, Eyebrow } from "@/components/ui";
+import { Badge, Card, EmptyState, Eyebrow } from "@/components/ui";
 import { api, type Attempt, type MissionCard } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -34,16 +34,14 @@ export default async function MissionPage({
         <div className="flex flex-col gap-4">
           <Eyebrow>Attempts</Eyebrow>
           {attempts.length === 0 ? (
-            <Card>
-              <p className="text-sm text-muted">No attempts yet. Be the first.</p>
-            </Card>
+            <EmptyState title="No attempts yet" body="Be the first to complete this mission." />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {attempts.map((a) => (
                 <Card key={a.rank}>
                   <div className="flex items-center justify-between">
                     <Badge tone="accent">#{a.rank}</Badge>
-                    <span className="text-sm text-muted">{a.result_value}</span>
+                    <span className="text-right font-mono text-sm">{a.result_value}</span>
                   </div>
                 </Card>
               ))}

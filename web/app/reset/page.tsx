@@ -1,16 +1,25 @@
-import { ForgotPassword } from "@/components/forgot-password";
-import { Page } from "@/components/page";
+import Link from "next/link";
+import { AuthCard, AuthLayout } from "@/components/auth/auth-layout";
 import { Reset } from "@/components/reset";
 
 export const dynamic = "force-dynamic";
 
 export default function ResetPage() {
   return (
-    <Page eyebrow="Reset password" title="Set a new password">
-      <div className="grid gap-4 lg:grid-cols-2">
+    <AuthLayout
+      index="Reset password"
+      title="Set a new password"
+      lede="Paste the token from your reset email, then choose a new password. The link works once, for an hour."
+    >
+      <AuthCard>
         <Reset />
-        <ForgotPassword />
-      </div>
-    </Page>
+        <p className="mt-5 text-xs text-muted">
+          No token?{" "}
+          <Link href="/forgot" className="text-text underline decoration-border underline-offset-4 hover:text-accent">
+            Request a new reset link
+          </Link>
+        </p>
+      </AuthCard>
+    </AuthLayout>
   );
 }

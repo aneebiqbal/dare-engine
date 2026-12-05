@@ -1,0 +1,2081 @@
+[
+  {
+    "route": "/signin",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-light-1440x900.png",
+    "final_url": "http://localhost:3000/signin?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/signin",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-light-390x844.png",
+    "final_url": "http://localhost:3000/signin?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/signin",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-dark-1440x900.png",
+    "final_url": "http://localhost:3000/signin?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/signin",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-dark-390x844.png",
+    "final_url": "http://localhost:3000/signin?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/signup",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-light-1440x900.png",
+    "final_url": "http://localhost:3000/signup?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/signup",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-light-390x844.png",
+    "final_url": "http://localhost:3000/signup?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/signup",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-dark-1440x900.png",
+    "final_url": "http://localhost:3000/signup?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/signup",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-dark-390x844.png",
+    "final_url": "http://localhost:3000/signup?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/reset",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-light-1440x900.png",
+    "final_url": "http://localhost:3000/reset?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    ]
+  },
+  {
+    "route": "/reset",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-light-390x844.png",
+    "final_url": "http://localhost:3000/reset?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    ]
+  },
+  {
+    "route": "/reset",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-dark-1440x900.png",
+    "final_url": "http://localhost:3000/reset?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    ]
+  },
+  {
+    "route": "/reset",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-dark-390x844.png",
+    "final_url": "http://localhost:3000/reset?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    ]
+  },
+  {
+    "route": "/verify",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-light-1440x900.png",
+    "final_url": "http://localhost:3000/verify?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/verify",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-light-390x844.png",
+    "final_url": "http://localhost:3000/verify?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/verify",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-dark-1440x900.png",
+    "final_url": "http://localhost:3000/verify?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/verify",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-dark-390x844.png",
+    "final_url": "http://localhost:3000/verify?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-light-1440x900.png",
+    "final_url": "http://localhost:3000/?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-light-390x844.png",
+    "final_url": "http://localhost:3000/?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-dark-1440x900.png",
+    "final_url": "http://localhost:3000/?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-dark-390x844.png",
+    "final_url": "http://localhost:3000/?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/channels",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-light-1440x900.png",
+    "final_url": "http://localhost:3000/channels?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/channels",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-light-390x844.png",
+    "final_url": "http://localhost:3000/channels?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/channels",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-dark-1440x900.png",
+    "final_url": "http://localhost:3000/channels?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/channels",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-dark-390x844.png",
+    "final_url": "http://localhost:3000/channels?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/channels/new",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels--new-light-1440x900.png",
+    "final_url": "http://localhost:3000/channels/new?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/channels/new",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels--new-light-390x844.png",
+    "final_url": "http://localhost:3000/channels/new?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/channels/new",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels--new-dark-1440x900.png",
+    "final_url": "http://localhost:3000/channels/new?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/channels/new",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels--new-dark-390x844.png",
+    "final_url": "http://localhost:3000/channels/new?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/channels/a9b64b82-ff59-495e-bc7e-6b091eaa3e9c",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels--a9b64b82-ff59-495e-bc7e-6b091eaa3e9c-light-1440x900.png",
+    "final_url": "http://localhost:3000/channels/a9b64b82-ff59-495e-bc7e-6b091eaa3e9c?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/channels/a9b64b82-ff59-495e-bc7e-6b091eaa3e9c",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels--a9b64b82-ff59-495e-bc7e-6b091eaa3e9c-light-390x844.png",
+    "final_url": "http://localhost:3000/channels/a9b64b82-ff59-495e-bc7e-6b091eaa3e9c?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/channels/a9b64b82-ff59-495e-bc7e-6b091eaa3e9c",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels--a9b64b82-ff59-495e-bc7e-6b091eaa3e9c-dark-1440x900.png",
+    "final_url": "http://localhost:3000/channels/a9b64b82-ff59-495e-bc7e-6b091eaa3e9c?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/channels/a9b64b82-ff59-495e-bc7e-6b091eaa3e9c",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels--a9b64b82-ff59-495e-bc7e-6b091eaa3e9c-dark-390x844.png",
+    "final_url": "http://localhost:3000/channels/a9b64b82-ff59-495e-bc7e-6b091eaa3e9c?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/research",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-light-1440x900.png",
+    "final_url": "http://localhost:3000/research?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/research",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-light-390x844.png",
+    "final_url": "http://localhost:3000/research?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/research",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-dark-1440x900.png",
+    "final_url": "http://localhost:3000/research?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/research",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-dark-390x844.png",
+    "final_url": "http://localhost:3000/research?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/production",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-light-1440x900.png",
+    "final_url": "http://localhost:3000/production?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/production",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-light-390x844.png",
+    "final_url": "http://localhost:3000/production?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/production",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-dark-1440x900.png",
+    "final_url": "http://localhost:3000/production?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/production",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-dark-390x844.png",
+    "final_url": "http://localhost:3000/production?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/clips/969501d5-ad45-453b-8f42-c68047f2605a",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips--969501d5-ad45-453b-8f42-c68047f2605a-light-1440x900.png",
+    "final_url": "http://localhost:3000/clips/969501d5-ad45-453b-8f42-c68047f2605a?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/clips/969501d5-ad45-453b-8f42-c68047f2605a",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips--969501d5-ad45-453b-8f42-c68047f2605a-light-390x844.png",
+    "final_url": "http://localhost:3000/clips/969501d5-ad45-453b-8f42-c68047f2605a?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/clips/969501d5-ad45-453b-8f42-c68047f2605a",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips--969501d5-ad45-453b-8f42-c68047f2605a-dark-1440x900.png",
+    "final_url": "http://localhost:3000/clips/969501d5-ad45-453b-8f42-c68047f2605a?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/clips/969501d5-ad45-453b-8f42-c68047f2605a",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips--969501d5-ad45-453b-8f42-c68047f2605a-dark-390x844.png",
+    "final_url": "http://localhost:3000/clips/969501d5-ad45-453b-8f42-c68047f2605a?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/export/969501d5-ad45-453b-8f42-c68047f2605a",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/export--969501d5-ad45-453b-8f42-c68047f2605a-light-1440x900.png",
+    "final_url": "http://localhost:3000/export/969501d5-ad45-453b-8f42-c68047f2605a?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/export/969501d5-ad45-453b-8f42-c68047f2605a",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/export--969501d5-ad45-453b-8f42-c68047f2605a-light-390x844.png",
+    "final_url": "http://localhost:3000/export/969501d5-ad45-453b-8f42-c68047f2605a?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/export/969501d5-ad45-453b-8f42-c68047f2605a",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/export--969501d5-ad45-453b-8f42-c68047f2605a-dark-1440x900.png",
+    "final_url": "http://localhost:3000/export/969501d5-ad45-453b-8f42-c68047f2605a?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/export/969501d5-ad45-453b-8f42-c68047f2605a",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/export--969501d5-ad45-453b-8f42-c68047f2605a-dark-390x844.png",
+    "final_url": "http://localhost:3000/export/969501d5-ad45-453b-8f42-c68047f2605a?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/settings/devices",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings--devices-light-1440x900.png",
+    "final_url": "http://localhost:3000/settings/devices?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/settings/devices",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings--devices-light-390x844.png",
+    "final_url": "http://localhost:3000/settings/devices?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/settings/devices",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings--devices-dark-1440x900.png",
+    "final_url": "http://localhost:3000/settings/devices?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/settings/devices",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings--devices-dark-390x844.png",
+    "final_url": "http://localhost:3000/settings/devices?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/settings/organization",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings--organization-light-1440x900.png",
+    "final_url": "http://localhost:3000/settings/organization?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/settings/organization",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings--organization-light-390x844.png",
+    "final_url": "http://localhost:3000/settings/organization?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/settings/organization",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings--organization-dark-1440x900.png",
+    "final_url": "http://localhost:3000/settings/organization?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/settings/organization",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings--organization-dark-390x844.png",
+    "final_url": "http://localhost:3000/settings/organization?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/settings/pipelines",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings--pipelines-light-1440x900.png",
+    "final_url": "http://localhost:3000/settings/pipelines?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/settings/pipelines",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings--pipelines-light-390x844.png",
+    "final_url": "http://localhost:3000/settings/pipelines?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/settings/pipelines",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings--pipelines-dark-1440x900.png",
+    "final_url": "http://localhost:3000/settings/pipelines?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/settings/pipelines",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings--pipelines-dark-390x844.png",
+    "final_url": "http://localhost:3000/settings/pipelines?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-light-390x844.png",
+    "final_url": "http://localhost:3000/admin?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/overview",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--overview-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/overview?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/overview",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--overview-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/overview?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/overview",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--overview-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/overview?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/overview",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--overview-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/overview?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/jobs",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--jobs-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/jobs?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/jobs",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--jobs-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/jobs?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/jobs",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--jobs-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/jobs?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/jobs",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--jobs-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/jobs?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/local-workers",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--local-workers-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/local-workers?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "console.error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/local-workers",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--local-workers-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/local-workers?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/local-workers",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--local-workers-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/local-workers?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/local-workers",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--local-workers-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/local-workers?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/platform-rules",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--platform-rules-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/platform-rules?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/platform-rules",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--platform-rules-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/platform-rules?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/platform-rules",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--platform-rules-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/platform-rules?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/platform-rules",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--platform-rules-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/platform-rules?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/users",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--users-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/users?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/users",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--users-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/users?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/users",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--users-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/users?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/users",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--users-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/users?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/invites",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--invites-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/invites?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/invites",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--invites-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/invites?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/invites",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--invites-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/invites?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/invites",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--invites-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/invites?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/ai",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--ai-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/ai?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/ai",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--ai-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/ai?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/ai",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--ai-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/ai?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/ai",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--ai-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/ai?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/audit",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--audit-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/audit?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/audit",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--audit-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/audit?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/audit",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--audit-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/audit?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/audit",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--audit-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/audit?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/models",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--models-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/models?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/models",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--models-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/models?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/models",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--models-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/models?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/models",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--models-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/models?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/setup",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--setup-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/setup?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/setup",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--setup-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/setup?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/setup",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--setup-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/setup?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/setup",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--setup-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/setup?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/calendar",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--calendar-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/calendar?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/calendar",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--calendar-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/calendar?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/calendar",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--calendar-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/calendar?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/calendar",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--calendar-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/calendar?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/topics",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--topics-light-1440x900.png",
+    "final_url": "http://localhost:3000/research?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/topics",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--topics-light-390x844.png",
+    "final_url": "http://localhost:3000/research?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/topics",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--topics-dark-1440x900.png",
+    "final_url": "http://localhost:3000/research?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/topics",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--topics-dark-390x844.png",
+    "final_url": "http://localhost:3000/research?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/ideas",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--ideas-light-1440x900.png",
+    "final_url": "http://localhost:3000/research?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/ideas",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--ideas-light-390x844.png",
+    "final_url": "http://localhost:3000/research?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/ideas",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--ideas-dark-1440x900.png",
+    "final_url": "http://localhost:3000/research?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/ideas",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--ideas-dark-390x844.png",
+    "final_url": "http://localhost:3000/research?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/pool",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--pool-light-1440x900.png",
+    "final_url": "http://localhost:3000/production?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/pool",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--pool-light-390x844.png",
+    "final_url": "http://localhost:3000/production?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/pool",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--pool-dark-1440x900.png",
+    "final_url": "http://localhost:3000/production?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/pool",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--pool-dark-390x844.png",
+    "final_url": "http://localhost:3000/production?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/projects",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--projects-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/projects?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/projects",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--projects-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/projects?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/projects",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--projects-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/projects?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/projects",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--projects-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/projects?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/studio",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--studio-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/studio?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/studio",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--studio-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/studio?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/studio",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--studio-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/studio?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/studio",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--studio-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/studio?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/templates",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--templates-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/templates?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/templates",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--templates-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/templates?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/templates",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--templates-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/templates?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/templates",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--templates-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/templates?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/wizard",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--wizard-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/wizard?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/wizard",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--wizard-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/wizard?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/wizard",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--wizard-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/wizard?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/wizard",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--wizard-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/wizard?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/long-form",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--long-form-light-1440x900.png",
+    "final_url": "http://localhost:3000/admin/long-form?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/long-form",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--long-form-light-390x844.png",
+    "final_url": "http://localhost:3000/admin/long-form?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/long-form",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--long-form-dark-1440x900.png",
+    "final_url": "http://localhost:3000/admin/long-form?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/long-form",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--long-form-dark-390x844.png",
+    "final_url": "http://localhost:3000/admin/long-form?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/games",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--games-light-1440x900.png",
+    "final_url": "http://localhost:3000/?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/games",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--games-light-390x844.png",
+    "final_url": "http://localhost:3000/?theme=light",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/games",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--games-dark-1440x900.png",
+    "final_url": "http://localhost:3000/?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/games",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--games-dark-390x844.png",
+    "final_url": "http://localhost:3000/?theme=dark",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "console.error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/privacy",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-light-1440x900.png",
+    "final_url": "http://localhost:3000/privacy?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/privacy",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-light-390x844.png",
+    "final_url": "http://localhost:3000/privacy?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/privacy",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-dark-1440x900.png",
+    "final_url": "http://localhost:3000/privacy?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/privacy",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-dark-390x844.png",
+    "final_url": "http://localhost:3000/privacy?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/terms",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/terms-light-1440x900.png",
+    "final_url": "http://localhost:3000/terms?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/terms",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/terms-light-390x844.png",
+    "final_url": "http://localhost:3000/terms?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/terms",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/terms-dark-1440x900.png",
+    "final_url": "http://localhost:3000/terms?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/terms",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/terms-dark-390x844.png",
+    "final_url": "http://localhost:3000/terms?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/welcome",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/welcome-light-1440x900.png",
+    "final_url": "http://localhost:3000/welcome?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/welcome",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/welcome-light-390x844.png",
+    "final_url": "http://localhost:3000/welcome?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/welcome",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/welcome-dark-1440x900.png",
+    "final_url": "http://localhost:3000/welcome?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/welcome",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/welcome-dark-390x844.png",
+    "final_url": "http://localhost:3000/welcome?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/pricing",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-light-1440x900.png",
+    "final_url": "http://localhost:3000/pricing?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/pricing",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-light-390x844.png",
+    "final_url": "http://localhost:3000/pricing?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/pricing",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-dark-1440x900.png",
+    "final_url": "http://localhost:3000/pricing?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/pricing",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-dark-390x844.png",
+    "final_url": "http://localhost:3000/pricing?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6",
+    "slug": "production-teleprompter-e10ee320",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6",
+    "slug": "production-teleprompter-e10ee320",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6",
+    "slug": "production-teleprompter-e10ee320",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6",
+    "slug": "production-teleprompter-e10ee320",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/creators/f0e8e7c5-f312-4246-915d-7e8d12904c9d",
+    "slug": "creators-f0e8e7c5",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/creators-f0e8e7c5-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/creators/f0e8e7c5-f312-4246-915d-7e8d12904c9d?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/creators/f0e8e7c5-f312-4246-915d-7e8d12904c9d",
+    "slug": "creators-f0e8e7c5",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/creators-f0e8e7c5-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/creators/f0e8e7c5-f312-4246-915d-7e8d12904c9d?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/creators/f0e8e7c5-f312-4246-915d-7e8d12904c9d",
+    "slug": "creators-f0e8e7c5",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/creators-f0e8e7c5-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/creators/f0e8e7c5-f312-4246-915d-7e8d12904c9d?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/creators/f0e8e7c5-f312-4246-915d-7e8d12904c9d",
+    "slug": "creators-f0e8e7c5",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/creators-f0e8e7c5-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/creators/f0e8e7c5-f312-4246-915d-7e8d12904c9d?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/m/m_1001",
+    "slug": "m-m-1001",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/m-m-1001-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/m/m_1001?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/m/m_1001",
+    "slug": "m-m-1001",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/m-m-1001-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/m/m_1001?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/m/m_1001",
+    "slug": "m-m-1001",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/m-m-1001-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/m/m_1001?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/m/m_1001",
+    "slug": "m-m-1001",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/m-m-1001-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/m/m_1001?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/styleguide",
+    "slug": "styleguide",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/styleguide?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/styleguide",
+    "slug": "styleguide",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/styleguide?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/styleguide",
+    "slug": "styleguide",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/styleguide?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/styleguide",
+    "slug": "styleguide",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/styleguide?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/research/ideas/e10ee320-861f-42af-820a-2b768571cfa6",
+    "slug": "research-ideas-e10ee320",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-ideas-e10ee320-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/research/ideas/e10ee320-861f-42af-820a-2b768571cfa6?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/research/ideas/e10ee320-861f-42af-820a-2b768571cfa6",
+    "slug": "research-ideas-e10ee320",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-ideas-e10ee320-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/research/ideas/e10ee320-861f-42af-820a-2b768571cfa6?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/research/ideas/e10ee320-861f-42af-820a-2b768571cfa6",
+    "slug": "research-ideas-e10ee320",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-ideas-e10ee320-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/research/ideas/e10ee320-861f-42af-820a-2b768571cfa6?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/research/ideas/e10ee320-861f-42af-820a-2b768571cfa6",
+    "slug": "research-ideas-e10ee320",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-ideas-e10ee320-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/research/ideas/e10ee320-861f-42af-820a-2b768571cfa6?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/production/a4e3f96e-497d-423a-9774-b31665dde29a",
+    "slug": "production-a4e3f96e",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-a4e3f96e-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/production/a4e3f96e-497d-423a-9774-b31665dde29a?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/production/a4e3f96e-497d-423a-9774-b31665dde29a",
+    "slug": "production-a4e3f96e",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-a4e3f96e-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/production/a4e3f96e-497d-423a-9774-b31665dde29a?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/production/a4e3f96e-497d-423a-9774-b31665dde29a",
+    "slug": "production-a4e3f96e",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-a4e3f96e-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/production/a4e3f96e-497d-423a-9774-b31665dde29a?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/production/a4e3f96e-497d-423a-9774-b31665dde29a",
+    "slug": "production-a4e3f96e",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-a4e3f96e-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/production/a4e3f96e-497d-423a-9774-b31665dde29a?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/lab",
+    "slug": "lab",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/lab-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/lab?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/lab",
+    "slug": "lab",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/lab-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/lab?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/lab",
+    "slug": "lab",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/lab-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/lab?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/lab",
+    "slug": "lab",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/lab-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/lab?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/help",
+    "slug": "help",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/help?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/help",
+    "slug": "help",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/help?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/help",
+    "slug": "help",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/help?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/help",
+    "slug": "help",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/help?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/settings",
+    "slug": "settings",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/settings?theme=light",
+    "errors": [
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    ]
+  },
+  {
+    "route": "/settings",
+    "slug": "settings",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/settings?theme=dark",
+    "errors": [
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    ]
+  },
+  {
+    "route": "/settings",
+    "slug": "settings",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/settings?theme=light",
+    "errors": [
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    ]
+  },
+  {
+    "route": "/settings",
+    "slug": "settings",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/settings?theme=dark",
+    "errors": [
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    ]
+  },
+  {
+    "route": "/settings/devices",
+    "slug": "settings-devices",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-devices-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/settings/devices?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/settings/devices",
+    "slug": "settings-devices",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-devices-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/settings/devices?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/settings/devices",
+    "slug": "settings-devices",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-devices-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/settings/devices?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/settings/devices",
+    "slug": "settings-devices",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-devices-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/settings/devices?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/settings/organization",
+    "slug": "settings-organization",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-organization-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/settings/organization?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/settings/organization",
+    "slug": "settings-organization",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-organization-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/settings/organization?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/settings/organization",
+    "slug": "settings-organization",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-organization-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/settings/organization?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/settings/organization",
+    "slug": "settings-organization",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-organization-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/settings/organization?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/clips",
+    "slug": "clips",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/clips?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/clips",
+    "slug": "clips",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/clips?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/clips",
+    "slug": "clips",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/clips?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/clips",
+    "slug": "clips",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/clips?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/clips/969501d5-ad45-453b-8f42-c68047f2605a",
+    "slug": "clips-969501d5",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-969501d5-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/clips/969501d5-ad45-453b-8f42-c68047f2605a?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/clips/969501d5-ad45-453b-8f42-c68047f2605a",
+    "slug": "clips-969501d5",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-969501d5-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/clips/969501d5-ad45-453b-8f42-c68047f2605a?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/clips/969501d5-ad45-453b-8f42-c68047f2605a",
+    "slug": "clips-969501d5",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-969501d5-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/clips/969501d5-ad45-453b-8f42-c68047f2605a?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/clips/969501d5-ad45-453b-8f42-c68047f2605a",
+    "slug": "clips-969501d5",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-969501d5-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/clips/969501d5-ad45-453b-8f42-c68047f2605a?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/export/969501d5-ad45-453b-8f42-c68047f2605a",
+    "slug": "export-969501d5",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/export-969501d5-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/export/969501d5-ad45-453b-8f42-c68047f2605a?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/export/969501d5-ad45-453b-8f42-c68047f2605a",
+    "slug": "export-969501d5",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/export-969501d5-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/export/969501d5-ad45-453b-8f42-c68047f2605a?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/export/969501d5-ad45-453b-8f42-c68047f2605a",
+    "slug": "export-969501d5",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/export-969501d5-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/export/969501d5-ad45-453b-8f42-c68047f2605a?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/export/969501d5-ad45-453b-8f42-c68047f2605a",
+    "slug": "export-969501d5",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/export-969501d5-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/export/969501d5-ad45-453b-8f42-c68047f2605a?theme=dark",
+    "errors": []
+  }
+]

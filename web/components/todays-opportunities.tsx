@@ -190,7 +190,7 @@ export function TodaysOpportunities({ channelId, compact = false, onResearch }: 
     <section aria-labelledby="todays-opportunities" className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 id="todays-opportunities" className="text-lg font-medium">
+          <h2 id="todays-opportunities" className="app-h2">
             Today&rsquo;s opportunities
           </h2>
           <p className="text-xs text-muted">
@@ -209,7 +209,7 @@ export function TodaysOpportunities({ channelId, compact = false, onResearch }: 
           )}
           <Button
             size="sm"
-            variant={slate ? "ghost" : "primary"}
+            variant={slate ? "ghost" : "outline"}
             disabled={!!busy || pending}
             onClick={() => act("generate", "POST", `${base}/generate`)}
           >
@@ -241,13 +241,13 @@ export function TodaysOpportunities({ channelId, compact = false, onResearch }: 
           return (
             <li key={c.id} className="flex flex-col gap-3 rounded-md bg-surface p-4 ring-surface">
               <div className="flex flex-col gap-1">
-                <h3 className="text-base font-medium leading-snug">{c.working_title}</h3>
+                <h3 className="app-h3 leading-snug">{c.working_title}</h3>
                 {c.premise ? <p className="text-sm leading-relaxed">{c.premise}</p> : null}
                 {facts.length ? <p className="text-xs text-muted">{facts.join(" · ")}</p> : null}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {researched ? (
-                  <a href={`/channels/${channelId}#ideas`} className="inline-flex items-center rounded bg-accent px-4 py-2 text-sm font-medium text-accent-ink">
+                  <a href={`/channels/${channelId}#ideas`} className="inline-flex items-center rounded bg-hi px-4 py-2 text-sm font-medium text-hi-ink">
                     Open ideas
                   </a>
                 ) : (

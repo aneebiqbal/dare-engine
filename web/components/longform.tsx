@@ -83,7 +83,7 @@ export function AdminLongForm() {
   const building = items.some((l) => l.state === "queued" || l.state === "running");
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <WorkHeader
         eyebrow="Create"
         title="Long-form"

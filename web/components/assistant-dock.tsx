@@ -175,7 +175,7 @@ export function AssistantDock() {
         aria-controls={panelId}
         aria-label={open ? "Close assistant" : "Open assistant"}
         title="Assistant"
-        className="fixed bottom-4 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-accent text-accent-ink shadow-float transition duration-200 ease-out hover:bg-accent/92 active:scale-[0.98]"
+        className="fixed bottom-4 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full border border-text bg-surface text-text shadow-float transition duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)] active:scale-[0.98]"
       >
         <Icon name={open ? "close" : "spark"} size={20} />
       </button>
@@ -247,7 +247,7 @@ export function AssistantDock() {
                     type="button"
                     disabled={busy}
                     onClick={() => void send(s)}
-                    className="rounded-full bg-surface-2 px-3 py-1 text-xs text-muted transition duration-200 ease-out hover:text-text disabled:pointer-events-none disabled:opacity-45"
+                    className="rounded-full bg-surface-2 px-3 py-1 text-xs text-muted transition duration-1 ease-out hover:text-text disabled:pointer-events-none disabled:opacity-45"
                   >
                     {s}
                   </button>
@@ -263,7 +263,7 @@ export function AssistantDock() {
                   onChange={(e) => setText(e.target.value)}
                   placeholder="Ask the assistant…"
                   rows={2}
-                  className="min-h-[3rem] flex-1 resize-none rounded bg-surface-2 px-3 py-2 text-sm text-text ring-surface outline-none transition duration-200 ease-out placeholder:text-muted focus:bg-surface-3"
+                  className="min-h-[3rem] flex-1 resize-none rounded bg-surface-2 px-3 py-2 text-sm text-text ring-surface transition duration-1 ease-out placeholder:text-muted focus:bg-surface-3"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
@@ -275,7 +275,7 @@ export function AssistantDock() {
                   type="submit"
                   disabled={busy || !text.trim()}
                   aria-label="Send message"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent text-accent-ink transition duration-200 ease-out hover:bg-accent/92 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-hi text-hi-ink transition duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45"
                 >
                   <Icon name="arrow" size={16} />
                 </button>

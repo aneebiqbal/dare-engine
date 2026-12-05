@@ -149,7 +149,7 @@ export function SetupWizard() {
                       {index + 1}
                     </span>
                     <div>
-                      <h3 className="text-base font-medium">{step.title}</h3>
+                      <h3 className="app-h3">{step.title}</h3>
                       <p className="text-xs text-muted">{step.body}</p>
                     </div>
                   </div>

@@ -86,7 +86,7 @@ export function Results({ initial }: { initial: Results | null }) {
   const worst = clips.length ? clips[clips.length - 1] : undefined;
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <WorkHeader
         eyebrow="Review"
         title="Results"
@@ -179,7 +179,7 @@ export function Results({ initial }: { initial: Results | null }) {
         emptyTitle="No results yet"
         emptyBody="Record views for a clip and the numbers show up here."
       >
-        <div className="grid gap-6">
+        <div className="grid grid-cols-1 gap-6">
           <Section
             title="Clips"
             count={clips.length}

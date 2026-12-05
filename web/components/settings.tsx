@@ -74,7 +74,7 @@ export function Settings({ user, initial, loadError }: { user: Me; initial: Sett
 
           <Card>
             <div className="flex flex-col gap-4">
-              <h3 className="text-base font-medium">Preferences</h3>
+              <h3 className="app-h3">Preferences</h3>
               <Field label="Caption style">
                 <Select
                   value={settings.caption_style}
@@ -118,7 +118,7 @@ export function Settings({ user, initial, loadError }: { user: Me; initial: Sett
 
           <Card>
             <div className="flex flex-col gap-4">
-              <h3 className="text-base font-medium">Change password</h3>
+              <h3 className="app-h3">Change password</h3>
               <Field label="Current password">
                 <Input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} />
               </Field>

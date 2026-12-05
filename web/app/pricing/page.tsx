@@ -36,7 +36,7 @@ function Section({ title, tone, items, note }: {
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+        <h2 className="app-h2">{title}</h2>
         <Badge tone={tone}>{tone === "success" ? "available free" : "optional"}</Badge>
       </div>
       <ul className="grid gap-2 text-sm text-muted sm:grid-cols-2">
@@ -70,7 +70,7 @@ export default function PricingPage() {
 
       <section className="flex max-w-3xl flex-col gap-4 pt-8">
         <Eyebrow>Pricing</Eyebrow>
-        <h1 className="text-balance text-5xl font-semibold leading-[1.02] tracking-[-0.02em]">
+        <h1 className="app-h1">
           Your footage stays yours. Your compute stays yours.
         </h1>
         <p className="max-w-2xl text-pretty text-lg leading-relaxed text-muted">
@@ -80,17 +80,19 @@ export default function PricingPage() {
         </p>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-3">
+      <section className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Section title="Community" tone="success" items={FREE}
           note="Open-source core. No per-minute local processing fees." />
-        <Section title="Creator Cloud" tone="accent" items={CLOUD}
-          note="Provisional. Not yet available; no checkout is offered." />
-        <Section title="Studio" tone="muted" items={STUDIO}
-          note="Provisional team workflows for content directors." />
+        <div className="flex flex-col gap-6">
+          <Section title="Creator Cloud" tone="accent" items={CLOUD}
+            note="Provisional. Not yet available; no checkout is offered." />
+          <Section title="Studio" tone="muted" items={STUDIO}
+            note="Provisional team workflows for content directors." />
+        </div>
       </section>
 
       <section className="flex max-w-3xl flex-col gap-3 pb-16 text-sm text-muted">
-        <h2 className="text-lg font-semibold text-text">Honest status</h2>
+        <h2 className="app-h2">Honest status</h2>
         <p>
           Research connectors may require the provider&apos;s own quotas or your
           authorized credentials. Cloud services are disabled until the owner

@@ -52,7 +52,7 @@ export function ExportPackage({ clip }: { clip: Clip }) {
 
   return (
     <PageState loading={false} error={error} empty={false}>
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         <WorkHeader eyebrow="Export" title={clip.title ?? "Export package"} status="idle" />
         <div className="grid gap-6 lg:grid-cols-[minmax(0,24rem)_1fr]">
         <div className="mx-auto w-full max-w-[24rem]">
@@ -83,7 +83,7 @@ export function ExportPackage({ clip }: { clip: Clip }) {
           <Card>
             <div className="flex flex-col gap-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-medium">Package metadata</h2>
+                <h2 className="app-h3">Package metadata</h2>
                 <Button variant="outline" size="sm" onClick={writeWithAi} disabled={busy}>
                   Write with AI
                 </Button>

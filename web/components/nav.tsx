@@ -1,29 +1,27 @@
 import Link from "next/link";
 import { ThemeToggle } from "./theme";
 
-// The current product's pages only; every retired page (Director, Create,
-// Remote, Go Live, Results, Topics) redirects elsewhere and is not linked.
+// The public pages (sign-in, sign-up, privacy, terms) carry the launch page's
+// navigation: the front door plus the scenes a visitor can read, and a way in.
+// Everything else is the signed-in application and uses the sidebar.
 const LINKS: [string, string][] = [
-  ["/welcome", "Home"],
-  ["/landing", "Download"],
-  ["/", "Today"],
-  ["/channels", "Channels"],
-  ["/research", "Research"],
-  ["/production", "Production"],
-  ["/clips", "Clips"],
-  ["/settings", "Settings"],
-  ["/admin", "Admin"],
-  ["/admin/platform-rules", "Platforms"],
+  ["/", "Home"],
+  ["/#how", "How it works"],
+  ["/#ideas", "Ideas"],
+  ["/#faq", "FAQ"],
+  ["/signin", "Sign in"],
 ];
 
 export function Nav() {
   return (
-    <nav className="flex flex-wrap items-center gap-1 rounded-md bg-surface p-1 ring-surface">
+    <nav className="flex flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-border bg-surface p-1">
       {LINKS.map(([href, label]) => (
         <Link
           key={href}
           href={href}
-          className="rounded-md px-3 py-1.5 text-xs text-muted transition duration-300 ease-out hover:bg-surface-2 hover:text-text"
+          className={`flex min-h-[2.75rem] items-center whitespace-nowrap rounded-full px-3.5 py-2 text-sm text-muted transition duration-1 ease-out hover:bg-surface-2 hover:text-text ${
+            href.startsWith("/#") ? "hidden sm:flex" : ""
+          }`}
         >
           {label}
         </Link>

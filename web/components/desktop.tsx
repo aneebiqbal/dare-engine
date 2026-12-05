@@ -87,7 +87,7 @@ export function DesktopEngine({ onRecording }: { onRecording: (id: string) => vo
     <Card>
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-medium">Desktop engine</h2>
+          <h2 className="app-h3">Desktop engine</h2>
           <Badge tone="accent">this Mac</Badge>
         </div>
         <p className="text-sm text-muted">

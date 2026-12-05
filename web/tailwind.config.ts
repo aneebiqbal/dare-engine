@@ -16,6 +16,12 @@ export default {
         accent: "var(--accent)",
         "accent-soft": "var(--accent-soft)",
         "accent-ink": "var(--accent-ink)",
+        hi: "var(--hi)",
+        "hi-ink": "var(--hi-ink)",
+        coral: "var(--coral)",
+        "coral-ink": "var(--coral-ink)",
+        lavender: "var(--lavender)",
+        "lavender-ink": "var(--lavender-ink)",
         needs: "var(--needs)",
         "needs-soft": "var(--needs-soft)",
         danger: "var(--danger)",
@@ -42,10 +48,24 @@ export default {
         24: "var(--space-24)",
       },
       fontFamily: {
+        display: ["var(--font-bricolage)", "Arial Narrow", "Helvetica Neue", "Arial", "sans-serif"],
+        serif: ["var(--font-instrument)", "Iowan Old Style", "Georgia", "serif"],
         mono: ["var(--font-geist-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
+      fontSize: {
+        base: ["var(--step-body)", "1.55"],
+        sm: ["var(--step-small)", "1.5"],
+      },
       transitionTimingFunction: {
-        out: "var(--ease)",
+        out: "var(--ease-out)",
+        "in-out": "var(--ease-in-out)",
+        snap: "var(--ease-snap)",
+      },
+      transitionDuration: {
+        1: "var(--dur-1)",
+        2: "var(--dur-2)",
+        3: "var(--dur-3)",
+        4: "var(--dur-4)",
       },
       boxShadow: {
         float: "var(--shadow-float)",

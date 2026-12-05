@@ -184,7 +184,7 @@ export function Live({ initial }: { initial: Stream | null }) {
       <Card>
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-medium">OBS</h2>
+            <h2 className="app-h3">OBS</h2>
             <span
               className="inline-flex items-center gap-2 text-xs"
               role="status"
@@ -252,7 +252,7 @@ export function Live({ initial }: { initial: Stream | null }) {
 
       <Card>
         <div className="flex flex-col gap-4">
-          <h2 className="text-base font-medium">Before you go live</h2>
+          <h2 className="app-h3">Before you go live</h2>
           <div className="flex flex-col gap-2">
             {checks.map((item) => (
               <div key={item.id} className="flex items-center gap-3 text-sm">

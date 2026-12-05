@@ -104,7 +104,7 @@ export function ProductionPlan({ ideaId }: { ideaId: string }) {
           <div className="flex flex-wrap gap-2">
             <Link
               href={`/production/teleprompter/${ideaId}`}
-              className="rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-ink hover:bg-accent/90"
+              className="rounded-full bg-hi px-3 py-2 text-sm font-medium text-hi-ink hover:shadow-[4px_4px_0_0_var(--text)]"
             >
               Open teleprompter
             </Link>

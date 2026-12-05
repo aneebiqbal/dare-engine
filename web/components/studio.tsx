@@ -389,7 +389,7 @@ export function Studio() {
       <Card>
         <div className="flex flex-col gap-4" data-tour="studio-upload">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-medium">Recording</h2>
+            <h2 className="app-h3">Recording</h2>
             <Badge tone="muted">Local only · nothing uploads</Badge>
           </div>
           <div className="grid gap-4 md:grid-cols-[1fr_1fr]">
@@ -463,7 +463,7 @@ export function Studio() {
       <Card>
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-medium">Import from SSD</h2>
+            <h2 className="app-h3">Import from SSD</h2>
             <Button size="sm" variant="outline" onClick={refreshSsd} disabled={ssdBusy}>
               {ssdBusy ? "Reading…" : "Refresh drives"}
             </Button>
@@ -566,7 +566,7 @@ export function Studio() {
         <Card>
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-medium">Moments</h2>
+              <h2 className="app-h3">Moments</h2>
               <div className="flex gap-2">
                 <Button variant="ghost" onClick={() => acceptTop(1)} data-testid="studio-accept-top">
                   Accept top 1

@@ -3,28 +3,28 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import type { AdminOverview } from "@/lib/api";
-import { Badge, Progress, StatusDot } from "./ui";
+import { Eyebrow, Progress, Status, StatusDot, type StatusKind } from "./ui";
 
 /** The closed status vocabulary. Colour always means one of these. */
 export type WorkStatus = "running" | "needs" | "done" | "failed" | "idle";
 
 export const STATUS_META: Record<
   WorkStatus,
-  { label: string; tone: "accent" | "needs" | "success" | "danger" | "muted"; dot: "accent" | "success" | "danger" | "muted" }
+  { label: string; tone: "accent" | "needs" | "success" | "danger" | "muted"; kind: StatusKind }
 > = {
-  running: { label: "Running", tone: "accent", dot: "accent" },
-  needs: { label: "Needs you", tone: "needs", dot: "accent" },
-  done: { label: "Done", tone: "success", dot: "success" },
-  failed: { label: "Failed", tone: "danger", dot: "danger" },
-  idle: { label: "Idle", tone: "muted", dot: "muted" },
+  running: { label: "Running", tone: "accent", kind: "running" },
+  needs: { label: "Needs you", tone: "needs", kind: "preview" },
+  done: { label: "Done", tone: "success", kind: "done" },
+  failed: { label: "Failed", tone: "danger", kind: "failed" },
+  idle: { label: "Idle", tone: "muted", kind: "paused" },
 };
 
 export function LiveDot({ tone = "accent", label }: { tone?: "accent" | "success" | "danger" | "muted"; label?: string }) {
   const tones = {
-    accent: "bg-accent",
+    accent: "bg-hi ring-1 ring-text",
     success: "bg-success",
-    danger: "bg-danger",
-    muted: "bg-surface-3",
+    danger: "bg-coral",
+    muted: "bg-muted",
   }[tone];
   return (
     <span
@@ -38,12 +38,7 @@ export function LiveDot({ tone = "accent", label }: { tone?: "accent" | "success
 
 export function StatusBadge({ status, label }: { status: WorkStatus; label?: string }) {
   const meta = STATUS_META[status];
-  return (
-    <Badge tone={meta.tone}>
-      <span className={`h-1.5 w-1.5 rounded-full bg-current ${status === "running" ? "animate-live" : ""}`} />
-      {label ?? meta.label}
-    </Badge>
-  );
+  return <Status kind={meta.kind}>{label ?? meta.label}</Status>;
 }
 
 /* ------------------------------------------------------------------ header */
@@ -53,20 +48,22 @@ export function WorkHeader({
   title,
   status,
   actions,
+  media,
 }: {
   eyebrow: string;
-  title: string;
+  title: ReactNode;
   status?: WorkStatus;
   actions?: ReactNode;
+  /** Optional header media, e.g. the Brain while research is running. */
+  media?: ReactNode;
 }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex flex-col gap-2">
-        <span className="folio">{eyebrow}</span>
-        <h1 className="text-balance text-[clamp(2rem,4vw,3rem)] font-semibold leading-[1.05] tracking-[-0.02em]">
-          {title}
-        </h1>
+      <div className="flex min-w-0 flex-col gap-3">
+        <Eyebrow>{eyebrow}</Eyebrow>
+        <h1 className="app-h1 break-words">{title}</h1>
       </div>
+      {media}
       <div className="flex flex-wrap items-center gap-3">
         {status && <StatusBadge status={status} />}
         {actions}
@@ -93,10 +90,10 @@ export function Section({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
+        <h2 className="flex items-center gap-2.5 app-h2">
           {live && <LiveDot tone="accent" label="live" />}
           {title}
-          {count != null && <span className="font-mono text-xs text-muted">({count})</span>}
+          {count != null && <span className="font-mono text-sm text-muted">({count})</span>}
         </h2>
         {action}
       </div>
@@ -136,12 +133,12 @@ export function Pipeline({
                     state === "done"
                       ? "bg-success"
                       : state === "current"
-                        ? "bg-accent animate-live"
+                        ? "bg-hi ring-1 ring-text animate-live"
                         : "bg-surface-3"
                   }`}
                 />
                 <span
-                  className={`text-[10px] uppercase leading-tight tracking-[0.14em] ${
+                  className={`text-[0.72rem] uppercase leading-tight tracking-[0.14em] ${
                     state === "current" ? "text-text" : "text-muted"
                   }`}
                 >
@@ -151,7 +148,7 @@ export function Pipeline({
               {i < steps.length - 1 && (
                 <div className="mx-1 mt-[3px] h-px w-6 shrink-0 bg-surface-3">
                   <div
-                    className="h-full origin-left bg-success transition-transform duration-500 ease-out"
+                    className="h-full origin-left bg-success transition-transform duration-2 ease-out"
                     style={{ transform: i < current ? "scaleX(1)" : "scaleX(0)" }}
                   />
                 </div>
@@ -186,11 +183,11 @@ export function ProgressCard({
   const body = (
     <div className="flex h-full flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
-        <span className="min-w-0 truncate text-sm font-medium">{title}</span>
+        <span className="min-w-0 truncate text-base font-medium">{title}</span>
         <StatusBadge status={status} />
       </div>
       <Progress value={progress} label={`${title} progress`} />
-      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-sm text-muted">
         <span>{stage ?? STATUS_META[status].label}</span>
         {meta && <span>{meta}</span>}
       </div>
@@ -198,7 +195,7 @@ export function ProgressCard({
     </div>
   );
   return (
-    <div className="h-full rounded-md bg-surface p-4 ring-surface">{body}</div>
+    <div className="h-full rounded-md border border-border bg-surface p-4">{body}</div>
   );
 }
 
@@ -223,12 +220,12 @@ export function WorkQueue({ items, empty }: { items: WorkItem[]; empty?: ReactNo
       {items.map((item) => {
         const row = (
           <div className="flex items-center gap-3 px-2 py-2">
-            <StatusDot tone={STATUS_META[item.status].dot} label={STATUS_META[item.status].label} />
+            <StatusDot tone={STATUS_META[item.status].tone === "accent" ? "accent" : STATUS_META[item.status].tone === "danger" ? "danger" : STATUS_META[item.status].tone === "success" ? "success" : "muted"} label={STATUS_META[item.status].label} />
             <div className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{item.title}</span>
-              {item.subtitle && <span className="block truncate text-xs text-muted">{item.subtitle}</span>}
+              <span className="block truncate text-base font-medium">{item.title}</span>
+              {item.subtitle && <span className="block truncate text-sm text-muted">{item.subtitle}</span>}
             </div>
-            {item.meta && <span className="shrink-0 font-mono text-xs text-muted">{item.meta}</span>}
+            {item.meta && <span className="shrink-0 font-mono text-sm text-muted">{item.meta}</span>}
             {item.action}
           </div>
         );
@@ -264,7 +261,7 @@ export function ActivityFeed({
             {e.created_at ? new Date(e.created_at).toLocaleTimeString() : ""}
           </span>
           <span className="shrink-0 font-mono text-[11px] uppercase tracking-wide text-muted">{e.kind}</span>
-          <span className="min-w-0 truncate text-xs text-muted" title={e.detail ?? ""}>
+          <span className="min-w-0 truncate text-sm text-muted" title={e.detail ?? ""}>
             {e.detail ?? "—"}
           </span>
         </li>
@@ -279,8 +276,8 @@ export function Metric({ label, value, hint }: { label: string; value: ReactNode
   return (
     <div className="flex flex-col gap-1">
       <span className="folio">{label}</span>
-      <span className="font-mono text-lg font-semibold tracking-tight">{value}</span>
-      {hint && <span className="text-xs text-muted">{hint}</span>}
+      <span className="font-display text-lg font-semibold tracking-tight">{value}</span>
+      {hint && <span className="text-sm text-muted">{hint}</span>}
     </div>
   );
 }
@@ -289,8 +286,8 @@ export function Metric({ label, value, hint }: { label: string; value: ReactNode
 
 export function WorkEmpty({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
   return (
-    <div className="flex w-full flex-col items-start gap-3 rounded-md bg-surface px-6 py-10 ring-surface">
-      <h3 className="text-base font-medium">{title}</h3>
+    <div className="flex w-full flex-col items-start gap-3 rounded-md border border-border bg-surface px-6 py-10">
+      <h3 className="app-h3">{title}</h3>
       {body && <p className="max-w-md text-sm text-muted">{body}</p>}
       {action}
     </div>
@@ -360,7 +357,7 @@ export function LiveStrip({ overview }: { overview: AdminOverview }) {
     },
   ];
   return (
-    <div className="overflow-x-auto rounded-md bg-surface ring-surface">
+    <div className="overflow-x-auto rounded-md border border-border bg-surface">
       <div className="grid grid-cols-2 divide-x divide-border sm:grid-cols-3 lg:grid-cols-6">
         {cells.map((cell) => (
           <Link
@@ -373,10 +370,10 @@ export function LiveStrip({ overview }: { overview: AdminOverview }) {
               {cell.alert && <LiveDot tone="danger" label="attention" />}
               {cell.label}
             </span>
-            <span className="truncate font-mono text-lg font-semibold tracking-tight">
+            <span className="truncate font-display text-lg font-semibold tracking-tight">
               {cell.value}
             </span>
-            {cell.hint && <span className="truncate text-xs text-muted">{cell.hint}</span>}
+            {cell.hint && <span className="truncate text-sm text-muted">{cell.hint}</span>}
           </Link>
         ))}
       </div>
@@ -388,7 +385,7 @@ export function LiveStrip({ overview }: { overview: AdminOverview }) {
 
 export function FilterBar({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-md bg-surface ring-surface">
+    <div className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-surface p-2">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{children}</div>
       {aside && <div className="ml-auto flex flex-wrap items-center gap-2">{aside}</div>}
     </div>
@@ -435,7 +432,7 @@ export function DataTable<T>({
   const allSelected = Boolean(selected && rows.length > 0 && selected.size === rows.length);
   const extra = (onSelect ? 1 : 0) + (detail ? 1 : 0);
   return (
-    <div className="overflow-x-auto rounded-md bg-surface ring-surface">
+    <div className="overflow-x-auto rounded-md border border-border bg-surface">
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="border-b border-border">
@@ -447,7 +444,7 @@ export function DataTable<T>({
                   aria-label="Select all"
                   checked={allSelected}
                   onChange={onSelectAll}
-                  className="h-4 w-4 accent-[var(--accent)]"
+                  className="h-4 w-4 accent-[var(--text)]"
                 />
               </th>
             )}
@@ -455,7 +452,7 @@ export function DataTable<T>({
               <th
                 key={c.key}
                 scope="col"
-                className={`folio px-4 py-3 ${
+                className={`folio px-4 py-3 font-normal ${
                   c.sortable && onSort ? "cursor-pointer select-none" : ""
                 }`}
                 onClick={c.sortable && onSort ? () => onSort(c.key) : undefined}
@@ -482,7 +479,7 @@ export function DataTable<T>({
             const open = expanded?.has(key) ?? false;
             return (
               <Fragment key={key}>
-                <tr className={`border-b border-border last:border-0 ${checked ? "bg-surface-2/60" : ""}`}>
+                <tr className={`border-b border-border transition-colors last:border-0 hover:bg-surface-2 ${checked ? "bg-surface-2/60" : ""}`}>
                   {detail && (
                     <td className="px-4 py-3 align-middle">
                       <button
@@ -503,7 +500,7 @@ export function DataTable<T>({
                         aria-label={`Select ${key}`}
                         checked={checked}
                         onChange={() => onSelect(key)}
-                        className="h-4 w-4 accent-[var(--accent)]"
+                        className="h-4 w-4 accent-[var(--text)]"
                       />
                     </td>
                   )}

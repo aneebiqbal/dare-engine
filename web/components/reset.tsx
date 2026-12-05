@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Button, Card, Field, Input, PageState } from "@/components/ui";
+import { Button, Field, Input, PageState } from "@/components/ui";
+import { ArrowLink } from "./auth/animated";
 
 function ResetForm() {
   const router = useRouter();
@@ -33,24 +33,22 @@ function ResetForm() {
 
   return (
     <PageState loading={false} error={error} empty={false}>
-      <Card>
-        <div className="flex flex-col gap-4">
-          <Field label="One-time reset token">
-            <Input value={token} onChange={(e) => setToken(e.target.value)} />
-          </Field>
-          <Field label="New password" hint="At least 10 characters.">
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </Field>
-          <Button onClick={submit} disabled={busy || !token || !password}>
-            {busy ? "Resetting…" : "Reset password"}
-          </Button>
-          <p className="text-xs text-muted">
-            <Link href="/signin" className="text-text underline decoration-border underline-offset-4 hover:text-accent">
-              Back to sign in
-            </Link>
-          </p>
-        </div>
-      </Card>
+      <div className="flex flex-col gap-4">
+        <Field label="One-time reset token">
+          <Input value={token} onChange={(e) => setToken(e.target.value)} />
+        </Field>
+        <Field label="New password" hint="At least 10 characters.">
+          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </Field>
+        <Button size="lg" onClick={submit} disabled={busy || !token || !password} data-magnetic>
+          {busy ? "Resetting…" : "Reset password"}
+        </Button>
+        <p className="text-xs text-muted">
+          <ArrowLink href="/signin" className="text-xs">
+            Back to sign in
+          </ArrowLink>
+        </p>
+      </div>
     </PageState>
   );
 }

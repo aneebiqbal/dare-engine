@@ -270,7 +270,7 @@ export function RunControls({
             maxLength={300}
             onChange={(e) => setGuide(e.target.value)}
             placeholder="e.g. focus on recipes under $5"
-            className="min-w-0 flex-1 rounded bg-surface-2 px-2 py-1 text-xs text-text ring-surface outline-none"
+            className="min-w-0 flex-1 rounded bg-surface-2 px-2 py-1 text-xs text-text ring-surface"
           />
           <button type="submit" className={`${BTN} text-accent`} disabled={sending || !guide.trim()}>
             {sending ? "Sending…" : "Send"}

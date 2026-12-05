@@ -180,7 +180,7 @@ export function Today({ initial }: { initial: TodayResponse | null }) {
             <Card key={card.id}>
               <div className="flex h-full flex-col gap-2">
                 <Badge tone="muted">{card.id}</Badge>
-                <h3 className="text-base font-medium leading-snug">{card.question}</h3>
+                <h3 className="app-h3 leading-snug">{card.question}</h3>
                 <p className="text-sm text-muted">{card.hook_text}</p>
               </div>
             </Card>

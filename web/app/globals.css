@@ -2,35 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Editorial Graphite + Burnt Coral.
-   Dark is the working scene (editing under calibrated light); light is warm
-   paper for reading and planning. Accent means live / primary action only.
-   See docs/design-direction.md — this file is its token contract. */
+/* Clipdesk app — porcelain + graphite + one highlighter.
+   Token contract: .claude/skills/clipdesk-ui/SKILL.md §2. The app is the
+   launch identity turned down: same colours, fonts, shapes and easings,
+   smaller type, less motion, more density. */
 :root {
-  --bg: #f6f2ea;
-  --surface: #fdfaf3;
-  --surface-2: #efe8dc;
-  --surface-3: #e5dccb;
-  --border: #dcd2c2;
-  --text: #221f1c;
-  --muted: #6e675f;
+  --bg: #f5f2ea;
+  --surface: #fbf9f4;
+  --surface-2: #ebe6da;
+  --surface-3: #e0dacb;
+  --border: #d9d4c8;
+  --text: #151515;
+  --muted: #5c5851;
 
-  --accent: #ad4b35;
-  --accent-ink: #fff6ef;
-  --accent-soft: #f7ebe2;
+  /* In light mode the action colour is ink; lime is the highlight behind it. */
+  --accent: #151515;
+  --accent-ink: #f5f2ea;
+  --accent-soft: #ebe6da;
+  --hi: #d4ff45;      /* highlighter fill */
+  --hi-ink: #151515;  /* text on the highlighter */
+
+  --coral: #ff725e;
+  --coral-ink: #c23b27;
+  --lavender: #b9a7ff;
+  --lavender-ink: #5a45c4;
 
   --needs: #8a5a1f;
-  --needs-soft: #f0e4cc;
-  --success: #3f6b4f;
-  --success-soft: #e3eae0;
-  --danger: #a83a2c;
-  --danger-soft: #f2ded9;
+  --needs-soft: #f1e6cc;
+  --success: #2f7d46;
+  --success-soft: #e1eddf;
+  --danger: #c23b27;
+  --danger-soft: #f6dfd9;
 
-  --radius-sm: 2px;
-  --radius: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-sheet: 10px;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-sheet: 28px;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -42,66 +50,90 @@
   --space-16: 4rem;
   --space-24: 6rem;
 
-  /* Display → mono. Tracking tight on display, looser on body. */
-  --step-display: clamp(2.75rem, 6vw, 4.5rem);
-  --step-h1: clamp(2rem, 4vw, 3rem);
-  --step-h2: 1.25rem;
+  /* App type scale (SKILL §3). The landing page is larger; do not copy it. */
+  --step-display: clamp(2rem, 3.6vw, 3.25rem);
+  --step-h1: clamp(2rem, 3.6vw, 3.25rem);
+  --step-h2: clamp(1.4rem, 2vw, 1.85rem);
+  --step-h3: 1.125rem;
   --step-body: 0.9375rem;
-  --step-label: 0.6875rem;
+  --step-small: 0.8125rem;
+  --step-label: 0.72rem;
   --step-mono: 0.8125rem;
 
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Floating layers only: dialogs, menus, toasts. Panels use surface+hairline. */
-  --shadow-float: 0 1px 0 rgb(0 0 0 / 0.24), 0 12px 32px -16px rgb(0 0 0 / 0.55);
-  --shadow-bar: 0 1px 0 rgb(20 16 12 / 0.16);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+  --dur-1: 160ms;  /* hover, press, focus */
+  --dur-2: 420ms;  /* menus, tabs, small transitions */
+  --dur-3: 820ms;  /* reveals */
+  --dur-4: 1300ms; /* headline words, scene changes */
+  --stagger: 55ms;
+
+  --shadow-float: 0 0 0 1px #151515, 6px 6px 0 0 #151515;
+  --shadow-bar: 0 1px 0 rgb(21 21 21 / 0.14);
 }
 
 .dark {
-  --bg: #171717;
-  --surface: #1e1e1c;
-  --surface-2: #292825;
-  --surface-3: #33312d;
-  --border: #36332f;
-  --text: #f2f0eb;
-  --muted: #a49f99;
+  --bg: #151515;
+  --surface: #1f1f1d;
+  --surface-2: #2b2a27;
+  --surface-3: #363531;
+  --border: #3a3935;
+  --text: #f5f2ea;
+  --muted: #a9a49b;
 
-  --accent: #e98d72;
-  --accent-ink: #221512;
-  --accent-soft: #2a211d;
+  /* On graphite, lime is readable as text and as a fill. */
+  --accent: #d4ff45;
+  --accent-ink: #151515;
+  --accent-soft: #2a3010;
+  --hi: #d4ff45;
+  --hi-ink: #151515;
 
-  --needs: #d9a441;
-  --needs-soft: #2e2718;
-  --success: #8fb09c;
-  --success-soft: #1f2a22;
-  --danger: #d3776a;
-  --danger-soft: #2e1e1c;
+  --coral: #ff725e;
+  --coral-ink: #ff725e;
+  --lavender: #b9a7ff;
+  --lavender-ink: #b9a7ff;
 
-  --shadow-float: 0 1px 0 rgb(0 0 0 / 0.4), 0 16px 40px -20px rgb(0 0 0 / 0.8);
-  --shadow-bar: 0 1px 0 rgb(255 255 255 / 0.05);
+  --needs: #e0b04a;
+  --needs-soft: #2e2716;
+  --success: #7fd197;
+  --success-soft: #1b2a20;
+  --danger: #ff725e;
+  --danger-soft: #331c18;
+
+  --shadow-float: 0 0 0 1px #f5f2ea, 6px 6px 0 0 #d4ff45;
+  --shadow-bar: 0 1px 0 rgb(245 242 234 / 0.1);
 }
 
 @layer base {
   body {
     background: var(--bg);
     color: var(--text);
-    transition: background-color 400ms var(--ease), color 400ms var(--ease);
+    font-size: var(--step-body);
+    line-height: 1.55;
+    transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
+  /* One focus ring for every focusable element (SKILL §5). */
   :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    outline: 2.5px solid var(--text);
+    outline-offset: 3px;
     border-radius: var(--radius-sm);
+    box-shadow: 0 0 0 5px var(--hi);
   }
 
   ::selection {
-    background: var(--accent);
-    color: var(--accent-ink);
+    background: var(--hi);
+    color: var(--hi-ink);
   }
 
   input,
   textarea,
   select {
-    caret-color: var(--accent);
+    caret-color: var(--text);
   }
 
   ::-webkit-scrollbar {
@@ -126,7 +158,7 @@
     box-shadow: inset 0 0 0 1px var(--border);
   }
 
-  /* A raised control: the surface-3 tone, used for inputs and filters. */
+  /* A raised control: the surface-2 tone, used for inputs and filters. */
   .raised {
     background: var(--surface-2);
     box-shadow: inset 0 0 0 1px var(--border);
@@ -137,11 +169,8 @@
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--border);
   }
-  .dark .bezel {
-    box-shadow: inset 0 0 0 1px var(--border), inset 0 1px 0 rgb(255 255 255 / 0.03);
-  }
 
-  /* The one brand artefact: a coral rule, not a volt edge. */
+  /* The one brand artefact in the app: a 1px editorial rule, not a coloured edge. */
   .signature {
     position: relative;
   }
@@ -149,35 +178,285 @@
     content: "";
     position: absolute;
     inset: 0 auto 0 0;
-    width: 2px;
-    background: var(--accent);
+    width: 1px;
+    background: var(--border);
   }
 
-  /* Folio label: tracked mono, muted. No coloured pill. */
+  /* Select chevron (the control is appearance-none). */
+  .app-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c5851' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 16px;
+    padding-right: 2.75rem;
+  }
+
+  /* Folio label: tracked mono, muted. */
   .folio {
-    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: var(--step-label);
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
+    line-height: 1.3;
     color: var(--muted);
+  }
+
+  /* App type roles (SKILL §3). */
+  .app-h1,
+  .app-h2 {
+    font-family: var(--font-bricolage), "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+    font-weight: 640;
+    font-variation-settings: "wdth" 88, "opsz" 72;
+    letter-spacing: -0.02em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .app-h1 {
+    font-size: var(--step-h1);
+    line-height: 0.96;
+  }
+  .app-h2 {
+    font-size: var(--step-h2);
+    line-height: 1.02;
+  }
+  .app-h3 {
+    font-family: var(--font-bricolage), "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+    font-size: var(--step-h3);
+    font-weight: 640;
+    font-variation-settings: "wdth" 90, "opsz" 36;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .app-serif {
+    font-family: var(--font-instrument), "Iowan Old Style", Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.04em;
+    letter-spacing: -0.02em;
+  }
+
+  /* Section index: a lime dot with an ink ring before the label. */
+  .cd-index {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: var(--step-label);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    line-height: 1.3;
+    color: var(--muted);
+  }
+  .cd-index::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--hi);
+    box-shadow: 0 0 0 1.5px var(--text);
+  }
+
+  /* Status label (SKILL §5). Mono, uppercase, pill, 1px border, 0.42rem dot. */
+  .cd-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.32rem 0.62rem 0.3rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--text) 72%, transparent);
+    font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .cd-status::before {
+    content: "";
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .cd-status[data-kind="live"]::before {
+    background: #2f9e4f;
+  }
+  .cd-status[data-kind="running"]::before {
+    background: var(--hi);
+    box-shadow: 0 0 0 1px var(--text);
+    animation: live 1.6s var(--ease-out) infinite;
+  }
+  .cd-status[data-kind="queued"] {
+    border-style: dashed;
+  }
+  .cd-status[data-kind="queued"]::before {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+  .cd-status[data-kind="done"]::before {
+    background: #2f9e4f;
+  }
+  .cd-status[data-kind="failed"]::before {
+    background: var(--coral);
+  }
+  .cd-status[data-kind="paused"]::before {
+    background: var(--muted);
+  }
+  .cd-status[data-kind="preview"]::before {
+    background: var(--coral);
+  }
+  .cd-status[data-kind="experimental"]::before {
+    background: var(--lavender);
+    box-shadow: 0 0 0 1px var(--text);
+  }
+  .cd-status[data-kind="planned"] {
+    border-style: dashed;
+  }
+  .cd-status[data-kind="planned"]::before {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+
+  /* Highlighter mark: a lime block behind one word or number. Once per page. */
+  .cd-mark {
+    position: relative;
+    white-space: nowrap;
+    z-index: 0;
+  }
+  .cd-mark::before {
+    content: "";
+    position: absolute;
+    inset: 12% -0.08em 4% -0.08em;
+    background: var(--hi);
+    border-radius: 0.12em;
+    z-index: -1;
+    transform: rotate(-1.2deg);
+  }
+  .dark .cd-mark {
+    color: var(--hi-ink);
+  }
+
+  /* Auth brand panel: the launch identity on graphite. The generic status and
+     index atoms are drawn for porcelain, so their lines are lightened here. */
+  .auth-panel .cd-mark {
+    color: #151515;
+  }
+  .auth-panel .cd-status {
+    color: #f5f2ea;
+    border-color: color-mix(in srgb, #f5f2ea 38%, transparent);
+  }
+  .auth-panel .cd-index::before {
+    box-shadow: 0 0 0 1.5px #f5f2ea;
+  }
+
+  /* Auth screens share the launch motion runtime (MotionRoot with
+     .auth-scope), but keep the app's own theme tokens. */
+  html.cd-js .auth-scope [data-reveal] {
+    opacity: 0;
+    transform: translateY(1.6rem);
+    transition:
+      opacity var(--dur-3) var(--ease-out),
+      transform var(--dur-3) var(--ease-out);
+    transition-delay: calc(var(--i, 0) * var(--stagger));
+  }
+  html.cd-js .auth-scope [data-reveal].is-in {
+    opacity: 1;
+    transform: none;
+  }
+  html.cd-js .auth-scope .cd-kin[data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+  html.cd-js .auth-scope .cd-kin[data-reveal] .cd-kin__w > span {
+    transform: translateY(108%) rotate(4deg);
+    transform-origin: 0 100%;
+    transition: transform var(--dur-4) var(--ease-out);
+    transition-delay: calc(var(--w, 0) * 45ms);
+  }
+  html.cd-js .auth-scope .cd-kin[data-reveal].is-in .cd-kin__w > span {
+    transform: none;
+  }
+  html.cd-js .auth-scope .cd-kin[data-reveal] .cd-mark::before {
+    transform: scaleX(0) rotate(-1.2deg);
+    transition: transform var(--dur-3) var(--ease-out) 520ms;
+  }
+  html.cd-js .auth-scope .cd-kin[data-reveal].is-in .cd-mark::before {
+    transform: scaleX(1) rotate(-1.2deg);
+  }
+
+  /* The fragment motif drifts slowly; it pauses while off screen. */
+  .auth-fragments {
+    animation: auth-drift 16s var(--ease-in-out) infinite alternate;
+  }
+  .auth-scope [data-live]:not(.is-live) .auth-fragments {
+    animation-play-state: paused;
+  }
+  @keyframes auth-drift {
+    from {
+      transform: translate3d(-1.5%, 1%, 0) rotate(-1.5deg);
+    }
+    to {
+      transform: translate3d(1.5%, -1.5%, 0) rotate(1.5deg);
+    }
+  }
+
+  /* The travelling thought: the Brain reduced to one moving idea. */
+  .auth-thought > span {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--hi);
+    box-shadow: 0 0 0 1.5px #151515;
+    animation: auth-thought 6s var(--ease-in-out) infinite;
+  }
+  @keyframes auth-thought {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+    }
+    50% {
+      transform: translate3d(16px, -12px, 0) scale(1.3);
+      opacity: 0.8;
+    }
+  }
+  .auth-scope [data-live]:not(.is-live) .auth-thought > span {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html.cd-js .auth-scope [data-reveal],
+    html.cd-js .auth-scope .cd-kin__w > span {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+    .auth-fragments {
+      animation: none;
+    }
+    .auth-thought > span {
+      animation: none;
+    }
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Page enter: the title rises 12px and fades in over 420ms. */
   .animate-entry {
-    animation: entry 480ms var(--ease) both;
+    animation: entry var(--dur-2) var(--ease-out) both;
   }
+  /* Lists and cards appearing from a job pop in. */
   .animate-pop {
-    animation: pop 380ms var(--ease) both;
+    animation: pop var(--dur-2) var(--ease-snap) both;
   }
   /* The one live pulse. Only rendered while work is actually running. */
   .animate-live {
-    animation: live 1.6s var(--ease) infinite;
+    animation: live 1.6s var(--ease-out) infinite;
   }
   /* A thin progress bar fills; transform-only, GPU safe. */
   .progress-fill {
     transform-origin: left center;
-    animation: fill 520ms var(--ease) both;
+    animation: fill 520ms var(--ease-out) both;
   }
 }
 
@@ -195,7 +474,7 @@
 @keyframes pop {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: scale(0.96);
   }
   to {
     opacity: 1;

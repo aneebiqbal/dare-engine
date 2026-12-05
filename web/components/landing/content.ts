@@ -48,6 +48,7 @@ export const NAV = [
   { href: "#demo", label: "Demo" },
   { href: "#open-source", label: "Open source" },
   { href: "#faq", label: "FAQ" },
+  { href: "/signin", label: "Log in" },
 ] as const;
 
 export const LICENSE_NAME = "MIT";

@@ -14,16 +14,16 @@ function Guide({ text }: { text: string }) {
         const first = lines[0]?.trim() ?? "";
         if (first.startsWith("## ")) {
           return (
-            <h2 key={i} className="text-base font-semibold tracking-tight">
+            <h3 key={i} className="app-h3">
               {first.slice(3)}
-            </h2>
+            </h3>
           );
         }
         if (first.startsWith("# ")) {
           return (
-            <h1 key={i} className="text-xl font-semibold tracking-tight">
+            <h2 key={i} className="app-h2">
               {first.slice(2)}
-            </h1>
+            </h2>
           );
         }
         if (lines.every((l) => l.trim() === "" || l.trim().startsWith("- "))) {
@@ -77,7 +77,7 @@ export function Help({ role = "creator" }: { role?: string }) {
       <Card>
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
-            <Badge tone="accent">Ask the guide</Badge>
+            <Badge tone="muted">Ask the guide</Badge>
             <Button variant="ghost" size="sm" data-testid="help-replay-tour" onClick={() => replayTour(role)}>
               Replay tour
             </Button>
@@ -90,7 +90,7 @@ export function Help({ role = "creator" }: { role?: string }) {
               onKeyDown={(e) => e.key === "Enter" && void ask()}
             />
           </Field>
-          <Button onClick={ask} disabled={loading}>
+          <Button size="lg" onClick={ask} disabled={loading}>
             {loading ? "Asking…" : "Ask"}
           </Button>
           {answer && (
@@ -105,7 +105,7 @@ export function Help({ role = "creator" }: { role?: string }) {
 
       <Card>
         <div className="flex flex-col gap-3">
-          <h2 className="text-base font-medium">Guide</h2>
+          <h2 className="app-h3">Guide</h2>
           <PageState
             loading={!guide && !error}
             error={error}

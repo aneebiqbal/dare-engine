@@ -19,9 +19,11 @@ import {
 import { forwardRef } from "react";
 
 /* ------------------------------------------------------------------ button */
+/* SKILL §5: pill, min-height 44px (56px for a page's main action), weight 560,
+   1.5px ink border. Primary is the highlighter fill; secondary is ink. */
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "outline" | "ghost" | "danger";
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "danger";
   size?: "sm" | "md" | "lg";
 };
 
@@ -32,45 +34,45 @@ export function Button({
   ...props
 }: ButtonProps) {
   const sizes = {
-    sm: "px-4 py-2 text-sm",
-    md: "px-5 py-2.5 text-sm",
-    lg: "px-7 py-4 text-base",
+    sm: "min-h-[2.75rem] px-3.5 text-[0.8125rem]",
+    md: "min-h-[2.75rem] px-[1.4rem] text-[0.9375rem]",
+    lg: "min-h-[3.5rem] px-6 text-base",
   }[size];
   const variants = {
-    primary: "bg-accent text-accent-ink hover:bg-accent/92",
-    outline: "ring-surface bg-surface hover:bg-surface-2 text-text",
-    ghost: "bg-transparent hover:bg-surface-2 text-muted hover:text-text",
-    danger: "bg-danger/10 text-danger hover:bg-danger/15 ring-1 ring-danger/25",
+    primary:
+      "bg-hi text-hi-ink border-[1.5px] border-text hover:shadow-[4px_4px_0_0_var(--text)]",
+    secondary:
+      "bg-text text-bg border-[1.5px] border-text hover:shadow-[0_0_0_4px_var(--hi)]",
+    outline:
+      "bg-surface text-text border-[1.5px] border-text hover:bg-text hover:text-bg",
+    ghost:
+      "bg-transparent text-text border-[1.5px] border-text hover:bg-text hover:text-bg",
+    danger:
+      "bg-transparent text-danger border-[1.5px] border-danger hover:bg-danger-soft",
   }[variant];
   return (
     <button
-      className={`inline-flex items-center justify-center gap-3 rounded-md border border-transparent font-medium transition duration-200 ease-out active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none ${sizes} ${variants} ${className}`}
+      className={`inline-flex items-center justify-center gap-2.5 rounded-full font-[560] leading-none tracking-[-0.01em] transition-[transform,box-shadow,background-color,color] duration-1 ease-out active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none ${sizes} ${variants} ${className}`}
       {...props}
     />
   );
 }
 
 /* ------------------------------------------------------------------- input */
+/* SKILL §5: surface-2 fill, 1px line, 10px radius, 44px minimum. The focus
+   ring comes from the global :focus-visible rule in globals.css. */
+
+const inputClass =
+  "w-full min-h-[2.75rem] rounded-[10px] border border-border bg-surface-2 px-4 text-base text-text transition-colors duration-1 ease-out placeholder:text-muted";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className = "", ...props }, ref) {
-    return (
-      <input
-        ref={ref}
-        className={`w-full rounded bg-surface px-4 py-3 text-sm text-text ring-surface outline-none transition duration-200 ease-out placeholder:text-muted focus:bg-surface-2 ${className}`}
-        {...props}
-      />
-    );
+    return <input ref={ref} className={`${inputClass} ${className}`} {...props} />;
   },
 );
 
 export function Textarea({ className = "", ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return (
-    <textarea
-      className={`w-full rounded bg-surface px-4 py-3 text-sm text-text ring-surface outline-none transition duration-200 ease-out placeholder:text-muted focus:bg-surface-2 ${className}`}
-      {...props}
-    />
-  );
+  return <textarea className={`${inputClass} ${className}`} {...props} />;
 }
 
 export function Field({
@@ -89,11 +91,11 @@ export function Field({
       <span className="folio">{label}</span>
       {children}
       {error ? (
-        <span className="text-xs text-danger" role="alert">
+        <span className="text-sm text-danger" role="alert">
           {error}
         </span>
       ) : hint ? (
-        <span className="text-xs text-muted">{hint}</span>
+        <span className="text-sm text-muted">{hint}</span>
       ) : null}
     </label>
   );
@@ -111,13 +113,13 @@ export function Card({
   as?: "div" | "article" | "section" | "li";
 }) {
   return (
-    <div className={`rounded-md bg-surface p-5 ring-surface ${className}`}>
+    <div className={`rounded-md border border-border bg-surface p-6 ${className}`}>
       <Tag className="h-full">{children}</Tag>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------- badge */
+/* ------------------------------------------------------------------ badge */
 
 export function Badge({
   children,
@@ -130,15 +132,15 @@ export function Badge({
   className?: string;
 } & HTMLAttributes<HTMLSpanElement>) {
   const tones = {
-    muted: "bg-surface-2 text-muted",
-    accent: "bg-accent-soft text-accent",
-    needs: "bg-needs-soft text-needs",
-    success: "bg-success-soft text-success",
-    danger: "bg-danger-soft text-danger",
+    muted: "bg-surface-2 text-muted border-border",
+    accent: "bg-hi text-hi-ink border-text",
+    needs: "bg-needs-soft text-needs border-border",
+    success: "bg-surface text-success border-success/40",
+    danger: "bg-surface text-danger border-danger/40",
   }[tone];
   return (
     <span
-      className={`inline-flex items-center gap-2 self-start rounded-sm px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] ${tones} ${className}`}
+      className={`inline-flex items-center gap-2 self-start rounded-full border px-2.5 py-1 font-mono text-[0.66rem] font-medium uppercase tracking-[0.1em] ${tones} ${className}`}
       {...props}
     >
       {children}
@@ -146,8 +148,58 @@ export function Badge({
   );
 }
 
+/* ------------------------------------------------------- status (dotted) */
+
+export type StatusKind =
+  | "running"
+  | "queued"
+  | "done"
+  | "failed"
+  | "paused"
+  | "live"
+  | "preview"
+  | "experimental"
+  | "planned";
+
+const STATUS_TEXT: Record<StatusKind, string> = {
+  running: "Running",
+  queued: "Queued",
+  done: "Done",
+  failed: "Failed",
+  paused: "Paused",
+  live: "Live",
+  preview: "Preview",
+  experimental: "Experimental",
+  planned: "Planned",
+};
+
+/** The status label from SKILL §5: mono pill, 1px border, a 0.42rem dot. */
+export function Status({
+  kind,
+  children,
+  className = "",
+}: {
+  kind: StatusKind;
+  children?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <span className={`cd-status ${className}`} data-kind={kind}>
+      {children ?? STATUS_TEXT[kind]}
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ eyebrow */
+
+/** Section index: mono label preceded by a lime dot with an ink ring. */
 export function Eyebrow({ children }: { children: ReactNode }) {
-  return <span className="folio block">{children}</span>;
+  return <span className="cd-index">{children}</span>;
+}
+
+/** The highlighter mark. Use once per page on the single most important word. */
+export function Mark({ children }: { children: ReactNode }) {
+  return <span className="cd-mark">{children}</span>;
 }
 
 /* -------------------------------------------------------------------- tabs */
@@ -162,17 +214,20 @@ export function Tabs({
   onChange: (id: string) => void;
 }) {
   return (
-    <div role="tablist" className="flex gap-1 border-b border-border">
+    <div
+      role="tablist"
+      className="flex flex-nowrap gap-1 overflow-x-auto rounded-full bg-surface-2 p-1 ring-1 ring-border"
+    >
       {tabs.map((tab) => (
         <button
           key={tab.id}
           role="tab"
           aria-selected={active === tab.id}
           onClick={() => onChange(tab.id)}
-          className={`-mb-px rounded-sm border-b px-4 py-2.5 text-sm transition duration-200 ease-out ${
+          className={`flex min-h-[2.75rem] items-center rounded-full px-4 py-2 text-sm transition-colors duration-1 ease-out ${
             active === tab.id
-              ? "border-text text-text"
-              : "border-transparent text-muted hover:text-text"
+              ? "bg-surface text-text ring-1 ring-border"
+              : "text-muted hover:text-text"
           }`}
         >
           {tab.label}
@@ -246,13 +301,13 @@ export function Dialog({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="w-full max-w-md rounded-md bg-surface p-6 shadow-float ring-surface outline-none"
+        className="w-full max-w-md rounded-sheet border border-border bg-surface p-6 shadow-float outline-none"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <h2 id={titleId} className="mb-4 text-lg font-semibold">
+        <h2 id={titleId} className="app-h3 mb-4">
           {title}
         </h2>
         {children}
@@ -278,6 +333,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3500);
   }, []);
   const value = useMemo(() => push, [push]);
+  const tones: Record<Toast["tone"], string> = {
+    info: "bg-surface text-text",
+    success: "bg-surface text-success",
+    danger: "bg-surface text-danger",
+  };
   return (
     <ToastContext.Provider value={value}>
       {children}
@@ -286,7 +346,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             role="status"
-            className="rounded-md bg-surface px-4 py-3 text-sm text-text shadow-float ring-surface"
+            className={`rounded-lg border border-border px-4 py-3 text-sm shadow-float ${tones[t.tone]}`}
           >
             {t.message}
           </div>
@@ -308,17 +368,13 @@ export function Table({
   children: ReactNode;
 }) {
   return (
-    <div className="overflow-x-auto rounded-md bg-surface ring-surface" tabIndex={0}>
+    <div className="overflow-x-auto rounded-md border border-border bg-surface" tabIndex={0}>
       <table className="w-full text-left text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
           <tr className="border-b border-border">
             {head.map((h, i) => (
-              <th
-                key={i}
-                scope="col"
-                className="folio px-4 py-3"
-              >
+              <th key={i} scope="col" className="folio px-4 py-3 font-normal">
                 {h}
               </th>
             ))}
@@ -331,7 +387,11 @@ export function Table({
 }
 
 export function Tr({ children }: { children: ReactNode }) {
-  return <tr className="border-b border-border last:border-0">{children}</tr>;
+  return (
+    <tr className="border-b border-border transition-colors last:border-0 hover:bg-surface-2">
+      {children}
+    </tr>
+  );
 }
 
 export function Td({
@@ -354,6 +414,17 @@ export function Td({
 
 /* -------------------------------------------------------------- empty/state */
 
+/** A small original line illustration: ink strokes, one lime detail. */
+function EmptyArt() {
+  return (
+    <svg width="80" height="64" viewBox="0 0 80 64" fill="none" aria-hidden="true">
+      <rect x="8" y="10" width="64" height="44" rx="2" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M16 22h32M16 30h40M16 38h24" stroke="currentColor" strokeWidth="1.5" opacity="0.45" />
+      <circle cx="58" cy="40" r="5" fill="var(--hi)" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
 export function EmptyState({
   title,
   body,
@@ -366,21 +437,19 @@ export function EmptyState({
   icon?: string;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg bg-surface p-1.5 ring-surface">
-      <div className="flex w-full flex-col items-center gap-3 rounded-md bg-surface-2 px-6 py-16 text-center">
-        <span aria-hidden className="text-2xl text-muted">
-          {icon}
-        </span>
-        <h2 className="text-base font-medium">{title}</h2>
-        {body && <p className="max-w-sm text-sm text-muted">{body}</p>}
-        {action}
-      </div>
+    <div className="flex flex-col items-center gap-4 rounded-md border border-border bg-surface px-6 py-16 text-center">
+      <span className="text-muted">
+        {icon === "◌" ? <EmptyArt /> : <span aria-hidden className="text-2xl">{icon}</span>}
+      </span>
+      <h2 className="app-h3">{title}</h2>
+      {body && <p className="max-w-sm text-sm leading-relaxed text-muted">{body}</p>}
+      {action}
     </div>
   );
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-lg bg-surface-2 ${className}`} aria-hidden />;
+  return <div className={`animate-pulse rounded-md bg-surface-2 ${className}`} aria-hidden />;
 }
 
 export function Select({
@@ -389,10 +458,7 @@ export function Select({
   ...props
 }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select
-      className={`w-full appearance-none rounded bg-surface px-4 py-3 text-sm text-text ring-surface outline-none transition duration-200 ease-out focus:bg-surface-2 ${className}`}
-      {...props}
-    >
+    <select className={`${inputClass} appearance-none app-select ${className}`} {...props}>
       {children}
     </select>
   );
@@ -409,7 +475,7 @@ export function Progress({
 }) {
   return (
     <div
-      className={`h-1 w-full overflow-hidden bg-surface-2 ${className}`}
+      className={`h-1.5 w-full overflow-hidden rounded-full bg-surface-2 ${className}`}
       role="progressbar"
       aria-label={label}
       aria-valuenow={Math.round(value)}
@@ -417,8 +483,8 @@ export function Progress({
       aria-valuemax={100}
     >
       <div
-        className="h-full bg-accent transition-[width] duration-500 ease-out"
-        style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
+        className="h-full origin-left bg-accent transition-transform duration-2 ease-out"
+        style={{ transform: `scaleX(${Math.max(0, Math.min(100, value)) / 100})` }}
       />
     </div>
   );
@@ -427,10 +493,10 @@ export function Progress({
 export function Notice({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "warn" }) {
   const styles =
     tone === "warn"
-      ? "bg-danger-soft text-danger ring-danger/20"
-      : "bg-surface-2 text-text ring-border";
+      ? "bg-surface text-danger border-border"
+      : "bg-surface-2 text-text border-border";
   return (
-    <p className={`rounded-md px-4 py-3 text-xs leading-relaxed ring-1 ${styles}`} role="status">
+    <p className={`rounded-[10px] border px-4 py-3 text-sm leading-relaxed ${styles}`} role="status">
       {children}
     </p>
   );
@@ -448,8 +514,8 @@ export function Stat({
   return (
     <div className="flex flex-col gap-1">
       <span className="folio">{label}</span>
-      <span className="text-2xl font-semibold tracking-tight">{value}</span>
-      {hint && <span className="text-xs text-muted">{hint}</span>}
+      <span className="font-display text-2xl font-semibold tracking-tight">{value}</span>
+      {hint && <span className="text-sm text-muted">{hint}</span>}
     </div>
   );
 }
@@ -488,7 +554,7 @@ export function PageState({
   if (error) {
     return (
       <div role="alert">
-        <EmptyState title="Something went wrong" body={error} icon="!" />
+        <EmptyState title="Something went wrong" body={error} />
       </div>
     );
   }
@@ -509,9 +575,9 @@ export function StatusDot({
 }) {
   const tones = {
     muted: "bg-muted",
-    accent: "bg-accent",
+    accent: "bg-hi ring-1 ring-text",
     success: "bg-success",
-    danger: "bg-danger",
+    danger: "bg-coral",
   }[tone];
   return (
     <span

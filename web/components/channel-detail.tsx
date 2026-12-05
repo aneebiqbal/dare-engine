@@ -152,7 +152,7 @@ function Header({
         <div className="flex min-w-0 items-center gap-4">
           <Avatar url={channel.avatar_url} name={name} size={56} />
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="truncate text-[clamp(1.6rem,3.2vw,2.4rem)] font-semibold leading-tight tracking-[-0.02em]">
+            <h1 className="app-h1 truncate">
               {name}
             </h1>
             <CreativeIdentity channelId={channel.id} compact />
@@ -1363,7 +1363,7 @@ function ChannelContextPanel({ channelId }: { channelId: string }) {
     <Card className="flex flex-col gap-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-base font-semibold">Channel context</h2>
+          <h2 className="app-h3">Channel context</h2>
           <p className="text-xs text-muted">
             What research prompts know about this channel. Every line shows where it came from; nothing unavailable is
             filled in.
@@ -1710,7 +1710,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
           <Header channel={channel} onChannel={setChannel} />
 
           <nav aria-label="Channel workspace" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <ul className="flex w-max min-w-full gap-0.5 border-b border-border">
+            <ul className="flex w-max min-w-full gap-1 rounded-full bg-surface-2 p-1">
               {TABS.map((t) => {
                 const b = badge[t.id];
                 const on = tab === t.id;
@@ -1720,8 +1720,8 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
                       type="button"
                       aria-current={on ? "page" : undefined}
                       onClick={() => selectTab(t.id)}
-                      className={`relative -mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13px] transition ${
-                        on ? "border-accent font-medium text-text" : "border-transparent text-muted hover:text-text"
+                      className={`flex min-h-[2.75rem] items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm transition ${
+                        on ? "bg-surface text-text ring-1 ring-border" : "text-muted hover:text-text"
                       }`}
                     >
                       {t.label}
@@ -1777,7 +1777,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
                     <ChannelContextPanel channelId={channelId} />
                     <Card className="p-5">
                       <div className="mb-4 flex items-center justify-between gap-2">
-                        <h2 className="text-base font-semibold">Persona and strategy</h2>
+                        <h2 className="app-h3">Persona and strategy</h2>
                         <span className="font-mono text-[11px] text-muted">
                           persona v{channel.persona_version || 0} · strategy v{channel.strategy_version || 0}
                         </span>
@@ -1801,7 +1801,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
               <TopicSuggestionsSlot channelId={channelId} onAdded={onResearch} />
               <Interests channelId={channelId} channelName={name} onResearch={onResearch} runs={runs} reloadKey={runBump} />
               <section className="flex flex-col gap-3 rounded-md bg-surface p-5 ring-surface" aria-labelledby="daily-topics-title">
-                <h2 id="daily-topics-title" className="text-base font-semibold">
+                <h2 id="daily-topics-title" className="app-h3">
                   Daily discoveries
                 </h2>
                 <DailyDiscoveries channelId={channelId} bump={runBump} />
@@ -1816,7 +1816,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
           {tab === "production" ? (
             <div className="flex flex-col gap-4">
               <Card className="flex flex-col gap-2 p-5">
-                <h2 className="text-base font-semibold">Production</h2>
+                <h2 className="app-h3">Production</h2>
                 <p className="text-sm text-muted">
                   Approved ideas of this channel that are in production. The production board has every project, its
                   next step, the teleprompter and the publishing record.

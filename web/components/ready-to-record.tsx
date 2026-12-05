@@ -34,7 +34,7 @@ export function ReadyToRecord({ ideas }: { ideas: WorkspaceIdea[] }) {
                 <span className="min-w-0 flex-1 text-sm font-medium">{idea.title}</span>
                 <Link
                   href={`/production/teleprompter/${idea.id}`}
-                  className="shrink-0 rounded bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink"
+                  className="shrink-0 rounded bg-hi px-3 py-1.5 text-sm font-medium text-hi-ink"
                 >
                   Record<span className="sr-only"> {idea.title}</span>
                 </Link>

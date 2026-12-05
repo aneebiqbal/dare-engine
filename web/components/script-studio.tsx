@@ -397,7 +397,7 @@ export function ScriptStudio({ ideaId, onChanged }: { ideaId: string; onChanged:
         <header className="flex flex-wrap items-center gap-2">
           <div className="flex flex-col gap-1">
             <span className="folio">Script Studio</span>
-            <h2 className="text-base font-semibold">Finish the script, on your computer</h2>
+            <h2 className="app-h3">Finish the script, on your computer</h2>
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Badge tone="muted">v{status.current_version}</Badge>

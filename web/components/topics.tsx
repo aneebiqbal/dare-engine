@@ -140,7 +140,7 @@ export function Topics() {
       <PageState loading={loading} error={error} empty={topics.length === 0}>
         <Card>
           <div className="flex flex-col gap-3">
-            <h2 className="text-base font-medium">Add a topic</h2>
+            <h2 className="app-h3">Add a topic</h2>
             <p className="text-sm text-muted">
               Any subject, not just games: AI, programming, business, food, Pakistan,
               education. Research reads permitted public sources and keeps every
@@ -229,7 +229,7 @@ export function Topics() {
                             <Card key={candidate.title}>
                               <div className="flex flex-col gap-2">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <h3 className="text-base font-medium leading-snug">{candidate.title}</h3>
+                                  <h3 className="app-h3 leading-snug">{candidate.title}</h3>
                                   <div className="flex items-center gap-2">
                                     <span className="font-mono text-sm">{candidate.editorial.score.toFixed(1)}</span>
                                     <span className="text-xs text-muted">/ 100</span>

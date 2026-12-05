@@ -129,7 +129,7 @@ export function ConnectFlow({ onChange }: { onChange?: () => void }) {
         <div className="flex flex-wrap gap-2">
           <Link
             href="/channels"
-            className="inline-flex items-center justify-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent/92"
+            className="inline-flex items-center justify-center rounded-full bg-hi px-4 py-2 text-sm font-medium text-hi-ink hover:shadow-[4px_4px_0_0_var(--text)]"
           >
             Choose a channel to research
           </Link>

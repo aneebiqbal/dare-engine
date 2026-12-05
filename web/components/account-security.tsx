@@ -69,7 +69,7 @@ export function EmailVerification() {
     <Card>
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-base font-medium">Email address</h3>
+          <h3 className="app-h3">Email address</h3>
           {state ? (
             <Badge tone={state.verified ? "success" : "needs"}>
               {state.verified ? "Verified" : "Not verified"}
@@ -151,7 +151,7 @@ export function SessionsPanel() {
     <Card>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-base font-medium">Where you are signed in</h3>
+          <h3 className="app-h3">Where you are signed in</h3>
           <Button variant="outline" size="sm" onClick={revokeOthers} disabled={busy || others === 0}>
             Sign out everywhere else
           </Button>
@@ -216,7 +216,7 @@ export function PrivacyPanel({ exportUrl, hasPassword = true }: { exportUrl: str
   return (
     <Card>
       <div className="flex flex-col gap-3">
-        <h3 className="text-base font-medium">Your data</h3>
+        <h3 className="app-h3">Your data</h3>
         <p className="text-sm text-muted">
           Download everything this account owns as one JSON file: channels, ideas, research,
           devices, organizations, sessions and your recent activity. Passwords and tokens are
@@ -225,7 +225,7 @@ export function PrivacyPanel({ exportUrl, hasPassword = true }: { exportUrl: str
         <div>
           <a
             href={exportUrl}
-            className="inline-flex items-center rounded-md px-4 py-2 text-sm font-medium text-muted ring-surface transition hover:bg-surface-2 hover:text-text"
+            className="inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-[560] text-muted hover:text-text transition hover:bg-surface-2 hover:text-text"
           >
             Export my data
           </a>
@@ -305,7 +305,7 @@ export function PlanUsage() {
     <Card>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-base font-medium">{plan}</h3>
+          <h3 className="app-h3">{plan}</h3>
           {data.status ? <Badge tone={data.status === "past_due" ? "needs" : "muted"}>{data.status.replace("_", " ")}</Badge> : null}
           {data.exempt ? <Badge tone="accent">Platform admin: not limited</Badge> : null}
         </div>

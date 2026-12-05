@@ -221,7 +221,7 @@ export function ChannelMemoryPanel({ channelId }: { channelId: string }) {
   return (
     <div className="rounded-md bg-surface ring-surface flex flex-col gap-4 p-5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold">Channel memory</h2>
+        <h2 className="app-h3">Channel memory</h2>
         <p className="text-xs text-muted">
           What this channel has learned over the last {data?.summary.window_days ?? 180} days. Every record is dated and
           says where it came from. Your rejections are binding: research never proposes a repeat.

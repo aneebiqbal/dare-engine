@@ -288,7 +288,7 @@ export function ChannelStrategyReview({
     <Card className="flex flex-col gap-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-base font-semibold">Channel strategy</h2>
+          <h2 className="app-h3">Channel strategy</h2>
           <p className="text-xs text-muted">
             {approved ? `Approved v${approved.version}${approved.approved_at ? ` · ${ago(approved.approved_at)}` : ""}` : "Nothing approved yet"}
             {draft ? ` · proposal v${draft.version} waiting for review` : ""}

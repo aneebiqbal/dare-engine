@@ -162,8 +162,8 @@ function Ctl({
       aria-label={label}
       aria-pressed={pressed}
       title={title ?? label}
-      className={`rounded px-2.5 py-1.5 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
-        pressed ? "bg-white text-black" : "bg-white/10 text-white hover:bg-white/20"
+      className={`min-h-[2.75rem] rounded px-2.5 py-1.5 text-sm font-medium ${
+        pressed ? "bg-text text-bg" : "bg-surface-2 text-text hover:bg-surface-3"
       }`}
     >
       {children}
@@ -188,7 +188,7 @@ function BeatBlock({
     <section data-scene={scene.index} className="pb-[0.9em]" style={{ fontSize: size }}>
       <div
         className={`mb-[0.35em] flex flex-wrap items-baseline gap-x-4 border-t pt-[0.3em] font-mono uppercase tracking-wider ${
-          current ? "border-[#e0785e] text-[#f2a58f]" : "border-white/25 text-white/55"
+          current ? "border-coral-ink text-coral-ink dark:border-coral dark:text-coral" : "border-border text-muted"
         }`}
         style={{ fontSize: Math.max(14, size * 0.28) }}
       >
@@ -199,18 +199,18 @@ function BeatBlock({
           {fmtTime(scene.start_seconds)}
           {scene.duration_seconds ? `–${fmtTime(scene.start_seconds + scene.duration_seconds)}` : ""}
         </span>
-        {scene.recorded ? <span className="text-[#8fd19e]">✓ recorded</span> : null}
+        {scene.recorded ? <span className="text-success">✓ recorded</span> : null}
       </div>
-      <p dir="auto" className="whitespace-pre-line font-medium leading-[1.4] text-white">
+      <p dir="auto" className="whitespace-pre-line font-medium leading-[1.4] text-text">
         {scene.narration || "—"}
       </p>
       {notes && scene.visual ? (
         <p
           dir="auto"
-          className="mt-[0.4em] border-l-4 border-[#e0785e]/70 pl-3 leading-snug text-[#f5d9a8]"
+          className="mt-[0.4em] border-l-4 border-coral-ink/70 dark:border-coral/70 pl-3 leading-snug text-text"
           style={{ fontSize: Math.max(14, size * 0.36) }}
         >
-          <span className="mr-2 font-mono text-[0.8em] uppercase tracking-wider text-white/50">Visual</span>
+          <span className="mr-2 font-mono text-[0.8em] uppercase tracking-wider text-muted">Visual</span>
           {scene.visual}
         </p>
       ) : null}
@@ -463,11 +463,11 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
 
   if (error) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-8 text-white">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-bg p-8 text-text">
         <p role="alert" className="text-lg">
           {error}
         </p>
-        <Link href="/production" className="rounded bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+        <Link href="/production" className="rounded bg-surface-2 px-4 py-2 text-sm hover:bg-surface-3">
           Back to production
         </Link>
       </main>
@@ -475,16 +475,16 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
   }
   if (!plan) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-black text-white/70" aria-busy="true">
+      <main className="flex min-h-screen items-center justify-center bg-bg text-muted" aria-busy="true">
         Loading the script…
       </main>
     );
   }
   if (!scenes.length) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-8 text-center text-white">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-bg p-8 text-center text-text">
         <p className="text-lg">This idea has no script beats yet. Write the script first.</p>
-        <Link href={`/research/ideas/${ideaId}`} className="rounded bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+        <Link href={`/research/ideas/${ideaId}`} className="rounded bg-surface-2 px-4 py-2 text-sm hover:bg-surface-3">
           Open the idea
         </Link>
       </main>
@@ -492,21 +492,21 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
   }
 
   return (
-    <main className="fixed inset-0 flex flex-col bg-black text-white" aria-label="Teleprompter">
+    <main className="fixed inset-0 flex flex-col bg-bg text-text" aria-label="Teleprompter">
       <h1 className="sr-only">Teleprompter</h1>
       {/* control bar */}
       <div
-        className={`flex flex-wrap items-center gap-2 border-b border-white/10 bg-black/90 px-3 py-2 text-sm ${
+        className={`flex flex-wrap items-center gap-2 border-b border-border bg-bg px-3 py-2 text-sm ${
           playing ? "opacity-40 hover:opacity-100 focus-within:opacity-100" : ""
         }`}
       >
-        <Link href="/production" className="rounded px-2 py-1.5 text-white/70 hover:bg-white/10 hover:text-white">
+        <Link href="/production" className="rounded px-2 py-1.5 text-muted hover:bg-surface-2 hover:text-text">
           ← Production
         </Link>
-        <span className="hidden min-w-0 max-w-[28ch] truncate text-white/70 md:inline" dir="auto" title={plan.title ?? ""}>
+        <span className="hidden min-w-0 max-w-[28ch] truncate text-muted md:inline" dir="auto" title={plan.title ?? ""}>
           {plan.title} · v{plan.script_version}
         </span>
-        <span className="mx-1 h-5 w-px bg-white/15" aria-hidden />
+        <span className="mx-1 h-5 w-px bg-border" aria-hidden />
         <div role="group" aria-label="Mode" className="flex gap-1">
           <Ctl label="Scroll mode" pressed={settings.mode === "scroll"} onClick={() => update({ mode: "scroll" })}>
             Scroll
@@ -536,8 +536,8 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
             +
           </Ctl>
         </div>
-        <label className="flex items-center gap-2 text-white/80">
-          <span className="text-xs uppercase tracking-wider text-white/50">Size</span>
+        <label className="flex items-center gap-2 text-text">
+          <span className="text-xs uppercase tracking-wider text-muted">Size</span>
           <input
             type="range"
             min={SIZE_MIN}
@@ -546,7 +546,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
             value={settings.size}
             onChange={(e) => update({ size: Number(e.target.value) })}
             aria-label="Text size"
-            className="w-28 accent-[#e0785e]"
+            className="w-28 accent-text"
           />
         </label>
         <Ctl label="Mirror text (M)" pressed={settings.mirror} onClick={() => update({ mirror: !settings.mirror })}>
@@ -565,7 +565,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
         <Ctl label={fullscreen ? "Exit full screen (F)" : "Full screen (F)"} onClick={toggleFullscreen} pressed={fullscreen}>
           {fullscreen ? "Exit full" : "Full screen"}
         </Ctl>
-        <span className="ml-auto flex items-center gap-3 text-xs text-white/55">
+        <span className="ml-auto flex items-center gap-3 text-xs text-muted">
           <span aria-live="polite">{status}</span>
           <span>
             {recorded}/{scenes.length} recorded
@@ -575,7 +575,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
       </div>
 
       {plan.experiment_status === "PROPOSED_EXPERIMENT" ? (
-        <p className="border-b border-[#e0b15e]/40 bg-[#e0b15e]/10 px-4 py-2 text-sm text-[#f5d9a8]">
+        <p className="border-b border-needs/40 bg-needs/10 px-4 py-2 text-sm text-text">
           PROPOSED_EXPERIMENT. This test has not been run. Say what you will do. Do not state a measured result.
         </p>
       ) : null}
@@ -585,7 +585,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
           {/* reading line */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 z-10 border-y border-[#e0785e]/40 bg-[#e0785e]/10"
+            className="pointer-events-none absolute inset-x-0 z-10 border-y border-coral-ink/40 bg-coral-ink/10 dark:border-coral/40 dark:bg-coral/10"
             style={{ top: `calc(${READ_LINE * 100}% - 0.2em)`, height: "1.6em", fontSize: settings.size }}
           />
           <div
@@ -598,15 +598,15 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
             <div className="mx-auto max-w-[min(92vw,1400px)]" style={mirrorStyle}>
               <div style={{ height: `${READ_LINE * 100}vh` }} aria-hidden />
               {plan.hook ? (
-                <p dir="auto" className="mb-[0.8em] leading-[1.4] text-white/80" style={{ fontSize: settings.size * 0.8 }}>
-                  <span className="mr-3 font-mono text-[0.4em] uppercase tracking-wider text-[#f2a58f]">Hook</span>
+                <p dir="auto" className="mb-[0.8em] leading-[1.4] text-text" style={{ fontSize: settings.size * 0.8 }}>
+                  <span className="mr-3 font-mono text-[0.4em] uppercase tracking-wider text-coral-ink dark:text-coral">Hook</span>
                   {plan.hook}
                 </p>
               ) : null}
               {scenes.map((s) => (
                 <BeatBlock key={s.key} scene={s} size={settings.size} notes={settings.notes} current={s.index === currentBeat} />
               ))}
-              <p className="py-[0.5em] text-center font-mono text-white/40" style={{ fontSize: Math.max(14, settings.size * 0.3) }}>
+              <p className="py-[0.5em] text-center font-mono text-muted" style={{ fontSize: Math.max(14, settings.size * 0.3) }}>
                 — end of script —
               </p>
               <div style={{ height: "70vh" }} aria-hidden />
@@ -617,7 +617,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-[5vw] py-8" tabIndex={0} aria-label={`Scene ${scene.index}`}>
             <div style={mirrorStyle}>
-              <p className="mb-4 font-mono text-sm uppercase tracking-wider text-[#f2a58f]">
+              <p className="mb-4 font-mono text-sm uppercase tracking-wider text-coral-ink dark:text-coral">
                 Scene {scene.index} of {scenes.length} · <bdi>{scene.beat}</bdi> · {fmtTime(scene.start_seconds)}
                 {scene.duration_seconds ? ` · ${scene.duration_seconds}s` : ""}
               </p>
@@ -628,7 +628,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
             </div>
           </div>
           <aside
-            className="flex shrink-0 flex-col gap-4 border-t border-white/10 bg-white/[0.04] p-5 lg:w-[360px] lg:border-l lg:border-t-0"
+            className="flex shrink-0 flex-col gap-4 border-t border-border bg-surface-2 p-5 lg:w-[360px] lg:border-l lg:border-t-0"
             aria-label="Recording note"
           >
             {settings.notes && !settings.simplify ? (
@@ -649,8 +649,8 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
                   .filter(([, value]) => value)
                   .map(([label, value]) => (
                     <div key={label}>
-                      <dt className="mb-1 font-mono text-xs uppercase tracking-wider text-white/50">{label}</dt>
-                      <dd dir="auto" className="text-base leading-snug text-[#f5d9a8]">
+                      <dt className="mb-1 font-mono text-xs uppercase tracking-wider text-muted">{label}</dt>
+                      <dd dir="auto" className="text-base leading-snug text-text">
                         {value}
                       </dd>
                     </div>
@@ -659,8 +659,8 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
             ) : null}
             {settings.notes && !settings.simplify && scene.shots.length ? (
               <div>
-                <h2 className="mb-1 font-mono text-xs uppercase tracking-wider text-white/50">Shots</h2>
-                <ul className="list-disc pl-5 text-sm text-white/85">
+                <h2 className="mb-1 font-mono text-xs uppercase tracking-wider text-muted">Shots</h2>
+                <ul className="list-disc pl-5 text-sm text-text">
                   {scene.shots.map((s) => (
                     <li key={s.key} dir="auto">
                       {s.text}
@@ -671,8 +671,8 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
             ) : null}
             {settings.notes && !settings.simplify && scene.shorts.length ? (
               <div>
-                <h2 className="mb-1 font-mono text-xs uppercase tracking-wider text-white/50">Shorts from this beat</h2>
-                <ul className="list-disc pl-5 text-sm text-white/85">
+                <h2 className="mb-1 font-mono text-xs uppercase tracking-wider text-muted">Shorts from this beat</h2>
+                <ul className="list-disc pl-5 text-sm text-text">
                   {scene.shorts.map((t) => (
                     <li key={t} dir="auto">
                       {t}
@@ -682,7 +682,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
               </div>
             ) : null}
             {settings.notes ? (
-              <label className="flex flex-col gap-1 text-xs text-white/50">
+              <label className="flex flex-col gap-1 text-xs text-muted">
                 Your note
                 <textarea
                   dir="auto"
@@ -697,12 +697,12 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
                     });
                   }}
                   rows={3}
-                  className="resize-y rounded bg-white/10 px-2 py-1.5 text-sm text-white placeholder:text-white/30"
+                  className="resize-y rounded bg-surface-2 px-2 py-1.5 text-sm text-text placeholder:text-muted"
                   placeholder="A reminder for this scene"
                 />
               </label>
             ) : null}
-            <p className="text-xs text-white/50">
+            <p className="text-xs text-muted">
               {scene.words} words
               {scene.duration_seconds ? ` · planned ${scene.duration_seconds}s` : ""}
             </p>
@@ -711,8 +711,8 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
               onClick={() => void toggleRecorded(scene)}
               disabled={saving}
               aria-pressed={scene.recorded}
-              className={`rounded-md px-4 py-3 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-50 ${
-                scene.recorded ? "bg-[#3f6b4f] text-white" : "bg-[#ad4b35] text-white hover:bg-[#c0573f]"
+              className={`rounded-md px-4 py-3 text-base font-semibold disabled:opacity-50 ${
+                scene.recorded ? "bg-success text-bg" : "bg-hi text-hi-ink hover:shadow-[4px_4px_0_0_var(--text)]"
               }`}
             >
               {saving ? "Saving…" : scene.recorded ? "✓ Scene recorded (R to undo)" : "Mark scene recorded (R)"}
@@ -722,7 +722,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
                 type="button"
                 onClick={() => goScene(-1)}
                 disabled={sceneIdx === 0}
-                className="flex-1 rounded bg-white/10 px-3 py-2 text-sm hover:bg-white/20 disabled:opacity-40"
+                className="flex-1 rounded bg-surface-2 px-3 py-2 text-sm hover:bg-surface-3 disabled:opacity-40"
               >
                 ← Previous
               </button>
@@ -730,7 +730,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
                 type="button"
                 onClick={() => goScene(1)}
                 disabled={sceneIdx >= scenes.length - 1}
-                className="flex-1 rounded bg-white/10 px-3 py-2 text-sm hover:bg-white/20 disabled:opacity-40"
+                className="flex-1 rounded bg-surface-2 px-3 py-2 text-sm hover:bg-surface-3 disabled:opacity-40"
               >
                 Next →
               </button>
@@ -745,10 +745,10 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
                     title={`${s.index}. ${s.beat}${s.recorded ? " (recorded)" : ""}`}
                     className={`h-8 min-w-8 rounded px-2 text-xs tabular-nums ${
                       i === sceneIdx
-                        ? "bg-white text-black"
+                        ? "bg-text text-bg"
                         : s.recorded
-                          ? "bg-[#3f6b4f] text-white"
-                          : "bg-white/10 text-white hover:bg-white/20"
+                          ? "bg-success text-bg"
+                          : "bg-surface-2 text-text hover:bg-surface-3"
                     }`}
                   >
                     {s.recorded ? "✓" : s.index}
@@ -757,7 +757,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
               ))}
             </ol>
             {allRecorded ? (
-              <p className="rounded bg-[#3f6b4f]/30 p-3 text-sm text-white/90">
+              <p className="rounded bg-success-soft dark:bg-success/30 p-3 text-sm text-text">
                 Every scene is recorded. On the{" "}
                 <Link href="/production" className="underline">
                   production board
@@ -769,7 +769,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
         </div>
       ) : null}
 
-      <footer className="flex flex-wrap gap-x-4 gap-y-1 border-t border-white/10 px-3 py-1.5 font-mono text-[11px] text-white/75">
+      <footer className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border px-3 py-1.5 font-mono text-[11px] text-text/75">
         <span>Space play/pause</span>
         <span>↑↓ speed</span>
         <span>←→ beat</span>
@@ -780,7 +780,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
         <span>S mode</span>
         <span>R recorded</span>
         <span>F full screen</span>
-        {reduced ? <span className="text-[#f2a58f]">Reduced motion: nothing moves until you press play</span> : null}
+        {reduced ? <span className="text-coral-ink dark:text-coral">Reduced motion: nothing moves until you press play</span> : null}
       </footer>
     </main>
   );

@@ -17,9 +17,11 @@ import {
   type IdeaSummary,
 } from "@/lib/dashboard-api";
 import { researchApi, type BoardCard } from "@/lib/research-api";
-import { Button, Dialog, Skeleton, useToast } from "./ui";
+import { Button, Dialog, Mark, Skeleton, useToast } from "./ui";
 import { Icon } from "./icons";
 import { WorkHeader } from "./work";
+import { BrainCanvas } from "./landing/brain-canvas";
+import { useThemeTone } from "./theme";
 import {
   AttentionSection,
   ChannelAvatar,
@@ -68,6 +70,7 @@ function describe(e: unknown, what: string): string {
  */
 export function Dashboard() {
   const toast = useToast();
+  const tone = useThemeTone();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -434,8 +437,23 @@ export function Dashboard() {
     <div className="flex flex-col gap-8">
       <WorkHeader
         eyebrow={today}
-        title="What should you create today?"
+        title={
+          <>
+            What should you <Mark>create</Mark> today?
+          </>
+        }
         status={headerStatus}
+        media={
+          headerStatus === "running" ? (
+            <BrainCanvas
+              variant="network"
+              tone={tone}
+              className="h-20 w-20 rounded-full border border-border"
+              scale={0.42}
+              scaleSmall={0.42}
+            />
+          ) : null
+        }
         actions={
           data && channels.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">

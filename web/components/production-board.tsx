@@ -223,7 +223,7 @@ function ActionButton({
     return (
       <Link
         href={action.href}
-        className="inline-flex items-center justify-center rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-accent-ink transition hover:bg-accent/90"
+        className="inline-flex items-center justify-center rounded-full bg-hi px-3 py-1.5 text-xs font-medium text-hi-ink transition hover:shadow-[4px_4px_0_0_var(--text)]"
       >
         {action.label}
       </Link>
@@ -384,7 +384,7 @@ function Card({
             )}
           </div>
           <div className="h-1 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-            <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(4, p.progress)}%` }} />
+            <div className="h-full rounded-full bg-hi" style={{ width: `${Math.max(4, p.progress)}%` }} />
           </div>
         </div>
       )}
@@ -612,7 +612,7 @@ export function ProductionBoard({ user }: { user: Me }) {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <span className="folio">Production</span>
-          <h1 className="text-balance text-[clamp(1.75rem,3.4vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.02em]">
+          <h1 className="app-h1 text-balance">
             What to do next to ship a video
           </h1>
           <p className="text-sm text-muted">
@@ -659,7 +659,7 @@ export function ProductionBoard({ user }: { user: Me }) {
               title="Nothing in production yet"
               body="Approve an idea in Research. It appears here with its script, fact-check and recording steps."
               action={
-                <Link href="/research" className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink">
+                <Link href="/research" className="rounded-full bg-hi px-4 py-2 text-sm font-medium text-hi-ink">
                   Open Research
                 </Link>
               }

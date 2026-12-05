@@ -44,17 +44,17 @@ const ADVANCED: LinkItem[] = [
   { href: "/admin/templates", label: "Templates", body: "Clip templates." },
 ];
 
-function LinkGrid({ items }: { items: LinkItem[] }) {
+function LinkGrid({ items, wide = false }: { items: LinkItem[]; wide?: boolean }) {
   return (
     <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((item) => (
-        <li key={item.href}>
+      {items.map((item, i) => (
+        <li key={item.href} className={wide && i === 0 ? "sm:col-span-2 lg:col-span-2" : ""}>
           <Link
             href={item.href}
-            className="flex h-full flex-col gap-0.5 rounded-md bg-surface px-4 py-3 ring-surface transition hover:bg-surface-2"
+            className="flex h-full flex-col gap-1 rounded-md border border-border bg-surface px-4 py-3 transition hover:bg-surface-2"
           >
-            <span className="text-sm font-medium">{item.label}</span>
-            <span className="text-xs text-muted">{item.body}</span>
+            <span className="app-h3">{item.label}</span>
+            <span className="text-sm text-muted">{item.body}</span>
           </Link>
         </li>
       ))}
@@ -349,7 +349,7 @@ export function SettingsHub({
 
       <Section title="This computer & local AI">
         {admin ? (
-          <LinkGrid items={LOCAL} />
+          <LinkGrid items={LOCAL} wide />
         ) : (
           // Pipeline Center reads an admin-only endpoint; creators see their
           // running work in the Activity panel instead.

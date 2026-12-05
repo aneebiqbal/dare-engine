@@ -715,7 +715,7 @@ export function ChannelOverview({
             </span>
             Today
           </p>
-          <h1 className="mt-1 text-[1.75rem] font-semibold leading-tight tracking-[-0.02em] sm:text-[2rem]">Your next great video.</h1>
+          <h2 className="app-h2 mt-1">Your next great video.</h2>
         </div>
         <Button size="sm" className="shrink-0 self-start sm:self-auto" disabled={!!fixes.busy} onClick={() => void fixes.runDaily("discover")}>
           {fixes.busy === "discover" ? "Discovering…" : "Discover ideas"}
@@ -727,7 +727,7 @@ export function ChannelOverview({
 
       <section className="flex flex-col gap-3 border-t border-border pt-6" aria-labelledby="working-title">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="working-title" className="text-[15px] font-semibold">
+          <h2 id="working-title" className="app-h3">
             Working now
           </h2>
           <Facts parts={[`${counts.active} active`, `${counts.queued} queued`]} />

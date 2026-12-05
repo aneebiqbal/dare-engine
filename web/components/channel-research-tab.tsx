@@ -397,7 +397,7 @@ export function ChannelResearchTab({
 
       <section className="flex flex-col gap-3" aria-labelledby="investigations-title">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="investigations-title" className="text-base font-semibold">
+          <h2 id="investigations-title" className="app-h3">
             Investigations <span className="font-mono text-xs font-normal text-muted">{all.length}</span>
           </h2>
           <Input

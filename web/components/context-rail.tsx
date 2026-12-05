@@ -36,10 +36,10 @@ type RailPref = "auto" | "open" | "closed";
 type Pending = "cancel" | "pause" | "resume";
 
 const SMALL_BTN =
-  "inline-flex items-center justify-center rounded-md px-2 py-1 text-xs font-medium transition duration-200 ease-out disabled:pointer-events-none disabled:opacity-45";
+  "inline-flex items-center justify-center rounded-full px-3 py-2.5 text-sm font-medium transition duration-1 ease-out disabled:pointer-events-none disabled:opacity-45";
 const BTN = {
   ghost: `${SMALL_BTN} text-muted hover:bg-surface-2 hover:text-text`,
-  outline: `${SMALL_BTN} bg-surface text-text ring-surface hover:bg-surface-2`,
+  outline: `${SMALL_BTN} border-[1.5px] border-text bg-transparent text-text hover:bg-text hover:text-bg`,
   danger: `${SMALL_BTN} text-danger hover:bg-danger-soft`,
 };
 
@@ -225,9 +225,17 @@ function RailSection({ title, count, children, action }: { title: string; count?
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <h2 id={id} className="folio">
+        <h2
+          id={id}
+          className="flex items-center gap-2 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted"
+        >
+          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-hi ring-1 ring-text" />
           {title}
-          {count != null && count > 0 && <span className="ml-1.5 normal-case tracking-normal">({count})</span>}
+          {count != null && count > 0 ? (
+            <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] leading-none tracking-normal text-muted">
+              {count}
+            </span>
+          ) : null}
         </h2>
         {action}
       </div>
@@ -375,7 +383,7 @@ function GuideForm({ a, onDone }: { a: ActivityItem; onDone: () => void }) {
         maxLength={300}
         onChange={(e) => setText(e.target.value)}
         placeholder="Guide the next step…"
-        className="min-w-0 flex-1 rounded bg-surface-2 px-2 py-1 text-xs text-text ring-surface outline-none"
+        className="min-w-0 flex-1 rounded bg-surface-2 px-2 py-1 text-xs text-text ring-surface"
       />
       <button type="submit" className={BTN.outline} disabled={busy || !text.trim()}>
         {busy ? "Sending…" : "Send"}
@@ -761,7 +769,7 @@ function RailBody({ headerAction, titleId }: { headerAction: ReactNode; titleId:
           </div>
         ) : null}
 
-        <RailSection title="Your computer">
+        <RailSection title="System space">
           <ComputerStatus snap={snap} now={now} />
         </RailSection>
 
@@ -771,7 +779,7 @@ function RailBody({ headerAction, titleId }: { headerAction: ReactNode; titleId:
           </RailSection>
         ) : null}
 
-        <RailSection title="Running now" count={active.length}>
+        <RailSection title="Working on" count={active.length}>
           {!snap ? (
             <Muted>{feed?.error ? "Unavailable." : "Loading…"}</Muted>
           ) : active.length === 0 ? (
@@ -781,7 +789,7 @@ function RailBody({ headerAction, titleId }: { headerAction: ReactNode; titleId:
                 : "Nothing is running. Your computer is not doing any Clipdesk work."}
             </Muted>
           ) : (
-            <ul className="divide-y divide-border rounded-md bg-surface ring-surface">
+            <ul className="divide-y divide-border overflow-hidden rounded-md bg-surface ring-surface">
               {active.map((a) => (
                 <RunningItem key={`${a.source}:${a.id}`} a={a} now={now} actions={actions} />
               ))}
@@ -789,7 +797,7 @@ function RailBody({ headerAction, titleId }: { headerAction: ReactNode; titleId:
           )}
         </RailSection>
 
-        <RailSection title="Next step">
+        <RailSection title="What to do">
           {snap ? <NextStepCard step={step} /> : <Muted>{feed?.error ? "Unavailable." : "Loading…"}</Muted>}
         </RailSection>
 
@@ -859,7 +867,7 @@ function CollapsedStrip({ onExpand, controls }: { onExpand: () => void; controls
       </span>
       {total > 0 && (
         <span aria-hidden className="flex flex-col items-center gap-1">
-          <span className={`h-1.5 w-1.5 rounded-full ${running ? "bg-accent animate-live" : "bg-surface-3"}`} />
+          <span className={`h-1.5 w-1.5 rounded-full ${running ? "bg-hi ring-1 ring-text animate-live" : "bg-surface-3"}`} />
           <span className="font-mono text-xs tabular-nums text-text">{total}</span>
         </span>
       )}
@@ -910,7 +918,7 @@ export function ContextRail() {
   return (
     <aside
       aria-labelledby={titleId}
-      className={`sticky top-0 hidden h-[100dvh] shrink-0 self-start border-l border-border bg-surface motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-out lg:block ${width}`}
+      className={`sticky top-0 hidden h-[100dvh] shrink-0 self-start border-l border-border bg-surface motion-safe:transition-[width] motion-safe:duration-2 motion-safe:ease-out lg:block ${width}`}
     >
       <div id={bodyId} className={`${showBody} h-full min-h-0 flex-col`}>
         {/* Not mounted while collapsed by choice: no 1 s clock for a hidden panel. */}

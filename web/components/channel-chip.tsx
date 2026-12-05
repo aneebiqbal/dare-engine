@@ -25,7 +25,7 @@ export function Chip({
       disabled={disabled}
       onClick={onClick}
       title={title}
-      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-left text-sm transition duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45 ${
+      className={`inline-flex min-h-[2.75rem] items-center gap-2 rounded-full px-3 text-left text-sm transition duration-1 disabled:opacity-45 ${
         selected
           ? "bg-accent-soft text-accent ring-1 ring-accent/50"
           : "bg-surface text-text ring-surface hover:bg-surface-2"
@@ -54,7 +54,7 @@ export function ChoiceCard({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`flex w-full flex-col gap-1.5 rounded-md p-4 text-left transition duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+      className={`flex min-h-[2.75rem] w-full flex-col gap-1.5 rounded-md p-4 text-left transition duration-1 ${
         selected
           ? "bg-accent-soft ring-1 ring-accent/60"
           : "bg-surface ring-surface hover:bg-surface-2"

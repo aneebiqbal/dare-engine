@@ -200,7 +200,7 @@ export function ChannelsList() {
   }, [load]);
 
   const primary =
-    "inline-flex items-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink transition hover:opacity-90";
+    "inline-flex items-center rounded-full border-[1.5px] border-text bg-hi px-4 py-2 text-sm font-[560] text-hi-ink transition hover:shadow-[4px_4px_0_0_var(--text)] active:scale-[0.98]";
 
   return (
     <div className="flex flex-col gap-6" data-tour="channels-page">
@@ -209,7 +209,10 @@ export function ChannelsList() {
         title="Channels"
         actions={
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/channels/new?mode=existing" className="text-sm text-muted hover:text-text">
+            <Link
+              href="/channels/new?mode=existing"
+              className="inline-flex items-center rounded-full border-[1.5px] border-text px-4 py-2 text-sm font-[560] text-text transition hover:bg-text hover:text-bg active:scale-[0.98]"
+            >
               Add existing
             </Link>
             <Link href="/channels/new" className={primary}>
@@ -249,7 +252,7 @@ export function ChannelsList() {
                 >
                   <Avatar url={channel.avatar_url} name={name} />
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-base font-medium leading-snug">{name}</h2>
+                    <h2 className="truncate app-h3">{name}</h2>
                     <p className="truncate text-xs text-muted">
                       {facts.length ? `${facts.join(" · ")} · ` : ""}
                       <PersonaSummary channel={channel} />

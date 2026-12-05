@@ -174,7 +174,7 @@ export function ClipReview({ clip }: { clip: Clip }) {
   const ready = ["ready", "approved", "posted", "discarded"].includes(current.state);
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <WorkHeader
         eyebrow="Review"
         title={current.title ?? "Clip review"}
@@ -366,7 +366,7 @@ export function ClipReview({ clip }: { clip: Clip }) {
 
           <Card>
             <div className="flex flex-col gap-4">
-              <h2 className="text-base font-medium">Trim and style</h2>
+              <h2 className="app-h3">Trim and style</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Start (seconds)">
                   <Input value={trimStart} onChange={(e) => setTrimStart(e.target.value)} placeholder="5" />
@@ -420,7 +420,7 @@ export function ClipReview({ clip }: { clip: Clip }) {
           <Card>
             <div className="flex flex-col gap-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-medium">AI review</h2>
+                <h2 className="app-h3">AI review</h2>
                 <Button variant="outline" size="sm" onClick={runReview} disabled={busy}>
                   Review this Short
                 </Button>
@@ -457,7 +457,7 @@ export function ClipReview({ clip }: { clip: Clip }) {
 
           <Card>
             <div className="flex flex-col gap-4">
-              <h2 className="text-base font-medium">Export package</h2>
+              <h2 className="app-h3">Export package</h2>
               <p className="text-sm text-muted">
                 Video, thumbnail, title, description and tags in one download.
               </p>

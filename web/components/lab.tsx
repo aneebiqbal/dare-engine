@@ -174,7 +174,7 @@ const TERMINAL = new Set([
 ]);
 
 const CHIP =
-  "rounded-full bg-surface-2 px-2.5 py-1 text-[11px] text-muted transition duration-200 ease-out hover:text-text disabled:pointer-events-none disabled:opacity-45";
+  "rounded-full bg-surface-2 px-2.5 py-1 text-[11px] text-muted transition duration-1 ease-out hover:text-text disabled:pointer-events-none disabled:opacity-45";
 
 /* ------------------------------------------------------------------ cards */
 
@@ -202,7 +202,7 @@ function ConceptCard({
   return (
     <Card as="article" className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
-        <h3 className="text-base font-medium leading-snug">{concept.title}</h3>
+        <h3 className="app-h3 leading-snug">{concept.title}</h3>
         {concept.effort ? <Badge tone="muted">{concept.effort}</Badge> : null}
       </div>
       {concept.premise ? (

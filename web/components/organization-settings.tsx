@@ -72,7 +72,7 @@ function InviteAccept({ onJoined }: { onJoined: () => void }) {
   return (
     <Card>
       <div className="flex flex-col gap-3">
-        <h3 className="text-base font-medium">You have been invited to an organization</h3>
+        <h3 className="app-h3">You have been invited to an organization</h3>
         <p className="text-sm text-muted">
           Joining lets the organization&apos;s shared computers run your model jobs and lets its
           directors assign you work. Your channels and ideas stay yours.
@@ -128,7 +128,7 @@ function OrgPanel({ org, onChange }: { org: OrgSummary; onChange: () => void }) 
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-medium">
+            <h3 className="app-h3">
               {org.name}
               {org.active ? <Badge tone="success" className="ml-2">Active</Badge> : null}
               {org.personal ? <Badge tone="muted" className="ml-2">Personal</Badge> : null}

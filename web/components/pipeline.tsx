@@ -309,7 +309,7 @@ export function PipelinePanel({ runId, name }: { runId: string; name?: string })
                   <img
                     src={clip.thumb_url}
                     alt={clip.title ?? "Short"}
-                    className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                    className="h-full w-full object-cover transition-transform duration-2 ease-out group-hover:scale-[1.02]"
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2 px-1 py-2">

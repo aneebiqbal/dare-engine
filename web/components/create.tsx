@@ -1037,7 +1037,7 @@ function IdeaFrame({
   }
   return (
     <article className="flex min-w-0 flex-col gap-4">
-      <h1 className="text-balance text-[clamp(1.5rem,3vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.02em]">
+      <h1 className="app-h1 text-balance">
         {title}
       </h1>
       {children}
@@ -1335,7 +1335,7 @@ export function Create({ initialChannel = "", initialIdea = "" }: {
               <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-2">
                   {run.status === "running" ? <LiveDot tone="accent" label="research running" /> : null}
-                  <h2 className="text-base font-semibold">
+                  <h2 className="app-h3">
                     {run.status === "running"
                       ? `Researching: ${run.stage ?? "starting"}`
                       : `Last run ${run.status}`}

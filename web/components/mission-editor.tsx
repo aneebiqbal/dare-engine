@@ -55,7 +55,7 @@ export function MissionEditor({ initial }: { initial: PoolEntry | null }) {
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <WorkHeader
         eyebrow="Play"
         title={card.hook_text || `Dare ${card.id}`}

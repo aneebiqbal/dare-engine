@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { accountApi, accountError } from "@/lib/account-api";
-import { Card, Notice, Skeleton } from "./ui";
+import { Notice, Skeleton } from "./ui";
+import { ArrowLink } from "./auth/animated";
 
 function VerifyInner() {
   const params = useSearchParams();
@@ -27,22 +27,20 @@ function VerifyInner() {
   }, [token]);
 
   return (
-    <Card>
-      <div className="flex flex-col gap-4">
-        {state === "working" ? <Skeleton className="h-8" /> : null}
-        {state === "done" ? <Notice>Your email address is verified.</Notice> : null}
-        {state === "failed" ? (
-          <Notice tone="warn">
-            {error} Signed in? Request a new link from Settings.
-          </Notice>
-        ) : null}
-        <p className="text-xs text-muted">
-          <Link href="/settings" className="text-text underline decoration-border underline-offset-4 hover:text-accent">
-            Go to settings
-          </Link>
-        </p>
-      </div>
-    </Card>
+    <div className="flex flex-col gap-4">
+      {state === "working" ? <Skeleton className="h-8" /> : null}
+      {state === "done" ? <Notice>Your email address is verified.</Notice> : null}
+      {state === "failed" ? (
+        <Notice tone="warn">
+          {error} Signed in? Request a new link from Settings.
+        </Notice>
+      ) : null}
+      <p className="text-xs text-muted">
+        <ArrowLink href="/settings" className="text-xs">
+          Go to settings
+        </ArrowLink>
+      </p>
+    </div>
   );
 }
 

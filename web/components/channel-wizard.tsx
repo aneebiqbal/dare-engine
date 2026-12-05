@@ -313,7 +313,7 @@ export function ChannelWizard() {
               aria-current={current ? "step" : undefined}
               onClick={() => go(i)}
               className={`rounded-full px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] transition disabled:opacity-40 ${
-                current ? "bg-accent text-accent-ink" : "bg-surface-2 text-muted hover:text-text"
+                current ? "bg-hi text-hi-ink" : "bg-surface-2 text-muted hover:text-text"
               }`}
             >
               {i + 1} {label}
@@ -452,20 +452,25 @@ function StepStart({ s, update, next, identityOk }: StepProps & { identityOk: bo
     <StepFrame
       title="How do you want to start?"
       footer={
-        <Button onClick={next} disabled={!identityOk}>
-          Continue
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button onClick={next} disabled={!identityOk}>
+            Continue
+          </Button>
+          {!identityOk ? (
+            <span className="text-xs text-muted">Choose how to start to continue.</span>
+          ) : null}
+        </div>
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <ChoiceCard selected={s.mode === "new"} onClick={() => update({ mode: "new" })}>
-          <span className="text-base font-semibold">Create a new channel plan</span>
+          <span className="app-h3">Create a new channel plan</span>
           <span className="text-sm text-muted">
             Planned inside Clipdesk. This does not create a YouTube channel.
           </span>
         </ChoiceCard>
         <ChoiceCard selected={s.mode === "existing"} onClick={() => update({ mode: "existing" })}>
-          <span className="text-base font-semibold">Add an existing channel</span>
+          <span className="app-h3">Add an existing channel</span>
           <span className="text-sm text-muted">Paste a handle, URL or channel ID. We look up its public details.</span>
         </ChoiceCard>
       </div>
@@ -1301,7 +1306,7 @@ function StepScenarios({ s, update, next, back }: StepProps) {
           {s.scenarios.map((sc) => (
             <ChoiceCard key={sc.id} selected={s.chosen.includes(sc.id)} onClick={() => toggle(sc.id)}>
               <span className="flex items-start justify-between gap-2">
-                <span className="text-base font-semibold leading-snug">{sc.concept}</span>
+                <span className="app-h3 leading-snug">{sc.concept}</span>
                 {sc._source ? (
                   <Badge tone={sc._source === "ai" ? "accent" : "muted"}>
                     {sc._source === "ai" ? "Personalised" : "Curated"}

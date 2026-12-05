@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Nav } from "./nav";
 import { Eyebrow } from "./ui";
+import { Logo } from "./landing/primitives";
 
 export function Page({
   eyebrow,
@@ -14,15 +16,20 @@ export function Page({
   action?: ReactNode;
 }) {
   return (
-    <main className="mx-auto flex min-h-[100dvh] w-full max-w-[1600px] flex-col gap-8 px-5 pb-24 pt-6 sm:px-8">
+    <main className="mx-auto flex min-h-[100dvh] w-full max-w-[96rem] flex-col gap-12 px-[clamp(1.25rem,4vw,3rem)] pb-24 pt-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <Eyebrow>{eyebrow}</Eyebrow>
+        <Link
+          href="/"
+          className="flex items-center gap-2 font-display text-base font-bold tracking-tight"
+        >
+          <Logo size={20} />
+          <span>clipdesk</span>
+        </Link>
         <Nav />
       </header>
       <section className="flex flex-col gap-4">
-        <h1 className="text-balance text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
-          {title}
-        </h1>
+        <Eyebrow>{eyebrow}</Eyebrow>
+        <h1 className="app-h1">{title}</h1>
         {action}
       </section>
       {children}

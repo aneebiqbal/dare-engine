@@ -148,7 +148,7 @@ export function ProductionProject({ projectId }: { projectId: string }) {
             {" / "}
             <span>{project.name}</span>
           </p>
-          <h1 className="truncate text-[clamp(1.5rem,3vw,2.2rem)] font-semibold leading-tight tracking-[-0.02em]">
+          <h1 className="app-h1 truncate">
             {project.name}
           </h1>
           <p className="text-sm text-muted">

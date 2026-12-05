@@ -120,7 +120,7 @@ export function ChannelHealthPanel({
   return (
     <Card className="flex flex-col gap-4 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold">Channel health</h2>
+        <h2 className="app-h3">Channel health</h2>
         <span className="font-mono text-[11px] text-muted">from stored data · {ago(health.generated_at)}</span>
       </div>
 

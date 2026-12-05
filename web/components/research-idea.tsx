@@ -137,7 +137,7 @@ function ResearchMore({ channelId }: { channelId: string | null }) {
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold">Not the right idea?</h2>
+        <h2 className="app-h3">Not the right idea?</h2>
         <p className="text-xs text-muted">
           Start a new research run for this channel. Telling us why is optional.
         </p>

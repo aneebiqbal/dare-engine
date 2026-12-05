@@ -63,6 +63,9 @@ export function Nav({ repoMeta }: { repoMeta: string }) {
               {repoMeta}
             </span>
           </a>
+          <a className="cd-nav__gh" href={LINKS.app} data-track="nav_use">
+            Use now
+          </a>
           <a className="cd-nav__cta" href="#get" data-track="nav_get" onClick={() => setOpen(false)}>
             Get Clipdesk
           </a>
@@ -94,6 +97,9 @@ export function Nav({ repoMeta }: { repoMeta: string }) {
         <div className="cd-menu__foot">
           <a className="cd-btn cd-btn--lime" href="#get" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} data-track="menu_get">
             Get Clipdesk <Arrow />
+          </a>
+          <a className="cd-btn cd-btn--ghost" href={LINKS.app} tabIndex={open ? 0 : -1} data-track="menu_use">
+            Use now
           </a>
           <a className="cd-btn cd-btn--ghost" href={LINKS.repo} target="_blank" rel="noopener" tabIndex={open ? 0 : -1} data-track="menu_github">
             <GitHubMark /> Explore on GitHub

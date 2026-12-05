@@ -98,7 +98,7 @@ export function ChannelDiscoverTab({ channelId }: { channelId: string }) {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold">Discover</h2>
+        <h2 className="app-h3">Discover</h2>
         <p className="text-xs text-muted">
           Real videos and channels this channel&apos;s research has found, with the query family that found
           each one. Public metadata only — no predicted numbers.
@@ -213,7 +213,7 @@ function Filter({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="appearance-none rounded bg-surface px-3 py-1.5 text-xs text-text ring-surface outline-none transition duration-200 ease-out focus:bg-surface-2"
+        className="appearance-none rounded bg-surface px-3 py-1.5 text-xs text-text ring-surface transition duration-1 ease-out focus:bg-surface-2"
       >
         {children}
       </select>

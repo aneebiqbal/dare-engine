@@ -23,8 +23,12 @@ import { useEffect, useState } from "react";
  *   data-track="event_name"                anonymous aggregate click counter
  *
  * With reduced motion every scene is parked at its resolved state.
+ *
+ * `selector` defaults to the launch page's `.cd` wrapper. The auth screens pass
+ * their own `.auth-scope` so they share this runtime without inheriting the
+ * launch page's light-only palette.
  */
-export function MotionRoot() {
+export function MotionRoot({ selector = ".cd" }: { selector?: string } = {}) {
   // Re-run the whole runtime if the visitor switches reduced motion on or off.
   const [motionPref, setMotionPref] = useState(0);
   useEffect(() => {
@@ -35,7 +39,7 @@ export function MotionRoot() {
   }, []);
 
   useEffect(() => {
-    const root = document.querySelector<HTMLElement>(".cd");
+    const root = document.querySelector<HTMLElement>(selector);
     if (!root) return;
     const html = document.documentElement;
     html.classList.add("cd-js");

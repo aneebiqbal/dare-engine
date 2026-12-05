@@ -21,7 +21,7 @@ export function AppPage({
 }) {
   return (
     <AppShell user={user}>
-      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-8">
+      <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-12">
         {header ? <ShellHeader eyebrow={eyebrow} title={title} action={action} /> : null}
         <FirstVisitHint />
         {children}

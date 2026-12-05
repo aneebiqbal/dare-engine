@@ -18,6 +18,8 @@ import { SourcesSummary } from "./dashboard-sections";
 import { Badge, Button, Card, Notice, Select, Skeleton, Tabs, useToast } from "./ui";
 import { Section, WorkHeader } from "./work";
 import { RunControls } from "./run-controls";
+import { BrainCanvas } from "./landing/brain-canvas";
+import { useThemeTone } from "./theme";
 
 const PAGE = 30;
 const RUN_CHANNELS = 8; // channels whose runs are listed when no channel is selected
@@ -40,6 +42,7 @@ export function IdeaRow({
   actionLabel = "Start production",
   onAction,
   actionBusy,
+  index = 0,
 }: {
   idea: IdeaSummary;
   showChannel?: boolean;
@@ -52,6 +55,7 @@ export function IdeaRow({
   /** Optional button action (e.g. create the production project, then navigate). */
   onAction?: (idea: IdeaSummary) => void;
   actionBusy?: boolean;
+  index?: number;
 }) {
   const meta = [
     showChannel ? idea.channel_name : null,
@@ -73,7 +77,10 @@ export function IdeaRow({
           ? "Retry script"
           : "Complete script";
   return (
-    <li className="flex items-start justify-between gap-3 border-b border-border py-2.5 last:border-0">
+    <li
+      className="animate-pop flex items-start justify-between gap-3 border-b border-border py-2.5 last:border-0"
+      style={{ animationDelay: `${Math.min(index, 6) * 55}ms` }}
+    >
       <div className="min-w-0">
         <Link
           href={`/research/ideas/${idea.id}`}
@@ -128,6 +135,7 @@ type RunGroup = { channel: Channel; runs: ChannelResearchRun[]; error: string | 
 
 export function ResearchFeed({ initialChannel = "" }: { initialChannel?: string }) {
   const toast = useToast();
+  const tone = useThemeTone();
   const [channels, setChannels] = useState<Channel[] | null>(null);
   const [channelsError, setChannelsError] = useState<string | null>(null);
   const [channelId, setChannelId] = useState(initialChannel);
@@ -408,20 +416,36 @@ export function ResearchFeed({ initialChannel = "" }: { initialChannel?: string 
               </button>
             </Notice>
           ) : items.length === 0 ? (
-            <Card>
-              <p className="text-sm text-muted">
-                {filter === "latest" || filter === "all"
-                  ? "No ideas yet. Run research for a channel to get the first ones."
-                  : `No ideas match "${IDEA_FILTERS.find((f) => f.id === filter)?.label}".`}
-              </p>
+            <Card className="flex flex-col items-center gap-4 px-6 py-12 text-center">
+              <BrainCanvas variant="network" tone={tone} className="h-28 w-28" scale={0.5} scaleSmall={0.5} />
+              <div className="flex flex-col gap-2">
+                <h3 className="app-h3">
+                  {filter === "latest" || filter === "all" ? "No ideas yet" : "Nothing matches this filter"}
+                </h3>
+                <p className="max-w-sm text-sm leading-relaxed text-muted">
+                  {filter === "latest" || filter === "all"
+                    ? "Run research for a channel and the ideas appear here as each one is ready."
+                    : `No ideas match "${IDEA_FILTERS.find((f) => f.id === filter)?.label}".`}
+                </p>
+              </div>
+              {selected ? (
+                <Button size="sm" disabled={starting === selected.id} onClick={() => runResearch(selected)}>
+                  {starting === selected.id ? "Starting…" : "Run research"}
+                </Button>
+              ) : (
+                <Link href="/channels/new">
+                  <Button size="sm" variant="outline">New channel</Button>
+                </Link>
+              )}
             </Card>
           ) : (
             <Card>
               <ul className="flex flex-col">
-                {items.map((idea) => (
+                {items.map((idea, i) => (
                   <IdeaRow
                     key={idea.id}
                     idea={idea}
+                    index={i}
                     showChannel={!channelId}
                     onRetry={retryScript}
                     retrying={retrying === idea.id}

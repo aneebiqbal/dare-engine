@@ -118,7 +118,7 @@ function KeyRow({ integration, onChanged }: { integration: IntegrationKey; onCha
           aria-label={`${integration.label} value`}
         />
         <div className="flex shrink-0 flex-wrap gap-2">
-          <Button size="sm" onClick={save} disabled={busy || !value.trim()}>
+          <Button size="sm" variant="outline" onClick={save} disabled={busy || !value.trim()}>
             Save
           </Button>
           <Button size="sm" variant="outline" onClick={test} disabled={testing || !integration.configured}>
@@ -601,7 +601,7 @@ export function AdminKeys() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <h2 className="text-base font-semibold">Integration keys</h2>
+            <h2 className="app-h3">Integration keys</h2>
             <p className="text-xs text-muted">
               Encrypted at rest. A saved key overrides <code>.env</code>; the key is never shown in
               full after saving.

@@ -98,7 +98,7 @@ export function BestOpportunity({
         {idea.is_new && <Badge tone="accent">New</Badge>}
       </div>
       <div className="flex flex-col gap-2">
-        <h2 className="text-balance text-[clamp(1.25rem,2.4vw,1.75rem)] font-semibold leading-tight tracking-[-0.015em]">
+        <h2 className="app-h3">
           <Link href={href} onClick={() => onOpen(idea)} className="hover:underline">
             {idea.title}
           </Link>
@@ -120,7 +120,7 @@ export function BestOpportunity({
         <Link
           href={href}
           onClick={() => onOpen(idea)}
-          className="inline-flex items-center justify-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink transition duration-200 ease-out hover:bg-accent/92 active:scale-[0.98]"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-hi px-4 py-2 text-sm font-medium text-hi-ink transition duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)] active:scale-[0.98]"
         >
           Review the script <Icon name="arrow" />
         </Link>

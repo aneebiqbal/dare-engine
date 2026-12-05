@@ -225,7 +225,7 @@ export function Projects() {
                 const file = e.target.files?.[0];
                 if (file) void uploadVideo(file);
               }}
-              className="text-sm text-muted file:mr-3 file:rounded-md file:border-0 file:bg-accent file:px-4 file:py-2 file:text-xs file:font-medium file:text-accent-ink"
+              className="text-sm text-muted file:mr-3 file:rounded-md file:border-0 file:bg-hi file:px-4 file:py-2 file:text-xs file:font-medium file:text-hi-ink"
               aria-label="Upload a video to clip automatically"
               data-testid="pipeline-upload"
             />

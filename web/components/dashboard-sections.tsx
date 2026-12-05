@@ -54,10 +54,10 @@ export function InlineError({ message, onRetry }: { message: string; onRetry?: (
 }
 
 const LINK_BTN =
-  "inline-flex items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-sm font-medium transition duration-200 ease-out active:scale-[0.98]";
+  "inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-[560] transition duration-1 ease-out active:scale-[0.98]";
 const LINK_VARIANT = {
-  primary: "bg-accent text-accent-ink hover:bg-accent/92",
-  outline: "ring-surface bg-surface hover:bg-surface-2 text-text",
+  primary: "bg-hi text-hi-ink border-[1.5px] border-text hover:shadow-[4px_4px_0_0_var(--text)]",
+  outline: "bg-surface text-text border-[1.5px] border-text hover:bg-text hover:text-bg",
 };
 
 export function LinkButton({
@@ -808,7 +808,7 @@ export function IdeasSection({
         <EmptyRow>No ideas yet. Run research on a channel to generate some.</EmptyRow>
       ) : (
         <Rows>
-          {ideas.map((i) => {
+          {ideas.map((i, index) => {
             const status = i.display_status
               ? (IDEA_STATUS[i.display_status] ?? { label: humanize(i.display_status), tone: "muted" as const })
               : null;
@@ -818,7 +818,11 @@ export function IdeasSection({
                 ? "Script ready"
                 : null;
             return (
-              <li key={i.id} className="flex items-center transition hover:bg-surface-2/60">
+              <li
+                key={i.id}
+                className="animate-pop flex items-center transition hover:bg-surface-2/60"
+                style={{ animationDelay: `${Math.min(index, 6) * 55}ms` }}
+              >
                 <Link
                   href={`/research/ideas/${i.id}`}
                   onClick={() => onOpen(i)}

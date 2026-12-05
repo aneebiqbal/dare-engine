@@ -41,7 +41,7 @@ export default async function CreatorPage({
             {rows.map((r) => (
               <Tr key={`${r.mission_id}-${r.clip_id ?? ""}`}>
                 <Td>{r.card?.question ?? r.mission_id}</Td>
-                <Td>{r.result_value ?? "—"}</Td>
+                <Td className="text-right font-mono">{r.result_value ?? "—"}</Td>
               </Tr>
             ))}
           </Table>

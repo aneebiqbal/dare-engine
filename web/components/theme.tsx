@@ -9,6 +9,20 @@ function apply(dark: boolean) {
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
 }
 
+/** The current theme, kept live so the Brain and status colours can follow it. */
+export function useThemeTone(): "light" | "dark" {
+  const [tone, setTone] = useState<"light" | "dark">("dark");
+  useEffect(() => {
+    const update = () =>
+      setTone(document.documentElement.classList.contains("dark") ? "dark" : "light");
+    update();
+    const mo = new MutationObserver(update);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => mo.disconnect();
+  }, []);
+  return tone;
+}
+
 /** Light / dark switch. The choice is kept in this browser; ?theme=light|dark overrides it. */
 export function ThemeToggle() {
   const [dark, setDark] = useState(true);
@@ -45,7 +59,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
       aria-pressed={!dark}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-surface-2 text-sm text-muted ring-surface transition duration-200 ease-out hover:text-text active:scale-[0.98]"
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-sm text-muted transition duration-1 ease-out hover:text-text active:scale-[0.98]"
     >
       <span aria-hidden>{dark ? "☀" : "☾"}</span>
     </button>

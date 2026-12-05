@@ -106,13 +106,13 @@ function SetupInvite({ overview }: { overview: AdminOverview }) {
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
               href="/admin/wizard"
-              className="inline-flex items-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink transition hover:opacity-90"
+              className="inline-flex items-center rounded-full bg-hi px-4 py-2 text-sm font-medium text-hi-ink transition hover:opacity-90"
             >
               Open the setup wizard
             </Link>
             <Link
               href="/admin/setup"
-              className="inline-flex items-center rounded-md px-4 py-2 text-sm font-medium text-muted ring-surface transition hover:bg-surface-2"
+              className="inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-[560] text-muted hover:text-text transition hover:bg-surface-2"
             >
               See check status
             </Link>
@@ -293,7 +293,7 @@ export function AdminOverview() {
                           action={
                             <Link
                               href="/admin/projects"
-                              className="inline-flex items-center rounded-md px-4 py-2 text-sm font-medium text-muted ring-surface transition hover:bg-surface-2 hover:text-text"
+                              className="inline-flex items-center rounded-full border border-text px-4 py-2 text-sm font-[560] text-muted hover:text-text transition hover:bg-surface-2 hover:text-text"
                             >
                               Open
                             </Link>
@@ -325,7 +325,7 @@ export function AdminOverview() {
               <Rail>
                 <Card>
                   <div className="flex flex-col gap-3">
-                    <h2 className="text-base font-semibold">
+                    <h2 className="app-h3">
                       Engine activity
                     </h2>
                     <ActivityFeed items={data.activity} />
@@ -334,7 +334,7 @@ export function AdminOverview() {
 
                 <Card>
                   <div className="flex flex-col gap-3">
-                    <h2 className="text-base font-semibold">
+                    <h2 className="app-h3">
                       Results
                     </h2>
                     {data.results.best || data.results.worst ? (
@@ -369,7 +369,7 @@ export function AdminOverview() {
 
                 <Card>
                   <div className="flex flex-col gap-3">
-                    <h2 className="text-base font-semibold">Keys</h2>
+                    <h2 className="app-h3">Keys</h2>
                     <div className="flex flex-col gap-2">
                       {data.keys.integrations.map((k) => (
                         <div key={k.name} className="flex items-center justify-between gap-2 text-sm">
@@ -841,7 +841,7 @@ export function AdminPool() {
   ];
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <WorkHeader
         eyebrow="Plan"
         title="Mission pool"
@@ -1470,7 +1470,7 @@ export function AdminSetup() {
   if (other.length) groups.push({ name: "Other", items: other });
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <WorkHeader
         eyebrow="Manage"
         title="Setup status"

@@ -1,0 +1,34 @@
+[
+  {
+    "route": "/landing",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/landing-check/landing-light-1440x900.png",
+    "final_url": "http://localhost:3000/landing?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/landing",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/landing-check/landing-light-390x844.png",
+    "final_url": "http://localhost:3000/landing?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/landing",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/landing-check/landing-dark-1440x900.png",
+    "final_url": "http://localhost:3000/landing?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/landing",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/landing-check/landing-dark-390x844.png",
+    "final_url": "http://localhost:3000/landing?theme=dark",
+    "errors": []
+  }
+]

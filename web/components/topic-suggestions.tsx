@@ -256,7 +256,7 @@ export function TopicSuggestions({
     <section aria-label="Today's topics" className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-text">Today&apos;s topics</h2>
+          <h2 className="app-h3 text-text">Today&apos;s topics</h2>
           <p className="text-xs text-muted">
             {view ? `${view.local_day} (${view.timezone})` : ""}
             {view?.generated_at ? ` · checked ${shortDate(view.generated_at)}` : ""}

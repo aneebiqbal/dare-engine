@@ -49,7 +49,7 @@ export function PlatformSelect({
       aria-label={label || "Target platform"}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="rounded-md bg-surface-2 px-3 py-2 text-xs ring-surface focus-visible:outline-none"
+      className="app-select min-h-[2.75rem] w-full rounded-[10px] border border-border bg-surface-2 px-4 text-base"
     >
       {items.map((p) => (
         <option key={p.id} value={p.id}>
