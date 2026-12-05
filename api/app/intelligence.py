@@ -2606,11 +2606,18 @@ def creator_brief(creator: dict | None, topic: dict) -> str:
 
 
 def _ideation_shown(labelled: list[dict]) -> list[dict]:
-    """Compact evidence rows the model cites by id."""
+    """Compact evidence rows the model cites by id.
+
+    Summaries are capped: the model cites by id and reasons from the title plus
+    the first sentence or two. Measured 2026-12-06, uncapped summaries averaged
+    590 characters and made the topic_candidates prompt ~14,300 characters
+    (~3,600 tokens) of which ~5,900 were summaries alone.
+    """
     return [
-        {"id": item["id"], "authority": item["authority"], "title": item["title"],
+        {"id": item["id"], "authority": item["authority"],
+         "title": (item["title"] or "")[:120],
          "date": str(item["published_at"] or "")[:10] or None,
-         "summary": item["summary"]}
+         "summary": (item["summary"] or "")[:160]}
         for item in labelled
     ]
 
