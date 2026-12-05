@@ -85,7 +85,7 @@ def test_setup_falls_back_to_word_density():
 
 def test_setup_uses_the_llm_when_it_answers():
     class FakeLLM:
-        def complete_json(self, system, user, schema=None):
+        def complete_json(self, system, user, schema=None, kind=None):
             return {"setup": [{"start": 1.0, "end": 4.0}]}
 
     words = [Word(0.0, 0.4, "w")]
@@ -94,7 +94,7 @@ def test_setup_uses_the_llm_when_it_answers():
 
 def test_setup_falls_back_when_the_llm_fails():
     class BadLLM:
-        def complete_json(self, system, user, schema=None):
+        def complete_json(self, system, user, schema=None, kind=None):
             raise RuntimeError("no key")
 
     words = [Word(float(i), float(i) + 0.4, f"w{i}") for i in range(0, 10)]

@@ -104,6 +104,18 @@ def test_probe_reads_real_machine_values():
     assert isinstance(sample["resident_models"], list)
 
 
+def test_probe_exposes_each_models_context_and_memory(monkeypatch):
+    from app import model_router
+
+    monkeypatch.setattr(model_router, "resident_models", lambda: ("qwen3:4b",))
+    monkeypatch.setattr(model_router, "resident_model_details",
+                        lambda: ({"name": "qwen3:4b", "context": 65536,
+                                  "size_gb": 12.6},))
+    sample = golden_time.probe()
+    assert sample["model_memory"] == [
+        {"name": "qwen3:4b", "context": 65536, "size_gb": 12.6}]
+
+
 def test_defer_returns_the_job_unattempted():
     from app import db
 

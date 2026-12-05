@@ -17,6 +17,7 @@ type GoldenTime = {
     power: string | null;
     idle_seconds: number | null;
     resident_models: string[];
+    model_memory: { name: string; context: number | null; size_gb: number | null }[];
     taken_at: number;
   };
   blockers: string[];
@@ -171,6 +172,16 @@ export function AutonomousControls({ compact = false }: { compact?: boolean }) {
                 {r.resident_models.length ? r.resident_models[0] : "none"}
               </dd>
             </div>
+            {r.model_memory.length > 0 && (
+              <div className="col-span-2 flex flex-col">
+                <dt className="font-mono text-[0.66rem] uppercase tracking-[0.1em] text-muted">Model memory</dt>
+                <dd className="font-mono">
+                  {r.model_memory
+                    .map((m) => `${m.name} ${m.size_gb ?? "—"} GB @ ${m.context ?? "—"}`)
+                    .join(" · ")}
+                </dd>
+              </div>
+            )}
           </dl>
           {state.blockers.length > 0 && (
             <div className="flex flex-col gap-1 rounded-md bg-danger-soft px-2.5 py-1.5 text-[11px] text-danger">
@@ -251,6 +262,16 @@ export function AutonomousControls({ compact = false }: { compact?: boolean }) {
               {r.resident_models.length ? r.resident_models[0] : "none"}
             </dd>
           </div>
+          {r.model_memory.length > 0 && (
+            <div className="flex flex-col sm:col-span-2">
+              <dt className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">Model memory</dt>
+              <dd className="font-mono text-sm">
+                {r.model_memory
+                  .map((m) => `${m.name} ${m.size_gb ?? "—"} GB @ ${m.context ?? "—"}`)
+                  .join(" · ")}
+              </dd>
+            </div>
+          )}
         </dl>
 
         {state.blockers.length > 0 && (

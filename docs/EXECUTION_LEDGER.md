@@ -188,3 +188,21 @@ comes from the same live state.
   code).
 - **Tests.** Brain subset 119 passed; `tests/unit` 1,674 collected. One
   transient failure was a half-written file from the concurrent agent.
+
+## 2026-12-05 — context benchmark + Activity model memory
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| `scripts/bench_context.py` | **added** | `detect` + `run`; reuses `bench_models.Guard` (heavy lock, abort when a real job appears); `run` never unloads a resident model without `--allow-unload` |
+| Residency, `qwen2.5vl:7b` | **1.4 / 1.8 / 2.3 GB** at 4,096 / 8,192 / 16,384 | `/tmp/ctx-bench.jsonl` |
+| Oversized residency detected | `qwen3:4b` at **65,536 / 12.6 GB** (Clipdesk ceiling 16,384); reported, not unloaded | `bench_context.py detect` |
+| Activity exposure | `model_router.resident_model_details()` → `golden_time.probe()["model_memory"]` → Activity panel | 2 new unit tests |
+| Test repairs | two `FakeLLM` stubs accept the new `kind=` argument | `test_clip_units.py`, `test_content_type.py` |
+| Targeted suite | **61 passed** | the five context/router/golden-time/clip files |
+| Full `tests/unit` | **1,712 passed, 2 skipped, 1 failed** | the failure passes in isolation; a concurrent `pytest` shares the scratch DB |
+
+Concurrent work preserved, not committed: `shared/llm.py`, `model_router.py`,
+`models.py`, `local/*`, `worker/clip/*`, `scripts/benchmark_generation.py`,
+`tests/unit/test_context_budget.py` (context control) and `creative.py`,
+`intelligence.py`, `playbook.py` (creative mechanisms) are being edited by other
+agents in this checkout. Nothing was committed, pushed or deployed.

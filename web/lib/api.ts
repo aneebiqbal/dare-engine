@@ -421,6 +421,7 @@ export const api = {
         power: string | null;
         idle_seconds: number | null;
         resident_models: string[];
+        model_memory: { name: string; context: number | null; size_gb: number | null }[];
         taken_at: number;
       };
       blockers: string[];

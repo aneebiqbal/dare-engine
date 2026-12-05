@@ -168,6 +168,10 @@ def probe() -> dict:
         "power": _power_source(),
         "idle_seconds": _idle_seconds(),
         "resident_models": list(model_router.resident_models()),
+        # The actual per-model allocation: context window and resident memory.
+        # A model held at an unbounded window is the difference between a free
+        # machine and swap, so Activity shows it rather than only its name.
+        "model_memory": [dict(row) for row in model_router.resident_model_details()],
         "taken_at": int(time.time()),
     }
 

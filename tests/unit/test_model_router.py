@@ -201,6 +201,39 @@ def test_for_stage_reads_the_real_resident_set(monkeypatch):
     assert model_router.for_stage("ideate", "qwen3:4b") == "qwen3:4b"
 
 
+def test_resident_model_details_report_context_and_memory(monkeypatch):
+    """Activity shows the real allocation, not just a name: the same model at
+    Ollama's 65,536 default holds several times its bounded-window memory."""
+    import io
+    import json as _json
+
+    class _Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    payload = _json.dumps({"models": [
+        {"name": "qwen3:4b", "size": 12555963596, "context_length": 65536},
+        {"name": "qwen2.5vl:7b", "size": 2300000000, "context_length": 16384},
+    ]}).encode()
+    monkeypatch.setattr(model_router, "_resident_detail_cache", None)
+    monkeypatch.setattr("urllib.request.urlopen", lambda *a, **k: _Resp(payload))
+    rows = model_router.resident_model_details()
+    assert [row["name"] for row in rows] == ["qwen2.5vl:7b", "qwen3:4b"]
+    assert rows[1]["context"] == 65536
+    assert rows[1]["size_gb"] == 12.6
+
+    # An unreachable Ollama is an empty tuple, never a raised error.
+    def _boom(*a, **k):
+        raise OSError("no ollama")
+
+    monkeypatch.setattr(model_router, "_resident_detail_cache", None)
+    monkeypatch.setattr("urllib.request.urlopen", _boom)
+    assert model_router.resident_model_details() == ()
+
+
 def test_the_fit_check_uses_the_real_load_footprint_not_the_weights(monkeypatch):
     """Measured 2026-12-05: qwen3:4b has 2.5 GB of weights but occupied
     12.56 GB resident (`/api/ps` size_vram) at its 65,536-token window. Fitting

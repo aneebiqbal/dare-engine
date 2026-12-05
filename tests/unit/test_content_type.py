@@ -37,7 +37,7 @@ def test_beat_selection_prompt_carries_the_content_type(monkeypatch):
     seen = {}
 
     class FakeLLM:
-        def complete_json(self, system, user, schema):
+        def complete_json(self, system, user, schema, kind=None):
             seen["system"] = system
             return {"setup": [{"start": 1.0, "end": 3.0}]}
 
