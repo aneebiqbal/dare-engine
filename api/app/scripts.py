@@ -1700,6 +1700,71 @@ def repair_hook(outline: dict, candidate: dict, beats: list[dict]) -> tuple[str,
     return "", None
 
 
+FULL_SCRIPT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "why_now": {"type": "string"},
+        "audience": {"type": "string"},
+        "angle": {"type": "string"},
+        "hook": {"type": "string"},
+        "beats": {
+            "type": "array", "minItems": SCRIPT_MIN_BEATS, "maxItems": 9,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "beat": {"type": "string"},
+                    "point": {"type": "string"},
+                    "visual": {"type": "string"},
+                    # The whole point of the single pass: the spoken lines come
+                    # with the plan, so no second and third call are needed.
+                    "narration": {"type": "string"},
+                    "duration_seconds": {"type": "number", "minimum": 1, "maximum": 300},
+                    "fact_ids": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["beat", "point", "narration"],
+            },
+        },
+        "payoff": {"type": "string"},
+        "estimated_minutes": {"type": "integer", "minimum": 1, "maximum": 180},
+        "used_fact_ids": {"type": "array", "maxItems": 16,
+                          "items": {"type": "string", "minLength": 1}},
+    },
+    "required": ["beats"],
+}
+
+SINGLE_PASS_INSTRUCTION = (
+    "\n\nWRITE THE COMPLETE SCRIPT IN THIS ONE REPLY: the hook and every beat's "
+    f"spoken narration together. Plan {OUTLINE_BEATS} beats and speak "
+    f"{LINES_PER_BEAT} short lines of narration for each. The narration is spoken "
+    "aloud — one or two sentences per line, no headings, no commentary. Keep every "
+    "field short: a long field costs the script its budget."
+)
+
+
+def single_pass_script(user: dict, topic: dict, candidate: dict,
+                       context: str) -> dict | None:
+    """One heavyweight call for outline + narration. ``None`` means "fall back".
+
+    The caller only accepts the result when every beat already carries enough
+    spoken words, so a short or malformed reply costs one call and then takes the
+    proven chunked path — the single pass can save calls, never completeness.
+    """
+    result, fallback = run_ai(
+        user, "research", "video_script", SYSTEM,
+        context + SINGLE_PASS_INSTRUCTION, FULL_SCRIPT_SCHEMA,
+        model=settings.script_model or None, durable=True,
+    )
+    if fallback or not result:
+        return None
+    beats = [dict(b) for b in (result.get("beats") or [])]
+    if len(beats) < SCRIPT_MIN_BEATS:
+        return None
+    if any(_beat_words(b) < MIN_BEAT_WORDS for b in beats):
+        return None
+    result["beats"] = beats
+    return result
+
+
 def generate_full_script(user: dict, topic: dict, candidate: dict,
                          records: list[dict], creator: dict | None = None,
                          plan: dict | None = None,
@@ -1744,15 +1809,22 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     if outline and len(outline.get("beats") or []) >= SCRIPT_MIN_BEATS:
         progress["resumed_outline"] = True
     else:
-        outline, fallback = run_ai(
-            user, "research", "video_script", SYSTEM,
-            context + OUTLINE_INSTRUCTION,
-            OUTLINE_SCHEMA, model=settings.script_model or None, durable=True,
-        )
-        calls += 1
-        if fallback or not outline:
-            raise_if_deadline_spent("video_script")
-            return None, "the model returned no valid script outline"
+        if getattr(settings, "script_single_pass", True):
+            one = single_pass_script(user, topic, candidate, context)
+            if one is not None:
+                outline = one
+                calls += 1
+                progress["single_pass"] = True
+        if outline is None:
+            outline, fallback = run_ai(
+                user, "research", "video_script", SYSTEM,
+                context + OUTLINE_INSTRUCTION,
+                OUTLINE_SCHEMA, model=settings.script_model or None, durable=True,
+            )
+            calls += 1
+            if fallback or not outline:
+                raise_if_deadline_spent("video_script")
+                return None, "the model returned no valid script outline"
     progress["outline"] = outline
     shared = context if settings.script_shared_prefix else None
     beats = [dict(b) for b in (outline.get("beats") or [])[:OUTLINE_BEATS]]

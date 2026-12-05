@@ -311,6 +311,10 @@ class Settings(BaseSettings):
     # validated like any fact; the model extraction call (~44 s on the 14B)
     # runs only when the evidence yields too few. "model": always the call.
     script_plan_mode: str = "verbatim_first"
+    # One heavyweight call writes the outline and every beat's narration together
+    # (3-4 calls -> 1). A reply that is short or malformed falls back to the
+    # chunked path, so this can save calls, never completeness.
+    script_single_pass: bool = True
     # Outline and narration share one system prompt and one leading context
     # block so the device's prompt cache could serve the narration calls.
     # Off: measured 2026-12-03 on the 14B it saved no prompt time (4.56 s vs
