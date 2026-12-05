@@ -80,3 +80,27 @@ def test_dev_stack_gives_every_stack_its_own_identity():
     text = (ROOT / "scripts" / "dev_stack.sh").read_text()
     assert "DEPLOYMENT_ID=" in text
     assert "DEV_DEPLOYMENT_ID" in text
+
+
+def test_doctor_flags_a_production_namespace_in_a_dev_environment(monkeypatch):
+    """The measured interference: `.env` carried a production DEPLOYMENT_ID, so
+    every dev stack shared one job namespace."""
+    from app import doctor
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "deployment_id", "production-6d20f83f")
+    monkeypatch.setattr(settings, "app_env", "development")
+    checks = doctor.run_checks()
+    entry = next(c for c in checks if c["name"] == "deployment id")
+    assert entry["ok"] is False
+    assert "shares one job namespace" in entry["detail"]
+
+
+def test_doctor_accepts_a_dev_stack_identity(monkeypatch):
+    from app import doctor
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "deployment_id", "dev-8013-clipdesk_ctx")
+    monkeypatch.setattr(settings, "app_env", "development")
+    entry = next(c for c in doctor.run_checks() if c["name"].startswith("deployment id"))
+    assert entry["ok"] is True

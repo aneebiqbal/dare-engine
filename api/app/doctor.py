@@ -163,10 +163,24 @@ def runtime_checks() -> list[dict]:
         except Exception as exc:
             checks.append(_check("local worker (optional)", True,
                                  f"unknown ({type(exc).__name__})"))
-    checks.append(_check(
-        f"deployment id: {settings.resolved_deployment_id}", True,
-        f"job contract v{JOB_CONTRACT_VERSION}; research kinds {', '.join(KINDS)}",
-    ))
+    explicit_id = (settings.deployment_id or "").strip()
+    if explicit_id and settings.app_env != "production" and explicit_id.startswith("production-"):
+        # Measured 2026-12-06: the repository `.env` carried
+        # DEPLOYMENT_ID=production-6d20f83f, so every dev stack that read it
+        # shared one job namespace and a stale worktree claimed another stack's
+        # jobs. A dev stack sets its own id (scripts/dev_stack.sh); a leftover
+        # production id here is the hazard, not the norm.
+        checks.append(_check(
+            "deployment id", False,
+            f"'{explicit_id[:32]}' is a production id in a {settings.app_env} "
+            "environment: every process reading the same .env shares one job "
+            "namespace, so one stack's scheduler executes another's jobs",
+        ))
+    else:
+        checks.append(_check(
+            f"deployment id: {settings.resolved_deployment_id}", True,
+            f"job contract v{JOB_CONTRACT_VERSION}; research kinds {', '.join(KINDS)}",
+        ))
     checks.append(_check(
         f"database: {settings.database_kind}", True,
         "local compose Postgres" if settings.database_kind == "local"
