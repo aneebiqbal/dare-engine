@@ -210,7 +210,14 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
     authorized local device. ``durable=True`` lets ``RemotePending`` propagate
     so a background research run can park and resume; interactive callers get a
     normal labelled fallback instead of a hung request.
+
+    ``think`` unset means off: a reasoning model's default is to think, which
+    measured 413.6 s / 10,289 completion tokens for one ideation call against
+    35-39 s thinking-off with a schema (2026-12-05). Callers that want the
+    reasoning pass ``think=True`` explicitly.
     """
+    if think is None:
+        think = False
     from .execution import is_remote
 
     if is_remote():

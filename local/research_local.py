@@ -50,7 +50,8 @@ def local_ai(user, page, kind, system, prompt, schema=None):
         num_ctx=NUM_CTX, native_ollama=local,
     )
     try:
-        result = llm.complete_json(system, prompt, schema or _schema(kind), kind=kind)
+        result = llm.complete_json(system, prompt, schema or _schema(kind),
+                                   kind=kind, think=False)
     except llm_shared.LLMError as exc:
         LAST["error"] = str(exc)
         return None, True
