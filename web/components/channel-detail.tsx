@@ -1521,6 +1521,15 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
+/** The ten pages, grouped by the job they do. Tab ids and old links are unchanged. */
+const TAB_GROUPS: { label: string; tabs: TabId[] }[] = [
+  { label: "Today", tabs: ["overview"] },
+  { label: "Brain", tabs: ["strategy", "topics", "health"] },
+  { label: "Research", tabs: ["research", "discover"] },
+  { label: "Create", tabs: ["ideas", "scripts", "production"] },
+  { label: "Operations", tabs: ["operations"] },
+];
+
 const TAB_ALIAS: Record<string, TabId> = { learning: "strategy", context: "strategy", memory: "strategy", ops: "operations" };
 
 function tabFromHash(): TabId {
@@ -1709,26 +1718,28 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
         <div className="flex flex-col gap-6">
           <Header channel={channel} onChannel={setChannel} />
 
-          <nav aria-label="Channel workspace" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <ul className="flex w-max min-w-full gap-1 rounded-full bg-surface-2 p-1">
-              {TABS.map((t) => {
-                const b = badge[t.id];
-                const on = tab === t.id;
+          {/* Two levels: five jobs, then the pages inside the one you are in.
+              Ten flat tabs ran off the edge with nothing to say there were more. */}
+          <nav aria-label="Channel workspace" className="flex flex-col gap-3">
+            <ul className="flex flex-wrap gap-1 self-start rounded-[28px] bg-surface-2 p-1 ring-1 ring-border">
+              {TAB_GROUPS.map((g) => {
+                const on = g.tabs.includes(tab);
+                const n = g.tabs.reduce((sum, id) => sum + (badge[id]?.n ?? 0), 0);
                 return (
-                  <li key={t.id}>
+                  <li key={g.label}>
                     <button
                       type="button"
-                      aria-current={on ? "page" : undefined}
-                      onClick={() => selectTab(t.id)}
-                      className={`flex min-h-[2.75rem] items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm transition ${
-                        on ? "bg-surface text-text ring-1 ring-border" : "text-muted hover:text-text"
+                      aria-current={on ? "true" : undefined}
+                      onClick={() => (on ? undefined : selectTab(g.tabs[0]))}
+                      className={`flex min-h-[2.75rem] items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm transition-colors duration-1 ease-out ${
+                        on ? "bg-text font-medium text-bg" : "text-muted hover:text-text"
                       }`}
                     >
-                      {t.label}
-                      {b ? (
-                        <span className={`font-mono text-[10px] tabular-nums ${b.tone}`}>
-                          {b.n}
-                          <span className="sr-only"> {t.id === "overview" ? "need you" : t.id === "research" ? "running" : t.id === "scripts" ? "failed" : "ready"}</span>
+                      {g.label}
+                      {n > 0 ? (
+                        <span className="font-mono text-[10px] tabular-nums">
+                          {n}
+                          <span className="sr-only"> to look at</span>
                         </span>
                       ) : null}
                     </button>
@@ -1736,6 +1747,40 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
                 );
               })}
             </ul>
+            {(() => {
+              const group = TAB_GROUPS.find((g) => g.tabs.includes(tab));
+              if (!group || group.tabs.length < 2) return null;
+              return (
+                <ul className="flex flex-wrap gap-x-1 gap-y-1 border-b border-border">
+                  {group.tabs.map((id) => {
+                    const t = TABS.find((x) => x.id === id);
+                    if (!t) return null;
+                    const b = badge[t.id];
+                    const on = tab === t.id;
+                    return (
+                      <li key={t.id}>
+                        <button
+                          type="button"
+                          aria-current={on ? "page" : undefined}
+                          onClick={() => selectTab(t.id)}
+                          className={`-mb-px flex min-h-[2.75rem] items-center gap-1.5 whitespace-nowrap border-b-[1.5px] px-3 text-sm transition-colors duration-1 ease-out ${
+                            on ? "border-text font-medium text-text" : "border-transparent text-muted hover:text-text"
+                          }`}
+                        >
+                          {t.label}
+                          {b ? (
+                            <span className={`font-mono text-[10px] tabular-nums ${b.tone}`}>
+                              {b.n}
+                              <span className="sr-only"> {t.id === "research" ? "running" : t.id === "scripts" ? "failed" : "ready"}</span>
+                            </span>
+                          ) : null}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              );
+            })()}
           </nav>
 
           {tab === "overview" ? (

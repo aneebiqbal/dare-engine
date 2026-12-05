@@ -14,6 +14,8 @@ export type NavRow = {
   icon: string;
   /** Extra path prefixes that keep this row active (detail pages, old homes). */
   also?: string[];
+  /** Path prefixes under `href` that belong to another row. */
+  not?: string[];
   badge?: NavBadge;
 };
 
@@ -27,8 +29,8 @@ export const CREATOR_NAV: NavGroup[] = [
       { href: "/", label: "Today", icon: "grid" },
       { href: "/brain", label: "My Brain", icon: "radio" },
       { href: "/discover", label: "Discover", icon: "target" },
-      { href: "/research", label: "Research", icon: "search", badge: "researchLive" },
-      { href: "/ideas", label: "Ideas", icon: "spark", badge: "readyIdeas" },
+      { href: "/research", label: "Research", icon: "search", not: ["/research/ideas"], badge: "researchLive" },
+      { href: "/ideas", label: "Ideas", icon: "spark", also: ["/research/ideas"], badge: "readyIdeas" },
     ],
   },
   {
@@ -107,6 +109,7 @@ export function navFor(role: string | undefined, pathname: string): NavGroup[] {
 
 export function isActive(row: NavRow, pathname: string): boolean {
   if (row.href === "/") return pathname === "/";
+  if ((row.not ?? []).some((p) => under(pathname, p))) return false;
   return under(pathname, row.href) || (row.also ?? []).some((p) => under(pathname, p));
 }
 

@@ -178,12 +178,15 @@ export function IdeaDialog({
   onChanged,
   onDeepen,
   inline = false,
+  hideTitle = false,
 }: {
   idea: VideoIdea;
   onClose: () => void;
   onChanged: () => void;
   onDeepen?: (idea: VideoIdea) => void;
   inline?: boolean;
+  /** The host page already renders the idea's title as its h1. */
+  hideTitle?: boolean;
 }) {
   const toast = useToast();
   const [detail, setDetail] = useState(idea);
@@ -403,7 +406,7 @@ export function IdeaDialog({
   }
 
   return (
-    <IdeaFrame inline={inline} onClose={onClose} title={detail.title}>
+    <IdeaFrame inline={inline} hideTitle={hideTitle} onClose={onClose} title={detail.title}>
       <div className={inline ? "flex flex-col gap-4" : "flex max-h-[75vh] flex-col gap-4 overflow-y-auto pr-1"}>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={detail.status === "approved" ? "success" : detail.status === "rejected" ? "danger" : "accent"}>
@@ -1020,11 +1023,13 @@ export function IdeaDialog({
 
 function IdeaFrame({
   inline,
+  hideTitle = false,
   title,
   onClose,
   children,
 }: {
   inline: boolean;
+  hideTitle?: boolean;
   title: string;
   onClose: () => void;
   children: React.ReactNode;
@@ -1038,9 +1043,7 @@ function IdeaFrame({
   }
   return (
     <article className="flex min-w-0 flex-col gap-4">
-      <h1 className="app-h1 text-balance">
-        {title}
-      </h1>
+      {hideTitle ? null : <h1 className="app-h1 text-balance">{title}</h1>}
       {children}
     </article>
   );

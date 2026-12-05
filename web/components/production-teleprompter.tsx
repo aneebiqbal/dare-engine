@@ -162,8 +162,8 @@ function Ctl({
       aria-label={label}
       aria-pressed={pressed}
       title={title ?? label}
-      className={`min-h-[2.75rem] rounded px-2.5 py-1.5 text-sm font-medium ${
-        pressed ? "bg-text text-bg" : "bg-surface-2 text-text hover:bg-surface-3"
+      className={`min-h-[2.75rem] rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors duration-1 ease-out ${
+        pressed ? "border-text bg-text text-bg" : "border-border bg-surface text-text hover:border-text"
       }`}
     >
       {children}
@@ -467,7 +467,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
         <p role="alert" className="text-lg">
           {error}
         </p>
-        <Link href="/production" className="rounded bg-surface-2 px-4 py-2 text-sm hover:bg-surface-3">
+        <Link href="/production" className="inline-flex min-h-[2.75rem] items-center rounded-full border-[1.5px] border-text px-4 text-sm font-[560] transition-colors duration-1 ease-out hover:bg-text hover:text-bg">
           Back to production
         </Link>
       </main>
@@ -483,9 +483,16 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
   if (!scenes.length) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-bg p-8 text-center text-text">
-        <p className="text-lg">This idea has no script beats yet. Write the script first.</p>
-        <Link href={`/research/ideas/${ideaId}`} className="rounded bg-surface-2 px-4 py-2 text-sm hover:bg-surface-3">
-          Open the idea
+        <span className="cd-index">Teleprompter</span>
+        <h1 className="app-h2 max-w-[18ch]">Nothing to read yet</h1>
+        <p className="max-w-[46ch] text-[0.9375rem] leading-[1.55] text-muted">
+          This idea has no script. Write it first, and it will be here scene by scene, ready to record.
+        </p>
+        <Link
+          href={`/research/ideas/${ideaId}?tab=script`}
+          className="inline-flex min-h-[3.5rem] items-center rounded-full border-[1.5px] border-text bg-hi px-6 font-[560] text-hi-ink transition-shadow duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)]"
+        >
+          Write the script
         </Link>
       </main>
     );
@@ -500,7 +507,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
           playing ? "opacity-40 hover:opacity-100 focus-within:opacity-100" : ""
         }`}
       >
-        <Link href="/production" className="rounded px-2 py-1.5 text-muted hover:bg-surface-2 hover:text-text">
+        <Link href="/production" className="rounded-full px-3 py-1.5 text-muted transition-colors duration-1 ease-out hover:bg-surface-2 hover:text-text">
           ← Production
         </Link>
         <span className="hidden min-w-0 max-w-[28ch] truncate text-muted md:inline" dir="auto" title={plan.title ?? ""}>
@@ -697,7 +704,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
                     });
                   }}
                   rows={3}
-                  className="resize-y rounded bg-surface-2 px-2 py-1.5 text-sm text-text placeholder:text-muted"
+                  className="resize-y rounded-[10px] border border-border bg-surface-2 px-3 py-2 text-sm text-text placeholder:text-muted"
                   placeholder="A reminder for this scene"
                 />
               </label>
@@ -711,8 +718,8 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
               onClick={() => void toggleRecorded(scene)}
               disabled={saving}
               aria-pressed={scene.recorded}
-              className={`rounded-md px-4 py-3 text-base font-semibold disabled:opacity-50 ${
-                scene.recorded ? "bg-success text-bg" : "bg-hi text-hi-ink hover:shadow-[4px_4px_0_0_var(--text)]"
+              className={`min-h-[3.5rem] rounded-full border-[1.5px] border-text px-6 text-base font-[560] transition-[transform,box-shadow] duration-1 ease-out active:scale-[0.97] disabled:opacity-50 ${
+                scene.recorded ? "bg-text text-bg" : "bg-hi text-hi-ink hover:shadow-[4px_4px_0_0_var(--text)]"
               }`}
             >
               {saving ? "Saving…" : scene.recorded ? "✓ Scene recorded (R to undo)" : "Mark scene recorded (R)"}
@@ -722,7 +729,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
                 type="button"
                 onClick={() => goScene(-1)}
                 disabled={sceneIdx === 0}
-                className="flex-1 rounded bg-surface-2 px-3 py-2 text-sm hover:bg-surface-3 disabled:opacity-40"
+                className="min-h-[2.75rem] flex-1 rounded-full border border-border bg-surface px-3 py-2 text-sm transition-colors duration-1 ease-out hover:border-text disabled:opacity-40"
               >
                 ← Previous
               </button>
@@ -730,7 +737,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
                 type="button"
                 onClick={() => goScene(1)}
                 disabled={sceneIdx >= scenes.length - 1}
-                className="flex-1 rounded bg-surface-2 px-3 py-2 text-sm hover:bg-surface-3 disabled:opacity-40"
+                className="min-h-[2.75rem] flex-1 rounded-full border border-border bg-surface px-3 py-2 text-sm transition-colors duration-1 ease-out hover:border-text disabled:opacity-40"
               >
                 Next →
               </button>
@@ -743,7 +750,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
                     onClick={() => setSceneIdx(i)}
                     aria-current={i === sceneIdx ? "step" : undefined}
                     title={`${s.index}. ${s.beat}${s.recorded ? " (recorded)" : ""}`}
-                    className={`min-h-[2.75rem] min-w-[2.75rem] rounded px-2 text-xs tabular-nums ${
+                    className={`min-h-[2.75rem] min-w-[2.75rem] rounded-full px-2 font-mono text-xs tabular-nums ${
                       i === sceneIdx
                         ? "bg-text text-bg"
                         : s.recorded

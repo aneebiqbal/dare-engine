@@ -44,6 +44,15 @@ export function IdeasWorkspace() {
   const [channels, setChannels] = useState<DashboardChannel[] | null>(null);
   const [channelsError, setChannelsError] = useState<string | null>(null);
   const [channelId, chooseChannel] = useChannelChoice(channels ?? [], null);
+
+  // A link from a channel (`/ideas?channel=…`) opens on that channel's ideas.
+  const fromLink = useRef(false);
+  useEffect(() => {
+    if (fromLink.current || !channels?.length) return;
+    fromLink.current = true;
+    const want = new URLSearchParams(window.location.search).get("channel");
+    if (want && channels.some((c) => c.id === want)) chooseChannel(want);
+  }, [channels, chooseChannel]);
   const [filter, setFilter] = useState<IdeaFilter>("latest");
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<IdeaSummary[] | null>(null);

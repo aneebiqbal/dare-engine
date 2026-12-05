@@ -33,6 +33,9 @@ import {
   useToast,
 } from "@/components/ui";
 import { Section, WorkHeader } from "./work";
+import { Block, Go, Ledger, LedgerRow, PageHead } from "./dash/kit";
+import { Mark, Status } from "@/components/ui";
+import { dashboardApi, type DashboardChannel } from "@/lib/dashboard-api";
 import { Avatar } from "./channel-chip";
 
 const LEVELS = ["beginner", "intermediate", "advanced", "mixed"];
@@ -183,11 +186,17 @@ export function ChannelsList() {
   const [channels, setChannels] = useState<ChannelFull[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Live pipeline numbers per channel, from the same dashboard read the desk uses.
+  const [live, setLive] = useState<Record<string, DashboardChannel>>({});
 
   const load = useCallback(async () => {
     try {
       setChannels((await channelApi.list()).items);
       setError(null);
+      dashboardApi
+        .dashboard()
+        .then((d) => setLive(Object.fromEntries(d.channels.map((c) => [c.id, c]))))
+        .catch(() => {});
     } catch (e) {
       setError(errorText(e, "Could not load channels"));
     } finally {
@@ -199,81 +208,107 @@ export function ChannelsList() {
     void load();
   }, [load]);
 
-  const primary =
-    "inline-flex items-center rounded-full border-[1.5px] border-text bg-hi px-4 py-2 text-sm font-[560] text-hi-ink transition hover:shadow-[4px_4px_0_0_var(--text)] active:scale-[0.98]";
+  const count = channels.length;
+  const working = Object.values(live).reduce((n, c) => n + c.active_runs, 0);
 
   return (
-    <div className="flex flex-col gap-6" data-tour="channels-page">
-      <WorkHeader
-        eyebrow="Workspace"
-        title="Channels"
+    <div className="flex flex-col gap-12" data-tour="channels-page">
+      <PageHead
+        index="Your channels"
+        title={
+          count > 1 ? (
+            <>
+              <Mark>{count}</Mark> channels, one brain each
+            </>
+          ) : (
+            "Channels"
+          )
+        }
+        lede="Each channel keeps its own persona, strategy, topics and ideas. Nothing learned on one leaks into another."
         actions={
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/channels/new?mode=existing"
-              className="inline-flex items-center rounded-full border-[1.5px] border-text px-4 py-2 text-sm font-[560] text-text transition hover:bg-text hover:text-bg active:scale-[0.98]"
-            >
-              Add existing
-            </Link>
-            <Link href="/channels/new" className={primary}>
+          <>
+            <Go href="/channels/new?mode=existing">Add existing</Go>
+            <Go href="/channels/new" variant="primary">
               Create channel
-            </Link>
-          </div>
+            </Go>
+          </>
         }
       />
       <PageState
         loading={loading}
         error={error}
-        empty={!loading && channels.length === 0}
+        empty={!loading && count === 0}
         emptyTitle="No channels yet"
         emptyBody="Plan a new channel or add one you already run. It takes about two minutes."
         emptyAction={
-          <Link href="/channels/new" className={primary}>
+          <Go href="/channels/new" variant="primary" size="lg">
             Create channel
-          </Link>
+          </Go>
         }
       >
-        <ul className="flex flex-col gap-2">
-          {channels.map((channel) => {
-            const name = channel.display_name || channel.handle || channel.channel_ref;
-            const connection = connectionOf(channel);
-            const updated = ago(channel.metadata_refreshed_at);
-            const facts = [
-              channel.handle,
-              channel.subscribers != null ? `${compact(channel.subscribers)} subscribers` : null,
-              channel.video_count != null ? `${compact(channel.video_count)} videos` : null,
-              channel.category,
-            ].filter(Boolean);
-            return (
-              <li key={channel.id}>
-                <Link
+        <Block
+          title="Where each one stands"
+          aside={working > 0 ? <Status kind="running">{working} researching</Status> : null}
+        >
+          <Ledger label="Channels">
+            {channels.map((channel) => {
+              const name = channel.display_name || channel.handle || channel.channel_ref;
+              const connection = connectionOf(channel);
+              const updated = ago(channel.metadata_refreshed_at);
+              const now = live[channel.id];
+              const facts = [
+                channel.handle,
+                channel.subscribers != null ? `${compact(channel.subscribers)} subscribers` : null,
+                channel.video_count != null ? `${compact(channel.video_count)} videos` : null,
+                channel.category,
+              ].filter(Boolean);
+              return (
+                <LedgerRow
+                  key={channel.id}
                   href={`/channels/${channel.id}`}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-surface p-4 ring-surface transition hover:bg-surface-2"
-                >
-                  <Avatar url={channel.avatar_url} name={name} />
-                  <div className="min-w-0 flex-1">
-                    <h2 className="truncate app-h3">{name}</h2>
-                    <p className="truncate text-xs text-muted">
+                  lead={<Avatar url={channel.avatar_url} name={name} />}
+                  title={<span className="app-h3">{name}</span>}
+                  detail={
+                    <>
                       {facts.length ? `${facts.join(" · ")} · ` : ""}
                       <PersonaSummary channel={channel} />
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-1">
-                    <Badge tone={connection === "oauth" ? "success" : "muted"}>{CONNECTION_LABEL[connection]}</Badge>
-                    {channel.provider_status === "failed" ? (
-                      <span className="text-xs text-danger">Refresh failed</span>
-                    ) : connection !== "planned" && updated ? (
-                      <span className="text-xs text-muted">
-                        Updated {updated}
-                        {channel.freshness === "stale" ? " · stale" : ""}
+                      {channel.provider_status === "failed" ? (
+                        <span className="text-danger"> · Refresh failed</span>
+                      ) : connection !== "planned" && updated ? (
+                        ` · Updated ${updated}${channel.freshness === "stale" ? ", stale" : ""}`
+                      ) : null}
+                    </>
+                  }
+                  meta={
+                    now ? (
+                      <span className="flex items-center gap-4">
+                        <span>
+                          {now.ideas_total} idea{now.ideas_total === 1 ? "" : "s"}
+                        </span>
+                        {now.new_ideas > 0 ? <span className="text-text">{now.new_ideas} new</span> : null}
                       </span>
-                    ) : null}
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                    ) : null
+                  }
+                  actions={
+                    <>
+                      {now && now.active_runs > 0 ? (
+                        <Status kind="running">Researching</Status>
+                      ) : (
+                        <Status kind={connection === "oauth" ? "done" : connection === "planned" ? "planned" : "queued"}>
+                          {CONNECTION_LABEL[connection]}
+                        </Status>
+                      )}
+                      <Go href={`/ideas?channel=${channel.id}`}>Ideas</Go>
+                      <Go href={`/channels/${channel.id}`} variant="secondary">
+                        Open
+                      </Go>
+                    </>
+                  }
+                />
+              );
+            })}
+          </Ledger>
+        </Block>
       </PageState>
     </div>
   );

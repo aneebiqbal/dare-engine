@@ -15,7 +15,10 @@ import {
 import { IdeaDialog } from "./create";
 import { ClaimReview } from "./claim-review";
 import { ScriptStudio } from "./script-studio";
-import { Button, Card, Notice, Skeleton, useToast } from "./ui";
+import { Button, Card, Notice, Skeleton, Status, Tabs, useToast, type StatusKind } from "./ui";
+import { Block, Go, Split, Unavailable } from "./dash/kit";
+import { LiveOutput } from "./live-output";
+import { AgentDots } from "./agent-dots";
 
 /**
  * The idea's main actions, at the top of the page: "Complete script" (no
@@ -189,11 +192,237 @@ function ResearchMore({ channelId }: { channelId: string | null }) {
   );
 }
 
+/* ------------------------------------------------------------ workspace */
+
+type TabId = "brief" | "script" | "facts" | "produce";
+const TABS: { id: TabId; label: string }[] = [
+  { id: "brief", label: "Brief" },
+  { id: "script", label: "Script" },
+  { id: "facts", label: "Fact check" },
+  { id: "produce", label: "Produce" },
+];
+
+const words = (s: string | null | undefined) => (s ?? "").replace(/_/g, " ").trim();
+const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
+
+/** One labelled fact of the brief. Renders nothing when the field is empty. */
+function Fact({ label, children }: { label: string; children: string | null | undefined }) {
+  const text = (children ?? "").trim();
+  if (!text) return null;
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <dt className="folio">{label}</dt>
+      <dd className="text-[0.9375rem] leading-[1.55] text-text">{text}</dd>
+    </div>
+  );
+}
+
+/** What the recommendation still needs, as the server reported it. */
+function Completeness({ idea, onGo }: { idea: VideoIdea; onGo: (tab: TabId) => void }) {
+  const rec = idea.recommendation;
+  if (!rec) return null;
+  const checks = Object.entries(rec.checks ?? {});
+  const reason = new Map(rec.missing.map((m) => [m.item, m.reason]));
+  const done = checks.filter(([, ok]) => ok).length;
+  return (
+    <Block
+      index="What is in place"
+      title={rec.state === "complete" ? "Ready end to end" : `${done} of ${checks.length} parts`}
+    >
+      {checks.length === 0 ? (
+        <p className="text-[0.8125rem] text-muted">
+          {rec.state === "complete" ? "Every part is in place." : rec.missing.map((m) => words(m.item)).join(", ")}
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border border-y border-border">
+          {checks.map(([item, ok]) => (
+            <li key={item} className="flex items-start gap-3 py-2.5">
+              <span
+                aria-hidden
+                className={`mt-[0.4rem] h-2 w-2 shrink-0 rounded-full ${
+                  ok ? "bg-success" : "border border-dashed border-muted"
+                }`}
+              />
+              <span className="flex min-w-0 flex-col">
+                <span className={`text-[0.8125rem] capitalize ${ok ? "text-text" : "text-muted"}`}>
+                  {words(item)}
+                  <span className="sr-only">{ok ? " — in place" : " — missing"}</span>
+                </span>
+                {!ok && reason.get(item) ? (
+                  <span className="text-[0.8125rem] leading-[1.5] text-muted">{reason.get(item)}</span>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {rec.state !== "complete" ? (
+        <div>
+          <Button size="sm" variant="ghost" onClick={() => onGo("script")}>
+            Finish it in Script
+          </Button>
+        </div>
+      ) : null}
+    </Block>
+  );
+}
+
+function Brief({ idea, onGo }: { idea: VideoIdea; onGo: (tab: TabId) => void }) {
+  const sources = (idea.sources ?? []).filter(Boolean);
+  const alt = (idea.alternative_titles ?? []).filter(Boolean);
+  return (
+    <Split
+      main={
+        <>
+          {idea.hook?.trim() ? (
+            <figure className="flex flex-col gap-3">
+              <figcaption className="folio">The hook</figcaption>
+              <blockquote className="app-h2 max-w-[26ch] text-balance">“{idea.hook.trim()}”</blockquote>
+            </figure>
+          ) : null}
+          <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Fact label="Why it matters now">{idea.why_now}</Fact>
+            </div>
+            <div className="sm:col-span-2">
+              <Fact label="Your angle">{idea.angle}</Fact>
+            </div>
+            <Fact label="Who it is for">{idea.audience}</Fact>
+            <Fact label="Viewer payoff">{idea.promise}</Fact>
+            <Fact label="Thumbnail direction">{idea.thumbnail_concept}</Fact>
+            <Fact label="Production effort">{idea.production_effort ? `${words(idea.production_effort)} effort` : null}</Fact>
+          </dl>
+          {alt.length > 0 ? (
+            <Block index="Packaging" title="Other titles to test">
+              <ul className="flex flex-col divide-y divide-border border-y border-border">
+                {alt.map((t) => (
+                  <li key={t} className="py-3 text-[0.9375rem] leading-snug">
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </Block>
+          ) : null}
+        </>
+      }
+      side={
+        <>
+          <Completeness idea={idea} onGo={onGo} />
+          <Block index="Evidence" title={sources.length ? `${sources.length} stored source${sources.length === 1 ? "" : "s"}` : "No stored evidence"}>
+            {sources.length ? (
+              <ul className="flex flex-col divide-y divide-border border-y border-border">
+                {sources.slice(0, 8).map((src) => (
+                  <li key={src} className="py-2.5 text-[0.8125rem] leading-[1.5]">
+                    {/^https?:\/\//.test(src) ? (
+                      <a href={src} target="_blank" rel="noopener noreferrer" className="break-all underline underline-offset-4">
+                        {src.replace(/^https?:\/\/(www\.)?/, "").slice(0, 80)}
+                      </a>
+                    ) : (
+                      <span className="break-words text-muted">{src}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Unavailable>
+                Nothing backs this idea yet, so treat it as a lead. Research it further from the Script tab before you
+                film.
+              </Unavailable>
+            )}
+          </Block>
+        </>
+      }
+    />
+  );
+}
+
+/** The current script as something you can read, not a form. */
+function ScriptReading({ idea }: { idea: VideoIdea }) {
+  const beats = idea.script?.narrative ?? [];
+  if (beats.length === 0) return null;
+  const total = beats.reduce((n, b) => n + (b.duration_seconds || 0), 0);
+  return (
+    <Block
+      index={`Version ${idea.current_version}`}
+      title="The script"
+      aside={
+        <>
+          {total > 0 ? <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em]">{minutes(total)} total</span> : null}
+          <Go href={`/production/teleprompter/${idea.id}`} variant="secondary">
+            Open teleprompter
+          </Go>
+        </>
+      }
+    >
+      <ol className="flex flex-col divide-y divide-border border-y border-border">
+        {beats.map((b, i) => (
+          <li key={`${i}:${b.beat}`} className="grid gap-x-8 gap-y-2 py-5 sm:grid-cols-[7rem_minmax(0,1fr)]">
+            <div className="flex items-baseline gap-3 sm:flex-col sm:gap-1">
+              <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span className="text-[0.8125rem] font-medium">{b.beat}</span>
+              {b.duration_seconds ? (
+                <span className="font-mono text-[0.72rem] text-muted">{minutes(b.duration_seconds)}</span>
+              ) : null}
+            </div>
+            <div className="flex min-w-0 flex-col gap-2">
+              <p className="max-w-[68ch] text-[0.9375rem] leading-[1.55]">{b.narration}</p>
+              {b.visual?.trim() ? (
+                <p className="max-w-[68ch] text-[0.8125rem] leading-[1.5] text-muted">
+                  <span className="folio mr-2">Show</span>
+                  {b.visual}
+                </p>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Block>
+  );
+}
+
+/**
+ * The strip that appears while the model is writing this idea's script: what
+ * it is doing, and the words as they arrive. It is the only thing on the page
+ * that moves, and only while a job is really running.
+ */
+function WritingNow({ jobId, onFinished }: { jobId: string; onFinished: () => void }) {
+  return (
+    <section
+      aria-label="The Brain is writing"
+      className="flex flex-col gap-4 rounded-[20px] border-[1.5px] border-text bg-surface p-6 animate-pop"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <AgentDots working label="Writing" />
+          <h2 className="app-h3">The Brain is writing this script</h2>
+        </div>
+        <Status kind="running">On your computer</Status>
+      </div>
+      <p className="max-w-[62ch] text-[0.8125rem] leading-[1.5] text-muted">
+        These are the model&apos;s own words as they arrive. You can leave this page; the script is saved as a new
+        version when it finishes. Pause or stop it from Activity.
+      </p>
+      <LiveOutput jobId={jobId} onFinished={onFinished} />
+    </section>
+  );
+}
+
+const STATE_KIND: Record<string, StatusKind> = {
+  approved: "done",
+  candidate: "queued",
+  rejected: "failed",
+  archived: "paused",
+};
+
 export function ResearchIdea({ id }: { id: string }) {
   const router = useRouter();
   const [studioKey, setStudioKey] = useState(0);
   const [idea, setIdea] = useState<VideoIdea | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<TabId>("brief");
+  const [writing, setWriting] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -204,20 +433,55 @@ export function ResearchIdea({ id }: { id: string }) {
     }
   }, [id]);
 
+  // Is the model writing this idea right now? One cheap read; polled only
+  // while a script job exists.
+  const checkWriting = useCallback(async () => {
+    try {
+      const st = await studioApi.status(id);
+      setWriting(st.script_state === "generating" ? st.script_job_id : null);
+      return st.script_state === "generating";
+    } catch {
+      return false;
+    }
+  }, [id]);
+
   useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get("tab");
+    if (TABS.some((t) => t.id === want)) setTab(want as TabId);
     void load();
     // Opening the idea marks it read. A failure here never blocks the page.
     researchApi.markSeen(id).catch(() => {});
   }, [id, load]);
 
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let live = true;
+    const tick = async () => {
+      const busy = await checkWriting();
+      if (live && busy) timer = setTimeout(() => void tick(), 4000);
+    };
+    void tick();
+    return () => {
+      live = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [checkWriting, studioKey]);
+
+  const go = useCallback((next: string) => {
+    setTab(next as TabId);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", next);
+    window.history.replaceState(null, "", url);
+  }, []);
+
+  const hasScript = (idea?.script?.narrative?.length ?? 0) > 0;
+
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <nav className="flex flex-wrap items-center gap-2 text-xs text-muted" aria-label="Breadcrumb">
-        <Link href="/research" className="hover:text-text">
-          Research
+    <div className="flex w-full flex-col gap-10">
+      <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted" aria-label="Breadcrumb">
+        <Link href="/ideas" className="hover:text-text">
+          ← Ideas
         </Link>
-        <span aria-hidden>/</span>
-        <span>Idea</span>
         {idea?.channel_id ? (
           <Link href={`/channels/${idea.channel_id}`} className="ml-auto hover:text-text">
             Open channel
@@ -239,38 +503,86 @@ export function ResearchIdea({ id }: { id: string }) {
         </div>
       ) : (
         <>
-          <IdeaActions idea={idea} onScript={() => setStudioKey((k) => k + 1)} />
-          <IdeaDialog
-            key={`${idea.id}:${idea.current_version}`}
-            inline
-            idea={idea}
-            onClose={() => router.push("/research")}
-            onChanged={() => void load()}
-          />
-          {/* Stable key: a new version reloads the script above, not the studio's
-              last result. */}
-          <ScriptStudio key={`studio:${idea.id}:${studioKey}`} ideaId={idea.id} onChanged={() => void load()} />
-          {idea.recommendation ? (
-            idea.recommendation.state === "complete" ? (
-              <Notice>Complete recommendation: every part is in place.</Notice>
-            ) : (
-              <Notice tone="warn">
-                Incomplete recommendation. Missing:{" "}
-                {idea.recommendation.missing
-                  .map((m) => `${m.item.replace(/_/g, " ")} (${m.reason})`)
-                  .join("; ")}
-                .
-              </Notice>
-            )
+          <header className="flex flex-col gap-5 animate-entry">
+            <div className="flex flex-wrap items-center gap-2">
+              <Status kind={STATE_KIND[idea.status] ?? "queued"}>{words(idea.status)}</Status>
+              <Status kind={writing ? "running" : hasScript ? "done" : "planned"}>
+                {writing ? "Writing script" : hasScript ? "Script ready" : "No script yet"}
+              </Status>
+              <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+                Version {idea.current_version}
+              </span>
+            </div>
+            <h1 className="app-h1 max-w-[20ch] break-words">{idea.title}</h1>
+            <IdeaActions
+              idea={idea}
+              onScript={() => {
+                setStudioKey((k) => k + 1);
+                go("script");
+              }}
+            />
+          </header>
+
+          {writing ? (
+            <WritingNow
+              key={writing}
+              jobId={writing}
+              onFinished={() => {
+                setWriting(null);
+                void load();
+              }}
+            />
           ) : null}
-          {/* Claim-level fact check of the current version; a correction
-              stores a new version, so the script above reloads. */}
-          <ClaimReview
-            key={`claims:${idea.id}:${idea.current_version}`}
-            ideaId={idea.id}
-            onChanged={() => void load()}
-          />
-          <ResearchMore channelId={idea.channel_id ?? null} />
+
+          <div className="flex min-w-0 flex-col gap-10">
+            <div className="-mx-1 max-w-full self-start overflow-x-auto px-1 py-1">
+              <Tabs tabs={TABS} active={tab} onChange={go} />
+            </div>
+
+            {tab === "brief" ? (
+              <div className="flex flex-col gap-12">
+                <Brief idea={idea} onGo={go} />
+                <ResearchMore channelId={idea.channel_id ?? null} />
+              </div>
+            ) : null}
+
+            {tab === "script" ? (
+              <div className="flex flex-col gap-12">
+                {hasScript ? (
+                  <ScriptReading idea={idea} />
+                ) : writing ? null : (
+                  <Unavailable>
+                    There is no script yet. “Complete script” above writes the outline, the spoken narration and the
+                    production package on your computer, and you can watch it arrive here.
+                  </Unavailable>
+                )}
+                {/* Stable key: a new version reloads the script above, not the
+                    studio's last result. */}
+                <ScriptStudio key={`studio:${idea.id}:${studioKey}`} ideaId={idea.id} onChanged={() => void load()} />
+              </div>
+            ) : null}
+
+            {tab === "facts" ? (
+              /* Claim-level fact check of the current version; a correction
+                 stores a new version, so the script reloads. */
+              <ClaimReview
+                key={`claims:${idea.id}:${idea.current_version}`}
+                ideaId={idea.id}
+                onChanged={() => void load()}
+              />
+            ) : null}
+
+            {tab === "produce" ? (
+              <IdeaDialog
+                key={`${idea.id}:${idea.current_version}`}
+                inline
+                hideTitle
+                idea={idea}
+                onClose={() => router.push("/ideas")}
+                onChanged={() => void load()}
+              />
+            ) : null}
+          </div>
         </>
       )}
     </div>
