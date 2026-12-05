@@ -1,0 +1,341 @@
+"""Golden Time: resource-aware admission for background work.
+
+The mandate: when the authorized computer is on and autonomy is enabled, its
+spare capacity is an opportunity to produce useful creator intelligence — but
+only when the machine can actually do it. This module is the gate.
+
+It observes real resources (available memory, swap, load, resident models, power
+source, user idle time), maps every queued job to a priority class, and decides
+which classes the current operating mode may start. It never kills a job, never
+terminates another application, and never invents a resource reading: a probe
+that cannot be taken is ``None`` and is reported as such.
+
+Operating modes (§7):
+
+``interactive``   a person is using the app; only their own request runs
+``balanced``      background research and light generation in spare capacity
+``maximum``       substantial background work, still inside resource limits
+``overnight``     everything, including the quality/benchmark sweep
+``paused``        admit nothing new; active work finishes and checkpoints
+
+The mode is deployment-wide (``global_settings``) and defaults to ``balanced``.
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import time
+
+from . import db
+from .settings_store import get as stored, set as store
+
+OPERATING_MODES = ("interactive", "balanced", "maximum", "overnight", "paused")
+DEFAULT_MODE = "balanced"
+
+# Priority classes (§6). Lower runs first and is admitted in more modes.
+P0_INTERACTIVE = 0   # the current user's own request
+P1_RECOVERY = 1      # resuming previously interrupted useful work
+P2_DEVELOP = 2       # an approved idea waiting for its script
+P3_RESEARCH = 3      # pending research across favorite topics
+P4_SCHEDULED = 4     # scheduled channel research and new opportunities
+P5_INTELLIGENCE = 5  # competitor intel, audience observation, references
+P6_MAINTENANCE = 6   # persona refresh, memory organization, indexing
+P7_EVALUATION = 7    # controlled quality evaluation and benchmarks
+
+CLASS_LABELS = {
+    P0_INTERACTIVE: "your current request",
+    P1_RECOVERY: "interrupted work resuming",
+    P2_DEVELOP: "approved ideas awaiting scripts",
+    P3_RESEARCH: "pending topic research",
+    P4_SCHEDULED: "scheduled channel research",
+    P5_INTELLIGENCE: "competitor and reference intelligence",
+    P6_MAINTENANCE: "persona and memory maintenance",
+    P7_EVALUATION: "quality evaluation and benchmarks",
+}
+
+# Which classes each mode admits. ``interactive`` is the only mode that admits
+# nothing on its own: a click is always served (P0), background work waits.
+MODE_CLASSES = {
+    "paused": (),
+    "interactive": (P0_INTERACTIVE,),
+    "balanced": (P0_INTERACTIVE, P1_RECOVERY, P2_DEVELOP, P3_RESEARCH),
+    "maximum": (P0_INTERACTIVE, P1_RECOVERY, P2_DEVELOP, P3_RESEARCH,
+                P4_SCHEDULED, P5_INTELLIGENCE, P6_MAINTENANCE),
+    "overnight": tuple(range(8)),
+}
+
+# Background job kinds (research_worker) → class. Interactive calls are never
+# enqueued on this queue, so a missing kind is research rather than a guess.
+KIND_CLASS = {
+    "research_deepen.v2": P2_DEVELOP,
+    "research_topic.v2": P3_RESEARCH,
+    "channel_daily.v2": P4_SCHEDULED,
+    "channel_audit.v2": P5_INTELLIGENCE,
+}
+
+# Resource gates for background *inference*. Retrieval and deterministic work
+# are cheap and always allowed when the mode admits them.
+_HEAVY_MIN_FREE_GB = {
+    "balanced": 6.0,
+    "maximum": 4.0,
+    "overnight": 2.0,
+}
+_SWAP_USED_LIMIT_GB = {
+    "balanced": 24.0,
+    "maximum": 28.0,
+    "overnight": 32.0,
+}
+_LOAD_LIMIT = {"balanced": 12.0, "maximum": 16.0, "overnight": 24.0}
+
+_SETTING_KEY = "golden_time:mode"
+
+
+# --- operating mode -----------------------------------------------------------
+
+def normalise_mode(mode: str | None) -> str:
+    text = (mode or "").strip().lower()
+    return text if text in OPERATING_MODES else DEFAULT_MODE
+
+
+def mode() -> str:
+    return normalise_mode(stored(_SETTING_KEY))
+
+
+def set_mode(mode: str | None) -> str:
+    chosen = normalise_mode(mode)
+    store(_SETTING_KEY, chosen)
+    return chosen
+
+
+# --- resource probe -----------------------------------------------------------
+
+def _swap_used_gb() -> float | None:
+    try:
+        out = subprocess.run(["sysctl", "-n", "vm.swapusage"],
+                             capture_output=True, text=True, timeout=5).stdout
+        for token in out.replace("=", " ").split():
+            if token.endswith("M") and token[:-1].replace(".", "").isdigit():
+                return round(float(token[:-1]) / 1024.0, 1)
+    except Exception:  # noqa: BLE001 - a probe must never break admission
+        pass
+    return None
+
+
+def _power_source() -> str | None:
+    """'ac', 'battery' or None. A laptop on battery is not a Golden Time host."""
+    try:
+        out = subprocess.run(["pmset", "-g", "batt"],
+                             capture_output=True, text=True, timeout=5).stdout
+        if "AC Power" in out:
+            return "ac"
+        if "Battery Power" in out:
+            return "battery"
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _idle_seconds() -> float | None:
+    """Seconds since the last human input, or None when it cannot be read."""
+    try:
+        out = subprocess.run(["ioreg", "-c", "IOHIDSystem"],
+                             capture_output=True, text=True, timeout=5).stdout
+        for line in out.splitlines():
+            if "HIDIdleTime" in line:
+                digits = "".join(ch for ch in line.split("=", 1)[-1]
+                                 if ch.isdigit())
+                if digits:
+                    return round(int(digits) / 1e9, 1)
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def probe() -> dict:
+    """One honest sample of the machine. ``None`` means "could not be read"."""
+    from . import model_router
+
+    available = model_router.measure_available_gb()
+    try:
+        load = round(os.getloadavg()[0], 2)
+    except (OSError, AttributeError):  # pragma: no cover - non-POSIX
+        load = None
+    return {
+        "available_gb": available,
+        "swap_used_gb": _swap_used_gb(),
+        "load": load,
+        "power": _power_source(),
+        "idle_seconds": _idle_seconds(),
+        "resident_models": list(model_router.resident_models()),
+        "taken_at": int(time.time()),
+    }
+
+
+def resource_blockers(sample: dict | None = None) -> list[str]:
+    """Why heavy background inference cannot start now, in plain language."""
+    sample = sample if sample is not None else probe()
+    current = mode()
+    reasons: list[str] = []
+    if current == "paused":
+        return ["Autonomous execution is paused."]
+    if current == "interactive":
+        return ["Interactive mode: background work waits for your request."]
+    if sample.get("power") == "battery":
+        reasons.append("The computer is on battery power.")
+    free_min = _HEAVY_MIN_FREE_GB.get(current, 6.0)
+    avail = sample.get("available_gb")
+    if avail is None:
+        reasons.append("Available memory could not be measured.")
+    elif float(avail) < free_min:
+        reasons.append(f"Only {avail} GB of memory is free; {current} mode "
+                       f"needs {free_min} GB for a model call.")
+    swap_limit = _SWAP_USED_LIMIT_GB.get(current, 24.0)
+    swap = sample.get("swap_used_gb")
+    if swap is not None and float(swap) >= swap_limit:
+        reasons.append(f"Swap is {swap} GB in use (limit {swap_limit} GB); "
+                       "the machine is already under memory pressure.")
+    load_limit = _LOAD_LIMIT.get(current, 12.0)
+    load = sample.get("load")
+    if load is not None and float(load) >= load_limit:
+        reasons.append(f"Load average is {load} (limit {load_limit}).")
+    return reasons
+
+
+# --- priority classification --------------------------------------------------
+
+def job_class(kind: str | None, payload: dict | None = None) -> int:
+    """The priority class of a queued job.
+
+    ``payload.priority`` is the producer's own claim: 0 is work a person is
+    waiting for, 2 is work the scheduler started. Background work is then
+    refined by kind, so a deepen of an approved idea outranks a trend sweep.
+    """
+    body = payload or {}
+    try:
+        stamped = int(body.get("priority"))
+    except (TypeError, ValueError):
+        stamped = 1
+    if stamped <= 0:
+        return P0_INTERACTIVE
+    if stamped >= 2:
+        return KIND_CLASS.get(str(kind or ""), P3_RESEARCH)
+    return P1_RECOVERY
+
+
+def admitted_classes() -> tuple[int, ...]:
+    return MODE_CLASSES.get(mode(), MODE_CLASSES[DEFAULT_MODE])
+
+
+def admit(kind: str | None, payload: dict | None = None) -> tuple[bool, str | None]:
+    """May this job start now? Returns (allowed, reason-when-not)."""
+    current = mode()
+    if current == "paused":
+        return False, "Autonomous execution is paused."
+    job_class_id = job_class(kind, payload)
+    if job_class_id not in admitted_classes():
+        return False, (f"{current} mode does not admit "
+                       f"{CLASS_LABELS[job_class_id]}.")
+    # A person's own request is never blocked by resources: they asked for it.
+    if job_class_id == P0_INTERACTIVE:
+        return True, None
+    blockers = resource_blockers()
+    if blockers:
+        return False, " ".join(blockers)
+    return True, None
+
+
+# --- deferral -----------------------------------------------------------------
+
+DEFER_SECONDS = 60.0
+DEFER_KEY = "golden_time:last_defer"
+
+
+def defer(job_id: str, seconds: float | None = None) -> None:
+    """Put a claimed job back without spending an attempt or counting a park.
+
+    Used when the claim succeeded but admission says now is not the time: the
+    job returns to ``queued``, stays visible, and becomes claimable later. The
+    attempt is not counted — nothing failed.
+    """
+    delay = DEFER_SECONDS if seconds is None else max(1.0, float(seconds))
+    try:
+        db.write_one(
+            "UPDATE jobs SET state = 'queued', locked_by = NULL, "
+            "attempts = GREATEST(attempts - 1, 0), "
+            "available_at = now() + make_interval(secs => %s), "
+            "updated_at = now() WHERE id = %s",
+            (delay, str(job_id)),
+        )
+    except Exception:  # noqa: BLE001 - a deferral must never lose the job
+        pass
+
+
+def note_defer(reason: str) -> None:
+    try:
+        store(DEFER_KEY, f"{int(time.time())}:{reason[:200]}")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def last_defer() -> dict | None:
+    raw = stored(DEFER_KEY) or ""
+    stamp, _, reason = raw.partition(":")
+    if not stamp.isdigit():
+        return None
+    return {"at": int(stamp), "reason": reason}
+
+
+# --- status -------------------------------------------------------------------
+
+def _queue_counts() -> list[dict]:
+    """Queued jobs by class, for the UI. One read, no per-row work."""
+    try:
+        rows = db.read(
+            "SELECT j.kind, j.payload->>'priority', count(*) "
+            "FROM jobs j WHERE j.state = 'queued' GROUP BY 1, 2", ()) or []
+    except Exception:  # noqa: BLE001
+        return []
+    counts: dict[int, int] = {}
+    for kind, priority, n in rows:
+        try:
+            payload = {"priority": int(priority)}
+        except (TypeError, ValueError):
+            payload = {"priority": 1}
+        counts[job_class(kind, payload)] = counts.get(job_class(kind, payload), 0) + int(n)
+    return [{"class": c, "label": CLASS_LABELS[c], "queued": counts.get(c, 0)}
+            for c in sorted(CLASS_LABELS)]
+
+
+def _active_counts() -> list[dict]:
+    try:
+        rows = db.read(
+            "SELECT j.kind, j.payload->>'priority', count(*) FROM jobs j "
+            "WHERE j.state = 'running' GROUP BY 1, 2", ()) or []
+    except Exception:  # noqa: BLE001
+        return []
+    counts: dict[int, int] = {}
+    for kind, priority, n in rows:
+        try:
+            payload = {"priority": int(priority)}
+        except (TypeError, ValueError):
+            payload = {"priority": 1}
+        counts[job_class(kind, payload)] = counts.get(job_class(kind, payload), 0) + int(n)
+    return [{"class": c, "label": CLASS_LABELS[c], "active": counts.get(c, 0)}
+            for c in sorted(counts)]
+
+
+def status() -> dict:
+    """Everything the Autonomous controls show, in one read-only call."""
+    sample = probe()
+    current = mode()
+    classes = admitted_classes()
+    return {
+        "mode": current,
+        "modes": list(OPERATING_MODES),
+        "resources": sample,
+        "blockers": resource_blockers(sample),
+        "admitted": [{"class": c, "label": CLASS_LABELS[c]} for c in classes],
+        "queued": _queue_counts(),
+        "active": _active_counts(),
+        "last_defer": last_defer(),
+    }

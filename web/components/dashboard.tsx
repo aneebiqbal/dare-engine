@@ -36,6 +36,7 @@ import {
 import { ExecutionSummarySlot, TodaysOpportunitiesSlot } from "./integration-slots";
 import { BestOpportunity, DailySummary, ProductionNext, SuggestedTopics } from "./dashboard-today";
 import { RuntimePanel } from "./dashboard-runtime";
+import { AutonomousControls } from "./autonomous-controls";
 import { useActivityControl } from "./activity-provider";
 
 const POLL_ACTIVE_MS = 4_000;
@@ -571,6 +572,7 @@ export function Dashboard() {
             </>
           )}
           <RuntimePanel jobActive={active.length > 0} />
+          <AutonomousControls />
         </div>
       </div>
 

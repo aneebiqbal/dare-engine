@@ -410,6 +410,27 @@ export const api = {
       } | null;
       inference?: { ready?: boolean; reason?: string; action?: string | null };
     }>("/system/status"),
+  goldenTime: () =>
+    get<{
+      mode: string;
+      modes: string[];
+      resources: {
+        available_gb: number | null;
+        swap_used_gb: number | null;
+        load: number | null;
+        power: string | null;
+        idle_seconds: number | null;
+        resident_models: string[];
+        taken_at: number;
+      };
+      blockers: string[];
+      admitted: { class: number; label: string }[];
+      queued: { class: number; label: string; queued: number }[];
+      active: { class: number; label: string; active: number }[];
+      last_defer: { at: number; reason: string } | null;
+    }>("/system/golden-time"),
+  setGoldenTimeMode: (mode: string) =>
+    put<{ mode: string; modes: string[] }>("/system/golden-time", { mode }),
   updateSettings: (fields: Record<string, unknown>) =>
     patch<{ ok: boolean } & Record<string, unknown>>("/settings", fields),
   deleteAccount: () => del("/account"),

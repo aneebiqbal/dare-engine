@@ -87,6 +87,29 @@ def inference_status(mode: str, paired: int | None, online: int | None) -> dict:
                       "configure an authorized provider, then restart."}
 
 
+@router.get("/system/golden-time")
+def golden_time_status(request: Request) -> dict:
+    """The Autonomous controls: mode, real resources, what is admitted, queued."""
+    current_user(request)
+    from . import golden_time
+
+    return golden_time.status()
+
+
+@router.put("/system/golden-time")
+def golden_time_set_mode(request: Request, payload: dict) -> dict:
+    """Change the operating mode. Deployment-wide, so an admin action."""
+    from .users import require_admin
+
+    require_admin(request)
+    from . import golden_time
+
+    body = payload or {}
+    chosen = golden_time.set_mode(body.get("mode"))
+    return {"mode": chosen, "modes": list(golden_time.OPERATING_MODES),
+            "status": golden_time.status()}
+
+
 @router.get("/system/status")
 def system_status(request: Request) -> dict:
     user = current_user(request)

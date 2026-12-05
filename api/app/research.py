@@ -712,12 +712,23 @@ def start_scheduler() -> None:
                     pass
             # Everything this scheduler starts is background work: it claims
             # after research a creator is waiting for (research_worker.background).
-            from .research_worker import background
+            # Golden Time decides whether this machine should do it at all:
+            # a mode that does not admit the class, or resources that cannot
+            # carry a model call, skips the tick instead of queueing work the
+            # computer cannot afford.
+            from .research_worker import PRIORITY_BACKGROUND, background
+            from . import golden_time
+
+            def admitted(kind: str) -> bool:
+                ok, _ = golden_time.admit(kind, {"priority": PRIORITY_BACKGROUND})
+                return ok
+
             try:
                 from .intelligence import daily_topic_research
 
-                with background():
-                    daily_topic_research()
+                if admitted("research_topic.v2"):
+                    with background():
+                        daily_topic_research()
             except Exception:
                 pass
             # Opt-in, per-channel trend radar: the same loop, a second gated
@@ -727,8 +738,9 @@ def start_scheduler() -> None:
             try:
                 from . import trend_radar
 
-                with background():
-                    trend_radar.scan_due_channels()
+                if admitted("channel_audit.v2"):
+                    with background():
+                        trend_radar.scan_due_channels()
             except Exception:
                 pass
             # Opt-in daily intelligence pipeline per channel: one bounded
@@ -737,8 +749,9 @@ def start_scheduler() -> None:
             try:
                 from . import daily_pipeline
 
-                with background():
-                    daily_pipeline.scan_due()
+                if admitted("channel_daily.v2"):
+                    with background():
+                        daily_pipeline.scan_due()
             except Exception:
                 pass
             time.sleep(300)

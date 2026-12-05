@@ -38,6 +38,7 @@ import time
 import traceback
 
 from . import db
+from . import golden_time
 from . import scheduler as _scheduler
 
 # Single source of truth for the queue contract. Every producer and matcher
@@ -519,6 +520,15 @@ def run_once(worker_id: str, pool: str | None = None) -> bool:
         return False
     job_id, kind, payload = str(row[0]), row[1], row[2]
     _hold(job_id, row[3] if len(row) > 3 else None)
+    # Golden Time admission: a claimed job that the operating mode or the
+    # machine's resources cannot take right now goes back to the queue
+    # unattempted, instead of running a model call the computer cannot afford.
+    allowed, reason = golden_time.admit(kind, payload)
+    if not allowed:
+        golden_time.defer(job_id)
+        golden_time.note_defer(reason or "not admitted")
+        _hold(job_id, None)
+        return False
     stop = threading.Event()
     beat = threading.Thread(
         target=_heartbeat_loop, args=(job_id, stop, HEARTBEAT_SECONDS),
