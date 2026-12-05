@@ -1221,3 +1221,44 @@ Clipdesk owns, reassess — and refuses to release while a job is active or when
 the mode says stop. `POST /system/golden-time/recover` (admin) triggers it, and
 the Autonomous card has a "Recover resources" action plus the last recovery
 result.
+
+## The real 13-topic batch, 2026-12-05
+
+18 runs queued on one channel (`quick`), 4 inference slots. Durable outcomes
+from `research_runs`:
+
+| Status | Count |
+| --- | --- |
+| partially_completed | 9 |
+| budget_exhausted | 9 |
+| failed | 4 |
+| still running at report time | 5 |
+
+**13 creative candidates persisted**, and every topic with a finished run stored
+evidence (10–15 rows) and a brief.
+
+### The defect the batch exposed
+
+`quick_run_budget_seconds` was **90 s** while the code comment above it said
+"90 s was measured to be too tight for even that; 240 s is what the work needs".
+Measured `stage_seconds` on the exhausted runs:
+
+| Stage | Seconds |
+| --- | --- |
+| retrieve | 3.4 – 22.1 |
+| **ideate (one model call)** | **134.0 – 172.1** |
+| active total | 156 – 176 |
+
+A single develop call costs more than the entire budget, so those topics could
+never produce an idea. Fixed to 240 s with a test pinning it to the measured
+floor.
+
+### Retrieval quality is the other limit
+
+Across the exhausted runs the providers that answered were `searxng`, `exa` and
+`github_issues`; `youtube` was rate-limited (429) on every topic, `tavily`
+returned 401, `gdelt` TLS-timed-out, `stackexchange` backed off, and
+`firecrawl`/`exa` had used their daily share. `freshness` was
+`INSUFFICIENT_EVIDENCE` and `authoritative` was 0 for several topics — the
+evidence is thin and mostly secondary, which is exactly what the keyless lane is
+for and what the reference feeds now supply.
