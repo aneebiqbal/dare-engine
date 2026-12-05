@@ -1,0 +1,63 @@
+{
+  "topic": "Python programming for beginners",
+  "seed": 20261205,
+  "variants": {
+    "before": "the earlier generation",
+    "after": "the changed generation"
+  },
+  "dimensions": [
+    "curiosity",
+    "originality",
+    "payoff",
+    "feasibility",
+    "would_watch"
+  ],
+  "pairs": [
+    {
+      "pair": 1,
+      "ideas": [
+        {
+          "id": "1a",
+          "variant": "after",
+          "title": "Real-World Python Project: Building a Simple Web Application",
+          "premise": "",
+          "hook": "Discover how to create a functional web application from scratch using Python and Django.",
+          "demonstration": "",
+          "source": ""
+        },
+        {
+          "id": "1b",
+          "variant": "before",
+          "title": "Real-World Python Projects for Beginners",
+          "premise": "",
+          "hook": "Discover how Python can be used to solve everyday problems.",
+          "demonstration": "",
+          "source": ""
+        }
+      ]
+    },
+    {
+      "pair": 2,
+      "ideas": [
+        {
+          "id": "2a",
+          "variant": "before",
+          "title": "Python Interview Preparation: Essential Questions and Tips",
+          "premise": "",
+          "hook": "Ace your Python interview with confidence.",
+          "demonstration": "",
+          "source": ""
+        },
+        {
+          "id": "2b",
+          "variant": "after",
+          "title": "Python Interview Questions and Tips for Beginners",
+          "premise": "",
+          "hook": "Get ready for your Python interviews with these essential questions and tips.",
+          "demonstration": "",
+          "source": ""
+        }
+      ]
+    }
+  ]
+}

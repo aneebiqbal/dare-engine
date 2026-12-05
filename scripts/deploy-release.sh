@@ -139,8 +139,7 @@ if [ ! -f "\$BUILT/server.js" ]; then
   echo "PROMOTE REFUSED: \$BUILT/server.js is missing" >&2
   exit 8
 fi
-mkdir -p "\$DIR/web/.next"
-ln -sfn "\$BUILT" "\$CURRENT"
+ln -sfn "\$BUILT" "\$DIR/current-web"
 pm2 restart clipdesk-web >/dev/null 2>&1 || pm2 start clipdesk-web >/dev/null 2>&1
 
 ok=0
@@ -168,13 +167,13 @@ mv "\$RELEASES/history.tsv.new" "\$RELEASES/history.tsv" 2>/dev/null || true
 # Keep the last ten releases; the active one is never removed.
 cd "\$RELEASES"
 ls -1dt */ | tail -n +11 | while read -r old; do
-  [ "\$(readlink -f "\$DIR/web/.next/standalone")" = "\$(readlink -f "\$old")" ] && continue
+  [ "\$(readlink -f "\$DIR/current-web")" = "\$(readlink -f "\$old")" ] && continue
   rm -rf "\$old"
 done
 
 echo "DEPLOYED \$ID -> \$HOST:\$DIR"
 echo "previous: \${PREV:-none}"
-echo "rollback: ssh $HOST 'ln -sfn \${PREV:-<prev>} \$CURRENT && pm2 restart clipdesk-web'"
+echo "rollback: ssh $HOST 'ln -sfn \${PREV:-<prev>} $DIR/current-web && pm2 restart clipdesk-web'"
 REMOTE
 
 echo "== done =="

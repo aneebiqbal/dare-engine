@@ -1,0 +1,28 @@
+{
+  "run": "keyless video-first certification",
+  "date": "2026-12-05",
+  "command": "env DATABASE_URL=postgresql://mac@127.0.0.1:5432/clipdesk_keyless DEV_DIR=.dev-main8012 .venv/bin/python scripts/certify_keyless_videos.py 21480081-5271-49a4-a192-ccc690bf7286",
+  "strict_keyless": true,
+  "credentials_resolving": "none",
+  "channel": "21480081-5271-49a4-a192-ccc690bf7286",
+  "topic": "AI editing",
+  "references": [
+    {"name": "FINEST EDIT ACADEMY", "resolved_id": "UCDbs3TlSTAYJr3Kv1slRccA"},
+    {"name": "Joseph | Video Editing", "resolved_id": "UCAUD9SPehZ6E1NXpLtizVuw"},
+    {"name": "Kevin Stratvert", "resolved_id": "UCfJT_eYDTmDE-ovKaxVE1ig"},
+    {"name": "Brendan Petersen (DARKSLIDE PICTURES)", "resolved_id": "UC8A0ChMoKXS_6EKhCkMfopA"}
+  ],
+  "planned_sources": ["gdelt", "rss", "references", "github_issues", "stackexchange"],
+  "evidence_records": 21,
+  "evidence_stored": 21,
+  "brief_written": true,
+  "video_landscape": {"videos": 11, "channels": 0, "formats": {"unknown": 11}, "limitations": 2},
+  "sample_videos": [
+    "How I’d Learn Video Editing in 2026 (Before AI Replaces You)",
+    "You Have 9 Days Left to Learn Video Editing… (New AI Masterclass)",
+    "How to Get Consistent Video Editing Clients From Your Personal Brand (Live Coaching Call)",
+    "How to Build a $2,000/mo Video Editing Personal Brand in 2026! (Full Guide)",
+    "I Trained Claude on the Most Addictive Editing Style! (And It Worked)"
+  ],
+  "interpretation": "Reference upload feeds are the keyless video lane. With four public UC… channels added as references, real uploads were fetched, stored and summarised into a brief with no YouTube Data API key and no commercial credentials. Zero videos was a missing-reference problem, not a missing capability."
+}

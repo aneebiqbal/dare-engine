@@ -14,7 +14,9 @@ else
   npm install --no-audit --no-fund
 fi
 
-rm -rf .next/standalone
+# A stale `.next` (types, manifests) from a removed or renamed page fails the
+# build with "File ... not found" long after the page is gone. Clear it all.
+rm -rf .next
 NEXT_PUBLIC_DEV_AUTH="${NEXT_PUBLIC_DEV_AUTH:-0}" npm run build
 
 cp -R .next/static .next/standalone/.next/static

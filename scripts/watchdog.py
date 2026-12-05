@@ -44,6 +44,62 @@ for _src, _name in ((ROOT / "shared" / "llm.py", "llm_shared"),
         sys.modules[_name] = _mod
 
 
+def repair_web_assets() -> dict:
+    """Keep the serving bundle complete.
+
+    A bare `next build` writes `web/.next/static` but not into
+    `.next/standalone`, which is what the web process actually serves — the
+    result is a page that renders "Application error" because every
+    `/_next/static/*` request 404s. This copies the assets into the serving
+    directory whenever they are missing, so a build that skipped the step
+    self-heals instead of taking the site down.
+    """
+    import shutil
+
+    web = ROOT / "web"
+    src_static = web / ".next" / "static"
+    serving = web / ".next" / "standalone"
+    target = serving.resolve() if serving.is_symlink() else serving
+    out = {"serving": str(target), "repaired": False, "chunks": None}
+    if not target.is_dir():
+        out["note"] = "serving directory not found"
+        return out
+    chunks = target / ".next" / "static" / "chunks"
+    have = len(list(chunks.glob("*.js"))) if chunks.is_dir() else 0
+    out["chunks"] = have
+    # Always sync: a new build changes every chunk hash, so "some chunks exist"
+    # is not evidence the bundle matches the HTML that references it.
+    if src_static.is_dir() and any(src_static.iterdir()):
+        before = have
+        shutil.copytree(src_static, target / ".next" / "static", dirs_exist_ok=True)
+        out["repaired"] = True
+        out["before"] = before
+        out["chunks"] = len(list((target / ".next" / "static" / "chunks").glob("*.js")))
+        out["copied_from"] = str(src_static)
+    src_public = web / "public"
+    if src_public.is_dir() and not (target / "public").is_dir():
+        shutil.copytree(src_public, target / "public", dirs_exist_ok=True)
+        out["repaired"] = True
+
+    # A build that replaces the serving directory leaves the running process
+    # pointing at a deleted inode, so it 404s files that exist on disk. Detect
+    # the swap by inode and restart the web process.
+    state_path = web / ".asset-state.json"
+    try:
+        inode = target.stat().st_ino
+        prev = json.loads(state_path.read_text()).get("inode") if state_path.exists() else None
+        state_path.write_text(json.dumps({"inode": inode}))
+        out["inode"] = inode
+        if prev is not None and prev != inode:
+            import subprocess
+
+            subprocess.run(["pm2", "restart", "clipdesk-web"], capture_output=True, check=False)
+            out["restarted"] = True
+    except Exception as exc:  # noqa: BLE001 - never let the guard break a sweep
+        out["restart_check"] = f"{type(exc).__name__}: {exc}"
+    return out
+
+
 def sweeps(apply: bool) -> dict:
     """Run every safe repair once. Returns a JSON-able report.
 
@@ -78,6 +134,7 @@ def sweeps(apply: bool) -> dict:
                 cur.execute("RELEASE SAVEPOINT watchdog")
     out["inventory"] = rec["before"]
     out["actions"] = rec["actions"]
+    out["web_assets"] = repair_web_assets() if apply else {"mode": "dry-run"}
     return out
 
 

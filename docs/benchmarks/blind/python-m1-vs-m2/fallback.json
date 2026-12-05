@@ -1,0 +1,34 @@
+[
+  {
+    "title": "Real-World Python Project: Building a Simple Web Application",
+    "angle": "Walk through the process of building a basic web application using Python and Django, with a focus on practical implementation.",
+    "promise": "You'll learn the fundamentals of Django and gain experience in building a simple web application.",
+    "hook": "Discover how to create a functional web application from scratch using Python and Django.",
+    "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+    "sources": [
+      "https://www.youtube.com/watch?v=1_mReLPvX6c",
+      "https://www.youtube.com/watch?v=eUgqw7Agb7M",
+      "https://www.youtube.com/watch?v=XKLSLHSTAfs"
+    ],
+    "angles": [
+      "Building a Simple E-commerce Store with Django for Urdu-Speaking Beginners",
+      "Creating a Personal Blog with Django: A Step-by-Step Guide for Urdu Beginners"
+    ]
+  },
+  {
+    "title": "Python Interview Questions and Tips for Beginners",
+    "angle": "Prepare for your Python interviews with common interview questions and tips, specifically tailored for Urdu-speaking beginners.",
+    "promise": "By the end of this video, you'll be confident in answering common Python interview questions.",
+    "hook": "Get ready for your Python interviews with these essential questions and tips.",
+    "opportunity_type": "CONTENT_GAP_HYPOTHESIS",
+    "sources": [
+      "https://www.youtube.com/watch?v=6X2rdUi-KSw",
+      "https://www.youtube.com/watch?v=NMBuP0yEjsY"
+    ],
+    "angles": [
+      "Master Python Interview Questions with Real-Life Examples for Urdu-Speaking Beginners",
+      "Python Interview Preparation: Common Mistakes and How to Avoid Them for Urdu-Speaking Beginners",
+      "Python Interview Success: Tips and Tricks for Urdu-Speaking Beginners from a Django Expert"
+    ]
+  }
+]

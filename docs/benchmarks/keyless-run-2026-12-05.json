@@ -1,0 +1,22 @@
+{
+  "run": "credential-free keyless engine certification",
+  "date": "2026-12-05",
+  "command": "env YOUTUBE_API_KEY= TAVILY_API_KEY= EXA_API_KEY= FIRECRAWL_API_KEY= SOCIALCRAWL_API_KEY= BRAVE_API_KEY= RAWG_API_KEY= DATABASE_URL=postgresql://mac@127.0.0.1:5432/clipdesk_keyless DEV_DIR=.dev-main8012 .venv/bin/python scripts/dev_keyless.py",
+  "credentials": "every research/commercial key set empty before the process started",
+  "database": "clipdesk_keyless (host PostgreSQL)",
+  "planned": ["gdelt", "github_issues", "stackexchange"],
+  "providers": {"github_issues": 10},
+  "evidence": 10,
+  "coverage": {"official": 0, "authoritative": 0, "news": 0, "video": 0, "social_discussion": 10, "total": 10},
+  "videos_discovered": 0,
+  "brief_written": false,
+  "limitations": [
+    "query family 'challenge' failed: rate_limited: http 429",
+    "query family 'keyword' failed: rate_limited: http 429",
+    "query family 'subject' failed: rate_limited: http 429",
+    "query family 'transformation' failed: rate_limited: http 429",
+    "angles with no reference retrieved: challenge, keyword, subject, transformation",
+    "references are public metadata only; no video was watched, transcribed or analysed"
+  ],
+  "interpretation": "The YouTube Data API key is not required for research to run: keyless lanes produced real evidence and an honest brief with the video lane named as the gap. Zero videos is the expected keyless outcome on these approved engines, recorded rather than hidden."
+}

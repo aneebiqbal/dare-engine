@@ -73,10 +73,12 @@ CLIPDESK_FIELDS = {
 }
 PRESSURE = ("normal", "warning", "critical")
 THERMAL = ("nominal", "fair", "serious", "critical")
-# Phase 6 scheduling: defer new heavy inference at elevated VM pressure (never
-# kill apps or purge caches). ``warning``/``critical`` from macOS sysctl; when
-# pressure is unknown, swap >= 90% full is treated as elevated.
-ELEVATED_MEM_PRESSURE = frozenset({"warning", "critical"})
+# Phase 6 scheduling: defer new heavy inference only under critical VM pressure
+# (never kill apps or purge caches). Warning is expected while a large local
+# model is resident; treating it as a hard gate left devices online but idle
+# until run budgets expired. When pressure is unknown, swap >= 90% full is
+# treated as elevated.
+ELEVATED_MEM_PRESSURE = frozenset({"critical"})
 SWAP_SATURATED_RATIO = 0.90
 MEM_PRESSURE_DEFER_REASON = "mem_pressure_elevated"
 

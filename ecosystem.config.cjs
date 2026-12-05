@@ -33,9 +33,11 @@ module.exports = {
     {
       name: "clipdesk-web",
       namespace: "clipdesk",
-      // next build (output: standalone) emits .next/standalone/server.js; the
-      // build script copies .next/static and public/ beside it.
-      cwd: `${__dirname}/web/.next/standalone`,
+      // next build (output: standalone) emits .next/standalone/server.js. The
+      // active release is a symlink (`current-web`) swapped atomically by
+      // scripts/deploy-release.sh, so a build that runs in place can never
+      // replace the directory the server is serving from.
+      cwd: `${__dirname}/current-web`,
       script: "server.js",
       interpreter: "node",
       instances: 1,

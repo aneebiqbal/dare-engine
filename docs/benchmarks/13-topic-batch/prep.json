@@ -1,0 +1,26 @@
+{
+  "channel_id": "43a04524-6045-45fb-9109-180521593aa9",
+  "topics": [
+    "video editing challenges",
+    "AI tools for editors",
+    "why probes change with questions",
+    "creator burnout",
+    "short-form hooks",
+    "color grading myths",
+    "sound design for dialogue",
+    "pacing and rhythm",
+    "captions that retain",
+    "b-roll on a budget",
+    "story structure",
+    "thumbnails and curiosity",
+    "workflow automation"
+  ],
+  "signin": {
+    "user": {
+      "id": "00cc1c29-2fd2-4c67-8aae-1171c11fbf29",
+      "display_name": "Batch Probe",
+      "role": "creator"
+    },
+    "token": "_uZh-d-o2NaWnflb1HWqr0fsimO-XHDmsKp2Ml1yqjg"
+  }
+}

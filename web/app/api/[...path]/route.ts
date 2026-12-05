@@ -15,6 +15,15 @@ async function proxy(req: NextRequest, method: string) {
   if (contentType) headers["Content-Type"] = contentType;
   const csrf = req.headers.get("x-csrf-token");
   if (csrf) headers["X-CSRF-Token"] = csrf;
+  // Mac workers authenticate with a bearer token (and a Cloudflare-safe twin
+  // header). Without these, /worker/connect succeeds but heartbeat/claim get
+  // 401 because the token never reached the API.
+  const authorization = req.headers.get("authorization");
+  if (authorization) headers["Authorization"] = authorization;
+  const workerToken = req.headers.get("x-clipdesk-worker-token");
+  if (workerToken) headers["X-Clipdesk-Worker-Token"] = workerToken;
+  const userAgent = req.headers.get("user-agent");
+  if (userAgent) headers["User-Agent"] = userAgent;
   // Per-user rate limits and the failed-login counter need the real client
   // address; without it every browser user shared one bucket (the web
   // server's). Only the entry appended by the nearest proxy (the rightmost) is

@@ -41,6 +41,7 @@ script, 1 otherwise.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib.util
 import json
 import os
@@ -66,17 +67,56 @@ import jsonschema  # noqa: E402
 from app import (channel_research, claims, connectors, creative, demand,  # noqa: E402
                  gaps, intelligence, keys, remote_inference, scripts)
 
-OLLAMA = os.environ.get("OLLAMA_URL", "http://localhost:11434/v1")
+# Native Ollama chat, mirroring the measured defaults in
+# local/worker_client.py: thinking OFF and the schema as a structured
+# ``format``. Measured on this owner's machine: thinking on = 296 s / 7,287
+# tokens (about 16,000 characters of hidden reasoning); thinking off + schema
+# = 83 s / 1,308 tokens, valid JSON. The OpenAI-compatible route reports no
+# eval_count or prompt/eval durations, so it cannot measure time to first token.
+OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+THINK = os.environ.get("CLIPDESK_OLLAMA_THINK", "false").strip().lower()
+NUM_CTX = int(os.environ.get("CLIPDESK_OLLAMA_NUM_CTX", "0") or 0)
+KEEP_ALIVE = os.environ.get("CLIPDESK_OLLAMA_KEEP_ALIVE", "").strip()
 WORKER_OUTPUT_CAP = 8000   # local/worker_client.py sends output[:8000]
 CALLS: list[dict] = []
 MODEL = "qwen2.5-coder:14b"
 
 
+def _durations(data: dict) -> dict:
+    """Real token counts and stage timings from a native /api/chat reply."""
+    eval_ns = int(data.get("eval_duration") or 0)
+    completion = int(data.get("eval_count") or 0)
+    load_ns = int(data.get("load_duration") or 0)
+    prompt_ns = int(data.get("prompt_eval_duration") or 0)
+    return {
+        "prompt_tokens": int(data.get("prompt_eval_count") or 0),
+        "completion_tokens": completion,
+        "prompt_eval_ms": int(prompt_ns / 1_000_000),
+        "eval_ms": int(eval_ns / 1_000_000),
+        "load_ms": int(load_ns / 1_000_000),
+        # A first token waits for the model to load and the prompt to be read.
+        "ttft_ms": int((load_ns + prompt_ns) / 1_000_000),
+        "tokens_per_second": (round(completion / (eval_ns / 1e9), 1)
+                              if completion and eval_ns else None),
+    }
+
+
 def ollama_run_ai(user, page, kind, system, prompt, schema=None, model=None,
-                  durable=False):
-    """Transport only: what the paired worker does, then what the API does."""
+                  durable=False, max_tokens=None, think=False, **kwargs):
+    """Transport only: what the paired worker does, then what the API does.
+
+    Uses native ``/api/chat`` with ``think=false`` and the schema as a
+    structured ``format``, exactly as ``local/worker_client.py`` ships them.
+    ``max_tokens``/``think`` from the pipeline are honoured; unknown keyword
+    arguments are ignored so a new pipeline option cannot break the harness.
+    """
     if schema:
         prompt = f"{prompt}\n\nReturn JSON only. Schema: {json.dumps(schema)}"
+    options = {"temperature": 0}
+    if NUM_CTX > 0:
+        options["num_ctx"] = NUM_CTX
+    if max_tokens:
+        options["num_predict"] = int(max_tokens)
     body = {
         "model": MODEL,
         "messages": [
@@ -84,23 +124,28 @@ def ollama_run_ai(user, page, kind, system, prompt, schema=None, model=None,
             {"role": "user", "content": prompt},
         ],
         "stream": False,
-        "options": {"temperature": 0},
+        "options": options,
     }
+    if THINK in ("true", "false"):
+        body["think"] = THINK == "true"
+    if KEEP_ALIVE:
+        body["keep_alive"] = KEEP_ALIVE
+    if schema:
+        body["format"] = schema
     started = time.monotonic()
     call = {"kind": kind, "ok": False, "prompt_chars": len(prompt)}
     try:
         req = urllib.request.Request(
-            f"{OLLAMA}/chat/completions", data=json.dumps(body).encode(),
+            f"{OLLAMA}/api/chat", data=json.dumps(body).encode(),
             headers={"Content-Type": "application/json"},
         )
         with urllib.request.urlopen(req, timeout=900) as resp:
             data = json.load(resp)
-        output = data["choices"][0]["message"]["content"]
-        usage = data.get("usage") or {}
-        call.update(prompt_tokens=usage.get("prompt_tokens"),
-                    completion_tokens=usage.get("completion_tokens"),
-                    output_chars=len(output),
-                    truncated_by_worker_cap=len(output) > WORKER_OUTPUT_CAP)
+        output = (data.get("message") or {}).get("content") or ""
+        call.update(_durations(data))
+        call.update(output_chars=len(output),
+                    truncated_by_worker_cap=len(output) > WORKER_OUTPUT_CAP,
+                    done_reason=data.get("done_reason"))
         parsed = remote_inference._parse_output(output[:WORKER_OUTPUT_CAP])
         if schema is not None:
             jsonschema.validate(parsed, schema)
@@ -116,16 +161,77 @@ def ollama_run_ai(user, page, kind, system, prompt, schema=None, model=None,
         call["seconds"] = round(time.monotonic() - started, 1)
         CALLS.append(call)
         print(f"    [model] {kind}: {call['seconds']}s "
+              f"ttft={call.get('ttft_ms')}ms "
               f"prompt_tok={call.get('prompt_tokens')} "
               f"out_tok={call.get('completion_tokens')} "
+              f"{call.get('tokens_per_second')} tok/s "
               f"out_chars={call.get('output_chars')} "
+              f"done={call.get('done_reason')} "
               + ("ok" if call["ok"] else f"FAILED {call.get('error')}"),
               flush=True)
+
+
+def install_offline_db() -> None:
+    """No database at all: reads answer empty, writes are accepted and dropped.
+
+    Measured 2026-12-05: with the pool unreachable, ``persist_creative``'s
+    writes each blocked on a 300-second reconnect attempt, so a certification
+    that had already succeeded twice at generation never reached its report.
+    Offline mode has no DB by design; stub the three entry points the pipeline
+    uses (``session``, ``read``, ``write_one``).
+    """
+    class _Cursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def execute(self, *a, **k):
+            return None
+
+        def executemany(self, *a, **k):
+            return None
+
+        def fetchone(self):
+            return None
+
+        def fetchall(self):
+            return []
+
+        def fetchmany(self, *a):
+            return []
+
+    class _Conn:
+        closed = False
+
+        def cursor(self):
+            return _Cursor()
+
+        def commit(self):
+            pass
+
+        def rollback(self):
+            pass
+
+        def close(self):
+            self.closed = True
+
+    @contextlib.contextmanager
+    def session(direct=False):
+        yield _Conn()
+
+    from app import db as _db
+
+    _db.session = session
+    _db.read = lambda *a, **k: []
+    _db.write_one = lambda *a, **k: None
 
 
 def install_substitutes(use_db_keys: bool) -> None:
     for module in (intelligence, creative, scripts, claims):
         module.run_ai = ollama_run_ai
+    install_offline_db()
     if not use_db_keys:
         keys._row = lambda name: None
     gaps._record_gap = lambda *a, **k: None

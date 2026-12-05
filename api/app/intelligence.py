@@ -7301,7 +7301,7 @@ def resume_topic_run(run_id: str, user: dict) -> dict:
                 # attempt's; the run row is locked above, so the count is stable.
                 cur.execute(
                     "SELECT count(*) FROM jobs WHERE payload->>'run_id' = %s "
-                    "AND kind LIKE 'research_topic.%'", (run_id,))
+                    "AND kind LIKE 'research_topic.%%'", (run_id,))
                 generation = int(cur.fetchone()[0])
                 job_id = research_worker.enqueue(
                     cur, research_worker.KIND_TOPIC,

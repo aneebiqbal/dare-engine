@@ -16,7 +16,8 @@ import worker_client  # noqa: E402
 def test_defer_policy_respects_pressure_and_swap_thresholds():
     assert telemetry.defer_heavy_for_memory(mem_pressure=None) is False
     assert telemetry.defer_heavy_for_memory(mem_pressure="normal") is False
-    assert telemetry.defer_heavy_for_memory(mem_pressure="warning") is True
+    # Warning is expected with a resident local model; do not starve claims.
+    assert telemetry.defer_heavy_for_memory(mem_pressure="warning") is False
     assert telemetry.defer_heavy_for_memory(mem_pressure="critical") is True
     total = 10 * 1024**3
     assert telemetry.defer_heavy_for_memory(
@@ -35,7 +36,8 @@ def test_client_policy_matches_api():
     total = 8 * 1024**3
     cases = [
         ({"mem_pressure": None}, False),
-        ({"mem_pressure": "warning"}, True),
+        ({"mem_pressure": "warning"}, False),
+        ({"mem_pressure": "critical"}, True),
         ({"mem_pressure": None, "swap_used_bytes": total, "swap_total_bytes": total}, True),
     ]
     for kwargs, expected in cases:
@@ -48,7 +50,7 @@ def test_device_defers_only_on_fresh_elevated_telemetry(monkeypatch):
     now = time.time()
     sample = {
         "at": now - 2,
-        "system": {"mem_pressure": "warning", "swap_used_bytes": 1, "swap_total_bytes": 10},
+        "system": {"mem_pressure": "critical", "swap_used_bytes": 1, "swap_total_bytes": 10},
         "clipdesk": {},
     }
     monkeypatch.setattr(telemetry, "_RING", {device: collections.deque([sample])})

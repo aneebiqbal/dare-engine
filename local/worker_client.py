@@ -391,7 +391,10 @@ TELEMETRY_POST_SECONDS = float(os.environ.get("CLIPDESK_TELEMETRY_POST_SECONDS",
 TELEMETRY_ENABLED = os.environ.get("CLIPDESK_TELEMETRY", "1").strip() not in ("0", "false", "no")
 _PRESSURE_LEVEL = {1: "normal", 2: "warning", 4: "critical"}
 # Keep aligned with api.app.telemetry defer_heavy_for_memory / thresholds.
-_ELEVATED_MEM_PRESSURE = frozenset({"warning", "critical"})
+# Only critical blocks new claims. Warning is normal while a large local model
+# is resident; deferring on warning meant the worker never claimed the job the
+# model was loaded for, and runs burned their budget waiting.
+_ELEVATED_MEM_PRESSURE = frozenset({"critical"})
 _SWAP_SATURATED_RATIO = 0.90
 MEM_PRESSURE_DEFER_REASON = "mem_pressure_elevated"
 _OLLAMA_PROCS = ("ollama", "llama-server", "ollama_llama_server")

@@ -43,8 +43,9 @@ The code is one-time and expires in about 10 minutes. The `--api` URL must be
 the same Clipdesk that issued the code — a production code never redeems
 against localhost. Prefer pairing to one API profile at a time.
 
-Workers send both `Authorization: Bearer …` and `X-Clipdesk-Worker-Token` so
-auth still works when an edge proxy strips the standard Authorization header.
+Workers send both `Authorization: Bearer …` and `X-Clipdesk-Worker-Token`.
+The hosted web app’s `/api` proxy must forward those headers to the Python API
+(otherwise connect works but heartbeat/claim return 401).
 
 ## Auto-start on login
 

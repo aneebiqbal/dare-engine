@@ -1,0 +1,127 @@
+{
+  "channel_id": "43a04524-6045-45fb-9109-180521593aa9",
+  "http": 200,
+  "response": {
+    "runs": [
+      {
+        "interest_id": "17d65852-bfe9-4126-9d69-c2e64318b2e8",
+        "label": "thumbnails and curiosity",
+        "run_id": "301334fb-52ca-40be-a7d6-76b1ff28100a",
+        "job_id": "5601abbf-d418-435b-84a0-f0f0f50925e3",
+        "topic_id": "56548a2b-1391-4fe7-a114-95840855daaa",
+        "duplicate": false,
+        "status": "running"
+      },
+      {
+        "interest_id": "1ee3a73d-9248-4b69-b18b-3812f8371ff2",
+        "label": "why probes change with questions",
+        "run_id": "4ee894f5-e229-41a0-a3f3-dc887e241819",
+        "job_id": "88f38df7-2d00-4801-ae56-6322c014552f",
+        "topic_id": "13ee6067-0e25-431b-9994-fbc630544e88",
+        "duplicate": false,
+        "status": "running"
+      },
+      {
+        "interest_id": "283b427c-1ace-438f-98f1-03665811987d",
+        "label": "pacing and rhythm",
+        "run_id": "be75ea4c-5034-4e14-8fcc-cfa5a534ce66",
+        "job_id": "9aca79b7-4b57-4ab7-84d5-c4d76601dd4a",
+        "topic_id": "fd32d198-e128-4f02-bad1-a5d92876829d",
+        "duplicate": false,
+        "status": "running"
+      },
+      {
+        "interest_id": "38264998-82ec-40f4-9086-5bcb2c936dee",
+        "label": "story structure",
+        "run_id": "ba1958b6-3ecd-4d90-90a5-d275931f2153",
+        "job_id": "5a70cc24-8772-4875-8aef-b660792560b8",
+        "topic_id": "2244d568-2e19-40f2-be19-8b8fd2b294a8",
+        "duplicate": false,
+        "status": "running"
+      },
+      {
+        "interest_id": "41592ddc-ba65-40c3-81c8-4d1b7dfdd803",
+        "label": "AI tools for editors",
+        "run_id": "d04f1610-0dc5-4b92-b5d3-b6891892abad",
+        "job_id": "06fd74c4-5135-466c-af07-69a197c4feef",
+        "topic_id": "9ad1e82a-b25a-49af-ae20-b7665fa1c69f",
+        "duplicate": false,
+        "status": "running"
+      },
+      {
+        "interest_id": "42e5e502-3257-458c-89f1-01ef6bc9b437",
+        "label": "captions that retain",
+        "run_id": "0bccdbae-ffcd-452a-9a02-280752a6e96d",
+        "job_id": "c26dced6-59e6-44f7-bbe7-8e8d350b6fb3",
+        "topic_id": "bd5bba74-1efc-4292-ae25-de5151f454c2",
+        "duplicate": false,
+        "status": "running"
+      },
+      {
+        "interest_id": "433d0299-0f49-41a9-8410-82cd86683473",
+        "label": "workflow automation",
+        "run_id": "a9a5cf9e-6aa6-4e78-a58a-24206d75a1ca",
+        "job_id": "9fa6d290-7d77-4cbb-b0fa-e20dd7786d5f",
+        "topic_id": "0643fafa-5acc-4260-9b30-0744444989fa",
+        "duplicate": false,
+        "status": "running"
+      },
+      {
+        "interest_id": "59117ae8-417e-4926-a3ae-b64ec59273ee",
+        "label": "short-form hooks",
+        "run_id": "3f9d851d-2417-4c51-9aa9-d32b0687abb0",
+        "job_id": "417924d9-d1fc-4644-9b8f-be14333c4049",
+        "topic_id": "8ec1bc52-64f5-4def-ad71-81b354a145da",
+        "duplicate": false,
+        "status": "running"
+      },
+      {
+        "interest_id": "779f394a-3232-45ea-8381-3dead31e5bcf",
+        "label": "video editing challenges",
+        "run_id": "9688b6fc-1aeb-41b6-b82b-37fc1bede1c3",
+        "job_id": "5ffe8e42-9f90-4fd2-be9c-67ae7a4e0f4a",
+        "topic_id": "006f0273-9abb-4322-85dc-2646c82dad6b",
+        "duplicate": false,
+        "status": "running"
+      },
+      {
+        "interest_id": "9591fb64-2ea6-4989-a9b7-bf56fd5c6b82",
+        "label": "b-roll on a budget",
+        "run_id": "8d48ae5c-6586-43d2-a92b-aa6aa9bac85c",
+        "job_id": "4eac3f1a-7e46-4e6a-8cda-200b4c990a29",
+        "topic_id": "b2b09876-58b2-45c8-825b-5d30a0092d11",
+        "duplicate": false,
+        "status": "running"
+      },
+      {
+        "interest_id": "af881830-b64b-45c1-941f-571fdf654aa9",
+        "label": "sound design for dialogue",
+        "run_id": "aaeef14e-4b04-426d-93b4-3ae49192a259",
+        "job_id": "caec3736-19f7-478b-9f13-10d2b0b29ced",
+        "topic_id": "49eb2f8f-046f-4223-ba1f-56ecbc44e5b1",
+        "duplicate": false,
+        "status": "running"
+      },
+      {
+        "interest_id": "cae06926-2300-4110-9352-fce32cf163f2",
+        "label": "color grading myths",
+        "run_id": "bb3b7803-8cd0-4039-94ec-9c4de9eafab8",
+        "job_id": "b39e9a48-a657-42a5-94c2-a06bde6a68c6",
+        "topic_id": "90934aa4-958e-40c8-9433-5a9dcbadfb55",
+        "duplicate": false,
+        "status": "running"
+      },
+      {
+        "interest_id": "f47e2306-31a5-4fbf-a751-50f1d0b02990",
+        "label": "creator burnout",
+        "run_id": "eff15f7c-2b6d-4b0e-b475-884975e89a22",
+        "job_id": "1251a335-0fda-4f94-9a83-891da1640fdb",
+        "topic_id": "31775927-8978-41e4-96c4-49dae0634d07",
+        "duplicate": false,
+        "status": "running"
+      }
+    ],
+    "started": 13,
+    "waiting_for_worker": false
+  }
+}
