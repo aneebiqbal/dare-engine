@@ -1469,3 +1469,19 @@ which is exactly when the four `failed` runs happened (`evidence_by_source` is
 channels and no stored videos has no keyless video evidence at all; the keyless
 path needs a seed (a `UC…` id or a `/channel/UC…` URL, which `_resolve` accepts
 without a key).
+
+### Convergence fix, measured
+
+Same topic, same bounded stack, after `93717be` (rejected rows are a dedupe
+reference) and `7bf4959` (the steer forbids a spent mechanism):
+
+| Run | Candidates | Distinct mechanisms |
+| --- | --- | --- |
+| before (`clipdesk_discover`, 90 s budget) | 12 | 1 |
+| after rejected-dedupe | 3 | 1 |
+| after the mechanism steer | 10 | 3 (`everyday_frustration`, `unexpected_combination`, `role_reversal`) |
+
+The duplicate wordings are gone. Evidence was **2 items** on both post-fix runs
+(the paid providers were exhausted by then), so the counts are thin and the
+mechanism steer is measured on a starved run — a stronger run with real evidence
+should be used before calling it settled.
