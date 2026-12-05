@@ -101,6 +101,29 @@ Live verification was against `https://clipdesk.bpulse.dev/api` as
 `aneeb@bpulse.dev`. The deployed tree includes the Discover workspace,
 Research All queueing and the park diagnostics.
 
+## Launch page + app restyle deployed, verified 2026-12-05
+
+Owner request: "ssh into vps and deploy latest main … also deploy my landing
+page." Shipped the working tree (local `main` `926377d` plus the uncommitted
+restyle), after confirming `tsc --noEmit` exit 0 and `npm run build` exit 0.
+
+| Gate | Result |
+| --- | --- |
+| Server backup | `~/deploy-backups/tree-20261205T123719Z.tgz` (176 MB) |
+| Upload | api 214, shared 7, skills 39, contracts 2, scripts 72, web 180 files (20.6 MB) |
+| Build | `build-web-standalone.sh` → standalone build ready |
+| Rollout | `pm2 reload` ✓; `/healthz` ok, `/healthz/ready` ready, web `/api/health` 200, `/landing` 200 |
+| `/landing` (live) | renders the launch identity: porcelain, lime primary, Bricolage Grotesque headline with Instrument Serif italic, highlighter on "ideas." |
+| `/signin` (live) | graphite theme, lime primary pill, mono eyebrow with lime dot, 1px card border, pill inputs |
+| Console | only a Cloudflare `beacon.min.js` CSP refusal on both pages — third-party injection, not app code |
+
+Note: an early `/landing` load showed "Application error: a client-side
+exception" because `/_next/static/*` was answered `text/html`. Re-tested direct
+and through Caddy: `200 text/css`. The files were present in
+`.next/standalone/.next/static`; the failure was a stale cached response, not a
+missing asset. Worth watching if it recurs.
+
+
 
 
 
