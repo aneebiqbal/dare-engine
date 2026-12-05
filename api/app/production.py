@@ -918,6 +918,7 @@ def export_package(idea: dict, *, publishing: dict, dossier: dict,
         for s in script.get("shorts") or [] if isinstance(s, dict)
     ]
     editing = dossier.get("editing_instructions") or {}
+    preparation = dossier.get("preparation") or {}
     blocking = idea_store.blocking_claims(idea)
     return {
         "idea_id": idea.get("id"),
@@ -951,6 +952,18 @@ def export_package(idea: dict, *, publishing: dict, dossier: dict,
             "delivery": dossier.get("delivery_requirements") or {},
         },
         "requirements": publishing.get("requirements") or {},
+        # The recording side, from stored records only: what to bring, what to
+        # prepare, the four standard checks, the software, and the demo and
+        # B-roll the script asks for. Without this the handoff had the edit but
+        # not the shoot, so an editor could not tell what a record needed.
+        "preparation": {
+            "hardware": preparation.get("hardware") or [],
+            "software": preparation.get("software") or [],
+            "recording_prep": preparation.get("recording_prep") or [],
+            "setup_checklist": preparation.get("setup_checklist") or [],
+            "demo_requirements": preparation.get("demo_requirements") or [],
+            "broll_requirements": preparation.get("broll_requirements") or [],
+        },
         "publication_checklist": publishing.get("publication_checklist") or [],
         "disclosure_checklist": publishing.get("disclosure_checklist") or [],
         "ready_to_publish": bool(publishing.get("ready")),

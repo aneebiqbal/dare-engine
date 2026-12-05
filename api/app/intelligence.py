@@ -712,6 +712,20 @@ def source_plan(topic: dict, persona: dict | None = None,
                       "already discovered for this topic (keyless)",
             "feeds": len(expansion_feeds), "role": "audience",
         })
+    if not reference_feeds and not expansion_feeds and "youtube" not in {
+            s["source"] for s in sources}:
+        # The exact limitation, not a silent empty video lane. There is no
+        # permitted keyless topic→video route: SearXNG has no video engine,
+        # GDELT/RSS/GitHub/Stack Exchange return articles, and the only
+        # keyless video endpoint is a channel's public upload feed, which
+        # needs a channel id. Say so, and name the two ways in.
+        skipped.append({
+            "source": "keyless_video",
+            "reason": "no YouTube Data API key and no channel seed: a video "
+                      "lane needs either a key or a channel id. Add a "
+                      "reference channel (a youtube.com/channel/UC… URL "
+                      "resolves with no key) or configure a YouTube key.",
+        })
     # SocialCrawl is the primary multi-platform provider when enabled.
     # Bounded + cached (see _socialcrawl_settings_cached) for the same reason
     # _reddit_and_brave_configured is: a slow settings/credential store must
@@ -5110,6 +5124,13 @@ def _continue_one(user: dict, topic: dict, item: dict, records: list[dict],
                 attached = ideas.attach_script(cur, idea_id, written["script"],
                                                written["claims"], creator)
                 outcome = "ready" if attached else "kept"
+    if outcome == "ready" and (written.get("script") or {}).get("package_pending"):
+        # The inline path packages right after the save; this path did not, so a
+        # run that timed out left its saved script package_pending forever (no
+        # thumbnail, titles or description). One bounded call; a worker that is
+        # away leaves the fields pending with the reason, never failing the
+        # script that is already saved.
+        fill_saved_package(user, topic, item["candidate"], idea_id, written["script"])
     if run_id:
         try:
             from . import research_events

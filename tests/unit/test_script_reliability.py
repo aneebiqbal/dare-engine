@@ -487,3 +487,44 @@ def test_concepts_saved_before_the_deadline_are_continued_not_failed(monkeypatch
     assert ids == ["i1"] and handed["items"][0]["candidate"]["title"] == "B"
     assert intelligence._handoff_pending_scripts("run", {"id": "u"}, {"id": "t"}, cache,
                                                  [], None) == []
+
+
+def test_continuation_fills_the_package_of_a_saved_script(monkeypatch):
+    """A run that timed out used to leave its saved script package_pending
+    forever: the inline path packaged after the save, the continuation path did
+    not."""
+    cur = _Cur()
+    monkeypatch.setattr(intelligence.db, "session", lambda *a, **k: _session(cur))
+    monkeypatch.setattr(ideas.db, "read", lambda *a, **k: [])
+    monkeypatch.setattr(ideas, "load_script_progress", lambda idea_id: None)
+    monkeypatch.setattr(intelligence, "write_script",
+                        lambda *a, **k: {"script": {"hook": "h",
+                                                    "package_pending": ["thumbnail_concept"]},
+                                         "claims": [], "error": None, "words": 600})
+    monkeypatch.setattr(ideas, "attach_script", lambda *a, **k: True)
+    filled = []
+    monkeypatch.setattr(intelligence, "fill_saved_package",
+                        lambda user, topic, candidate, idea_id, script: (
+                            filled.append(idea_id) or {"state": "ready", "error": None}))
+    intelligence._continue_one({"id": "u"}, TOPIC,
+                               {"idea_id": "i1", "candidate": {"title": "A"},
+                                "plan": None, "partial": None},
+                               RECORDS, None, None, None, 300)
+    assert filled == ["i1"]
+
+
+def test_continuation_does_not_package_a_script_that_is_complete(monkeypatch):
+    cur = _Cur()
+    monkeypatch.setattr(intelligence.db, "session", lambda *a, **k: _session(cur))
+    monkeypatch.setattr(ideas.db, "read", lambda *a, **k: [])
+    monkeypatch.setattr(ideas, "load_script_progress", lambda idea_id: None)
+    monkeypatch.setattr(intelligence, "write_script",
+                        lambda *a, **k: {"script": {"hook": "h", "package_pending": []},
+                                         "claims": [], "error": None, "words": 600})
+    monkeypatch.setattr(ideas, "attach_script", lambda *a, **k: True)
+    monkeypatch.setattr(intelligence, "fill_saved_package",
+                        lambda *a, **k: (_ for _ in ()).throw(AssertionError("must not package")))
+    intelligence._continue_one({"id": "u"}, TOPIC,
+                               {"idea_id": "i1", "candidate": {"title": "A"},
+                                "plan": None, "partial": None},
+                               RECORDS, None, None, None, 300)

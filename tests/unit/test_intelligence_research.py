@@ -1655,3 +1655,25 @@ def test_expansion_lane_stamps_the_channel_so_it_can_grow(monkeypatch):
     queried = {q["source"] for q in counters["sources_queried"]}
     assert "channel_expansion" in queried
     assert any(r.get("channel_id") == "UCabcdefghijklmnopqrstuv" for r in records)
+
+
+def test_a_fresh_channel_reports_the_keyless_video_limitation(monkeypatch):
+    """There is no permitted keyless topic->video route; the plan must say so
+    rather than show a silently empty video lane."""
+    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: False)
+    monkeypatch.setattr(intelligence, "_topic_channel_feeds", lambda tid: [])
+    plan = intelligence.source_plan(_topic(), references=[])
+    entry = next(s for s in plan["skipped"] if s["source"] == "keyless_video")
+    assert "channel id" in entry["reason"]
+    assert "youtube.com/channel/UC" in entry["reason"]
+
+
+def test_a_seeded_channel_does_not_report_the_limitation(monkeypatch):
+    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: False)
+    monkeypatch.setattr(intelligence, "_topic_channel_feeds", lambda tid: [
+        ("Channel One",
+         "https://www.youtube.com/feeds/videos.xml?channel_id=UCabcdefghijklmnopqrstuv",
+         "UCabcdefghijklmnopqrstuv")])
+    plan = intelligence.source_plan(_topic(), references=[])
+    assert not any(s["source"] == "keyless_video" for s in plan["skipped"])
+    assert any(s["source"] == "channel_expansion" for s in plan["sources"])

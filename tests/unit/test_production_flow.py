@@ -345,6 +345,10 @@ def test_export_package_gathers_everything_from_records():
     assert pkg["claims"]["by_status"] == {"SUPPORTED": 1} and pkg["claims"]["open"] == []
     assert pkg["handoff"]["cut_order"] == ["Cold open", "The five failures", "Payoff"]
     assert pkg["can_record_outcome"] is False
+    # the shoot, not just the edit: what to bring and what to check
+    assert pkg["preparation"]["setup_checklist"] == list(production.SETUP_ITEMS)
+    assert pkg["preparation"]["recording_prep"] == doc["preparation"]["recording_prep"]
+    assert pkg["preparation"]["demo_requirements"] == (idea["script"].get("demo_requirements") or [])
 
 
 PUBS = [{"id": "pub-1", "platform": "youtube_long", "url": "https://youtu.be/x"}]
