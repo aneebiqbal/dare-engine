@@ -49,7 +49,7 @@ user can grant.
 
 | # | Capability | State | Evidence / gap |
 | --- | --- | --- | --- |
-| 1 | Full unit + security suite, isolated DB | **verified** | `make test-isolated`; per-session scratch DB; see ledger entry 2026-12-06 |
+| 1 | Full unit + security suite, isolated DB | **verified** | **1793 passed, 3 skipped, 0 failed**, exit 0 (71 s); per-session scratch DB; `make test-isolated` |
 | 2 | Provider conformance (one failure type) | **verified** | two real root causes fixed: raw `OSError`/`EOFError`/bad JSON escaped the transport, and a second copy of `shared/llm.py` created a second `LLMError` class so order-dependent tests failed |
 | 3 | Runtime conflict detection | **verified** | `scripts/runtime_preflight.py`; wired into `dev_stack up`; reports the two-id sharing of `clipdesk_discover` |
 | 4 | Deployment exclusivity | **verified (script)** | `deploy-release.sh` flock + atomic symlink swap; open risk: another session deploys in place |

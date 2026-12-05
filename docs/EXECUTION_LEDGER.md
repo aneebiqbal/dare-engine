@@ -23,7 +23,7 @@ chronology is in `docs/archive/build-state-history-2026-12-05.md`.
 
 | Gate | Result |
 | --- | --- |
-| `tests/unit` + `tests/security`, isolated DB | **1785 passed, 3 skipped, 0 failed** (62 s) before the module-dedup fix; re-run pending |
+| `tests/unit` + `tests/security`, isolated DB | **1793 passed, 3 skipped, 0 failed** (71 s), exit 0; per-session scratch database (`CLIPDESK_TEST_ISOLATE=1`) |
 | TypeScript | clean (`tsc --noEmit -p .`) |
 | Runtime conflict detector | works; detects the two-id sharing of the dev DB |
 | Preflight after the `.env` fix | resolves the local id, warns on the historical shared rows |
