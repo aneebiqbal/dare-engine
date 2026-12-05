@@ -964,3 +964,29 @@ returned 2–6. Routing creative work to the smallest model is not a win here.
 The 2,000–3,500-token target is not met by model choice; it needs the evidence
 context compacted, and that is a quality-sensitive change that must be measured
 before it becomes the default.
+
+## Creative direction: curious videos, reach potential, 2026-12-05
+
+Owner direction, verbatim: *"it could be any idea but we need to make it like a
+curious video"* and *"each idea generated on our platform should have potential
+to reach million views"*.
+
+| Change | Detail |
+| --- | --- |
+| Curiosity is now a **gate** | `qualification.CURIOSITY_FLOOR = 2`; a candidate rated under 2/4 is preserved with the `low_curiosity` gate and retry advice, not dropped. It is deliberately *not* in `RESCUE_BLOCKERS`, so a soft-gated concept can still be shown with its reason. |
+| Prompt contract | The concept rules and the premise tournament now require *a question whose answer is not obvious, never a subject overview*. |
+| Reach potential score | New 0-4 `reach_potential` dimension: broad curiosity, a scale a stranger can feel, an everyday subject, a payoff that travels. Feeds `rank_premises`, so higher-potential ideas lead. |
+| Breakthrough Pulse | `creative_requirements` gains `mass_reach_potential`; `certification.measure` gains `reach_potential`. |
+| Honesty | A title containing "million views", "viral" or a view count is a `GENERIC_TITLE` defect; the contract says "potential, not a promise: never claim, predict or imply a view count". No predicted number is shown anywhere. |
+
+Compactness: the two owner-directed rules add ~195 characters to the ideation
+contract. The soft ceiling in `test_ideation_instructions_are_compact_and_keep_every_rule`
+moved once, 5100 → 5400, with the reason written in the test; the new rules are
+in its required-token list so they cannot be dropped silently.
+
+**Keyless video blocker fixed.** A reference channel could only be created via
+the YouTube Data API, so with no key a deployment could never add the reference
+its video lane depends on. A channel id or `youtube.com/channel/UC…` URL now
+resolves keylessly; a bare handle still uses the API. Measured keyless run:
+29 evidence items, 0 videos — SearXNG's approved engines are API-permitted and
+carry no video lane by design, so reference feeds are the keyless video source.

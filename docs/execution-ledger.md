@@ -79,6 +79,47 @@ model the machine could not hold — which is the thrashing seen all day (swap
 the weights grossed up by a KV margin. The Models page shows the load figure and
 marks an unmeasured one "est".
 
+## Creative direction: curious videos with reach potential, 2026-12-05
+
+Owner direction, verbatim: *"it could be any idea but we need to make it like a
+curious video"* and *"each idea generated on our platform should have potential
+to reach million views"*.
+
+- **Curiosity became a gate.** `qualification.CURIOSITY_FLOOR = 2`: a candidate
+  whose `creative.quality_scores` curiosity rating is under 2/4 is preserved
+  with the `low_curiosity` gate and retry advice rather than leading. The
+  concept contract and the premise tournament now ask for *a question whose
+  answer is not obvious, never a subject overview*.
+- **Reach potential is scored and ranked.** A new 0-4 `reach_potential`
+  dimension (broad curiosity, a scale a stranger can feel, an everyday subject,
+  a payoff that travels) feeds `rank_premises`, and Breakthrough Pulse lists it
+  as a creative requirement and a certification measure.
+- **It is an assessment, never a promise.** The mandate and the UI system both
+  forbid guaranteeing views, so a title containing "million views", "viral" or a
+  view count is now a `GENERIC_TITLE` defect, and the contract says "potential,
+  not a promise: never claim, predict or imply a view count". No UI shows a
+  predicted number.
+- The prompt contract grew ~195 characters for the two owner-directed rules;
+  the compactness ceiling moved once, 5100 → 5400, documented in
+  `test_ideation_instructions_are_compact_and_keep_every_rule` rather than
+  silently.
+
+## Keyless video discovery was unreachable, 2026-12-05
+
+Certifying §10 found a real blocker: a reference channel could only be created
+through the YouTube Data API, so with no key a deployment could never add the
+reference its video lane depends on — the lane was silently empty. A channel id
+or `youtube.com/channel/UC…` URL now resolves keylessly (the public upload feed
+is derivable from it); a bare handle still uses the API.
+
+Measured keyless run (`clipdesk_keyless`, `YOUTUBE_API_KEY=`): 29 evidence items
+from `github_issues`, `searxng` and `exa`, **0 videos**, so no brief. SearXNG's
+approved engine list is deliberately API-permitted engines only
+(`wikipedia`, `wikidata`, `wikinews`, `arxiv`, `github`, `stackoverflow`, …),
+so it carries no video lane by design; reference feeds are the keyless video
+source. Commercial credentials are still present in `.env`, so this is not yet
+the credential-free certification the mandate asks for.
+
 ## This mandate
 
 | # | Requirement | State | Evidence / gap |
