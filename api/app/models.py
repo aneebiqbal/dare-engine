@@ -79,7 +79,10 @@ def models(request: Request):
     # live assignment rather than a static wish.
     assignments = []
     for kind, capability in (registry.get("kind_capability") or {}).items():
-        chosen = model_router.select_for_kind(kind)
+        # The live choice, not a default-assumes-36-GB wish: the same path the
+        # pipeline takes, with the memory actually free and the models actually
+        # resident, so the page cannot claim a model the machine cannot run.
+        chosen = model_router.for_stage(kind)
         assignments.append({"kind": kind, "capability": capability,
                             "model": chosen})
     return {
@@ -104,6 +107,12 @@ def models(request: Request):
         },
         "assignments": sorted(assignments, key=lambda a: a["kind"]),
         "profiles": model_router.profiles(),
+        # Why the assignments are what they are: the memory actually free and
+        # the models actually resident, measured just now.
+        "router": {
+            "available_gb": model_router.measure_available_gb(),
+            "resident_models": list(model_router.resident_models()),
+        },
     }
 
 

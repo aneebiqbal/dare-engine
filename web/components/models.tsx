@@ -388,6 +388,17 @@ export function AdminModels() {
             What the router picks right now for each job kind, given the models
             resident and the memory available.
           </p>
+          {status?.router && (
+            <p className="mt-2 font-mono text-xs text-muted">
+              {status.router.available_gb === null
+                ? "memory unavailable"
+                : `${status.router.available_gb} GB free`}
+              {" · "}
+              {status.router.resident_models.length
+                ? `resident: ${status.router.resident_models.join(", ")}`
+                : "no model resident"}
+            </p>
+          )}
           <div className="mt-3">
             <Table head={["Job kind", "Capability", "Model"]}
                    caption="Live model routing">

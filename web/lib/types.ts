@@ -777,6 +777,7 @@ export type ModelStatus = {
   inventory?: Record<string, ModelInventoryEntry>;
   assignments?: ModelAssignment[];
   profiles?: Record<string, { max_resident_gb?: number; note?: string }>;
+  router?: { available_gb: number | null; resident_models: string[] };
 };
 
 export type PullTask = {
