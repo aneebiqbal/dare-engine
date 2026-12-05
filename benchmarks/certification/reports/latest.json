@@ -1,26 +1,30 @@
 {
   "schema_version": 1,
-  "mode": "dry_run",
+  "mode": "live",
   "certified": false,
-  "generated_at": "2026-12-04T23:25:09.124776+00:00",
+  "generated_at": "2026-12-04T23:51:07.005424+00:00",
   "environment": {
-    "network": false,
-    "executed": false
+    "api_url": "…",
+    "web_url": null,
+    "allow_long_runs": true,
+    "network": true,
+    "executed": true
   },
   "summary": {
     "total": 10,
     "passed": 0,
-    "failed": 0,
+    "failed": 8,
     "skipped": 0,
-    "unavailable": 0,
-    "dry_run_only": 10
+    "unavailable": 2,
+    "dry_run_only": 0
   },
   "journeys": [
     {
       "id": "A",
       "title": "Existing channel research",
-      "status": "dry_run_only",
+      "status": "failed",
       "certified": false,
+      "evidence_kind": "live",
       "definition": {
         "id": "A",
         "title": "Existing channel research",
@@ -82,36 +86,44 @@
         {
           "id": "a_terminal",
           "description": "Run reaches a terminal status",
-          "passed": true,
-          "detail": "criterion listed for live evaluation"
+          "passed": false,
+          "detail": "missing fields: run_status"
         },
         {
           "id": "a_ideas",
           "description": "At least one idea saved",
-          "passed": true,
-          "detail": "live requires ideas_count >= 1"
+          "passed": false,
+          "detail": "ideas_count not numeric"
         },
         {
           "id": "a_demand",
           "description": "Observed demand signals recorded",
-          "passed": true,
-          "detail": "live requires demand_observed >= 1"
+          "passed": false,
+          "detail": "demand_observed not numeric"
         },
         {
           "id": "a_viable",
           "description": "At least one VIABLE director verdict",
-          "passed": true,
-          "detail": "live requires viable_count >= 1"
+          "passed": false,
+          "detail": "viable_count not numeric"
         }
       ],
-      "evidence": {},
-      "notes": "Dry-run: definition only, not live certified."
+      "evidence": {
+        "status": "failed",
+        "exit_code": 1,
+        "stderr_tail": "\", line 290, in __init__\n    self.full_url = url\n    ^^^^^^^^^^^^^\n  File \"/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py\", line 316, in full_url\n    self._parse()\n    ~~~~~~~~~~~^^\n  File \"/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py\", line 345, in _parse\n    raise ValueError(\"unknown url type: %r\" % self.full_url)\nValueError: unknown url type: '…/auth/csrf'\n",
+        "notes": "live_creator_journey failed for journey A",
+        "evaluation_profile_id": "breakthrough_pulse",
+        "evaluation_profile": "breakthrough_pulse"
+      },
+      "notes": ""
     },
     {
       "id": "B",
       "title": "Different niche (Retro arcade)",
-      "status": "dry_run_only",
+      "status": "failed",
       "certified": false,
+      "evidence_kind": "live",
       "definition": {
         "id": "B",
         "title": "Different niche (Retro arcade)",
@@ -166,30 +178,38 @@
         {
           "id": "b_ideas",
           "description": "Five ideas saved",
-          "passed": true,
-          "detail": "live requires ideas_count >= 5"
+          "passed": false,
+          "detail": "ideas_count not numeric"
         },
         {
           "id": "b_viable",
           "description": "All saved ideas VIABLE",
-          "passed": true,
-          "detail": "live requires all_viable=true"
+          "passed": false,
+          "detail": "all_viable=None"
         },
         {
           "id": "b_no_fallback",
           "description": "No AI fallback flag",
-          "passed": true,
-          "detail": "live requires no_ai_fallback=true"
+          "passed": false,
+          "detail": "no_ai_fallback=None"
         }
       ],
-      "evidence": {},
-      "notes": "Dry-run: definition only, not live certified."
+      "evidence": {
+        "status": "failed",
+        "exit_code": 1,
+        "stderr_tail": "\", line 290, in __init__\n    self.full_url = url\n    ^^^^^^^^^^^^^\n  File \"/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py\", line 316, in full_url\n    self._parse()\n    ~~~~~~~~~~~^^\n  File \"/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py\", line 345, in _parse\n    raise ValueError(\"unknown url type: %r\" % self.full_url)\nValueError: unknown url type: '…/auth/csrf'\n",
+        "notes": "live_creator_journey failed for journey B",
+        "evaluation_profile_id": "breakthrough_pulse",
+        "evaluation_profile": "breakthrough_pulse"
+      },
+      "notes": ""
     },
     {
       "id": "C",
       "title": "New planned channel",
-      "status": "dry_run_only",
+      "status": "failed",
       "certified": false,
+      "evidence_kind": "live",
       "definition": {
         "id": "C",
         "title": "New planned channel",
@@ -243,30 +263,34 @@
         {
           "id": "c_created",
           "description": "Channel id returned",
-          "passed": true,
-          "detail": "criterion listed for live evaluation"
+          "passed": false,
+          "detail": "missing fields: channel_id"
         },
         {
           "id": "c_persona",
           "description": "Persona version >= 1",
-          "passed": true,
-          "detail": "live requires persona_version >= 1"
+          "passed": false,
+          "detail": "persona_version not numeric"
         },
         {
           "id": "c_strategy",
           "description": "Strategy version >= 1",
-          "passed": true,
-          "detail": "live requires strategy_version >= 1"
+          "passed": false,
+          "detail": "strategy_version not numeric"
         }
       ],
-      "evidence": {},
-      "notes": "Dry-run: definition only, not live certified."
+      "evidence": {
+        "status": "failed",
+        "reason": "ValueError: unknown url type: '…/auth/csrf'"
+      },
+      "notes": ""
     },
     {
       "id": "D",
       "title": "Bilingual planned channel",
-      "status": "dry_run_only",
+      "status": "failed",
       "certified": false,
+      "evidence_kind": "live",
       "definition": {
         "id": "D",
         "title": "Bilingual planned channel",
@@ -315,24 +339,28 @@
         {
           "id": "d_bilingual",
           "description": "Channel or topic marks bilingual intent",
-          "passed": true,
-          "detail": "criterion listed for live evaluation"
+          "passed": false,
+          "detail": "missing fields: language"
         },
         {
           "id": "d_ideas",
           "description": "At least two ideas after research",
-          "passed": true,
-          "detail": "live requires ideas_count >= 2"
+          "passed": false,
+          "detail": "ideas_count not numeric"
         }
       ],
-      "evidence": {},
-      "notes": "Dry-run: definition only, not live certified."
+      "evidence": {
+        "status": "failed",
+        "reason": "ValueError: unknown url type: '…/auth/csrf'"
+      },
+      "notes": ""
     },
     {
       "id": "E",
       "title": "Deep research (deepen)",
-      "status": "dry_run_only",
+      "status": "failed",
       "certified": false,
+      "evidence_kind": "live",
       "definition": {
         "id": "E",
         "title": "Deep research (deepen)",
@@ -388,30 +416,34 @@
         {
           "id": "e_http",
           "description": "Deepen returns HTTP 200",
-          "passed": true,
-          "detail": "live requires http_200=true"
+          "passed": false,
+          "detail": "http_200=None"
         },
         {
           "id": "e_version",
           "description": "Script version increments when revised",
-          "passed": true,
-          "detail": "criterion listed for live evaluation"
+          "passed": false,
+          "detail": "missing fields: script_version"
         },
         {
           "id": "e_honest_empty",
           "description": "Zero new sources yields revised=false with explicit reason",
-          "passed": true,
-          "detail": "criterion listed for live evaluation"
+          "passed": false,
+          "detail": "missing fields: revised"
         }
       ],
-      "evidence": {},
-      "notes": "Dry-run: definition only, not live certified."
+      "evidence": {
+        "status": "failed",
+        "reason": "ValueError: unknown url type: '…/auth/csrf'"
+      },
+      "notes": ""
     },
     {
       "id": "F",
       "title": "Insufficient evidence (honest empty)",
-      "status": "dry_run_only",
+      "status": "failed",
       "certified": false,
+      "evidence_kind": "live",
       "definition": {
         "id": "F",
         "title": "Insufficient evidence (honest empty)",
@@ -465,30 +497,38 @@
         {
           "id": "f_zero_evidence",
           "description": "Zero evidence retrieved",
-          "passed": true,
-          "detail": "live requires evidence_count == 0"
+          "passed": false,
+          "detail": "evidence_count=None (need 0)"
         },
         {
           "id": "f_zero_ideas",
           "description": "Zero ideas saved",
-          "passed": true,
-          "detail": "live requires ideas_count == 0"
+          "passed": false,
+          "detail": "ideas_count=None (need 0)"
         },
         {
           "id": "f_honest",
           "description": "No fake complete outcome",
           "passed": true,
-          "detail": "live checks honest empty / partial classification"
+          "detail": "empty outcome is honest"
         }
       ],
-      "evidence": {},
-      "notes": "Dry-run: definition only, not live certified."
+      "evidence": {
+        "status": "failed",
+        "exit_code": 1,
+        "stderr_tail": "\", line 290, in __init__\n    self.full_url = url\n    ^^^^^^^^^^^^^\n  File \"/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py\", line 316, in full_url\n    self._parse()\n    ~~~~~~~~~~~^^\n  File \"/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py\", line 345, in _parse\n    raise ValueError(\"unknown url type: %r\" % self.full_url)\nValueError: unknown url type: '…/auth/csrf'\n",
+        "notes": "live_creator_journey failed for journey F",
+        "evaluation_profile_id": "breakthrough_pulse",
+        "evaluation_profile": "breakthrough_pulse"
+      },
+      "notes": ""
     },
     {
       "id": "G",
       "title": "Multi-tenant isolation",
-      "status": "dry_run_only",
+      "status": "failed",
       "certified": false,
+      "evidence_kind": "live",
       "definition": {
         "id": "G",
         "title": "Multi-tenant isolation",
@@ -542,30 +582,34 @@
         {
           "id": "g_empty",
           "description": "Iso user channels list empty",
-          "passed": true,
-          "detail": "live requires iso_channels_empty=true"
+          "passed": false,
+          "detail": "iso_channels_empty=None"
         },
         {
           "id": "g_ideas",
           "description": "Iso user ideas list empty",
-          "passed": true,
-          "detail": "live requires iso_ideas_empty=true"
+          "passed": false,
+          "detail": "iso_ideas_empty=None"
         },
         {
           "id": "g_404",
           "description": "Cross-tenant idea detail 404",
-          "passed": true,
-          "detail": "live requires cross_tenant_404=true"
+          "passed": false,
+          "detail": "cross_tenant_404=None"
         }
       ],
-      "evidence": {},
-      "notes": "Dry-run: definition only, not live certified."
+      "evidence": {
+        "status": "failed",
+        "reason": "ValueError: unknown url type: '…/auth/csrf'"
+      },
+      "notes": ""
     },
     {
       "id": "H",
       "title": "Browser creator workspace",
-      "status": "dry_run_only",
+      "status": "unavailable",
       "certified": false,
+      "evidence_kind": "live",
       "definition": {
         "id": "H",
         "title": "Browser creator workspace",
@@ -616,24 +660,28 @@
         {
           "id": "h_playwright",
           "description": "qa_journeys journey completes",
-          "passed": true,
-          "detail": "live requires qa_journey_ok=true"
+          "passed": false,
+          "detail": "qa_journey_ok=None"
         },
         {
           "id": "h_claims",
           "description": "Claim badges visible on idea detail",
-          "passed": true,
-          "detail": "criterion listed for live evaluation"
+          "passed": false,
+          "detail": "missing fields: claims_visible"
         }
       ],
-      "evidence": {},
-      "notes": "Dry-run: definition only, not live certified."
+      "evidence": {
+        "status": "unavailable",
+        "reason": "CLIPDESK_WEB_URL not set"
+      },
+      "notes": "CLIPDESK_WEB_URL not set"
     },
     {
       "id": "I",
       "title": "Production and PDF export",
-      "status": "dry_run_only",
+      "status": "failed",
       "certified": false,
+      "evidence_kind": "live",
       "definition": {
         "id": "I",
         "title": "Production and PDF export",
@@ -682,24 +730,28 @@
         {
           "id": "i_routes",
           "description": "OpenAPI lists production/export routes",
-          "passed": true,
-          "detail": "live requires routes_present=true"
+          "passed": false,
+          "detail": "routes_present=None"
         },
         {
           "id": "i_pdf",
           "description": "PDF export returns 200 and bytes",
-          "passed": true,
-          "detail": "criterion listed for live evaluation"
+          "passed": false,
+          "detail": "missing fields: pdf_bytes"
         }
       ],
-      "evidence": {},
-      "notes": "Dry-run: definition only, not live certified."
+      "evidence": {
+        "status": "failed",
+        "reason": "ValueError: unknown url type: '…/openapi.json'"
+      },
+      "notes": ""
     },
     {
       "id": "J",
       "title": "Full creator OS certification gate",
-      "status": "dry_run_only",
+      "status": "unavailable",
       "certified": false,
+      "evidence_kind": "live",
       "definition": {
         "id": "J",
         "title": "Full creator OS certification gate",
@@ -750,18 +802,21 @@
         {
           "id": "j_e2e",
           "description": "e2e harness exits 0 when executed",
-          "passed": true,
-          "detail": "live requires e2e_ok=true"
+          "passed": false,
+          "detail": "e2e_ok=None"
         },
         {
           "id": "j_labelled",
           "description": "Simulated device output labelled SIMULATED",
-          "passed": true,
-          "detail": "live requires simulation_labelled=true"
+          "passed": false,
+          "detail": "simulation_labelled=None"
         }
       ],
-      "evidence": {},
-      "notes": "Dry-run: definition only, not live certified."
+      "evidence": {
+        "status": "unavailable",
+        "reason": "Journey J e2e harness disabled (pass --e2e)"
+      },
+      "notes": "Journey J e2e harness disabled (pass --e2e)"
     }
   ]
 }
