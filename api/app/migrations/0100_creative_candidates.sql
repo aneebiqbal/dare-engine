@@ -37,6 +37,11 @@ CREATE TABLE IF NOT EXISTS creative_candidates (
     selected    boolean NOT NULL DEFAULT false,
     created_at  timestamptz NOT NULL DEFAULT now()
 );
+-- One row per (stage, title, premise): a recovery round that re-proposes the
+-- same premise updates the row instead of duplicating it, which is what the
+-- upsert in persist_creative relies on.
+CREATE UNIQUE INDEX IF NOT EXISTS creative_candidates_fingerprint_idx
+    ON creative_candidates (fingerprint);
 CREATE INDEX IF NOT EXISTS creative_candidates_topic_idx
     ON creative_candidates (topic_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS creative_candidates_run_idx

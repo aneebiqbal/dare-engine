@@ -3639,7 +3639,7 @@ def persist_creative(topic_id: str, stage: str, rows: list[dict], *,
              premise or None, row.get("archetype"), row.get("effort"),
              row.get("angle"), row.get("hook"),
              list(row.get("source_ids") or []), json.dumps(payload, default=str),
-             validation, (reason or None)[:200],
+             validation, (str(reason)[:200] if reason else None),
              rank if rank is not None else (n + 1)),
         )
         stored += 1
