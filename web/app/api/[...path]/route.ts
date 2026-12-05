@@ -44,6 +44,11 @@ async function proxy(req: NextRequest, method: string) {
     return new NextResponse(res.body, { status: res.status, headers: out });
   }
 
+  // A response with one of these statuses must not carry a body; constructing
+  // one with a body throws, which turned every upstream 204 into a 500.
+  if (res.status === 204 || res.status === 205 || res.status === 304) {
+    return new NextResponse(null, { status: res.status, headers: out });
+  }
   return new NextResponse(await res.arrayBuffer(), { status: res.status, headers: out });
 }
 

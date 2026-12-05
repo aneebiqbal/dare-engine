@@ -57,6 +57,8 @@ class Settings(BaseSettings):
 
     # --- Sign-up --------------------------------------------------------
     invite_required: bool = True
+    # Public launch list on the landing page (LAUNCH_SIGNUP_ENABLED). Off = 503.
+    launch_signup_enabled: bool = True
 
     # --- Development sign-in (tests only) -------------------------------
     dev_auth_enabled: bool = False

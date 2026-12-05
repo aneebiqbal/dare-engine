@@ -33,6 +33,7 @@ from .errors import router as errors_router
 from .engine import router as engine_router
 from .games import router as games_router
 from .hooks import router as hooks_router
+from .launch import router as launch_router
 from .ideas import router as ideas_router
 from .invention import router as invention_router
 from .keys import router as keys_router
@@ -238,6 +239,8 @@ for router in (
 ):
     app.include_router(router, dependencies=[Depends(csrf_protect)])
 app.include_router(hooks_router)
+# Public landing page: anonymous visitors have no CSRF cookie and these routes carry no session privilege.
+app.include_router(launch_router)
 
 
 @app.get("/healthz")

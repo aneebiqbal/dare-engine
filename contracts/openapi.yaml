@@ -9379,6 +9379,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /launch/signups:
+    post:
+      summary: Signup
+      operationId: signup_launch_signups_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /launch/events:
+    post:
+      summary: Event
+      description: 'Always 204: analytics never produce an error a visitor could see.'
+      operationId: event_launch_events_post
+      responses:
+        '204':
+          description: Successful Response
+  /admin/launch/summary:
+    get:
+      summary: Summary
+      description: Counts only. Addresses are never returned by the API.
+      operationId: summary_admin_launch_summary_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
   /healthz:
     get:
       summary: Healthz

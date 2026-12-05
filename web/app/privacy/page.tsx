@@ -20,6 +20,25 @@ export default function Privacy() {
             </li>
             <li>You can export or delete your data from Settings.</li>
           </ul>
+          <Eyebrow>Launch list and landing page</Eyebrow>
+          <ul className="list-disc pl-5 text-sm text-muted">
+            <li>
+              If you join the launch list, we store the email address you enter and the time you
+              entered it. Nothing else about you is stored with it: no IP address, no browser
+              details.
+            </li>
+            <li>
+              The address is used for one purpose: to tell you when Clipdesk launches. It is kept
+              until that announcement has been sent or until you ask for it to be removed,
+              whichever comes first. Removal requests go through the contact route shown on the
+              landing page.
+            </li>
+            <li>
+              The landing page counts clicks on its main actions as daily totals. The counts have
+              no cookies and no visitor identifiers, and nothing is counted when your browser sends
+              Do Not Track or Global Privacy Control.
+            </li>
+          </ul>
         </div>
       </Card>
     </Page>
