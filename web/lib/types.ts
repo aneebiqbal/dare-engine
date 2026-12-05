@@ -1217,3 +1217,22 @@ export type CreativeMemoryItem = {
   source: string;
   created_at: string | null;
 };
+
+// --- Progressive creative candidates (mandate §2) ---------------------------
+
+export type StoredCandidate = {
+  id: string;
+  topic_id: string;
+  stage: "premise" | "concept" | "title";
+  title: string;
+  premise: string | null;
+  archetype: string | null;
+  effort: string | null;
+  angle: string | null;
+  hook: string | null;
+  source_ids: string[];
+  validation: "unvalidated" | "valid" | "rejected" | "failed_schema";
+  validation_reason: string | null;
+  rank: number | null;
+  created_at: string;
+};

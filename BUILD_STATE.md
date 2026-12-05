@@ -1,7 +1,69 @@
 # Build state
 
-Updated 2026-12-05 (isolated dev lifecycle, keyless discovery, real-model run,
-Discover browser certification).
+Updated 2026-12-05 (intelligence bottleneck diagnosed and halved, progressive
+candidate persistence, deliverable-named research modes, independent job
+heartbeats).
+
+## The intelligence bottleneck, measured and repaired
+
+The previous real run spent ~620 s in ideation and saved **zero** ideas. Two
+independent causes, both reproduced and fixed:
+
+| Cause | Measurement | Fix |
+| --- | --- | --- |
+| The generation contract used enums the model does not respect | `schema mismatch: 'MYTH_TESTING' is not one of [...]` discarded a reply with four good concepts; a second call returned five items and `5 is greater than the maximum of 4` discarded it too | enums removed from the generation contract (`playbook.archetype_of` maps an unknown value from the title); `maxItems` allows a little more and the code keeps the ceiling |
+| The premise tournament asked for 16 verbose premises | 204.7 s for the call, 8,583 completion tokens | 6–8 premises, length caps on title/premise, a `max_tokens` ceiling |
+
+Measured again on the same evidence and model (`scripts/bench_ideation.py`):
+
+| Stage | Before | After |
+| --- | --- | --- |
+| `premise_tournament` | 204.7 s, 0–12 premises | **177.4 s**, success |
+| `topic_candidates` | 359.8 s, **0 candidates (fallback)** | **195.2 s, 2 candidates** |
+
+The reported 87.7 tok/s **is** reproducible: warm probes run 95–118 tok/s. The
+first call after an idle period pays the model load (64 s for a 1,229-token
+prompt). The cost is therefore **output volume × sequential calls**, not
+throughput — 6,707–7,372 completion tokens per call at ~40 tok/s when the
+machine is otherwise busy.
+
+### Progressive candidate persistence (mandate §2)
+
+New table `creative_candidates` (migration `0100`) plus
+`intelligence.persist_creative` / `list_creative`: every premise and concept is
+written the moment the model returns it, with its stage, fingerprint, raw
+payload and a `validation` field (`unvalidated` / `valid` / `rejected` /
+`failed_schema`). `run_premise_tournament` and `generate_with_user` persist
+before any ranking, gating or budget check, so a later failure cannot discard
+them. `GET /me/channels/{id}/candidates` exposes them and Discover shows them
+under "Stored concepts" with the validation state — an unvalidated premise is
+labelled as such, never presented as a recommendation.
+
+### Research modes, named for the deliverable (mandate §3)
+
+`quick` (ideas only, 240 s), `standard` (research + qualified concepts, no
+script), `complete` (research, concepts, scripts, packages), `deep` (wider,
+1500 s), `autonomous` (recurring edition, 600 s). `daily` still resolves to
+`standard` so an existing client keeps working. `mode_script_limit` returns 0
+for `quick`, `standard` and `autonomous`: script generation is never forced on
+a request for ideas.
+
+### Independent job heartbeats (mandate §6)
+
+A job's `heartbeat_at` was stamped once at claim time, so a job spending ten
+minutes in a model call looked stale to every peer while it was still working.
+`research_worker` now runs a per-job heartbeat thread (20 s, clearly faster
+than the stale window) and stops it in a `finally`.
+
+### Keyless video references (mandate §5)
+
+The creator's reference channels already expose a public upload feed
+(`youtube.com/feeds/videos.xml?channel_id=…`), read with no key. Those records
+were discarded as "not YouTube". `_persist_discovered` now accepts a
+`feed.entry` record whose URL is a YouTube watch/shorts link, so a keyless run
+produces real video references and therefore a video brief.
+
+## Earlier this session
 
 ## Isolated dev lifecycle + keyless + live model, verified 2026-12-05
 

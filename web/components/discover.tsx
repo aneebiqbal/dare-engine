@@ -10,6 +10,7 @@ import {
   type DiscoveryChannel,
   type ReferenceChannel,
   type ResearchBrief,
+  type StoredCandidate,
 } from "@/lib/api";
 import { Badge, Button, Dialog, Input, PageState, Select, useToast } from "@/components/ui";
 import { Metric, WorkEmpty, WorkHeader } from "./work";
@@ -275,6 +276,7 @@ export function Discover({ channelId }: { channelId: string }) {
   const [references, setReferences] = useState<ReferenceChannel[]>([]);
   const [addingReference, setAddingReference] = useState(false);
   const [memory, setMemory] = useState<CreativeMemoryItem[]>([]);
+  const [candidates, setCandidates] = useState<StoredCandidate[]>([]);
 
   const load = useCallback(async () => {
     if (!channelId) return;
@@ -297,6 +299,9 @@ export function Discover({ channelId }: { channelId: string }) {
   useEffect(() => {
     if (!channelId) return;
     api.creativeMemory(channelId).then((res) => setMemory(res.items)).catch(() => {});
+    api.storedCandidates(channelId)
+      .then((res) => setCandidates(res.items))
+      .catch(() => {});
   }, [channelId]);
 
   const families = useMemo(() => {
@@ -630,6 +635,44 @@ export function Discover({ channelId }: { channelId: string }) {
             <p className="text-sm text-muted">
               Nothing recorded yet. Use “More like this” on a reference and the
               lab will steer toward it.
+            </p>
+          )}
+        </section>
+
+        <section className="flex flex-col gap-3 rounded-md bg-surface p-4 ring-surface">
+          <header className="flex items-center justify-between gap-3">
+            <h3 className="text-base font-medium">Stored concepts</h3>
+            <span className="font-mono text-xs text-muted">{candidates.length}</span>
+          </header>
+          <p className="text-xs text-muted">
+            Written the moment the model returns them. “Unvalidated” means nothing
+            has judged them yet — they are not recommendations.
+          </p>
+          {candidates.length ? (
+            <ul className="flex flex-col gap-2">
+              {candidates.slice(0, 8).map((c) => (
+                <li key={c.id} className="flex flex-col gap-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="line-clamp-2 text-sm font-medium">{c.title}</span>
+                    <Badge tone={c.validation === "valid" ? "success"
+                      : c.validation === "rejected" ? "danger" : "muted"}>
+                      {c.validation}
+                    </Badge>
+                  </div>
+                  {c.premise && (
+                    <span className="line-clamp-2 text-xs text-muted">{c.premise}</span>
+                  )}
+                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                    {c.stage}{c.archetype ? ` · ${c.archetype}` : ""}
+                    {c.effort ? ` · ${c.effort}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">
+              None stored yet. Run research and every premise and concept is kept
+              here even if a later stage fails.
             </p>
           )}
         </section>

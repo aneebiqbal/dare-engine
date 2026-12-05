@@ -75,6 +75,7 @@ import type {
   ResearchBrief,
   DiscoveryQuota,
   CreativeMemoryItem,
+  StoredCandidate,
 } from "./types";
 
 export type {
@@ -154,6 +155,7 @@ export type {
   ResearchBrief,
   DiscoveryQuota,
   CreativeMemoryItem,
+  StoredCandidate,
 } from "./types";
 
 export class ApiError extends Error {
@@ -710,6 +712,12 @@ export const api = {
     get<Discovery>(`/me/channels/${channelId}/discovery${params}`),
   topicSuggestions: (channelId: string) =>
     get<{ items: Suggestion[] }>(`/me/channels/${channelId}/topic-suggestions`),
+  // Premises and concepts stored the moment the model returned them, with the
+  // validation that has actually been done. Never shown as verified picks.
+  storedCandidates: (channelId: string, stage?: string) =>
+    get<{ items: StoredCandidate[]; count: number }>(
+      `/me/channels/${channelId}/candidates${stage ? `?stage=${stage}` : ""}`,
+    ),
   // Creator memory: what this channel has liked and rejected, used as steer by
   // the lab and shown beside the references so the creator sees the through-line.
   creativeMemory: (channelId: string, purpose = "ideation") =>

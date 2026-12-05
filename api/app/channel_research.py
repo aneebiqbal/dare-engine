@@ -792,9 +792,9 @@ def topic_suggestion_actions(channel_id: str, request: Request, payload: dict | 
     from .user_limits import enforce
 
     enforce(user, "research")
-    mode = payload.get("mode") or "daily"
+    mode = intelligence.normalise_mode(payload.get("mode") or "standard")
     if mode not in MODES:
-        raise HTTPException(422, "mode must be quick, daily or deep")
+        raise HTTPException(422, "mode must be one of " + ", ".join(MODES))
     active = _active_runs(channel_id)
     runs, started_ids = [], {}
     rows_by_id = {r["id"]: r for r in rows}
@@ -843,9 +843,9 @@ def start_research(channel_id: str, request: Request, payload: dict | None = Non
     enforce(user, "research")
     channel_id = _own(channel_id, user)
     payload = payload or {}
-    mode = payload.get("mode") or "daily"
+    mode = intelligence.normalise_mode(payload.get("mode") or "standard")
     if mode not in MODES:
-        raise HTTPException(422, "mode must be quick, daily or deep")
+        raise HTTPException(422, "mode must be one of " + ", ".join(MODES))
     more = bool(payload.get("more"))
     codes = payload.get("feedback") or []
     if not isinstance(codes, list) or any(
@@ -1098,6 +1098,48 @@ def channel_discovery(channel_id: str, request: Request, limit: int = 50,
             "note": ("units are the project's documented 10,000/day; verify in "
                      "Google Cloud Console"),
         },
+    }
+
+
+@router.get("/me/channels/{channel_id}/candidates")
+def channel_candidates(channel_id: str, request: Request, stage: str | None = None,
+                        validation: str | None = None, limit: int = 100):
+    """Every stored creative candidate for this channel, with its provenance.
+
+    Premises and concepts are written the moment the model returns them, so a
+    run that stops later still leaves its useful output inspectable. Nothing
+    here is presented as a verified recommendation: the validation field says
+    exactly what was checked.
+    """
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    limit = max(1, min(int(limit), 200))
+    topics = db.read("SELECT id FROM topics WHERE channel_id = %s", (channel_id,)) or []
+    if not topics:
+        return {"items": [], "count": 0}
+    ids = [str(t[0]) for t in topics]
+    placeholders = ",".join(["%s"] * len(ids))
+    sql = (f"SELECT id, topic_id, stage, title, premise, archetype, effort, angle, "
+           f"hook, source_ids, validation, validation_reason, rank, created_at::text "
+           f"FROM creative_candidates WHERE topic_id IN ({placeholders})")
+    params: list = list(ids)
+    if stage:
+        sql += " AND stage = %s"
+        params.append(stage)
+    if validation:
+        sql += " AND validation = %s"
+        params.append(validation)
+    sql += " ORDER BY created_at DESC, rank NULLS LAST LIMIT %s"
+    params.append(limit)
+    rows = db.read(sql, tuple(params)) or []
+    return {
+        "items": [{
+            "id": r[0], "topic_id": str(r[1]), "stage": r[2], "title": r[3],
+            "premise": r[4], "archetype": r[5], "effort": r[6], "angle": r[7],
+            "hook": r[8], "source_ids": r[9] or [], "validation": r[10],
+            "validation_reason": r[11], "rank": r[12], "created_at": r[13],
+        } for r in rows],
+        "count": len(rows),
     }
 
 
@@ -1369,9 +1411,9 @@ def research_batch(channel_id: str, request: Request, payload: dict | None = Non
     enforce(user, "research")
     channel_id = _own(channel_id, user)
     payload = payload or {}
-    mode = payload.get("mode") or "daily"
+    mode = intelligence.normalise_mode(payload.get("mode") or "standard")
     if mode not in MODES:
-        raise HTTPException(422, "mode must be quick, daily or deep")
+        raise HTTPException(422, "mode must be one of " + ", ".join(MODES))
     again = bool(payload.get("again"))
     if payload.get("all"):
         interests = _list(channel_id, only_active=True)[:MAX_RUNS_PER_REQUEST]
