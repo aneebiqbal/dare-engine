@@ -265,3 +265,36 @@ def version():
     from . import build_info
 
     return build_info.info()
+
+
+@app.get("/healthz/runtime")
+def runtime():
+    """Which code, database, scheduler and execution mode this process is.
+
+    Two API processes on one database look identical from the outside, and a
+    stale one will happily claim and execute the other's jobs. This is what
+    tells them apart, and whether this process owns the scheduler lease.
+    """
+    from . import build_info, scheduler_lease
+    from .config import settings
+    from .execution import mode
+
+    identity = scheduler_lease.process_identity()
+    held = scheduler_lease.holder() or {}
+    return {
+        "pid": os.getpid(),
+        "commit": build_info.info().get("build_label"),
+        "source_digest": build_info.info().get("source_digest"),
+        "database": {
+            "host": settings.database_host,
+            "name": settings.database_name,
+            "kind": settings.database_kind,
+        },
+        "deployment_id": settings.resolved_deployment_id,
+        "execution_mode": mode(),
+        "scheduler": {
+            "identity": identity,
+            "lease_holder": held.get("identity"),
+            "holds_lease": held.get("identity") == identity,
+        },
+    }

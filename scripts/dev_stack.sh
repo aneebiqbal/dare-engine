@@ -184,6 +184,12 @@ common_env() {
   # This process runs the model itself. REMOTE_WORKER would enqueue every
   # inference job for a paired device and leave a dev stack stuck on `queued`.
   export EXECUTION_MODE="${DEV_EXECUTION_MODE:-LOCAL_DIRECT}"
+  # Environment identity. Two stacks on one database must not share a job
+  # namespace: the stale-worktree API on :8010 claimed and executed the jobs
+  # the :8012 stack enqueued because both derived the same database-derived id.
+  # An explicit id per stack makes them distinct; production derives it from
+  # the database and needs no value here.
+  export DEPLOYMENT_ID="${DEV_DEPLOYMENT_ID:-dev-${DEV_API_PORT:-api}-${DB_NAME}}"
   export STORAGE_DRIVER=local
   export STORAGE_LOCAL_DIR="$DEV_DIR/storage"
   export UPLOAD_TMP_DIR="$DEV_DIR/uploads"

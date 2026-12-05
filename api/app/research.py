@@ -702,7 +702,17 @@ def start_scheduler() -> None:
     threading.Thread(target=sweeper, name="research-sweeper", daemon=True).start()
 
     def loop():
+        # One scheduler per deployment. A second API process on the same
+        # database (a stale worktree, a second dev stack) must not enqueue its
+        # own copy of the daily work. The lease is DB-backed, so a replica that
+        # dies without releasing is replaced once its lease expires.
+        from . import scheduler_lease
+
+        identity = scheduler_lease.process_identity()
         while True:
+            if not scheduler_lease.guard(identity):
+                time.sleep(30)
+                continue
             # The game-based daily trigger is retired from the creator product.
             # It stays available behind an explicit opt-in; gaming channels
             # research through channel interests like every other niche.
