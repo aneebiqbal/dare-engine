@@ -198,3 +198,16 @@ Merged to local `main` by fast-forward. Not pushed, not deployed.
 | Late model replies after a stopped run | **OPEN** | job result is not read back |
 | Hide duplicate Activity sections on dashboards | **DONE** | |
 | Remaining dense pages, Golden Time, live certification | **NOT STARTED** | |
+
+## Zero lost intelligence (2026-12-05)
+
+| Item | State | Evidence / gap |
+| --- | --- | --- |
+| Late model replies read back | **DONE (offline)** | ledger + sweep; not yet seen with a real device job |
+| Cancel vs timeout vs deletion | **DONE** | `decide`; cancelled and deleted are never revived |
+| Automatic concept recovery | **DONE** | background pass, capped per topic, off when paused |
+| Quick is quick | **DONE (live, function level)** | 8.6 s for 3 saved ideas on `qwen3:4b` |
+| No-evidence fallback | **DONE (unit)** | context-only exploratory ideas |
+| Provider breakers, cached evidence reuse, keyless video discovery | **OPEN** | |
+| Golden Time scheduling of model work | **OPEN** | recovery pass is DB-only |
+| Remaining pages, full live certification | **NOT STARTED** | |

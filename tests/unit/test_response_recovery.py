@@ -159,3 +159,40 @@ def test_quick_contract_asks_for_few_short_fields():
     assert intel.QUICK_CANDIDATE_SCHEMA["properties"]["candidates"]["minItems"] == 1
     full = intel.CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]["properties"]
     assert len(item["properties"]) < len(full) / 2
+
+
+def test_context_only_ideas_cite_nothing_and_forbid_facts(monkeypatch):
+    from app import intelligence as intel
+
+    seen, stored = {}, []
+
+    def fake_run_ai(user, page, kind, system, prompt, schema, **kw):
+        seen.update(prompt=prompt, schema=schema, **kw)
+        return {"candidates": [
+            {"title": "Fix your desk light with what you own", "hook": "h", "angle": "a",
+             "premise": "p", "demonstration": "d", "source_ids": ["e1"]},
+            {"title": "", "hook": "dropped"}, "noise",
+        ]}, False
+
+    monkeypatch.setattr(intel, "run_ai", fake_run_ai)
+    monkeypatch.setattr(intel, "persist_creative",
+                        lambda t, stage, rows, **k: stored.extend(rows) or len(rows))
+    n = intel.context_only_ideas({"id": "u"}, {"id": "t", "name": "DIY desk lighting"}, None,
+                                 run_id="r1")
+    assert n == 1 and stored[0]["sources"] == [] and stored[0]["evidence_refs"] == []
+    assert "NO evidence" in seen["prompt"] and "Do not state statistics" in seen["prompt"]
+    assert "source_ids" not in seen["schema"]["properties"]["candidates"]["items"]["properties"]
+    assert seen["durable"] is False, "a fallback never parks or extends the run"
+
+
+def test_context_only_ideas_fail_closed(monkeypatch):
+    from app import intelligence as intel
+
+    monkeypatch.setattr(intel, "run_ai", lambda *a, **k: (None, True))
+    assert intel.context_only_ideas({"id": "u"}, {"id": "t", "name": "x"}, None) == 0
+
+    def boom(*a, **k):
+        raise RuntimeError("model down")
+
+    monkeypatch.setattr(intel, "run_ai", boom)
+    assert intel.context_only_ideas({"id": "u"}, {"id": "t", "name": "x"}, None) == 0

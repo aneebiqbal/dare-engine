@@ -2,6 +2,28 @@
 
 Updated 2026-12-05 (release-based deploys, activity remote, animated auth).
 
+## Durable AI replies, a real Quick mode and no-evidence fallback, verified 2026-12-05
+
+| Change | Evidence | Kind |
+| --- | --- | --- |
+| A model reply that lands after its run stopped waiting is read back once (`response_recovery.py`, ledger `ai_response_recovery`, migration 0101). Claimed before anything is written; never for a cancelled or deleted run; no prompt or model text copied. | scratch copy: 3 finished jobs -> 2 recovered (4 ideas), 1 `skipped_cancelled`, second sweep examined 0 | offline (seeded jobs) |
+| An ideation call already generating may finish `ideation_grace_seconds` (240) past the budget, direct and device paths | `test_job_body_carries_the_callers_deadline` | unit |
+| Background pass every 2 min from the research worker's maintenance thread, off when automation is paused, capped at 9 undecided recovered ideas per topic | local DB: pass 1 created 3, pass 2 created 0, 24 held | live data, no model |
+| Quick is one compact call (3 ideas, 6 short fields, 900 tokens max) | **8.6 s, 3 cited ideas, saved as 3 visible ideas** with `qwen3:4b` through the real `generate_with_user` | **live model** |
+| Benchmark, same prompt shape straight to Ollama | 6.1 s and 6.2 s warm, ~270 output tokens, 45 tok/s; the old contract averaged 253 s and ~6,200 tokens | live model |
+| No source answered: 3 context-only ideas, uncited, delivered as exploratory and labelled not evidence-backed; never after a cancel | unit tests; the 5 failed topics had 0 stored evidence, so there was nothing to reuse | unit |
+
+| Gate | Result |
+| --- | --- |
+| Unit suite | **1709 passed, 2 skipped, 0 failed** |
+| Local DB | 11 exploratory ideas (was 0 this morning), 24 concepts held behind the per-topic cap |
+
+Not certified live: a late reply through a real device job, Quick end to end
+through the HTTP API and browser, the larger models (only 4.8 GB was
+reclaimable, so the 18-23 GB models were not loaded), the 13-topic batch and
+credential-free video discovery. Provider circuit breakers, Golden Time
+scheduling of model work, and the remaining pages are not started.
+
 ## Idea delivery: stored concepts reach the creator, verified 2026-12-05
 
 Measured on the local stack (`clipdesk_discover`), not assumed:

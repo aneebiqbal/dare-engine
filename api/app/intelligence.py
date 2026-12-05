@@ -366,6 +366,52 @@ QUICK_CANDIDATE_SCHEMA = {
 }
 
 
+CONTEXT_ONLY_SCHEMA = json.loads(json.dumps(QUICK_CANDIDATE_SCHEMA))
+CONTEXT_ONLY_SCHEMA["properties"]["candidates"]["items"]["properties"].pop("source_ids")
+CONTEXT_ONLY_SCHEMA["properties"]["candidates"]["items"]["required"] = [
+    "title", "hook", "angle", "premise", "demonstration"]
+
+
+def context_only_ideas(user: dict, topic: dict, creator: dict | None,
+                       run_id: str | None = None) -> int:
+    """Concepts from the creator's own context when no source answered.
+
+    They cite nothing and are stored without sources, so they can only ever be
+    delivered as exploratory ideas labelled not evidence-backed. The prompt
+    forbids facts and figures: with no evidence there is nothing to check one
+    against. Returns the number stored; 0 on any failure, never an exception.
+    """
+    try:
+        result, fallback = run_ai(
+            user, "topics", "topic_candidates", SYSTEM,
+            f"{creator_brief(creator, topic)}Topic: {topic['name']}\n\n"
+            "No research source could be reached, so there is NO evidence. "
+            f"Propose exactly {QUICK_CANDIDATES} original video ideas this creator could "
+            "film from what they already know and own. For each: a title under 12 "
+            "words; a hook; an angle; a premise; a demonstration (what is shown or "
+            "done on camera). One sentence per field. Do not state statistics, "
+            "dates, study results, news or any measured outcome.\n",
+            CONTEXT_ONLY_SCHEMA,
+            model=(getattr(settings, "quick_model", "") or settings.creative_model
+                   or settings.script_model or None),
+            durable=False, max_tokens=QUICK_MAX_TOKENS, think=False,
+        )
+        if fallback or not result:
+            return 0
+        rows = []
+        for raw in (result.get("candidates") or [])[:QUICK_CANDIDATES]:
+            if not isinstance(raw, dict) or not str(raw.get("title") or "").strip():
+                continue
+            concept = {k: raw.get(k) for k in ("premise", "demonstration", "visible_result")
+                       if isinstance(raw.get(k), str) and raw.get(k).strip()}
+            rows.append({"title": raw["title"], "hook": raw.get("hook"),
+                         "angle": raw.get("angle"), "premise": raw.get("premise"),
+                         "concept": concept, "sources": [], "evidence_refs": []})
+        return persist_creative(topic["id"], "concept", rows, run_id=run_id) if rows else 0
+    except Exception:  # noqa: BLE001 - a fallback that fails is simply no fallback
+        return 0
+
+
 def quick_prompt(topic: dict, shown: list[dict], creator: dict | None) -> str:
     """The whole Quick brief: who it is for, the evidence, and the shape."""
     return (
@@ -6740,6 +6786,28 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                                  "sources_skipped": counters.get("sources_skipped") or []}),
                      run_id),
                 )
+        # No source answered. Rather than end with nothing, write a few ideas
+        # from the creator's own context: uncited, so they are delivered only
+        # as exploratory and labelled not evidence-backed. Never for a cancel.
+        if not _cancelled(run_id):
+            from . import candidate_recovery
+
+            if context_only_ideas(user, topic, None, run_id=str(run_id)):
+                delivered = candidate_recovery.deliver_for_run(run_id) or {}
+                made = int(delivered.get("created") or 0)
+                if made:
+                    db.write_one(
+                        "UPDATE research_runs SET status = 'partially_completed', "
+                        "stage = 'save', ideas_count = %s, detail = %s, "
+                        "counters = counters || %s::jsonb, "
+                        "result = result || %s::jsonb WHERE id = %s",
+                        (made,
+                         f"No source could be reached. {made} exploratory idea(s) "
+                         "from your channel context; none is evidence-backed.",
+                         json.dumps({"ideas": made, "rescued": made, "context_only": True}),
+                         json.dumps({"no_new_reason": "no_evidence_context_only",
+                                     "outcome": OUTCOME_EXPLORATORY}),
+                         run_id))
         ideas.fail_pending_scripts(run_id, reason)
         try:
             from . import research_events
