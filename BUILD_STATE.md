@@ -61,6 +61,24 @@ Tests: `tests/unit/test_research_batch_queue.py` (4) — the single-run guard
 still holds, the batch guard is skipped, a batch enqueues past the active cap,
 and `MAX_RUNS_PER_REQUEST >= 13`. Full unit suite **1560 passed, 2 skipped**.
 
+## Keyless research verified with every key empty, 2026-12-05
+
+Mandate §5: the ordinary creator must not need YouTube/Tavily/Exa/Firecrawl
+keys. Run on this machine with `YOUTUBE_API_KEY`, `TAVILY_API_KEY`,
+`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `SOCIALCRAWL_API_KEY`, `BRAVE_API_KEY` and
+`RAWG_API_KEY` all set to the empty string:
+
+```
+topic "video editing"  →  source_plan: gdelt, rss, github_issues, stackexchange
+collect_evidence(deadline=90s) → 18 records in 19.4s
+providers: github_issues 10, stackexchange 8
+failures: gdelt unavailable (TLS handshake timeout), guardian RSS network-blocked
+```
+
+A dead lane no longer zeroes the run: the keyless lanes carry it. No key is
+required, and no record is fabricated to fill the gap.
+
+
 
 
 ## YouTube-first discovery + gate repairs, verified 2026-12-05
