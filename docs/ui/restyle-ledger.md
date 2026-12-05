@@ -88,6 +88,7 @@ pass. Fixed from their findings:
 | `web/node_modules` was a symlink to an empty directory, so `tsc`, `next build` and the dev server were dead | `cd web && npm ci` (115 packages from the lockfile) |
 | The API container had no `/shared/model_registry.json`, so `GET /dashboard/runtime` returned 500 on every page that reads the local runtime | `docker cp shared/model_registry.json clipdesk-api-1:/shared/` (additive; the router resolves that path) |
 | The previous capture set was taken while the above was broken: `/styleguide`, `/lab` and the first idea/teleprompter/project shots were `/signin` or 500 pages | Re-captured against the healthy stack |
+| Two `next dev` servers shared `web/.next` (the concurrent agent's on `:8012` and this one on `:3000`), which corrupted the webpack cache and made the `/api` proxy intermittently 404 | Cleared `web/.next`, ran the build/sweep against a single server |
 
 A second, concurrent agent was working in this same tree (a resumed Claude Code
 process). Its in-flight work is preserved, not reverted: a new auth shell
@@ -160,6 +161,12 @@ Final index: 244 after PNGs across 61 route slugs (light/dark at 1440×900 and
   unchanged.
 - App content bottom padding is 80px so the assistant FAB cannot cover the last
   row.
+- Accessibility: the top-bar "next action" link and the account-menu button now
+  have accessible names, the logo link uses its visible text as its name, and
+  the assignment due-date input has a label (axe `link-name` / `button-name` /
+  `label-content-name-mismatch` / `label`).
+- Teleprompter mobile: the notes panel is capped at 45vh so the script stage is
+  visible at 390px; the scene stepper and size slider are 44px targets.
 
 ### Verification
 
@@ -169,7 +176,7 @@ Final index: 244 after PNGs across 61 route slugs (light/dark at 1440×900 and
 | Overflow sweep (Playwright, 46 routes × 1440/390) | 0 page-level overflows after the `/` fix |
 | axe sweep (wcag2a/2aa/21a/21aa, same matrix) | 0 violations on the app routes; the only remaining hits are the landing front door (porcelain-on-coral) and the Next dev portal |
 | Console errors | 0 on the re-captured app routes; `/settings` still logs one 422 (backend route conflict, below) |
-| Production build | `cd web && npm run build` exit 0 (see final report) |
+| Production build | `cd web && npm run build` exit 0 — all 60+ routes emitted, including `/forgot`, `/production/teleprompter/[ideaId]`, `/research/ideas/[id]`, `/landing/film` |
 
 Known non-UI blockers, unchanged by the restyle:
 

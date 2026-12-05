@@ -93,7 +93,6 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
         data-tour="account-menu"
         onClick={() => setAccountOpen((v) => !v)}
         aria-haspopup="menu"
-        aria-label={user.display_name || user.email || "Account"}
         aria-expanded={accountOpen}
         className="flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-sm transition hover:bg-surface-2"
       >
@@ -103,7 +102,7 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
         >
           {(user.display_name || user.email || "?").slice(0, 1).toUpperCase()}
         </span>
-        <span className="hidden truncate sm:inline">{user.display_name || user.email}</span>
+        <span className="sr-only sm:not-sr-only truncate">{user.display_name || user.email}</span>
       </button>
       {accountOpen && (
         <div

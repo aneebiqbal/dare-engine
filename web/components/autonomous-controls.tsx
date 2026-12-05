@@ -43,7 +43,7 @@ function value(text: string | number | null): string {
  * what the mode admits, and what is queued. Every number is measured; a probe
  * that could not be taken shows an em dash rather than a guess.
  */
-export function AutonomousControls() {
+export function AutonomousControls({ compact = false }: { compact?: boolean }) {
   const toast = useToast();
   const [state, setState] = useState<GoldenTime | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -96,6 +96,81 @@ export function AutonomousControls() {
   const queuedTotal = state.queued.reduce((n, row) => n + row.queued, 0);
   const activeTotal = state.active.reduce((n, row) => n + row.active, 0);
   const paused = state.mode === "paused";
+
+  if (compact) {
+    // The Activity panel hosts the same controls in the rail's density: a
+    // compact header, the mode row and the same live body.
+    return (
+      <section className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-hi ring-1 ring-text" />
+            Autonomous
+          </h3>
+          <span className="font-mono text-[10px] text-muted">
+            {activeTotal} active · {queuedTotal} queued
+          </span>
+        </div>
+        <div className="flex flex-col gap-2.5 rounded-md border border-border bg-surface px-3 py-2.5">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Operating mode">
+            {state.modes.map((mode) => {
+              const current = mode === state.mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => void choose(mode)}
+                  aria-pressed={current}
+                  className={
+                    current
+                      ? "rounded-full border-[1.5px] border-text bg-hi px-2.5 py-1 text-[11px] font-[560] text-hi-ink transition duration-1 ease-out active:scale-[0.97]"
+                      : "rounded-full border-[1.5px] border-text bg-transparent px-2.5 py-1 text-[11px] font-[560] text-text transition duration-1 ease-out hover:bg-text hover:text-bg active:scale-[0.97]"
+                  }
+                >
+                  {mode}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-muted">{MODE_HINT[state.mode]}</p>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+            <div className="flex flex-col">
+              <dt className="font-mono text-[0.66rem] uppercase tracking-[0.1em] text-muted">Free memory</dt>
+              <dd className="font-mono">{value(r.available_gb === null ? null : `${r.available_gb} GB`)}</dd>
+            </div>
+            <div className="flex flex-col">
+              <dt className="font-mono text-[0.66rem] uppercase tracking-[0.1em] text-muted">Swap</dt>
+              <dd className="font-mono">{value(r.swap_used_gb === null ? null : `${r.swap_used_gb} GB`)}</dd>
+            </div>
+            <div className="flex flex-col">
+              <dt className="font-mono text-[0.66rem] uppercase tracking-[0.1em] text-muted">Load</dt>
+              <dd className="font-mono">{value(r.load)}</dd>
+            </div>
+            <div className="flex flex-col">
+              <dt className="font-mono text-[0.66rem] uppercase tracking-[0.1em] text-muted">Resident</dt>
+              <dd className="truncate font-mono" title={r.resident_models.join(", ") || "none"}>
+                {r.resident_models.length ? r.resident_models[0] : "none"}
+              </dd>
+            </div>
+          </dl>
+          {state.blockers.length > 0 && (
+            <div className="flex flex-col gap-1 rounded-md bg-danger-soft px-2.5 py-1.5 text-[11px] text-danger">
+              {state.blockers.map((b) => (
+                <span key={b}>{b}</span>
+              ))}
+            </div>
+          )}
+          {state.last_defer ? (
+            <p className="text-[11px] text-muted">Last deferred: {state.last_defer.reason}</p>
+          ) : null}
+          <p className="text-[11px] text-muted">
+            Admits {state.admitted.length ? state.admitted.map((a) => a.label).join(" · ") : "nothing"}
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <Section
