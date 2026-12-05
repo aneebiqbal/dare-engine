@@ -4,19 +4,21 @@
     "dashboard-desktop-dark.png",
     "dashboard-desktop-light.png",
     "dashboard-mobile-dark.png",
-    "dashboard-mobile-light.png"
+    "dashboard-mobile-light.png",
+    "autonomous-mobile-light.png",
+    "autonomous-mobile-dark.png"
   ],
   "golden_time": {
     "mode": "balanced",
-    "available_gb": 3.9,
-    "swap_used_gb": 29.0,
+    "available_gb": 5.6,
+    "swap_used_gb": 32.0,
     "power": "ac",
     "resident_models": [
       "qwen3:4b"
     ],
     "blockers": [
-      "Only 3.9 GB of memory is free; balanced mode needs 6.0 GB for a model call.",
-      "Swap is 29.0 GB in use (limit 24.0 GB); the machine is already under memory pressure."
+      "Only 5.6 GB of memory is free; balanced mode needs 6.0 GB for a model call.",
+      "Swap is 32.0 GB in use (limit 24.0 GB); the machine is already under memory pressure."
     ]
   },
   "user": "a69cb0f3-c6da-4b5e-b2df-64499b4c695b"
