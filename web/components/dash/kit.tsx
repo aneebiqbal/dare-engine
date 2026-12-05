@@ -113,11 +113,11 @@ export function Figure({
   );
   const cls = "flex min-w-0 flex-col gap-2 py-1";
   return href ? (
-    <Link href={href} className={`${cls} group rounded-[10px] transition-colors duration-1 ease-out hover:text-text`}>
+    <Link
+      href={href}
+      className={`${cls} rounded-[10px] underline decoration-transparent decoration-[1.5px] underline-offset-[6px] transition-colors duration-1 ease-out hover:decoration-text`}
+    >
       {body}
-      <span className="text-[0.8125rem] font-medium text-text underline decoration-border underline-offset-4 group-hover:decoration-text">
-        Open
-      </span>
     </Link>
   ) : (
     <div className={cls}>{body}</div>

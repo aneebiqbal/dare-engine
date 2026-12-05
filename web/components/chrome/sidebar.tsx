@@ -88,7 +88,7 @@ export function Sidebar({
   }));
 
   return (
-    <div className="flex h-full flex-col gap-5 p-4">
+    <div className="sticky top-0 flex h-[100dvh] flex-col gap-5 p-4">
       <div className="flex items-center justify-between gap-3 px-1">
         <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label="clipdesk">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-hi text-hi-ink ring-1.5 ring-text">
@@ -98,7 +98,7 @@ export function Sidebar({
             <span className="flex min-w-0 flex-col leading-none">
               <span className="font-display text-base font-bold tracking-tight">clipdesk</span>
               <span className="mt-1.5 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
-                {workspace === "admin" ? "Command center" : "Creator OS"}
+                {workspace === "admin" ? "Command" : "Creator OS"}
               </span>
             </span>
           )}

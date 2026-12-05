@@ -58,7 +58,8 @@ function deviceTools(device: RuntimeDeviceRow): string {
   return parts.length ? parts.join(" · ") : "no runtime report";
 }
 
-export function LocalWorkers() {
+/** `embedded`: rendered inside a page that already has its own h1 (Models & devices). */
+export function LocalWorkers({ embedded = false }: { embedded?: boolean } = {}) {
   const [runtime, setRuntime] = useState<RuntimePayload | null>(null);
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
@@ -141,19 +142,28 @@ export function LocalWorkers() {
 
   return (
     <div className="flex flex-col gap-6">
-      <WorkHeader
-        eyebrow="System"
-        title="Local AI workers"
-        status={loading ? "idle" : online ? "done" : "needs"}
-        actions={
-          <>
-            <span className="font-mono text-xs text-muted">
-              {online} online · {devices.filter((d) => d.status === "paired").length} paired
-            </span>
-            <Button size="sm" onClick={() => setConnecting(true)}>Connect this computer</Button>
-          </>
-        }
-      />
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="font-mono text-xs text-muted">
+            {online} online · {devices.filter((d) => d.status === "paired").length} paired
+          </span>
+          <Button size="sm" onClick={() => setConnecting(true)}>Connect this computer</Button>
+        </div>
+      ) : (
+        <WorkHeader
+          eyebrow="System"
+          title="Local AI workers"
+          status={loading ? "idle" : online ? "done" : "needs"}
+          actions={
+            <>
+              <span className="font-mono text-xs text-muted">
+                {online} online · {devices.filter((d) => d.status === "paired").length} paired
+              </span>
+              <Button size="sm" onClick={() => setConnecting(true)}>Connect this computer</Button>
+            </>
+          }
+        />
+      )}
       {connecting && (
         <Card>
           <div className="flex flex-col gap-4">

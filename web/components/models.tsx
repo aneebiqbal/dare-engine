@@ -25,7 +25,8 @@ function gb(bytes: number) {
   return bytes > 0 ? `${(bytes / 1e9).toFixed(2)} GB` : "—";
 }
 
-export function AdminModels() {
+/** `embedded`: rendered inside a page that already has its own h1 (Models & devices). */
+export function AdminModels({ embedded = false }: { embedded?: boolean } = {}) {
   const toast = useToast();
   const [status, setStatus] = useState<ModelStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -188,16 +189,22 @@ export function AdminModels() {
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <WorkHeader
-        eyebrow="Manage"
-        title="Models"
-        status={running.size > 0 || (task && !task.done) ? "running" : "idle"}
-        actions={
-          <span className="font-mono text-xs text-muted">
-            {status?.provider.configured ? "provider configured" : "provider not configured"}
-          </span>
-        }
-      />
+      {embedded ? (
+        <p className="font-mono text-xs text-muted">
+          {status?.provider.configured ? "provider configured" : "provider not configured"}
+        </p>
+      ) : (
+        <WorkHeader
+          eyebrow="Manage"
+          title="Models"
+          status={running.size > 0 || (task && !task.done) ? "running" : "idle"}
+          actions={
+            <span className="font-mono text-xs text-muted">
+              {status?.provider.configured ? "provider configured" : "provider not configured"}
+            </span>
+          }
+        />
+      )}
       {status?.bridge === "down" && (
         <Notice tone="warn">
           Local engine bridge is offline, so this page cannot show real models.

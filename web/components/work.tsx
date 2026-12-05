@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, createContext, useContext, type ReactNode } from "react";
 import type { AdminOverview } from "@/lib/api";
 import { Eyebrow, Progress, Status, StatusDot, type StatusKind } from "./ui";
 
@@ -43,6 +43,17 @@ export function StatusBadge({ status, label }: { status: WorkStatus; label?: str
 
 /* ------------------------------------------------------------------ header */
 
+const EmbeddedContext = createContext(false);
+
+/**
+ * Marks a workspace as embedded inside another page (a tab of a consolidated
+ * admin page). Its `WorkHeader` then renders an `h2`, so the host page keeps
+ * the single `h1`.
+ */
+export function Embedded({ children }: { children: ReactNode }) {
+  return <EmbeddedContext.Provider value={true}>{children}</EmbeddedContext.Provider>;
+}
+
 export function WorkHeader({
   eyebrow,
   title,
@@ -57,11 +68,16 @@ export function WorkHeader({
   /** Optional header media, e.g. the Brain while research is running. */
   media?: ReactNode;
 }) {
+  const embedded = useContext(EmbeddedContext);
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-3">
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h1 className="app-h1 break-words">{title}</h1>
+        {embedded ? <span className="folio">{eyebrow}</span> : <Eyebrow>{eyebrow}</Eyebrow>}
+        {embedded ? (
+          <h2 className="app-h2 break-words">{title}</h2>
+        ) : (
+          <h1 className="app-h1 break-words">{title}</h1>
+        )}
       </div>
       {media}
       <div className="flex flex-wrap items-center gap-3">

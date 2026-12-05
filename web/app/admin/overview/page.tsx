@@ -1,16 +1,18 @@
+import { Suspense } from "react";
 import { AppPage } from "@/components/app-page";
-import { AdminOperations } from "@/components/admin-operations";
+import { CommandCenter } from "@/components/admin/command-center";
+import { PageState } from "@/components/ui";
 import { requireAdmin } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
-// `/admin` itself is redirected to `/` in next.config.mjs (retired gaming-first
-// admin home), so the operations dashboard is linked from here.
-export default async function AdminOverviewPage() {
+export default async function Page() {
   const user = await requireAdmin();
   return (
-    <AppPage user={user} eyebrow="Admin" title="Operations" header={false}>
-      <AdminOperations />
+    <AppPage user={user} eyebrow="Admin" title="Command center" header={false}>
+      <Suspense fallback={<PageState loading />}>
+        <CommandCenter />
+      </Suspense>
     </AppPage>
   );
 }

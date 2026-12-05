@@ -192,7 +192,7 @@ SELECT c.id, COALESCE(c.display_name, c.resolved_handle, c.channel_ref) AS name,
           ORDER BY r.created_at DESC LIMIT 1) AS last_run,
        (SELECT json_build_object(
           'total', count(*),
-          'to_review', count(*) FILTER (WHERE vi.status = 'draft'),
+          'to_review', count(*) FILTER (WHERE vi.status = 'candidate'),
           'approved', count(*) FILTER (WHERE vi.status = 'approved'),
           'scripts_ready', count(*) FILTER (WHERE vi.script_state = 'ready'),
           'scripts_pending', count(*) FILTER (WHERE vi.script_state = 'generating'),

@@ -1,5 +1,5 @@
 import { AppPage } from "@/components/app-page";
-import { Dashboard } from "@/components/dashboard";
+import { CreatorToday } from "@/components/creator/today";
 import { LandingPage } from "@/components/landing-page";
 import { getMe } from "@/lib/server";
 import "./landing/landing.css";
@@ -18,7 +18,7 @@ export default async function Home() {
   if (!user) return <div className="cd"><LandingPage /></div>;
   return (
     <AppPage user={user} eyebrow="Clipdesk" title="Today" header={false}>
-      <Dashboard />
+      <CreatorToday displayName={user.display_name} />
     </AppPage>
   );
 }
