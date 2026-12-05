@@ -49,7 +49,12 @@ GENERIC_TITLE = re.compile(
     # Explainer and news-recap packaging seen in real runs (a6de0088,
     # 00698bc7): "a timeline of programming's evolution", "What's New".
     r"[a-z]['’]s evolution\b|\btimeline of\b|\bhistory of\b|\bthe rise of\b|"
-    r"\bwhat['’]?s new\b|\bnew features in\b|\bwhich is right for you\b)",
+    r"\bwhat['’]?s new\b|\bnew features in\b|\bwhich is right for you\b|"
+    # A view count is never a title. The product assesses reach potential; it
+    # never promises or predicts a number (owner direction 2026-12-05, and the
+    # standing rule that no idea guarantees views).
+    r"\bmillion views?\b|\b\d+ views?\b|\bviral\b|\bgo viral\b|"
+    r"\bview count\b|\bblow up\b|\bguaranteed views?\b)",
     re.I,
 )
 
@@ -407,16 +412,16 @@ def concept_instruction(creator: dict | None = None) -> str:
         "archetype and exactly one creative mechanism:\n"
         + playbook.mechanism_brief() + "\n"
         + playbook.archetype_brief() + "\n"
-        "Fields, one or two sentences each:\n"
+        "Fields (one or two sentences):\n"
         "  archetype: one code above\n"
-        "  audience_problem: the exact person and what they hit\n"
+        "  audience_problem: the person and what they hit\n"
         "  premise: one sentence a non-expert would click\n"
-        "  why_keep_watching: what unfolds until the end\n"
-        "  demonstration: the visual thing that happens on screen\n"
+        "  why_keep_watching: what unfolds to the end\n"
+        "  demonstration: what happens on screen\n"
         "  visible_result: the payoff the viewer sees\n"
-        "  unique_contribution: what existing videos do not do\n"
-        "  humor_mechanism: the comic logic (a misunderstanding, reversal, or "
-        "constraint). Not a random joke.\n"
+        "  unique_contribution: what existing videos miss\n"
+        "  humor_mechanism: the comic logic (misunderstanding, reversal, "
+        "constraint), not a random joke.\n"
         "  effort: quick, moderate, or heavy, for THIS creator\n"
         "  experiment_status: PROPOSED_EXPERIMENT (not run yet), "
         "CREATOR_SUPPLIED_EXPERIENCE, VERIFIED_COMPLETED_EXPERIMENT, "
@@ -432,6 +437,11 @@ def concept_instruction(creator: dict | None = None) -> str:
         "states an outcome ONLY for VERIFIED_COMPLETED_EXPERIMENT, "
         "CREATOR_SUPPLIED_EXPERIENCE or OBSERVED_EXTERNAL_RESULT.\n"
         "- The hook opens the question. It never states the conclusion.\n"
+        "- Curiosity first: any subject, but it must read as a curious video — a "
+        "question whose answer is not obvious, never a subject overview.\n"
+        "- Reach: it should have the potential to travel to a million viewers — "
+        "a question a stranger would ask, a scale anyone can feel. Potential, "
+        "not a promise: never claim, predict or imply a view count.\n"
         "- News is the why_now, not the title. Never '<release>: I try it'.\n"
         "- Never invent a source, statistic, quote, version number, or personal "
         "experience. 'I tried' is not specificity. Do not copy an evidence title.\n"
@@ -1844,6 +1854,20 @@ _TENSION = re.compile(
     r"no one|unverified|untested|myth|wrong|actually|really|does it)\b",
     re.I,
 )
+# Scale and universality: the signals a stranger can feel without knowing the
+# subject. Used only to *rank* ideas by reach potential, never to promise a
+# number — the product never forecasts views.
+_STAKES = re.compile(
+    r"\b(?:first|last|every|everyone|nobody|no one|never|always|world(?:\s+'s)?|"
+    r"biggest|smallest|fastest|slowest|cheapest|most expensive|worst|best|"
+    r"million|billion|all of us|nobody has|no one has|still|after \d+|before \d+)\b",
+    re.I,
+)
+_UNIVERSAL = re.compile(
+    r"\b(?:money|time|health|sleep|memory|attention|food|sleep|deadline|"
+    r"your (?:phone|computer|camera|car|home|job)|everyday|daily)\b",
+    re.I,
+)
 _HEAVY = re.compile(
     r"\b(?:over \d+ (?:days|hours)|\d+ (?:days|weeks)\b|upload\w*|survey\w*|"
     r"interview\w*|\d{3,} (?:clips|files|videos|people)|\d+ hours|"
@@ -1947,6 +1971,31 @@ def quality_scores(candidate: dict, records: list[dict] | None = None,
     else:
         reasons.append("payoff defect: " + ", ".join(sorted(payoff_defects)))
     score("payoff", value, reasons)
+
+    # Reach potential (owner direction 2026-12-05: "each idea generated on our
+    # platform should have potential to reach million views"). This is an
+    # editorial *assessment* used to rank and to steer generation — it is never
+    # a prediction, never shown as an expected number, and never a promise.
+    # Signals: broad curiosity, a scale a stranger can feel, a subject that is
+    # not one tool version, and a payoff that travels.
+    value, reasons = 0, []
+    curiosity_value = int((scores.get("curiosity") or {}).get("score") or 0)
+    if curiosity_value >= 2:
+        value += 1
+        reasons.append(f"curiosity {curiosity_value}/4: a real open question")
+    if _STAKES.search(f"{title} {premise}"):
+        value += 1
+        reasons.append("names a scale or a first/last a stranger can feel")
+    if _UNIVERSAL.search(f"{premise} {promise} {candidate.get('audience') or ''}"):
+        value += 1
+        reasons.append("rests on something everyday, not one tool version")
+    if (scores.get("payoff") or {}).get("score", 0) >= 2 and not (
+            codes & {"TECHNICAL_EXPLANATION", "BORING_SUMMARY", "ARTICLE_RECOMMENDATION"}):
+        value += 1
+        reasons.append("a payoff that travels without a trade audience")
+    if not reasons:
+        reasons.append("no mass-appeal signal found; it may still be a good niche video")
+    score("reach_potential", value, reasons)
 
     # Audience relevance: the channel's own audience and pillars, plus a real
     # viewer question in the evidence. Creator context is not observed demand.
@@ -2845,6 +2894,7 @@ def rank_premises(candidates: list[dict], evidence: list[dict] | None = None,
             "feasibility": scores["feasibility"],
             "evidence": evidence_score(candidate, records, findings),
             "payoff": scores["payoff"],
+            "reach_potential": scores["reach_potential"],
         }
         total = sum(s["score"] for s in picked.values())
         entries.append({

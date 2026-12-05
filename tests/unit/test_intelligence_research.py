@@ -392,7 +392,7 @@ def _candidate(title, angle, **extra):
         "evidence_refs": [{"id": "e1", "authority": "official"}],
         "concept": {
             "audience_problem": "Viewers hear 'the Fed' and cannot say what it does.",
-            "premise": "Twelve votes move the price of money for everyone.",
+            "premise": "Does one vote really set the price of every loan you will take?",
             "demonstration": "Read the FOMC statement on screen line by line.",
             "visible_result": "A marked-up statement and a rate chart.",
             "viewer_transformation": "Can read a rate decision unaided.",

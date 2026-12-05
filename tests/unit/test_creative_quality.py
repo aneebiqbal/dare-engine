@@ -197,7 +197,8 @@ def test_scores_carry_reasons():
     c = cand("Feeding one green-screen still through four Fusion keyer nodes at 300% zoom", [GREEN_Q])
     scores = creative.quality_scores(c)
     assert set(scores) == {"curiosity", "originality", "payoff",
-                           "audience_relevance", "feasibility"}
+                           "audience_relevance", "feasibility",
+                           "reach_potential"}
     assert all(0 <= s["score"] <= 4 and s["reasons"] for s in scores.values())
 
 
@@ -685,3 +686,76 @@ def test_existing_concepts_carry_the_concept_not_only_the_title(monkeypatch):
     out = intelligence._existing_concepts({"id": "u"}, "c")
     assert out[0]["concept"] == {"premise": "same premise", "demonstration": "demo"}
     assert out[0]["sources"] == ["https://a.example/1"] and out[0]["promise"] == "p"
+
+
+def test_a_flat_topic_is_gated_low_curiosity_but_a_real_question_is_not():
+    """Owner direction 2026-12-05: any idea, but it must read as a curious video."""
+    refs = [{"id": "e1", "authority": "authoritative", "url": "https://a.test/1",
+             "title": "Render cache benchmark"}]
+    flat = qualification.score(
+        cand("Video editing software",
+             premise="An overview of video editing software and its features.",
+             demonstration="Show the interface.",
+             visible_result="A screen recording of menus.",
+             unique_contribution="A general introduction."),
+        refs, [], None, [])
+    assert "low_curiosity" in flat[1]["gates"]
+
+    curious = qualification.score(
+        cand("Why does the same export take twice as long on one drive?",
+             premise="Does the same timeline export faster when the render cache "
+                     "sits on a second drive than on the system drive?",
+             demonstration="Export one identical timeline twice, on camera.",
+             visible_result="A two-row table of export times, filled in on camera.",
+             unique_contribution="Measured on this machine, not cited."),
+        refs, [], None, [])
+    assert "low_curiosity" not in curious[1]["gates"]
+
+
+def test_the_curiosity_gate_has_actionable_advice():
+    from app import intelligence
+
+    assert "curious video" in intelligence.REJECTION_ADVICE["low_curiosity"]
+
+
+def test_reach_potential_is_scored_and_ranks_a_mass_appeal_idea_first():
+    """Owner direction 2026-12-05: an idea should have million-view *potential*.
+
+    Scored and used for ranking only — it is an editorial assessment, never a
+    prediction and never a promise of a number.
+    """
+    refs = [{"id": "e1", "authority": "authoritative", "url": "https://a.test/1",
+             "title": "Benchmark"}]
+    broad = cand("Why does every phone throttle after ten minutes?",
+                 premise="Does every phone throttle after ten minutes of "
+                         "recording, or is it just this one?",
+                 demonstration="Record ten minutes on four phones, on camera.",
+                 visible_result="A four-row table of when each phone throttled.",
+                 unique_contribution="Tested four phones, not one.")
+    niche = cand("A note about one DaVinci Resolve cache setting",
+                 premise="An overview of one cache setting in one editor.",
+                 demonstration="Show the setting.",
+                 visible_result="A screenshot of the setting.",
+                 unique_contribution="A single setting.")
+    ranked = creative.rank_premises([niche, broad], refs)
+    assert ranked[0]["index"] == 1
+    scores = creative.quality_scores(broad, refs)
+    assert "reach_potential" in scores
+    assert scores["reach_potential"]["score"] >= 2
+
+
+def test_a_title_promising_views_is_a_defect():
+    c = cand("This trick got a million views")
+    assert "GENERIC_TITLE" in creative.defects(c) or creative.GENERIC_TITLE.search(c["title"])
+
+
+def test_reach_potential_is_never_presented_as_a_prediction():
+    """The score's own reasons must not claim an outcome or a number."""
+    refs = [{"id": "e1", "authority": "authoritative", "url": "https://a.test/1",
+             "title": "Benchmark"}]
+    c = cand("Why does every phone throttle after ten minutes?",
+             premise="Does every phone throttle after ten minutes of recording?",
+             demonstration="Record on four phones.", visible_result="A table.",
+             unique_contribution="Four phones.")
+    reasons = " ".join(creative.quality_scores(c, refs)["reach_potential"]["reasons"])
+    assert "views" not in reasons.lower()

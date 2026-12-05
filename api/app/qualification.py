@@ -16,6 +16,12 @@ from editorial import DIMENSIONS, score_opportunity
 
 QUALIFICATION_VERSION = "ccie-qualification-2"
 
+# Owner direction 2026-12-05: an idea can be about anything, but it has to read
+# as a *curious* video. `creative.quality_scores` rates curiosity 0-4 (a real
+# tension, an open question, a concrete subject, the unknown it resolves); a
+# candidate below this floor is a topic, not a video.
+CURIOSITY_FLOOR = 2
+
 GENERIC_PREMISE = re.compile(
     r"\b(future of|what (we|to) can expect|everything you need|top \d+|"
     r"the ultimate guide|a comprehensive guide|beginner'?s guide|"
@@ -440,6 +446,14 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
     originality = ratings.get("originality_differentiation") or 0
     if not _differentiation_evidenced(candidate, originality, lenses, prior_pool):
         gates.append("weak_differentiation")
+    # Curiosity is the product (owner direction, 2026-12-05: "it could be any
+    # idea but we need to make it like a curious video"). A candidate whose
+    # premise holds no tension, names no open question and is not anchored in a
+    # real audience problem is a topic, not a video — so it does not lead. It is
+    # still preserved with the reason; a later round can rescue or refine it.
+    curiosity = (creative_quality.get("scores") or {}).get("curiosity") or {}
+    if int(curiosity.get("score") or 0) < CURIOSITY_FLOOR:
+        gates.append("low_curiosity")
     qualification = {
         "algorithm_version": QUALIFICATION_VERSION,
         "classification": classification,
