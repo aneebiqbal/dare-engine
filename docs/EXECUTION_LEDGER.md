@@ -1,0 +1,107 @@
+# Clipdesk execution ledger
+
+Canonical truth is `BUILD_STATE.md`. This ledger tracks the autonomous mandate:
+acceptance gates, workstreams, evidence and the next executable task. Updated
+after every verified change.
+
+Last updated: 2026-12-05.
+
+## Baseline (verified this session)
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Unit suite | **1553 passed, 2 skipped, 0 failed** (65 s) | scratch DB `clipdesk_unit` on `127.0.0.1:15432` (Docker test-db), migrations applied to 100 tables |
+| TypeScript | **clean** | `cd web && npx tsc --noEmit -p .` exit 0 |
+| Working tree | **clean** | commits `49b731f` (YouTube-first discovery), `61b8ab6` (benchmark records), `cb9df00` (Discover workspace) |
+| Production | live but behind | `https://clipdesk.bpulse.dev` (API under `/api`); VPS DB has 86 migrations, local has 87 |
+| Breakthrough Pulse | live | channel `6ca779bb-…` under `aneeb@bpulse.dev`, persona v1 / strategy v1, 6 pillars, 6 references |
+
+Environment facts that keep biting:
+
+- `127.0.0.1:15432` is the **Docker test DB**, not the VPS. The VPS tunnel was
+  killed; local dev currently cannot reach the production DB.
+- `.env` `DATABASE_URL` points at `127.0.0.1:15432/clipdesk`, which **does not
+  exist** in the test container. Local API runs against `.env` fail.
+- The **local worker is paired to the local Docker API** (`:8000`, DB
+  `clipdesk-db-1`), not the VPS — so VPS research runs can never be claimed.
+- SSH to `deploy@162.35.45.37` works but is intermittently slow; keep VPS
+  commands short and bounded.
+
+## Acceptance gates (mandate §15)
+
+| # | Gate | Target | Status |
+| --- | --- | --- | --- |
+| G1 | Durable visible outcome per submitted topic | 100% | partially — `research_runs` always reaches a terminal state; needs the 13-topic batch proof |
+| G2 | Healthy research attempts returning useful ideas | ≥95% | **unmeasured** — no live worker, no benchmark run |
+| G3 | Silent failures / discarded completed artifacts | 0 | partially — `reconcile` + checkpoints exist; needs fault injection |
+| G4 | Fabricated evidence | 0 | holds by design (no predicted metrics, honest `null`) |
+| G5 | Cross-channel data leakage | 0 | `tests/acceptance/test_cross_creator_isolation.py` |
+| G6 | Distinct concepts per healthy mission | 5–6 | `MAX_SCRIPTS_PER_RUN = 6`; needs live proof |
+| G7 | First useful idea | ≤4 min | **missed** (~3.4 min measured on 27B; target is 4 min so borderline) |
+| G8 | 5–6 complete production packages | ≤15 min | **unmeasured** live |
+| G9 | Critical functional/visual defects | 0 | needs browser certification |
+| G10 | Mandatory commercial research keys | 0 | holds — keyless lanes planned for every topic |
+
+## Workstreams
+
+### W1 — Research reliability (mandate §7) — **active, highest priority**
+Owner report: ~8 of 13 attempts fail; others complete with no ideas.
+
+Evidence on the VPS DB (17 runs): 10 `budget_exhausted`, 3 `interrupted`,
+3 `running`, 1 `done`. Per-run counters on the exhausted runs:
+
+| run | active s | parked s | parks | ideas |
+| --- | --- | --- | --- | --- |
+| `7c27d6b5` | 546.6 | 642.0 | 21 | 0 |
+| `ee83b18a` | 430.2 | 283.4 | 10 | 0 |
+| `b7b7e3db` (running) | 348.6 | 631.9 | 21 | 0 |
+
+`park_reason = device_busy`, `queue_credit_seconds = 642` (capped). The runs
+parked until the budget+credit ceiling passed, then stopped with 0 ideas. The
+device that should have served them is the **local worker, paired to the local
+Docker API/DB**, so it can never claim a VPS run.
+
+Landed: `budget_stop_reason` — a run that queued ≥3 times and waited longer
+than it generated now reports "your computer was busy … resume when it is
+free" with `counters.device_busy_exhausted`, instead of a misleading
+"budget exhausted". 3 unit tests.
+
+Still open: the queue mismatch is an owner action (worker re-pair) and the
+code that fixes the budget is not deployed.
+
+### W2 — Discover workspace (mandate §12) — **done, verified**
+`web/components/channel-discover-tab.tsx`, `channelApi.discovery`, Discover tab
+in the channel workspace. Verified in Chromium against seeded data: populated,
+filtered (Shorts → 3 of 9), empty, zero console errors. Commit `cb9df00`.
+Blocked from being useful in production until migration `0098` and the
+discovery route are deployed (the endpoint **404s** there today).
+
+### W3 — Local model routing (mandate §11)
+`qwen3.6:35b-mlx` **pull finished** (23 GB, `qwen36 exit=0`); registry records
+the measured 87.7 tok/s. 27B is resident. Blocked on a worker paired to the
+right queue for live measurement.
+
+### W4 — Live certification (mandate §14)
+Journey runners D/E/H/J wired. Blocked on worker re-pairing (owner action).
+
+### W5 — Unified brain / tool harness (mandate §3, §4)
+Not started. Large. Depends on W1 reliability and a healthy worker.
+
+### W6 — UI completion (mandate §12)
+Discover (W2) done. Remaining nav gaps: a global Discover entry (currently
+channel-scoped, which matches where the data lives).
+
+## Blockers that need the owner
+
+1. **Deploy local main to the VPS** (authorized) — brings `0098`, the 900 s
+   budget and the park diagnostics; without it Discover 500s in production.
+2. **Worker re-pair to the VPS API** — Settings → Devices → connect code. Until
+   then VPS research runs park forever.
+3. **GitHub push** — authorized account + rotate the exposed PAT.
+
+## Next executable action
+
+Await owner authorization for the deploy and the worker pairing. Meanwhile the
+next self-contained task is the unified Brain/tool-harness scaffold (W5), or
+further UI gaps.
+

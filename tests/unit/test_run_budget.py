@@ -102,3 +102,35 @@ def test_interactive_calls_keep_the_configured_timeout(monkeypatch):
     monkeypatch.setattr(ai, "current_research_deadline", lambda: None)
     ai.run_ai({"id": "u"}, "assistant", "chat", "s", "p")
     assert fake.seen_timeout == 120
+
+
+def test_a_budget_stop_tells_the_truth_when_the_computer_was_busy():
+    """A run that queued behind a busy device did not spend its generation
+    budget; the reason must send the creator to the right fix."""
+    from app.intelligence import budget_stop_reason
+
+    parked = {"parked_seconds": 642.0, "active_seconds": 546.0, "parks": 21}
+    reason, busy = budget_stop_reason(parked, 600, "ideate")
+    assert busy is True
+    assert "your computer was busy" in reason
+    assert "21 queues" in reason and "642s" in reason
+
+
+def test_a_real_overrun_is_still_reported_as_an_exhausted_budget():
+    from app.intelligence import budget_stop_reason
+
+    reason, busy = budget_stop_reason(
+        {"parked_seconds": 4.0, "active_seconds": 590.0, "parks": 1}, 600, "gate"
+    )
+    assert busy is False
+    assert reason == "the run's 600s execution budget was exhausted at the 'gate' checkpoint"
+
+
+def test_one_short_wait_is_not_mistaken_for_a_busy_computer():
+    from app.intelligence import budget_stop_reason
+
+    reason, busy = budget_stop_reason(
+        {"parked_seconds": 30.0, "active_seconds": 570.0, "parks": 2}, 600, "gate"
+    )
+    assert busy is False
+    assert "execution budget was exhausted" in reason

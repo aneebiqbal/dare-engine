@@ -3244,6 +3244,33 @@ def _check_budget(deadline_epoch: float) -> None:
         raise BudgetExhausted()
 
 
+def budget_stop_reason(counters: dict, budget_seconds: int,
+                       checkpoint: str) -> tuple[str, bool]:
+    """The truthful reason a run stopped at its ceiling, and whether a busy
+    computer caused it.
+
+    A run that queued 21 times behind a busy device burns its budget *waiting*,
+    not generating. Reporting that as an exhausted execution budget sends the
+    creator to the wrong fix; the actionable message is "your computer was
+    busy, resume when it is free".
+    """
+    parked = float(counters.get("parked_seconds") or 0.0)
+    active = float(counters.get("active_seconds") or 0.0)
+    parks = int(counters.get("parks") or 0)
+    if parks >= 3 and parked >= max(active, 1.0):
+        return (
+            f"your computer was busy: this run waited {parked:.0f}s across "
+            f"{parks} queues and never reached the model — resume it when the "
+            f"computer is free",
+            True,
+        )
+    return (
+        f"the run's {budget_seconds}s execution budget was exhausted at the "
+        f"'{checkpoint}' checkpoint",
+        False,
+    )
+
+
 def _check_stage(stage: str, deadline_epoch: float, budget_seconds: int) -> None:
     """Refuse to start a stage that would leave too little time for the rest."""
     _check_budget(deadline_epoch)
@@ -6234,8 +6261,9 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         # persisted stays visible; the unfinished scripts are failed with the
         # real reason and the run is resumable from its last checkpoint.
         at = checkpoints[-1] if checkpoints else "plan"
-        default = (f"the run's {budget_seconds}s execution budget was exhausted "
-                   f"at the '{at}' checkpoint")
+        default, device_busy = budget_stop_reason(counters, budget_seconds, at)
+        if device_busy:
+            counters["device_busy_exhausted"] = True
         reason = (getattr(exc, "message", None) or default)[:300]
         try:
             # (Agent F) Saved concepts whose scripts never started (the budget
@@ -6828,7 +6856,8 @@ def start_topic_run(topic_id: str, user: dict,
                     channel_id: str | None = None,
                     mode: str = "daily", force: bool = False,
                     interest_id: str | None = None,
-                    feedback: dict | None = None) -> dict:
+                    feedback: dict | None = None,
+                    queue: bool = False) -> dict:
     if get_topic(topic_id) is None:
         raise ValueError("topic not found")
     if mode not in RESEARCH_MODES:
@@ -6909,7 +6938,11 @@ def start_topic_run(topic_id: str, user: dict,
             # One active run per channel: the daily scheduler and the UI must
             # never stack a queue of research behind a single worker. A
             # deliberate "research more" (force) still creates its own run.
-            if duplicate is None and not force and channel_id:
+            # `queue` is the batch path ("Research all"/"Research selected"):
+            # every selected topic gets its own durable run and the research
+            # pool bounds how many actually execute at once, so a 13-topic
+            # batch is not silently truncated to the first topic.
+            if duplicate is None and not force and channel_id and not queue:
                 cur.execute(
                     "SELECT id, stage FROM research_runs WHERE channel_id = %s "
                     "AND status IN ('running', 'waiting') AND topic_id <> %s "

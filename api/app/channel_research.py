@@ -26,7 +26,7 @@ MODES = intelligence.RESEARCH_MODES
 STATUSES = ("active", "paused")
 MAX_INTERESTS = 30          # per channel
 MAX_ITEMS_PER_POST = 20
-MAX_RUNS_PER_REQUEST = 5    # "research everything" never fans out further
+MAX_RUNS_PER_REQUEST = 25   # "research everything" never fans out further
 MAX_ACTIVE_RUNS = 6         # running or waiting, per channel
 MAX_LABEL = 120
 MAX_QUESTION = 300
@@ -864,6 +864,11 @@ def start_research(channel_id: str, request: Request, payload: dict | None = Non
     if not interests:
         raise HTTPException(422, "add an interest to this channel before researching")
     active = _active_runs(channel_id)
+    # With no specific interest this is "research every direction", the same
+    # intent as the batch path: each direction gets its own durable run and the
+    # research pool bounds real concurrency. A single chosen direction keeps
+    # the one-live-run-per-channel guard.
+    queue_all = not bool(payload.get("interest_id"))
 
     runs: list[dict] = []
     for interest in interests:
@@ -881,6 +886,7 @@ def start_research(channel_id: str, request: Request, payload: dict | None = Non
             started = intelligence.start_topic_run(
                 topic_id, user, channel_id, mode, force=more,
                 interest_id=interest["id"], feedback=feedback,
+                queue=queue_all,
             )
         except ValueError as exc:
             raise HTTPException(404 if "not found" in str(exc) else 422, str(exc))
@@ -1273,7 +1279,7 @@ def _topic_run_now(channel_id: str, topic_id: str):
 
 
 def _queue_interest(user: dict, channel_id: str, interest: dict, mode: str,
-                    again: bool, active: int) -> dict:
+                    again: bool, active: int, queue: bool = False) -> dict:
     """Queue one interest's research behind the queue's own concurrency cap.
 
     Unlike the single-run path, another topic running for the channel does
@@ -1281,6 +1287,10 @@ def _queue_interest(user: dict, channel_id: str, interest: dict, mode: str,
     (or ``RESEARCH_CONCURRENCY``) at a time. Per topic it still never stacks
     a second live run, and a topic researched today is only redone when the
     creator asks to research it again.
+
+    ``queue`` is the batch path: it enqueues the run instead of refusing once
+    ``MAX_ACTIVE_RUNS`` is reached, so every selected topic gets a durable,
+    resumable run and the research pool bounds real concurrency.
     """
     base = {"interest_id": interest["id"], "label": interest["label"],
             "run_id": None, "job_id": None, "topic_id": interest.get("topic_id"),
@@ -1296,14 +1306,14 @@ def _queue_interest(user: dict, channel_id: str, interest: dict, mode: str,
     if current and not again and intelligence.should_dedupe(current[1]):
         return {**base, "run_id": str(current[0]), "status": current[1], "duplicate": True,
                 "reason": "researched today; use Research again for a new pass"}
-    if active >= MAX_ACTIVE_RUNS:
+    if active >= MAX_ACTIVE_RUNS and not queue:
         return {**base, "status": "not_started",
                 "reason": f"{MAX_ACTIVE_RUNS} runs are already active for this channel"}
     feedback = {"codes": [], "note": None, "more": True} if again else None
     try:
         started = intelligence.start_topic_run(
             topic_id, user, channel_id, mode, force=True,
-            interest_id=interest["id"], feedback=feedback,
+            interest_id=interest["id"], feedback=feedback, queue=queue,
         )
     except ValueError as exc:
         return {**base, "status": "not_started", "reason": str(exc)[:200]}
@@ -1334,6 +1344,8 @@ def research_batch(channel_id: str, request: Request, payload: dict | None = Non
         raise HTTPException(422, "mode must be quick, daily or deep")
     again = bool(payload.get("again"))
     if payload.get("all"):
+        # Every active interest, not the first five: a 13-topic channel must be
+        # able to research all 13 (mandate §8).
         interests = _list(channel_id, only_active=True)[:MAX_RUNS_PER_REQUEST]
     else:
         ids = payload.get("interest_ids")
@@ -1348,7 +1360,8 @@ def research_batch(channel_id: str, request: Request, payload: dict | None = Non
     active = _active_runs(channel_id)
     runs = []
     for interest in interests:
-        result = _queue_interest(user, channel_id, interest, mode, again, active)
+        result = _queue_interest(user, channel_id, interest, mode, again, active,
+                                 queue=True)
         if result.get("run_id") and not result.get("duplicate"):
             active += 1
         runs.append(result)

@@ -2,6 +2,67 @@
 
 Updated 2026-12-05 (YouTube-first discovery, quality-gate repairs, measured 35B routing).
 
+## Discover workspace + park diagnostics, verified 2026-12-05
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Unit suite | **1553 passed, 2 skipped, 0 failed** (65 s) | scratch DB `clipdesk_unit`; 100 tables after all 87 migrations |
+| TypeScript | **clean** | `cd web && npx tsc --noEmit -p .` exit 0 |
+| Commits | **3 reviewable commits** | `49b731f` discovery sprint, `61b8ab6` benchmark records, `cb9df00` Discover workspace |
+| Discover tab (populated) | **verified in Chromium** | seeded 9 videos / 5 channels; filters, landscape, cards, no console errors |
+| Discover tab (empty) | **verified** | "No video references yet" + what will appear |
+| Discover filter | **verified** | Format=Shorts → "3 of 9 videos", landscape stays whole-set |
+| Park diagnostics | **fixed + 3 unit tests** | `intelligence.budget_stop_reason`; a run that queued ≥3 times and waited longer than it generated now says "your computer was busy … resume when it is free" instead of "budget exhausted" |
+
+### Production is behind local, and the worker is on the wrong queue
+
+Measured on the real VPS, not assumed:
+
+| Fact | Value |
+| --- | --- |
+| VPS migrations | **86** (latest `0097`) — local has **87** (`0098_discovered_videos`) |
+| VPS `discovered_videos` | **does not exist** → `GET /me/channels/{id}/discovery` returns **404** in production (route absent, not a 500) |
+| VPS run budget | **600 s** (local `settings.run_budget_seconds` is 900) |
+| Local worker token | **HTTP 401** against `127.0.0.1:8000` — the Docker API, not the VPS |
+| Worker queue | the Docker API uses `db:5432` (`clipdesk-db-1`, 2 users, 0 channels) — **not** the VPS DB |
+| VPS research runs | 10 `budget_exhausted`, 3 `interrupted`, 3 `running`, 1 `done` |
+
+Root cause of the "8 of 13 fail" symptom on the current setup: the local worker
+is paired to the **local Docker API/DB**, while the research runs that park are
+on the **VPS DB**. Those runs park 21 times (`park_reason=device_busy`) waiting
+for a device that will never claim them, then stop. Two runs measured
+`parked_seconds=642` / `active_seconds=546` — the budget was spent *waiting*.
+
+Both fixes (0098 + the 900 s budget) are committed locally but **not deployed**,
+and the worker must be **re-paired to the VPS API**. Both are owner actions.
+
+## Research All queues every selected topic, verified 2026-12-05
+
+Mandate §8/§15: "Research All" must give every selected topic a durable,
+independently completed run. Two behaviours broke that:
+
+| Defect | Before | After |
+| --- | --- | --- |
+| `start_topic_run` refused any second topic while a channel run was live | batch returned the **first** run as a "duplicate" for every other topic | a new `queue=` flag (batch path only) skips that guard; the single-run path keeps it |
+| `_queue_interest` returned `not_started` at `MAX_ACTIVE_RUNS` (6) | topics 7+ silently dropped | the batch path enqueues; the research pool bounds real concurrency |
+| `MAX_RUNS_PER_REQUEST = 5` | "Research all" took the first **five** active interests | **25**; a 13-topic channel is covered |
+| `start_research` with no chosen interest | same single-live-run refusal | `queue_all` — same intent as the batch |
+
+Verified end to end against the scratch DB over the real HTTP API:
+
+```
+13 active interests → POST /me/channels/{id}/research/batch {"all": true}
+first pass:  requested=5  started=5  duplicate=0  not_started=0
+second pass: requested=13 started=8  duplicate=5   (the 5 already live — correct idempotency)
+DB:          research_runs for the channel = 13, distinct topic_id = 13, jobs = 13
+```
+
+Tests: `tests/unit/test_research_batch_queue.py` (4) — the single-run guard
+still holds, the batch guard is skipped, a batch enqueues past the active cap,
+and `MAX_RUNS_PER_REQUEST >= 13`. Full unit suite **1560 passed, 2 skipped**.
+
+
+
 ## YouTube-first discovery + gate repairs, verified 2026-12-05
 
 The fundamental product correction (mandate §1): the research object is a video,

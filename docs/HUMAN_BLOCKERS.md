@@ -20,6 +20,8 @@ certification that has not happened.
 | 12 | Open-source licence decision | licensing | SBOM/release | dependency audit | choose licence (permissive recommended) |
 | 13 | Apple signing/notarisation | installable macOS app | certified macOS install | unsigned `.dmg` builds | supply certificate |
 | 14 | Windows machine + signing certificate | Windows installer | Windows certification | documented build steps | provide machine/cert |
+| 15 | Authorisation to deploy local `main` to the VPS | ship `0098`, the 900 s budget and the park diagnostics | live Discover, reliable research budgeting | everything is committed and unit-verified locally | approve `scripts/deploy-pm2.sh` |
+| 16 | Worker pairing against the **VPS** API | the local worker is paired to the local Docker DB, so VPS research runs park forever | live end-to-end research | code, tests, recorded providers | Settings → Devices → connect code, then point the worker at `https://clipdesk.bpulse.dev/api` |
 
 ## Evidence still unavailable
 
