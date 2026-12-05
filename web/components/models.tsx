@@ -333,6 +333,79 @@ export function AdminModels() {
       </Card>
 
       <Card>
+        <span className="folio">Model inventory</span>
+        <p className="mt-1 text-sm text-muted">
+          What is installed here, what the registry knows about it, and what it
+          has actually been used for in the last 30 days. Throughput is the
+          measured Clipdesk figure, not the vendor's.
+        </p>
+        <div className="mt-4">
+          <Table
+            head={["Model", "Size", "Context", "Quant", "License",
+                   "Measured", "Schema", "Uses", "Capabilities"]}
+            caption="Installed and known models"
+          >
+            {Object.entries(status?.inventory || {}).map(([name, m]) => {
+              const measured = m.measured_2026_12_05 || {};
+              return (
+                <Tr key={name}>
+                  <Td>
+                    <span className="inline-flex items-center gap-2">
+                      <StatusDot tone={m.installed ? "success" : "muted"}
+                                 label={m.installed ? "installed" : "not installed"} />
+                      <span className="font-mono text-xs">{name}</span>
+                    </span>
+                  </Td>
+                  <Td>{m.resident_gb ? `${m.resident_gb} GB` : "—"}</Td>
+                  <Td>{m.context ? m.context.toLocaleString() : "—"}</Td>
+                  <Td>{m.quant || "—"}</Td>
+                  <Td>{m.license || "—"}</Td>
+                  <Td>
+                    {typeof measured.creative_tok_s === "number"
+                      ? `${measured.creative_tok_s} tok/s`
+                      : "—"}
+                  </Td>
+                  <Td>{measured.schema_valid || "—"}</Td>
+                  <Td>
+                    {m.usage
+                      ? `${m.usage.calls} call${m.usage.calls === 1 ? "" : "s"} · ${m.usage.tokens.toLocaleString()} tok`
+                      : "never"}
+                  </Td>
+                  <Td>
+                    <span className="line-clamp-2 text-xs text-muted">
+                      {(m.capabilities || []).join(", ") || "—"}
+                    </span>
+                  </Td>
+                </Tr>
+              );
+            })}
+          </Table>
+        </div>
+
+        <div className="mt-6">
+          <span className="folio">Current task assignment</span>
+          <p className="mt-1 text-sm text-muted">
+            What the router picks right now for each job kind, given the models
+            resident and the memory available.
+          </p>
+          <div className="mt-3">
+            <Table head={["Job kind", "Capability", "Model"]}
+                   caption="Live model routing">
+              {(status?.assignments || []).map((a) => (
+                <Tr key={a.kind}>
+                  <Td>{a.kind}</Td>
+                  <Td>{a.capability}</Td>
+                  <Td>
+                    <span className="font-mono text-xs">{a.model || "none"}</span>
+                  </Td>
+                </Tr>
+              ))}
+            </Table>
+          </div>
+        </div>
+      </Card>
+
+      <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="folio">Local models</span>

@@ -41,14 +41,47 @@ def _post(path: str, payload: dict, timeout: float = 60):
         return None, f"{type(exc).__name__}: {exc}"
 
 
+def _usage_by_model() -> dict:
+    """What the installed models have actually been used for, from ai_usage.
+
+    Count, total tokens and last use per model over the last 30 days — real
+    usage, so the page can show which model is doing the work rather than which
+    one is merely installed.
+    """
+    from . import db
+
+    rows = db.read(
+        "SELECT model, count(*), COALESCE(sum(prompt_tokens + completion_tokens), 0), "
+        "max(created_at)::text FROM ai_usage "
+        "WHERE created_at > now() - interval '30 days' "
+        "GROUP BY model", ()) or []
+    return {
+        r[0]: {"calls": int(r[1] or 0), "tokens": int(r[2] or 0),
+               "last_used": r[3]}
+        for r in rows if r[0]
+    }
+
+
 @router.get("/admin/models")
 def models(request: Request):
     from .settings_store import get as stored
+    from . import model_router
 
     engine, error = _get("/models")
     provider = stored("llm_provider") or settings.llm_provider
     base_url = stored("llm_base_url") or settings.llm_base_url
     model = stored("llm_model") or settings.llm_model
+    registry = model_router.registry()
+    known = registry.get("models") or {}
+    installed = [m.get("name") for m in ((engine or {}).get("ollama", {}) or {}).get("models", [])]
+    usage = _usage_by_model()
+    # What the router would pick right now, per job kind, so the page shows the
+    # live assignment rather than a static wish.
+    assignments = []
+    for kind, capability in (registry.get("kind_capability") or {}).items():
+        chosen = model_router.select_for_kind(kind)
+        assignments.append({"kind": kind, "capability": capability,
+                            "model": chosen})
     return {
         "bridge": "up" if error is None else "down",
         "error": error,
@@ -62,6 +95,15 @@ def models(request: Request):
             "vision_model": settings.vision_model,
         },
         "engine": engine,
+        # The definitive inventory: what the registry claims, what is actually
+        # installed here, and what each model has actually been used for.
+        "inventory": {
+            name: {**known.get(name, {}), "installed": name in installed,
+                   "usage": usage.get(name)}
+            for name in sorted(set(known) | set(installed))
+        },
+        "assignments": sorted(assignments, key=lambda a: a["kind"]),
+        "profiles": model_router.profiles(),
     }
 
 

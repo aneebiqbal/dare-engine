@@ -734,6 +734,30 @@ export type ModelProvider = {
   vision_model: string;
 };
 
+export type ModelInventoryEntry = {
+  params?: string;
+  active_params?: string;
+  size_gb?: number;
+  resident_gb?: number;
+  context?: number;
+  quant?: string;
+  license?: string;
+  capabilities?: string[];
+  quality?: Record<string, number>;
+  available?: boolean;
+  measured_2026_12_05?: { creative_tok_s?: number; reasoning_tok_s?: number;
+                           schema_valid?: string; [k: string]: unknown };
+  note?: string;
+  installed: boolean;
+  usage?: { calls: number; tokens: number; last_used: string | null };
+};
+
+export type ModelAssignment = {
+  kind: string;
+  capability: string;
+  model: string | null;
+};
+
 export type ModelStatus = {
   bridge: "up" | "down";
   error: string | null;
@@ -750,6 +774,9 @@ export type ModelStatus = {
     mlx: MlxState;
     host: HostMemory;
   } | null;
+  inventory?: Record<string, ModelInventoryEntry>;
+  assignments?: ModelAssignment[];
+  profiles?: Record<string, { max_resident_gb?: number; note?: string }>;
 };
 
 export type PullTask = {
