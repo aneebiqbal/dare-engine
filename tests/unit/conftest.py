@@ -97,6 +97,28 @@ _KEY_STORAGE_TESTS = ("test_keys", "test_worker_llm", "test_reddit_brave_connect
 
 
 @_pytest.fixture(autouse=True)
+def _chunked_script_path(monkeypatch):
+    """Exercise the proven chunked script path by default.
+
+    `generate_full_script` tries a one-call fast path first (2026-12-06). The
+    tests that assert the chunked behaviour — bounded parts, targeted repair,
+    top-up — predate it and their fake model returns an outline with no
+    narration, so the fast path falls back and adds a call. The fast path is
+    tested directly in `test_single_pass_script.py`.
+    """
+    api = str(ROOT / "api")
+    if api not in sys.path:
+        sys.path.insert(0, api)
+    try:
+        from app import scripts
+    except Exception:  # noqa: BLE001
+        yield
+        return
+    monkeypatch.setattr(scripts.settings, "script_single_pass", False)
+    yield
+
+
+@_pytest.fixture(autouse=True)
 def _no_shared_key_reads(request, monkeypatch):
     """`keys.resolve` reads encrypted keys from the database first. Pointed at
     a shared database, every unit test that asked "is a key configured?" made

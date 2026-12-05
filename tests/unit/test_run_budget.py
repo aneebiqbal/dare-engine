@@ -27,8 +27,9 @@ class FakeLLM:
         self.seen_timeout = None
 
     def complete_json(self, system, prompt, schema=None, kind=None, model=None,
-                      max_tokens=None, think=None, **kwargs):
-        self.seen_timeout = self.timeout
+                      max_tokens=None, think=None, timeout=None, **kwargs):
+        # The bound is a call parameter now; the shared client is never mutated.
+        self.seen_timeout = self.timeout if timeout is None else timeout
         return {"ok": True}
 
 
