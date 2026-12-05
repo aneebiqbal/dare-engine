@@ -101,7 +101,16 @@ channel-scoped, which matches where the data lives).
 
 ## Next executable action
 
-Await owner authorization for the deploy and the worker pairing. Meanwhile the
-next self-contained task is the unified Brain/tool-harness scaffold (W5), or
-further UI gaps.
+Two owner actions unlock the remaining gates:
+
+1. **Deploy local `main` to the VPS** — brings `0098` + the discovery route, the
+   900 s budget, batch queueing and the park diagnostics. Without it Discover
+   404s in production and research budgets are the old 600 s.
+2. **Pair the worker to the VPS API** — until then VPS research runs park
+   forever and no live idea generation can be certified.
+
+Self-contained work continues meanwhile: the unified Brain/tool-harness scaffold
+(W5), or further UI gaps. Verified this session and ready to ship: Discover
+workspace, Research All queueing, park diagnostics, keyless research.
+
 
