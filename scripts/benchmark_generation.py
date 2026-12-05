@@ -41,6 +41,9 @@ for _src, _name in ((ROOT / "shared" / "llm.py", "llm_shared"),
 from app import intelligence, scripts  # noqa: E402
 
 OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+# Same bounded window as the rest of Clipdesk's inference: the benchmark must
+# measure the configuration that actually runs, not Ollama's 65,536 default.
+NUM_CTX = int(os.environ.get("OLLAMA_NUM_CTX", "16384"))
 DATASET = ROOT / "benchmarks" / "datasets" / "generation_v1.json"
 RESULTS = ROOT / "benchmarks" / "results"
 
@@ -187,7 +190,7 @@ def run_once(model: str, system: str, user: str, schema: dict) -> tuple[dict, di
         ],
         "stream": False,
         "format": "json",
-        "options": {"num_predict": 2000, "temperature": 0},
+        "options": {"num_predict": 2000, "temperature": 0, "num_ctx": NUM_CTX},
     })
     wall = round(time.monotonic() - started, 2)
     text = (data.get("message") or {}).get("content") or ""

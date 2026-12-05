@@ -425,7 +425,7 @@ export function AdminModels({ embedded = false }: { embedded?: boolean } = {}) {
             </p>
           )}
           <div className="mt-3">
-            <Table head={["Job kind", "Capability", "Model"]}
+            <Table head={["Job kind", "Capability", "Model", "Context"]}
                    caption="Live model routing">
               {(status?.assignments || []).map((a) => (
                 <Tr key={a.kind}>
@@ -433,6 +433,11 @@ export function AdminModels({ embedded = false }: { embedded?: boolean } = {}) {
                   <Td>{a.capability}</Td>
                   <Td>
                     <span className="font-mono text-xs">{a.model || "none"}</span>
+                  </Td>
+                  <Td>
+                    <span className="font-mono text-xs">
+                      {a.context ? `${a.context.toLocaleString()} tok` : "—"}
+                    </span>
                   </Td>
                 </Tr>
               ))}

@@ -325,3 +325,43 @@ def test_the_openai_compatible_path_is_unchanged_when_not_native():
     server.shutdown()
     assert seen["path"] == "/v1/chat/completions"
     assert seen["body"]["response_format"] == {"type": "json_object"}
+
+
+class _OllamaHandler(BaseHTTPRequestHandler):
+    """Captures the native `/api/chat` request so the window can be asserted."""
+
+    bodies: list = []
+
+    def do_POST(self):
+        size = int(self.headers.get("Content-Length", 0) or 0)
+        type(self).bodies.append((self.path, json.loads(self.rfile.read(size) or b"{}")))
+        body = json.dumps(
+            {"message": {"content": '{"ok": true}'},
+             "prompt_eval_count": 3, "eval_count": 2}
+        ).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+def test_native_ollama_request_is_bounded_to_the_kind_window():
+    _OllamaHandler.bodies = []
+    server = HTTPServer(("127.0.0.1", 0), _OllamaHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        llm = llm_shared.OpenAICompatibleLLM(
+            f"http://127.0.0.1:{server.server_port}", "", "m",
+            native_ollama=True, num_ctx=16384)
+        llm.complete_json("s", "u", {"type": "object"}, kind="ideate")
+        path, body = _OllamaHandler.bodies[-1]
+        assert path.endswith("/api/chat")
+        assert body["options"]["num_ctx"] == llm_shared.CONTEXT_BUDGETS["ideate"]
+
+        llm.complete_json("s", "u", {"type": "object"}, kind="unlisted-kind")
+        assert _OllamaHandler.bodies[-1][1]["options"]["num_ctx"] == 16384
+    finally:
+        server.shutdown()

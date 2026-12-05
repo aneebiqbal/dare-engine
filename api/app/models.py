@@ -91,7 +91,8 @@ def models(request: Request):
         # resident, so the page cannot claim a model the machine cannot run.
         chosen = model_router.for_stage(kind)
         assignments.append({"kind": kind, "capability": capability,
-                            "model": chosen})
+                            "model": chosen,
+                            "context": model_router.context_budget(kind)})
     inventory = {}
     for name in sorted(set(known) | set(installed)):
         entry = dict(known.get(name, {}))
@@ -124,6 +125,11 @@ def models(request: Request):
         "inventory": inventory,
         "assignments": sorted(assignments, key=lambda a: a["kind"]),
         "profiles": model_router.profiles(),
+        # The context window each job kind is allowed, and the configured
+        # default for anything unlisted. Exposed so Activity can show the real
+        # allocation instead of Ollama's 65,536 default.
+        "context_budgets": model_router.context_budgets(),
+        "context_default": settings.ollama_num_ctx,
         # Why the assignments are what they are: the memory actually free and
         # the models actually resident, measured just now.
         "router": {

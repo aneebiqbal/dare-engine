@@ -20,6 +20,42 @@ class LLMError(RuntimeError):
 
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 
+# A context window is a memory decision, not a capability one: qwen3:4b is
+# 3.88 GB resident at 8,192 tokens and 12.56 GB at its full 65,536. Clipdesk's
+# calls need a few thousand tokens, so each job kind gets the smallest window
+# that still holds its real prompt and reply. Unknown kinds fall back to the
+# configured `ollama_num_ctx`, so an unrecognised call keeps today's behaviour.
+# Measured 2026-12-05; tune with scripts/bench_context.py.
+CONTEXT_BUDGETS: dict[str, int] = {
+    "warmup": 4096,
+    "vlm": 4096,
+    "vision": 4096,
+    "query": 8192,
+    "plan": 8192,
+    "extract": 8192,
+    "classify": 8192,
+    "premise_tournament": 8192,
+    "topic_candidates": 8192,
+    "scoring": 8192,
+    "local_scoring": 8192,
+    "clip_setup": 8192,
+    "ideate": 12288,
+    "develop": 12288,
+    "creative": 12288,
+    "script": 16384,
+    "narration": 16384,
+    "production": 16384,
+}
+
+
+def task_num_ctx(kind: str | None, default: int | None = None) -> int | None:
+    """The smallest measured context window for a job kind."""
+    if kind:
+        budget = CONTEXT_BUDGETS.get(str(kind).strip().lower())
+        if budget:
+            return int(budget)
+    return default
+
 
 class OpenAICompatibleLLM:
     provider = "openai"
@@ -81,11 +117,12 @@ class OpenAICompatibleLLM:
     def _post(self, messages: list[dict], model: str | None = None,
               max_tokens: int | None = None,
               think: bool | None = None,
-              timeout: float | None = None) -> dict:
+              timeout: float | None = None,
+              kind: str | None = None) -> dict:
         limit = float(self.timeout if timeout is None else timeout)
         if self.native_ollama:
             return self._post_ollama(messages, model=model, max_tokens=max_tokens,
-                                      think=think, limit=limit)
+                                      think=think, limit=limit, kind=kind)
         body = {
             "model": model or self.model,
             "messages": messages,
@@ -139,15 +176,16 @@ class OpenAICompatibleLLM:
 
     def _post_ollama(self, messages: list[dict], model: str | None = None,
                      max_tokens: int | None = None, think: bool | None = None,
-                     limit: float = 60.0) -> dict:
+                     limit: float = 60.0, kind: str | None = None) -> dict:
         """Native `/api/chat`, the only path that honours a context window.
 
         The reply is normalised to the OpenAI shape so ``_parse`` and the usage
         instrumentation downstream do not care which endpoint answered.
         """
         options: dict = {}
-        if self.num_ctx:
-            options["num_ctx"] = self.num_ctx
+        ctx = task_num_ctx(kind, self.num_ctx)
+        if ctx:
+            options["num_ctx"] = int(ctx)
         if max_tokens:
             options["num_predict"] = int(max_tokens)
         body: dict = {
@@ -249,7 +287,8 @@ class OpenAICompatibleLLM:
             try:
                 data = self._post(messages, model=model, max_tokens=max_tokens,
                                   think=think,
-                                  timeout=(None if attempt == 0 else remaining))
+                                  timeout=(None if attempt == 0 else remaining),
+                                  kind=kind)
                 parsed = self._parse(data)
                 if schema is not None:
                     checked = time.monotonic()

@@ -31,13 +31,24 @@ from app.ai import _schema  # noqa: E402
 
 MODEL = os.environ.get("LOCAL_MODEL", "qwen3.8:27b-mlx")
 BASE_URL = os.environ.get("LOCAL_BASE_URL", "http://localhost:11434/v1")
+NUM_CTX = int(os.environ.get("OLLAMA_NUM_CTX", "16384"))
 
 
 LAST: dict = {}
 
 
 def local_ai(user, page, kind, system, prompt, schema=None):
-    llm = llm_shared.OpenAICompatibleLLM(BASE_URL, "ollama", MODEL, timeout=600)
+    # The native endpoint is the only one that honours `num_ctx`; the
+    # OpenAI-compatible path would allocate the model's full 65,536-token
+    # window (measured 12.56 GB for qwen3:4b against 3.88 GB at 8,192).
+    from urllib.parse import urlparse
+
+    local = (urlparse(BASE_URL).hostname or "").lower() in (
+        "localhost", "127.0.0.1", "::1", "host.docker.internal", "ollama")
+    llm = llm_shared.OpenAICompatibleLLM(
+        BASE_URL, "ollama", MODEL, timeout=600,
+        num_ctx=NUM_CTX, native_ollama=local,
+    )
     try:
         result = llm.complete_json(system, prompt, schema or _schema(kind), kind=kind)
     except llm_shared.LLMError as exc:

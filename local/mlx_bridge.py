@@ -29,6 +29,10 @@ BIND = os.environ.get("CLIPDESK_BRIDGE_BIND", "127.0.0.1")
 TOKEN = os.environ.get("CLIPDESK_BRIDGE_TOKEN", "")
 COMPUTE = "mlx-metal"
 OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+# Same bounded window as every other Clipdesk inference path. Ollama's OpenAI
+# endpoint ignores `num_ctx`; the native one honours it, and the difference is
+# gigabytes of resident memory.
+OLLAMA_NUM_CTX = int(os.environ.get("OLLAMA_NUM_CTX", "16384"))
 
 _state_lock = threading.Lock()
 _state = {"transcribing": False, "last_elapsed_s": None}
@@ -254,6 +258,7 @@ def vlm_describe(image_b64: str, prompt: str, model: str) -> dict:
             "messages": [{"role": "user", "content": prompt, "images": [image_b64]}],
             "stream": False,
             "format": "json",
+            "options": {"num_ctx": OLLAMA_NUM_CTX},
         }
     ).encode()
     req = urllib.request.Request(

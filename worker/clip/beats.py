@@ -66,6 +66,7 @@ def select_setup(
                 SYSTEM.format(guidance=content.guidance(content_type)),
                 f"Window {lo:.1f}s to {hi:.1f}s. Transcript: {transcript(words, lo, hi)}",
                 SCHEMA,
+                kind="clip_setup",
             )
             spans = [
                 (float(s["start"]), float(s["end"]))

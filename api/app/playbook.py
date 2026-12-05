@@ -293,6 +293,32 @@ def dna_line(dna: dict | None = None) -> str:
     )
 
 
+_MECHANISM_WORDS = {
+    mid: [w for w in re.split(r"[_\s]+", mid) if len(w) > 3]
+    for mid, *_rest in CREATIVE_MECHANISMS
+}
+
+
+def mechanism_id(text: str) -> str | None:
+    """The known mechanism id a model-written value names, or None.
+
+    The generation contract asks for an id, but a model that writes prose must
+    still be readable: an exact id wins, then the distinctive words of an id.
+    Unknown text returns None, which simply means "not deduplicable" — never a
+    wrong match.
+    """
+    raw = (text or "").strip().lower().replace("-", "_")
+    if not raw:
+        return None
+    for mid, *_rest in CREATIVE_MECHANISMS:
+        if raw in (mid, mid.replace("_", " ")) or raw.replace(" ", "_") == mid:
+            return mid
+    for mid, words in _MECHANISM_WORDS.items():
+        if words and all(w in raw for w in words):
+            return mid
+    return None
+
+
 def mechanism_named(text: str) -> bool:
     """True when the text names a creative mechanism, not a subject alone."""
     return bool(_MECHANISM_PHRASE.search(text or ""))

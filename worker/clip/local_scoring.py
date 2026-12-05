@@ -58,13 +58,20 @@ def load_skill(name: str) -> str:
 
 
 def _post(messages: list[dict], temperature: float, timeout: float = 300) -> str:
+    # Bounded window: without `num_ctx` Ollama allocates the model's full
+    # 65,536-token context (qwen3:4b: 12.56 GB instead of 3.88 GB).
+    from llm_shared import task_num_ctx
+
     body = json.dumps(
         {
             "model": settings.scoring_model,
             "messages": messages,
             "stream": False,
             "format": "json",
-            "options": {"temperature": temperature},
+            "options": {
+                "temperature": temperature,
+                "num_ctx": task_num_ctx("scoring", getattr(settings, "ollama_num_ctx", 16384)),
+            },
         }
     ).encode()
     url = settings.ollama_url.rstrip("/") + "/api/chat"

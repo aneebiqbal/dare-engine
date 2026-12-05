@@ -405,3 +405,45 @@ def test_candidate_schema_requires_a_citation():
     jsonschema.validate({"candidates": [good]}, schema)
     with pytest.raises(jsonschema.ValidationError):
         jsonschema.validate({"candidates": [bad]}, schema)
+
+
+def test_quality_filter_rejects_a_repeated_creative_mechanism():
+    base = {"title": "A real specific angle on model evaluation",
+            "hook": "Wait until you see this result"}
+    candidates = [
+        {**base, "angle": "measuring reasoning", "mechanism": "myth_testing"},
+        {**base, "angle": "a different subject entirely", "mechanism": "Myth Testing"},
+        {**base, "angle": "a third distinct subject", "mechanism": "hidden_discovery"},
+    ]
+    kept, rejected = intelligence.explain_quality(candidates)
+    assert [c["mechanism"] for c in kept] == ["myth_testing", "hidden_discovery"]
+    assert [r["gates"] for r in rejected] == [["repeated_mechanism"]]
+
+
+def test_mechanism_id_reads_an_id_and_its_prose():
+    from app import playbook
+
+    assert playbook.mechanism_id("myth_testing") == "myth_testing"
+    assert playbook.mechanism_id("Myth Testing") == "myth_testing"
+    assert playbook.mechanism_id("free_vs_paid_showdown") == "free_vs_paid_showdown"
+    assert playbook.mechanism_id("an experiment about sound") is None
+
+
+def test_retry_steer_names_the_question_and_forces_a_different_one():
+    steer = {"retry": [{
+        "title": "Why AI says no", "premise": "why models refuse a direct order",
+        "reasons": ["it repeats another concept in the same answer"],
+        "codes": ["near_duplicate"]}]}
+    prompt = intelligence.steer_prompt(steer)
+    assert "why models refuse a direct order" in prompt
+    assert "DIFFERENT question" in prompt
+
+
+def test_retry_steer_is_silent_without_a_duplicate_code():
+    # The advice prose says "repeats another concept"; the code is what matters.
+    # Testing the prose was always False, so the steer never fired.
+    steer = {"retry": [{
+        "title": "Why AI says no",
+        "reasons": ["it repeats another concept in the same answer"],
+        "codes": ["unsupported_urgency"]}]}
+    assert "DIFFERENT question" not in intelligence.steer_prompt(steer)

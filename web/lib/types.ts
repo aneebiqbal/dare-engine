@@ -760,6 +760,8 @@ export type ModelAssignment = {
   kind: string;
   capability: string;
   model: string | null;
+  /** Context window this job kind is allowed, in tokens. */
+  context?: number | null;
 };
 
 export type ModelStatus = {
@@ -782,6 +784,9 @@ export type ModelStatus = {
   assignments?: ModelAssignment[];
   profiles?: Record<string, { max_resident_gb?: number; note?: string }>;
   router?: { available_gb: number | null; resident_models: string[] };
+  /** Per-kind context windows, and the default for anything unlisted. */
+  context_budgets?: Record<string, number>;
+  context_default?: number;
 };
 
 export type PullTask = {

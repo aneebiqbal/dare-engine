@@ -399,6 +399,10 @@ CONCEPT_FIELDS = (
     # Creative Playbook: the kind of video, what keeps a viewer to the end,
     # and the creator's realistic effort (quick | moderate | heavy).
     "archetype", "why_keep_watching", "effort", "humor_mechanism",
+    # The one creative mechanism (api/app/playbook.py CREATIVE_MECHANISMS).
+    # Advisory prose was not enough: a run generated ten wordings of one
+    # question because nothing made the mechanism a discrete, checkable axis.
+    "mechanism",
 )
 
 
@@ -414,6 +418,8 @@ def concept_instruction(creator: dict | None = None) -> str:
         + playbook.archetype_brief() + "\n"
         "Fields (one or two sentences):\n"
         "  archetype: one code above\n"
+        "  mechanism: one id from the mechanism list above — the single "
+        "creative device this video uses\n"
         "  audience_problem: the person and what they hit\n"
         "  premise: one sentence a non-expert would click\n"
         "  why_keep_watching: what unfolds to the end\n"

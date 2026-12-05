@@ -241,10 +241,44 @@ def resident_models() -> tuple[str, ...]:
     return names
 
 
+_resident_detail_cache: tuple[float, tuple[dict, ...]] | None = None
+
+
+def resident_model_details() -> tuple[dict, ...]:
+    """Resident models with the context window and memory each is holding.
+
+    Activity shows the real allocation: the same model at Ollama's 65,536-token
+    default holds several times the memory it does at Clipdesk's largest
+    budget, and that difference is the gap between a free machine and swap.
+    """
+    global _resident_detail_cache
+    now = time.monotonic()
+    if _resident_detail_cache and now - _resident_detail_cache[0] < _RESIDENT_TTL:
+        return _resident_detail_cache[1]
+    rows: tuple[dict, ...] = ()
+    try:
+        import urllib.request
+
+        base = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+        with urllib.request.urlopen(base + "/api/ps", timeout=2) as resp:
+            data = json.loads(resp.read())
+        rows = tuple(sorted(
+            ({"name": m.get("name"), "context": m.get("context_length"),
+              "size_gb": round((m.get("size") or 0) / 1e9, 1)}
+             for m in data.get("models", []) if m.get("name")),
+            key=lambda row: str(row["name"]),
+        ))
+    except Exception:  # noqa: BLE001 - residency is informational, never a blocker
+        rows = ()
+    _resident_detail_cache = (now, rows)
+    return rows
+
+
 def invalidate_resident_cache() -> None:
     """For tests and after an explicit pull/unload."""
-    global _resident_cache
+    global _resident_cache, _resident_detail_cache
     _resident_cache = None
+    _resident_detail_cache = None
 
 
 def measure_available_gb() -> float | None:
@@ -307,6 +341,53 @@ def plan_batch(requests: list[dict], *, profile: str = "automatic",
     order = sorted(groups, key=lambda m: (m not in resident_set,
                                           -len(groups[m]), m))
     return [{"model": m, "requests": groups[m]} for m in order]
+
+
+def _llm_shared():
+    """The shared chat client, under either layout (dev shim or Docker copy)."""
+    try:
+        import llm_shared
+
+        return llm_shared
+    except Exception:  # noqa: BLE001 - fall through to the repository path
+        pass
+    try:
+        import importlib.util
+
+        path = pathlib.Path(__file__).resolve().parents[2] / "shared" / "llm.py"
+        spec = importlib.util.spec_from_file_location("_clipdesk_llm_shared", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def context_budget(kind: str | None) -> int | None:
+    """The context window one job kind is allowed, from the shared client.
+
+    The window is a memory decision: a 65,536-token window is 12.56 GB of
+    resident memory where 8,192 is 3.88 GB. The table lives in
+    `shared/llm.py` so the client, the router and the UI cannot disagree.
+    """
+    mod = _llm_shared()
+    if mod is None:
+        return None
+    try:
+        return mod.task_num_ctx(kind)
+    except Exception:  # noqa: BLE001 - the budget is informational
+        return None
+
+
+def context_budgets() -> dict:
+    """Every job kind's window, for the Models page and Activity."""
+    mod = _llm_shared()
+    if mod is None:
+        return {}
+    try:
+        return {str(k): int(v) for k, v in mod.CONTEXT_BUDGETS.items()}
+    except Exception:  # noqa: BLE001
+        return {}
 
 
 def summary() -> dict:

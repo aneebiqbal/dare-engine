@@ -1571,3 +1571,87 @@ def test_a_datetime_evidence_stamp_does_not_crash_the_run():
     records[0]["published_at"] = datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc)
     signal = intelligence.opportunity_signal(candidate, records)
     assert signal is not None
+
+
+# --- keyless channel expansion -------------------------------------------------
+
+def test_every_reference_channel_is_read_not_just_three():
+    # A channel can hold 10 references (`_channel_references`); reading three
+    # silently discarded the rest of the creator's own keyless video sources.
+    assert intelligence.MAX_REFERENCE_FEEDS >= 10
+
+
+class _FakeCursor:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def execute(self, *a, **k):
+        pass
+
+    def fetchall(self):
+        return self._rows
+
+
+class _FakeConnection:
+    def __init__(self, rows):
+        self._cursor = _FakeCursor(rows)
+
+    def cursor(self):
+        return self._cursor
+
+
+def test_topic_channel_feeds_reads_distinct_discovered_channels(monkeypatch):
+    rows = [("UCabcdefghijklmnopqrstuv", "Channel One"),
+            ("UCbcdefghijklmnopqrstuvw", None),
+            ("UCabcdefghijklmnopqrstuv", "duplicate")]
+    session = type("S", (), {
+        "__enter__": lambda self: _FakeConnection(rows),
+        "__exit__": lambda self, *a: False,
+    })
+    monkeypatch.setattr(intelligence.db, "session", lambda: session())
+    feeds = intelligence._topic_channel_feeds("topic-1")
+    assert [name for name, _url, _cid in feeds] == ["Channel One", "UCbcdefghijklmnopqrstuvw"]
+    assert feeds[0][2] == "UCabcdefghijklmnopqrstuv"
+    assert "channel_id=UCabcdefghijklmnopqrstuv" in feeds[0][1]
+
+
+def test_source_plan_offers_keyless_channel_expansion(monkeypatch):
+    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: False)
+    monkeypatch.setattr(intelligence, "_topic_channel_feeds", lambda tid: [
+        ("Channel One", "https://www.youtube.com/feeds/videos.xml?channel_id=UCabcdefghijklmnopqrstuv",
+         "UCabcdefghijklmnopqrstuv"),
+    ])
+    plan = intelligence.source_plan(_topic())
+    assert plan["expansion_feeds"]
+    assert any(s["source"] == "channel_expansion" for s in plan["sources"])
+
+
+def test_expansion_lane_stamps_the_channel_so_it_can_grow(monkeypatch):
+    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: False)
+    monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: [])
+    monkeypatch.setattr(intelligence, "_topic_channel_feeds", lambda tid: [
+        ("Channel One", "https://www.youtube.com/feeds/videos.xml?channel_id=UCabcdefghijklmnopqrstuv",
+         "UCabcdefghijklmnopqrstuv"),
+    ])
+
+    expansion_url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCabcdefghijklmnopqrstuv"
+
+    def feed(url, **kwargs):
+        # Only the expansion feed answers, so the record cannot be deduped
+        # against a publisher feed returning the same URL.
+        if url != expansion_url:
+            return []
+        return [_record("rss", "https://youtube.com/watch?v=abc123",
+                        "Who controls the worldwide money?")]
+
+    monkeypatch.setattr(connectors, "feed_items", feed)
+    records, counters = intelligence.collect_evidence(_topic())
+    queried = {q["source"] for q in counters["sources_queried"]}
+    assert "channel_expansion" in queried
+    assert any(r.get("channel_id") == "UCabcdefghijklmnopqrstuv" for r in records)
