@@ -116,3 +116,46 @@ def test_an_ideation_call_gets_a_bounded_grace_and_other_calls_get_none(monkeypa
     assert remote_inference._late_grace("video_script") == 0.0
     assert remote_inference._late_grace(None) == 0.0
     assert set(ai.LATE_REPLY_KINDS) == set(rr.IDEATION_TASKS)
+
+
+def test_quick_is_one_compact_call_and_is_stored_at_once(monkeypatch):
+    from app import intelligence as intel
+
+    calls, stored = [], []
+
+    def fake_run_ai(user, page, kind, system, prompt, schema, **kw):
+        calls.append({"kind": kind, "schema": schema, "prompt": prompt, **kw})
+        return {"candidates": [
+            {"title": "Why your bread collapses at minute 23", "hook": "I will ruin this loaf.",
+             "angle": "A race between gas and crust", "premise": "The crust sets early.",
+             "demonstration": "Two loaves, one opened early.", "source_ids": ["e1"]},
+            {"title": "An uncited idea is never shown", "hook": "h", "angle": "a",
+             "premise": "p", "demonstration": "d", "source_ids": []},
+        ]}, False
+
+    monkeypatch.setattr(intel, "run_ai", fake_run_ai)
+    monkeypatch.setattr(intel, "persist_creative", lambda t, stage, rows, **k: stored.append((stage, len(rows))) or len(rows))
+    records = [{"id": f"r{n}", "title": f"Source {n}", "source_url": f"https://example.test/{n}", "url": f"https://example.test/{n}",
+                "provider": "rss", "authority": "news", "summary": "s",
+                "published_at": "2026-11-01T00:00:00+00:00"} for n in range(12)]
+    out, fallback = intel.generate_with_user({"id": "u"}, {"id": "t", "name": "Bread"}, records,
+                                             compact=True)
+    assert fallback is False and len(calls) == 1, "one call, no legacy retry"
+    assert calls[0]["schema"] is intel.QUICK_CANDIDATE_SCHEMA
+    assert calls[0]["max_tokens"] == intel.QUICK_MAX_TOKENS and calls[0]["think"] is False
+    assert [c["title"] for c in out] == ["Why your bread collapses at minute 23"]
+    assert out[0]["sources"], "a quick idea keeps the evidence it cited"
+    assert stored == [("concept", 1)]
+    # Bounded input as well as output.
+    assert len(calls[0]["prompt"]) < 6000
+
+
+def test_quick_contract_asks_for_few_short_fields():
+    from app import intelligence as intel
+
+    item = intel.QUICK_CANDIDATE_SCHEMA["properties"]["candidates"]["items"]
+    assert len(item["properties"]) <= 7
+    assert "source_ids" in item["required"] and "hook" in item["required"]
+    assert intel.QUICK_CANDIDATE_SCHEMA["properties"]["candidates"]["minItems"] == 1
+    full = intel.CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]["properties"]
+    assert len(item["properties"]) < len(full) / 2

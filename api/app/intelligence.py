@@ -334,6 +334,54 @@ LEGACY_CANDIDATE_SCHEMA["properties"]["candidates"]["items"]["required"] = [
 ]
 
 
+# Quick mode: three ideas, six short fields, one call. Measured 2026-12-05 on
+# this machine (qwen3:4b, warm): 3 valid cited ideas in 6.1 s and ~270 output
+# tokens, against 253 s / ~6,200 tokens for the full develop contract. The
+# full contract stays for standard, complete and deep.
+QUICK_CANDIDATES = 3
+QUICK_EVIDENCE_LIMIT = 6
+QUICK_MAX_TOKENS = 900
+QUICK_CANDIDATE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "candidates": {
+            "type": "array", "minItems": 1, "maxItems": QUICK_CANDIDATES + 2,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string", "minLength": 1},
+                    "hook": {"type": "string"},
+                    "angle": {"type": "string"},
+                    "premise": {"type": "string"},
+                    "demonstration": {"type": "string"},
+                    "visible_result": {"type": "string"},
+                    "source_ids": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["title", "hook", "angle", "premise", "demonstration",
+                             "source_ids"],
+            },
+        },
+    },
+    "required": ["candidates"],
+}
+
+
+def quick_prompt(topic: dict, shown: list[dict], creator: dict | None) -> str:
+    """The whole Quick brief: who it is for, the evidence, and the shape."""
+    return (
+        f"{creator_brief(creator, topic)}"
+        f"Topic: {topic['name']}\n\n"
+        + _EVIDENCE_PREAMBLE + "\n"
+        + json.dumps(shown, ensure_ascii=False)
+        + f"\n\nReturn exactly {QUICK_CANDIDATES} distinct, original video ideas this "
+          "creator could film. For each: a title under 12 words; a hook (the first "
+          "spoken line); an angle (what makes it different); a premise; a "
+          "demonstration (what is shown or done on camera); the visible result. One "
+          "sentence per field. Cite the evidence ids each idea rests on in "
+          "source_ids. Do not state a measured result that the evidence does not give.\n"
+    )
+
+
 # Optional self-ratings are advisory-only and were costing ~2,800 completion
 # tokens per ideation call. The required contract drops them; deterministic
 # scoring and the on-demand editorial review still cover those dimensions.
@@ -2603,14 +2651,35 @@ def run_premise_tournament(user: dict, topic: dict, records: list[dict],
 def generate_with_user(user: dict, topic: dict, records: list[dict],
                        creator: dict | None = None,
                        evidence_limit: int | None = None,
-                       steer: dict | None = None) -> tuple[list[dict], bool]:
+                       steer: dict | None = None,
+                       compact: bool = False) -> tuple[list[dict], bool]:
     """Return (candidates, fallback). Every candidate cites stored evidence.
 
     The model sees corroborated clusters first (not every headline) and rates
     each editorial dimension with a rationale; scoring stays deterministic.
+    ``compact`` is Quick mode: one short call, stored the moment it returns.
     """
     if not records:
         return [], True
+    if compact:
+        labelled = ideation_evidence(records, QUICK_EVIDENCE_LIMIT)
+        result, fallback = run_ai(
+            user, "topics", "topic_candidates", SYSTEM,
+            quick_prompt(topic, _ideation_shown(labelled), creator),
+            QUICK_CANDIDATE_SCHEMA,
+            model=(getattr(settings, "quick_model", "") or settings.creative_model
+                   or settings.script_model or None),
+            durable=True, max_tokens=QUICK_MAX_TOKENS, think=False,
+        )
+        if fallback or not result or not result.get("candidates"):
+            return [], True
+        candidates = shape_candidates(result.get("candidates", []), labelled)
+        if candidates and topic.get("id"):
+            try:
+                persist_creative(topic["id"], "concept", candidates)
+            except Exception:  # noqa: BLE001 - persistence is a bonus, never a failure
+                pass
+        return candidates, False
     limit = min(
         evidence_limit or settings.research_evidence_limit,
         CREATIVE_EVIDENCE_LIMIT,
@@ -4472,7 +4541,7 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
            prior: list[dict] | None = None, steer: dict | None = None,
            preferences: dict | None = None, evidence_limit: int | None = None,
            record_rules: bool = True, tournament: bool | None = None,
-           remaining_seconds: float | None = None) -> dict:
+           remaining_seconds: float | None = None, compact: bool = False) -> dict:
     """Propose, filter, de-duplicate and gate concepts. At most three develop calls.
 
     When ``tournament`` is true, the opening round first compares 10–16 concise
@@ -4507,6 +4576,10 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     tournament_winners: list[dict] = []
     for round_no in range(1, MAX_IDEATION_ROUNDS + 1):
         if round_no > 1:
+            if compact:
+                # Quick is one call. What it wrote is already stored and is
+                # delivered as exploratory ideas when nothing qualified.
+                break
             if recovery_calls >= MAX_RECOVERY_ROUNDS:
                 break
             recovery_calls += 1
@@ -4581,7 +4654,7 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
             ]
         generated, round_fallback = generate_with_user(
             user, topic, records, creator, evidence_limit=evidence_limit,
-            steer=round_steer,
+            steer=round_steer, **({"compact": True} if compact else {}),
         )
         stats["rounds"] = round_no
         if round_fallback:
@@ -5904,6 +5977,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     evidence_limit=evidence_limit,
                     remaining_seconds=remaining,
                     tournament=premise_tournament_allowed(mode, remaining),
+                    compact=normalise_mode(mode) == "quick",
                 )
             finally:
                 reset_partial_callback(partial_token)

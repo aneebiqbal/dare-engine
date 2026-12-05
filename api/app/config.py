@@ -252,6 +252,9 @@ class Settings(BaseSettings):
     # How far past a run's budget an ideation call that is already generating
     # may run, so its reply is stored instead of discarded.
     ideation_grace_seconds: int = 240
+    # Model for Quick ideas. Empty = the creative model. A small model is
+    # enough here: qwen3:4b wrote 3 valid cited ideas in 6.1 s (2026-12-05).
+    quick_model: str = ""
     # Do not start a full script unless this much of the run budget remains: a
     # script that cannot finish is marked incomplete, not started and abandoned.
     # Outline + two narration parts measured ~2-2.5 min on the 14B model.
