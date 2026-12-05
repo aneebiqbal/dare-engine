@@ -272,11 +272,19 @@ class OpenAICompatibleLLM:
     def complete_json(self, system: str, user: str, schema: dict | None = None,
                       kind: str | None = None, model: str | None = None,
                       max_tokens: int | None = None,
-                      think: bool | None = None) -> dict:
+                      think: bool | None = None,
+                      timeout: float | None = None) -> dict:
         prompt = f"{system}\n\n{user}\n\nReturn JSON only."
         if schema:
             prompt += f"\nSchema: {json.dumps(schema)}"
 
+        # The whole-call budget is a parameter, never a mutation of the shared
+        # client: concurrent runs (a research job and a manual rewrite) each
+        # bound their own calls, and a shared `self.timeout` made one thread's
+        # deadline another thread's timeout (measured 2026-12-06: a 360 s
+        # treatment timed out at 169 s because another run had set the field).
+        budget = float(self.timeout if timeout is None
+                       else min(float(self.timeout), float(timeout)))
         started = time.monotonic()
         last_error: Exception | None = None
         attempts = 0
@@ -287,7 +295,7 @@ class OpenAICompatibleLLM:
             # must not turn a bounded call into two bounded calls (measured
             # 2026-12-05, a 900 s timeout held a run open for 14+ minutes
             # waiting on a reply that never came).
-            remaining = float(self.timeout) - (time.monotonic() - started)
+            remaining = budget - (time.monotonic() - started)
             if attempt > 0 and remaining <= 1:
                 break
             attempts = attempt + 1
@@ -302,7 +310,7 @@ class OpenAICompatibleLLM:
             try:
                 data = self._post(messages, model=model, max_tokens=max_tokens,
                                   think=think,
-                                  timeout=(None if attempt == 0 else remaining),
+                                  timeout=(budget if attempt == 0 else remaining),
                                   kind=kind)
                 parsed = self._parse(data)
                 if schema is not None:

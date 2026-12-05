@@ -84,3 +84,27 @@ def test_a_non_json_reply_is_an_llm_error(monkeypatch):
 def test_stub_never_invents_output():
     with pytest.raises(LLMError):
         StubLLM().complete_json("s", "u", kind="cards")
+
+
+def test_a_call_budget_bounds_the_call_without_mutating_the_shared_client(monkeypatch):
+    """Concurrent runs each have their own deadline, so the bound is a call
+    parameter. A shared `timeout` field let one thread's budget cut another
+    thread's call short (measured 2026-12-06: a 360 s treatment timed out at
+    169 s because another run had written the field)."""
+    client = OpenAICompatibleLLM("http://127.0.0.1:1/v1", "key", "model", timeout=600)
+    seen = []
+
+    def fake_post(messages, model=None, max_tokens=None, think=None, timeout=None,
+                  kind=None):
+        seen.append(timeout)
+        return {"choices": [{"message": {"content": '{"ok": true}'}}], "usage": {}}
+
+    monkeypatch.setattr(client, "_post", fake_post)
+    out = client.complete_json(
+        "s", "u", kind="story_treatment",
+        schema={"type": "object", "properties": {"ok": {"type": "boolean"}},
+                "required": ["ok"]},
+        timeout=120)
+    assert out == {"ok": True}
+    assert seen == [120.0]
+    assert client.timeout == 600
