@@ -1098,3 +1098,35 @@ Autonomous card at 1440×900 and 390×844, both themes, manifest with the real
 The reviewer's low-contrast estimate on the muted labels was checked numerically
 and does not hold: `#5c5851` on porcelain is **6.32:1**, on paper 6.72:1, on
 surface-2 5.68:1; dark `#a9a49b` on graphite is 7.37:1.
+
+## UI review of the Autonomous card, 2026-12-05
+
+A delegated visual review (text findings only, three shots) found two real
+defects, both fixed:
+
+| Defect | Fix |
+| --- | --- |
+| `ring-danger/20` does not compile for this colour, so it silently fell back to Tailwind's default ring `rgba(59,130,246,.5)` — a **blue border on a coral box** in both themes | box is `bg-surface` + `text-danger` + full-strength `ring-danger`; the ring now resolves to the danger colour |
+| `--danger` on `--danger-soft` is **4.17:1**, under the 4.5:1 bar for small text | `bg-surface` gives **5.05:1** light / **6.15:1** dark |
+
+The card also drops its lime `live` dot for the word "live"/"paused" in the
+header meta, so lime is not competing with the page's primary CTA.
+
+The review's "refresh button overlaps the queued count" is a capture artifact:
+the app's `position: fixed` launcher is painted at its viewport position in a
+full-page screenshot. The harness now captures the card in the viewport too.
+
+Also measured: the same `blue ring` bug affects `InlineError` and anywhere else
+`*-<color>/<opacity>` is used on a theme colour — worth a repo-wide pass.
+
+## The machine cannot currently serve a model
+
+The re-run ideation pass never got a reply: no `ai_usage` row, Ollama unloading,
+**1.27 GB free and 31.5 GB of 32.8 GB swap in use**. The 4B occupies 12.6 GB
+resident. This is the same wall as the whole session, and it is why the
+13-topic batch, the credential-free run and a fresh creative measurement could
+not be completed here.
+
+Golden Time now refuses heavy background work in exactly this state rather than
+queueing work the machine cannot carry — which is the intended behaviour, and the
+reason the earlier creative measurement is the last one this hardware produced.
