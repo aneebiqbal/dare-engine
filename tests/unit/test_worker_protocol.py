@@ -258,9 +258,10 @@ def _pair(store, user, fingerprint, caps=("TEXT_INFERENCE",)):
 def test_a_creator_pairs_their_own_device_with_one_command(store):
     ticket = worker_protocol.create_my_device(_Request(ALICE), {"name": "Studio Mac"})
     code = ticket["pairing_code"]
-    assert set(ticket) == {"device_id", "pairing_code", "expires_at", "command"}
-    assert ticket["command"].endswith(f"worker_client.py connect --api "
-                                      f"{worker_protocol.worker_api_origin()} --code {code}")
+    assert set(ticket) >= {"device_id", "pairing_code", "expires_at", "command", "api"}
+    assert ticket["api"] == worker_protocol.worker_api_origin()
+    assert f"--api {ticket['api']}" in ticket["command"]
+    assert f"--code '{code}'" in ticket["command"]
     # Unguessable lookup key, stored only as a hash.
     assert len(code) >= 32
     row = store.devices[ticket["device_id"]]
@@ -453,3 +454,58 @@ def test_legacy_pairing_cannot_redeem_a_self_service_device():
 
     source = inspect.getsource(worker_protocol.create_my_device)
     assert "connect_code_hash" in source and "pairing_code," not in source
+
+
+def test_worker_token_accepted_from_cloudflare_safe_header(store, monkeypatch):
+    alice = _pair(store, ALICE, "hdr-mac")
+    token = next(iter(store.tokens))
+    seen = []
+
+    def fake_from_token(value):
+        seen.append(value)
+        if value == token:
+            return {"id": alice["id"], "user_id": ALICE, "name": "hdr",
+                    "fingerprint": "hdr-mac", "capabilities": [], "status": "paired",
+                    "last_seen_at": _utc(), "token_id": "t1", "client_version": None}
+        return None
+
+    monkeypatch.setattr(worker_protocol, "_device_from_token", fake_from_token)
+    # Authorization alone.
+    req = _Request(ALICE)
+    req.headers = {"authorization": f"Bearer {token}"}
+    assert worker_protocol.current_device(req)["id"] == alice["id"]
+    # Custom header alone (Authorization stripped by an edge proxy).
+    req2 = _Request(ALICE)
+    req2.headers = {worker_protocol.WORKER_TOKEN_HEADER: token}
+    assert worker_protocol.current_device(req2)["id"] == alice["id"]
+    assert seen == [token, token]
+    # Neither → 401.
+    assert _status(lambda: worker_protocol.current_device(_Request(ALICE))) == 401
+    assert worker_protocol.worker_bearer_token(req2) == token
+
+
+def test_worker_api_origin_prefers_env_and_derives_hosted_prefix(monkeypatch):
+    monkeypatch.delenv("WORKER_API_URL", raising=False)
+    monkeypatch.delenv("PUBLIC_API_URL", raising=False)
+    monkeypatch.delenv("CLIPDESK_PUBLIC_API_URL", raising=False)
+    monkeypatch.setattr(worker_protocol.settings, "worker_api_url", "")
+    assert worker_protocol.worker_api_origin() == "http://localhost:8000"
+    monkeypatch.setenv("WORKER_API_URL", "https://clipdesk.bpulse.dev/api/")
+    assert worker_protocol.worker_api_origin() == "https://clipdesk.bpulse.dev/api"
+    monkeypatch.delenv("WORKER_API_URL", raising=False)
+
+    class _URL:
+        scheme = "https"
+
+    class _HostReq:
+        headers = {"x-forwarded-proto": "https", "x-forwarded-host": "clipdesk.bpulse.dev"}
+        url = _URL()
+
+    assert worker_protocol.worker_api_origin(_HostReq()) == \
+        "https://clipdesk.bpulse.dev/api"
+
+
+def test_connect_command_quotes_codes_with_leading_dashes():
+    cmd = worker_protocol.connect_command("-Abc_123", api="https://example.test/api")
+    assert "--code '-Abc_123'" in cmd
+    assert "--api https://example.test/api" in cmd

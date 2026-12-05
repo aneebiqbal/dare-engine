@@ -361,8 +361,7 @@ def _device_from_token(token: str) -> dict | None:
 
 
 def current_device(request: Request) -> dict:
-    header = request.headers.get("authorization") or ""
-    token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+    token = worker_bearer_token(request)
     # Lookup and touches are one statement (DEVICE_AUTH_SQL).
     device = _device_from_token(token)
     if device is None:
@@ -472,14 +471,62 @@ def _connect_failed(ip: str, now: float | None = None) -> None:
         _connect_failures.setdefault(ip, []).append(time.time() if now is None else now)
 
 
-def worker_api_origin() -> str:
-    """Where a worker on the user's computer reaches this API."""
-    return (os.environ.get("WORKER_API_URL") or "http://localhost:8000").rstrip("/")
+# Cloudflare (and some CDNs) strip or refuse ``Authorization`` on browser-like
+# clients. Workers always send this header too; ``current_device`` accepts either.
+WORKER_TOKEN_HEADER = "X-Clipdesk-Worker-Token"
 
 
-def connect_command(code: str, api: str | None = None) -> str:
-    return (f"python3 local/worker_client.py connect --api {api or worker_api_origin()} "
-            f"--code {code}")
+def worker_api_origin(request: Request | None = None) -> str:
+    """Where a worker on the user's computer reaches this API.
+
+    Prefer an explicit public URL so Devices never tells creators to redeem
+    against ``localhost`` when they are using the hosted product. When unset,
+    derive from the incoming request (including Cloudflare forwarded host and
+    an ``/api`` prefix when the edge mounts the API there).
+    """
+    for key in ("WORKER_API_URL", "PUBLIC_API_URL", "CLIPDESK_PUBLIC_API_URL"):
+        value = (os.environ.get(key) or "").strip()
+        if value:
+            return value.rstrip("/")
+    configured = (getattr(settings, "worker_api_url", None) or "").strip()
+    if configured:
+        return configured.rstrip("/")
+    if request is not None:
+        headers = getattr(request, "headers", None) or {}
+        proto = (headers.get("x-forwarded-proto") or getattr(
+            getattr(request, "url", None), "scheme", None) or "https")
+        host = headers.get("x-forwarded-host") or headers.get("host")
+        prefix = (os.environ.get("PUBLIC_API_PREFIX")
+                  or headers.get("x-forwarded-prefix") or "").rstrip("/")
+        # Hosted Clipdesk serves the API under ``/api`` on the product domain.
+        if host and not prefix and "localhost" not in host and "127.0.0.1" not in host:
+            prefix = "/api"
+        if host:
+            return f"{proto}://{host}{prefix}".rstrip("/")
+    return "http://localhost:8000"
+
+
+def connect_command(code: str, api: str | None = None,
+                    request: Request | None = None) -> str:
+    """One shell-safe command. Codes are quoted so leading ``-`` is fine."""
+    origin = api or worker_api_origin(request)
+    safe = code.replace("'", "'\"'\"'")
+    return (f"python3 local/worker_client.py connect --api {origin} "
+            f"--code '{safe}'")
+
+
+def worker_bearer_token(request: Request) -> str:
+    """Token from Authorization Bearer or the Cloudflare-safe worker header."""
+    headers = getattr(request, "headers", None) or {}
+    header = headers.get("authorization") or headers.get("Authorization") or ""
+    if isinstance(header, str) and header.lower().startswith("bearer "):
+        token = header[7:].strip()
+        if token:
+            return token
+    alt = headers.get(WORKER_TOKEN_HEADER) or headers.get(WORKER_TOKEN_HEADER.lower())
+    if isinstance(alt, str) and alt.strip():
+        return alt.strip()
+    return ""
 
 
 def _models_of(runtime, fresh: bool) -> list[str]:
@@ -561,7 +608,9 @@ def create_my_device(request: Request, payload: dict | None = None):
           {"name": name, "self_service": True})
     return {
         "device_id": device_id, "pairing_code": code,
-        "expires_at": expires.isoformat(), "command": connect_command(code),
+        "expires_at": expires.isoformat(),
+        "command": connect_command(code, request=request),
+        "api": worker_api_origin(request),
     }
 
 

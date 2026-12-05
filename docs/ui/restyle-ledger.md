@@ -89,6 +89,7 @@ pass. Fixed from their findings:
 | The API container had no `/shared/model_registry.json`, so `GET /dashboard/runtime` returned 500 on every page that reads the local runtime | `docker cp shared/model_registry.json clipdesk-api-1:/shared/` (additive; the router resolves that path) |
 | The previous capture set was taken while the above was broken: `/styleguide`, `/lab` and the first idea/teleprompter/project shots were `/signin` or 500 pages | Re-captured against the healthy stack |
 | Two `next dev` servers shared `web/.next` (the concurrent agent's on `:8012` and this one on `:3000`), which corrupted the webpack cache and made the `/api` proxy intermittently 404 | Cleared `web/.next`, ran the build/sweep against a single server |
+| `next start` on this repo answers some `/_next/static/*` requests `400 text/html` (the standalone-config warning), which left a few captures unstyled | Re-captured against a clean `next dev` server, where the CSS serves `200 text/css` |
 
 A second, concurrent agent was working in this same tree (a resumed Claude Code
 process). Its in-flight work is preserved, not reverted: a new auth shell
@@ -116,11 +117,12 @@ sign-in page is visible rather than counted as a pass.
 `/production/[projectId]`, `/production/teleprompter/[ideaId]`, `/clips`,
 `/clips/[id]`, `/export/[id]`, `/settings`, `/settings/devices`,
 `/settings/organization`, `/settings/pipelines`, `/admin` + 17 admin sub-pages,
-`/creators/[id]`, `/m/[slug]` (and `/landing`, `/landing/film` as the approved
-reference). Redirect-only routes (`/create`, `/today`, `/director`,
-`/missions/[id]`, `/leaderboard`, `/live`, `/remote`, `/history`, `/results`,
-`/admin/topics`, `/admin/ideas`, `/admin/games`, `/admin/games/[id]`,
-`/admin/pool`) are not independently accessible and are not certified as pages.
+`/creators/[id]`, `/m/[slug]`, `/discover`, `/discover/[videoId]` (and
+`/landing`, `/landing/film` as the approved reference). Redirect-only routes
+(`/create`, `/today`, `/director`, `/missions/[id]`, `/leaderboard`, `/live`,
+`/remote`, `/history`, `/results`, `/admin/topics`, `/admin/ideas`,
+`/admin/games`, `/admin/games/[id]`, `/admin/pool`) are not independently
+accessible and are not certified as pages.
 
 The three previously "blocked" routes are now populated and captured: an idea
 with a 4-scene script (`e10ee320-…`) and a project (`a4e3f96e-…`) were seeded
@@ -128,7 +130,7 @@ into the isolated dev database, so `/research/ideas/[id]`,
 `/production/teleprompter/[ideaId]` and `/production/[projectId]` render real
 content instead of an error.
 
-Final index: 244 after PNGs across 61 route slugs (light/dark at 1440×900 and
+Final index: 292 after PNGs across 82 route slugs (light/dark at 1440×900 and
 390×844), 180 before PNGs, 4 landing-check PNGs. No manifest row has
 `auth_fail: true`; every authenticated capture reached its route.
 
@@ -167,6 +169,15 @@ Final index: 244 after PNGs across 61 route slugs (light/dark at 1440×900 and
   `label-content-name-mismatch` / `label`).
 - Teleprompter mobile: the notes panel is capped at 45vh so the script stage is
   visible at 390px; the scene stepper and size slider are 44px targets.
+- Admin operations: the "Workers online" tile now spans the full width at phone
+  width (the other four sit two-up), removing the grid of identical cards.
+- `/discover` crashed on `data.briefs.length` when a channel had no briefs
+  (`TypeError` before first paint). It is now `data?.briefs?.length`; the
+  workspace and `/discover/[videoId]` render, and a reference row was seeded so
+  the detail shows real metadata instead of "not found". The same guard was
+  applied to every unguarded `.length` on API fields in `discover.tsx` and
+  `video-reference.tsx` (`matched_terms`, `channels`, `quota`), which the local
+  API image does not always return.
 
 ### Verification
 
@@ -176,8 +187,11 @@ Final index: 244 after PNGs across 61 route slugs (light/dark at 1440×900 and
 | Production build | `cd web && npm run build` exit 0 — all 60+ routes emitted, including `/forgot`, `/production/teleprompter/[ideaId]`, `/research/ideas/[id]`, `/landing/film` |
 | Overflow sweep (Playwright, 38 routes × 1440/390, production build) | **0 page-level overflows** |
 | axe sweep (wcag2a/2aa/21a/21aa, same matrix) | **0 violations**, one `h1` per page |
-| Console errors | 0 on the re-captured app routes; `/settings` still logs one 422 (backend route conflict, below) |
-| Screenshots | 244 after PNGs across 61 route slugs, light/dark at 1440×900 and 390×844 |
+| Final sweep (same matrix, clean dev server) | **76 checks, 0 findings** |
+| `/discover` + `/discover/[videoId]` (added by the concurrent pass) | 0 violations, one `h1`, no overflow at 1440 and 390 after the crash fix |
+| `/admin` after the stat-grid fix | 0 violations, one `h1`, no overflow at 1440 and 390 |
+| Console errors | 0 on the re-captured app routes except the local API's missing `/health` and `/system/golden-time` probes (the local Docker API predates those routes; the topbar handles them and shows "Idle"). `/settings` also logs one 422 (backend route conflict, below) |
+| Screenshots | 292 after PNGs across 82 route slugs, light/dark at 1440×900 and 390×844 |
 
 Known non-UI blockers, unchanged by the restyle:
 

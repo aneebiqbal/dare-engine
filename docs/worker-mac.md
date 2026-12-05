@@ -20,16 +20,31 @@ Fix shipped:
 
 1. Sign in to Clipdesk → **Settings → Devices**.
 2. Create a connect code for this computer.
-3. Redeem (never paste tokens into chat logs):
+3. Copy the command Clipdesk shows and run it as-is. It already includes the
+   correct `--api` for the product you are signed into.
+
+Hosted product (typical):
 
 ```bash
-.venv/bin/python local/worker_client.py connect \
-  --api http://127.0.0.1:8000 \
-  --code <ONE_TIME_CODE>
+python3 local/worker_client.py connect \
+  --api https://clipdesk.bpulse.dev/api \
+  --code 'ONE_TIME_CODE'
 ```
 
-For the production API, use that base URL instead. Prefer pairing to one API
-profile at a time (`DEPLOYMENT_ID` must match).
+Local stack only:
+
+```bash
+python3 local/worker_client.py connect \
+  --api http://127.0.0.1:8000 \
+  --code 'ONE_TIME_CODE'
+```
+
+The code is one-time and expires in about 10 minutes. The `--api` URL must be
+the same Clipdesk that issued the code — a production code never redeems
+against localhost. Prefer pairing to one API profile at a time.
+
+Workers send both `Authorization: Bearer …` and `X-Clipdesk-Worker-Token` so
+auth still works when an edge proxy strips the standard Authorization header.
 
 ## Auto-start on login
 

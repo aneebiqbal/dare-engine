@@ -1038,3 +1038,26 @@ screenshots plus a manifest. **Zero console errors.** The captured
  "blockers": ["Only 3.9 GB of memory is free; balanced mode needs 6.0 GB for a model call.",
               "Swap is 29.0 GB in use (limit 24.0 GB); the machine is already under memory pressure."]}
 ```
+
+## Single deployment, 2026-12-05
+
+The host now carries **one** deployment: `web/.next/standalone` (in place).
+All `releases/*` and `legacy-*` directories were pruned; `releases/` holds only
+`history.tsv`.
+
+The site had been showing "Application error: a client-side exception" because
+the serving directory had **no `.next/static`** (33 chunks were present in
+`web/.next/static` but never copied into `standalone`). Copying them fixed it:
+
+```
+cp -R web/.next/static web/.next/standalone/.next/static
+cp -R web/public      web/.next/standalone/public
+```
+
+Verified in Chromium: `/signin`, `/`, `/landing` render their real content, zero
+page errors, zero 4xx; the only console entry is the Cloudflare `beacon.min.js`
+CSP refusal (third-party, not app code).
+
+`scripts/deploy-release.sh` remains the safe path (release dir, lock, staging
+health, atomic symlink, rollback) but was **not** used for this fix, to keep a
+single in-place deployment as asked.

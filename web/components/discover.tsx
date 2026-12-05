@@ -119,9 +119,9 @@ function VideoCard({
           <span>{views(video.like_count)} likes</span>
           <span>{views(video.comment_count)} comments</span>
         </div>
-        {video.matched_terms.length > 0 && (
+        {video.matched_terms?.length > 0 && (
           <p className="truncate text-[11px] text-muted">
-            matches: <span className="text-text">{video.matched_terms.join(", ")}</span>
+            matches: <span className="text-text">{video.matched_terms?.join(", ")}</span>
           </p>
         )}
         <div className="flex flex-wrap gap-1">
@@ -335,7 +335,7 @@ export function Discover({ channelId }: { channelId: string }) {
     });
     const by: Record<SortKey, (a: DiscoveredVideo, b: DiscoveredVideo) => number> = {
       recent: (a, b) => String(b.published_at || "").localeCompare(String(a.published_at || "")),
-      relevant: (a, b) => b.matched_terms.length - a.matched_terms.length,
+      relevant: (a, b) => (b.matched_terms?.length ?? 0) - (a.matched_terms?.length ?? 0),
       views: (a, b) => (b.view_count || 0) - (a.view_count || 0),
       shortest: (a, b) => (a.duration_seconds || Infinity) - (b.duration_seconds || Infinity),
       longest: (a, b) => (b.duration_seconds || -1) - (a.duration_seconds || -1),
@@ -446,7 +446,7 @@ export function Discover({ channelId }: { channelId: string }) {
         actions={
           <>
             <Metric label="References" value={data?.count ?? 0} />
-            <Metric label="Channels" value={data?.channels.length ?? 0} />
+            <Metric label="Channels" value={data?.channels?.length ?? 0} />
             <Metric
               label="Searches left"
               value={quota?.allowed_queries ?? "—"}
@@ -594,9 +594,9 @@ export function Discover({ channelId }: { channelId: string }) {
         <section className="flex flex-col gap-3 rounded-md bg-surface p-4 ring-surface">
           <header className="flex items-center justify-between gap-3">
             <h3 className="text-base font-medium">Channels behind the references</h3>
-            <span className="font-mono text-xs text-muted">{data?.channels.length ?? 0}</span>
+            <span className="font-mono text-xs text-muted">{data?.channels?.length ?? 0}</span>
           </header>
-          {data?.channels.length ? (
+          {data?.channels?.length ? (
             <ul className="flex flex-col divide-y divide-border">
               {(data.channels as DiscoveryChannel[]).map((c) => (
                 <li key={c.channel_id || c.channel_title} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
@@ -679,7 +679,7 @@ export function Discover({ channelId }: { channelId: string }) {
 
         <section className="flex flex-col gap-3">
           <h3 className="text-base font-medium">Research briefs</h3>
-          {data?.briefs.length ? (
+          {data?.briefs?.length ? (
             data.briefs.map((b) => <BriefPanel key={b.topic_id} brief={b} />)
           ) : (
             <WorkEmpty

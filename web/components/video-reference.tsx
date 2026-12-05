@@ -176,10 +176,10 @@ export function VideoReference({
               ))}
               {video.strategy && <Badge tone="accent">{video.strategy}</Badge>}
             </div>
-            {video.matched_terms.length > 0 && (
+            {video.matched_terms?.length > 0 && (
               <p className="text-sm text-muted">
                 Matches this topic on:{" "}
-                <span className="text-text">{video.matched_terms.join(", ")}</span>
+                <span className="text-text">{video.matched_terms?.join(", ")}</span>
               </p>
             )}
             <p className="text-sm text-muted">
@@ -199,7 +199,7 @@ export function VideoReference({
         </aside>
       </div>
 
-      {related.length > 0 && (
+      {related?.length > 0 && (
         <section className="flex flex-col gap-3">
           <h3 className="text-base font-medium">Related references</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -225,8 +225,8 @@ export function VideoReference({
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Metric label="References for this channel" value={data?.count ?? 0} />
-        <Metric label="Channels" value={data?.channels.length ?? 0} />
-        <Metric label="Searches left today" value={data?.quota.allowed_queries ?? "—"} />
+        <Metric label="Channels" value={data?.channels?.length ?? 0} />
+        <Metric label="Searches left today" value={data?.quota?.allowed_queries ?? "—"} />
       </div>
     </div>
   );

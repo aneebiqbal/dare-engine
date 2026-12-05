@@ -65,12 +65,14 @@ function Tile({
   hint,
   tone = "muted",
   href,
+  className = "",
 }: {
   label: string;
   value: ReactNode;
   hint?: string | null;
   tone?: Tone;
   href?: string;
+  className?: string;
 }) {
   const bar = {
     muted: "",
@@ -88,11 +90,11 @@ function Tile({
     </div>
   );
   return href ? (
-    <Link href={href} className="block rounded-md transition hover:opacity-90">
+    <Link href={href} className={`block rounded-md transition hover:opacity-90 ${className}`}>
       {body}
     </Link>
   ) : (
-    body
+    <div className={className}>{body}</div>
   );
 }
 
@@ -622,6 +624,7 @@ export function AdminOperations() {
               hint={d.workers.online === 0 ? "Local AI cannot run" : `${d.workers.devices.filter((x) => x.job).length} busy`}
               tone={d.workers.online === 0 ? "danger" : "success"}
               href="/admin/local-workers"
+              className="col-span-2"
             />
             <Tile
               label="Queue"

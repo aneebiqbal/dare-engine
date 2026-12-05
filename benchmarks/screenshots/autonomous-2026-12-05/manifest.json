@@ -1,0 +1,23 @@
+{
+  "console_errors": [],
+  "shots": [
+    "dashboard-desktop-dark.png",
+    "dashboard-desktop-light.png",
+    "dashboard-mobile-dark.png",
+    "dashboard-mobile-light.png"
+  ],
+  "golden_time": {
+    "mode": "balanced",
+    "available_gb": 3.9,
+    "swap_used_gb": 29.0,
+    "power": "ac",
+    "resident_models": [
+      "qwen3:4b"
+    ],
+    "blockers": [
+      "Only 3.9 GB of memory is free; balanced mode needs 6.0 GB for a model call.",
+      "Swap is 29.0 GB in use (limit 24.0 GB); the machine is already under memory pressure."
+    ]
+  },
+  "user": "a69cb0f3-c6da-4b5e-b2df-64499b4c695b"
+}

@@ -402,7 +402,9 @@ def _routing() -> dict:
 
 def worker_api_url() -> str:
     """Where a worker on the operator's computer reaches this API."""
-    return (os.environ.get("WORKER_API_URL") or "http://localhost:8000").rstrip("/")
+    from .worker_protocol import worker_api_origin
+
+    return worker_api_origin()
 
 
 def setup_steps(api_url: str | None = None) -> list[str]:

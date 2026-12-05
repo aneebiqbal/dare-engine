@@ -480,28 +480,499 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin--wizard-light-390x844.png"
   },
   {
+    "route": "/admin/ai",
+    "slug": "admin-ai",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-ai-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/ai?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/ai",
+    "slug": "admin-ai",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-ai-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/ai?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/audit",
+    "slug": "admin-audit",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-audit-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/audit?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/audit",
+    "slug": "admin-audit",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-audit-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/audit?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/calendar",
+    "slug": "admin-calendar",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-calendar-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/calendar?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/calendar",
+    "slug": "admin-calendar",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-calendar-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/calendar?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin",
     "slug": "admin",
     "theme": "dark",
     "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-dark-1440x900.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/admin/overview?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
+    "route": "/admin",
     "slug": "admin",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/overview?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
+    "route": "/admin/games",
+    "slug": "admin-games",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-games-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/games",
+    "slug": "admin-games",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-games-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/invites",
+    "slug": "admin-invites",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-invites-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/invites?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/invites",
+    "slug": "admin-invites",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-invites-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/invites?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/jobs",
+    "slug": "admin-jobs",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-jobs-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/jobs?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/jobs",
+    "slug": "admin-jobs",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-jobs-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/jobs?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin",
     "slug": "admin",
     "theme": "light",
     "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-light-1440x900.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/admin/overview?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
+    "route": "/admin",
     "slug": "admin",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/overview?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/local-workers",
+    "slug": "admin-local-workers",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-local-workers-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/local-workers?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/local-workers",
+    "slug": "admin-local-workers",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-local-workers-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/local-workers?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/long-form",
+    "slug": "admin-long-form",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-long-form-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/long-form?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/long-form",
+    "slug": "admin-long-form",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-long-form-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/long-form?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/models",
+    "slug": "admin-models",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-models-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/models?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/models",
+    "slug": "admin-models",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-models-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/models?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/overview",
+    "slug": "admin-overview",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-overview-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/admin/overview?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/overview",
+    "slug": "admin-overview",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-overview-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/overview?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/overview",
+    "slug": "admin-overview",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-overview-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/admin/overview?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/overview",
+    "slug": "admin-overview",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-overview-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/overview?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/platform-rules",
+    "slug": "admin-platform-rules",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-platform-rules-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/platform-rules?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/platform-rules",
+    "slug": "admin-platform-rules",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-platform-rules-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/platform-rules?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/projects",
+    "slug": "admin-projects",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-projects-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/projects?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/projects",
+    "slug": "admin-projects",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-projects-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/projects?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    ]
+  },
+  {
+    "route": "/admin/setup",
+    "slug": "admin-setup",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-setup-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/setup?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/setup",
+    "slug": "admin-setup",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-setup-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/setup?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/studio",
+    "slug": "admin-studio",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-studio-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/studio?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/studio",
+    "slug": "admin-studio",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-studio-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/studio?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/templates",
+    "slug": "admin-templates",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-templates-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/templates?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/templates",
+    "slug": "admin-templates",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-templates-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/templates?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/users",
+    "slug": "admin-users",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-users-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/users?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/users",
+    "slug": "admin-users",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-users-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/users?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/wizard",
+    "slug": "admin-wizard",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-wizard-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/wizard?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/admin/wizard",
+    "slug": "admin-wizard",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/admin-wizard-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/admin/wizard?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "channels--a9b64b82-ff59-495e-bc7e-6b091eaa3e9c",
@@ -624,16 +1095,46 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels--new-light-390x844.png"
   },
   {
+    "route": "/channels/a9b64b82-ff59-495e-bc7e-6b091eaa3e9c",
+    "slug": "channels-a9b64b82",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-a9b64b82-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/channels/a9b64b82-ff59-495e-bc7e-6b091eaa3e9c?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/channels/a9b64b82-ff59-495e-bc7e-6b091eaa3e9c",
+    "slug": "channels-a9b64b82",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-a9b64b82-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/channels/a9b64b82-ff59-495e-bc7e-6b091eaa3e9c?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
     "slug": "channels",
     "theme": "dark",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-dark-1440x900.png"
   },
   {
+    "route": "/channels",
     "slug": "channels",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/channels?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "channels",
@@ -642,10 +1143,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-light-1440x900.png"
   },
   {
+    "route": "/channels",
     "slug": "channels",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/channels?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "channels-new",
@@ -654,10 +1161,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-new-dark-1440x900.png"
   },
   {
+    "route": "/channels/new",
     "slug": "channels-new",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-new-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-new-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/channels/new?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "channels-new",
@@ -666,10 +1179,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-new-light-1440x900.png"
   },
   {
+    "route": "/channels/new",
     "slug": "channels-new",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-new-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/channels-new-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/channels/new?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "clips--969501d5-ad45-453b-8f42-c68047f2605a",
@@ -702,10 +1221,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-969501d5-dark-1440x900.png"
   },
   {
+    "route": "/clips/969501d5-ad45-453b-8f42-c68047f2605a",
     "slug": "clips-969501d5",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-969501d5-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-969501d5-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/clips/969501d5-ad45-453b-8f42-c68047f2605a?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "clips-969501d5",
@@ -714,10 +1239,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-969501d5-light-1440x900.png"
   },
   {
+    "route": "/clips/969501d5-ad45-453b-8f42-c68047f2605a",
     "slug": "clips-969501d5",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-969501d5-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-969501d5-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/clips/969501d5-ad45-453b-8f42-c68047f2605a?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "clips",
@@ -726,10 +1257,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-dark-1440x900.png"
   },
   {
+    "route": "/clips",
     "slug": "clips",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/clips?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "clips",
@@ -738,10 +1275,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-light-1440x900.png"
   },
   {
+    "route": "/clips",
     "slug": "clips",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/clips-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/clips?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "creators-f0e8e7c5",
@@ -750,10 +1293,14 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/creators-f0e8e7c5-dark-1440x900.png"
   },
   {
+    "route": "/creators/f0e8e7c5-f312-4246-915d-7e8d12904c9d",
     "slug": "creators-f0e8e7c5",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/creators-f0e8e7c5-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/creators-f0e8e7c5-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/creators/f0e8e7c5-f312-4246-915d-7e8d12904c9d?theme=dark",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "creators-f0e8e7c5",
@@ -762,10 +1309,122 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/creators-f0e8e7c5-light-1440x900.png"
   },
   {
+    "route": "/creators/f0e8e7c5-f312-4246-915d-7e8d12904c9d",
     "slug": "creators-f0e8e7c5",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/creators-f0e8e7c5-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/creators-f0e8e7c5-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/creators/f0e8e7c5-f312-4246-915d-7e8d12904c9d?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/discover",
+    "slug": "discover",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/discover-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/discover?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ]
+  },
+  {
+    "route": "/discover",
+    "slug": "discover",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/discover-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/discover?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ]
+  },
+  {
+    "route": "/discover",
+    "slug": "discover",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/discover-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/discover?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ]
+  },
+  {
+    "route": "/discover",
+    "slug": "discover",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/discover-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/discover?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ]
+  },
+  {
+    "route": "/discover/ui-cert-video-1",
+    "slug": "discover-video",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/discover-video-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/discover/ui-cert-video-1?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ]
+  },
+  {
+    "route": "/discover/ui-cert-video-1",
+    "slug": "discover-video",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/discover-video-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/discover/ui-cert-video-1?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ]
+  },
+  {
+    "route": "/discover/ui-cert-video-1",
+    "slug": "discover-video",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/discover-video-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/discover/ui-cert-video-1?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ]
+  },
+  {
+    "route": "/discover/ui-cert-video-1",
+    "slug": "discover-video",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/discover-video-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/discover/ui-cert-video-1?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ]
   },
   {
     "slug": "export--969501d5-ad45-453b-8f42-c68047f2605a",
@@ -798,10 +1457,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/export-969501d5-dark-1440x900.png"
   },
   {
+    "route": "/export/969501d5-ad45-453b-8f42-c68047f2605a",
     "slug": "export-969501d5",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/export-969501d5-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/export-969501d5-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/export/969501d5-ad45-453b-8f42-c68047f2605a?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "export-969501d5",
@@ -810,10 +1475,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/export-969501d5-light-1440x900.png"
   },
   {
+    "route": "/export/969501d5-ad45-453b-8f42-c68047f2605a",
     "slug": "export-969501d5",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/export-969501d5-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/export-969501d5-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/export/969501d5-ad45-453b-8f42-c68047f2605a?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "forgot",
@@ -822,10 +1493,30 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-dark-1440x900.png"
   },
   {
+    "route": "/forgot",
+    "slug": "forgot",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/forgot?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
     "slug": "forgot",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-light-1440x900.png"
+  },
+  {
+    "route": "/forgot",
+    "slug": "forgot",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/forgot?theme=light",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "front-door",
@@ -858,22 +1549,82 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-dark-1440x900.png"
   },
   {
+    "route": "/help",
+    "slug": "help",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/help?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
     "slug": "help",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-light-1440x900.png"
   },
   {
+    "route": "/help",
+    "slug": "help",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/help?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/",
     "slug": "home",
     "theme": "dark",
     "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-dark-1440x900.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
+    "route": "/",
+    "slug": "home",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/",
     "slug": "home",
     "theme": "light",
     "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-light-1440x900.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/",
+    "slug": "home",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "lab",
@@ -882,10 +1633,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/lab-dark-1440x900.png"
   },
   {
+    "route": "/lab",
     "slug": "lab",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/lab-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/lab-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/lab?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "lab",
@@ -894,10 +1651,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/lab-light-1440x900.png"
   },
   {
+    "route": "/lab",
     "slug": "lab",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/lab-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/lab-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/lab?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "landing-film",
@@ -930,10 +1693,14 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/m-m-1001-dark-1440x900.png"
   },
   {
+    "route": "/m/m_1001",
     "slug": "m-m-1001",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/m-m-1001-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/m-m-1001-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/m/m_1001?theme=dark",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "m-m-1001",
@@ -942,10 +1709,14 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/m-m-1001-light-1440x900.png"
   },
   {
+    "route": "/m/m_1001",
     "slug": "m-m-1001",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/m-m-1001-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/m-m-1001-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/m/m_1001?theme=light",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "pricing",
@@ -954,10 +1725,14 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-dark-1440x900.png"
   },
   {
+    "route": "/pricing",
     "slug": "pricing",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/pricing?theme=dark",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "pricing",
@@ -966,10 +1741,14 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-light-1440x900.png"
   },
   {
+    "route": "/pricing",
     "slug": "pricing",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/pricing-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/pricing?theme=light",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "privacy",
@@ -978,10 +1757,30 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-dark-1440x900.png"
   },
   {
+    "route": "/privacy",
+    "slug": "privacy",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/privacy?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
     "slug": "privacy",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-light-1440x900.png"
+  },
+  {
+    "route": "/privacy",
+    "slug": "privacy",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/privacy?theme=light",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "production-a4e3f96e",
@@ -990,10 +1789,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-a4e3f96e-dark-1440x900.png"
   },
   {
+    "route": "/production/a4e3f96e-497d-423a-9774-b31665dde29a",
     "slug": "production-a4e3f96e",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-a4e3f96e-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-a4e3f96e-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/production/a4e3f96e-497d-423a-9774-b31665dde29a?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "production-a4e3f96e",
@@ -1002,10 +1807,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-a4e3f96e-light-1440x900.png"
   },
   {
+    "route": "/production/a4e3f96e-497d-423a-9774-b31665dde29a",
     "slug": "production-a4e3f96e",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-a4e3f96e-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-a4e3f96e-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/production/a4e3f96e-497d-423a-9774-b31665dde29a?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "production",
@@ -1014,10 +1825,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-dark-1440x900.png"
   },
   {
+    "route": "/production",
     "slug": "production",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/production?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "production",
@@ -1026,10 +1843,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-light-1440x900.png"
   },
   {
+    "route": "/production",
     "slug": "production",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/production?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "production-teleprompter-e10ee320",
@@ -1038,10 +1861,14 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-dark-1440x900.png"
   },
   {
+    "route": "/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6",
     "slug": "production-teleprompter-e10ee320",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6?theme=dark",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "production-teleprompter-e10ee320",
@@ -1050,10 +1877,14 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-light-1440x900.png"
   },
   {
+    "route": "/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6",
     "slug": "production-teleprompter-e10ee320",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6?theme=light",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "research",
@@ -1062,10 +1893,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-dark-1440x900.png"
   },
   {
+    "route": "/research",
     "slug": "research",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/research?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "research-ideas-e10ee320",
@@ -1074,10 +1911,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-ideas-e10ee320-dark-1440x900.png"
   },
   {
+    "route": "/research/ideas/e10ee320-861f-42af-820a-2b768571cfa6",
     "slug": "research-ideas-e10ee320",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-ideas-e10ee320-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-ideas-e10ee320-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/research/ideas/e10ee320-861f-42af-820a-2b768571cfa6?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "research-ideas-e10ee320",
@@ -1086,10 +1929,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-ideas-e10ee320-light-1440x900.png"
   },
   {
+    "route": "/research/ideas/e10ee320-861f-42af-820a-2b768571cfa6",
     "slug": "research-ideas-e10ee320",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-ideas-e10ee320-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-ideas-e10ee320-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/research/ideas/e10ee320-861f-42af-820a-2b768571cfa6?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "research",
@@ -1098,10 +1947,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-light-1440x900.png"
   },
   {
+    "route": "/research",
     "slug": "research",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/research-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/research?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "reset",
@@ -1110,10 +1965,30 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-dark-1440x900.png"
   },
   {
+    "route": "/reset",
+    "slug": "reset",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/reset?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
     "slug": "reset",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-light-1440x900.png"
+  },
+  {
+    "route": "/reset",
+    "slug": "reset",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/reset?theme=light",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "settings--devices",
@@ -1194,10 +2069,17 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-dark-1440x900.png"
   },
   {
+    "route": "/settings",
     "slug": "settings",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/settings?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    ]
   },
   {
     "slug": "settings-devices",
@@ -1206,10 +2088,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-devices-dark-1440x900.png"
   },
   {
+    "route": "/settings/devices",
     "slug": "settings-devices",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-devices-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-devices-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/settings/devices?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "settings-devices",
@@ -1218,10 +2106,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-devices-light-1440x900.png"
   },
   {
+    "route": "/settings/devices",
     "slug": "settings-devices",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-devices-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-devices-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/settings/devices?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "settings",
@@ -1230,10 +2124,17 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-light-1440x900.png"
   },
   {
+    "route": "/settings",
     "slug": "settings",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/settings?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)"
+    ]
   },
   {
     "slug": "settings-organization",
@@ -1242,10 +2143,16 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-organization-dark-1440x900.png"
   },
   {
+    "route": "/settings/organization",
     "slug": "settings-organization",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-organization-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-organization-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/settings/organization?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "settings-organization",
@@ -1254,10 +2161,40 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-organization-light-1440x900.png"
   },
   {
+    "route": "/settings/organization",
     "slug": "settings-organization",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-organization-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-organization-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/settings/organization?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/settings/pipelines",
+    "slug": "settings-pipelines",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-pipelines-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/settings/pipelines?theme=dark",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/settings/pipelines",
+    "slug": "settings-pipelines",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/settings-pipelines-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/settings/pipelines?theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
   },
   {
     "slug": "signin",
@@ -1266,10 +2203,30 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-dark-1440x900.png"
   },
   {
+    "route": "/signin",
+    "slug": "signin",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/signin?theme=dark",
+    "auth_fail": true,
+    "errors": []
+  },
+  {
     "slug": "signin",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-light-1440x900.png"
+  },
+  {
+    "route": "/signin",
+    "slug": "signin",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/signin?theme=light",
+    "auth_fail": true,
+    "errors": []
   },
   {
     "slug": "signup",
@@ -1278,10 +2235,30 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-dark-1440x900.png"
   },
   {
+    "route": "/signup",
+    "slug": "signup",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/signup?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
     "slug": "signup",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-light-1440x900.png"
+  },
+  {
+    "route": "/signup",
+    "slug": "signup",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/signup?theme=light",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "styleguide",
@@ -1290,10 +2267,14 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-dark-1440x900.png"
   },
   {
+    "route": "/styleguide",
     "slug": "styleguide",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/styleguide?theme=dark",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "styleguide",
@@ -1302,10 +2283,14 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-light-1440x900.png"
   },
   {
+    "route": "/styleguide",
     "slug": "styleguide",
     "theme": "light",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-light-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/styleguide?theme=light",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "terms",
@@ -1314,10 +2299,14 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/terms-dark-1440x900.png"
   },
   {
+    "route": "/terms",
     "slug": "terms",
     "theme": "dark",
     "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/terms-dark-390x844.png"
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/terms-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/terms?theme=dark",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "terms",
@@ -1326,16 +2315,46 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/terms-light-1440x900.png"
   },
   {
+    "route": "/terms",
+    "slug": "terms",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/terms-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/terms?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
     "slug": "verify",
     "theme": "dark",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-dark-1440x900.png"
   },
   {
+    "route": "/verify",
+    "slug": "verify",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/verify?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
     "slug": "verify",
     "theme": "light",
     "size": "1440x900",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-light-1440x900.png"
+  },
+  {
+    "route": "/verify",
+    "slug": "verify",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/verify?theme=light",
+    "auth_fail": false,
+    "errors": []
   },
   {
     "slug": "welcome",
@@ -1360,310 +2379,5 @@
     "theme": "light",
     "size": "390x844",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/welcome-light-390x844.png"
-  },
-  {
-    "route": "/",
-    "slug": "home",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/?theme=light",
-    "auth_fail": false,
-    "errors": [
-      "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "Failed to load resource: the server responded with a status of 404 (Not Found)"
-    ]
-  },
-  {
-    "route": "/",
-    "slug": "home",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/home-dark-390x844.png",
-    "final_url": "http://127.0.0.1:3000/?theme=dark",
-    "auth_fail": false,
-    "errors": [
-      "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "Failed to load resource: the server responded with a status of 404 (Not Found)"
-    ]
-  },
-  {
-    "route": "/signin",
-    "slug": "signin",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/signin?theme=light",
-    "auth_fail": true,
-    "errors": []
-  },
-  {
-    "route": "/signin",
-    "slug": "signin",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signin-dark-390x844.png",
-    "final_url": "http://127.0.0.1:3000/signin?theme=dark",
-    "auth_fail": true,
-    "errors": []
-  },
-  {
-    "route": "/signup",
-    "slug": "signup",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/signup?theme=light",
-    "auth_fail": false,
-    "errors": []
-  },
-  {
-    "route": "/signup",
-    "slug": "signup",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/signup-dark-390x844.png",
-    "final_url": "http://127.0.0.1:3000/signup?theme=dark",
-    "auth_fail": false,
-    "errors": []
-  },
-  {
-    "route": "/reset",
-    "slug": "reset",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/reset?theme=light",
-    "auth_fail": false,
-    "errors": []
-  },
-  {
-    "route": "/reset",
-    "slug": "reset",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/reset-dark-390x844.png",
-    "final_url": "http://127.0.0.1:3000/reset?theme=dark",
-    "auth_fail": false,
-    "errors": []
-  },
-  {
-    "route": "/verify",
-    "slug": "verify",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/verify?theme=light",
-    "auth_fail": false,
-    "errors": []
-  },
-  {
-    "route": "/verify",
-    "slug": "verify",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/verify-dark-390x844.png",
-    "final_url": "http://127.0.0.1:3000/verify?theme=dark",
-    "auth_fail": false,
-    "errors": []
-  },
-  {
-    "route": "/forgot",
-    "slug": "forgot",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/forgot?theme=light",
-    "auth_fail": false,
-    "errors": []
-  },
-  {
-    "route": "/forgot",
-    "slug": "forgot",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/forgot-dark-390x844.png",
-    "final_url": "http://127.0.0.1:3000/forgot?theme=dark",
-    "auth_fail": false,
-    "errors": [
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to apply style from 'http://127.0.0.1:3000/_next/static/css/a8ee0705000df8b5.css' because its MIME type ('text/html') is not a supported stylesheet MIME type, and strict MIME checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/1517-e2be3e56f8bb7cec.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/webpack-d18f82d0e0399a5b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4bd1b696-1456120fd4d8cf2b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/5739-dba59670a09b3c3d.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/main-app-8c11fdccb489b843.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/layout-eb0a3802aaeda47f.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/8173-5aa30590a7a9f692.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/forgot/page-d8a06cc14d38cd1a.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled."
-    ]
-  },
-  {
-    "route": "/help",
-    "slug": "help",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/help?theme=light",
-    "auth_fail": false,
-    "errors": [
-      "Refused to apply style from 'http://127.0.0.1:3000/_next/static/css/a8ee0705000df8b5.css' because its MIME type ('text/html') is not a supported stylesheet MIME type, and strict MIME checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/webpack-d18f82d0e0399a5b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4bd1b696-1456120fd4d8cf2b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/1517-e2be3e56f8bb7cec.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/main-app-8c11fdccb489b843.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/5739-dba59670a09b3c3d.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/layout-eb0a3802aaeda47f.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/8173-5aa30590a7a9f692.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4197-846addbf84c01871.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/592-0feb478442447408.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/7075-c0b90a992a45d6a7.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/help/page-a97217d7f89e0a41.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled."
-    ]
-  },
-  {
-    "route": "/help",
-    "slug": "help",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/help-dark-390x844.png",
-    "final_url": "http://127.0.0.1:3000/help?theme=dark",
-    "auth_fail": false,
-    "errors": [
-      "Refused to apply style from 'http://127.0.0.1:3000/_next/static/css/a8ee0705000df8b5.css' because its MIME type ('text/html') is not a supported stylesheet MIME type, and strict MIME checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/webpack-d18f82d0e0399a5b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4bd1b696-1456120fd4d8cf2b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/1517-e2be3e56f8bb7cec.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/main-app-8c11fdccb489b843.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/5739-dba59670a09b3c3d.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/layout-eb0a3802aaeda47f.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/8173-5aa30590a7a9f692.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/592-0feb478442447408.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4197-846addbf84c01871.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/7075-c0b90a992a45d6a7.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/help/page-a97217d7f89e0a41.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled."
-    ]
-  },
-  {
-    "route": "/privacy",
-    "slug": "privacy",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/privacy?theme=light",
-    "auth_fail": false,
-    "errors": [
-      "Refused to apply style from 'http://127.0.0.1:3000/_next/static/css/a8ee0705000df8b5.css' because its MIME type ('text/html') is not a supported stylesheet MIME type, and strict MIME checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/webpack-d18f82d0e0399a5b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4bd1b696-1456120fd4d8cf2b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/1517-e2be3e56f8bb7cec.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/main-app-8c11fdccb489b843.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/5739-dba59670a09b3c3d.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/8173-5aa30590a7a9f692.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/592-0feb478442447408.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/layout-eb0a3802aaeda47f.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/privacy/page-756b3d7b048f8ab4.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled."
-    ]
-  },
-  {
-    "route": "/privacy",
-    "slug": "privacy",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/privacy-dark-390x844.png",
-    "final_url": "http://127.0.0.1:3000/privacy?theme=dark",
-    "auth_fail": false,
-    "errors": [
-      "Refused to apply style from 'http://127.0.0.1:3000/_next/static/css/a8ee0705000df8b5.css' because its MIME type ('text/html') is not a supported stylesheet MIME type, and strict MIME checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/webpack-d18f82d0e0399a5b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4bd1b696-1456120fd4d8cf2b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/1517-e2be3e56f8bb7cec.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/main-app-8c11fdccb489b843.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/5739-dba59670a09b3c3d.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/layout-eb0a3802aaeda47f.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/8173-5aa30590a7a9f692.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/592-0feb478442447408.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/privacy/page-756b3d7b048f8ab4.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled."
-    ]
-  },
-  {
-    "route": "/terms",
-    "slug": "terms",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/terms-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/terms?theme=light",
-    "auth_fail": false,
-    "errors": [
-      "Refused to apply style from 'http://127.0.0.1:3000/_next/static/css/a8ee0705000df8b5.css' because its MIME type ('text/html') is not a supported stylesheet MIME type, and strict MIME checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/webpack-d18f82d0e0399a5b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/4bd1b696-1456120fd4d8cf2b.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/1517-e2be3e56f8bb7cec.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/main-app-8c11fdccb489b843.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/5739-dba59670a09b3c3d.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/layout-eb0a3802aaeda47f.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/8173-5aa30590a7a9f692.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/592-0feb478442447408.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled.",
-      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "Refused to execute script from 'http://127.0.0.1:3000/_next/static/chunks/app/terms/page-402bebdb5bbb4b2f.js' because its MIME type ('text/html') is not executable, and strict MIME type checking is enabled."
-    ]
   }
 ]

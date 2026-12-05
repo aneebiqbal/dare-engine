@@ -9,7 +9,8 @@ Linux `secret-tool`), otherwise in a 0600 file under ``~/.clipdesk``. They are
 never written to shell history and never required as a process argument.
 
 Usage:
-    python local/worker_client.py connect --api http://localhost:8000 --code <code>
+    python local/worker_client.py connect --api https://clipdesk.bpulse.dev/api --code '<code>'
+    # Local stack: --api http://127.0.0.1:8000
         (one command: pairs with the one-time code from Settings -> Devices,
          stores the token and keeps running as the worker)
     python local/worker_client.py run --api http://localhost:8000 --loop
@@ -92,6 +93,12 @@ class WorkerHTTPError(Exception):
         self.code = code
 
 
+# Must match api/app/worker_protocol.WORKER_TOKEN_HEADER. Cloudflare has been
+# observed accepting connect but returning 401 for Authorization on claim /
+# heartbeat; the custom header is the durable public-API path.
+WORKER_TOKEN_HEADER = "X-Clipdesk-Worker-Token"
+
+
 def _request(method: str, url: str, body: dict | None = None,
              token: str | None = None, timeout: int = 120) -> dict:
     data = json.dumps(body).encode() if body is not None else None
@@ -103,11 +110,18 @@ def _request(method: str, url: str, body: dict | None = None,
         req.add_header("Content-Type", "application/json")
     if token:
         req.add_header("Authorization", f"Bearer {token}")
+        req.add_header(WORKER_TOKEN_HEADER, token)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.load(resp)
     except urllib.error.HTTPError as exc:
-        raise WorkerHTTPError(exc.code, exc.read()[:400].decode(errors="replace"))
+        detail = exc.read()[:400].decode(errors="replace")
+        # Help creators who redeem a prod code against a local/stale API.
+        if exc.code == 403 and "connect" in url and "invalid" in detail.lower():
+            detail += (" | tip: the --api URL must be the same Clipdesk that "
+                       "issued the code (hosted product: "
+                       "https://clipdesk.bpulse.dev/api — not localhost:8000)")
+        raise WorkerHTTPError(exc.code, detail)
 
 
 # --- capability detection ---------------------------------------------------

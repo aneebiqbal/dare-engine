@@ -54,6 +54,10 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     web_origin: str = "http://localhost:3100"
+    # Public URL creators' Macs use for worker connect/heartbeat. Hosted
+    # Clipdesk must set this (e.g. https://clipdesk.bpulse.dev/api) so Devices
+    # never emits localhost. Empty = derive from the request or localhost.
+    worker_api_url: str = ""
 
     # --- Sign-up --------------------------------------------------------
     invite_required: bool = True
