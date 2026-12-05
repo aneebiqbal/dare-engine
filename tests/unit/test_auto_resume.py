@@ -87,7 +87,8 @@ def test_a_busy_computer_stop_is_resumed_and_counted(monkeypatch):
 
 
 def test_the_bound_stops_a_run_being_retried_forever(monkeypatch):
-    rows = [("run-1", {"device_busy_exhausted": True, "auto_resumes": 3},
+    rows = [("run-1", {"device_busy_exhausted": True,
+                       "auto_resumes": intelligence.AUTO_RESUME_MAX},
              "your computer was busy", "user-1")]
     db, calls = _wire(monkeypatch, rows)
 

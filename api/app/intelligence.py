@@ -7813,8 +7813,11 @@ def expire_stale_waiting() -> int:
 # free". Resuming it by hand is the difference between a pipeline that finishes
 # overnight and one that waits for the owner to notice, so the sweeper does it.
 # Bounded per run, so a topic that genuinely cannot run is still reported
-# rather than retried forever.
-AUTO_RESUME_MAX = 3
+# rather than retried forever. Measured 2026-12-05: a run on the shared device
+# exhausts its fresh 600 s budget every ~10-15 min of queueing, so a cap of 3
+# stopped 8 of 31 runs mid-progress. 12 attempts is ~2 h of retries — enough
+# for a 20-topic batch on one computer, still a real bound.
+AUTO_RESUME_MAX = 12
 AUTO_RESUME_ERRORS = ("waiting for worker timed out", "not started in time")
 
 
