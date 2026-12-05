@@ -1412,3 +1412,60 @@ The honest fix used here is a separate database: `:8013` / `clipdesk_ctx`
 executes the same jobs and reports `budget_seconds = 420`. The `:8010` process
 was left running — it is not Clipdesk's to kill — and is recorded as a hazard
 for anyone measuring on `clipdesk_discover`.
+
+## The 13-topic batch on the bounded stack (`:8013` / `clipdesk_ctx`)
+
+Fresh channel, `quick`, budget **420 s**, 13 topics, six runs per wave. No
+`budget_exhausted` — the budget fix holds (the earlier batch exhausted 9 of 13).
+
+| Outcome | Count |
+| --- | --- |
+| done | 3 |
+| partially_completed | 6 |
+| failed at `retrieve` | 4 |
+
+| Topic | Status | Evidence | Candidates | Ideas |
+| --- | --- | --- | --- | --- |
+| AI image upscaling | done | 20 | 8 | 1 |
+| DIY desk lighting | done | 9 | 8 | 1 |
+| voice clarity experiments | done | 8 | 12 | 1 |
+| emulator performance tests | partially | 11 | 7 | 5 |
+| esports reaction time | partially | 8 | 7 | 4 |
+| open source video editors | partially | 15 | 12 | 6 |
+| budget vs professional microphones | partially | 6 | 0 | 0 |
+| retro game restoration | partially | 5 | 0 | 0 |
+| 3D printed camera rigs | failed | 0 | 0 | 0 |
+| forgotten file formats | failed | 0 | 0 | 0 |
+| mechanical keyboard sound tests | failed | 0 | 0 | 0 |
+| old cameras revisited | failed | 0 | 0 | 0 |
+
+### Mechanism diversity is now a real axis
+
+`mechanism` is stored and deduped, and the batch used **9 distinct mechanisms**
+(`unexpected_combination` 21, `everyday_frustration` 20, `myth_testing` 6,
+`technology_behaving_unexpectedly` 5, `hidden_discovery` 3, `simple_invention` 2,
+`playful_challenge` 1, `funny_misunderstanding` 1,
+`before_after_transformation` 1). Per topic: open source video editors 5
+distinct, AI image upscaling 4, DIY desk lighting 3.
+
+`voice clarity experiments` is the remaining convergence: 12 candidates, one
+mechanism, three wordings each of three questions. The rejected rows were not a
+dedupe reference, so every round re-proposed a title the run had already been
+shown. Fixed in `93717be` (`dedupe_concepts` now takes the run's rejected rows);
+**not yet re-measured**.
+
+### Retrieval is still the ceiling, and the keyless lanes had no seed
+
+Every successful run's evidence came from **`exa`** (a paid provider), plus a
+little `github_issues` and one GitHub blog RSS feed. `youtube` was rate-limited
+(429) on every topic, `tavily` 401, `gdelt` TLS-timed-out, `stackexchange`
+backed off, and `firecrawl`/`exa` exhausted their daily share partway through —
+which is exactly when the four `failed` runs happened (`evidence_by_source` is
+`{}` for all four).
+
+`reference_channels` is **0** for a freshly attached channel and
+`discovered_videos` starts empty, so the keyless `references` and
+`channel_expansion` lanes had nothing to read. A new channel with no reference
+channels and no stored videos has no keyless video evidence at all; the keyless
+path needs a seed (a `UC…` id or a `/channel/UC…` URL, which `_resolve` accepts
+without a key).
