@@ -510,6 +510,253 @@
   }
 }
 
+/* ---------------------------------------------------------------- remote */
+/* The Activity remote's signature organism. State is set once on the root as
+   data-brain; every moving part derives its behaviour from that attribute, so
+   a state change is a single attribute swap and the transitions are CSS only.
+   Lime is reserved for genuinely active intelligence (core + travelling dots);
+   everything idle is ink/muted. */
+
+@layer components {
+  .remote-brain {
+    --rb-core: var(--surface-3);
+    --rb-line: color-mix(in srgb, var(--text) 30%, transparent);
+    --rb-speed: 18s;
+    --rb-orbit-opacity: 1;
+  }
+  .remote-brain[data-brain="thinking"] {
+    --rb-speed: 9s;
+  }
+  .remote-brain[data-brain="researching"] {
+    --rb-speed: 6s;
+  }
+  .remote-brain[data-brain="writing"] {
+    --rb-speed: 5s;
+  }
+  .remote-brain[data-brain="verifying"] {
+    --rb-speed: 7s;
+  }
+  .remote-brain[data-brain="learning"] {
+    --rb-speed: 11s;
+  }
+  .remote-brain[data-brain="waiting"] {
+    --rb-speed: 26s;
+    --rb-orbit-opacity: 0.45;
+  }
+  .remote-brain[data-brain="recovering"] {
+    --rb-speed: 4s;
+  }
+  .remote-brain[data-brain="sleeping"] {
+    --rb-speed: 44s;
+    --rb-orbit-opacity: 0.28;
+  }
+  .remote-brain[data-brain="offline"] {
+    --rb-speed: 0s;
+    --rb-orbit-opacity: 0;
+  }
+
+  .remote-brain .rb-spin {
+    transform-origin: 60px 60px;
+    animation: rb-spin var(--rb-speed) linear infinite;
+    animation-play-state: var(--rb-play, running);
+  }
+  .remote-brain .rb-ring {
+    transform-origin: 60px 60px;
+    animation: rb-spin calc(var(--rb-speed) * 1.7) linear infinite reverse;
+    animation-play-state: var(--rb-play, running);
+  }
+  .remote-brain .rb-core {
+    transform-origin: 60px 60px;
+    animation: rb-breathe 3.6s var(--ease-in-out) infinite;
+    animation-play-state: var(--rb-play, running);
+  }
+  .remote-brain[data-brain="writing"] .rb-core,
+  .remote-brain[data-brain="thinking"] .rb-core,
+  .remote-brain[data-brain="researching"] .rb-core,
+  .remote-brain[data-brain="verifying"] .rb-core,
+  .remote-brain[data-brain="learning"] .rb-core,
+  .remote-brain[data-brain="recovering"] .rb-core {
+    animation-duration: 2.2s;
+  }
+  .remote-brain[data-brain="offline"] .rb-core {
+    animation: none;
+    transform: scale(0.82);
+  }
+
+  /* Writing: three typed lines and a live cursor, only while writing. */
+  .remote-brain .rb-lines {
+    opacity: 0;
+    transition: opacity var(--dur-2) var(--ease-out);
+  }
+  .remote-brain[data-brain="writing"] .rb-lines {
+    opacity: 1;
+  }
+  .remote-brain .rb-lines rect {
+    transform-box: fill-box;
+    transform-origin: left center;
+    transform: scaleX(0);
+    animation: rb-type 1.8s var(--ease-out) infinite;
+  }
+  /* Lime is reserved for intelligence that is actually live. */
+  .remote-brain[data-brain="thinking"] .rb-core,
+  .remote-brain[data-brain="researching"] .rb-core,
+  .remote-brain[data-brain="writing"] .rb-core,
+  .remote-brain[data-brain="verifying"] .rb-core,
+  .remote-brain[data-brain="learning"] .rb-core,
+  .remote-brain[data-brain="recovering"] .rb-core {
+    --rb-core: var(--hi);
+  }
+  .remote-brain .rb-lines rect:nth-child(2) {
+    animation-delay: 0.22s;
+  }
+  .remote-brain .rb-lines rect:nth-child(3) {
+    animation-delay: 0.44s;
+  }
+  .remote-brain .rb-cursor {
+    opacity: 0;
+  }
+  .remote-brain[data-brain="writing"] .rb-cursor {
+    opacity: 1;
+    animation: rb-cursor 1.1s steps(1) infinite;
+  }
+
+  /* Verifying: a check draws itself once per cycle. */
+  .remote-brain .rb-check {
+    stroke-dasharray: 22;
+    stroke-dashoffset: 22;
+  }
+  .remote-brain[data-brain="verifying"] .rb-check {
+    animation: rb-draw 2.4s var(--ease-out) infinite;
+  }
+
+  /* Learning: four nodes reach the core in turn. */
+  .remote-brain .rb-node {
+    opacity: 0.25;
+    transform-origin: 60px 60px;
+  }
+  .remote-brain[data-brain="learning"] .rb-node {
+    animation: rb-node 2.8s var(--ease-in-out) infinite;
+  }
+  .remote-brain[data-brain="learning"] .rb-node:nth-of-type(2) {
+    animation-delay: 0.2s;
+  }
+  .remote-brain[data-brain="learning"] .rb-node:nth-of-type(3) {
+    animation-delay: 0.4s;
+  }
+  .remote-brain[data-brain="learning"] .rb-node:nth-of-type(4) {
+    animation-delay: 0.6s;
+  }
+
+  /* Recovering: a dashed band sweeps the ring. */
+  .remote-brain .rb-band {
+    opacity: 0;
+    stroke-dasharray: 10 26;
+  }
+  .remote-brain[data-brain="recovering"] .rb-band {
+    opacity: 1;
+    animation: rb-spin 2.6s linear infinite;
+  }
+
+  /* Offline: a single flat line, no motion. */
+  .remote-brain .rb-flat {
+    opacity: 0;
+    transition: opacity var(--dur-2) var(--ease-out);
+  }
+  .remote-brain[data-brain="offline"] .rb-flat {
+    opacity: 1;
+  }
+
+  @keyframes rb-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes rb-breathe {
+    0%,
+    100% {
+      transform: scale(0.94);
+      opacity: 0.85;
+    }
+    50% {
+      transform: scale(1.06);
+      opacity: 1;
+    }
+  }
+  @keyframes rb-type {
+    0% {
+      transform: scaleX(0);
+      opacity: 0;
+    }
+    35% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    80% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scaleX(0.2);
+      opacity: 0.3;
+    }
+  }
+  @keyframes rb-cursor {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes rb-draw {
+    0% {
+      stroke-dashoffset: 22;
+      opacity: 0.4;
+    }
+    45% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    75% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    100% {
+      stroke-dashoffset: -22;
+      opacity: 0.4;
+    }
+  }
+  @keyframes rb-node {
+    0%,
+    100% {
+      opacity: 0.25;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.25);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .remote-brain .rb-spin,
+  .remote-brain .rb-ring,
+  .remote-brain .rb-core,
+  .remote-brain .rb-lines rect,
+  .remote-brain .rb-check,
+  .remote-brain .rb-node,
+  .remote-brain .rb-band,
+  .remote-brain .rb-cursor {
+    animation: none !important;
+  }
+  .remote-brain .rb-core {
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* Page enter: the title rises 12px and fades in over 420ms. */
   .animate-entry {

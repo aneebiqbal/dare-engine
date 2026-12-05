@@ -1,504 +1,499 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
+import { api } from "@/lib/api";
 import {
   dashboardApi,
+  dashboardRequest,
   effectiveStatus,
-  elapsed,
-  humanize,
   relativeTime,
-  type ActionItem,
   type ActivityItem,
-  type RecentItem,
-  type RuntimeDevice,
-  type RuntimeModel,
 } from "@/lib/dashboard-api";
-import { useActivityFeed, useActivityControl, type ActivitySnapshot } from "@/components/activity-provider";
-import { AgentDots } from "@/components/agent-dots";
+import { useActivityControl, useActivityFeed } from "@/components/activity-provider";
 import { Icon } from "@/components/icons";
 import { LiveDot } from "@/components/work";
 import { useToast } from "@/components/ui";
-import { useChromeStats } from "./state";
 import { RailPageContext } from "@/components/right-rail";
-import { AutonomousControls } from "@/components/autonomous-controls";
+import { useChromeStats } from "./state";
+import { dedupeActive, deliveredItems, deliveredToday } from "./remote-model";
+import { DeliveredView, NowView, QueueView } from "./remote-panels";
+import {
+  AttentionCenter,
+  ComputerView,
+  ConfirmDialog,
+  ControlView,
+  type GoldenTimeState,
+} from "./remote-system";
+import { TransportButton } from "./remote-ui";
 
 /**
- * The Activity remote — one panel that answers, in order:
- *   what is happening now · who is doing it (agents) · what is waiting ·
- *   what you should do · what happened.
+ * The Activity remote: five views (Now, Queue, Delivered, Computer, Control),
+ * one scroll container and a persistent transport dock.
  *
- * Rebuilt from scratch on the live dashboard feed plus the runtime status:
- * every number is something the server reported, nothing is decorative.
+ * All state comes from the shared `useActivityFeed` snapshot and the canonical
+ * execution APIs; this file adds no second scheduler or connection manager.
  */
 
-const BTN =
-  "inline-flex items-center justify-center rounded-full px-3 py-2 text-xs font-medium transition duration-1 ease-out disabled:pointer-events-none disabled:opacity-45";
+type View = "now" | "queue" | "delivered" | "computer" | "control";
 
-function Section({
-  title,
-  count,
-  children,
-  action,
+type TabDef = { id: View; label: string; icon: string };
+const TABS: TabDef[] = [
+  { id: "now", label: "Now", icon: "target" },
+  { id: "queue", label: "Queue", icon: "layers" },
+  { id: "delivered", label: "Done", icon: "check" },
+  { id: "computer", label: "Device", icon: "chip" },
+  { id: "control", label: "Mode", icon: "gear" },
+];
+
+function TabBar({
+  view,
+  onChange,
+  queueCount,
+  alert,
 }: {
-  title: string;
-  count?: number;
-  children: ReactNode;
-  action?: ReactNode;
+  view: View;
+  onChange: (v: View) => void;
+  queueCount: number;
+  alert: boolean;
 }) {
-  const id = useId();
+  const onKey = (e: KeyboardEvent) => {
+    const idx = TABS.findIndex((t) => t.id === view);
+    let next = idx;
+    if (e.key === "ArrowRight") next = (idx + 1) % TABS.length;
+    else if (e.key === "ArrowLeft") next = (idx - 1 + TABS.length) % TABS.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = TABS.length - 1;
+    else return;
+    e.preventDefault();
+    onChange(TABS[next].id);
+    document.getElementById(`rmtab-${TABS[next].id}`)?.focus();
+  };
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <h2
-          id={id}
-          className="flex items-center gap-2 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted"
-        >
-          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-hi ring-1 ring-text" />
-          {title}
-          {count != null && count > 0 ? (
-            <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] leading-none text-muted">
-              {count}
-            </span>
-          ) : null}
-        </h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-md bg-surface-2/60 px-3 py-2 text-xs leading-relaxed text-muted">{children}</p>;
-}
-
-/* ------------------------------------------------------------------ agents */
-
-function Meter({ value, tone = "bg-hi" }: { value: number | null; tone?: string }) {
-  if (value == null) return null;
-  const pct = Math.max(0, Math.min(100, Math.round(value)));
-  return (
-    <span className="h-1 w-full overflow-hidden rounded-full bg-surface-3">
-      <span className={`block h-full rounded-full ${tone}`} style={{ width: `${pct}%` }} />
-    </span>
-  );
-}
-
-function AgentSpace({ devices, models }: { devices: RuntimeDevice[]; models: RuntimeModel[] }) {
-  if (devices.length === 0 && models.length === 0) {
-    return <Empty>No devices reported yet. Pair your computer to run work locally.</Empty>;
-  }
-  return (
-    <div className="flex flex-col gap-2">
-      {devices.map((d) => {
-        const mem =
-          d.memory && d.memory.total_gb ? (d.memory.used_gb ?? 0) / Math.max(1, d.memory.total_gb) : null;
+    <div role="tablist" aria-label="Activity views" className="grid grid-cols-5 gap-1" onKeyDown={onKey}>
+      {TABS.map((t) => {
+        const active = t.id === view;
+        const badge = t.id === "queue" ? queueCount : 0;
         return (
-          <div key={d.id} className="flex flex-col gap-1.5 rounded-md border border-border bg-surface px-3 py-2.5">
-            <span className="flex items-center gap-2 text-sm">
-              <LiveDot
-                tone={d.status === "online" ? "success" : d.status === "offline" ? "danger" : "muted"}
-                label={d.status}
-              />
-              <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
-              <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
-                {d.status}
+          <button
+            key={t.id}
+            id={`rmtab-${t.id}`}
+            role="tab"
+            aria-selected={active}
+            tabIndex={active ? 0 : -1}
+            onClick={() => onChange(t.id)}
+            className={`relative flex flex-col items-center gap-1 rounded-md py-1.5 transition duration-1 ease-out ${
+              active ? "bg-text text-bg" : "text-muted hover:bg-surface-2 hover:text-text"
+            }`}
+          >
+            <Icon name={t.icon} size={15} />
+            <span className="font-mono text-[8.5px] uppercase tracking-[0.08em]">{t.label}</span>
+            {badge > 0 ? (
+              <span
+                className={`absolute right-1 top-1 rounded-full px-1 font-mono text-[8.5px] leading-none ${
+                  active ? "bg-hi text-hi-ink" : "bg-surface-2 text-muted"
+                }`}
+              >
+                {badge}
               </span>
-            </span>
-            <Meter value={mem == null ? null : mem * 100} />
-            <span className="flex items-center justify-between text-[11px] text-muted">
-              <span>
-                {d.memory?.total_gb ? `${d.memory.used_gb ?? 0} / ${d.memory.total_gb} GB` : "Memory unknown"}
-              </span>
-              {d.running_job ? (
-                <span className="truncate pl-2 font-medium text-hi">▸ {d.running_job.kind ?? "job"}</span>
-              ) : (
-                <span>idle</span>
-              )}
-            </span>
-          </div>
+            ) : null}
+            {t.id === "control" && alert ? (
+              <span aria-hidden className="absolute left-1 top-1 h-1.5 w-1.5 rounded-full bg-coral" title="Needs attention" />
+            ) : null}
+          </button>
         );
       })}
-      {models.length > 0 ? (
-        <ul className="flex flex-wrap gap-1.5">
-          {models.slice(0, 8).map((m) => (
-            <li
-              key={m.name}
-              className="max-w-full truncate rounded-full bg-surface px-2.5 py-1 font-mono text-[10px] text-muted ring-surface"
-              title={`${m.name}${m.device_name ? ` · ${m.device_name}` : ""}${m.size_gb ? ` · ${m.size_gb} GB` : ""}`}
-            >
-              <span className={m.state === "RUNNING" || m.state === "LOADING" ? "text-hi" : ""}>
-                {m.state === "RUNNING" ? "▸ " : m.state === "LOADING" ? "◌ " : ""}
-              </span>
-              {m.name}
-            </li>
-          ))}
-        </ul>
-      ) : null}
     </div>
   );
 }
 
-/* ----------------------------------------------------------------- working */
+const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
-function WorkingRow({
-  a,
-  now,
-  onCancel,
-  onPause,
-  busy,
-}: {
-  a: ActivityItem;
-  now: number;
-  onCancel: (a: ActivityItem) => void;
-  onPause: (a: ActivityItem) => void;
-  busy: boolean;
-}) {
-  const status = effectiveStatus(a);
-  return (
-    <li className="flex flex-col gap-1.5 px-3 py-2.5">
-      <span className="flex items-center gap-2">
-        <LiveDot tone={status === "running" ? "accent" : "muted"} label={humanize(status)} />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{a.label}</span>
-        <span className="shrink-0 font-mono text-[10px] text-muted">{elapsed(a.started_at, now)}</span>
-      </span>
-      {a.stage ? <span className="pl-3.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{a.stage}</span> : null}
-      {a.progress && a.progress.total > 0 ? (
-        <span className="flex items-center gap-2 pl-3.5">
-          <Meter value={(a.progress.done / Math.max(1, a.progress.total)) * 100} />
-          <span className="shrink-0 font-mono text-[10px] text-muted">
-            {a.progress.done}/{a.progress.total}
-          </span>
-        </span>
-      ) : null}
-      <span className="flex flex-wrap gap-1.5 pl-3.5">
-        {a.pause ? (
-          <button type="button" className={`${BTN} text-muted hover:bg-surface-2 hover:text-text`} disabled={busy} onClick={() => onPause(a)}>
-            Pause
-          </button>
-        ) : null}
-        {a.cancel ? (
-          <button type="button" className={`${BTN} text-danger hover:bg-danger-soft`} disabled={busy} onClick={() => onCancel(a)}>
-            Stop
-          </button>
-        ) : null}
-      </span>
-    </li>
-  );
-}
-
-/* ---------------------------------------------------------------- pending */
-
-function Pending({
-  queued,
-  readyIdeas,
-  needs,
-  onHandle,
-}: {
-  queued: ActivityItem[];
-  readyIdeas: number;
-  needs: ActionItem[];
-  onHandle?: () => void;
-}) {
-  if (queued.length === 0 && readyIdeas === 0 && needs.length === 0) {
-    return <Empty>Nothing waiting. Start research and it will queue here.</Empty>;
-  }
-  return (
-    <ul className="flex flex-col gap-1.5">
-      {queued.map((a) => (
-        <li key={`q:${a.id}`} className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 text-sm">
-          <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full border border-text" />
-          <span className="min-w-0 flex-1 truncate">{a.label}</span>
-          <span className="shrink-0 font-mono text-[10px] text-muted">
-            {a.queue_ahead != null ? `${a.queue_ahead} ahead` : "queued"}
-          </span>
-        </li>
-      ))}
-      {readyIdeas > 0 ? (
-        <li>
-          <Link
-            href="/research"
-            className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 text-sm hover:bg-surface-2"
-          >
-            <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-hi ring-1 ring-text" />
-            <span className="min-w-0 flex-1 truncate">{readyIdeas} idea{readyIdeas === 1 ? "" : "s"} ready to review</span>
-            <span className="shrink-0 text-xs font-medium text-accent">Review →</span>
-          </Link>
-        </li>
-      ) : null}
-      {needs.map((a) => (
-        <li key={`n:${a.id}`} className="flex flex-col gap-1 rounded-md border border-border bg-surface px-3 py-2">
-          <span className="flex items-center gap-2 text-sm">
-            <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${a.severity === "blocker" ? "bg-danger" : "bg-hi"}`} />
-            <span className="min-w-0 flex-1 truncate font-medium">{a.title}</span>
-            {a.count ? <span className="shrink-0 font-mono text-[10px] text-muted">×{a.count}</span> : null}
-          </span>
-          {a.detail ? <span className="pl-3.5 text-[11px] text-muted">{a.detail}</span> : null}
-          {a.href ? (
-            <Link href={a.href} onClick={onHandle} className="pl-3.5 text-[11px] font-medium text-accent hover:underline">
-              Handle it →
-            </Link>
-          ) : null}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/* -------------------------------------------------------------- what to do */
-
-/** What Clipdesk actually produced — ideas and finished runs you can open. */
-function Accomplished({ snap }: { snap: ActivitySnapshot }) {
-  const ideas = (snap.ideas ?? []).slice(0, 4);
-  const runs = (snap.recent ?? []).filter((r) => r.href).slice(0, 4);
-  if (ideas.length === 0 && runs.length === 0) {
-    return <Empty>Nothing produced yet. Research writes the first idea here.</Empty>;
-  }
-  return (
-    <ul className="flex flex-col gap-1.5">
-      {runs.map((r) => (
-        <li key={`r:${r.id}`}>
-          <Link
-            href={r.href!}
-            className="flex items-center gap-2 rounded-md bg-surface px-3 py-2 text-xs ring-surface transition hover:bg-surface-2"
-          >
-            <span aria-hidden className="shrink-0 text-success">
-              <Icon name="check" size={11} />
-            </span>
-            <span className="min-w-0 flex-1 truncate font-medium">{r.title ?? r.kind ?? "Research"}</span>
-            <span className="shrink-0 font-mono text-[10px] text-muted">{r.status ?? "done"}</span>
-          </Link>
-        </li>
-      ))}
-      {ideas.map((i) => (
-        <li key={`i:${i.id}`}>
-          <Link
-            href={`/research/ideas/${i.id}`}
-            className="flex items-center gap-2 rounded-md bg-surface px-3 py-2 text-xs ring-surface transition hover:bg-surface-2"
-            title={i.channel_name ?? undefined}
-          >
-            <span aria-hidden className="shrink-0 text-hi">
-              <Icon name="spark" size={12} />
-            </span>
-            <span className="min-w-0 flex-1 truncate font-medium">{i.title}</span>
-            {i.has_script ? (
-              <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-muted">
-                {i.script_state ?? "script"}
-              </span>
-            ) : null}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function NextAction({ stats }: { stats: ReturnType<typeof useChromeStats> }) {
-  const n = stats.next;
-  return (
-    <Link
-      href={n.href}
-      className={`flex items-center gap-3 rounded-md border-[1.5px] px-3 py-2.5 transition duration-200 ease-out ${
-        n.tone === "needs"
-          ? "border-text bg-text text-bg hover:shadow-[3px_3px_0_0_var(--hi)]"
-          : "border-text text-text hover:bg-text hover:text-bg"
-      }`}
-    >
-      <span aria-hidden className="text-base leading-none">→</span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{n.label}</span>
-        <span className={`block text-[11px] ${n.tone === "needs" ? "text-bg/70" : "text-muted"}`}>
-          {n.tone === "needs" ? "Needs you now" : "The next useful thing"}
-        </span>
-      </span>
-    </Link>
-  );
-}
-
-/* ------------------------------------------------------------------ panel */
-
-function ActivityBody({ onNavigate }: { onNavigate?: () => void }) {
-  const where = usePathname();
-  const onDashboard = where === "/" || where === "/admin/overview";
+function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCollapse?: () => void }) {
+  const router = useRouter();
+  const toast = useToast();
   const feed = useActivityFeed();
   const control = useActivityControl();
-  const stats = useChromeStats();
-  const toast = useToast();
   const snap = feed?.snap ?? null;
+  const [view, setView] = useState<View>("now");
   const [busy, setBusy] = useState<string | null>(null);
-  const [runtime, setRuntime] = useState<{ devices: RuntimeDevice[]; models: RuntimeModel[] } | null>(null);
+  const [golden, setGolden] = useState<GoldenTimeState | null>(null);
+  const [confirm, setConfirm] = useState<{
+    title: string;
+    body: string;
+    confirmLabel: string;
+    run: () => Promise<void>;
+  } | null>(null);
 
-  const refresh = useCallback(() => control?.refresh({ full: true }), [control]);
+  const activeRaw = snap?.active ?? [];
+  const active = useMemo(() => dedupeActive(activeRaw), [activeRaw]);
+  const recent = snap?.recent ?? [];
+  const ideas = snap?.ideas ?? [];
+  const actions = snap?.actions ?? [];
+  const waiting = active.filter((a) => effectiveStatus(a) !== "running");
+  const executing = active.filter((a) => effectiveStatus(a) === "running");
+  const needsYou = actions.filter((a) => a.severity === "blocker" || a.severity === "warning").length;
+  const delivered = useMemo(() => deliveredItems(recent, ideas), [recent, ideas]);
+  const todayCount = deliveredToday(delivered).length;
 
+  const loadGolden = useCallback(async () => {
+    try {
+      setGolden((await api.goldenTime()) as GoldenTimeState);
+    } catch {
+      /* the dial stays at its last honest reading */
+    }
+  }, []);
   useEffect(() => {
-    let live = true;
-    dashboardApi
-      .runtime()
-      .then((r) => {
-        if (live) setRuntime({ devices: r.devices ?? [], models: r.models ?? [] });
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [feed?.snap?.active.length]);
+    void loadGolden();
+    const id = setInterval(loadGolden, 20_000);
+    return () => clearInterval(id);
+  }, [loadGolden]);
 
-  const active = snap?.active ?? [];
-  const working = active.filter((a) => effectiveStatus(a) === "running");
-  const queued = active.filter((a) => effectiveStatus(a) !== "running");
-  const now = Date.now();
-  const needs = (snap?.actions ?? []).filter((a) => a.severity === "blocker" || a.severity === "warning");
-  const stopped = (snap?.recent ?? []).slice(0, 5);
+  const refresh = useCallback(
+    (full = true) => {
+      control?.refresh(full ? { full: true } : undefined);
+    },
+    [control],
+  );
 
-  const runAction = async (a: ActivityItem, kind: "cancel" | "pause" | "resume") => {
-    const action = kind === "cancel" ? a.cancel : kind === "pause" ? a.pause : a.resume;
-    if (!action) return;
-    setBusy(a.id);
+  const applyMode = useCallback(
+    async (mode: string) => {
+      setBusy(`mode:${mode}`);
+      try {
+        await api.setGoldenTimeMode(mode);
+        await loadGolden();
+        toast(`Autonomous mode: ${mode}`, "success");
+      } catch (e) {
+        toast(msg(e, "Could not change the mode."), "danger");
+      } finally {
+        setBusy(null);
+      }
+    },
+    [loadGolden, toast],
+  );
+
+  const resumeOne = useCallback(
+    async (a?: ActivityItem) => {
+      const action = a?.resume ?? recent.find((r) => r.resume)?.resume;
+      if (!action) return;
+      setBusy("resume");
+      try {
+        await dashboardApi.resume(action);
+        toast("Resuming from the last checkpoint.");
+        refresh();
+      } catch (e) {
+        toast(msg(e, "Could not resume that work."), "danger");
+      } finally {
+        setBusy(null);
+      }
+    },
+    [recent, refresh, toast],
+  );
+
+  const stopOne = useCallback(
+    (a?: ActivityItem) => {
+      if (!a?.cancel) return;
+      setConfirm({
+        title: "Stop this mission?",
+        body: `“${a.label}” stops at its next checkpoint. Work already saved stays saved.`,
+        confirmLabel: "Stop mission",
+        run: async () => {
+          try {
+            await dashboardApi.cancel(a.cancel!);
+            toast("Stopping…");
+            refresh();
+          } catch (e) {
+            toast(msg(e, "Could not stop that mission."), "danger");
+          }
+        },
+      });
+    },
+    [refresh, toast],
+  );
+
+  const pauseMission = useCallback(
+    async (a: ActivityItem) => {
+      if (!a.pause) return;
+      setBusy(a.id);
+      try {
+        await dashboardApi.pause(a.pause);
+        toast("Pausing at the next checkpoint.");
+        refresh();
+      } catch (e) {
+        toast(msg(e, "Could not pause that mission."), "danger");
+      } finally {
+        setBusy(null);
+      }
+    },
+    [refresh, toast],
+  );
+
+  const recover = useCallback(async () => {
+    setConfirm({
+      title: "Recover resources?",
+      body: "Clipdesk unloads the models it loaded and reassesses. Nothing else is touched; the next job reloads what it needs.",
+      confirmLabel: "Recover",
+      run: async () => {
+        setBusy("recover");
+        try {
+          const out = await api.recoverGoldenTime();
+          await loadGolden();
+          toast(
+            out.recovered ? `Recovered: ${out.available_gb_after} GB free` : "No owned resources to release.",
+            out.recovered ? "success" : "info",
+          );
+        } catch (e) {
+          toast(msg(e, "Recovery failed."), "danger");
+        } finally {
+          setBusy(null);
+        }
+      },
+    });
+  }, [loadGolden, toast]);
+
+  const retryRuns = useCallback(
+    async (ids: string[]) => {
+      setBusy("retry");
+      let ok = 0;
+      try {
+        for (const id of ids.slice(0, 5)) {
+          try {
+            await dashboardRequest("POST", `/me/research-runs/${encodeURIComponent(id)}/resume`);
+            ok += 1;
+          } catch {
+            /* one bad run must not stop the others */
+          }
+        }
+        toast(ok ? `Resuming ${ok} ${ok === 1 ? "run" : "runs"}.` : "Those runs could not be resumed.", ok ? "success" : "danger");
+        refresh();
+      } finally {
+        setBusy(null);
+      }
+    },
+    [refresh, toast],
+  );
+
+  /** Live guidance is applied by the server at the run's next checkpoint. */
+  const guideMission = useCallback(
+    async (a: ActivityItem, text: string) => {
+      if (!a.instruct || !text.trim()) return;
+      setBusy(`guide:${a.id}`);
+      try {
+        await dashboardApi.addInstruction(a.instruct, text.trim());
+        toast("Guidance saved for the next checkpoint.");
+      } catch (e) {
+        toast(msg(e, "Could not save that guidance."), "danger");
+      } finally {
+        setBusy(null);
+      }
+    },
+    [toast],
+  );
+
+  /** One tiny real inference on the creator's own worker, from the device page. */
+  const testInference = useCallback(async () => {
+    setBusy("test");
     try {
-      if (kind === "cancel") await dashboardApi.cancel(action);
-      else if (kind === "pause") await dashboardApi.pause(action);
-      else await dashboardApi.resume(action);
-      toast(kind === "cancel" ? `Stopping ${a.label}.` : kind === "pause" ? "Pausing at the next checkpoint." : "Resuming.");
+      const out = (await dashboardRequest("POST", "/dashboard/runtime/test")) as { job_id?: string } | undefined;
+      toast(out?.job_id ? "Test inference queued on your computer." : "Test inference queued.");
       refresh();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "That did not work.", "danger");
+      toast(msg(e, "Could not queue a test inference."), "danger");
     } finally {
       setBusy(null);
     }
-  };
+  }, [refresh, toast]);
 
-  const resumeRecent = async (r: RecentItem) => {
-    if (!r.resume) return;
-    setBusy(r.id);
-    try {
-      await dashboardApi.resume(r.resume);
-      toast("Resuming from the last checkpoint.");
-      refresh();
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "Could not resume.", "danger");
-    } finally {
-      setBusy(null);
-    }
+  const resumable = active.find((a) => a.resume) ?? null;
+  const stoppable = executing.find((a) => a.cancel) ?? null;
+  const paused = golden?.mode === "paused";
+
+  const go = (href: string) => {
+    onNavigate?.();
+    router.push(href);
   };
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex min-h-[61px] items-center gap-2 border-b border-border px-4 py-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          Activity
-          <AgentDots working={stats.working} label="Agent status" />
-        </h2>
-        <span className="ml-auto truncate text-[11px] text-muted">
-          {feed?.stale ? "Reconnecting…" : snap ? `Updated ${relativeTime(new Date().toISOString(), now)}` : "Loading…"}
-        </span>
+      {/* sticky header: views + live connection state */}
+      <div className="sticky top-0 z-10 flex flex-col gap-2 border-b border-border bg-bg px-4 pb-3 pt-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+            <LiveDot tone={executing.length ? "accent" : needsYou ? "danger" : "muted"} label={executing.length ? "working" : needsYou ? "needs you" : "idle"} />
+            Activity
+          </span>
+          <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+            <span className="truncate font-mono text-[10px] text-muted" role="status">
+              {feed?.stale ? "Reconnecting…" : feed?.updatedAt ? `Updated ${relativeTime(new Date(feed.updatedAt).toISOString())}` : "Loading…"}
+            </span>
+            {onCollapse ? (
+              <button
+                type="button"
+                onClick={onCollapse}
+                aria-label="Collapse activity panel"
+                title="Collapse"
+                className="shrink-0 rounded-full border border-border p-1 text-muted transition hover:bg-surface-2 hover:text-text"
+              >
+                <span aria-hidden className="text-[10px] leading-none">»</span>
+              </button>
+            ) : null}
+          </span>
+        </div>
+        <TabBar view={view} onChange={setView} queueCount={waiting.length} alert={needsYou > 0} />
       </div>
+
       <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {stats.working
-          ? `${stats.running} running, ${stats.queued} queued`
-          : stats.needsYou
-            ? `${stats.needsYou} ${stats.needsYou === 1 ? "thing needs" : "things need"} you`
+        {executing.length
+          ? `${executing.length} generating, ${waiting.length} waiting`
+          : needsYou
+            ? `${needsYou} ${needsYou === 1 ? "thing needs" : "things need"} you`
             : "Idle"}
       </p>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-4">
-        {/* Now: the whole state in one line. The two dashboards already open
-            on this, so the panel does not repeat it there. */}
-        {onDashboard ? null : (
-        <Section title="Now">
-          <div className="flex flex-col gap-1.5 rounded-md border-[1.5px] border-text bg-surface px-3 py-2.5">
-            <span className="flex items-center gap-2">
-              <LiveDot tone={stats.working ? "accent" : "muted"} label={stats.working ? "Working" : "Idle"} />
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-                {stats.working
-                  ? `${stats.running} running${stats.queued ? ` · ${stats.queued} queued` : ""}`
-                  : "Idle"}
-              </span>
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {stats.readyIdeas > 0 ? (
-                <span className="rounded-full bg-hi px-2 py-0.5 font-mono text-[10px] leading-none text-hi-ink">
-                  {stats.readyIdeas} ideas ready
-                </span>
-              ) : null}
-              {stats.needsYou > 0 ? (
-                <span className="rounded-full bg-danger-soft px-2 py-0.5 font-mono text-[10px] leading-none text-danger">
-                  {stats.needsYou} to handle
-                </span>
-              ) : null}
-              {stats.activeTotal === 0 && stats.needsYou === 0 ? (
-                <span className="text-[11px] text-muted">Nothing waiting on you.</span>
-              ) : null}
-            </div>
-          </div>
-        </Section>
+      {/* one scroll container */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+        {!snap ? (
+          <p className="rounded-md bg-surface-2/60 px-3 py-2.5 text-xs text-muted">
+            {feed?.error ?? "Connecting to your Brain…"}
+          </p>
+        ) : (
+          <>
+            {view === "now" ? (
+              <div className="flex flex-col gap-5">
+                <AttentionCenter actions={actions} onRetry={retryRuns} busy={busy !== null} />
+                <NowView
+                  snap={snap}
+                  active={active}
+                  playing
+                  onOpen={go}
+                  onPause={(a) => void pauseMission(a)}
+                  onStop={(a) => stopOne(a)}
+                  onGuide={(a, text) => void guideMission(a, text)}
+                />
+                <details className="group rounded-md border border-border bg-surface">
+                  <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-xs font-medium [&::-webkit-details-marker]:hidden">
+                    This page
+                    <Icon name="arrow" size={12} className="rotate-90 transition-transform group-open:-rotate-90" />
+                  </summary>
+                  <div className="border-t border-border px-1 py-1">
+                    <RailPageContext />
+                  </div>
+                </details>
+              </div>
+            ) : null}
+            {view === "queue" ? (
+              <QueueView
+                snap={snap}
+                active={active}
+                waitingMode={Boolean(golden && (golden.mode === "paused" || golden.mode === "interactive"))}
+                onPrioritize={() => setView("control")}
+                onResume={(a) => void resumeOne(a)}
+                onStop={(a) => stopOne(a)}
+              />
+            ) : null}
+            {view === "delivered" ? <DeliveredView snap={snap} /> : null}
+            {view === "computer" ? <ComputerView active={active} /> : null}
+            {view === "control" ? (
+              <div className="flex flex-col gap-5">
+                <AttentionCenter actions={actions} onRetry={retryRuns} busy={busy !== null} />
+                <ControlView
+                  golden={golden}
+                  busy={busy !== null}
+                  onChooseMode={(m) => {
+                    if (m === "paused") {
+                      setConfirm({
+                        title: "Pause autonomous work?",
+                        body: "Nothing new will start. Active missions finish and checkpoint; paused work resumes when you choose another mode.",
+                        confirmLabel: "Pause Brain",
+                        run: () => applyMode(m),
+                      });
+                    } else void applyMode(m);
+                  }}
+                  onRecover={recover}
+                  onRefresh={() => {
+                    refresh(true);
+                    void loadGolden();
+                    toast("Refreshing connection.");
+                  }}
+                  onPrioritize={() => setView("control")}
+                  onReconnect={() => go("/settings/devices")}
+                  onTest={() => void testInference()}
+                />
+              </div>
+            ) : null}
+          </>
         )}
-
-        <Section title="Agent space">
-          <AgentSpace devices={runtime?.devices ?? []} models={runtime?.models ?? []} />
-        </Section>
-
-        {onDashboard ? null : (
-        <Section title="Working" count={active.length}>
-          {active.length === 0 ? (
-            <Empty>Nothing is running.</Empty>
-          ) : (
-            <ul className="divide-y divide-border overflow-hidden rounded-md bg-surface ring-surface">
-              {working.map((a) => (
-                <WorkingRow key={`w:${a.id}`} a={a} now={now} busy={busy === a.id} onCancel={(x) => void runAction(x, "cancel")} onPause={(x) => void runAction(x, "pause")} />
-              ))}
-            </ul>
-          )}
-        </Section>
-        )}
-
-        <Section title="Pending" count={queued.length + stats.readyIdeas + needs.length}>
-          <Pending queued={queued} readyIdeas={stats.readyIdeas} needs={needs} onHandle={onNavigate} />
-        </Section>
-
-        <Section title="Accomplished" count={(snap?.ideas.length ?? 0) + (snap?.recent.filter((r) => r.href).length ?? 0)}>
-          {snap ? <Accomplished snap={snap} /> : <Empty>Loading…</Empty>}
-        </Section>
-
-        <Section title="What to do">
-          <NextAction stats={stats} />
-        </Section>
-
-        {/* The operating mode and the machine's real resources: the controls
-            the panel exists to expose. */}
-        <AutonomousControls compact />
-
-        {/* Page context (hardware, models, page actions) from right-rail. */}
-        <RailPageContext />
-
-        <Section title="History" count={stopped.length}>
-          {stopped.length === 0 ? (
-            <Empty>Nothing finished yet.</Empty>
-          ) : (
-            <ul className="flex flex-col gap-1.5">
-              {stopped.map((r) => (
-                <li key={r.id} className="flex items-center gap-2 rounded-md bg-surface px-3 py-2 text-xs ring-surface">
-                  <span aria-hidden className="text-success">
-                    <Icon name="check" size={11} />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">{r.title ?? r.kind}</span>
-                  {r.resume ? (
-                    <button
-                      type="button"
-                      disabled={busy === r.id}
-                      onClick={() => void resumeRecent(r)}
-                      className="shrink-0 font-medium text-accent hover:underline"
-                    >
-                      Resume
-                    </button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
       </div>
+
+      {/* persistent transport dock */}
+      <div className="border-t border-border bg-bg px-4 py-3">
+        <div className="flex items-center gap-2">
+          <TransportButton
+            label={resumable ? "Resume" : "Play"}
+            title={resumable ? "Resume eligible work" : "Nothing to resume right now"}
+            onClick={() => void resumeOne(resumable ?? undefined)}
+            disabled={busy !== null || !resumable}
+            tone={resumable ? "primary" : "idle"}
+          >
+            <Icon name="play" size={16} />
+          </TransportButton>
+          <TransportButton
+            label={paused ? "Paused" : "Pause"}
+            title="Pause autonomous work (missions finish and checkpoint)"
+            onClick={() =>
+              setConfirm({
+                title: "Pause autonomous work?",
+                body: "Nothing new will start. Active missions finish and checkpoint; paused work resumes when you choose another mode.",
+                confirmLabel: "Pause Brain",
+                run: () => applyMode("paused"),
+              })
+            }
+            disabled={busy !== null || paused}
+          >
+            <Icon name="pause" size={16} />
+          </TransportButton>
+          <TransportButton
+            label="Stop"
+            title={stoppable ? `Stop “${stoppable.label}”` : "Nothing running to stop"}
+            onClick={() => stopOne(stoppable ?? undefined)}
+            disabled={busy !== null || !stoppable}
+            tone="danger"
+          >
+            <Icon name="stop" size={16} />
+          </TransportButton>
+          <TransportButton label="Brain" title="Open the Brain" onClick={() => go("/brain")}>
+            <Icon name="spark" size={16} />
+          </TransportButton>
+        </div>
+        <p className="mt-2 flex items-center justify-between font-mono text-[10px] text-muted">
+          <span>
+            {executing.length} generating · {waiting.length} waiting · {todayCount} delivered today
+          </span>
+          <span>{active.length === 0 ? "Idle" : ""}</span>
+        </p>
+      </div>
+
+      <ConfirmDialog
+        open={confirm !== null}
+        title={confirm?.title ?? ""}
+        body={confirm?.body ?? ""}
+        confirmLabel={confirm?.confirmLabel ?? "Confirm"}
+        onClose={() => setConfirm(null)}
+        onConfirm={() => {
+          const run = confirm?.run;
+          setConfirm(null);
+          if (run) void run();
+        }}
+      />
     </div>
   );
 }
@@ -507,16 +502,20 @@ function ActivityBody({ onNavigate }: { onNavigate?: () => void }) {
 
 export function ContextRail() {
   const [pref, setPref] = useState<"auto" | "open" | "closed">("auto");
-  const bodyId = useId();
-  const titleId = useId();
+  const [customW, setCustomW] = useState<number | null>(null);
+  const drag = useRef<{ startX: number; startW: number } | null>(null);
+
   useEffect(() => {
     try {
       const v = localStorage.getItem("clipdesk.rail");
       setPref(v === "open" || v === "closed" ? v : "auto");
+      const w = Number(localStorage.getItem("clipdesk.rail.w"));
+      if (Number.isFinite(w) && w >= 280 && w <= 520) setCustomW(w);
     } catch {
       /* storage unavailable */
     }
   }, []);
+
   const set = (v: "auto" | "open" | "closed") => {
     setPref(v);
     try {
@@ -525,48 +524,74 @@ export function ContextRail() {
       /* ignore */
     }
   };
-  const collapse = (
-    <button
-      type="button"
-      onClick={() => set("closed")}
-      aria-expanded
-      aria-controls={bodyId}
-      aria-label="Collapse activity panel"
-      className="shrink-0 rounded-md p-1.5 text-muted transition hover:bg-surface-2 hover:text-text"
-    >
-      <span aria-hidden>»</span>
-    </button>
-  );
-  const width = pref === "open" ? "w-[320px]" : pref === "closed" ? "w-[52px]" : "w-[52px] xl:w-[320px]";
-  const showBody = pref === "open" ? "flex" : pref === "closed" ? "hidden" : "hidden xl:flex";
-  const showStrip = pref === "open" ? "hidden" : pref === "closed" ? "flex" : "flex xl:hidden";
+
+  const onDown = (e: PointerEvent) => {
+    drag.current = { startX: e.clientX, startW: customW ?? 320 };
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: PointerEvent) => {
+    if (!drag.current) return;
+    const next = Math.round(Math.max(280, Math.min(520, drag.current.startW - (e.clientX - drag.current.startX))));
+    setCustomW(next);
+  };
+  const onUp = () => {
+    if (drag.current && customW) {
+      try {
+        localStorage.setItem("clipdesk.rail.w", String(customW));
+      } catch {
+        /* ignore */
+      }
+    }
+    drag.current = null;
+  };
+
+  // `auto`: collapsed strip below xl, full body from xl up. The body and the
+  // strip are never both displayed, so there is no nested scroll container.
+  const bodyDisplay = pref === "open" ? "flex" : pref === "closed" ? "hidden" : "hidden xl:flex";
+  const stripDisplay = pref === "closed" ? "flex" : pref === "open" ? "hidden" : "flex xl:hidden";
+  const widthCls = pref === "auto" && customW == null ? "w-[52px] xl:w-[320px]" : "";
+  const widthStyle =
+    pref !== "auto" || customW != null
+      ? ({ width: customW ?? (pref === "open" ? 320 : 52), minWidth: customW ?? undefined, maxWidth: customW ?? undefined } as CSSProperties)
+      : undefined;
+
   return (
     <aside
-      aria-labelledby={titleId}
-      className={`sticky top-0 hidden h-[100dvh] shrink-0 self-start border-l border-border bg-bg motion-safe:transition-[width] motion-safe:duration-2 motion-safe:ease-out lg:block ${width}`}
+      aria-label="Activity remote"
+      style={widthStyle}
+      className={`sticky top-0 hidden h-[100dvh] shrink-0 self-start border-l border-border bg-bg motion-safe:transition-[width] motion-safe:duration-2 motion-safe:ease-out lg:block ${widthCls}`}
     >
-      <div id={bodyId} className={`${showBody} h-full min-h-0 flex-col`}>
-        {pref !== "closed" ? <ActivityBody /> : null}
+      <div className={`h-full min-h-0 ${bodyDisplay}`}>
+        <div className="relative flex h-full min-h-0 flex-col">
+          <RemoteBody onCollapse={() => set("closed")} />
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize activity panel"
+            title="Drag to resize"
+            onPointerDown={onDown}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            className="absolute left-0 top-0 h-full w-1.5 cursor-col-resize touch-none"
+          />
+        </div>
       </div>
-      <div className={`${showStrip} h-full`}>
-        <button
-          type="button"
-          onClick={() => set("open")}
-          aria-label="Show activity panel"
-          className="flex h-full w-full flex-col items-center gap-4 py-4 text-muted transition hover:bg-surface-2 hover:text-text"
-        >
-          <span aria-hidden className="text-sm">«</span>
-          <AgentDots working={false} label="Activity" />
-          <span aria-hidden className="font-mono text-[0.72rem] uppercase tracking-[0.14em] [writing-mode:vertical-rl]">
-            Activity
-          </span>
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={() => set("open")}
+        aria-label="Show activity panel"
+        className={`h-full w-full flex-col items-center gap-4 py-4 text-muted transition hover:bg-surface-2 hover:text-text ${stripDisplay}`}
+      >
+        <span aria-hidden className="text-sm">«</span>
+        <span aria-hidden className="font-mono text-[0.72rem] uppercase tracking-[0.14em] [writing-mode:vertical-rl]">
+          Activity
+        </span>
+      </button>
     </aside>
   );
 }
 
-/** Small screens: the same panel as a sheet, opened from the topbar. */
+/** Small screens: the same remote as a bottom sheet, opened from the topbar. */
 export function ActivityButton() {
   const [open, setOpen] = useState(false);
   const stats = useChromeStats();
@@ -575,30 +600,31 @@ export function ActivityButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={`Activity. ${stats.working ? `${stats.running} running` : "Idle"}`}
+        aria-label={`Activity. ${stats.working ? `${stats.running} generating` : "Idle"}`}
         className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-xs ring-surface transition hover:bg-surface-2"
       >
-        <LiveDot tone={stats.working ? "accent" : "muted"} label={stats.working ? "Working" : "Idle"} />
+        <LiveDot tone={stats.working ? "accent" : stats.needsYou ? "danger" : "muted"} label={stats.working ? "Working" : "Idle"} />
         <span className="text-muted">Activity</span>
-        <AgentDots working={stats.working} label="Agent status" />
+        {stats.needsYou ? <span className="font-mono text-[10px] text-danger">{stats.needsYou}</span> : null}
       </button>
       {open ? (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Activity">
           <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-0 flex h-full w-full max-w-sm flex-col bg-bg">
-            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <div className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col overflow-hidden rounded-t-sheet border-t border-border bg-bg">
+            <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-border" aria-hidden />
+            <div className="flex items-center justify-between px-4 py-2">
               <span className="text-sm font-semibold">Activity</span>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close activity"
-                className="rounded-full border border-border p-2 text-muted hover:text-text"
+                className="rounded-full border border-border p-2 text-muted transition hover:text-text"
               >
-                <span aria-hidden>✕</span>
+                <Icon name="close" size={14} />
               </button>
             </div>
             <div className="min-h-0 flex-1">
-              <ActivityBody onNavigate={() => setOpen(false)} />
+              <RemoteBody onNavigate={() => setOpen(false)} />
             </div>
           </div>
         </div>

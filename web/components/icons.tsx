@@ -134,6 +134,16 @@ const PATHS: Record<string, React.ReactNode> = {
     </>
   ),
   play: <path d="M8 5v14l11-7-11-7Z" />,
+  pause: <path d="M9 5v14M15 5v14" />,
+  stop: <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" />,
+  refresh: (
+    <>
+      <path d="M20 11A8 8 0 0 0 6.3 6.3L4 8.5" />
+      <path d="M4 4v4.5h4.5" />
+      <path d="M4 13a8 8 0 0 0 13.7 4.7L20 15.5" />
+      <path d="M20 20v-4.5h-4.5" />
+    </>
+  ),
   archive: (
     <>
       <path d="M4 7h16" />
