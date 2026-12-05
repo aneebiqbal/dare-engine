@@ -821,6 +821,7 @@ export function IdeaDialog({
               </Select>
               <Input
                 type="date"
+                aria-label="Due date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
                 className="max-w-[10rem]"

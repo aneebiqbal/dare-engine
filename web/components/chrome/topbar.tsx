@@ -47,7 +47,7 @@ export function Topbar({
             : "border-text bg-transparent text-text hover:bg-text hover:text-bg"
         }`}
       >
-        <span aria-hidden className="truncate">
+        <span className="truncate">
           {next.label}
         </span>
         <span aria-hidden className="hidden transition-transform duration-200 ease-out group-hover:translate-x-1 sm:inline">

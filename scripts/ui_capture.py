@@ -38,6 +38,37 @@ def slug(path: str, name: str | None) -> str:
     return raw or "home"
 
 
+def has_session(context) -> bool:
+    return any(c["name"] == "clipdesk_session" for c in context.cookies())
+
+
+def sign_in(browser, base: str):
+    """Sign in through the dev identity provider, retrying until the session
+    cookie exists. On a busy dev server a click can land before React hydrates,
+    so a single click is not enough."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    if not ensure_auth(ctx, base):
+        raise SystemExit("could not establish a dev session")
+    return ctx
+
+
+def ensure_auth(context, base: str) -> bool:
+    page = context.new_page()
+    for _ in range(8):
+        page.goto(f"{base}/signin", wait_until="domcontentloaded")
+        page.wait_for_selector('[data-testid="signin-admin"]', timeout=45000)
+        page.wait_for_timeout(1200)
+        page.click('[data-testid="signin-admin"]')
+        for _ in range(24):
+            if has_session(context):
+                page.close()
+                return True
+            page.wait_for_timeout(500)
+        page.wait_for_timeout(1000)
+    page.close()
+    return False
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default="http://127.0.0.1:3000")
@@ -75,12 +106,7 @@ def main() -> int:
         browser = p.chromium.launch()
         state = None
         if not args.no_signin:
-            ctx = browser.new_context(viewport={"width": 1440, "height": 900})
-            page = ctx.new_page()
-            page.goto(f"{args.base}/signin", wait_until="domcontentloaded")
-            page.wait_for_selector('[data-testid="signin-admin"]', timeout=30000)
-            page.click('[data-testid="signin-admin"]')
-            page.wait_for_timeout(2500)
+            ctx = sign_in(browser, args.base)
             with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
                 fh.write(json.dumps(ctx.storage_state()))
                 state = fh.name
@@ -107,10 +133,8 @@ def main() -> int:
                     try:
                         page.goto(url, wait_until="domcontentloaded", timeout=45000)
                         if "/signin" in page.url and not args.no_signin:
-                            # The session did not survive; re-authenticate once.
-                            page.wait_for_selector('[data-testid="signin-admin"]', timeout=15000)
-                            page.click('[data-testid="signin-admin"]')
-                            page.wait_for_timeout(2000)
+                            # The session did not survive; re-authenticate and retry.
+                            ensure_auth(context, args.base)
                             page.goto(url, wait_until="domcontentloaded", timeout=45000)
                         try:
                             page.get_by_text("Skip tour", exact=True).first.click(timeout=1500)
@@ -126,6 +150,7 @@ def main() -> int:
                             "size": size_name,
                             "file": str(target),
                             "final_url": page.url,
+                            "auth_fail": "/signin" in page.url,
                             "errors": list(console_errors),
                         })
                         manifest_path.write_text(json.dumps(entries, indent=2))

@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api, type Me } from "@/lib/api";
 import { Tour } from "./tour";
 import { ActivityProvider } from "./activity-provider";
-import { ActivityButton, ContextRail } from "./context-rail";
+import { ActivityButton, ContextRail } from "./chrome/activity";
 import { AssistantDock } from "./assistant-dock";
 import { RailContextProvider } from "./right-rail";
 import { Sidebar } from "./chrome/sidebar";
@@ -93,6 +93,7 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
         data-tour="account-menu"
         onClick={() => setAccountOpen((v) => !v)}
         aria-haspopup="menu"
+        aria-label={user.display_name || user.email || "Account"}
         aria-expanded={accountOpen}
         className="flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-sm transition hover:bg-surface-2"
       >

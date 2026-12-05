@@ -546,7 +546,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
             value={settings.size}
             onChange={(e) => update({ size: Number(e.target.value) })}
             aria-label="Text size"
-            className="w-28 accent-text"
+            className="h-11 w-28 accent-text"
           />
         </label>
         <Ctl label="Mirror text (M)" pressed={settings.mirror} onClick={() => update({ mirror: !settings.mirror })}>
@@ -628,7 +628,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
             </div>
           </div>
           <aside
-            className="flex shrink-0 flex-col gap-4 border-t border-border bg-surface-2 p-5 lg:w-[360px] lg:border-l lg:border-t-0"
+            className="flex max-h-[45vh] shrink-0 flex-col gap-4 overflow-y-auto border-t border-border bg-surface-2 p-5 lg:max-h-none lg:w-[360px] lg:border-l lg:border-t-0"
             aria-label="Recording note"
           >
             {settings.notes && !settings.simplify ? (
@@ -743,7 +743,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
                     onClick={() => setSceneIdx(i)}
                     aria-current={i === sceneIdx ? "step" : undefined}
                     title={`${s.index}. ${s.beat}${s.recorded ? " (recorded)" : ""}`}
-                    className={`h-8 min-w-8 rounded px-2 text-xs tabular-nums ${
+                    className={`min-h-[2.75rem] min-w-[2.75rem] rounded px-2 text-xs tabular-nums ${
                       i === sceneIdx
                         ? "bg-text text-bg"
                         : s.recorded

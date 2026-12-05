@@ -120,6 +120,7 @@ export default function Styleguide() {
             <Mark>three ideas</Mark>.
           </p>
           <p className="folio">Label — mono uppercase 0.72rem</p>
+          <Eyebrow>Section index</Eyebrow>
         </div>
       </section>
 
