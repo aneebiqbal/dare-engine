@@ -277,3 +277,54 @@ report `complete: true`, `missing: []`. Verified in the Creator application at
 `http://127.0.0.1:3113/production` as the `Creator` account: "IN PRODUCTION 10",
 "Ready to record 10", every card with a PDF; the idea detail page shows the
 approved script, the fact-check step and the record step.
+
+## 2026-12-06 — delivery certification, build, accessibility, creative review
+
+### Delivery certification
+
+* Commit identity: `main` at `5e3cf27`; the isolated API reports
+  `source_digest=fed086f2…`, `deployment_id=dev-8013-clipdesk_ctx`, local DB.
+* CI: `.github/workflows/ci.yml` now installs ffmpeg/ffprobe and the Playwright
+  Chromium build before `make accept` (the accept job had been failing on
+  missing executables, not on the product). Runs are long (~25 min); the
+  release candidate is the commit whose `unit`, `accept` and `check` jobs all
+  pass.
+* Worker connectivity: **the production worker container is crash-looping**.
+  `clipdesk-worker-1` has `DATABASE_URL=…@127.0.0.1:15432/clipdesk`, which inside
+  the container is the container's own loopback, not the host's SSH tunnel
+  (the tunnel is listening on the host). The API container was started earlier
+  with `…@db:5432/clipdesk`, so only the worker is affected. Fix is to give the
+  worker `host.docker.internal:15432` (or start it with the same `db` override
+  as the API). Not changed here: the worker is the concurrent workstream's.
+* The ten packages are accessible to their authorised Creator account in the
+  Creator app (`:3113/production`): "IN PRODUCTION 10", "Ready to record 10",
+  every card with a PDF; the idea page shows the approved script, fact-check and
+  record steps.
+
+### Build and accessibility
+
+* Production build (`next build`, isolated copy so the dev servers were
+  untouched): **succeeds**; all routes compiled.
+* Lighthouse on `/production`, `/today`, `/research`, `/signin`:
+  accessibility 1.0, best-practices 1.0, SEO 1.0.
+* Security suite: 45 passed, 1 skipped.
+
+### Creative review of the ten (honest)
+
+Technical completeness is 10/10; creative quality is mixed, and **none of the
+ten is creator-validated** — all were approved programmatically.
+
+Strongest: `faa46f86` (Blargg/cycle-timing, real and specific), `a519a3a9`
+(acoustic RMS, twelve speakers, vowel spaces), `1b7ae1ab` (desk-light flicker),
+`d320f85d` (robotic voice). Weakest: `1deba7e6` ("10-second fix", vague
+"file path requirements", filler narration), `88bbbce6` (generic "AI tools
+failing"), and three upscaling videos on one channel is repetitive.
+
+Improvement, non-destructive: four new candidates were generated for the
+weakest topic from its stored evidence and persisted to `creative_candidates`
+(`concept`, `unvalidated`), steering away from the existing titles and the
+hidden-fix formula:
+"Why Your Open Source Editor Timeline Drifts" (OTIO/XML round-trip,
+side-by-side), "Does Headless Rendering Actually Work?" (ten-render stress
+test), "The Missing AI Feature You Actually Need" (before/after), and "VLC's
+Secret Contribution to Video Editing". No approved row was touched.
