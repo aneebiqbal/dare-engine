@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Clipdesk device maintenance — user-level LaunchAgent (example).
+
+  Runs scripts/runtime_maintenance.py once a day. The script only removes
+  regenerable or abandoned files (interrupted Hugging Face downloads, old
+  render scratch, old worker logs, Python caches); it never touches model
+  weights, creator files, recordings, databases or credentials.
+
+  Install:
+    sed -e "s|REPLACE_ROOT|$(pwd)|g" -e "s|REPLACE_HOME|$HOME|g" \
+      local/com.clipdesk.maintenance.plist.example \
+      > ~/Library/LaunchAgents/com.clipdesk.maintenance.plist
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.clipdesk.maintenance.plist
+
+  Uninstall:
+    launchctl bootout gui/$(id -u)/com.clipdesk.maintenance
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.clipdesk.maintenance</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>REPLACE_ROOT/.venv/bin/python</string>
+    <string>REPLACE_ROOT/scripts/runtime_maintenance.py</string>
+    <string>--apply</string>
+    <string>--json</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>4</integer>
+    <key>Minute</key>
+    <integer>17</integer>
+  </dict>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>StandardOutPath</key>
+  <string>REPLACE_HOME/Library/Logs/Clipdesk/maintenance.log</string>
+  <key>StandardErrorPath</key>
+  <string>REPLACE_HOME/Library/Logs/Clipdesk/maintenance.err.log</string>
+  <key>WorkingDirectory</key>
+  <string>REPLACE_ROOT</string>
+</dict>
+</plist>
