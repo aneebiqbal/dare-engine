@@ -330,6 +330,9 @@ def test_regenerate_returns_immediately_and_writes_in_the_background(monkeypatch
     assert states == ["generating"]
     target, args = started[0]
     assert target is ideas._write_in_background and args[-1] is False  # no script yet
+    # The stubbed thread never runs, so the continuation marker it would have
+    # cleared is still set; clear it or it leaks into later tests.
+    ideas.mark_continuing([idea["id"]], on=False)
 
 
 def test_background_writer_never_leaves_an_idea_generating(monkeypatch):

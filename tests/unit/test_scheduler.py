@@ -21,12 +21,16 @@ from app import (intelligence, ratelimit, remote_inference, research_worker,  # 
 # --- classes and claim priority -----------------------------------------------
 
 def test_interactive_calls_are_light_inference_and_claimed_first():
+    # Scripts and production packages are interactive on purpose: a creator who
+    # approved an idea is waiting on that artifact, and a finished script is
+    # worth more than starting a new mission (measured policy, 2026-12-06).
     for kind in ("studio_hooks", "studio_beat", "claim_verify", "interest_suggestions",
-                 "onboarding_persona", "trending_refresh"):
+                 "onboarding_persona", "trending_refresh", "video_script",
+                 "video_script_part", "production_package",
+                 "production_package_fill", "story_treatment"):
         assert scheduler.inference_class(kind) == scheduler.LIGHT_INFERENCE
         assert scheduler.job_priority(kind) == scheduler.PRIORITY_INTERACTIVE
-    for kind in ("topic_candidates", "video_script", "video_script_part", "evidence_plan",
-                 "production_package_fill", "warmup", None):
+    for kind in ("topic_candidates", "evidence_plan", "warmup", None):
         assert scheduler.inference_class(kind) == scheduler.HEAVY_INFERENCE
         assert scheduler.job_priority(kind) == scheduler.PRIORITY_NORMAL
     assert scheduler.PRIORITY_INTERACTIVE < scheduler.PRIORITY_NORMAL
@@ -68,7 +72,7 @@ def test_remote_inference_stamps_priority_and_request_key(monkeypatch):
     assert captured["body"]["priority"] == scheduler.PRIORITY_INTERACTIVE
     assert captured["body"]["request_key"] == captured["key"]
     remote_inference.complete_json("u1", "video_script_part", "s", "p", wait_seconds=30)
-    assert captured["body"]["priority"] == scheduler.PRIORITY_NORMAL
+    assert captured["body"]["priority"] == scheduler.PRIORITY_INTERACTIVE
 
 
 # --- research pools -------------------------------------------------------------

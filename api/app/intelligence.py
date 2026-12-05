@@ -5243,6 +5243,12 @@ def fill_saved_package(user: dict, topic: dict, candidate: dict,
     return {"state": "pending", "error": error}
 
 
+# The treatment is a large structured reply; measured on the 35B creative model
+# it needs ~300 s, more than a script's remaining deadline. It gets its own
+# bounded window so a saved script is never failed by a slow treatment.
+TREATMENT_FILL_SECONDS = 360
+
+
 def fill_treatment(user: dict, topic: dict, candidate: dict, idea_id: str | None,
                    script: dict, records: list[dict] | None = None,
                    creator: dict | None = None) -> dict:
@@ -5278,8 +5284,21 @@ def fill_treatment(user: dict, topic: dict, candidate: dict, idea_id: str | None
         "claims": (script or {}).get("claims") or [],
     }
     try:
-        treatment, meta = storytelling.generate_treatment(
-            user, idea, records or [], creator)
+        # The treatment is a large structured reply (4-12 scenes, 3 title
+        # directions). Measured on the 35B creative model it needs more than the
+        # script's remaining deadline, so it gets its own bounded window: the
+        # script is already saved, and a treatment that cannot run is pending,
+        # never a failed script.
+        from .ai import current_research_deadline, set_research_deadline
+
+        previous = current_research_deadline()
+        if previous is None or previous - time.time() < TREATMENT_FILL_SECONDS:
+            set_research_deadline(time.time() + TREATMENT_FILL_SECONDS)
+        try:
+            treatment, meta = storytelling.generate_treatment(
+                user, idea, records or [], creator)
+        finally:
+            set_research_deadline(previous)
     except (RemotePending, RunBudgetSpent, RunCancelled) as exc:
         return {"state": "pending", "error": (
             "the treatment call could not run before the run's deadline "
