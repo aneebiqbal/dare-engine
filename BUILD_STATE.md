@@ -990,3 +990,51 @@ its video lane depends on. A channel id or `youtube.com/channel/UC…` URL now
 resolves keylessly; a bare handle still uses the API. Measured keyless run:
 29 evidence items, 0 videos — SearXNG's approved engines are API-permitted and
 carry no video lane by design, so reference feeds are the keyless video source.
+
+## Creative quality: measured, 2026-12-05
+
+### The tournament, benchmarked against single-pass generation
+
+Same topic, same model, measured on this machine:
+
+| Path | Latency | Completion tokens | Candidates |
+| --- | --- | --- | --- |
+| premise tournament → develop (old default) | 304.0 s + 288.7 s = **592.7 s** | 6,447 + 6,262 = **12,709** | 2 |
+| develop only (new default for ideas-only modes) | **288.7 s** | **6,262** | 2 |
+
+The tournament's six premises only *steer* the develop call, so for
+quick/standard/autonomous the second call bought nothing measurable. complete
+and deep still run it, because they go on to scripts.
+
+### A live ideation pass after the curiosity gate
+
+`intelligence.ideate` on a stored topic (`standard ideas probe`, 15 evidence
+items, `qwen3:4b`), logging every call:
+
+| Round | Kind | Completion tokens | Latency |
+| --- | --- | --- | --- |
+| 1 | `topic_candidates` | 6,262 | 288.5 s |
+| 2 | `topic_candidates` | 7,793 | 429.4 s |
+| 3 | `topic_candidates` | 8,846 | 357.7 s |
+
+Three rounds, not one: the gate rejected the opening ideas and the recovery
+loop spent two more calls. Completion tokens *grew* each round (6,262 → 7,793 →
+8,846) because each retry adds the rejected titles and their reasons to the
+prompt. That is the cost of gating, and it is the next thing to fix: a gate that
+costs 1,075 extra seconds to recover is not obviously better than the gate it
+replaced.
+
+### UI verification (§7 fallback: local Playwright)
+
+`scripts/shoot_autonomous.py` (the in-app browser cannot reach a local dev
+stack): signs in through the real API, drives the real dashboard at 1440×900 and
+390×844 in both themes via the app's own `?theme=` override, and writes four
+screenshots plus a manifest. **Zero console errors.** The captured
+`GET /system/golden-time` payload the page rendered:
+
+```json
+{"mode": "balanced", "available_gb": 3.9, "swap_used_gb": 29.0, "power": "ac",
+ "resident_models": ["qwen3:4b"],
+ "blockers": ["Only 3.9 GB of memory is free; balanced mode needs 6.0 GB for a model call.",
+              "Swap is 29.0 GB in use (limit 24.0 GB); the machine is already under memory pressure."]}
+```
