@@ -2171,6 +2171,23 @@ def _write_in_background(user: dict, idea: dict, topic: dict, candidate: dict,
 
     reset_queue_credit(0)  # its own deadline, no inherited credit
     set_research_deadline(time.time() + SCRIPT_DEADLINE_SECONDS)
+    # A regenerate runs on its own thread, independent of any research run, and a
+    # script is several model calls (minutes). Without a heartbeat the stranded
+    # sweep declares it dead 20 minutes after the last write and fails a script
+    # that is still being written. This keeper restamps while it runs.
+    stop = threading.Event()
+
+    def _keep_alive() -> None:
+        while not stop.wait(240):
+            try:
+                with db.session() as conn:
+                    with conn.cursor() as cur:
+                        restamp_generating(cur, idea_id)
+            except Exception:  # noqa: BLE001 - a heartbeat is best effort
+                pass
+
+    threading.Thread(target=_keep_alive, name=f"script-keepalive-{idea_id[:8]}",
+                     daemon=True).start()
     try:
         if not had_script:
             # The research run saved this concept but never delivered its
@@ -2193,6 +2210,7 @@ def _write_in_background(user: dict, idea: dict, topic: dict, candidate: dict,
             pass
     finally:
         set_research_deadline(None)
+        stop.set()
         # A regenerate writes on its own thread, independent of the research run,
         # so a run being interrupted or deferred must not fail it as "pending".
         mark_continuing([idea_id], on=False)
