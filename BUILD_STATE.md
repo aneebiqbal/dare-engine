@@ -1061,3 +1061,40 @@ CSP refusal (third-party, not app code).
 `scripts/deploy-release.sh` remains the safe path (release dir, lock, staging
 health, atomic symlink, rollback) but was **not** used for this fix, to keep a
 single in-place deployment as asked.
+
+## Curiosity gate calibration, 2026-12-05
+
+The first version of the gate rejected **everything** and cost 2,075 s of
+recovery calls. The scorer was the problem, not the model.
+
+| Observation | Detail |
+| --- | --- |
+| 12 real concepts, original scorer | all **curiosity 0**, reach 0 |
+| Root cause | the model puts the question in the **hook** ("Why does your AI probe change when you ask a different question?") and a flat statement in the **premise**. The scorer read only the premise, and a flat-premise penalty of −2 zeroed every remaining signal. |
+| Fix | tension and the whether/which/does/if/why/what test read title + hook + premise; the flat-premise penalty is −1 and does not apply when the hook or title asks a real question. |
+| The same 12 concepts, after | seven **1**s and five **2**s |
+| `CURIOSITY_FLOOR` | **1** — the empirical line between a real question and a subject. Raising it needs human judgements, not intuition. |
+
+A parallel fix: `complete_json` gave each attempt its own full timeout, so a
+stalled provider turned one bounded call into two — a run waited **14+ minutes**
+on a reply that never came. The retry now spends only what remains of a single
+budget (`test_the_retry_shares_one_budget_rather_than_restarts_it`).
+
+## UI: the Autonomous card was on a dead route
+
+`/` renders `CreatorToday`; `dashboard.tsx` is imported nowhere. The card was
+therefore invisible to every creator, including a first-run user — the person who
+most needs to turn autonomy on. It now renders on the live route, unconditionally
+once data is loaded.
+
+A visual review (delegated, text findings only) also caught that the selected mode
+pill was a **second lime fill competing with the primary CTA**, against the
+design system's one-accent rule. It is now the secondary graphite treatment.
+
+Screenshots: `benchmarks/screenshots/autonomous-2026-12-05/` — dashboard and the
+Autonomous card at 1440×900 and 390×844, both themes, manifest with the real
+`GET /system/golden-time` payload, **zero console errors**.
+
+The reviewer's low-contrast estimate on the muted labels was checked numerically
+and does not hold: `#5c5851` on porcelain is **6.32:1**, on paper 6.72:1, on
+surface-2 5.68:1; dark `#a9a49b` on graphite is 7.37:1.
