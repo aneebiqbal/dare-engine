@@ -26,6 +26,29 @@ quality **0.42 (4B) vs 0.86 (27B)**; removing the pin costs ~73 device-minutes/1
 Ranked levers: batch per-topic ideation (up to 12 `topic_candidates` jobs per run),
 cut completion tokens (mean 1,361; eval ≈70% of wall), model-affinity scheduling.
 
+## 2026-12-06 — bounded recovery, and the model pin is off
+
+**Recovery loop closed.** The 11 pre-device runs had each burned 12 automatic
+resumes and were cycling. `auto_resume_device_stops` now has a cooldown, a
+progress check (new checkpoint or new idea), and a terminal `attention_required`
+state. Measured after deploy: `budget_exhausted` 0, `interrupted` 0, and 6 runs
+parked in `attention_required` with their checkpoints and ideas intact.
+
+**Model pin removed (owner approved).** `CLIPDESK_FORCE_MODEL` is gone from the
+worker LaunchAgent, so the cloud's per-kind registry choice reaches the device.
+Verified: `qwen3.8:27b-mlx` resident and completing jobs (17.2 tok/s, 1,630
+completion tokens) where the pin had forced `qwen3:4b`. The worker reports an
+explicit `substituted` flag when the executed model differs from the request.
+
+Honest cost: the 27B runs at ~17 tok/s against the 4B's ~60, so the same
+`topic_candidates` work is ~3.5× slower. Quality is expected to rise (registry
+0.86 vs 0.42) but that is **not yet measured** on a controlled A/B.
+
+Known gap: `kind_capability` has no entry for `classify`, `extract`, `scoring`,
+`plan`, `narration`, `gate`, `angle`, `qualify`, `cluster` or `demand`, so they
+default to `reasoning` and the router sends them to the 35B. That is the next
+repair.
+
 ## Current truth (verified)
 
 | Fact | Value | Evidence |
@@ -147,3 +170,57 @@ video lane and no brief. It now falls back to `video_discovery.load_videos(topic
 plain note. Live on `clipdesk_ctx`: "AI image upscaling" returns four real videos
 with their `UC…` channel ids, which are exactly what `channel_expansion` reads on
 the next run. No quota is spent twice and nothing is invented.
+
+## 2026-12-06 — namespace fence, treatments in the job, five real packages
+
+### Environment safety (P0)
+
+`.env` no longer carries `DEPLOYMENT_ID`. The application now refuses a foreign
+production namespace in two places: API startup (`settings.assert_namespace_safe()`,
+so a bare `uvicorn app.main:app` exits before serving) and job ownership
+(`research_worker.owns` returns False when a non-production runtime resolves a
+`production-…` id). `PROJECT_CONTEXT.md` records the rule. Tests: 4 new in
+`test_runtime_isolation.py`.
+
+### Treatments are part of the job (P0)
+
+`fill_treatment` generates and persists the story treatment inside the research
+job and the manual rewrite path (`_complete_package`), so a package no longer
+depends on a creator opening `/story/treatment`. It is idempotent (a resumed run
+never regenerates), and a device that is away leaves it pending with the reason
+rather than failing a saved script. `export_package` reads the stored treatment
+and reports `complete`/`missing`: no treatment, a fallback treatment, pending
+package fields or open claims means `complete: false`.
+
+Two real defects found and fixed while wiring it:
+
+* the treatment was bounded by the script's remaining deadline and timed out at
+  233 s on the 35B model (measured), falling back to the derived outline. It now
+  gets its own 360 s window (`TREATMENT_FILL_SECONDS`).
+* four candidates had `current_version = 1` with a 109–125 byte stub script and
+  no narrative. `regenerate_idea` chose the retry path, `attach_script` refuses
+  to overwrite version 1, and the idea stayed "generating" forever. A stored
+  version now counts as having a script, so the rewrite path runs.
+
+### Reference suggestions (P0, cold start)
+
+`GET /me/channels/{id}/reference-suggestions` returns the channels this
+channel's own `discovered_videos` came from, with counts, latest publication and
+example titles, excluding channels already added. Keyless and evidence-backed.
+Live: the "AI image upscaling" channel returns real `UC…` channels (RT Stock,
+Amir Ferdos, …).
+
+### Five complete packages (P1)
+
+On the isolated `:8013` / `clipdesk_ctx` stack with `DEV_LLM=ollama` and
+`qwen3.6:35b-mlx`, ten candidates were chosen for mechanism diversity (one per
+mechanism: playful_challenge, funny_misunderstanding, role_reversal,
+simple_invention, myth_testing, hidden_discovery, unexpected_combination,
+everyday_frustration). The first five are **complete**: script, claims resolved,
+package fields, and a real model treatment with 3 title/thumbnail directions
+each; the production board shows all five in the "ready" lane with a PDF.
+
+Honest notes: the first batch ran under the `recorded` profile by mistake and
+failed (`RecordedLLM.complete_json()` does not accept `max_tokens`); the stack
+was restarted with `DEV_LLM=ollama`. One treatment initially fell back on the
+233 s timeout and was regenerated (version 2, `source=model`).
