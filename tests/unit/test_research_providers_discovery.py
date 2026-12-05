@@ -132,6 +132,10 @@ def test_an_open_circuit_skips_the_provider_without_a_request(monkeypatch):
     monkeypatch.setattr(connectors, "gdelt_articles",
                         lambda *a, **k: pytest.fail("GDELT must not be asked"))
     monkeypatch.setattr(intelligence, "gdelt_queries", lambda t: ["x y"])
+    # The keyless fallback is a separate production lane; this test is about
+    # the open circuit, so keep it hermetic instead of depending on GitHub's
+    # response time (the measured cause of this test's >1s tail latency).
+    monkeypatch.setattr(intelligence, "_fallback_evidence", lambda *a, **k: [])
     plan = {"sources": [{"source": "gdelt"}], "skipped": []}
     started = time.monotonic()
     _, counters = intelligence.collect_evidence({"name": "x y", "keywords": []}, plan, deadline=5)

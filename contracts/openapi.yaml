@@ -749,6 +749,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /lab/concepts/{concept_id}/signal:
+    post:
+      tags:
+      - lab
+      summary: Lab Concept Signal
+      description: Record creative feedback on a lab concept and return a fresh invent
+        hint.
+      operationId: lab_concept_signal_lab_concepts__concept_id__signal_post
+      parameters:
+      - name: concept_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Concept Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /lab/runs/{run_id}:
     get:
       tags:
@@ -973,6 +1008,115 @@ paths:
           type: boolean
           default: false
           title: Rewrite
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /creative-memory/signal:
+    post:
+      tags:
+      - creative-memory
+      summary: Post Signal
+      description: Record an explicit creative signal from the lab or idea card.
+      operationId: post_signal_creative_memory_signal_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: true
+              type: object
+              title: Body
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /creative-memory:
+    get:
+      tags:
+      - creative-memory
+      summary: Get Memory
+      operationId: get_memory_creative_memory_get
+      parameters:
+      - name: channel_id
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: purpose
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ideation
+          title: Purpose
+      - name: topic
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Topic
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 8
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/reconcile:
+    get:
+      summary: Reconcile Inventory
+      description: Dry-run inventory. Changes nothing.
+      operationId: reconcile_inventory_admin_reconcile_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+    post:
+      summary: Reconcile Apply
+      description: Apply the safe fixes. dry_run defaults to true; pass false to commit.
+      operationId: reconcile_apply_admin_reconcile_post
+      parameters:
+      - name: dry_run
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: true
+          title: Dry Run
       responses:
         '200':
           description: Successful Response
@@ -1720,6 +1864,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/discovery:
+    get:
+      summary: Channel Discovery
+      description: "The real videos and channels this channel's research has discovered.\n\
+        \nVideo-first evidence (mandate \xA76): every reference carries the query\
+        \ family\nthat found it, the channel it came from and the public metadata\
+        \ needed to\nreason about it. No predicted metrics, no invented references."
+      operationId: channel_discovery_me_channels__channel_id__discovery_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 50
+          title: Limit
+      - name: topic_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Topic Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /me/research-runs/{run_id}/events:
     get:
       summary: Research Run Events
@@ -2191,6 +2377,135 @@ paths:
         schema:
           type: string
           title: Report Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/personas:
+    get:
+      tags:
+      - channel-personas
+      summary: Personas List
+      operationId: personas_list_me_channels__channel_id__personas_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - channel-personas
+      summary: Personas Create
+      operationId: personas_create_me_channels__channel_id__personas_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/personas/{persona_id}:
+    patch:
+      tags:
+      - channel-personas
+      summary: Personas Update
+      operationId: personas_update_me_channels__channel_id__personas__persona_id__patch
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: persona_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Persona Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/personas/{persona_id}/activate:
+    post:
+      tags:
+      - channel-personas
+      summary: Personas Activate
+      operationId: personas_activate_me_channels__channel_id__personas__persona_id__activate_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: persona_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Persona Id
       responses:
         '200':
           description: Successful Response
@@ -4874,6 +5189,64 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/creative-brief:
+    get:
+      summary: Channel Creative Brief
+      description: The channel's creative identity, with confirmed fields distinct
+        from proposals.
+      operationId: channel_creative_brief_me_channels__channel_id__creative_brief_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      summary: Channel Creative Brief Decide
+      description: Approve, edit or reject one creative-identity field. The same decision
+        twice is a no-op.
+      operationId: channel_creative_brief_decide_me_channels__channel_id__creative_brief_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /me/channels/{channel_id}/strategy:
     get:
       summary: Channel Strategy Get
@@ -5081,101 +5454,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /me/channels/{channel_id}/personas:
-    get:
-      summary: Channel Personas List
-      operationId: channel_personas_list_me_channels__channel_id__personas_get
-      parameters:
-      - name: channel_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Channel Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-    post:
-      summary: Channel Personas Create
-      operationId: channel_personas_create_me_channels__channel_id__personas_post
-      parameters:
-      - name: channel_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Channel Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-              title: Payload
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-  /me/channels/{channel_id}/personas/{persona_id}:
-    patch:
-      summary: Channel Personas Update
-      operationId: channel_personas_update_me_channels__channel_id__personas__persona_id__patch
-      parameters:
-      - name: channel_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Channel Id
-      - name: persona_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Persona Id
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-              title: Payload
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-  /me/channels/{channel_id}/personas/{persona_id}/activate:
-    post:
-      summary: Channel Personas Activate
-      operationId: channel_personas_activate_me_channels__channel_id__personas__persona_id__activate_post
-      parameters:
-      - name: channel_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Channel Id
-      - name: persona_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Persona Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
   /me/channels/{channel_id}/versions/{kind}:
     get:
       summary: Channel Version History
@@ -6343,6 +6621,43 @@ paths:
         schema:
           type: string
           title: Idea Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/retry-failed-scripts:
+    post:
+      summary: Retry Failed Scripts
+      description: "Write every failed (or listed) script for this channel, one at\
+        \ a time.\n\nRetry all used to fire N parallel regenerates; each burned its\
+        \ own 360s\ndeadline while waiting behind one Mac. This path hands them to\n\
+        ``continue_scripts`` so state goes failed \u2192 generating \u2192 ready|failed\n\
+        under one sequential pipeline with queue credit."
+      operationId: retry_failed_scripts_me_channels__channel_id__retry_failed_scripts_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
       requestBody:
         content:
           application/json:
@@ -8539,7 +8854,10 @@ paths:
   /worker/jobs/{job_id}/renew:
     post:
       summary: Job Renew
-      description: Lease renewal only; safe to call from a heartbeat thread mid-inference.
+      description: 'Lease renewal, plus a bounded deadline extension for a call that
+        is
+
+        actively writing. Safe to call from a heartbeat thread mid-inference.'
       operationId: job_renew_worker_jobs__job_id__renew_post
       parameters:
       - name: job_id
@@ -8827,6 +9145,168 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /research/gateway/operations:
+    get:
+      tags:
+      - research-gateway
+      summary: List Operations
+      operationId: list_operations_research_gateway_operations_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /research/gateway/providers:
+    get:
+      tags:
+      - research-gateway
+      summary: List Providers
+      operationId: list_providers_research_gateway_providers_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /research/gateway/{operation}:
+    post:
+      tags:
+      - research-gateway
+      summary: Run Operation
+      operationId: run_operation_research_gateway__operation__post
+      parameters:
+      - name: operation
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Operation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/research/searxng:
+    get:
+      tags:
+      - research-gateway
+      summary: Searxng Health
+      operationId: searxng_health_admin_research_searxng_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /me/channels/{channel_id}/directions:
+    get:
+      tags:
+      - directions
+      summary: Get Directions
+      operationId: get_directions_me_channels__channel_id__directions_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/directions/refresh:
+    post:
+      tags:
+      - directions
+      summary: Refresh Directions
+      description: 'Rebuild from the approved strategy. Deterministic and cheap: no
+        model
+
+        call and no research run; starting research stays a separate action.'
+      operationId: refresh_directions_me_channels__channel_id__directions_refresh_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/directions/{interest_id}/favorite:
+    post:
+      tags:
+      - directions
+      summary: Set Favorite
+      operationId: set_favorite_me_channels__channel_id__directions__interest_id__favorite_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: interest_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Interest Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /hooks/relay/auth:
     post:
       summary: Auth
@@ -8913,6 +9393,20 @@ paths:
     get:
       summary: Ready
       operationId: ready_healthz_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /healthz/version:
+    get:
+      summary: Version
+      description: 'The source digest this process loaded (api/app/build_info.py).
+        Compare
+
+        with ``python scripts/source_digest.py`` to prove a fix reached a host.'
+      operationId: version_healthz_version_get
       responses:
         '200':
           description: Successful Response

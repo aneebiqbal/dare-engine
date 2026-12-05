@@ -10,7 +10,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
 sys.path.insert(0, str(ROOT / "shared"))
 
-from app import connectors, intelligence  # noqa: E402
+from app import connectors, intelligence, video_discovery  # noqa: E402
 
 
 # --- destination safety ---------------------------------------------------
@@ -125,6 +125,13 @@ def _no_hackernews(monkeypatch):
         raise AssertionError("hackernews must never be queried by research")
     monkeypatch.setattr(connectors, "hackernews_search", banned)
     monkeypatch.setattr(intelligence, "_youtube_configured", lambda: True)
+    # The hermetic suite stubs every ledger read to None, which the video lane
+    # reads as "no proven quota". These tests are about provider behaviour, so
+    # the day is explicitly unspent.
+    monkeypatch.setattr(connectors, "youtube_units_today", lambda: 0)
+    # `_youtube_configured` is stubbed True without a real key, so the lane's
+    # own "is YouTube usable" gate is stubbed the same way.
+    monkeypatch.setattr(connectors, "youtube_skip_reason", lambda *a, **k: None)
 
 
 def test_collect_evidence_uses_no_sample_data(monkeypatch):
@@ -224,14 +231,27 @@ def test_repeated_provider_failure_opens_a_circuit(monkeypatch):
     monkeypatch.setattr(connectors, "curated_for", lambda cats: [])
     monkeypatch.setattr(connectors, "github_issues_search", lambda *a, **k: [])
     monkeypatch.setattr(connectors, "stackexchange_search", lambda *a, **k: [])
-    records, counters = intelligence.collect_evidence({
-        "name": "Artificial intelligence", "keywords": ["LLM", "agents", "tools"],
-        "categories": [], "region": None, "language": None,
-    })
-    assert records
-    assert calls["youtube"] == 2, "the third identical failing call must be skipped"
-    assert counters["failures"]["youtube"]["reason"] == "circuit_open"
-    assert counters["skipped"]["youtube"] >= 1
+    topic = {"name": "Artificial intelligence",
+             "keywords": ["LLM", "agents", "tools"],
+             "categories": [], "region": None, "language": None}
+    records, counters = intelligence.collect_evidence(topic)
+    assert records, "the healthy news lane still stands"
+    # One adaptive lane tries its whole bounded plan; each failed family is a
+    # real call, and the run reports the provider as unreachable.
+    assert calls["youtube"] == video_discovery.MAX_VIDEO_QUERIES
+    assert counters["failures"]["youtube"]["reason"] == "network"
+    # The cross-run circuit opens at its threshold; from then on the lane is
+    # skipped before a single query is spent.
+    intelligence.collect_evidence(topic)
+    assert calls["youtube"] == 2 * video_discovery.MAX_VIDEO_QUERIES
+    assert connectors.unavailable("youtube"), "the circuit must be open now"
+    records_three, counters_three = intelligence.collect_evidence(topic)
+    assert calls["youtube"] == 2 * video_discovery.MAX_VIDEO_QUERIES, \
+        "a circuit that is already open must skip the lane entirely"
+    assert counters_three["failures"]["youtube"]["reason"] == "unavailable"
+    assert any(u.get("provider") == "youtube"
+               for u in counters_three["unavailable"]), \
+        "the open circuit must be named as the reason the lane did not run"
 
 
 def test_research_mode_budgets_share_one_pipeline():

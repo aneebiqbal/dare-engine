@@ -17,7 +17,7 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, Request
 
-from . import connectors, db, intelligence
+from . import connectors, db, intelligence, video_discovery
 from .users import audit, current_user
 
 router = APIRouter()
@@ -995,6 +995,110 @@ def channel_runs(channel_id: str, request: Request, limit: int = 20,
         run["waiting_for_worker"] = run.get("status") == "waiting"
         runs.append(run)
     return {"runs": runs}
+
+
+@router.get("/me/channels/{channel_id}/discovery")
+def channel_discovery(channel_id: str, request: Request, limit: int = 50,
+                      topic_id: str | None = None):
+    """The real videos and channels this channel's research has discovered.
+
+    Video-first evidence (mandate §6): every reference carries the query family
+    that found it, the channel it came from and the public metadata needed to
+    reason about it. No predicted metrics, no invented references.
+    """
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    limit = max(1, min(int(limit), 200))
+    params: list = [channel_id]
+    topic_filter = ""
+    if topic_id:
+        topic_filter = " AND t.id = %s"
+        params.append(_uuid(topic_id, "topic"))
+    params.append(limit)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            # One video can be discovered under two topics of the same channel
+            # (a re-run, a second interest). The store allows that; the screen
+            # must not render the same reference twice, so pick the most recent
+            # topic per video id before ordering and limiting.
+            cur.execute(
+                "SELECT video_id, url, title, summary, channel_title, "
+                "youtube_channel_id, thumbnail_url, published_at, "
+                "duration_seconds, view_count, like_count, comment_count, "
+                "format, families, strategy, matched_terms, retrieved_at, "
+                "name, topic_id "
+                "FROM ("
+                "  SELECT DISTINCT ON (v.video_id) "
+                "         v.video_id, v.url, v.title, v.summary, v.channel_title, "
+                "         v.youtube_channel_id, v.thumbnail_url, v.published_at, "
+                "         v.duration_seconds, v.view_count, v.like_count, "
+                "         v.comment_count, v.format, v.families, v.strategy, "
+                "         v.matched_terms, v.retrieved_at, t.name, t.id AS topic_id "
+                "  FROM discovered_videos v JOIN topics t ON t.id = v.topic_id "
+                f"  WHERE t.channel_id = %s{topic_filter} "
+                "  ORDER BY v.video_id, v.published_at DESC NULLS LAST, "
+                "            v.retrieved_at DESC"
+                ") AS picked "
+                "ORDER BY published_at DESC NULLS LAST, retrieved_at DESC "
+                "LIMIT %s",
+                tuple(params),
+            )
+            rows = cur.fetchall()
+            cur.execute(
+                "SELECT b.topic_id, t.name, b.payload, b.counts, b.updated_at::text "
+                "FROM research_briefs b JOIN topics t ON t.id = b.topic_id "
+                "WHERE t.channel_id = %s ORDER BY b.updated_at DESC LIMIT 12",
+                (channel_id,))
+            brief_rows = cur.fetchall()
+    videos = [{
+        "video_id": r[0], "url": r[1], "title": r[2], "summary": r[3],
+        "channel_title": r[4], "channel_id": r[5], "thumbnail": r[6],
+        "published_at": r[7].isoformat() if r[7] else None,
+        "duration_seconds": r[8], "view_count": r[9], "like_count": r[10],
+        "comment_count": r[11], "format": r[12], "families": r[13] or [],
+        "strategy": r[14], "matched_terms": r[15] or [],
+        "retrieved_at": r[16].isoformat() if r[16] else None,
+        "topic_name": r[17], "topic_id": str(r[18]),
+    } for r in rows]
+    landscape: dict[str, dict] = {}
+    for video in videos:
+        key = video["channel_id"] or (video["channel_title"] or "").lower()
+        if not key:
+            continue
+        group = landscape.setdefault(key, {
+            "channel_id": video["channel_id"], "channel_title": video["channel_title"],
+            "videos": 0, "families": set(), "latest": None,
+        })
+        group["videos"] += 1
+        group["families"].update(video["families"])
+        published = video["published_at"] or ""
+        if published and (group["latest"] is None or published > group["latest"]):
+            group["latest"] = published
+    channels = sorted(
+        ({"channel_id": g["channel_id"], "channel_title": g["channel_title"],
+          "videos": g["videos"], "families": sorted(g["families"]),
+          "latest": g["latest"]} for g in landscape.values()),
+        key=lambda c: (-c["videos"], str(c["channel_title"] or "")),
+    )
+    used = connectors.youtube_units_today()
+    allowed, remaining = video_discovery.search_budget(used)
+    briefs = [{
+        "topic_id": str(r[0]), "topic_name": r[1], "brief": r[2],
+        "counts": r[3] or {}, "updated_at": r[4],
+    } for r in brief_rows]
+    return {
+        "videos": videos, "channels": channels, "count": len(videos),
+        "briefs": briefs,
+        "quota": {
+            "used_units": used, "remaining_units": remaining,
+            "reserved_units": video_discovery.RESERVED_SEARCH_UNITS,
+            "daily_units": video_discovery.DEFAULT_DAILY_SEARCH_UNITS,
+            "units_per_query": video_discovery.SEARCH_UNITS_PER_QUERY,
+            "allowed_queries": allowed,
+            "note": ("units are the project's documented 10,000/day; verify in "
+                     "Google Cloud Console"),
+        },
+    }
 
 
 def _owned_run(run_id: str, user: dict) -> dict:

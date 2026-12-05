@@ -855,6 +855,23 @@ def _normalize_steer(value) -> dict:
 _fence = threading.local()
 _FENCE = " AND (%s::uuid IS NULL OR attempt_id = %s::uuid)"
 
+# Complete constant statements: the lease fence is part of each SQL literal, so
+# no statement is assembled at the call and no untrusted text can reach it.
+_FINISH_SQL = (
+    "UPDATE jobs SET state = 'done', locked_by = NULL, heartbeat_at = now(), "
+    "updated_at = now() WHERE id = %s" + _FENCE + " RETURNING id")
+_RELEASE_SQL = (
+    "UPDATE jobs SET state = 'queued', locked_by = NULL, "
+    "attempts = GREATEST(attempts - 1, 0) WHERE id = %s" + _FENCE + " RETURNING id")
+_PARK_SQL = (
+    "UPDATE jobs SET state = 'queued', locked_by = NULL, "
+    "attempts = GREATEST(attempts - 1, 0), "
+    "available_at = now() + make_interval(secs => %s), updated_at = now() "
+    "WHERE id = %s" + _FENCE + " RETURNING id")
+_FAIL_SQL = (
+    "UPDATE jobs SET state = 'failed', error = %s, locked_by = NULL, "
+    "updated_at = now() WHERE id = %s" + _FENCE + " RETURNING id")
+
 _LAB_CLAIM_SQL = """
     UPDATE jobs
        SET state = 'running', locked_by = %s, attempts = attempts + 1,
@@ -893,12 +910,12 @@ def _lease_lost(job_id: str, action: str) -> None:
 
 
 def _fenced_write(sql: str, params: tuple, job_id: str, action: str) -> bool:
-    """UPDATE ... RETURNING id only while this thread still holds the lease."""
+    """Run one complete constant UPDATE ... RETURNING id while holding the lease."""
     aid = _held(job_id)
     try:
         with db.session(direct=True) as conn:
             with conn.cursor() as cur:
-                cur.execute(sql + _FENCE + " RETURNING id", (*params, aid, aid))
+                cur.execute(sql, (*params, aid, aid))
                 row = cur.fetchone()
             conn.commit()
     except Exception:  # noqa: BLE001 - report lease loss rather than crash the loop
@@ -927,32 +944,20 @@ def _claim(worker_id: str):
 
 
 def _finish(job_id: str) -> None:
-    _fenced_write(
-        "UPDATE jobs SET state = 'done', locked_by = NULL, heartbeat_at = now(), "
-        "updated_at = now() WHERE id = %s", (job_id,), job_id, "finish")
+    _fenced_write(_FINISH_SQL, (job_id,), job_id, "finish")
 
 
 def _release(job_id: str) -> None:
-    _fenced_write(
-        "UPDATE jobs SET state = 'queued', locked_by = NULL, "
-        "attempts = GREATEST(attempts - 1, 0) WHERE id = %s",
-        (job_id,), job_id, "release")
+    _fenced_write(_RELEASE_SQL, (job_id,), job_id, "release")
 
 
 def _park(job_id: str, delay: int = 5) -> None:
     # A park is a wait, not a failed attempt: claim() already incremented.
-    _fenced_write(
-        "UPDATE jobs SET state = 'queued', locked_by = NULL, "
-        "attempts = GREATEST(attempts - 1, 0), "
-        "available_at = now() + make_interval(secs => %s), updated_at = now() "
-        "WHERE id = %s", (max(1, int(delay)), job_id), job_id, "park")
+    _fenced_write(_PARK_SQL, (max(1, int(delay)), job_id), job_id, "park")
 
 
 def _fail(job_id: str, error: str) -> None:
-    _fenced_write(
-        "UPDATE jobs SET state = 'failed', error = %s, locked_by = NULL, "
-        "updated_at = now() WHERE id = %s",
-        (error[-2000:], job_id), job_id, "fail")
+    _fenced_write(_FAIL_SQL, (error[-2000:], job_id), job_id, "fail")
 
 def _create_run(topic_id: str, user_id: str, mode: str, steer: dict,
                 evidence_count: int) -> str:

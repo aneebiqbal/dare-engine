@@ -461,6 +461,14 @@ _CLAIM_SQL = """
 
 _fence = threading.local()
 _FENCE = " AND (%s::uuid IS NULL OR attempt_id = %s::uuid)"
+# Complete constant statements: the lease fence is part of the SQL literal, so
+# no statement is assembled at the call and no untrusted text can reach it.
+_FAILED_SQL = (
+    "UPDATE jobs SET state = 'failed', error = %s, locked_by = NULL, "
+    "updated_at = now() WHERE id = %s" + _FENCE + " RETURNING id")
+_DONE_SQL = (
+    "UPDATE jobs SET state = 'done', error = NULL, locked_by = NULL, "
+    "updated_at = now() WHERE id = %s" + _FENCE + " RETURNING id")
 
 
 def _hold(job_id: str, attempt_id) -> None:
@@ -478,11 +486,12 @@ def _held(job_id: str) -> str | None:
 
 
 def _fenced_write(sql: str, params: tuple, job_id: str) -> None:
+    """Run one complete constant statement while still holding the job lease."""
     aid = _held(job_id)
     try:
         with db.session(direct=True) as conn:
             with conn.cursor() as cur:
-                cur.execute(sql + _FENCE + " RETURNING id", (*params, aid, aid))
+                cur.execute(sql, (*params, aid, aid))
                 cur.fetchone()
             conn.commit()
     except Exception:  # noqa: BLE001 - loop must survive a write failure
@@ -510,13 +519,10 @@ def run_once() -> bool:
         except Exception as exc:  # noqa: BLE001 - the job records the real failure
             traceback.print_exc()
             _fenced_write(
-                "UPDATE jobs SET state = 'failed', error = %s, locked_by = NULL, "
-                "updated_at = now() WHERE id = %s",
+                _FAILED_SQL,
                 (f"{type(exc).__name__}: {exc}"[:2000], job_id), job_id)
         else:
-            _fenced_write(
-                "UPDATE jobs SET state = 'done', error = NULL, locked_by = NULL, "
-                "updated_at = now() WHERE id = %s", (job_id,), job_id)
+            _fenced_write(_DONE_SQL, (job_id,), job_id)
         return True
     finally:
         _hold(job_id, None)

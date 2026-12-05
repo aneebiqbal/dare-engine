@@ -23,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor, FIRST_COMPLETED, wait
 from . import claims as claim_plan
 from . import playbook
 from . import (connectors, creative, db, demand, gaps, ideas, personalization,
-               platform_rules, qualification, scripts)
+               platform_rules, qualification, scripts, video_discovery)
 from .ai import run_ai
 from .config import settings
 from .editorial import ALGORITHM_VERSION, DIMENSIONS, classify_lifecycle, score_opportunity
@@ -1040,7 +1040,11 @@ def _feed_key(prefix: str, url: str) -> str:
 _LANE_WIDTH = {"rss": 6, "references": 3, "github_releases": 3}
 # Publisher feeds are the official and news evidence. Sufficiency never drops
 # them. Release atoms and search lanes that have not started are the extra work.
-_SUFFICIENCY_KEEP = frozenset({"rss", "references"})
+# Video discovery is never the lane that gets skipped for sufficiency: the
+# research object is a video, so a sufficient article pack must not silence it
+# (mandate §1/§6). References stay because a creator's own channels are the
+# most relevant evidence there is.
+_SUFFICIENCY_KEEP = frozenset({"rss", "references", "youtube"})
 # Audience / discussion lanes: hold these until publisher feeds settle so a
 # sufficient RSS pack can skip them. News indexes (GDELT) and release atoms
 # still run beside feeds — a slow index must never starve publishers.
@@ -1134,10 +1138,6 @@ def collect_evidence(topic: dict, plan: dict | None = None,
         kept.sort(key=lambda r: relevance(r, topic), reverse=True)
         return kept[:MAX_PER_FEED]
 
-    after = (
-        datetime.datetime.now(datetime.timezone.utc)
-        - datetime.timedelta(days=RESEARCH_WINDOW_DAYS)
-    ).isoformat()
     timeout = int(getattr(settings, "retrieval_request_timeout", 10) or 10)
     base_deadline = float(getattr(settings, "retrieval_deadline", 25) or 25)
     # The parent run budget bounds retrieval too: a sweep may never outlive the
@@ -1147,13 +1147,40 @@ def collect_evidence(topic: dict, plan: dict | None = None,
 
     # (key, provider, callable). Order only matters inside one provider.
     tasks: list[tuple[str, str, object]] = []
+    discovery_counts: dict = {}
     if "youtube" in planned:
-        tasks += [
-            ("youtube", "youtube",
-             lambda q=query: connectors.youtube_search(q, published_after=after,
-                                                       timeout=timeout))
-            for query in _queries(topic)
-        ]
+        # Video-first, and one lane rather than one task per family: the adaptive
+        # planner in ``video_discovery.discover`` decides the query order from
+        # what is actually working, redirects the budget of an empty family and
+        # stops when the provider ledger says the day's reserve is reached.
+        # A topic becomes several query families (challenge, transformation,
+        # comparison, frustration, experiment, workflow, misconception, tools,
+        # questions), each with the strategy that fits its objective —
+        # established references (viewCount, unbounded), current demand (date,
+        # 21 days) or closest relevance. ``order=viewCount`` inside a 30-day
+        # window used to hide the canon a creator needs, which is why broad
+        # topics returned nothing (mandate §3/§4).
+        def _youtube_lane():
+            found = video_discovery.discover(
+                topic, timeout=timeout,
+                used_units=connectors.youtube_units_today(),
+                window_days=RESEARCH_WINDOW_DAYS)
+            discovery_counts.clear()
+            discovery_counts.update(found.get("counts") or {})
+            if found.get("skipped"):
+                discovery_counts["skipped"] = found["skipped"]
+            rows = []
+            for video in found.get("videos") or []:
+                rows.append({
+                    **video,
+                    "provider": "youtube",
+                    "authority": "video",
+                    "_family": (video.get("families") or [None])[0],
+                    "_strategy": video.get("strategy"),
+                })
+            return rows
+
+        tasks.append(("youtube", "youtube", _youtube_lane))
     if "rss" in planned:
         tasks += [
             (_feed_key("rss", url), "rss", lambda u=url: feed(u, True))
@@ -1548,6 +1575,9 @@ def collect_evidence(topic: dict, plan: dict | None = None,
         "skipped_for_sufficiency": skipped_for_sufficiency,
         # True when the keyless fallback lanes rescued a zero-evidence sweep.
         "fallback_used": fallback_used,
+        # What the YouTube lane itself did: per-query yield, cost and strategy
+        # gains. Stored with the run and used to write the topic's brief.
+        "video_counts": discovery_counts,
     }
     return unique, counters
 
@@ -2209,14 +2239,16 @@ def drop_covered(candidates: list[dict],
 
 
 # The ideation prompt reads at most this many evidence items. Audience
-# frustrations spend the audience slots first. Videos are coverage and take
-# only what is left, capped at IDEATION_VIDEO_ITEMS, so a title cannot crowd
-# out a problem. Measured 2026-12-03: ~3,300 prompt tokens cost 29.5 s of
-# prompt evaluation on the 27B before its first token.
+# frustrations spend the audience slots first. Videos are the research object
+# (mandate §1/§6), so they get a real share of the head — enough for the model
+# to see what already exists and avoid cloning it — while a problem is never
+# crowded out. Measured 2026-12-03: ~3,300 prompt tokens cost 29.5 s of prompt
+# evaluation on the 27B before its first token; three short video items add
+# ~120 tokens.
 IDEATION_EVIDENCE_ITEMS = 10
-IDEATION_AUDIENCE_ITEMS = 3
+IDEATION_AUDIENCE_ITEMS = 5
 IDEATION_PROBLEM_ITEMS = 3
-IDEATION_VIDEO_ITEMS = 1
+IDEATION_VIDEO_ITEMS = 3
 IDEATION_SUMMARY_CHARS = 180
 IDEATION_AUDIENCE_SUMMARY_CHARS = 80
 _EVIDENCE_PREAMBLE = (
@@ -3389,6 +3421,88 @@ def _counts(records: list[dict]) -> dict:
     for record in records:
         providers[record["provider"]] = providers.get(record["provider"], 0) + 1
     return {"providers": providers, "evidence": len(records)}
+
+
+def _persist_discovered(cur, topic_id: str, records: list[dict],
+                        clipdesk_channel_id: str | None,
+                        counters: dict | None = None,
+                        topic: dict | None = None) -> int:
+    """Store this run's YouTube references with channel, format and provenance.
+
+    The video lane tags each record with the query family that found it. One
+    ``videos.list`` call (1 unit, up to 50 ids) adds public duration and
+    statistics; it runs only for a live video lane (records carry ``_family``),
+    never for reused evidence or a fixture, so a unit test makes no network
+    call. Failures are swallowed: the evidence pack already stands.
+
+    When the topic is known, the run also writes the structured research brief
+    (video landscape, repeated premises, uncovered angles, limitations) that the
+    creative engine reads before it proposes anything (mandate §2).
+    """
+    videos: dict[str, dict] = {}
+    live = False
+    terms = video_discovery.topic_terms(topic) if topic else set()
+    for record in records:
+        if record.get("provider") != "youtube" or not record.get("external_id"):
+            continue
+        video_id = str(record["external_id"])
+        if record.get("_family"):
+            live = True
+        entry = videos.setdefault(video_id, {
+            "provider": record.get("provider"), "method": record.get("method"),
+            "source_url": record.get("source_url"), "title": record.get("title"),
+            "summary": record.get("summary"), "published_at": record.get("published_at"),
+            "fingerprint": record.get("fingerprint"), "retrieved_at": record.get("retrieved_at"),
+            "video_id": video_id, "channel_id": record.get("channel_id"),
+            "channel_title": record.get("channel_title"), "thumbnail": record.get("thumbnail"),
+            "families": [], "strategy": record.get("_strategy"),
+            "matched_terms": list(record.get("matched_terms") or []),
+        })
+        family = record.get("_family")
+        if family and family not in entry["families"]:
+            entry["families"].append(family)
+    if videos and live:
+        try:
+            details = connectors.youtube_video_details(
+                list(videos)[:video_discovery.MAX_ENRICH])
+        except Exception:  # noqa: BLE001 - enrichment is optional
+            details = {}
+        for video_id, entry in videos.items():
+            entry.update({k: v for k, v in (details.get(video_id) or {}).items()
+                          if v is not None})
+            entry["format"] = video_discovery.classify_format(entry)
+            if terms and not entry["matched_terms"]:
+                entry["matched_terms"] = video_discovery.matched_terms(entry, terms)
+    # The brief is written after enrichment so its "unenriched" limitation is
+    # true. A run that reached the video lane and got nothing (a spent quota, a
+    # rate limit) still has a brief worth keeping: it records which angles were
+    # tried and why they returned nothing. The brief needs the attempt, not the
+    # hits.
+    if topic is not None:
+        video_counts = (counters or {}).get("video_counts") or {}
+        if videos or (video_counts.get("queries") or 0) > 0:
+            try:
+                brief = video_discovery.build_brief(
+                    topic, list(videos.values()), video_counts, records)
+                video_discovery.store_brief(cur, topic_id, brief, video_counts,
+                                            clipdesk_channel_id)
+                if counters is not None:
+                    counters["brief"] = True
+            except Exception:  # noqa: BLE001 - a brief is a bonus, never a failure
+                pass
+    if not videos:
+        return 0
+    try:
+        stored = video_discovery.store_discovered(cur, topic_id, list(videos.values()),
+                                                  clipdesk_channel_id)
+    except Exception:  # noqa: BLE001 - references are a bonus, never a failure
+        return 0
+    if counters is not None:
+        counters["videos_discovered"] = len(videos)
+        counters["video_channels"] = len({
+            v.get("channel_id") or v.get("channel_title") for v in videos.values()
+            if (v.get("channel_id") or v.get("channel_title"))})
+    return stored
 
 
 EVIDENCE_REUSE_DAYS = 14
@@ -5306,6 +5420,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             with db.session() as conn:
                 with conn.cursor() as cur:
                     counters["stored"] = store_evidence(cur, topic_id, records)
+                    _persist_discovered(cur, topic_id, records,
+                                       run.get("channel_id"), counters, topic)
             timed("retrieve", stage_started)
             progress(
                 "verify",
@@ -7123,7 +7239,10 @@ def daily_topic_research() -> list[str]:
             now = datetime.datetime.now(zoneinfo.ZoneInfo(tz_name))
         except Exception:
             now = datetime.datetime.now(datetime.timezone.utc)
-        if now.hour < int(hour or 9):
+        # ``0`` is midnight ("always due"), not a missing value: `hour or 9`
+        # silently turned it into 09:00 and made the schedule time-of-day
+        # dependent (a topic due at 00:00 waited until 09:00).
+        if now.hour < (9 if hour is None else int(hour)):
             continue
         local_midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
         for topic_id, channel_id in by_user.get(str(user_id), []):
