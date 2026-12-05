@@ -13,3 +13,7 @@ python-multipart==0.0.20
 psycopg[binary]
 psycopg-pool
 cryptography==44.0.0
+# The PDF dossier/storytelling tests import the API's PDF renderer, so the test
+# env needs the same pin as api/requirements.txt (without it the unit job failed
+# at collection with ModuleNotFoundError: fpdf).
+fpdf2==2.9.0
