@@ -997,6 +997,70 @@ def channel_runs(channel_id: str, request: Request, limit: int = 20,
     return {"runs": runs}
 
 
+@router.get("/me/channels/{channel_id}/discovery")
+def channel_discovery(channel_id: str, request: Request, limit: int = 50,
+                      topic_id: str | None = None):
+    """The real videos and channels this channel's research has discovered.
+
+    Video-first evidence (mandate §6): every reference carries the query family
+    that found it, the channel it came from and the public metadata needed to
+    reason about it. No predicted metrics, no invented references.
+    """
+    user = current_user(request)
+    channel_id = _own(channel_id, user)
+    limit = max(1, min(int(limit), 200))
+    params: list = [channel_id]
+    topic_filter = ""
+    if topic_id:
+        topic_filter = " AND t.id = %s"
+        params.append(_uuid(topic_id, "topic"))
+    params.append(limit)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT v.video_id, v.url, v.title, v.summary, v.channel_title, "
+                "v.youtube_channel_id, v.thumbnail_url, v.published_at, "
+                "v.duration_seconds, v.view_count, v.like_count, v.comment_count, "
+                "v.format, v.families, v.retrieved_at, t.name, t.id "
+                "FROM discovered_videos v JOIN topics t ON t.id = v.topic_id "
+                f"WHERE t.channel_id = %s{topic_filter} "
+                "ORDER BY v.published_at DESC NULLS LAST, v.retrieved_at DESC "
+                "LIMIT %s",
+                tuple(params),
+            )
+            rows = cur.fetchall()
+    videos = [{
+        "video_id": r[0], "url": r[1], "title": r[2], "summary": r[3],
+        "channel_title": r[4], "channel_id": r[5], "thumbnail": r[6],
+        "published_at": r[7].isoformat() if r[7] else None,
+        "duration_seconds": r[8], "view_count": r[9], "like_count": r[10],
+        "comment_count": r[11], "format": r[12], "families": r[13] or [],
+        "retrieved_at": r[14].isoformat() if r[14] else None,
+        "topic_name": r[15], "topic_id": str(r[16]),
+    } for r in rows]
+    landscape: dict[str, dict] = {}
+    for video in videos:
+        key = video["channel_id"] or (video["channel_title"] or "").lower()
+        if not key:
+            continue
+        group = landscape.setdefault(key, {
+            "channel_id": video["channel_id"], "channel_title": video["channel_title"],
+            "videos": 0, "families": set(), "latest": None,
+        })
+        group["videos"] += 1
+        group["families"].update(video["families"])
+        published = video["published_at"] or ""
+        if published and (group["latest"] is None or published > group["latest"]):
+            group["latest"] = published
+    channels = sorted(
+        ({"channel_id": g["channel_id"], "channel_title": g["channel_title"],
+          "videos": g["videos"], "families": sorted(g["families"]),
+          "latest": g["latest"]} for g in landscape.values()),
+        key=lambda c: (-c["videos"], str(c["channel_title"] or "")),
+    )
+    return {"videos": videos, "channels": channels, "count": len(videos)}
+
+
 def _owned_run(run_id: str, user: dict) -> dict:
     run = intelligence.get_run(_uuid(run_id, "run"))
     if (run is None or not run.get("channel_id")

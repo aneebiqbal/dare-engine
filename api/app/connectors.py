@@ -1005,7 +1005,73 @@ def youtube_search(query: str, published_after: str | None = None,
             published_at=snippet.get("publishedAt"),
         ))
         # search.list carries no statistics: the view count is unknown, never 0.
+        # It does carry the channel identity, which discovery needs to group the
+        # videos a topic's audience actually watches.
         out[-1]["views"] = None
+        out[-1]["channel_title"] = html.unescape(snippet.get("channelTitle") or "") or None
+        out[-1]["channel_id"] = snippet.get("channelId") or None
+        thumb = (snippet.get("thumbnails") or {}).get("default") or {}
+        out[-1]["thumbnail"] = thumb.get("url") or None
+    return out
+
+
+_ISO_DURATION = re.compile(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$")
+
+
+def parse_iso_duration(value) -> int | None:
+    """ISO 8601 duration (PT1H2M3S) -> seconds; None when unreadable."""
+    match = _ISO_DURATION.match(str(value or ""))
+    if not match or not any(match.groups()):
+        return None
+    days, hours, minutes, seconds = (int(x or 0) for x in match.groups())
+    return days * 86400 + hours * 3600 + minutes * 60 + seconds
+
+
+def _stat_int(value):
+    text = str(value or "").strip()
+    return int(text) if text.isdigit() else None
+
+
+def youtube_video_details(video_ids, timeout: int | None = None) -> dict:
+    """Public duration and statistics for up to 50 videos, keyed by video id.
+
+    ``videos.list`` costs 1 unit per call regardless of how many ids (up to 50),
+    so one call enriches a whole discovery batch. Statistics are public API
+    fields only; private analytics (CTR, retention, impressions) are never
+    requested. An unavailable key or a spent quota returns an empty map, and
+    the caller keeps the metadata it already has.
+    """
+    api_key = resolve("youtube")
+    if not api_key or youtube_block(api_key):
+        return {}
+    ids = [str(v) for v in dict.fromkeys(video_ids) if v][:50]
+    if not ids:
+        return {}
+    params = {
+        "part": "snippet,statistics,contentDetails",
+        "id": ",".join(ids), "maxResults": len(ids), "key": api_key,
+    }
+    url = "https://www.googleapis.com/youtube/v3/videos?" + urllib.parse.urlencode(params)
+    data = fetch_json(url, timeout=timeout, provider="youtube")
+    record_youtube_units(1)
+    out: dict[str, dict] = {}
+    for item in (data or {}).get("items", []):
+        video_id = item.get("id")
+        snippet = item.get("snippet") or {}
+        stats = item.get("statistics") or {}
+        details = item.get("contentDetails") or {}
+        if not video_id:
+            continue
+        thumb = (snippet.get("thumbnails") or {}).get("default") or {}
+        out[str(video_id)] = {
+            "duration_seconds": parse_iso_duration(details.get("duration")),
+            "view_count": _stat_int(stats.get("viewCount")),
+            "like_count": _stat_int(stats.get("likeCount")),
+            "comment_count": _stat_int(stats.get("commentCount")),
+            "channel_title": html.unescape(snippet.get("channelTitle") or "") or None,
+            "channel_id": snippet.get("channelId") or None,
+            "thumbnail": thumb.get("url") or None,
+        }
     return out
 
 

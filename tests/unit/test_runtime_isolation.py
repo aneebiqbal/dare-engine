@@ -226,6 +226,10 @@ def test_run_once_hands_back_a_foreign_job_without_executing_it(monkeypatch):
 # --- deployment id ----------------------------------------------------------
 
 def _settings(**kw) -> Settings:
+    # `direct_url` prefers DATABASE_URL_DIRECT, which the ambient environment
+    # sets; without this the assertions silently tested the host machine's
+    # database instead of the URL each test passes.
+    kw.setdefault("database_url_direct", kw.get("database_url"))
     return Settings(_env_file=None, **kw)
 
 

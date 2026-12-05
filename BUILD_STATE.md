@@ -1,6 +1,53 @@
 # Build state
 
-Updated 2026-12-05 (intelligence optimization sprint — models, BP certification, creative, performance).
+Updated 2026-12-05 (YouTube-first discovery, quality-gate repairs, measured 35B routing).
+
+## YouTube-first discovery + gate repairs, verified 2026-12-05
+
+The fundamental product correction (mandate §1): the research object is a video,
+not an article. Before this sprint YouTube was one optional lane that a
+sufficient article pack could skip, and it searched the topic name repeatedly.
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Query families | **implemented + 14 unit tests** | `api/app/video_discovery.py` — subject, keywords, challenge / transformation / comparison / frustration / experiment / workflow / misconception / tools / questions; `MAX_VIDEO_QUERIES=5` (100 units each) |
+| Video never skipped for sufficiency | **landed** | `intelligence._SUFFICIENCY_KEEP` now includes `youtube` |
+| Channel + thumbnail on search records | **landed** | `connectors.youtube_search` keeps `channelTitle` / `channelId` / thumbnail |
+| Public duration + statistics | **landed** | `connectors.youtube_video_details` (`videos.list`, 1 unit, ≤50 ids) |
+| Video reference store | **migration 0098, upserted** | `discovered_videos` (channel, thumbnail, duration, public stats, `format`, query `families`, provider/method, retrieval time) |
+| Discovery API | **landed** | `GET /me/channels/{channel_id}/discovery` (owner-scoped) |
+| Live YouTube discovery | **8 real videos / 8 channels** | `discover("video editing", ["AI editing"])` → 5 families, formats + views + durations; no invented references |
+| Migration from empty | **applies** | throwaway `clipdesk_mig0098`; `\d discovered_videos` verified; upsert updates one row |
+| Unit + security suite | **green** | `pytest tests/unit tests/security` — 1596 passed, 3 skipped, 0 failed |
+| Contract + web types | **regenerated** | served methods == contract (403/403); `tsc --noEmit` clean |
+
+### Defects found and fixed while bringing the suite green
+
+| Defect | Fix |
+| --- | --- |
+| BP proposal key `avoid` was not a brief field → `stamp_proposal` raised `KeyError` | proposal key renamed to `dislikes` (the field that already collects avoid topics) |
+| BP pillars omitted gaming / gadgets / real-world engineering (mandate §14) | added to `channel_profile._PROPOSALS` and the evaluation profile |
+| `test_run_budget` expected the old 600 s daily budget | updated to the intentional 900 s |
+| Perf harness did not stub the new early-script DB/thread calls → real DB hit and a 420 s poll | `_wire` stubs `get_idea` / `continuing_ids` / `continue_scripts` deterministically |
+| `int(hour or 9)` treated a 00:00 research hour as 09:00, making the schedule time-of-day dependent | `9 if hour is None else int(hour)` |
+| Open-circuit test paid the keyless fallback's real network call (measured 2.3–8.9 s) | test stubs `_fallback_evidence`; the circuit path stays the subject |
+| Registry scored the 35B MoE as slow although the 30-task benchmark measured **87.7 tok/s** (27B: 27.1) | recorded `measured_2026_12_05` and corrected `speed`; router tests updated to the measured winner |
+| Security scanner flagged the lab/competitor lease fence (`sql + _FENCE + ...` in `execute`) | the fence is now part of each complete constant statement; nothing is assembled at the call |
+| `_run_job` published `_current_job` then a warm-up that deferred on memory pressure raised before its own `finally`, leaving a stale job in the next runtime report | the warm dispatch clears it in a `finally`; the warm test pins admission so it no longer depends on machine pressure |
+| Deployment-id tests read the ambient `DATABASE_URL_DIRECT`, so they asserted the host machine's database rather than the URL under test | `_settings` defaults `database_url_direct` to the URL it is given |
+| The idea prompt read at most **1** video reference, so the model rarely saw what already exists | `IDEATION_VIDEO_ITEMS` 1 → 3 (of 10 evidence items), `IDEATION_AUDIENCE_ITEMS` 3 → 5; a problem is still never crowded out |
+
+### Honest remaining blockers
+
+1. **Worker re-pair is an owner action**: the Mac worker process runs but its
+   token is rejected (HTTP 401), so no live end-to-end research run is possible
+   until Settings → Devices issues a connect code.
+2. **Discover UI not built**: the API and reference store exist; the screen does
+   not. `docs/architecture/youtube-discovery-engine.md` §Honest limits.
+3. **GitHub push**: the `origin` remote URL again embeds a PAT. Rotate it and
+   scrub the URL; do not push with it.
+4. `youtube_search` orders by `viewCount` inside a 30-day window, so broad-topic
+   families can return nothing; `counts` reports this honestly.
 
 ## Intelligence optimization sprint, in progress 2026-12-05
 

@@ -20,8 +20,11 @@
       "params": "35B-A3B", "active_params": "3B", "size_gb": 23, "resident_gb": 23,
       "context": 262144, "quant": "nvfp4", "license": "Apache-2.0",
       "capabilities": ["creative", "reasoning", "vision", "tools", "thinking", "coding"],
-      "quality": {"creative": 0.88, "coding": 0.86, "speed": 0.7, "reasoning": 0.85},
-      "available": false, "source": "ollama:qwen3.6:35b-mlx", "verified": "2026-12-05",
+      "quality": {"creative": 0.88, "coding": 0.86, "speed": 0.95, "reasoning": 0.85},
+      "available": true, "source": "ollama:qwen3.6:35b-mlx", "verified": "2026-12-05",
+      "measured_2026_12_05": {"creative_tok_s": 87.7, "reasoning_tok_s": 87.7,
+        "schema_valid": "30/30",
+        "note": "30-task Clipdesk set, median decode; 3.2x the 27B (27.1 tok/s), all 30 replies stopped cleanly"},
       "note": "MoE; 3B active per token, so decode is faster than the size suggests"
     },
     "muse-glimmer:30b-mlx": {

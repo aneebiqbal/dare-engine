@@ -101,7 +101,7 @@ def test_worker_models_route_by_capability(_cloud, monkeypatch):
 def test_adaptive_router_selects_a_model_when_a_profile_is_set(_cloud, monkeypatch):
     monkeypatch.setattr(_cloud, "model_profile", "automatic")
     monkeypatch.setattr(_cloud, "model_available_gb", 36.0)
-    assert remote_inference.worker_model("video_script") == "qwen3.8:27b-mlx"
+    assert remote_inference.worker_model("video_script") == "qwen3.6:35b-mlx"
     # A small budget routes to a model that fits.
     monkeypatch.setattr(_cloud, "model_available_gb", 8.0)
     picked = remote_inference.worker_model("video_script")

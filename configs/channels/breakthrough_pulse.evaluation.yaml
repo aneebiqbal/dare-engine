@@ -34,6 +34,12 @@ content_pillars:
     label: Creative technology, filmmaking and editing
   - id: internet_curiosities
     label: Internet curiosities and forgotten technology
+  - id: gadgets
+    label: Gadgets
+  - id: gaming_technology
+    label: Gaming technology
+  - id: real_world_engineering
+    label: Real-world engineering challenges
 
 production_constraints:
   hardware:

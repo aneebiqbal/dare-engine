@@ -23,9 +23,17 @@ import os
 import pathlib
 import threading
 
-REGISTRY_PATH = os.environ.get(
-    "MODEL_REGISTRY_PATH",
+_DEFAULT_REGISTRY_PATHS = (
+    os.environ.get("MODEL_REGISTRY_PATH"),
+    # Docker image: api/Dockerfile copies it next to the app package.
+    "/app/app/model_registry.json",
+    str(pathlib.Path(__file__).resolve().parent / "model_registry.json"),
+    # Repository checkout: shared/ beside api/.
     str(pathlib.Path(__file__).resolve().parents[2] / "shared" / "model_registry.json"),
+)
+REGISTRY_PATH = next(
+    (p for p in _DEFAULT_REGISTRY_PATHS if p and pathlib.Path(p).exists()),
+    _DEFAULT_REGISTRY_PATHS[-1],
 )
 _PROFILES = ("fast", "balanced", "quality", "automatic")
 

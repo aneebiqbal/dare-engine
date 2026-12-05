@@ -363,8 +363,11 @@ def test_ideation_instructions_are_compact_and_keep_every_rule():
     # 2026-12-03 (Creative Playbook): the twelve archetypes replace the
     # side-by-side worked example; ~3,800 characters, ~60 tokens more than
     # before. 2026-12-04: steer adds audience/evidence ranking cues (~4,035
-    # total). Bound stays a soft ceiling so the packet cannot grow unnoticed.
-    assert len(text) < 4100, len(text)
+    # total). 2026-12-05: the mechanism set grows from 12 to 16 (myth testing,
+    # free-vs-paid, internet investigation, personal experience), adding
+    # ~440 characters of prompt contract (CONCEPT_INSTRUCTION 4,479 + steer
+    # 521). Bound stays a soft ceiling so the packet cannot grow unnoticed.
+    assert len(text) < 5100, len(text)
     for rule in ("PROPOSED_EXPERIMENT", "EXPECT", "Never present a proposed result",
                  "version number", "I tried", "Do not copy an evidence title",
                  "explained", "step-by-step", "the truth about", "Understanding",
@@ -576,6 +579,7 @@ def _wire(monkeypatch, retrieval_counters=None, fill_raises=None):
         list(records), {"evidence": 1, "providers": {"rss": 1}, "duplicates_removed": 0,
                         "requests_by_provider": {}, **(retrieval_counters or {})}))
     monkeypatch.setattr(intel, "store_evidence", lambda cur, tid, recs: len(recs))
+    monkeypatch.setattr(intel, "_persist_discovered", lambda *a, **k: 0)
     monkeypatch.setattr(intel, "_demand_signals",
                         lambda topic: events.append(("demand_search",)) or [])
     # Audience discovery can hit GitHub/network; keep the perf suite hermetic.
@@ -615,6 +619,21 @@ def _wire(monkeypatch, retrieval_counters=None, fill_raises=None):
         ("set_angles", iid)))
     monkeypatch.setattr(intel.ideas, "fail_pending_scripts", lambda *a: 0)
     monkeypatch.setattr(intel.ideas, "count_for_run", lambda rid: 2)
+    # ``kickoff_early_script`` (258ad16) reads the idea row, hands the early
+    # concept to ``continue_scripts`` and later awaits it. Stub all three so the
+    # perf suite stays hermetic, no background script thread outlives the test,
+    # and ``await_early_script`` sees a terminal state instead of polling.
+    monkeypatch.setattr(intel.ideas, "continuing_ids", lambda: [])
+    early_row = {"script_state": "generating"}
+    monkeypatch.setattr(intel.ideas, "get_idea", lambda iid: dict(early_row))
+
+    def _continue_scripts(*a, **k):
+        items = a[2]
+        events.append(("write_script", None))   # the early script is written
+        early_row["script_state"] = "ready"
+        return [i["idea_id"] for i in items if i.get("idea_id")]
+
+    monkeypatch.setattr(intel, "continue_scripts", _continue_scripts)
 
     def fill(user, topic, candidate, script):
         events.append(("fill", candidate["title"]))
@@ -1106,6 +1125,10 @@ def test_a_warm_job_only_loads_the_model_and_answers_the_tiny_contract(monkeypat
     monkeypatch.setattr(worker_client, "complete",
                         lambda api, tok, job, att, key, result: calls.append(result)
                         or {"id": job, "status": "done"})
+    # Memory-pressure admission is a different feature (test_mem_pressure_
+    # scheduling); this test is about the warm contract and must not depend on
+    # the machine happening to be under pressure.
+    monkeypatch.setattr(worker_client, "local_defer_heavy_admission", lambda: False)
     worker_client._run_job("http://api", "tok", {
         "id": "w1", "attempt_id": "a1", "capability": "TEXT_INFERENCE",
         "payload": {"model": "qwen3.8:27b-mlx", "warm": True,

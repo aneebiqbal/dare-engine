@@ -2562,8 +2562,14 @@ _PROPOSALS = {
             "Free versus paid software",
             "Creative technology, filmmaking and editing",
             "Internet curiosities and forgotten technology",
+            "Gadgets",
+            "Gaming technology",
+            "Real-world engineering challenges",
         ],
-        "avoid": [
+        # ``dislikes`` is the brief field that already collects avoid_topics /
+        # avoid_subjects / exclusions; the proposal key must match it or
+        # ``stamp_proposal`` raises KeyError on the named channel.
+        "dislikes": [
             "generic AI news", "dense technical tutorials",
             "repetitive listicles", "corporate promotional content",
         ],
