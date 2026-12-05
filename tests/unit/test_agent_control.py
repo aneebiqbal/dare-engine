@@ -151,7 +151,10 @@ def test_steer_prompt_omits_sections_with_nothing_to_say():
 # --- execution budget -------------------------------------------------------
 
 def test_run_budget_is_per_mode_and_reads_settings(monkeypatch):
-    assert intelligence.run_budget_for_mode("quick") == 90
+    # Quick is 240 s, not 90: measured 2026-12-05, one ideate call took
+    # 134-172 s, so 90 s could never fit a single idea (9 of 13 batch topics
+    # died at the ideate checkpoint with nothing stored).
+    assert intelligence.run_budget_for_mode("quick") == 240
     assert intelligence.run_budget_for_mode("daily") == 900
     assert intelligence.run_budget_for_mode("deep") == 1500
     monkeypatch.setattr(intelligence.settings, "quick_run_budget_seconds", 30)
