@@ -24,14 +24,32 @@ sys.path.insert(0, str(ROOT / "shared"))
 sys.path.insert(0, os.environ.get("DEV_DIR", str(ROOT / ".dev-clipdesk_keyless"))
                + "/shim")
 
-from app import connectors, db, intelligence, searxng, video_discovery  # noqa: E402
+from app import connectors, db, intelligence, keys, searxng, video_discovery  # noqa: E402
+
+
+RESEARCH_KEYS = ("youtube", "tavily", "exa", "firecrawl", "socialcrawl",
+                 "brave", "reddit_client", "reddit_secret", "quora", "rawg")
 
 
 def main() -> int:
-    os.environ["YOUTUBE_API_KEY"] = ""
-    print("youtube key:", repr(connectors.resolve("youtube")))
+    # Credentials are read from the environment at import time, so they must be
+    # absent before this process starts (`env -u …`); clearing os.environ here
+    # would only lie about it. What matters is what actually resolves.
+    print("commercial credentials present:",
+          [n for n in keys.INTEGRATIONS if connectors.resolve(n)] or "none")
+    print("youtube key resolves:", bool(connectors.resolve("youtube")))
     print("searxng configured:", searxng.configured(), searxng.allowlist()[:4])
     print("youtube skip reason:", connectors.youtube_skip_reason())
+    live = [n for n in RESEARCH_KEYS if connectors.resolve(n)]
+    print("research keys still resolving:", live or "none")
+    if live:
+        print("\nNOT credential-free. Re-run with the environment scrubbed, e.g.:")
+        names = sorted({keys.INTEGRATIONS[n].get("env") for n in live
+                        if keys.INTEGRATIONS.get(n, {}).get("env")})
+        print("  env -u " + " -u ".join(names) + " \\")
+        print("    .venv/bin/python scripts/dev_keyless.py")
+        if os.environ.get("CLIPDESK_KEYLESS_STRICT") == "1":
+            return 2
 
     with db.session() as conn:
         with conn.cursor() as cur:
