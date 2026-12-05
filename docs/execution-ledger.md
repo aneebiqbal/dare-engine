@@ -29,6 +29,40 @@ The full inventory — including per-model usage over 30 days and the live
 task-to-model assignment — is now served by `GET /admin/models` and shown on the
 Models page.
 
+## Router correctness and Golden Time, 2026-12-05
+
+**Adaptive router (§3) — two measured faults fixed.**
+
+1. `premise_tournament`, `topic_candidates`, `topic_candidates_legacy`,
+   `story_treatment`, `production_package`, `production_package_fill`,
+   `lab_invent`, `lab_invent_retry`, `audience_opportunity`, `editorial_review`
+   and `research` were absent from `kind_capability`, so the flagship creative
+   calls fell through to the generic `reasoning` capability and the balanced
+   profile. `cards`, `chat_answer`, `channel_context` and `pairwise_rank` were
+   also unmapped. A test now scans the codebase for every kind passed to
+   `run_ai`/`complete_json` and fails if the map drifts.
+2. `select` rejected any model larger than the measured free memory, including
+   one already resident. A loaded model is already paid for, so under pressure
+   the router discarded a warm creative model and fell back to the 4B.
+   `for_stage` now reads the real resident set from Ollama (`/api/ps`, cached
+   5 s) and a resident model bypasses the fit check.
+
+Measured before/after on this machine: with the 35B resident at 10 GB free,
+`ideate` → 35B (was 4B); `suggest` → 4B (unchanged).
+
+**Golden Time (§6/§7) — DONE.** `api/app/golden_time.py` observes real
+resources (free memory, swap, load, power, human idle time, resident models),
+maps queued jobs to priority classes P0–P7 and admits them by operating mode
+(`interactive`/`balanced`/`maximum`/`overnight`/`paused`). Heavy *background*
+work (P2+) is additionally gated on free memory, swap and load; a person's own
+request (P0) and interrupted work resuming (P1) are never resource-gated. The
+scheduler consults admission before each background sweep, and a claimed job
+the machine cannot take is returned to the queue unattempted. Exposed at
+`GET`/`PUT /system/golden-time` and on the dashboard's Autonomous card.
+
+Live reading: 4.5 GB free, 27 GB swap in use, AC power, load 8.45 → balanced
+mode reports the memory and swap blockers and defers heavy background work.
+
 ## This mandate
 
 | # | Requirement | State | Evidence / gap |
