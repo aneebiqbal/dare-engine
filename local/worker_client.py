@@ -51,6 +51,9 @@ TOKEN_FILE = pathlib.Path(os.environ.get("CLIPDESK_WORKER_TOKEN_FILE",
 KEYCHAIN_SERVICE = "clipdesk-worker-token"
 WHISPER_MODEL = os.environ.get("MLX_WHISPER_MODEL", "mlx-community/whisper-large-v3-mlx")
 CLIENT_VERSION = "3"
+# The production domain sits behind Cloudflare, which rejects the default
+# Python user-agent (403 / error 1010). A named client UA is accepted.
+USER_AGENT = "ClipdeskWorker/3 (+local)"
 # Tried in order when neither the job's model nor --model is installed here.
 # Prefix match against the installed inventory; a `:cloud` alias never matches.
 TEXT_MODEL_PREFERENCE = (
@@ -93,6 +96,9 @@ def _request(method: str, url: str, body: dict | None = None,
              token: str | None = None, timeout: int = 120) -> dict:
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method)
+    # The production domain is behind Cloudflare, which blocks the default
+    # Python user-agent with 403/1010. A named client UA is accepted.
+    req.add_header("User-Agent", USER_AGENT)
     if data:
         req.add_header("Content-Type", "application/json")
     if token:
@@ -1352,7 +1358,13 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
     })
     _report_now(api, token, model)
     if payload.get("warm"):
-        return _run_warm(api, token, job, use_model, timeout)
+        # ``_run_job`` published this job above; a warm-up that defers on memory
+        # pressure raises before its own finally, so clear it here too or the
+        # next runtime report shows a job that is no longer running.
+        try:
+            return _run_warm(api, token, job, use_model, timeout)
+        finally:
+            _set_current_job(None)
     renewer = _Renewer(api, token, job_id, attempt_id)
     renewer.start()
     # The "running on" stage is a lease renewal and a label: ~1-3 s of round
