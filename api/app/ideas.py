@@ -2052,6 +2052,9 @@ def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None)
     with db.session() as conn:
         with conn.cursor() as cur:
             _set_script_state(cur, idea_id, "generating")
+    # Registered as continuing so a run that is deferred or interrupted while
+    # this script is being written does not fail it as a pending script.
+    mark_continuing([idea_id])
     threading.Thread(
         target=_write_in_background, args=(user, idea, topic, candidate, had_script),
         name=f"script-{idea_id[:8]}", daemon=True,
@@ -2190,6 +2193,9 @@ def _write_in_background(user: dict, idea: dict, topic: dict, candidate: dict,
             pass
     finally:
         set_research_deadline(None)
+        # A regenerate writes on its own thread, independent of the research run,
+        # so a run being interrupted or deferred must not fail it as "pending".
+        mark_continuing([idea_id], on=False)
 
 
 def _complete_package(user: dict, topic: dict, candidate: dict, idea_id: str,
