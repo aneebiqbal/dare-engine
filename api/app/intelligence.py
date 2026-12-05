@@ -5143,6 +5143,12 @@ def _continue_one(user: dict, topic: dict, item: dict, records: list[dict],
         # away leaves the fields pending with the reason, never failing the
         # script that is already saved.
         fill_saved_package(user, topic, item["candidate"], idea_id, written["script"])
+    if outcome == "ready":
+        # The treatment is part of the package, so it is generated here too: a
+        # creator must not have to open another page to get title options,
+        # humor or the scene-by-scene plan. Idempotent and bounded.
+        fill_treatment(user, topic, item["candidate"], idea_id, written["script"],
+                       records, creator)
     if run_id:
         try:
             from . import research_events
@@ -5235,6 +5241,65 @@ def fill_saved_package(user: dict, topic: dict, candidate: dict,
     if fields:
         return {"state": "kept", "error": "the creator edited or replaced this script first"}
     return {"state": "pending", "error": error}
+
+
+def fill_treatment(user: dict, topic: dict, candidate: dict, idea_id: str | None,
+                   script: dict, records: list[dict] | None = None,
+                   creator: dict | None = None) -> dict:
+    """The story treatment, generated inside the job, never on a manual page.
+
+    Idempotent: an existing version is left alone, so a resumed run never
+    regenerates completed work. A model failure is stored as an explicit
+    fallback version (the book marks it as such), and a device that is away
+    leaves the treatment absent with the reason — it never fails a saved
+    script. The book's derived outline is the honest interim state.
+    """
+    from . import storytelling
+
+    if not idea_id:
+        return {"state": "none", "error": None}
+    try:
+        existing = storytelling.treatment_version(idea_id)
+    except Exception:  # noqa: BLE001 - a treatment is never a blocker
+        existing = None
+    if existing:
+        return {"state": "ready", "version": existing.get("version"),
+                "fallback": existing.get("fallback"), "error": None}
+    idea = {
+        "id": idea_id,
+        "title": candidate.get("title"),
+        "concept": candidate.get("concept") or {},
+        "script": script or {},
+        "promise": candidate.get("promise"),
+        "hook": (script or {}).get("hook") or candidate.get("hook"),
+        "platform": candidate.get("platform") or "youtube_long",
+        "audience": candidate.get("audience"),
+        "angle": candidate.get("angle"),
+        "claims": (script or {}).get("claims") or [],
+    }
+    try:
+        treatment, meta = storytelling.generate_treatment(
+            user, idea, records or [], creator)
+    except (RemotePending, RunBudgetSpent, RunCancelled) as exc:
+        return {"state": "pending", "error": (
+            "the treatment call could not run before the run's deadline "
+            f"({getattr(exc, 'message', None) or type(exc).__name__}); the "
+            "production book uses the derived structure until it is generated")}
+    except Exception as exc:  # noqa: BLE001 - recorded, never fatal
+        return {"state": "pending",
+                "error": f"the treatment call failed: {str(exc)[:200]}"}
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                saved = storytelling.save_treatment(
+                    cur, idea_id, treatment, fallback=meta["fallback"],
+                    source=meta["source"], model_error=meta["model_error"],
+                    user_id=str(user.get("id") or ""))
+    except Exception as exc:  # noqa: BLE001 - the book falls back to derived
+        return {"state": "pending",
+                "error": f"could not save the treatment: {str(exc)[:200]}"}
+    return {"state": "ready", "version": saved.get("version"),
+            "fallback": meta["fallback"], "error": None}
 
 
 def _warm_model() -> None:
@@ -6512,6 +6577,20 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                          + ("ready" if filled["state"] == "ready" else
                             f"still pending ({filled['error']})"),
                          counters=counters, result=cache)
+            if idea_id and not written["error"]:
+                # The treatment belongs to the same job: title options, humor,
+                # stakes and the scene plan are part of a recording-ready
+                # package, not a second manual step. Idempotent, so a resumed
+                # run does not regenerate it.
+                treatment_started = time.monotonic()
+                treatment = fill_treatment(user, topic, candidate, idea_id,
+                                           written["script"], records, creator)
+                timed(f"treatment:{index}", treatment_started)
+                row.update(treatment=treatment["state"],
+                           treatment_error=treatment["error"])
+                idea_rows[str(index)] = row
+                cache["idea_rows"] = idea_rows
+                _publish_ideas(run_id, counters, idea_rows, persist=False)
 
         if handoff:
             continued = continue_scripts(
