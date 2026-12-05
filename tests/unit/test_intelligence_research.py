@@ -1558,3 +1558,16 @@ def test_a_long_premise_does_not_invalidate_the_tournament_reply():
          "archetype": "ANYTHING", "effort": "quick", "source_ids": ["e1"]}
         for _ in range(intelligence.PREMISE_TOURNAMENT_MIN)
     ]}, intelligence.PREMISE_TOURNAMENT_SCHEMA)
+
+
+def test_a_datetime_evidence_stamp_does_not_crash_the_run():
+    """`opportunity_signal` must survive a caller that did not normalise the
+    stamp to an ISO string; a freshness signal is optional, a crashed run is not."""
+    import datetime
+
+    candidate = _candidate("A curious question about a real measurement",
+                           "Test one thing on camera")
+    records = [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")]
+    records[0]["published_at"] = datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc)
+    signal = intelligence.opportunity_signal(candidate, records)
+    assert signal is not None

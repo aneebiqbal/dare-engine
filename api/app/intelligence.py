@@ -2809,7 +2809,10 @@ def opportunity_signal(candidate: dict, records: list[dict]) -> dict:
                 datetime.datetime.now(datetime.timezone.utc)
                 - datetime.datetime.fromisoformat(newest.replace("Z", "+00:00"))
             ).total_seconds() / 86400
-        except ValueError:
+        except (ValueError, TypeError):
+            # A stamp that is already a datetime (a caller that did not
+            # normalise) or an unparseable one: no freshness signal, never a
+            # crashed run.
             age_days = None
     freshness = (
         5 if age_days is not None and age_days <= 1
