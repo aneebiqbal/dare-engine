@@ -215,7 +215,12 @@ def resolve_model(requested: str | None, default: str | None) -> str:
             "Ollama is not reachable on this computer; start it with `ollama serve`"
         ) from exc
     installed = [m.get("name", "") for m in tags.get("models", [])]
-    chosen = choose_model(requested, default, installed)
+    # CLIPDESK_FORCE_MODEL wins so a loaded giant model in the job payload
+    # cannot pin the Mac to a multi-minute cold start while runs burn budget.
+    forced = (os.environ.get("CLIPDESK_FORCE_MODEL") or "").strip() or None
+    chosen = choose_model(forced or requested, default, installed)
+    if forced and chosen is None:
+        chosen = choose_model(forced, None, installed)
     if chosen is None:
         raise NoLocalModel(
             "no local text model installed; run `ollama pull qwen2.5-coder:14b`"
@@ -444,7 +449,10 @@ def defer_heavy_for_memory(
 ) -> bool:
     if mem_pressure in _ELEVATED_MEM_PRESSURE:
         return True
-    if mem_pressure == "normal":
+    # Known non-critical pressure (normal/warning) must not fall through to the
+    # swap heuristic — a resident local model keeps swap high and would starve
+    # claims forever.
+    if mem_pressure in ("normal", "warning"):
         return False
     if (
         swap_used_bytes is not None

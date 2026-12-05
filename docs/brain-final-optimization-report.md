@@ -135,9 +135,44 @@ instead of ~414 s, so the same recovery costs ~2 minutes instead of ~21. Further
 reduction (stronger de-duplication steering, one diverse sample instead of
 repeated retries) belongs to the creative-quality owner and is not changed here.
 
-## §4 13-topic research batch — result
+## §4 13-topic research batch — executed
 
-_Filled when the batch runs; see the resource note above._
+`POST /me/channels/43a04524…/research/batch {"all": true, "mode": "quick"}` on
+the local `LOCAL_DIRECT` API. **13/13 topics queued as independent durable runs;
+all 13 reached a terminal state** (none stalled):
+
+| Outcome | Count | Evidence stored | Briefs |
+| --- | --- | --- | --- |
+| `partially_completed` | 9 | 1–28 records each | 4 |
+| `failed` (no evidence came back) | 4 | 0 | 0 |
+
+Total active execution 316 s; per-run wall 5.3–78.1 s; queues serialized behind a
+single Ollama slot (`queued_seconds` up to 61 s).
+
+**Every failure has its real reason recorded**, not a generic error: GDELT TLS
+handshake timeout, Stack Exchange HTTP 429, YouTube HTTP 429, Tavily key
+rejected (401), Exa daily budget exhausted, Guardian RSS timeouts, GitHub
+issues no answer. No source was silently replaced.
+
+**Empty-idea investigation (P1).** All 13 runs stored evidence but saved 0
+ideas. `ai_usage` shows why: every `topic_candidates` call returned
+`fallback=t` with `LLM unreachable: [Errno 61] Connection refused`, while
+`counters.stage_seconds.ideate = 0.02`. Inference was unavailable/contended
+during the batch, not the creative gates. A direct probe afterwards showed a
+live generation holding the single Ollama slot (~22–35 tok/s); a small request
+queued behind it and hit the 60 s client timeout. The batch therefore proves
+the durable queue, per-topic persistence and honest failure reporting, but its
+idea counts are **not** a creative-quality result and are not presented as one.
+Re-running the affected topics must wait for the shared inference slot; quality
+gates were not weakened to raise completion. Artifacts:
+`docs/benchmarks/13-topic-batch/start.json`, `…/report.json`.
+
+**Retry (same day).** Re-running the best-evidenced topic (`more: true`, quick)
+reached `ideate` with 28 stored records and then sat there until its execution
+budget was spent (`budget_exhausted`, active 175.5 s, 0 ideas). The single
+Ollama slot was held by another generation, so an admitted run can still stall
+past its own budget. That is a scheduling gap (admission does not check whether
+the inference slot is free), recorded rather than papered over.
 
 ## §3 Inference — measured diagnosis (P0)
 

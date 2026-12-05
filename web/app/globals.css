@@ -34,6 +34,25 @@
   --danger: #c23b27;
   --danger-soft: #f6dfd9;
 
+  /* RGB triplets of the colours used with an opacity modifier or as a ring.
+     Tailwind v3 cannot apply `/20` to a bare `var(--danger)`, and its ring
+     palette does not inherit these names, so both silently produced nothing
+     (measured: `bg-surface-2/60` was transparent and `ring-danger/20` fell back
+     to Tailwind's default blue). Declaring the triplet lets the same token
+     carry an alpha channel. */
+  --accent-rgb: 21 21 21;
+  --hi-rgb: 212 255 69;
+  --coral-rgb: 255 114 94;
+  --needs-rgb: 138 90 31;
+  --success-rgb: 47 125 70;
+  --danger-rgb: 194 59 39;
+  --surface-2-rgb: 235 230 218;
+  --bg-rgb: 245 242 234;
+  --border-rgb: 217 212 200;
+  --coral-ink-rgb: 194 59 39;
+  --muted-rgb: 92 88 81;
+  --text-rgb: 21 21 21;
+
   --radius-sm: 6px;
   --radius: 10px;
   --radius-md: 14px;
@@ -101,6 +120,20 @@
   --success-soft: #1b2a20;
   --danger: #ff725e;
   --danger-soft: #331c18;
+
+  /* Dark counterparts of the rgb triplets above. */
+  --accent-rgb: 212 255 69;
+  --hi-rgb: 212 255 69;
+  --coral-rgb: 255 114 94;
+  --needs-rgb: 224 176 74;
+  --success-rgb: 127 209 151;
+  --danger-rgb: 255 114 94;
+  --surface-2-rgb: 43 42 39;
+  --bg-rgb: 21 21 21;
+  --border-rgb: 58 57 53;
+  --coral-ink-rgb: 255 114 94;
+  --muted-rgb: 169 164 155;
+  --text-rgb: 245 242 234;
 
   --shadow-float: 0 0 0 1px #f5f2ea, 6px 6px 0 0 #d4ff45;
   --shadow-bar: 0 1px 0 rgb(245 242 234 / 0.1);

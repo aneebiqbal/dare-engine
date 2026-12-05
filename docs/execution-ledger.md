@@ -145,6 +145,22 @@ the credential-free certification the mandate asks for.
 reinstalling it) and this worktree symlinks to it, so `next dev` / `next build`
 cannot run here. The API (port 8010) is healthy and all backend work continues.
 
+## Memory, keyless and theme repairs, 2026-12-05 (later)
+
+| Blocker | Root cause (measured) | Fix |
+| --- | --- | --- |
+| The model could not run; 24% memory free, 30.6 GB swap | `qwen3:4b` was resident at **12.56 GB** because Ollama's OpenAI-compatible endpoint **ignores `num_ctx`** and always allocates the model's 65,536-token window | use native `/api/chat` with `OLLAMA_NUM_CTX` (16,384): **3.88 GB at 8,192**, 61–78% memory free afterwards |
+| "Keyless" runs still used six commercial keys | Pydantic reads `.env` at import, so scrubbing the process environment did nothing | `CLIPDESK_ENV_FILE` (a credential-free profile) **and** `KEYLESS_MODE=1` making `keys.resolve()` return nothing |
+| Every `bg-<theme>/<n>` scrim/tint was invisible and every themed ring was blue or absent | Tailwind **v3** cannot apply `/20` to a bare `var(--x)`, and its ring palette does not inherit the theme names — both failures are **silent** | colours declared as `rgb(var(--x-rgb) / <alpha-value>)` for both themes, explicit `ringColor`; a source-scanning test guards it |
+
+**Keyless video-first certification: PASSED.** A reference channel added from a
+bare `UC…` URL with no API key, run under strict keyless: 19 real videos, 19
+channels, formats `{long: 4, shorts: 15}`, brief written.
+
+**Golden Time recovery**: `recover()` now releases the models Clipdesk owns when
+heavy work is blocked and nothing is running, then reassesses — and refuses to
+release under an active job or in a stopped mode.
+
 ## Next independently executable
 
 1. Finish the 13-topic batch with the fair scheduler and report per-topic outcomes.

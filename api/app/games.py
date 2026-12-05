@@ -311,14 +311,6 @@ def run_game_research(request: Request, game_id: str):
         raise HTTPException(404, "game not found")
 
 
-@router.get("/admin/research/{run_id}", dependencies=[Depends(require_admin)])
-def research_run(request: Request, run_id: str):
-    run = research.get_run(run_id)
-    if run is None:
-        raise HTTPException(404, "run not found")
-    return run
-
-
 @router.get("/admin/projects", dependencies=[Depends(require_admin)])
 def admin_projects(request: Request):
     """Every user's projects, for the admin overview. `/projects` stays

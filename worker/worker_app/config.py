@@ -1,8 +1,24 @@
+import os
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+LOCAL_LLM_HOSTS = ("localhost", "127.0.0.1", "::1", "host.docker.internal", "ollama")
+
+
+def is_local_base_url(url: str) -> bool:
+    from urllib.parse import urlparse
+
+    try:
+        host = (urlparse(url or "").hostname or "").lower()
+    except ValueError:
+        return False
+    return host in LOCAL_LLM_HOSTS
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=os.environ.get("CLIPDESK_ENV_FILE", ".env"), extra="ignore")
 
     database_url: str = "postgresql://clipdesk:clipdesk@db:5432/clipdesk"
     database_url_direct: str = ""
@@ -22,6 +38,13 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = ""
     llm_timeout: int = 60
+    # Mirrors the API: a local Ollama endpoint is driven through its native
+    # /api/chat, which honours a context window. The OpenAI-compatible endpoint
+    # ignores `num_ctx` and allocates the model's full 65,536-token window
+    # (qwen3:4b: 12.56 GB instead of 3.88 GB at 8,192).
+    ollama_num_ctx: int = 16384
+    ollama_native: bool = True
+    keyless_mode: bool = False
 
     tts_command: str = "piper"
     tts_voice: str = "en_US-amy-medium"
@@ -48,6 +71,10 @@ class Settings(BaseSettings):
     @property
     def direct_url(self) -> str:
         return self.database_url_direct or self.database_url
+
+    @property
+    def llm_is_local(self) -> bool:
+        return is_local_base_url(self.llm_base_url)
 
 
 settings = Settings()

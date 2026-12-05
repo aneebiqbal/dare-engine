@@ -42,7 +42,7 @@ export function Clips({ initial }: { initial: Clip[] }) {
         Open Production
       </Link>
       <Link
-        href="/research/ideas"
+        href="/research"
         className="rounded-full border border-text px-4 py-2 text-sm font-[560] text-text transition hover:bg-surface-2"
       >
         Browse ideas

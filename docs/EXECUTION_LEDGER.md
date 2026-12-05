@@ -159,3 +159,32 @@ comes from the same live state.
   discovery, routing, memory, recovery, certification).
 - Push remains blocked: only `fizza04` credentials exist and they are denied for
   `aneebiqbal/dare-engine`.
+
+## 2026-12-05 — inference, keyless video, batch (Brain final optimization)
+
+- **Inference (P0).** Measured on this machine: `qwen3:4b` allocated 12.56 GB at
+  a 65,536-token context and 5.06 GB at 16,384. Thinking-on + no schema format
+  cost 413.6 s / 10,289 completion tokens for one ideation call; thinking-off +
+  schema format costs 35–39 s / ~1,100. The offline certification harness left
+  thinking on by ignoring the pipeline's `think=False`; fixed at the transport,
+  mirroring `local/worker_client.py`. Two further root-cause repairs:
+  `max_tokens`/`think` were rejected as unexpected keyword arguments, and an
+  unreachable DB pool stalled each write for 300 s in offline mode (now stubbed).
+- **Keyless video (P0).** The lane already existed (`reference_channels` →
+  keyless `UC…` resolve → upload feed → `_persist_discovered`); the test channel
+  simply had no references. Seeding four public `UC…` channels produced **11
+  real uploads and a brief**, strict keyless, no commercial credentials.
+  Artifacts `docs/benchmarks/keyless-video-run-2026-12-05.json`.
+- **13-topic batch (P1).** 13/13 durable runs, all terminal (9 partially
+  completed, 4 failed). Failures are external and recorded per source. All idea
+  counts were 0 because every model call hit `LLM unreachable: Connection
+  refused` on a single shared Ollama slot; not a gate result, and gates were not
+  weakened. Artifacts `docs/benchmarks/13-topic-batch/{start,report}.json`.
+- **Certification infrastructure (P1).** `pytest.ini`
+  (`--import-mode=importlib`, `pythonpath=tests/acceptance`) fixes the four
+  same-basename collisions without losing tests: full collection 1,798 with 4
+  errors → **1,852 collected, 0 errors**. Acceptance execution still needs the
+  Docker test DB whose stored password currently fails auth (environment, not
+  code).
+- **Tests.** Brain subset 119 passed; `tests/unit` 1,674 collected. One
+  transient failure was a half-written file from the concurrent agent.

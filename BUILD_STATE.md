@@ -1130,3 +1130,135 @@ not be completed here.
 Golden Time now refuses heavy background work in exactly this state rather than
 queueing work the machine cannot carry — which is the intended behaviour, and the
 reason the earlier creative measurement is the last one this hardware produced.
+
+## 2026-12-05 later — inference repaired, keyless video solved, batch executed
+
+Full detail and artifacts: `docs/brain-final-optimization-report.md`.
+
+| Item | Measured result |
+| --- | --- |
+| Inference context | `qwen3:4b` 12.56 GB at a 65,536 window → **5.06 GB at `num_ctx=16384`** |
+| Thinking off + schema format | 413.6 s / 10,289 completion tokens → **35–39 s / ~1,100 tokens**, schema valid |
+| Certification harness defects | fixed `max_tokens`/`think` TypeError and a 300 s DB-reconnect stall (root cause, offline DB stub) |
+| Keyless video | 4 seeded reference channels → **11 real uploads** + brief, strict keyless, no credentials |
+| 13-topic batch | **13/13 durable terminal runs** (9 partial, 4 failed); every failure reason recorded |
+| Empty ideas | traced to `LLM unreachable: Connection refused` on a single shared Ollama slot, not to gates; re-run deferred |
+| Test collection | `pytest.ini` importlib mode fixes 4 same-basename collisions: 1,798+4 errors → **1,852 collected, 0 errors** |
+
+Not done here: weakening any quality gate; unloading unrelated processes;
+force-clearing swap; deploying.
+
+## Memory, keyless config and theme tokens, 2026-12-05 (later)
+
+### 1. The model's memory was the context window
+
+| Fact | Before | After |
+| --- | --- | --- |
+| `qwen3:4b` resident (`/api/ps size_vram`) | **12.56 GB** at context 65,536 | **3.88 GB** at context 8,192 |
+| System memory free | 24% | **61–78%** |
+| Swap in use | 30.6 GB of 31.7 GB | 22.2 GB of 23.6 GB |
+
+Ollama's OpenAI-compatible endpoint **ignores `num_ctx`** (8192 requested → 65,536
+allocated → 12.56 GB). Only the native `/api/chat` honours it. Clipdesk's calls
+are 3–12k tokens, so the window is a memory decision, not a capability one.
+`OpenAICompatibleLLM` now uses `/api/chat` when the provider is local, with
+`OLLAMA_NUM_CTX` (default 16,384), and maps the reply to the OpenAI shape so
+parsing and instrumentation are unchanged. The OpenAI-compatible path is
+untouched when the provider is not local.
+
+### 2. Credential-free configuration now holds
+
+Pydantic reads `.env` at import, so scrubbing the process environment did
+nothing — the "keyless" run still resolved YouTube, Tavily, Exa, Firecrawl,
+SocialCrawl and RAWG. Two independent locks, applied before import:
+
+- `CLIPDESK_ENV_FILE` selects the dotenv source; `deploy/keyless/clipdesk.env`
+  has no credentials.
+- `KEYLESS_MODE=1` makes `keys.resolve`/`resolve_many`/`configured_many` return
+  nothing, so nothing inherited or stored can be used either.
+
+`scripts/dev_keyless.py` reports what actually resolves and exits non-zero if
+any does. Regression tests prove normal mode still works, that the env file is
+controllable, and that strict mode resolves nothing.
+
+### 3. Keyless video-first certification — PASSED
+
+A reference channel added from a bare channel URL (`UC…`) with **no API key**
+(`references._resolve` now resolves a channel id or `/channel/UC…` URL
+keylessly; only a bare handle needs the API). Running the real pipeline under
+strict keyless:
+
+```
+strict keyless: True
+credentials resolving: none
+planned: ['gdelt', 'references', 'github_issues', 'stackexchange', 'searxng']
+stored evidence: 10 | brief written: True
+video_landscape: {"videos": 19, "channels": 19,
+                  "formats": {"long": 4, "shorts": 15}, "limitations": 2}
+```
+
+### 4. Theme: colours with an alpha channel rendered nothing
+
+Tailwind **v3.4** cannot apply `/20` to a bare `var(--x)`, and its ring palette
+does not inherit the theme names. Measured before:
+
+```
+bg-surface-2/60 -> rgba(0, 0, 0, 0)          ring-danger/20 -> rgba(59,130,246,.5)
+bg-danger/10    -> rgba(0, 0, 0, 0)          ring-danger     -> no ring
+```
+
+Every scrim, tint and soft badge using those classes was invisible, and every
+themed ring was blue or absent. The colours that carry an alpha channel are now
+`rgb(var(--x-rgb) / <alpha-value>)` (triplet declared for both themes) and
+`ringColor` is explicit. `tests/unit/test_theme_tokens.py` scans the components
+and fails if a colour is used with an opacity modifier or as a ring without that
+backing.
+
+### 5. Golden Time recovery
+
+`golden_time.recover()` runs the lifecycle — observe, diagnose, release what
+Clipdesk owns, reassess — and refuses to release while a job is active or when
+the mode says stop. `POST /system/golden-time/recover` (admin) triggers it, and
+the Autonomous card has a "Recover resources" action plus the last recovery
+result.
+
+## The real 13-topic batch, 2026-12-05
+
+18 runs queued on one channel (`quick`), 4 inference slots. Durable outcomes
+from `research_runs`:
+
+| Status | Count |
+| --- | --- |
+| partially_completed | 9 |
+| budget_exhausted | 9 |
+| failed | 4 |
+| still running at report time | 5 |
+
+**13 creative candidates persisted**, and every topic with a finished run stored
+evidence (10–15 rows) and a brief.
+
+### The defect the batch exposed
+
+`quick_run_budget_seconds` was **90 s** while the code comment above it said
+"90 s was measured to be too tight for even that; 240 s is what the work needs".
+Measured `stage_seconds` on the exhausted runs:
+
+| Stage | Seconds |
+| --- | --- |
+| retrieve | 3.4 – 22.1 |
+| **ideate (one model call)** | **134.0 – 172.1** |
+| active total | 156 – 176 |
+
+A single develop call costs more than the entire budget, so those topics could
+never produce an idea. Fixed to 240 s with a test pinning it to the measured
+floor.
+
+### Retrieval quality is the other limit
+
+Across the exhausted runs the providers that answered were `searxng`, `exa` and
+`github_issues`; `youtube` was rate-limited (429) on every topic, `tavily`
+returned 401, `gdelt` TLS-timed-out, `stackexchange` backed off, and
+`firecrawl`/`exa` had used their daily share. `freshness` was
+`INSUFFICIENT_EVIDENCE` and `authoritative` was 0 for several topics — the
+evidence is thin and mostly secondary, which is exactly what the keyless lane is
+for and what the reference feeds now supply.

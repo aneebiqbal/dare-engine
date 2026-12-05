@@ -135,3 +135,13 @@ def test_one_short_wait_is_not_mistaken_for_a_busy_computer():
     )
     assert busy is False
     assert "execution budget was exhausted" in reason
+
+
+def test_the_quick_budget_fits_one_measured_ideation_call():
+    """Measured 2026-12-05 on a real 13-topic batch: the ideate stage alone took
+    134-172 s and retrieval 3-22 s. A 90 s budget could never fit one idea, so
+    9 of 13 topics died `budget_exhausted` at ideate having stored nothing."""
+    from app import intelligence
+
+    assert intelligence.run_budget_for_mode("quick") >= 200
+    assert intelligence.run_budget_for_mode("quick") >= 90 + 134
