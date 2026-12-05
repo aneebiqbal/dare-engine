@@ -7887,15 +7887,19 @@ def expire_stale_waiting() -> int:
 # stopped 8 of 31 runs mid-progress. 12 attempts is ~2 h of retries — enough
 # for a 20-topic batch on one computer, still a real bound.
 AUTO_RESUME_MAX = 12
-AUTO_RESUME_ERRORS = ("waiting for worker timed out", "not started in time")
+# Stops a run can be recovered from. `failed` is deliberately absent: that is
+# the honest "every source failed" answer, and retrying it until a provider
+# comes back would burn device time for nothing.
+AUTO_RESUME_STATUSES = ("budget_exhausted", "interrupted")
 
 
 def auto_resume_device_stops() -> int:
-    """Resume runs whose only stop was a busy computer or a slow queue.
+    """Re-queue runs stopped by their budget or by a wait, from their checkpoint.
 
-    Eligible: `budget_exhausted` whose counters say a busy device caused it, or
-    `interrupted` by the worker/admission wait limit. A cancelled or paused run
-    is never touched. Each run is auto-resumed at most ``AUTO_RESUME_MAX``
+    A run that ended `budget_exhausted` or `interrupted` is not a failed
+    generation: its completed stages are checkpointed, so resuming continues
+    from the last one instead of repeating work. A cancelled or paused run is
+    never touched, and each run is auto-resumed at most ``AUTO_RESUME_MAX``
     times; the count lives in its counters and survives a resume.
     """
     with db.session() as conn:
@@ -7907,12 +7911,9 @@ def auto_resume_device_stops() -> int:
                 " AND j.kind = ANY(%s) "
                 " ORDER BY j.created_at DESC LIMIT 1) "
                 "FROM research_runs r "
-                "WHERE r.status IN ('budget_exhausted', 'interrupted') "
-                "AND r.cancel_requested = false AND r.pause_requested = false "
-                "AND ( (r.status = 'budget_exhausted' "
-                "       AND COALESCE(r.counters->>'device_busy_exhausted', '') = 'true') "
-                "      OR (r.status = 'interrupted' AND r.error = ANY(%s)) )",
-                (_current_research_kinds(), list(AUTO_RESUME_ERRORS)),
+                "WHERE r.status = ANY(%s) "
+                "AND r.cancel_requested = false AND r.pause_requested = false",
+                (_current_research_kinds(), list(AUTO_RESUME_STATUSES)),
             )
             rows = cur.fetchall()
     resumed = 0

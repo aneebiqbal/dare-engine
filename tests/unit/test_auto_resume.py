@@ -1,9 +1,10 @@
-"""A run stopped only by a busy computer or a slow queue resumes itself.
+"""A run stopped by its budget or a wait resumes itself from its checkpoint.
 
-The stop reason already tells the owner to "resume when the computer is free";
-without an automatic resume the pipeline needs the owner to notice, which is
-the opposite of autonomous. The bound matters as much as the resume: a topic
-that genuinely cannot run must still be reported, not retried forever.
+Its completed stages are checkpointed, so a resume continues rather than
+repeating work. Without an automatic resume the pipeline needs the owner to
+notice, which is the opposite of autonomous. The bound matters as much as the
+resume: a topic that genuinely cannot run must still be reported, not retried
+forever.
 """
 from __future__ import annotations
 
