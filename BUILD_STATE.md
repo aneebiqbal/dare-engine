@@ -1,5 +1,35 @@
 # Build state
 
+Updated 2026-12-05 (context benchmark, Activity model-memory exposure).
+
+## Context windows measured, and the real allocation shown in Activity
+
+The code already bounds every job kind (`shared/llm.py` `CONTEXT_BUDGETS`), but
+nothing measured the windows against real work, and Activity showed only a
+resident model's name. Both are now closed.
+
+| Change | Evidence |
+| --- | --- |
+| `scripts/bench_context.py` — `detect` (read-only) and `run` (residency + one real job per window), reusing `bench_models`' heavy lock and abort-on-real-job guard. `run` never unloads a resident model unless `--allow-unload` is passed. | `py_compile` clean; `detect` live |
+| Measured residency, `qwen2.5vl:7b`: **1.4 GB @ 4,096 · 1.8 GB @ 8,192 · 2.3 GB @ 16,384** | `/tmp/ctx-bench.jsonl` |
+| `detect` found `qwen3:4b` resident at **65,536 tokens / 12.6 GB** — above Clipdesk's largest budget (16,384). It was loaded by another client; Clipdesk reported it and did **not** unload it. | `scripts/bench_context.py detect` |
+| `model_router.resident_model_details()` returns `{name, context, size_gb}` per resident model; `golden_time.probe()` exposes it as `model_memory`; the Activity panel shows `name · GB @ context` beside the resident name. | `tests/unit/test_model_router.py`, `tests/unit/test_golden_time.py` |
+| Two test fakes updated for the new `kind=` argument on `complete_json` (the context-control change passed `kind="clip_setup"`). | `test_clip_units.py`, `test_content_type.py` |
+
+Gate: `tests/unit/test_clip_units.py test_content_type.py test_model_router.py
+test_golden_time.py test_context_budget.py` → **61 passed**. Full `tests/unit`
+→ **1,712 passed, 2 skipped, 1 failed**; the one failure
+(`test_provider_conformance::test_unreachable_provider_reports_llm_error_not_a_crash`)
+passes in isolation and is DB interference from a concurrent `pytest` run against
+the same scratch database, not a code defect.
+
+Not done: the 4K/8K/16K table in `CONTEXT_BUDGETS` is still chosen from the
+earlier 4B measurement plus these residency numbers, not from a per-kind quality
+sweep; `bench_context.py run --payloads …` replays a real stored job when one
+exists (the local job table currently has none in the last 3 days).
+
+---
+
 Updated 2026-12-05 (release-based deploys, activity remote, animated auth).
 
 ## Idea delivery: stored concepts reach the creator, verified 2026-12-05
@@ -1297,3 +1327,71 @@ returned 401, `gdelt` TLS-timed-out, `stackexchange` backed off, and
 `INSUFFICIENT_EVIDENCE` and `authoritative` was 0 for several topics — the
 evidence is thin and mostly secondary, which is exactly what the keyless lane is
 for and what the reference feeds now supply.
+
+## Context control, creative convergence, keyless expansion — 2026-12-05 (later)
+
+### Every Clipdesk inference path now bounds its window
+
+The audit found four Clipdesk-owned paths that reached Ollama with no
+`num_ctx`, so they allocated the model's full 65,536-token window:
+
+| Path | Fix |
+| --- | --- |
+| `worker/clip/local_scoring.py` | `num_ctx` from `task_num_ctx("scoring", …)` |
+| `local/mlx_bridge.py` `vlm_describe` | `OLLAMA_NUM_CTX` in `options` |
+| `local/research_local.py` | native `/api/chat` + `num_ctx` (it used the OpenAI-compatible URL, which ignores the window) |
+| `scripts/benchmark_generation.py` | `NUM_CTX` in `options` |
+
+`shared/llm.py` now owns one table, `CONTEXT_BUDGETS`, and `task_num_ctx(kind,
+default)`. The client applies it from the `kind` argument every caller already
+passes, so a new caller cannot forget it; unknown kinds keep the configured
+`ollama_num_ctx`. `tests/unit/test_context_budget.py` scans every `.py` under
+`api/ shared/ worker/ local/ scripts/` and fails if a file calls `/api/chat`
+without `num_ctx`.
+
+### Measured residency
+
+| Model | 4,096 | 8,192 | 16,384 |
+| --- | --- | --- | --- |
+| `qwen2.5vl:7b` | 1.4 GB | 1.8 GB | 2.3 GB |
+| `qwen3:4b` | — | **3.88 GB** | — |
+| `qwen3:4b` at its full window | | | **12.56 GB @ 65,536** |
+
+`scripts/bench_context.py detect` reads `/api/ps` and reports any model held
+above Clipdesk's largest budget. On this machine it found `qwen3.6:35b-mlx` at
+**23.5 GB / 65,536** and `qwen3:4b` at **12.6 GB / 65,536**, both loaded by
+another client. Clipdesk reports them and does not unload them; the Models page
+now shows a "Largest context" metric and the Activity probe carries
+`model_memory` per model.
+
+A full `bench_context.py run` is blocked by design: the paired device worker
+holds the heavy lock (`could not take the heavy lock within 60 s`), and
+`Guard` refuses to benchmark underneath real work.
+
+### Creative convergence: the steer that never fired
+
+The measured run (336 s, ten candidates, zero survivors) was ten wordings of
+one question. Root cause: `steer_prompt` tested `"near_duplicate"` against the
+**advice prose** ("it repeats another concept in the same answer"), which never
+contains that string, so the different-question steer was dead. Three changes:
+
+1. the retry payload now carries the raw `codes` and the premise; the steer
+   reads the codes and prints the premise, so "do not reword this" is actionable
+   at the level of the question;
+2. `mechanism` is a real concept field (required, one of the 16 playbook ids)
+   and a repeated mechanism inside one reply is rejected, making diversity a
+   discrete, checkable axis rather than advisory text;
+3. the strong recovery steer also fires when every rejection is a duplicate, not
+   only when rescue is empty.
+
+### Keyless video research grows
+
+* `MAX_REFERENCE_FEEDS` 3 → **10**: a channel can hold ten references and only
+  three were being read.
+* New `channel_expansion` lane: the public upload feeds of channels already in
+  `discovered_videos` for the topic, with the channel id stamped on each item so
+  the set expands run over run. No key, no scraping; `_LANE_WIDTH`,
+  `_SUFFICIENCY_KEEP` and `provider_unavailable` treat it as the separate
+  publishers it is.
+
+Suite: **1,758 passed, 3 skipped, 0 failed**; `tsc` clean.
