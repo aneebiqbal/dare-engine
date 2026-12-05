@@ -392,6 +392,32 @@ class Settings(BaseSettings):
     def ai_configured(self) -> bool:
         return bool(self.llm_base_url and self.llm_api_key and self.llm_model)
 
+    @property
+    def namespace_is_safe(self) -> bool:
+        """A non-production runtime must never join a production job namespace.
+
+        Measured 2026-12-06: the repository `.env` carried
+        ``DEPLOYMENT_ID=production-6d20f83f`` with ``APP_ENV=development``, so
+        every process reading it — including a stale worktree's API — resolved
+        the same id and claimed another stack's jobs. The id is the namespace,
+        so the check is on the id, not on the database.
+        """
+        explicit = (self.deployment_id or "").strip()
+        return not (explicit.startswith(PRODUCTION_NAMESPACE_PREFIX)
+                    and self.app_env != "production")
+
+    def assert_namespace_safe(self) -> None:
+        """Refuse to start, or to own jobs, in a foreign production namespace."""
+        if self.namespace_is_safe:
+            return
+        raise RuntimeError(
+            f"DEPLOYMENT_ID={self.deployment_id.strip()!r} is a production job "
+            f"namespace but APP_ENV={self.app_env!r} is not production: this "
+            "runtime would claim and execute another deployment's research "
+            "jobs. Remove the id from local configuration (scripts/dev_stack.sh "
+            "sets a per-stack id) or set APP_ENV=production."
+        )
+
     def assert_safe_for_production(self) -> None:
         """Fail fast on configuration that would silently weaken production."""
         if self.app_env != "production":
@@ -405,5 +431,9 @@ class Settings(BaseSettings):
         if self.dev_auth_enabled:
             raise RuntimeError("DEV_AUTH_ENABLED must never be set in production")
 
+
+# A deployment id with this prefix names a production queue. Kept next to the
+# settings it guards so the rule is visible where the id is resolved.
+PRODUCTION_NAMESPACE_PREFIX = "production-"
 
 settings = Settings()

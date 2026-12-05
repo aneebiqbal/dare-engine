@@ -177,8 +177,13 @@ validation. Exposed at `GET /skills/registry` and in Pipeline Center.
 - **Local dev reaches the same VPS DB** through an SSH tunnel
   (`ssh -N -L 15432:127.0.0.1:5432 deploy@162.35.45.37`); `.env` points at
   `127.0.0.1:15432` and the Docker stack at `host.docker.internal:15432`.
-  `DEPLOYMENT_ID` is aligned (`production-6d20f83f`) so local and VPS are one
-  queue, not two competing deployments.
+  **Namespace rule (2026-12-06):** a local stack must never resolve a
+  `production-…` `DEPLOYMENT_ID`. `.env` no longer carries one; each stack sets
+  its own (`scripts/dev_stack.sh` → `dev-<port>-<db>`), and both API startup
+  (`settings.assert_namespace_safe()`) and job ownership
+  (`research_worker.owns`) refuse a production id under a non-production
+  `APP_ENV`. Local and VPS are separate queues unless an explicit, deliberate
+  shared id is configured.
 - Team accounts on the VPS DB: aneeb@bpulse.dev (admin), hassan@bpulse.dev
   (admin), najiullah@, madiha@, dawood@bpulse.dev (creators).
 - Deploy: `VPS_SSH_KEY=~/.ssh/relay_vps scripts/deploy-pm2.sh` (backs up, rsyncs

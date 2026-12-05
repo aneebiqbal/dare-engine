@@ -188,10 +188,18 @@ def stamp(payload: dict) -> dict:
 
 
 def owns(payload: dict | None) -> bool:
-    """True only for a job this deployment enqueued under this contract."""
+    """True only for a job this deployment enqueued under this contract.
+
+    Also refuses a job in a production namespace from a non-production runtime,
+    even if startup was bypassed (a script, a test harness, an imported worker):
+    the namespace check is the fence at the ownership boundary.
+    """
+    from .config import settings
+
     body = payload or {}
     return (
-        body.get("deployment_id") == deployment_id()
+        settings.namespace_is_safe
+        and body.get("deployment_id") == deployment_id()
         and str(body.get("contract")) == str(JOB_CONTRACT_VERSION)
     )
 

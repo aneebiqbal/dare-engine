@@ -357,3 +357,36 @@ def test_old_sql_against_new_rows_in_real_postgres(monkeypatch):
             assert cur.fetchone()[0] == "running"
         finally:
             cur.execute(f"DROP TABLE IF EXISTS {table}")
+
+
+# --- production namespace fence ---------------------------------------------
+
+def test_a_non_production_runtime_cannot_own_a_production_namespace(monkeypatch):
+    """The measured hazard: .env carried a production id with APP_ENV=development,
+    so a dev stack claimed production jobs. Startup refuses and ownership refuses."""
+    monkeypatch.setattr(settings, "deployment_id", "production-6d20f83f")
+    monkeypatch.setattr(settings, "app_env", "development")
+    assert settings.namespace_is_safe is False
+    assert not rw.owns({"deployment_id": "production-6d20f83f", "contract": 2})
+    with pytest.raises(RuntimeError, match="production job namespace"):
+        settings.assert_namespace_safe()
+
+
+def test_a_production_runtime_may_own_its_namespace(monkeypatch):
+    monkeypatch.setattr(settings, "deployment_id", "production-6d20f83f")
+    monkeypatch.setattr(settings, "app_env", "production")
+    assert settings.namespace_is_safe is True
+    settings.assert_namespace_safe()
+    assert rw.owns({"deployment_id": "production-6d20f83f", "contract": 2})
+
+
+def test_a_per_stack_dev_id_is_safe(monkeypatch):
+    monkeypatch.setattr(settings, "deployment_id", "dev-8013-clipdesk_ctx")
+    monkeypatch.setattr(settings, "app_env", "development")
+    assert settings.namespace_is_safe is True
+    settings.assert_namespace_safe()
+
+
+def test_the_api_refuses_to_start_in_a_foreign_production_namespace():
+    src = (ROOT / "api" / "app" / "main.py").read_text()
+    assert "settings.assert_namespace_safe()" in src
