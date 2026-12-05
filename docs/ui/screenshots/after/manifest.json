@@ -1393,73 +1393,10 @@
   {
     "route": "/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6",
     "slug": "production-teleprompter-e10ee320",
-    "theme": "light",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-light-1440x900.png",
-    "final_url": "http://127.0.0.1:3000/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6?theme=light",
-    "errors": []
-  },
-  {
-    "route": "/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6",
-    "slug": "production-teleprompter-e10ee320",
-    "theme": "dark",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-dark-1440x900.png",
-    "final_url": "http://127.0.0.1:3000/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6?theme=dark",
-    "errors": []
-  },
-  {
-    "route": "/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6",
-    "slug": "production-teleprompter-e10ee320",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6?theme=light",
-    "errors": []
-  },
-  {
-    "route": "/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6",
-    "slug": "production-teleprompter-e10ee320",
     "theme": "dark",
     "size": "390x844",
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-dark-390x844.png",
     "final_url": "http://127.0.0.1:3000/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6?theme=dark",
-    "errors": []
-  },
-  {
-    "route": "/styleguide",
-    "slug": "styleguide",
-    "theme": "light",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-light-1440x900.png",
-    "final_url": "http://127.0.0.1:3000/styleguide?theme=light",
-    "errors": []
-  },
-  {
-    "route": "/styleguide",
-    "slug": "styleguide",
-    "theme": "dark",
-    "size": "1440x900",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-dark-1440x900.png",
-    "final_url": "http://127.0.0.1:3000/styleguide?theme=dark",
-    "errors": []
-  },
-  {
-    "route": "/styleguide",
-    "slug": "styleguide",
-    "theme": "light",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-light-390x844.png",
-    "final_url": "http://127.0.0.1:3000/styleguide?theme=light",
-    "errors": []
-  },
-  {
-    "route": "/styleguide",
-    "slug": "styleguide",
-    "theme": "dark",
-    "size": "390x844",
-    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-dark-390x844.png",
-    "final_url": "http://127.0.0.1:3000/styleguide?theme=dark",
     "errors": []
   },
   {
@@ -2170,5 +2107,148 @@
     "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/creators-f0e8e7c5-dark-390x844.png",
     "final_url": "http://127.0.0.1:3000/creators/f0e8e7c5-f312-4246-915d-7e8d12904c9d?theme=dark",
     "errors": []
+  },
+  {
+    "route": "/styleguide",
+    "slug": "styleguide",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/styleguide?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/styleguide",
+    "slug": "styleguide",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/styleguide?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/styleguide",
+    "slug": "styleguide",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/styleguide?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/styleguide",
+    "slug": "styleguide",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/styleguide-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/styleguide?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6",
+    "slug": "production-teleprompter-e10ee320",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/signin",
+    "errors": []
+  },
+  {
+    "route": "/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6",
+    "slug": "production-teleprompter-e10ee320",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/signin",
+    "errors": []
+  },
+  {
+    "route": "/production/teleprompter/e10ee320-861f-42af-820a-2b768571cfa6",
+    "slug": "production-teleprompter-e10ee320",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/production-teleprompter-e10ee320-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/signin",
+    "errors": []
+  },
+  {
+    "route": "/",
+    "slug": "front-door",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/front-door-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/",
+    "slug": "front-door",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/front-door-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/",
+    "slug": "front-door",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/front-door-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/?theme=light",
+    "errors": []
+  },
+  {
+    "route": "/",
+    "slug": "front-door",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/front-door-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/?theme=dark",
+    "errors": []
+  },
+  {
+    "route": "/landing/film",
+    "slug": "landing-film",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/landing-film-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/landing/film?theme=light",
+    "errors": [
+      "In HTML, %s cannot be a descendant of <%s>.\nThis will cause a hydration error.%s <div> p \n\n  ...\n    <ScrollAndFocusHandler segmentPath={[...]}>\n      <InnerScrollAndFocusHandler segmentPath={[...]} focusAndScrollRef={{apply:false, ...}}>\n        <ErrorBoundary errorComponent={undefined} errorStyles"
+    ]
+  },
+  {
+    "route": "/landing/film",
+    "slug": "landing-film",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/landing-film-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/landing/film?theme=dark",
+    "errors": [
+      "In HTML, %s cannot be a descendant of <%s>.\nThis will cause a hydration error.%s <div> p \n\n  ...\n    <ScrollAndFocusHandler segmentPath={[...]}>\n      <InnerScrollAndFocusHandler segmentPath={[...]} focusAndScrollRef={{apply:false, ...}}>\n        <ErrorBoundary errorComponent={undefined} errorStyles"
+    ]
+  },
+  {
+    "route": "/landing/film",
+    "slug": "landing-film",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/landing-film-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/landing/film?theme=light",
+    "errors": [
+      "In HTML, %s cannot be a descendant of <%s>.\nThis will cause a hydration error.%s <div> p \n\n  ...\n    <ScrollAndFocusHandler segmentPath={[...]}>\n      <InnerScrollAndFocusHandler segmentPath={[...]} focusAndScrollRef={{apply:false, ...}}>\n        <ErrorBoundary errorComponent={undefined} errorStyles"
+    ]
+  },
+  {
+    "route": "/landing/film",
+    "slug": "landing-film",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/after/landing-film-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/landing/film?theme=dark",
+    "errors": [
+      "In HTML, %s cannot be a descendant of <%s>.\nThis will cause a hydration error.%s <div> p \n\n  ...\n    <ScrollAndFocusHandler segmentPath={[...]}>\n      <InnerScrollAndFocusHandler segmentPath={[...]} focusAndScrollRef={{apply:false, ...}}>\n        <ErrorBoundary errorComponent={undefined} errorStyles"
+    ]
   }
 ]

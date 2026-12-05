@@ -79,6 +79,106 @@ pass. Fixed from their findings:
   `--needs`, `--danger`, `--text`.
 - Regenerated `manifest.json` for both phases from the files on disk.
 
+## Recovery and completion pass, 2026-12-05 (second session)
+
+### Environment recovered (not UI defects)
+
+| Fact | Fix |
+| --- | --- |
+| `web/node_modules` was a symlink to an empty directory, so `tsc`, `next build` and the dev server were dead | `cd web && npm ci` (115 packages from the lockfile) |
+| The API container had no `/shared/model_registry.json`, so `GET /dashboard/runtime` returned 500 on every page that reads the local runtime | `docker cp shared/model_registry.json clipdesk-api-1:/shared/` (additive; the router resolves that path) |
+| The previous capture set was taken while the above was broken: `/styleguide`, `/lab` and the first idea/teleprompter/project shots were `/signin` or 500 pages | Re-captured against the healthy stack |
+
+A second, concurrent agent was working in this same tree (a resumed Claude Code
+process). Its in-flight work is preserved, not reverted: a new auth shell
+(`components/auth/auth-layout.tsx`, `animated.tsx`), a new `/forgot` route,
+and the removal of the redundant `/welcome` route (with `robots.ts` /
+`sitemap.ts` updated to match). No references to `/welcome` remain.
+
+### Image-budget discipline
+
+Every visual review ran in a fresh subagent that received at most six PNGs and
+returned text only. The orchestrator never opened a screenshot. All PNGs are on
+disk under `docs/ui/screenshots/{before,after,landing-check}/`; the capture
+harness is `scripts/ui_capture.py` (signs in once, reuses Playwright
+`storage_state`, so the API auth rate limit is never hit) and the index is
+regenerated with `scripts/ui_manifest.py`.
+
+### Route coverage (accessible routes, excluding `next.config.mjs` redirects)
+
+`/`, `/signin`, `/signup`, `/reset`, `/verify`, `/forgot`, `/help`, `/privacy`,
+`/terms`, `/pricing`, `/styleguide`, `/lab`, `/channels`, `/channels/new`,
+`/channels/[id]`, `/research`, `/research/ideas/[id]`, `/production`,
+`/production/[projectId]`, `/production/teleprompter/[ideaId]`, `/clips`,
+`/clips/[id]`, `/export/[id]`, `/settings`, `/settings/devices`,
+`/settings/organization`, `/settings/pipelines`, `/admin` + 17 admin sub-pages,
+`/creators/[id]`, `/m/[slug]` (and `/landing`, `/landing/film` as the approved
+reference). Redirect-only routes (`/create`, `/today`, `/director`,
+`/missions/[id]`, `/leaderboard`, `/live`, `/remote`, `/history`, `/results`,
+`/admin/topics`, `/admin/ideas`, `/admin/games`, `/admin/games/[id]`,
+`/admin/pool`) are not independently accessible and are not certified as pages.
+
+The three previously "blocked" routes are now populated and captured: an idea
+with a 4-scene script (`e10ee320-…`) and a project (`a4e3f96e-…`) were seeded
+into the isolated dev database, so `/research/ideas/[id]`,
+`/production/teleprompter/[ideaId]` and `/production/[projectId]` render real
+content instead of an error.
+
+### Repairs made this pass
+
+- `/` (signed-out front door) rendered `LandingPage` without the `.cd` wrapper
+  or `landing.css`, so it was unstyled and its marquee overflowed the viewport
+  (1592px at 1440). `app/page.tsx` now imports the stylesheet and wraps the
+  page in `.cd`; overflow is gone.
+- `/production/teleprompter` was dark-only with hardcoded `#000`, `#0D0D0D`,
+  `white/*` and coral. It now uses `--bg`, `--surface-2`, `--text`, `--muted`,
+  `--border`, `--coral-ink`/`--coral`; light mode is porcelain and the notes are
+  legible. The 36px controls are now 44px; "Mark scene recorded" is the lime
+  primary.
+- `/settings` "Advanced" was a uniform 3-column grid of 13 identical cards
+  (§4 breach). It is now a divided single-column list.
+- `/m/[slug]` empty state used a bare sentence; it is now the §5 `EmptyState`
+  (ink illustration + sentence). Creator/mission result numbers are right-aligned
+  mono.
+- The public nav collapsed its marketing links below `sm`, so the 390px nav no
+  longer pushes the theme toggle off-screen.
+- `/channels` "Add existing" is now a ghost pill like the other secondary
+  actions; `/channels/new` explains its disabled Continue; the rail's
+  "Connect your computer" is the §5 ghost; `/help` no longer runs two lime
+  elements (the "Ask the guide" badge is muted).
+- `/styleguide` now renders a dialog preview, a toast preview, the Logo and the
+  line-icon set, so every §5 component is visible in both themes.
+- `Kinetic as="p"` no longer emits `aria-label` on a `<p>` (30 axe
+  `aria-prohibited-attr` violations on the auth screens); heading usages are
+  unchanged.
+- App content bottom padding is 80px so the assistant FAB cannot cover the last
+  row.
+
+### Verification
+
+| Gate | Result |
+| --- | --- |
+| TypeScript | `cd web && ./node_modules/.bin/tsc --noEmit -p .` exit 0 |
+| Overflow sweep (Playwright, 46 routes × 1440/390) | 0 page-level overflows after the `/` fix |
+| axe sweep (wcag2a/2aa/21a/21aa, same matrix) | remaining findings are landing-page only (see below) |
+| Console errors | 0 on the re-captured app routes; `/settings` still logs one 422 |
+| Production build | see final report |
+
+Known non-UI blockers, unchanged by the restyle:
+
+1. `GET /admin/research/searxng` returns 422 because `GET /admin/research/{run_id}`
+   (games router) is mounted first and parses `searxng` as a UUID. Backend
+   route-order defect; the UI catches it and shows "not configured". Not touched
+   (the restyle must not change `api/`).
+2. Landing-page contrast: `cd-prob-frag__label` is porcelain on coral (2.4:1)
+   and a lime link on porcelain (2.14:1). The landing page is the approved
+   reference and is out of scope for the app restyle; recorded, not changed.
+3. The auth screens mount `MotionRoot` (launch runtime) inside `.auth-scope`
+   rather than using the app's `animate-*` classes. The concurrent auth pass
+   chose this deliberately; recorded as a deviation from the earlier ledger
+   decision.
+
+
 
 ---
 

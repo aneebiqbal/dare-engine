@@ -101,8 +101,11 @@ export default function PricingPage() {
           terms. No managed YouTube analytics is promised.
         </p>
         <p>
-          See <Link href="/" className="text-accent hover:underline">the product page</Link> and
-          the repository documentation for supported platforms and hardware requirements.
+          See{" "}
+          <Link href="/" className="text-text underline decoration-border underline-offset-4 hover:text-accent">
+            the product page
+          </Link>{" "}
+          and the repository documentation for supported platforms and hardware requirements.
         </p>
       </section>
     </main>

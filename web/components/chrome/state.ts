@@ -1,0 +1,52 @@
+"use client";
+
+import { useActivityFeed } from "@/components/activity-provider";
+import { effectiveStatus } from "@/lib/dashboard-api";
+
+/** The live numbers the chrome shows: what is happening and what wants you. */
+export function useChromeStats() {
+  const feed = useActivityFeed();
+  const snap = feed?.snap ?? null;
+  const active = snap?.active ?? [];
+  const running = active.filter((a) => effectiveStatus(a) === "running").length;
+  const blockers = (snap?.actions ?? []).filter((a) => a.severity === "blocker").length;
+  const warnings = (snap?.actions ?? []).filter((a) => a.severity === "warning").length;
+  const waiting = active.filter((a) => effectiveStatus(a) === "waiting_for_worker").length;
+  const w = snap?.worker;
+  const stats = {
+    running,
+    queued: active.length - running,
+    activeTotal: active.length,
+    working: running > 0,
+    waiting,
+    readyIdeas: (snap?.ideas ?? []).filter((i) => i.display_status === "ready_to_review").length,
+    blockers,
+    warnings,
+    needsYou: blockers + warnings,
+    researchLive: active.some((a) => a.source === "research_run" || a.source === "deepen"),
+    productionLive: active.some((a) => a.source === "job"),
+    channels: snap?.channels ?? null,
+  };
+
+  // The single most useful next thing, derived from state the server sent.
+  let next: { label: string; href: string; tone: "needs" | "accent" | "quiet" };
+  if (w?.paired === false) {
+    next = { label: "Connect your computer", href: "/settings/devices", tone: "needs" };
+  } else if (w?.online === false && waiting > 0) {
+    next = { label: "Start your worker", href: "/settings/devices", tone: "needs" };
+  } else if (stats.needsYou > 0) {
+    next = { label: `Handle ${stats.needsYou}`, href: "/", tone: "needs" };
+  } else if (stats.readyIdeas > 0) {
+    next = {
+      label: `Review ${stats.readyIdeas} idea${stats.readyIdeas === 1 ? "" : "s"}`,
+      href: "/research",
+      tone: "accent",
+    };
+  } else if (waiting > 0) {
+    next = { label: "Waiting for your computer", href: "/settings/devices", tone: "quiet" };
+  } else {
+    next = { label: "Run research", href: "/research", tone: "accent" };
+  }
+
+  return { ...stats, next, paired: w?.paired ?? null, online: w?.online ?? null };
+}
