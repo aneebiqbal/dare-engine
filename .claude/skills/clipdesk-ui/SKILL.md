@@ -1,0 +1,337 @@
+---
+name: clipdesk-ui
+description: The Clipdesk visual system (porcelain + graphite + lime, Bricolage Grotesque, the motion runtime). Use whenever you build, restyle or review any Clipdesk page or component so it matches the launch page at /landing. ALWAYS load this skill first for any UI, styling, layout, component, animation or marketing-page task in this repository.
+---
+
+# Clipdesk UI system
+
+You are restyling the Clipdesk web app (`web/`, Next.js App Router, TypeScript,
+Tailwind) so every page shares the identity of the launch page at `/landing`.
+Everything you need is hard-coded below. Do not invent colours, fonts, radii,
+easings or component styles. If something is not covered here, copy the nearest
+pattern from the reference files and say so in your report.
+
+**Reference implementation (read before your first change, never edit):**
+
+- `web/app/landing/landing.css` — tokens, type, buttons, status labels, reveals
+- `web/components/landing/motion.tsx` — the motion runtime (data attributes)
+- `web/components/landing/primitives.tsx` — `Status`, `Kinetic`, `Arrow`, `Logo`, `SectionHead`
+- `web/components/landing/brain-engine.ts`, `brain-canvas.tsx` — the Brain
+- `web/components/landing/sections/hero.tsx` + `hero.css` — a complete example
+
+## 1. The idea
+
+Clipdesk is a creator's second brain. The interface is a calm editorial desk:
+warm paper, black ink, and one highlighter. Lime means "this is live" or "do
+this next". Nothing else is allowed to be loud.
+
+The launch page is expressive. The app is the same identity turned down: same
+colours, fonts, shapes and easings, smaller type, less motion, more density.
+
+## 2. Colour (exact values)
+
+| Name | Hex | Use |
+| --- | --- | --- |
+| Porcelain | `#F5F2EA` | light background |
+| Paper | `#FBF9F4` | light cards and panels |
+| Sand | `#EBE6DA` | light raised surface, inputs |
+| Graphite | `#151515` | ink; dark background |
+| Graphite 2 | `#1F1F1D` | dark cards and panels |
+| Graphite 3 | `#2B2A27` | dark raised surface, inputs |
+| Lime | `#D4FF45` | highlighter, primary action fill, live state |
+| Coral | `#FF725E` | accent fill; errors on dark |
+| Coral ink | `#C23B27` | coral as text or error on light |
+| Lavender | `#B9A7FF` | second accent fill |
+| Lavender ink | `#5A45C4` | lavender as text on light |
+| Muted (light) | `#5C5851` | secondary text on porcelain |
+| Muted (dark) | `#A9A49B` | secondary text on graphite |
+
+Rules:
+
+1. Porcelain and graphite cover at least 85% of any screen.
+2. Lime is a fill behind graphite text, or text on graphite. **Never lime,
+   coral or lavender text on porcelain, paper or sand** (fails contrast).
+3. Text on lime, coral and lavender fills is always graphite `#151515`.
+4. At most one lime element competes for attention per viewport: the primary
+   action or the live indicator.
+5. No gradients, no glows, no glass blur on panels, no drop shadows except the
+   hard offset shadow in §5. Depth comes from a 1px line and a surface step.
+
+### App tokens — replace the values in `web/app/globals.css` with these
+
+Keep every variable name; the Tailwind config already maps them.
+
+```css
+:root {
+  --bg: #f5f2ea;
+  --surface: #fbf9f4;
+  --surface-2: #ebe6da;
+  --surface-3: #e0dacb;
+  --border: #d9d4c8;
+  --text: #151515;
+  --muted: #5c5851;
+
+  /* In light mode the action colour is ink; lime is the highlight behind it. */
+  --accent: #151515;
+  --accent-ink: #f5f2ea;
+  --accent-soft: #ebe6da;
+  --hi: #d4ff45;      /* highlighter fill */
+  --hi-ink: #151515;  /* text on the highlighter */
+
+  --needs: #8a5a1f;
+  --needs-soft: #f1e6cc;
+  --success: #2f7d46;
+  --success-soft: #e1eddf;
+  --danger: #c23b27;
+  --danger-soft: #f6dfd9;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-sheet: 28px;
+
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --shadow-float: 0 0 0 1px #151515, 6px 6px 0 0 #151515;
+  --shadow-bar: 0 1px 0 rgb(21 21 21 / 0.14);
+}
+
+.dark {
+  --bg: #151515;
+  --surface: #1f1f1d;
+  --surface-2: #2b2a27;
+  --surface-3: #363531;
+  --border: #3a3935;
+  --text: #f5f2ea;
+  --muted: #a9a49b;
+
+  /* On graphite, lime is readable as text and as a fill. */
+  --accent: #d4ff45;
+  --accent-ink: #151515;
+  --accent-soft: #2a3010;
+  --hi: #d4ff45;
+  --hi-ink: #151515;
+
+  --needs: #e0b04a;
+  --needs-soft: #2e2716;
+  --success: #7fd197;
+  --success-soft: #1b2a20;
+  --danger: #ff725e;
+  --danger-soft: #331c18;
+
+  --shadow-float: 0 0 0 1px #f5f2ea, 6px 6px 0 0 #d4ff45;
+  --shadow-bar: 0 1px 0 rgb(245 242 234 / 0.1);
+}
+```
+
+Add `hi: "var(--hi)"` and `"hi-ink": "var(--hi-ink)"` to the Tailwind colours.
+Both themes must work. Check every page in light and dark.
+
+## 3. Type (exact values)
+
+| Role | Family | Settings |
+| --- | --- | --- |
+| Display, page titles, card titles | Bricolage Grotesque | weight 640–700, `font-variation-settings: "wdth" 88, "opsz" 72` (titles) or `"wdth" 90, "opsz" 36` (small headings), letter-spacing −0.03em to −0.02em |
+| One emphasised word in a headline | Instrument Serif Italic | weight 400, size 1.04em, letter-spacing −0.02em |
+| Body, controls | Geist (already loaded) | weight 400–560 |
+| Labels, metadata, code | Geist Mono | 0.72rem, uppercase, letter-spacing 0.14em |
+
+Font files and licences are in `web/app/landing/fonts/` (SIL OFL). Load them in
+`web/app/layout.tsx` exactly as `web/app/landing/layout.tsx` does
+(`next/font/local`, variables `--font-bricolage` and `--font-instrument`), then
+delete the duplicate loading from the landing layout.
+
+App scale (the landing page is larger; do not copy its sizes into the app):
+
+| Element | Size | Line height |
+| --- | --- | --- |
+| Page title (one per page, `h1`) | `clamp(2rem, 3.6vw, 3.25rem)` | 0.96 |
+| Section title (`h2`) | `clamp(1.4rem, 2vw, 1.85rem)` | 1.02 |
+| Card title (`h3`) | 1.125rem | 1.15 |
+| Body | 0.9375rem | 1.55 |
+| Small | 0.8125rem | 1.5 |
+| Label | 0.72rem mono uppercase | 1.3 |
+
+Rules: at most one serif-italic word per headline and never in body text.
+Headlines are sentence case and end without a full stop unless they are a
+sentence. Body copy stays under 70 characters per line.
+
+## 4. Space and shape
+
+- Spacing steps only: 4, 8, 12, 16, 24, 32, 48, 64, 96 px.
+- Page gutter `clamp(1.25rem, 4vw, 3rem)`; content max width 96rem.
+- Be generous: 48–64px between page sections, 24px inside cards.
+- Radius: controls and chips are full pills (`999px`); inputs 10px; cards 14–20px;
+  dialogs and sheets 28px.
+- Lines are 1px `var(--border)`. A deliberate "editorial" rule is 1.5px `var(--text)`.
+- Layouts are asymmetric where there is room: a wide column and a narrow one,
+  not three identical cards. Never a grid of identical feature cards.
+
+## 5. Components (build them exactly like this)
+
+**Primary button** — pill, min-height 44px (56px for a page's main action),
+padding 0 1.4rem, weight 560, `background: var(--hi); color: var(--hi-ink);
+border: 1.5px solid var(--text)`. Hover: `box-shadow: 4px 4px 0 0 var(--text)`.
+Active: `scale(0.97)`. One per view.
+
+**Secondary button** — same shape, `background: var(--text); color: var(--bg)`.
+Hover: `box-shadow: 0 0 0 4px var(--hi)`.
+
+**Ghost button** — transparent, `border: 1.5px solid var(--text)`. Hover inverts
+to the secondary style.
+
+**Destructive** — ghost shape with `color` and `border-color: var(--danger)`.
+Always confirm before the action runs.
+
+**Input, select, textarea** — `background: var(--surface-2)`, 1px border,
+radius 10px, min-height 44px. Focus: 2.5px outline in `var(--text)`, 3px offset,
+plus `box-shadow: 0 0 0 5px var(--hi)`. That focus ring is used on every
+focusable element in the app.
+
+**Card / panel** — `background: var(--surface)`, 1px border, radius 14–20px, no
+shadow. The one card that matters on a page may use the hard offset shadow
+(`--shadow-float`) and a rotation of at most 1.5deg.
+
+**Status label** — copy `.cd-status` from `landing.css`: mono, uppercase, pill,
+1px border, a 0.42rem dot. Dot colours: live `#2F9E4F`, preview coral,
+experimental lavender, planned hollow with dashed border. Use for job states:
+running (lime dot, pulsing), queued (hollow), done (green), failed (coral),
+paused (muted).
+
+**Highlighter mark** — the signature. A lime block behind one word or number:
+inset `12% -0.08em 4%`, radius 0.12em, rotated −1.2deg. Use it on the single
+most important word of a page title or the key number on a dashboard. Once per
+page.
+
+**Section index** — mono label preceded by a lime dot with a 1.5px ink ring
+(`.cd-index`). Use above section titles in place of plain eyebrows.
+
+**Navigation** — the app sidebar keeps its structure. Active item: graphite
+text, lime dot before the label, `var(--surface-2)` background, pill radius. No
+coloured left rule.
+
+**Tables** — mono uppercase column headers in muted, 1px row lines, no zebra,
+row hover `var(--surface-2)`, numbers right-aligned in mono.
+
+**Empty state** — a small original line illustration in ink (1.5px strokes, one
+lime detail), one sentence, one primary button. No stock art, no emoji.
+
+**Toast / dialog** — `var(--surface)` with `--shadow-float`, radius 20–28px.
+
+**Icons** — 1.5–1.6px strokes, round caps and joins, `currentColor`, 16 or 20px.
+
+**Logo** — use `Logo` from `primitives.tsx`. Never redraw it.
+
+## 6. Motion (exact values)
+
+Tokens:
+
+```css
+--ease-out: cubic-bezier(0.16, 1, 0.3, 1);     /* default */
+--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* scene changes, wipes */
+--ease-snap: cubic-bezier(0.2, 0.9, 0.25, 1.15); /* small pops */
+--dur-1: 160ms;  /* hover, press, focus */
+--dur-2: 420ms;  /* menus, tabs, small transitions */
+--dur-3: 820ms;  /* reveals */
+--dur-4: 1300ms; /* headline words, scene changes */
+--stagger: 55ms;
+```
+
+App rules:
+
+1. Motion must explain a state change or guide attention. Nothing decorative
+   loops in the app, except one live indicator while work is actually running.
+2. Animate only `transform`, `opacity` and `clip-path`.
+3. Page enter: the title rises 12px and fades in over 420ms; content follows
+   with a 55ms stagger, at most six items. Nothing else animates on load.
+4. Lists and cards appearing from a job (ideas, scripts, references) pop in
+   with `scale(0.96) → 1` and opacity over 420ms with `--ease-snap`.
+5. Tabs, accordions and drawers: 420ms `--ease-out`.
+6. Never block input while something animates. Never hijack scrolling.
+7. `prefers-reduced-motion: reduce` → everything is instant and in its final
+   state. The global rule in `globals.css` already enforces this; do not undo it.
+
+Launch-page motion (marketing pages only) uses the runtime in `motion.tsx`.
+Mount `<MotionRoot />` once per page inside a `.cd` wrapper, then use:
+
+| Attribute | Effect |
+| --- | --- |
+| `data-reveal` (`fade`, `scale`, `left`, `right`) | one-shot entrance |
+| `data-scene="enter"`, `"through"`, `"pin"` | scroll progress in `--p` (0..1) |
+| `data-steps="n"` | also writes `data-step="0..n-1"` |
+| `data-live` | CSS animations inside pause while off screen |
+| `data-tone="light\|dark\|lime\|sand"` | nav recolours over the section |
+| `data-magnetic` | pointer-follow nudge on a button |
+| `data-cursor` | writes `--mx`, `--my` in −1..1 |
+
+Never add `data-reveal` to elements inserted after first render. Do not add
+GSAP, Framer Motion, Three.js, Lenis or any animation dependency.
+
+**The Brain** — `<BrainCanvas variant="loop|network|finale" tone="light|dark" />`.
+In the app it may appear in exactly two places: the dashboard header while
+research is running (`network`, small, `tone` matching the theme) and empty
+states for research. It is never a background texture.
+
+## 7. Voice
+
+Plain, warm, specific. "Three ideas are ready" not "Your content pipeline has
+been successfully processed". Say what is true: label anything unfinished with
+a status label (Preview, Experimental, Planned). Never show a number that was
+not measured. Never promise views.
+
+## 8. Accessibility and performance (hard requirements)
+
+- Text contrast at least 4.5:1; large text and UI lines at least 3:1.
+- Every control reachable and operable by keyboard; visible focus ring from §5.
+- Touch targets at least 44×44px. Nothing depends on hover.
+- One `h1` per page, headings in order, landmarks present, images have alt text.
+- No horizontal scroll at 360px wide.
+- No layout shift: set width and height on images; fonts use `display: swap`.
+- No new dependencies. No image over 150 KB. Inline SVG for illustrations.
+
+## 9. How to work — one page at a time
+
+For each page in the order below:
+
+1. Read the page file and the components it renders. Do not change data
+   fetching, routes, API calls, props or behaviour. This is a restyle.
+2. Screenshot it before, at 1440×900 and 390×844, in light and dark.
+3. Apply §2–§6. Prefer changing shared components in `web/components/ui.tsx`
+   once over restyling the same thing on many pages.
+4. Screenshot it after, at the same four combinations. Look at the images. Fix
+   clipping, overlap, low contrast, cramped spacing, anything that looks
+   unintentional. Repeat until clean.
+5. Run `cd web && npx tsc --noEmit -p .` and keep it clean.
+6. Append one row to `docs/ui/restyle-ledger.md`: page, files changed,
+   before/after screenshot paths, anything not finished. Then take the next page.
+
+Order:
+
+1. Foundation: tokens in `web/app/globals.css`, Tailwind `hi` colours, fonts in
+   `web/app/layout.tsx`, shared components in `web/components/ui.tsx`,
+   `shell.tsx`, `nav.tsx`
+2. `/signin`, `/signup`, `/reset`, `/verify`
+3. `/` (dashboard)
+4. `/channels`, `/channels/[id]` and its tabs (overview, discover, research, ideas)
+5. `/research`, `/research/ideas/[id]` (idea and Script Studio)
+6. `/production` (board, plan, teleprompter)
+7. `/clips`, `/clips/[id]`, `/export/[id]`
+8. `/settings` and its sub-pages
+9. `/admin` and its sub-pages
+10. `/help`, `/privacy`, `/terms`, `/welcome`, `/pricing`, `/styleguide`
+
+Rules while working:
+
+- Do not edit anything under `web/app/landing/` or `web/components/landing/`.
+- Do not touch `api/`, migrations, or tests outside `web/`.
+- Do not commit, push or deploy unless told to.
+- If a page cannot be rendered (needs a signed-in user or a running API), say
+  so in the ledger instead of marking it done from the source.
+- Stop and report if a change would alter behaviour, remove a feature, or need
+  a new dependency.
+
+## 10. Done means
+
+Every page in the list has before and after screenshots in light and dark at
+both sizes, passes §8, uses only values from this file, and has a ledger row.
+`/styleguide` shows every component from §5 in both themes.
