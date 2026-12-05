@@ -64,7 +64,7 @@ TEST_API_URL := http://localhost:18000
 # One isolated acceptance session (own project, database, ports, identity).
 # ACCEPT_NAME defaults to "rel"; override to run two sessions concurrently.
 accept: $(VENV)/bin/python
-	ACCEPT_NAME=$${ACCEPT_NAME:-rel} scripts/accept_isolated.sh "$${ACCEPT_NAME:-rel}"
+	scripts/accept_isolated.sh "$${ACCEPT_NAME:-rel}"
 
 test: $(VENV)/bin/python
 	$(VENV)/bin/python -m pytest tests -v

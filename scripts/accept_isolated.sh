@@ -39,6 +39,21 @@ DEPLOYMENT_ID="iso-$NAME"
 TMP="/tmp/clipdesk-accept-$NAME"
 mkdir -p "$TMP"
 
+port_busy() {
+  python3 - "$1" <<'PY'
+import socket, sys
+s = socket.socket()
+s.settimeout(0.4)
+raise SystemExit(0 if s.connect_ex(("127.0.0.1", int(sys.argv[1]))) == 0 else 1)
+PY
+}
+for p in "$API_PORT" "$WEB_PORT" "$WORKER_PORT" "$DB_PORT"; do
+  if port_busy "$p"; then
+    echo "port $p is already in use; pick another ACCEPT name" >&2
+    exit 4
+  fi
+done
+
 export ACCEPT_DB="$DB" ACCEPT_DB_PORT="$DB_PORT"
 export ACCEPT_API_PORT="$API_PORT" ACCEPT_WEB_PORT="$WEB_PORT"
 export ACCEPT_WORKER_PORT="$WORKER_PORT"
