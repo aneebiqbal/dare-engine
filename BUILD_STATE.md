@@ -224,3 +224,47 @@ Honest notes: the first batch ran under the `recorded` profile by mistake and
 failed (`RecordedLLM.complete_json()` does not accept `max_tokens`); the stack
 was restarted with `DEV_LLM=ollama`. One treatment initially fell back on the
 233 s timeout and was regenerated (version 2, `source=model`).
+
+### Ten complete packages (P1)
+
+The second five were generated the same way. All ten are `approved` / `ready` on
+the isolated stack, and `GET /production/ideas/{id}/package` reports
+`complete: true` with `missing: []` for each: a stored script, resolved claims,
+the package fields, and a real model treatment (`source=model`) carrying three
+title/thumbnail directions. The production board shows all ten in the "ready"
+lane with a PDF; `/production/book/{id}` renders a real PDF (43 KB book,
+25 KB script).
+
+Mechanism diversity across the ten: playful_challenge, funny_misunderstanding,
+role_reversal, simple_invention, myth_testing, hidden_discovery ×2,
+unexpected_combination ×2, everyday_frustration.
+
+### A real concurrency defect: the shared client timeout
+
+The first batch of treatments exposed it. `run_ai` wrote the run's remaining
+budget onto the shared `llm.timeout` and restored it afterwards. With a research
+run and a manual rewrite in flight, one thread's deadline became another's
+timeout: a 360 s treatment timed out at 169 s, and two more at 211 s and 233 s
+(measured). `complete_json` now takes a `timeout` parameter and bounds the whole
+call (both attempts) by it; `self.timeout` is never written. Test:
+`test_a_call_budget_bounds_the_call_without_mutating_the_shared_client`.
+
+### Live certification (P1)
+
+* **Keyless seeded research** (`scripts/certify_keyless_videos.py` on
+  `clipdesk_ctx`, strict `KEYLESS_MODE=1`, no credentials resolving): planned
+  `gdelt, rss, references, channel_expansion, github_issues, stackexchange`;
+  13 evidence rows stored, a brief written with a video landscape of 10 videos
+  across 9 channels (7 long, 3 shorts). The reference was added keylessly from a
+  `discovered_videos` channel id.
+* **Keyless cold start** (`scripts/certify_cold_start.py`): limitation reported
+  verbatim, 0 videos invented, 0 evidence (SearXNG not configured; article
+  lanes down). Unchanged and honest.
+* **Live local inference**: ten full scripts + packages + treatments generated
+  on `qwen3.6:35b-mlx` through `LOCAL_DIRECT`.
+* **Complete production packages**: ten, verified through the package API and
+  the production board.
+
+Not re-run here: the 13-topic batch (retrieval capacity), the 4K/8K/16K
+task-quality benchmark (the paired worker's heavy lock), and extended autonomous
+operation.
