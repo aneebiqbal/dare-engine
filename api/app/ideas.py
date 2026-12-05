@@ -2192,6 +2192,27 @@ def _write_in_background(user: dict, idea: dict, topic: dict, candidate: dict,
         set_research_deadline(None)
 
 
+def _complete_package(user: dict, topic: dict, candidate: dict, idea_id: str,
+                     script: dict) -> None:
+    """Fill the package fields and the treatment after a manual rewrite.
+
+    The script is already saved, so a fill that cannot run (a device away, the
+    deadline spent) leaves the fields pending with the reason; it never fails
+    the idea. This is what keeps a package from depending on a second manual
+    page.
+    """
+    from . import intelligence  # imported late: intelligence imports this module
+
+    try:
+        intelligence.fill_saved_package(user, topic, candidate, idea_id, script)
+    except Exception:  # noqa: BLE001 - the saved script is still complete
+        pass
+    try:
+        intelligence.fill_treatment(user, topic, candidate, idea_id, script)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _rewrite_script(user: dict, idea: dict, topic: dict, candidate: dict) -> None:
     """A new complete version of an existing script. Creator edits survive;
     on failure the current script stays and is marked ready again."""
@@ -2219,6 +2240,7 @@ def _rewrite_script(user: dict, idea: dict, topic: dict, candidate: dict) -> Non
                     script[field] = idea.get(field)
             _store_version(cur, idea, script, user["id"], "ai regeneration")
             _set_script_state(cur, idea_id, "ready")
+    _complete_package(user, topic, candidate, idea_id, script)
 
 
 def _retry_research_script(user: dict, idea: dict, topic: dict, candidate: dict):
@@ -2255,6 +2277,7 @@ def _retry_research_script(user: dict, idea: dict, topic: dict, candidate: dict)
             attached = attach_script(cur, idea_id, written["script"], written["claims"])
     if not attached:
         raise HTTPException(409, "this idea already has a script")
+    _complete_package(user, topic, candidate, idea_id, written["script"])
     audit(user["id"], "idea.regenerate", "video_idea", idea_id,
           {"retry": True, "words": written.get("words")})
     return get_idea(idea_id)
