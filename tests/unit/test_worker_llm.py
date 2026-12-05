@@ -175,3 +175,56 @@ def test_shared_client_refuses_an_unbounded_response():
     with pytest.raises(llm_shared.LLMError, match="too large"):
         llm.complete_json("s", "u", None, kind="beats")
     server.shutdown()
+
+
+def test_the_retry_shares_one_budget_rather_than_restarts_it():
+    """A stalled provider must not turn one bounded call into two.
+
+    Measured 2026-12-05: a run waited 14+ minutes on a reply that never came,
+    because each attempt got the full timeout again. The retry now spends only
+    what is left of the single budget.
+    """
+    import time
+
+    calls = {"n": 0}
+
+    class FailThenTrickle(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length", 0)) or 0)
+            calls["n"] += 1
+            if calls["n"] == 1:
+                body = json.dumps({"choices": [{"message": {"content": "not json"}}]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", "100000")
+            self.end_headers()
+            for _ in range(2000):
+                try:
+                    self.wfile.write(b"{")
+                    self.wfile.flush()
+                except BrokenPipeError:
+                    return
+                time.sleep(0.05)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), FailThenTrickle)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    llm = llm_shared.OpenAICompatibleLLM(
+        f"http://127.0.0.1:{server.server_port}", "k", "m", timeout=2
+    )
+    started = time.monotonic()
+    with pytest.raises(llm_shared.LLMError):
+        llm.complete_json("s", "u", None, kind="beats")
+    elapsed = time.monotonic() - started
+    server.shutdown()
+    assert calls["n"] == 2, "the invalid first reply should have been retried"
+    # Two independent 2 s timeouts would be ~4 s; one shared budget is ~2 s.
+    assert elapsed < 3.5, f"the retry restarted the budget: {elapsed:.1f}s"

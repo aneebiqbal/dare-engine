@@ -759,3 +759,43 @@ def test_reach_potential_is_never_presented_as_a_prediction():
              unique_contribution="Four phones.")
     reasons = " ".join(creative.quality_scores(c, refs)["reach_potential"]["reasons"])
     assert "views" not in reasons.lower()
+
+
+def _with_hook(candidate: dict, hook: str) -> dict:
+    """`cand()` takes concept fields; the pipeline's hook is a top-level field."""
+    out = dict(candidate)
+    out["hook"] = hook
+    return out
+
+
+def test_the_hook_counts_as_the_question_not_only_the_premise():
+    """Measured 2026-12-05: the model put the question in the hook and a flat
+    statement in the premise, and scoring only the premise gave all 12 stored
+    concepts curiosity 0 — so the gate rejected everything and burned two extra
+    model rounds."""
+    flat = _with_hook(
+        cand("AI probes", premise="How an AI probe is built and what it reports."),
+        "A look at AI probes.")
+    assert creative.quality_scores(flat)["curiosity"]["score"] == 0
+
+    questioned = _with_hook(
+        cand("AI probes", premise="How an AI probe is built and what it reports."),
+        "Why does your AI probe change when you ask a different question?")
+    assert creative.quality_scores(questioned)["curiosity"]["score"] >= 1
+
+
+def test_the_calibrated_floor_keeps_a_real_question_and_rejects_a_subject():
+    refs = [{"id": "e1", "authority": "authoritative", "url": "https://a.test/1",
+             "title": "Probe study"}]
+    asked = qualification.score(
+        _with_hook(cand("Why does your probe change with the question?",
+                        premise="What an AI probe reports and how it is built."),
+                   "Why does your AI probe change when you ask a different question?"),
+        refs, [], None, [])
+    assert "low_curiosity" not in asked[1]["gates"]
+    flat = qualification.score(
+        _with_hook(cand("AI probes",
+                        premise="How an AI probe is built and what it reports."),
+                   "A look at AI probes."),
+        refs, [], None, [])
+    assert "low_curiosity" in flat[1]["gates"]

@@ -70,7 +70,8 @@ class OpenAICompatibleLLM:
 
     def _post(self, messages: list[dict], model: str | None = None,
               max_tokens: int | None = None,
-              think: bool | None = None) -> dict:
+              think: bool | None = None,
+              timeout: float | None = None) -> dict:
         body = {
             "model": model or self.model,
             "messages": messages,
@@ -84,6 +85,7 @@ class OpenAICompatibleLLM:
             body["max_tokens"] = int(max_tokens)
         if think is False:
             body["think"] = False
+        limit = float(self.timeout if timeout is None else timeout)
         req = urllib.request.Request(
             f"{self.base_url}/chat/completions",
             data=json.dumps(body).encode(),
@@ -93,8 +95,8 @@ class OpenAICompatibleLLM:
             },
         )
         try:
-            deadline = time.monotonic() + self.timeout
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            deadline = time.monotonic() + limit
+            with urllib.request.urlopen(req, timeout=limit) as resp:
                 # A streaming provider that trickles bytes slower than the
                 # socket timeout would never trip it: the per-read timer resets
                 # on every chunk. Bound the whole call instead, so a run cannot
@@ -103,7 +105,7 @@ class OpenAICompatibleLLM:
                 total = 0
                 while True:
                     if time.monotonic() > deadline:
-                        raise LLMError(f"LLM timed out after {self.timeout}s")
+                        raise LLMError(f"LLM timed out after {limit:.0f}s")
                     chunk = resp.read1(65536)
                     if not chunk:
                         break
@@ -120,7 +122,7 @@ class OpenAICompatibleLLM:
         except TimeoutError as exc:
             # socket.timeout / TimeoutError is not a URLError; wrap it so the
             # caller sees one honest failure type instead of an uncaught error.
-            raise LLMError(f"LLM timed out after {self.timeout}s") from exc
+            raise LLMError(f"LLM timed out after {limit:.0f}s") from exc
 
     @staticmethod
     def _parse(data: dict) -> dict:
@@ -155,6 +157,13 @@ class OpenAICompatibleLLM:
         validation_ms = 0
         usage: dict = {}
         for attempt in range(2):  # one retry on invalid output
+            # One budget for the whole call, not per attempt: a stalled provider
+            # must not turn a bounded call into two bounded calls (measured
+            # 2026-12-05, a 900 s timeout held a run open for 14+ minutes
+            # waiting on a reply that never came).
+            remaining = float(self.timeout) - (time.monotonic() - started)
+            if attempt > 0 and remaining <= 1:
+                break
             attempts = attempt + 1
             messages = [
                 {"role": "system", "content": system},
@@ -166,7 +175,8 @@ class OpenAICompatibleLLM:
                 )
             try:
                 data = self._post(messages, model=model, max_tokens=max_tokens,
-                                  think=think)
+                                  think=think,
+                                  timeout=(None if attempt == 0 else remaining))
                 parsed = self._parse(data)
                 if schema is not None:
                     checked = time.monotonic()

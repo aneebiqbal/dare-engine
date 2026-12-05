@@ -17,10 +17,16 @@ from editorial import DIMENSIONS, score_opportunity
 QUALIFICATION_VERSION = "ccie-qualification-2"
 
 # Owner direction 2026-12-05: an idea can be about anything, but it has to read
-# as a *curious* video. `creative.quality_scores` rates curiosity 0-4 (a real
-# tension, an open question, a concrete subject, the unknown it resolves); a
+# as a *curious* video. `creative.quality_scores` rates curiosity 0-4; a
 # candidate below this floor is a topic, not a video.
-CURIOSITY_FLOOR = 2
+#
+# Calibrated 2026-12-05 against 12 real concepts the model produced for one
+# topic (all 12 scored 0 before the scorer learned to read the hook; after, the
+# distribution was five 0s, six 1s and one 2). A floor of 2 rejected every real
+# idea and cost two extra 350-430 s model rounds per run; a floor of 1 keeps the
+# seven that ask a genuine question and rejects the five that only state a
+# subject. Raise it only with reviewed human judgements, not by intuition.
+CURIOSITY_FLOOR = 1
 
 GENERIC_PREMISE = re.compile(
     r"\b(future of|what (we|to) can expect|everything you need|top \d+|"

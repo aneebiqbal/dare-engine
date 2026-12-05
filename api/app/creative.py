@@ -1888,6 +1888,7 @@ def quality_scores(candidate: dict, records: list[dict] | None = None,
     """
     concept = _concept(candidate)
     title = candidate.get("title") or ""
+    hook = candidate.get("hook") or ""
     premise = concept.get("premise") or ""
     demo = concept.get("demonstration") or ""
     visible = concept.get("visible_result") or ""
@@ -1902,11 +1903,17 @@ def quality_scores(candidate: dict, records: list[dict] | None = None,
         scores[name] = {"score": max(0, min(4, value)), "reasons": reasons,
                         "evidence_ids": sorted({e for e in evidence if e})}
 
-    # Curiosity: a real open question, not punctuation.
+    # Curiosity: a real open question, not punctuation. The hook is where a
+    # viewer's question actually lives — a model that writes a flat premise and
+    # a real question in the hook is curious, and scoring only the premise
+    # erased every one of them (measured 2026-12-05: 12 stored concepts all
+    # scored 0 while their hooks asked "Why does your AI probe change when you
+    # ask a different question?").
     value, reasons = 0, []
-    if _TENSION.search(premise):
+    if _TENSION.search(f"{premise} {hook}"):
         value += 1
-        reasons.append(f"premise holds a tension ('{_TENSION.search(premise).group(0)}')")
+        reasons.append(f"premise or hook holds a tension "
+                       f"('{_TENSION.search(f'{premise} {hook}').group(0)}')")
     if lens_names & {"MISSING_DEMONSTRATION", "CONTRADICTORY_ADVICE", "AUDIENCE_QUESTION"}:
         value += 1
         reasons.append("rests on an open question: "
@@ -1916,15 +1923,22 @@ def quality_scores(candidate: dict, records: list[dict] | None = None,
     if title_specificity(title) >= 3:
         value += 1
         reasons.append("title names a concrete subject and act")
-    if re.search(r"\b(?:whether|which|does|if)\b", f"{title} {premise}", re.I):
+    if re.search(r"\b(?:whether|which|does|if|why|what)\b",
+                 f"{title} {hook} {premise}", re.I):
         value += 1
         reasons.append("names the unknown the video resolves")
     flat = codes & ({"UNVERIFIED_OUTCOME_CLAIM", "GENERIC_TOPIC", "LISTICLE"}
                     | ENTERTAINMENT_BLOCKS)
     if flat:
-        value -= 2
-        reasons.append("curiosity comes from packaging or a flat premise: "
-                       + ", ".join(sorted(flat)))
+        if re.search(r"\b(?:whether|which|does|if|why|what)\b",
+                     f"{title} {hook}", re.I):
+            # Flat prose, but the hook asks a real question: curiosity does not
+            # come *only* from packaging, so the penalty does not apply.
+            reasons.append("flat premise, but the hook asks a real question")
+        else:
+            value -= 1
+            reasons.append("curiosity comes from packaging or a flat premise: "
+                           + ", ".join(sorted(flat)))
     score("curiosity", value, reasons,
           [i for l in lenses for i in l["evidence_ids"]])
 
@@ -1983,10 +1997,11 @@ def quality_scores(candidate: dict, records: list[dict] | None = None,
     if curiosity_value >= 2:
         value += 1
         reasons.append(f"curiosity {curiosity_value}/4: a real open question")
-    if _STAKES.search(f"{title} {premise}"):
+    if _STAKES.search(f"{title} {premise} {hook}"):
         value += 1
         reasons.append("names a scale or a first/last a stranger can feel")
-    if _UNIVERSAL.search(f"{premise} {promise} {candidate.get('audience') or ''}"):
+    if _UNIVERSAL.search(
+            f"{premise} {hook} {promise} {candidate.get('audience') or ''}"):
         value += 1
         reasons.append("rests on something everyday, not one tool version")
     if (scores.get("payoff") or {}).get("score", 0) >= 2 and not (
