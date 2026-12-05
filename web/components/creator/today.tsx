@@ -8,6 +8,7 @@ import { dashboardApi, type DashboardData } from "@/lib/dashboard-api";
 import { ago, researchApi, type BoardCard, type IdeaSummary } from "@/lib/research-api";
 import { useActivityControl, useActivityFeed } from "@/components/activity-provider";
 import { AttentionSection, InlineError, Welcome } from "@/components/dashboard-sections";
+import { AutonomousControls } from "@/components/autonomous-controls";
 import { Block, Go, Ledger, LedgerRow, PageHead } from "@/components/dash/kit";
 import { BrainCanvas } from "@/components/landing/brain-canvas";
 import { useThemeTone } from "@/components/theme";
@@ -372,6 +373,11 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
           ) : null}
         </>
       ) : null}
+
+      {/* The operating mode and the machine's real resources, for every creator
+          including a first-run one — the person who most needs to turn
+          autonomy on cannot be the one who cannot see the control. */}
+      {data ? <AutonomousControls /> : null}
 
       <RejectDialog idea={rejecting} actions={actions} onClose={() => setRejecting(null)} />
     </div>

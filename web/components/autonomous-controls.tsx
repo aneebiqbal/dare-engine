@@ -195,8 +195,8 @@ export function AutonomousControls({ compact = false }: { compact?: boolean }) {
                 aria-pressed={current}
                 className={
                   current
-                    ? "rounded-full border-[1.5px] border-text bg-hi px-3 py-1.5 text-xs font-[560] text-hi-ink transition duration-1 ease-out active:scale-[0.97]"
-                    : "rounded-full border-[1.5px] border-text bg-surface px-3 py-1.5 text-xs font-[560] text-text transition duration-1 ease-out hover:bg-text hover:text-bg active:scale-[0.97]"
+                    ? "rounded-full border-[1.5px] border-text bg-text px-3 py-1.5 text-xs font-[560] text-bg transition duration-1 ease-out active:scale-[0.97]"
+                    : "rounded-full border-[1.5px] border-text bg-surface px-3 py-1.5 text-xs font-[560] text-text transition duration-1 ease-out hover:bg-surface-2 active:scale-[0.97]"
                 }
               >
                 {mode}

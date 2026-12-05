@@ -93,6 +93,17 @@ def main() -> int:
             page.wait_for_timeout(700)
             shot(f"dashboard-{name}-light")
 
+        # The Autonomous card sits below the fold on mobile; capture it directly
+        # rather than leaving its mobile layout unverified.
+        page.goto(f"{BASE}/?theme=light", wait_until="networkidle")
+        page.locator("h2", has_text="Autonomous").scroll_into_view_if_needed()
+        page.wait_for_timeout(500)
+        shot("autonomous-mobile-light")
+        page.goto(f"{BASE}/?theme=dark", wait_until="networkidle")
+        page.locator("h2", has_text="Autonomous").scroll_into_view_if_needed()
+        page.wait_for_timeout(500)
+        shot("autonomous-mobile-dark")
+
         (OUT / "manifest.json").write_text(json.dumps(report, indent=2) + "\n")
         browser.close()
     print(json.dumps(report, indent=2))
