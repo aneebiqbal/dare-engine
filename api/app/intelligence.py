@@ -2065,18 +2065,24 @@ def _same_video(candidate: dict, other: dict, *, concepts: bool) -> bool:
 
 
 def dedupe_concepts(candidates: list[dict], prior: list[dict] | None = None,
-                    accepted: list[dict] | None = None) -> tuple[list[dict], list[dict]]:
-    """Drop rewordings: of each other, and of what the channel already has.
+                    accepted: list[dict] | None = None,
+                    rejected: list[dict] | None = None) -> tuple[list[dict], list[dict]]:
+    """Drop rewordings: of each other, of what the channel already has, and of
+    what this run already rejected.
 
     ``prior`` are the channel's existing, rejected and archived ideas
     (``title``, optional ``angle`` and ``concept``); ``accepted`` are concepts
-    this run already accepted in an earlier pass. Returns (kept, rejected); a
-    rejection names what it repeats. Nothing is added to replace a dropped
-    concept.
+    this run already accepted in an earlier pass; ``rejected`` are the rows this
+    run turned down. The last one matters: a model that keeps rewording one
+    question produces a different title each round, so without it every round
+    re-proposes the same video and the run stores twelve copies of three ideas
+    (measured 2026-12-05). Returns (kept, rejected); a rejection names what it
+    repeats. Nothing is added to replace a dropped concept.
     """
     kept: list[dict] = []
-    rejected: list[dict] = []
+    rejected_out: list[dict] = []
     accepted = list(accepted or [])
+    seen_same_run = accepted + list(rejected or [])
     for candidate in candidates:
         clash = None
         for other in prior or []:
@@ -2084,18 +2090,18 @@ def dedupe_concepts(candidates: list[dict], prior: list[dict] | None = None,
                 clash = ("already_covered", other.get("title"))
                 break
         if clash is None:
-            for other in accepted + kept:
+            for other in seen_same_run + kept:
                 if _same_video(candidate, other, concepts=False):
                     clash = ("near_duplicate", other.get("title"))
                     break
         if clash:
-            rejected.append({
+            rejected_out.append({
                 "title": candidate.get("title"), "gates": [clash[0]],
                 "similar_to": clash[1], "stage": "dedupe",
             })
             continue
         kept.append(candidate)
-    return kept, rejected
+    return kept, rejected_out
 
 
 FEEDBACK_CODES = (
@@ -2321,6 +2327,7 @@ def steer_prompt(steer: dict | None) -> str:
             + "\n".join(
                 f"- {r.get('title')}"
                 + (f" — {_premise_of(r)}" if _premise_of(r) else "")
+                + (f" [device: {r['mechanism']}]" if r.get("mechanism") else "")
                 + f" (rejected: "
                 + f"{', '.join(r.get('reasons') or []) or 'not good enough'})"
                 for r in steer["retry"]
@@ -4617,6 +4624,10 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
                  # The premise, not just the title: "do not reword this" is only
                  # actionable at the level of the question being asked.
                  "premise": _premise_of(r),
+                 # The device it used, so a retry does not reach for the same
+                 # mechanism again across rounds.
+                 "mechanism": ((r.get("concept") or {}).get("mechanism")
+                               or r.get("mechanism")),
                  "reasons": [REJECTION_ADVICE.get(g, str(g).replace("_", " ").lower())
                              for g in (r.get("gates") or [])
                              + (r.get("creative_defects") or [])],
@@ -4711,7 +4722,7 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
             {"title": c.get("title"), "gates": ["already_covered"], "stage": "dedupe"}
             for c in kept if c not in survivors
         ]
-        survivors, repeats = dedupe_concepts(survivors, prior, qualified)
+        survivors, repeats = dedupe_concepts(survivors, prior, qualified, rejected)
         stats["rejected_already_covered"] += covered + sum(
             1 for r in repeats if r["gates"] == ["already_covered"])
         stats["rejected_duplicate"] += sum(

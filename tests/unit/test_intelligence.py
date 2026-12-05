@@ -447,3 +447,19 @@ def test_retry_steer_is_silent_without_a_duplicate_code():
         "reasons": ["it repeats another concept in the same answer"],
         "codes": ["unsupported_urgency"]}]}
     assert "DIFFERENT question" not in intelligence.steer_prompt(steer)
+
+
+def test_a_candidate_is_deduped_against_an_earlier_rounds_rejection():
+    # Measured 2026-12-05: one topic stored twelve candidates that were three
+    # wordings each of three questions. Each round's survivors were deduped, but
+    # the rejected rows were not a reference, so the same question returned.
+    base = {"hook": "Wait until you see this result"}
+    kept, _ = intelligence.dedupe_concepts([{
+        **base, "title": "Why your voice sounds flat when you're trying to be heard",
+        "angle": "one direction", "premise": "why your voice sounds flat"}])
+    retry = {**base, "title": "Your voice sounds flat when you're trying to be heard",
+             "angle": "a different direction", "premise": "why voices flatten"}
+    kept2, rejected = intelligence.dedupe_concepts(
+        [retry], None, [],
+        [{"title": "Why your voice sounds flat when you're trying to be heard"}])
+    assert kept2 == [] and rejected[0]["gates"] == ["near_duplicate"]
