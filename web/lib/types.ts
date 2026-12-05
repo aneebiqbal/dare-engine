@@ -749,7 +749,9 @@ export type ModelInventoryEntry = {
                            schema_valid?: string; [k: string]: unknown };
   note?: string;
   installed: boolean;
-  usage?: { calls: number; tokens: number; last_used: string | null };
+  usage?: { calls: number; tokens: number; last_used: string | null;
+            mean_latency_ms?: number; mean_prompt_tokens?: number;
+            mean_completion_tokens?: number; fallback_pct?: number };
 };
 
 export type ModelAssignment = {

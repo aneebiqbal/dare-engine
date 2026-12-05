@@ -44,20 +44,27 @@ def _post(path: str, payload: dict, timeout: float = 60):
 def _usage_by_model() -> dict:
     """What the installed models have actually been used for, from ai_usage.
 
-    Count, total tokens and last use per model over the last 30 days — real
-    usage, so the page can show which model is doing the work rather than which
-    one is merely installed.
+    Count, tokens, last use, mean latency and fallback rate per model over the
+    last 30 days — real usage, so the page can show which model is doing the
+    work and what it cost, rather than which one is merely installed.
     """
     from . import db
 
     rows = db.read(
         "SELECT model, count(*), COALESCE(sum(prompt_tokens + completion_tokens), 0), "
-        "max(created_at)::text FROM ai_usage "
-        "WHERE created_at > now() - interval '30 days' "
+        "max(created_at)::text, "
+        "COALESCE(round(avg(latency_ms)), 0), "
+        "COALESCE(round(avg(prompt_tokens)), 0), "
+        "COALESCE(round(avg(completion_tokens)), 0), "
+        "COALESCE(round(100.0 * count(*) FILTER (WHERE fallback) / nullif(count(*), 0)), 0) "
+        "FROM ai_usage WHERE created_at > now() - interval '30 days' "
         "GROUP BY model", ()) or []
     return {
         r[0]: {"calls": int(r[1] or 0), "tokens": int(r[2] or 0),
-               "last_used": r[3]}
+               "last_used": r[3], "mean_latency_ms": int(r[4] or 0),
+               "mean_prompt_tokens": int(r[5] or 0),
+               "mean_completion_tokens": int(r[6] or 0),
+               "fallback_pct": int(r[7] or 0)}
         for r in rows if r[0]
     }
 

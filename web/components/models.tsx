@@ -342,7 +342,8 @@ export function AdminModels() {
         <div className="mt-4">
           <Table
             head={["Model", "Size", "Context", "Quant", "License",
-                   "Measured", "Schema", "Uses", "Capabilities"]}
+                   "Measured", "Schema", "Uses", "Mean call", "Fallback",
+                   "Capabilities"]}
             caption="Installed and known models"
           >
             {Object.entries(status?.inventory || {}).map(([name, m]) => {
@@ -370,6 +371,16 @@ export function AdminModels() {
                     {m.usage
                       ? `${m.usage.calls} call${m.usage.calls === 1 ? "" : "s"} · ${m.usage.tokens.toLocaleString()} tok`
                       : "never"}
+                  </Td>
+                  <Td>
+                    {m.usage?.mean_latency_ms
+                      ? `${(m.usage.mean_latency_ms / 1000).toFixed(1)} s`
+                      : "—"}
+                  </Td>
+                  <Td>
+                    {m.usage?.fallback_pct === undefined
+                      ? "—"
+                      : `${m.usage.fallback_pct}%`}
                   </Td>
                   <Td>
                     <span className="line-clamp-2 text-xs text-muted">
@@ -445,7 +456,7 @@ export function AdminModels() {
           <Table head={["Model", "Size", "Fit", "Status", "Action"]} caption="Local Ollama models">
             {models.length === 0 && (
               <Tr>
-                <Td colSpan={5}>No models yet. Pull one above.</Td>
+                <Td colSpan={11}>No models yet. Pull one above.</Td>
               </Tr>
             )}
             {models.map((m) => {
