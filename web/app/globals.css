@@ -402,6 +402,43 @@
     }
   }
 
+  /* The always-on agent presence: three dots, the middle one the lime thought. */
+  .agent-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--agent-gap, 4px);
+  }
+  .agent-dots > span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    opacity: 0.5;
+    animation: agent-dot 2.6s var(--ease-in-out) infinite;
+  }
+  .agent-dots > span:nth-child(2) {
+    background: var(--hi);
+    opacity: 1;
+    animation-delay: 0.18s;
+  }
+  .agent-dots > span:nth-child(3) {
+    animation-delay: 0.36s;
+  }
+  .agent-dots.is-working > span {
+    animation-duration: 1.1s;
+  }
+  @keyframes agent-dot {
+    0%,
+    100% {
+      transform: scale(0.7);
+      opacity: 0.45;
+    }
+    50% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
   /* The travelling thought: the Brain reduced to one moving idea. */
   .auth-thought > span {
     position: absolute;

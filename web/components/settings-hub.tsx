@@ -62,6 +62,25 @@ function LinkGrid({ items, wide = false }: { items: LinkItem[]; wide?: boolean }
   );
 }
 
+/** A divided list, not a grid of identical cards (SKILL §4). */
+function LinkList({ items }: { items: LinkItem[] }) {
+  return (
+    <ul className="divide-y divide-border rounded-md border border-border bg-surface">
+      {items.map((item) => (
+        <li key={item.href}>
+          <Link
+            href={item.href}
+            className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-3 transition hover:bg-surface-2"
+          >
+            <span className="app-h3">{item.label}</span>
+            <span className="text-sm text-muted">{item.body}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function sourceTone(status: string): "success" | "danger" | "muted" | "accent" {
   if (status === "available") return "success";
   if (status === "unavailable") return "danger";
@@ -389,7 +408,7 @@ export function SettingsHub({
 
       {admin ? (
         <Section title="Advanced">
-          <LinkGrid items={ADVANCED} />
+          <LinkList items={ADVANCED} />
         </Section>
       ) : null}
     </div>

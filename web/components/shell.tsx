@@ -12,6 +12,7 @@ import { Logo } from "./landing/primitives";
 import { ActivityProvider, useActivityFeed } from "./activity-provider";
 import { effectiveStatus } from "@/lib/dashboard-api";
 import { LiveDot } from "./work";
+import { AgentDots } from "./agent-dots";
 import { ActivityButton, ContextRail } from "./context-rail";
 import { AssistantDock } from "./assistant-dock";
 import { RailContextProvider } from "./right-rail";
@@ -64,6 +65,10 @@ function sectionLabel(pathname: string): string {
 }
 
 /** Live "what is happening right now", shared by the topbar and the sidebar. */
+function useWorking() {
+  const feed = useActivityFeed();
+  return (feed?.snap?.active ?? []).some((a) => effectiveStatus(a) === "running");
+}
 function NowStat({ compact = false }: { compact?: boolean }) {
   const feed = useActivityFeed();
   const snap = feed?.snap ?? null;
@@ -175,6 +180,7 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
             <span className="font-display text-base font-bold tracking-tight">clipdesk</span>
             <span className="folio mt-1.5">Creator OS</span>
           </span>
+          <AgentDots working={useWorking()} label="Agent status" />
         </Link>
         <button
           type="button"
@@ -291,6 +297,7 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
               {sectionLabel(pathname)}
             </p>
             <NowStat />
+            <AgentDots working={useWorking()} className="hidden sm:inline-flex" />
             <div className="ml-auto">
               <ActivityButton />
             </div>
@@ -351,7 +358,7 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
 
           <main
             id="main-content"
-            className="min-w-0 flex-1 animate-entry px-[clamp(1.25rem,4vw,3rem)] py-8 pb-20 md:pb-8"
+            className="min-w-0 flex-1 animate-entry px-[clamp(1.25rem,4vw,3rem)] py-8 pb-20"
           >
             {children}
           </main>

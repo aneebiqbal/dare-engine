@@ -44,7 +44,7 @@ export function Kinetic({
   const plain = lines.map((l) => l.map((s) => (typeof s === "string" ? s : s.text)).join(" ")).join(" ");
   let w = 0;
   return (
-    <Tag id={id} className={`${className} cd-kin`} aria-label={plain} {...(reveal ? { "data-reveal": "" } : {})}>
+    <Tag id={id} className={`${className} cd-kin`} aria-label={Tag === "p" ? undefined : plain} {...(reveal ? { "data-reveal": "" } : {})}>
       {lines.map((line, li) => (
         <span key={li} className="cd-kin__line" aria-hidden="true">
           {line.map((seg, si) => {

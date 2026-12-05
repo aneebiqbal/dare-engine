@@ -22,6 +22,7 @@ import { RailPipelines, groupedIds, usePipelines, visiblePipelines } from "./rai
 import { Icon } from "./icons";
 import { Badge, useToast } from "./ui";
 import { LiveDot } from "./work";
+import { AgentDots } from "./agent-dots";
 import { RailPageContext } from "./right-rail";
 
 /* ------------------------------------------------------------------ setup */
@@ -750,6 +751,7 @@ function RailBody({ headerAction, titleId }: { headerAction: ReactNode; titleId:
         <h2 id={titleId} className="flex items-center gap-2 text-sm font-semibold">
           {runningCount > 0 && <LiveDot tone="accent" label="Work running" />}
           Activity
+          <AgentDots working={runningCount > 0} label="Agent status" />
         </h2>
         <span className="ml-auto truncate text-[11px] text-muted">
           {feed?.stale ? "Reconnecting…" : updated ? `Updated ${updated}` : ""}
