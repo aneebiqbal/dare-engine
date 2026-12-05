@@ -45,6 +45,7 @@ export function BrainCanvas({ variant, tone = "light", hub = -1, paused = false,
       colors: tone === "dark" ? DARK : LIGHT,
       scale: small ? scaleSmall ?? scale : scale,
       center: small ? centerSmall ?? center : center,
+      fps: small ? 30 : undefined,
     });
     brainRef.current = brain;
     const stage = canvas.closest<HTMLElement>("[data-brain-stage]");
@@ -120,10 +121,22 @@ export function BrainCanvas({ variant, tone = "light", hub = -1, paused = false,
     }
 
     let onScreen = false;
+    // The loop waits until the page has hydrated and gone idle, so the canvas
+    // never competes with first paint or first input.
+    let ready = false;
     const sync = () => {
-      if (onScreen && !document.hidden && !pausedRef.current) brain.start();
+      if (ready && onScreen && !document.hidden && !pausedRef.current) brain.start();
       else brain.stop();
     };
+    const arm = () => {
+      ready = true;
+      sync();
+    };
+    // Safari has no requestIdleCallback; a short timer does the same job there.
+    const hasIdle = "requestIdleCallback" in window;
+    const armTimer = hasIdle ? 0 : window.setTimeout(arm, 600);
+    if (hasIdle) window.requestIdleCallback(arm, { timeout: 1500 });
+    brain.still();
     const io = new IntersectionObserver(
       ([e]) => {
         onScreen = e.isIntersecting;
@@ -149,6 +162,7 @@ export function BrainCanvas({ variant, tone = "light", hub = -1, paused = false,
     }
 
     return () => {
+      if (armTimer) window.clearTimeout(armTimer);
       io.disconnect();
       document.removeEventListener("visibilitychange", sync);
       host.removeEventListener("pointermove", move);

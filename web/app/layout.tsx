@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { GeistMono, GeistSans } from "geist/font";
+import localFont from "next/font/local";
+import { GeistMono } from "geist/font/mono";
+import { GeistSans } from "geist/font/sans";
 import { ToastProvider } from "@/components/ui";
 import { ThemeScript } from "@/components/theme-script";
 import { ErrorReporter } from "@/components/error-reporter";
@@ -10,13 +12,33 @@ export const metadata: Metadata = {
   description: "The Short is written before the game is played.",
 };
 
+/* Both typefaces are SIL OFL 1.1 and self-hosted (licences sit beside the files).
+   Loaded once here so the app and the launch page share the same variables. */
+const bricolage = localFont({
+  src: "./landing/fonts/bricolage-grotesque-latin-standard.woff2",
+  variable: "--font-bricolage",
+  weight: "200 800",
+  display: "swap",
+  declarations: [{ prop: "font-stretch", value: "75% 100%" }],
+  adjustFontFallback: "Arial",
+});
+const instrument = localFont({
+  src: "./landing/fonts/instrument-serif-latin-italic.woff2",
+  variable: "--font-instrument",
+  weight: "400",
+  style: "italic",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: "Times New Roman",
+});
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className={`dark ${bricolage.variable} ${instrument.variable}`}>
       <body className={`${GeistSans.className} ${GeistMono.variable} bg-bg text-text antialiased`}>
         <ThemeScript />
         <ErrorReporter />

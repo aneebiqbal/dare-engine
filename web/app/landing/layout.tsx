@@ -1,27 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { LINKS, SITE_URL } from "@/components/landing/content";
 import "./landing.css";
 
-/* Both typefaces are SIL OFL 1.1 and self-hosted (licences sit beside the files). */
-const bricolage = localFont({
-  src: "./fonts/bricolage-grotesque-latin-standard.woff2",
-  variable: "--font-bricolage",
-  weight: "200 800",
-  display: "swap",
-  declarations: [{ prop: "font-stretch", value: "75% 100%" }],
-  adjustFontFallback: "Arial",
-});
-const instrument = localFont({
-  src: "./fonts/instrument-serif-latin-italic.woff2",
-  variable: "--font-instrument",
-  weight: "400",
-  style: "italic",
-  display: "swap",
-  preload: false,
-  adjustFontFallback: "Times New Roman",
-});
+/* The typefaces are loaded once in the root layout (web/app/layout.tsx). */
 
 const TITLE = "Clipdesk — your creative brain, on autopilot";
 const DESCRIPTION =
@@ -93,7 +75,7 @@ const JSON_LD = {
 
 export default function LandingLayout({ children }: { children: ReactNode }) {
   return (
-    <div className={`cd ${bricolage.variable} ${instrument.variable}`}>
+    <div className="cd">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
       {children}
     </div>

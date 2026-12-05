@@ -168,7 +168,7 @@ function framePoints(n: number, rand: () => number): [number, number][] {
 
 export function createBrain(
   canvas: HTMLCanvasElement,
-  opts: { count?: number; colors: BrainColors; seed?: number; scale?: number; center?: [number, number] },
+  opts: { count?: number; colors: BrainColors; seed?: number; scale?: number; center?: [number, number]; fps?: number },
 ) {
   const ctx = canvas.getContext("2d");
   const rand = rng(opts.seed ?? 7);
@@ -474,9 +474,16 @@ export function createBrain(
   }
 
   let prev = 0;
+  // An optional frame cap: phones draw at 30 fps, which halves the canvas cost
+  // without changing how the motion reads.
+  const minFrame = opts.fps ? 1000 / opts.fps - 2 : 0;
   function loop(now: number) {
     if (!running) return;
-    const dt = Math.min(0.05, (now - prev) / 1000);
+    if (minFrame && now - prev < minFrame) {
+      raf = requestAnimationFrame(loop);
+      return;
+    }
+    const dt = Math.min(0.07, (now - prev) / 1000);
     prev = now;
     onFrame?.((now - t0) / 1000, dt);
     draw(now);
