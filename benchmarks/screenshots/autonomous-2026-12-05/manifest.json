@@ -10,14 +10,15 @@
   ],
   "golden_time": {
     "mode": "balanced",
-    "available_gb": 5.6,
+    "available_gb": 3.9,
     "swap_used_gb": 32.0,
-    "power": "ac",
+    "power": "battery",
     "resident_models": [
       "qwen3:4b"
     ],
     "blockers": [
-      "Only 5.6 GB of memory is free; balanced mode needs 6.0 GB for a model call.",
+      "The computer is on battery power.",
+      "Only 3.9 GB of memory is free; balanced mode needs 6.0 GB for a model call.",
       "Swap is 32.0 GB in use (limit 24.0 GB); the machine is already under memory pressure."
     ]
   },

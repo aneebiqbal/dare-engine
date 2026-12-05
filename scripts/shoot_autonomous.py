@@ -95,14 +95,21 @@ def main() -> int:
 
         # The Autonomous card sits below the fold on mobile; capture it directly
         # rather than leaving its mobile layout unverified.
+        def shot_viewport(name: str) -> None:
+            # Not full_page: a position:fixed launcher is painted at its viewport
+            # position in a full-page capture and looks like it overlaps content.
+            path = OUT / f"{name}.png"
+            page.screenshot(path=str(path), full_page=False)
+            report["shots"].append(path.name)
+
         page.goto(f"{BASE}/?theme=light", wait_until="networkidle")
         page.locator("h2", has_text="Autonomous").scroll_into_view_if_needed()
         page.wait_for_timeout(500)
-        shot("autonomous-mobile-light")
+        shot_viewport("autonomous-mobile-light")
         page.goto(f"{BASE}/?theme=dark", wait_until="networkidle")
         page.locator("h2", has_text="Autonomous").scroll_into_view_if_needed()
         page.wait_for_timeout(500)
-        shot("autonomous-mobile-dark")
+        shot_viewport("autonomous-mobile-dark")
 
         (OUT / "manifest.json").write_text(json.dumps(report, indent=2) + "\n")
         browser.close()

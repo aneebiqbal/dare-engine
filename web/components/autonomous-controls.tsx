@@ -175,10 +175,9 @@ export function AutonomousControls({ compact = false }: { compact?: boolean }) {
   return (
     <Section
       title="Autonomous"
-      live={!paused}
       action={
         <span className="font-mono text-xs text-muted">
-          {activeTotal} active · {queuedTotal} queued
+          {paused ? "paused" : "live"} · {activeTotal} active · {queuedTotal} queued
         </span>
       }
     >
@@ -237,7 +236,7 @@ export function AutonomousControls({ compact = false }: { compact?: boolean }) {
         </dl>
 
         {state.blockers.length > 0 && (
-          <div className="flex flex-col gap-1 rounded-md bg-danger-soft px-3 py-2 text-xs text-danger ring-1 ring-danger/20">
+          <div className="flex flex-col gap-1 rounded-md bg-surface px-3 py-2 text-xs text-danger ring-1 ring-danger">
             {state.blockers.map((b) => (
               <span key={b}>{b}</span>
             ))}
