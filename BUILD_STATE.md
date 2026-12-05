@@ -268,3 +268,12 @@ call (both attempts) by it; `self.timeout` is never written. Test:
 Not re-run here: the 13-topic batch (retrieval capacity), the 4K/8K/16K
 task-quality benchmark (the paired worker's heavy lock), and extended autonomous
 operation.
+
+### Final: 10 of 10 complete, verified in the Creator app
+
+The last fallback treatment (c97322a8) was regenerated after the API was
+restarted with the per-call-timeout fix: version 3, `source=model`. All ten now
+report `complete: true`, `missing: []`. Verified in the Creator application at
+`http://127.0.0.1:3113/production` as the `Creator` account: "IN PRODUCTION 10",
+"Ready to record 10", every card with a PDF; the idea detail page shows the
+approved script, the fact-check step and the record step.
