@@ -463,3 +463,10 @@ def test_a_candidate_is_deduped_against_an_earlier_rounds_rejection():
         [retry], None, [],
         [{"title": "Why your voice sounds flat when you're trying to be heard"}])
     assert kept2 == [] and rejected[0]["gates"] == ["near_duplicate"]
+
+
+def test_retry_steer_forbids_the_mechanisms_already_spent():
+    prompt = intelligence.steer_prompt(
+        {"used_mechanisms": ["everyday_frustration", "myth_testing"]})
+    assert "everyday_frustration, myth_testing" in prompt
+    assert "DIFFERENT mechanism" in prompt

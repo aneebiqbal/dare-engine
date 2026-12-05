@@ -2346,6 +2346,12 @@ def steer_prompt(steer: dict | None) -> str:
                 "DIFFERENT situation: change the subject, the demonstration and the "
                 "audience, not the wording."
             )
+    if steer.get("used_mechanisms"):
+        parts.append(
+            "Creative mechanisms already used this run: "
+            + ", ".join(steer["used_mechanisms"])
+            + ". Each new candidate must use a DIFFERENT mechanism from that list."
+        )
     if steer.get("accepted"):
         parts.append(
             "These concepts are already accepted for this run. Propose "
@@ -4640,6 +4646,16 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
                 for r in rejected if r.get("title")
             ][-8:]
             round_steer["accepted"] = [c.get("title") for c in qualified]
+            # The devices already spent this run, from accepted and rejected
+            # candidates alike. A run that keeps one mechanism is not exploring.
+            round_steer["used_mechanisms"] = sorted({
+                m for m in (
+                    [playbook.mechanism_id((c.get("concept") or {}).get("mechanism")
+                                          or c.get("mechanism"))
+                     for c in qualified]
+                    + [playbook.mechanism_id(r.get("mechanism")) for r in rejected]
+                ) if m
+            })
             # One stronger steer. It fires when rescue would return nothing, or
             # when every rejection is a duplicate: that is exactly the
             # "one question, ten wordings" lock, and a filmable soft-gated pool
