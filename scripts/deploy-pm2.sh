@@ -65,8 +65,16 @@ git fetch --quiet origin main 2>/dev/null || true
 LOCAL="$(git rev-parse HEAD)"
 REMOTE="$(git rev-parse origin/main 2>/dev/null || echo "")"
 if [ -n "$REMOTE" ] && [ "$LOCAL" != "$REMOTE" ]; then
-  echo "refusing: local $LOCAL is not origin/main ($REMOTE); push first" >&2
-  exit 1
+  # Opt-in only: the owner may authorize a deploy while GitHub credentials are
+  # unavailable. CI never sets this, so the automated path stays gated on a push.
+  if [ "${CLIPDESK_ALLOW_UNPUSHED:-0}" = "1" ]; then
+    echo "WARNING: deploying $LOCAL which is NOT origin/main ($REMOTE)." >&2
+    echo "         GitHub CI has not seen this commit; the automated deploy" >&2
+    echo "         cannot be used to verify it." >&2
+  else
+    echo "refusing: local $LOCAL is not origin/main ($REMOTE); push first" >&2
+    exit 1
+  fi
 fi
 ssh "${SSH_OPTS[@]}" "$HOST" true || { echo "cannot reach $HOST" >&2; exit 4; }
 echo "commit $LOCAL -> $HOST:$DIR"
