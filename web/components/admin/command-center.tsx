@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Block, Figure, Figures, Go, Ledger, LedgerRow, PageHead, Split, Unavailable } from "@/components/dash/kit";
+import { Block, Go, Ledger, LedgerRow, Split, Unavailable } from "@/components/dash/kit";
+import { Lit, LiveWork, StatePanel, panelButton, type WorkRow } from "@/components/dash/brain-now";
 import { InlineError } from "@/components/dashboard-sections";
 import { Button, Mark, Skeleton, Status, useToast, type StatusKind } from "@/components/ui";
 import { commandApi, duration, percent, type CommandData } from "@/lib/admin-command-api";
@@ -167,26 +168,6 @@ export function CommandCenter() {
   const blockers = issues.filter((i) => i.severity === "blocker").length;
   const healthy = ops != null && issues.length === 0;
 
-  const title = !ops ? (
-    <>Is the platform healthy?</>
-  ) : healthy ? (
-    <>
-      The platform is <Mark>healthy</Mark>
-    </>
-  ) : (
-    <>
-      <Mark>{issues.length}</Mark> {issues.length === 1 ? "thing needs" : "things need"} you
-    </>
-  );
-
-  const lede = !ops
-    ? "Reading the queue, the devices and what the Brain produced."
-    : healthy
-      ? "No blockers or warnings. Devices, queue and research sources are reporting normally."
-      : `${blockers} blocker${blockers === 1 ? "" : "s"} and ${issues.length - blockers} warning${
-          issues.length - blockers === 1 ? "" : "s"
-        }, most urgent first. Live work and pause, stop and resume are in the Activity panel.`;
-
   // Rows the admin can act on right here: stopped runs and stalled or failed jobs.
   const actionable: { key: string; title: string; detail: string; kind: StatusKind; label: string; actions: OpsAction[] }[] = [];
   for (const r of [...(ops?.research.failed ?? [])].slice(0, 4)) {
@@ -222,24 +203,107 @@ export function CommandCenter() {
   const notSetUp = allSources.length - sources.length;
   const keys = (ops?.integrations.keys ?? []).filter((k) => k.configured || k.status === "invalid");
 
+  const liveRuns = ops?.research.active ?? [];
+  const looseJobs = (ops?.jobs.items ?? []).filter((j) => j.state === "running" && !j.run_id);
+  const rows: WorkRow[] = [
+    ...liveRuns.map(
+      (r): WorkRow => ({
+        id: `run:${r.id}`,
+        title: runTitle(r),
+        where: r.owner,
+        status: r.status === "running" ? "running" : r.status === "paused" ? "paused" : "waiting",
+        doing: r.detail || (r.stage ? humanize(r.stage) : "Working"),
+        startedAt: r.created_at,
+        reason: r.flags.length ? r.flags.map((f) => FLAG_TEXT[f] ?? humanize(f)).join(", ") : null,
+        actions: r.actions.map((a) => (
+          <OpsActionButton key={a.id} action={a} busy={busy === `${r.id}:${a.id}`} context={runTitle(r)} onRun={() => void run(`${r.id}:${a.id}`, a)} />
+        )),
+      }),
+    ),
+    ...looseJobs.map(
+      (j): WorkRow => ({
+        id: `job:${j.id}`,
+        title: /INFERENCE/.test(j.kind) ? "Local AI task" : humanize(j.kind),
+        where: [j.owner, j.device].filter(Boolean).join(" · ") || null,
+        status: "running",
+        doing: j.stage ? humanize(j.stage) : "Working",
+        startedAt: j.created_at,
+        jobId: j.mine ? j.id : null,
+        reason: j.flags.length ? j.flags.map((f) => FLAG_TEXT[f] ?? humanize(f)).join(", ") : null,
+        actions: j.actions.map((a) => (
+          <OpsActionButton key={a.id} action={a} busy={busy === `${j.id}:${a.id}`} context="job" onRun={() => void run(`${j.id}:${a.id}`, a)} />
+        )),
+      }),
+    ),
+  ];
+
+  const offline = ops != null && ops.workers.total > 0 && ops.workers.online === 0;
+  const state: { sentence: ReactNode; sub?: ReactNode; action?: ReactNode } = !ops
+    ? { sentence: "Checking the platform", sub: "Reading the queue, the devices and what the Brain produced." }
+    : ops.workers.total === 0
+      ? {
+          sentence: <>No computer is <Lit>paired</Lit></>,
+          sub: "Local AI needs at least one paired device. Until then research and scripts only queue.",
+          action: <a href="/admin/models?tab=devices" className={panelButton(true)}>Pair a device</a>,
+        }
+      : offline
+        ? {
+            sentence: <>Every computer is <Lit>offline</Lit></>,
+            sub: `${ops.workers.total} paired, none answering. Nothing that needs local AI can run.`,
+            action: <a href="/admin/models?tab=devices" className={panelButton(true)}>Check devices</a>,
+          }
+        : rows.some((r) => r.status === "running")
+          ? {
+              sentence: <>The Brain is <Lit>working</Lit></>,
+              sub: `${rows.filter((r) => r.status === "running").length} in flight. ${rows.find((r) => r.status === "running")?.title ?? ""}`,
+              action: <a href="#now" className={panelButton(true)}>See what it is doing</a>,
+            }
+          : issues.length > 0
+            ? {
+                sentence: <><Lit>{issues.length}</Lit> {issues.length === 1 ? "thing needs" : "things need"} you</>,
+                sub: issues[0].title,
+                action: <a href="#needs" className={panelButton(true)}>See what to fix</a>,
+              }
+            : {
+                sentence: <>All <Lit>clear</Lit></>,
+                sub: "Nothing is running and nothing is broken. Devices, queue and sources are reporting normally.",
+              };
+
+  const facts = ops
+    ? [
+        { label: `${ops.workers.online} of ${ops.workers.total} computers online`, tone: ops.workers.online > 0 ? ("ok" as const) : ("bad" as const) },
+        ops.jobs.running > 0 ? { label: `${ops.jobs.running} running`, tone: "live" as const } : { label: "Nothing running", tone: "off" as const },
+        ...(ops.jobs.queued > 0 ? [{ label: `${ops.jobs.queued} queued`, tone: "off" as const }] : []),
+        ...(issues.length > 0 ? [{ label: `${issues.length} need you`, tone: "bad" as const }] : []),
+      ]
+    : [];
+
+  // The question behind every number: did the work turn into anything a creator can use?
+  const outcome = !c
+    ? { title: "", line: "", bad: false }
+    : c.research.finished > 0 && c.output.ideas_7d === 0
+      ? {
+          title: "Runs are finishing with nothing to show",
+          line: `${c.research.finished} research run${c.research.finished === 1 ? "" : "s"} ended in the last ${c.window_days} days and no idea was saved. The model is doing work that never reaches a creator: open the runs to see where they stop.`,
+          bad: true,
+        }
+      : c.research.finished === 0 && c.output.ideas_7d === 0
+        ? { title: "Nothing has been produced yet", line: `No research run has finished in the last ${c.window_days} days.`, bad: false }
+        : {
+            title: `${c.output.ideas_7d} idea${c.output.ideas_7d === 1 ? "" : "s"} and ${c.output.scripts_7d} script${c.output.scripts_7d === 1 ? "" : "s"} this week`,
+            line: `${c.output.ideas_today} idea${c.output.ideas_today === 1 ? "" : "s"} today. ${c.research.succeeded} of ${c.research.finished} research runs finished well${c.first_idea.median_seconds != null ? `, and a first idea takes about ${duration(c.first_idea.median_seconds)}` : ""}.${c.output.scripts_failed_7d > 0 ? ` ${c.output.scripts_failed_7d} script${c.output.scripts_failed_7d === 1 ? "" : "s"} failed.` : ""}`,
+            bad: false,
+          };
+
   return (
     <div className="flex flex-col gap-12">
-      <PageHead
-        index="Command center"
-        title={title}
-        lede={lede}
-        actions={
-          <>
-            {ops?.generated_at ? (
-              <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
-                Updated {ago(ops.generated_at)}
-              </span>
-            ) : null}
-            <Button variant="ghost" size="sm" onClick={() => void reload()}>
-              Refresh
-            </Button>
-          </>
-        }
+      <StatePanel
+        eyebrow={`Command center${ops?.generated_at ? ` · updated ${ago(ops.generated_at)}` : ""}`}
+        sentence={state.sentence}
+        sub={state.sub}
+        working={liveRuns.length > 0 || (ops?.jobs.running ?? 0) > 0}
+        action={state.action}
+        facts={facts}
       />
 
       {opsError ? <InlineError message={opsError} onRetry={() => void reload()} /> : null}
@@ -252,66 +316,35 @@ export function CommandCenter() {
         </div>
       ) : null}
 
-      {ops || c ? (
-        <Block index="Right now" title="The platform in numbers" rule={false}>
-          <Figures>
-            <Figure
-              label="Active creators"
-              value={c ? `${c.creators.active_7d}/${c.creators.total}` : "—"}
-              hint="Signed in, last 7 days"
-              href="/admin/creators"
-            />
-            <Figure
-              label="Channels"
-              value={c ? c.channels.total : "—"}
-              hint={c ? `${c.channels.with_persona} with a persona` : undefined}
-              href="/admin/channels"
-            />
-            <Figure
-              label="Devices online"
-              value={ops ? `${ops.workers.online}/${ops.workers.total}` : "—"}
-              tone={ops && ops.workers.online === 0 ? "danger" : "plain"}
-              hint={ops && ops.workers.online === 0 ? "Local AI cannot run" : "Paired computers"}
-              href="/admin/models?tab=devices"
-            />
-            <Figure
-              label="Running"
-              value={ops ? ops.jobs.running : "—"}
-              hint={ops ? `${ops.jobs.queued} queued` : undefined}
-              href="/admin/brain"
-            />
-            <Figure
-              label="Failed, 24 h"
-              value={ops ? ops.jobs.failed_recent : "—"}
-              tone={ops && ops.jobs.failed_recent > 0 ? "danger" : "plain"}
-              hint={ops && ops.jobs.stuck > 0 ? `${ops.jobs.stuck} stalled` : "Jobs"}
-              href="/admin/brain#failures"
-            />
-            <Figure
-              label="Research success"
-              value={c ? percent(c.research.rate) : "—"}
-              hint={c ? `${c.research.succeeded} of ${c.research.finished} runs, 7 days` : undefined}
-              href="/admin/analytics"
-            />
-            <Figure
-              label="Ideas today"
-              value={c ? c.output.ideas_today : "—"}
-              hint={c ? `${c.output.ideas_7d} in 7 days` : undefined}
-              href="/admin/content"
-            />
-            <Figure
-              label="Scripts today"
-              value={c ? c.output.scripts_today : "—"}
-              hint={c ? `${c.output.scripts_7d} in 7 days` : undefined}
-              href="/admin/content"
-            />
-            <Figure
-              label="First idea"
-              value={c ? duration(c.first_idea.median_seconds) : "—"}
-              hint={c ? `Median of ${c.first_idea.measured} runs` : undefined}
-              href="/admin/analytics"
-            />
-          </Figures>
+      {ops ? (
+        <Block
+          id="now"
+          index="Right now"
+          title={rows.length ? "What the Brain is doing" : "Nothing is running"}
+          rule={false}
+          aside={<Go href="/admin/brain">Brain operations</Go>}
+        >
+          <LiveWork
+            rows={rows}
+            empty={
+              <p className="max-w-[62ch] text-[0.9375rem] leading-[1.55] text-muted">
+                No research run or job is in flight on any device.
+                {ops.jobs.queued > 0 ? ` ${ops.jobs.queued} queued and waiting for a device.` : ""}
+              </p>
+            }
+          />
+        </Block>
+      ) : null}
+
+      {c ? (
+        <Block index="Is it producing anything" title={outcome.title}>
+          <p className={`max-w-[62ch] text-[0.9375rem] leading-[1.55] ${outcome.bad ? "text-danger" : "text-muted"}`}>
+            {outcome.line}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Go href="/admin/research">Research runs</Go>
+            <Go href="/admin/analytics">All numbers</Go>
+          </div>
         </Block>
       ) : null}
 
@@ -320,6 +353,7 @@ export function CommandCenter() {
           main={
             <>
               <Block
+                id="needs"
                 index="What needs intervention"
                 title={healthy ? "Nothing needs you" : "Needs intervention"}
                 aside={<Go href="/admin/brain">Brain operations</Go>}
@@ -367,18 +401,9 @@ export function CommandCenter() {
                 </Block>
               ) : null}
 
-              <Block index="Are creators getting useful results" title="Output, last 7 days">
+              <Block index="When it does not work" title="Why runs stop">
                 {c ? (
                   <>
-                    <Figures>
-                      <Figure label="Ideas" value={c.output.ideas_7d} />
-                      <Figure label="Scripts ready" value={c.output.scripts_7d} />
-                      <Figure
-                        label="Scripts failed"
-                        value={c.output.scripts_failed_7d}
-                        tone={c.output.scripts_failed_7d > 0 ? "needs" : "plain"}
-                      />
-                    </Figures>
                     {c.failure_causes.length > 0 ? (
                       <Ledger label="Why research runs stopped">
                         {c.failure_causes.map((f) => (

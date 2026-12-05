@@ -4,12 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
-import { dashboardApi, type DashboardData } from "@/lib/dashboard-api";
+import {
+  dashboardApi,
+  dashboardRequest,
+  effectiveStatus,
+  liveJobId,
+  relativeTime,
+  type DashboardData,
+} from "@/lib/dashboard-api";
+import type { StoredCandidate } from "@/lib/types";
 import { ago, researchApi, type BoardCard, type IdeaSummary } from "@/lib/research-api";
 import { useActivityControl, useActivityFeed } from "@/components/activity-provider";
 import { AttentionSection, InlineError, Welcome } from "@/components/dashboard-sections";
-import { AutonomousControls } from "@/components/autonomous-controls";
-import { Block, Go, Ledger, LedgerRow, PageHead } from "@/components/dash/kit";
+import { Block, Go, Ledger, LedgerRow } from "@/components/dash/kit";
+import { Lit, LiveWork, StatePanel, panelButton, type WorkRow } from "@/components/dash/brain-now";
 import { BrainCanvas } from "@/components/landing/brain-canvas";
 import { useThemeTone } from "@/components/theme";
 import { Button, Skeleton, useToast } from "@/components/ui";
@@ -30,14 +38,15 @@ import {
 } from "./idea-parts";
 
 /**
- * The creator's desk at `/`: one question, "what should I create next?".
+ * The creator's desk at `/`. It answers, in this order and in words: what is
+ * the state right now, what is the Brain doing (with its live output), what
+ * did it write that did not qualify, and what should I create next.
  *
- * One recommendation at a time, for one channel at a time. What is running,
- * and Pause / Stop / Resume, live in the Activity panel and are not repeated
- * here. The shell's activity feed already polls; this page reads the full
- * dashboard once and again whenever that feed reports a change.
+ * The shell's activity feed already polls; this page reads the full dashboard
+ * once and again whenever that feed reports a change.
  */
 
+const sentenceCase = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 const time = (i: Pick<IdeaSummary, "created_at">) => (i.created_at ? Date.parse(i.created_at) || 0 : 0);
 
 /** Qualified ideas first (best score, then newest), then exploratory, newest first. */
@@ -77,6 +86,8 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
   const [rejecting, setRejecting] = useState<IdeaSummary | null>(null);
   const [starting, setStarting] = useState(false);
   const [boardBusy, setBoardBusy] = useState<string | null>(null);
+  // What the model wrote that never became an idea: shown so the work is visible.
+  const [concepts, setConcepts] = useState<StoredCandidate[] | null>(null);
   // Rendered on the client only, so the server and the browser agree.
   const [hour, setHour] = useState<number | null>(null);
   useEffect(() => setHour(new Date().getHours()), []);
@@ -118,7 +129,13 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
 
   useEffect(() => {
     setIdeas(null);
-    if (channelId) void loadIdeas(channelId);
+    setConcepts(null);
+    if (!channelId) return;
+    void loadIdeas(channelId);
+    api
+      .storedCandidates(channelId, "concept")
+      .then((r) => setConcepts(r.items))
+      .catch(() => setConcepts([]));
   }, [channelId, loadIdeas]);
 
   // The shell's feed is the poller. When it reports different work or
@@ -203,21 +220,153 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
   const stoppedRuns = (data?.recent ?? []).some((r) => r.resume);
   const needsYou = (data?.actions.length ?? 0) > 0 || stoppedRuns;
 
+  const active = feed?.snap?.active ?? data?.active ?? [];
+  const running = active.filter((x) => effectiveStatus(x) === "running");
+  const waiting = active.filter((x) => effectiveStatus(x) === "waiting_for_worker");
+  const blockers = (data?.actions ?? []).filter((x) => x.severity === "blocker");
+  const lastRun = (data?.recent ?? []).find((r) => r.kind.includes("research") || r.resume) ?? data?.recent?.[0] ?? null;
+  const unpaired = data?.worker?.paired === false;
+
+  const act = async (label: string, target: { method: string; path: string } | null) => {
+    if (!target) return;
+    if (label === "Stop" && !window.confirm("Stop this? What it has already saved is kept.")) return;
+    try {
+      await dashboardRequest(target.method, target.path, {});
+      toast(label === "Stop" ? "Stopping" : label === "Pause" ? "Pausing at the next safe point" : "Resumed", "success");
+      control?.refresh({ full: true });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : `Could not ${label.toLowerCase()}`, "danger");
+    }
+  };
+
+  const rows: WorkRow[] = active.map((x) => {
+    const st = effectiveStatus(x);
+    return {
+      id: x.id,
+      title: x.label,
+      where: x.channel_name,
+      status: st === "waiting_for_worker" ? "waiting" : st,
+      doing: sentenceCase(x.detail || x.child?.label || (x.stage ? x.stage.replace(/_/g, " ") : st === "running" ? "Working" : "Waiting its turn")),
+      progress: x.progress ? { done: x.progress.done, total: x.progress.total } : null,
+      startedAt: x.started_at,
+      model: x.model ?? x.child?.model ?? null,
+      jobId: liveJobId(x),
+      reason: st === "waiting_for_worker" ? x.reason || "Waiting for your computer to come online." : st === "queued" && x.queue_ahead ? `${x.queue_ahead} ahead of it in the queue.` : null,
+      actions: (
+        <>
+          {x.pause ? (
+            <Button size="sm" variant="ghost" onClick={() => void act("Pause", x.pause)}>
+              Pause
+            </Button>
+          ) : null}
+          {x.resume ? (
+            <Button size="sm" variant="secondary" onClick={() => void act("Resume", x.resume)}>
+              Resume
+            </Button>
+          ) : null}
+          {x.cancel ? (
+            <Button size="sm" variant="danger" onClick={() => void act("Stop", x.cancel)}>
+              Stop
+            </Button>
+          ) : null}
+        </>
+      ),
+    };
+  });
+
+  const state: { sentence: React.ReactNode; sub?: React.ReactNode; action?: React.ReactNode } = !data
+    ? { sentence: "Checking on the Brain" }
+    : firstRun
+      ? { sentence: <>Give the Brain a <Lit>channel</Lit></>, sub: "It researches, invents ideas and writes scripts for one channel at a time." }
+      : unpaired
+        ? {
+            sentence: <>Your computer is <Lit>not connected</Lit></>,
+            sub: "Research and scripts run on your own machine. Until it is paired and online, work only queues.",
+            action: (
+              <Link href="/settings/devices" className={panelButton(true)}>
+                Connect your computer
+              </Link>
+            ),
+          }
+        : running.length > 0
+          ? {
+              sentence: <>The Brain is <Lit>working</Lit></>,
+              sub: `${running[0].label}${running[0].channel_name ? ` for ${running[0].channel_name}` : ""}. ${rows.find((r) => r.id === running[0].id)?.doing ?? ""}`,
+              action: (
+                <a href="#now" className={panelButton(true)}>
+                  Watch it
+                </a>
+              ),
+            }
+          : waiting.length > 0
+            ? {
+                sentence: <>Work is <Lit>waiting</Lit> for your computer</>,
+                sub: "It is paired but not answering. Start the worker and the queue moves.",
+                action: (
+                  <Link href="/settings/devices" className={panelButton(true)}>
+                    Check your computer
+                  </Link>
+                ),
+              }
+            : blockers.length > 0
+              ? {
+                  sentence: <><Lit>{blockers.length}</Lit> {blockers.length === 1 ? "thing is" : "things are"} blocked</>,
+                  sub: blockers[0].title,
+                  action: (
+                    <a href="#needs" className={panelButton(true)}>
+                      See what to fix
+                    </a>
+                  ),
+                }
+              : hero
+                ? {
+                    sentence: <>An idea is <Lit>ready</Lit> to read</>,
+                    sub: hero.title,
+                    action: (
+                      <Link href={`/research/ideas/${hero.id}`} className={panelButton(true)}>
+                        Open the idea
+                      </Link>
+                    ),
+                  }
+                : {
+                    sentence: <>Nothing is <Lit>running</Lit></>,
+                    sub: channel ? `No idea is waiting for ${channel.name}. Start research and follow it here.` : "Start research and follow it here.",
+                    action: channel ? (
+                      <button type="button" className={panelButton(true)} disabled={starting} onClick={() => void startResearch()}>
+                        {starting ? "Starting…" : "Run research"}
+                      </button>
+                    ) : null,
+                  };
+
+  const facts = data
+    ? [
+        unpaired
+          ? { label: "Computer not connected", tone: "bad" as const }
+          : data.worker?.online
+            ? { label: `${data.worker.device_name ?? "Computer"} online`, tone: "ok" as const }
+            : { label: "Computer offline", tone: "bad" as const },
+        running.length
+          ? { label: `${running.length} running`, tone: "live" as const }
+          : { label: "Nothing running", tone: "off" as const },
+        ...(active.length - running.length > 0 ? [{ label: `${active.length - running.length} queued`, tone: "off" as const }] : []),
+        ...((data.actions.length ?? 0) > 0 ? [{ label: `${data.actions.length} need you`, tone: "bad" as const }] : []),
+      ]
+    : [];
+
   return (
     <div className="flex flex-col gap-12">
-      <PageHead
-        index={greeting(displayName, hour)}
-        title={
-          <>
-            What should you create <Highlight>next</Highlight>?
-          </>
-        }
-        actions={
-          data && channels.length > 0 ? (
-            <ChannelSwitch channels={channels} value={channelId} onChange={(id) => chooseChannel(id)} />
-          ) : null
-        }
+      <StatePanel
+        eyebrow={greeting(displayName, hour)}
+        sentence={state.sentence}
+        sub={state.sub}
+        working={running.length > 0}
+        action={state.action}
+        facts={facts}
       />
+
+      {data && channels.length > 1 ? (
+        <ChannelSwitch channels={channels} value={channelId} onChange={(id) => chooseChannel(id)} />
+      ) : null}
 
       {loadError && !data ? <InlineError message={loadError} onRetry={() => void loadData()} /> : null}
 
@@ -232,19 +381,50 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
 
       {data && !firstRun ? (
         <>
-          {data.worker?.paired === false || working ? (
-            <div className="-mt-6 flex flex-col gap-2 text-[0.8125rem] leading-[1.5] text-muted">
-              {data.worker?.paired === false ? (
-                <p>
-                  Your computer is not connected, so research and scripts wait.{" "}
-                  <Link href="/settings/devices" className="font-medium text-text underline underline-offset-4">
-                    Connect it
-                  </Link>
+          <Block id="now" index="Right now" title={rows.length ? "What the Brain is doing" : "Nothing is running"} rule={false}>
+            <LiveWork
+              rows={rows}
+              empty={
+                <p className="max-w-[62ch] text-[0.9375rem] leading-[1.55] text-muted">
+                  {lastRun
+                    ? `The last research ${lastRun.status === "done" ? "finished" : `ended (${String(lastRun.status ?? "stopped").replace(/_/g, " ")})`}${relativeTime(lastRun.at) ? ` ${relativeTime(lastRun.at)}` : ""}.`
+                    : "No research has run yet."}{" "}
+                  Start one and you can watch every step here.
                 </p>
-              ) : null}
-              {working ? <p>The Brain is working. Follow it, pause it or stop it in Activity.</p> : null}
-            </div>
+              }
+            />
+          </Block>
+
+          {concepts && concepts.length > 0 && !hero ? (
+            <Block
+              index="Written, not qualified"
+              title={`${concepts.length} concept${concepts.length === 1 ? "" : "s"} did not become ideas`}
+              aside={channelId ? <Go href={`/channels/${channelId}#discover`}>All stored concepts</Go> : null}
+            >
+              <p className="max-w-[62ch] text-[0.9375rem] leading-[1.55] text-muted">
+                The Brain did write these, but none has passed the quality check, so nothing was saved as an idea.
+                They are leads, not recommendations.
+              </p>
+              <ul className="flex flex-col divide-y divide-border border-y border-border">
+                {concepts.slice(0, 4).map((c) => (
+                  <li key={c.id} className="flex flex-col gap-1 py-4">
+                    <span className="text-[0.9375rem] font-medium leading-snug">{c.title}</span>
+                    {c.premise || c.hook ? (
+                      <span className="max-w-[68ch] text-[0.8125rem] leading-[1.5] text-muted">{c.premise || c.hook}</span>
+                    ) : null}
+                    <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+                      {c.validation === "rejected" && c.validation_reason ? `Rejected: ${c.validation_reason}` : c.validation.replace(/_/g, " ")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Block>
           ) : null}
+
+          <div className="flex flex-col gap-2 border-t-[1.5px] border-text pt-5">
+            <span className="folio">What to create next</span>
+            <h2 className="app-h2">{hero ? "The best idea on your desk" : "No idea is ready yet"}</h2>
+          </div>
 
           {channels.length === 0 ? (
             <EmptyDesk
@@ -320,7 +500,9 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
 
           {needsYou ? (
             <div className="border-t-[1.5px] border-text pt-5">
-              <AttentionSection actions={data.actions} recent={data.recent} onChanged={refresh} />
+              <div id="needs" className="scroll-mt-24">
+                <AttentionSection actions={data.actions} recent={data.recent} onChanged={refresh} />
+              </div>
             </div>
           ) : null}
 
@@ -373,11 +555,6 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
           ) : null}
         </>
       ) : null}
-
-      {/* The operating mode and the machine's real resources, for every creator
-          including a first-run one — the person who most needs to turn
-          autonomy on cannot be the one who cannot see the control. */}
-      {data ? <AutonomousControls /> : null}
 
       <RejectDialog idea={rejecting} actions={actions} onClose={() => setRejecting(null)} />
     </div>
