@@ -4,6 +4,7 @@ Runs at phone and desktop widths and writes docs/screens/a11y.json. Exits non-ze
 on any serious or critical violation.
 """
 import json
+import os
 import pathlib
 import sys
 
@@ -11,7 +12,10 @@ from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 AXE = pathlib.Path(__file__).parent / "lib" / "axe.min.js"
-BASE = __import__("os").environ.get("CLIPDESK_WEB_URL", "http://localhost:3100")
+BASE = os.environ.get("CLIPDESK_WEB_URL", "http://localhost:3100")
+# Optional comma-separated page-name filter, so one screen can be re-checked
+# after a fix without re-running the whole site.
+ONLY = {n.strip() for n in os.environ.get("CLIPDESK_A11Y_ONLY", "").split(",") if n.strip()}
 
 CREATOR_PAGES = [
     ("welcome", "/welcome"),
@@ -26,6 +30,8 @@ CREATOR_PAGES = [
     ("live", "/live"),
     ("results", "/results"),
     ("history", "/history"),
+    ("discover", "/discover"),
+    ("research", "/research"),
     ("settings", "/settings"),
     ("help", "/help"),
     ("leaderboard", "/leaderboard"),
@@ -85,6 +91,8 @@ def main() -> int:
                     page = context.new_page()
                     page.set_default_timeout(20000)
                     for page_name, path in pages:
+                        if ONLY and page_name not in ONLY:
+                            continue
                         key = f"{size_name}-{theme}-{page_name}"
                         try:
                             page.goto(f"{BASE}{path}?theme={theme}", wait_until="domcontentloaded")

@@ -16,6 +16,8 @@ export default {
         accent: "var(--accent)",
         "accent-soft": "var(--accent-soft)",
         "accent-ink": "var(--accent-ink)",
+        hi: "var(--hi)",
+        "hi-ink": "var(--hi-ink)",
         needs: "var(--needs)",
         "needs-soft": "var(--needs-soft)",
         danger: "var(--danger)",
@@ -42,6 +44,8 @@ export default {
         24: "var(--space-24)",
       },
       fontFamily: {
+        sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-bricolage)", "Georgia", "serif"],
         mono: ["var(--font-geist-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       transitionTimingFunction: {

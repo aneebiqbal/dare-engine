@@ -69,6 +69,12 @@ import type {
   TourProgress,
   User,
   VoiceOver,
+  Discovery,
+  DiscoveredVideo,
+  DiscoveryChannel,
+  ResearchBrief,
+  DiscoveryQuota,
+  CreativeMemoryItem,
 } from "./types";
 
 export type {
@@ -142,6 +148,12 @@ export type {
   TourProgress,
   User,
   VoiceOver,
+  Discovery,
+  DiscoveredVideo,
+  DiscoveryChannel,
+  ResearchBrief,
+  DiscoveryQuota,
+  CreativeMemoryItem,
 } from "./types";
 
 export class ApiError extends Error {
@@ -692,6 +704,25 @@ export const api = {
     ),
   deleteReferenceVideo: (channelId: string, id: string, videoId: string) =>
     del(`/me/channels/${channelId}/references/${id}/videos/${videoId}`),
+  // YouTube-first discovery: the real videos and channels a channel's research
+  // found, plus the structured brief and the remaining search capacity.
+  channelDiscovery: (channelId: string, params = "") =>
+    get<Discovery>(`/me/channels/${channelId}/discovery${params}`),
+  topicSuggestions: (channelId: string) =>
+    get<{ items: Suggestion[] }>(`/me/channels/${channelId}/topic-suggestions`),
+  // Creator memory: what this channel has liked and rejected, used as steer by
+  // the lab and shown beside the references so the creator sees the through-line.
+  creativeMemory: (channelId: string, purpose = "ideation") =>
+    get<{ items: CreativeMemoryItem[] }>(
+      `/creative-memory?channel_id=${channelId}&purpose=${purpose}`,
+    ),
+  rememberSignal: (fields: {
+    signal: string;
+    channel_id: string;
+    topic_id?: string;
+    idea_id?: string;
+    note?: string;
+  }) => post<{ ok: boolean }>("/creative-memory/signal", fields),
 
   cardImageUrl: (id: string) => `${browserBase()}/missions/${id}/card.svg`,
   pdfUrl: (id: string) => `${browserBase()}/ideas/${id}/pdf`,

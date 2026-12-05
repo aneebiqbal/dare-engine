@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import { GeistMono, GeistSans } from "geist/font";
 import { ToastProvider } from "@/components/ui";
 import { ThemeScript } from "@/components/theme-script";
@@ -10,14 +11,34 @@ export const metadata: Metadata = {
   description: "The Short is written before the game is played.",
 };
 
+/* Both typefaces are SIL OFL 1.1 and self-hosted (licences sit beside the
+   files, next to the launch page's own copies). */
+const bricolage = localFont({
+  src: "./landing/fonts/bricolage-grotesque-latin-standard.woff2",
+  variable: "--font-bricolage",
+  weight: "200 800",
+  display: "swap",
+  declarations: [{ prop: "font-stretch", value: "75% 100%" }],
+  adjustFontFallback: "Arial",
+});
+const instrument = localFont({
+  src: "./landing/fonts/instrument-serif-latin-italic.woff2",
+  variable: "--font-instrument",
+  weight: "400",
+  style: "italic",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: "Times New Roman",
+});
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
-      <body className={`${GeistSans.className} ${GeistMono.variable} bg-bg text-text antialiased`}>
+    <html lang="en" className={`dark ${bricolage.variable} ${instrument.variable}`}>
+      <body className={`${GeistSans.className} ${GeistMono.variable} bg-bg font-sans text-text antialiased`}>
         <ThemeScript />
         <ErrorReporter />
         <ToastProvider>{children}</ToastProvider>
