@@ -35,6 +35,52 @@ def test_unreachable_provider_reports_llm_error_not_a_crash():
         client.complete_json("s", "u", kind="research", model="override")
 
 
+@pytest.mark.parametrize("error", [
+    ConnectionResetError("reset by peer"),
+    BrokenPipeError("pipe closed"),
+    OSError("raw socket failure"),
+    EOFError("closed mid-reply"),
+], ids=lambda e: type(e).__name__)
+def test_a_raw_socket_error_is_an_llm_error(monkeypatch, error):
+    """A loaded host can surface a reset connection straight from the socket
+    layer, bypassing urllib's URLError wrapper. Callers must still see one
+    honest failure type (found intermittent 2026-12-05)."""
+
+    def boom(*_a, **_k):
+        raise error
+
+    monkeypatch.setattr("urllib.request.urlopen", boom)
+    client = OpenAICompatibleLLM("http://127.0.0.1:1/v1", "key", "model", timeout=2)
+    with pytest.raises(LLMError):
+        client.complete_json("s", "u", kind="research", model="override")
+
+
+def test_a_non_json_reply_is_an_llm_error(monkeypatch):
+    """A provider (or a captive portal) that answers with HTML used to raise
+    JSONDecodeError out of the transport."""
+
+    class _Reply:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_exc):
+            return False
+
+        def read1(self, _n):
+            return b"<html>not json</html>" if not getattr(self, "sent", False) else b""
+
+    reply = _Reply()
+
+    def one_shot(*_a, **_k):
+        reply.sent = True
+        return reply
+
+    monkeypatch.setattr("urllib.request.urlopen", one_shot)
+    client = OpenAICompatibleLLM("http://127.0.0.1:1/v1", "key", "model", timeout=2)
+    with pytest.raises(LLMError):
+        client.complete_json("s", "u", kind="research", model="override")
+
+
 def test_stub_never_invents_output():
     with pytest.raises(LLMError):
         StubLLM().complete_json("s", "u", kind="cards")

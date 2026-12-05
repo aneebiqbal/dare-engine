@@ -68,6 +68,12 @@ accept: $(VENV)/bin/python
 test: $(VENV)/bin/python
 	$(VENV)/bin/python -m pytest tests -v
 
+# One private database per run: two suites can execute concurrently without
+# truncating each other's rows.
+test-isolated: $(VENV)/bin/python
+	CLIPDESK_TEST_ISOLATE=1 DATABASE_URL=$(TEST_DB_URL) \
+	DATABASE_URL_DIRECT=$(TEST_DB_URL) $(VENV)/bin/python -m pytest tests/unit tests/security -q
+
 # Fail if the mock layer leaks into app code, or a GPL/AGPL dep is in the core.
 check: $(VENV)/bin/python
 	$(VENV)/bin/python -m pytest tests/unit/test_no_mock.py tests/unit/test_licence.py -v

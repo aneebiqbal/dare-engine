@@ -21,6 +21,15 @@ for _src, _name in ((ROOT / "shared" / "llm.py", "llm_shared"),
         _spec.loader.exec_module(_mod)
         sys.modules[_name] = _mod
 
+# A private database per session, so two suites never share rows. No-op unless
+# CLIPDESK_TEST_ISOLATE=1 (see tests/isolated_db.py). Provisioning imports the
+# app to migrate, which constructs `settings` once — so it must run only after
+# the hermetic environment below is scrubbed, or a real provider key from .env
+# would be frozen into every test.
+_iso_spec = _ilu.spec_from_file_location("isolated_db", ROOT / "tests" / "isolated_db.py")
+_iso_mod = _ilu.module_from_spec(_iso_spec)
+_iso_spec.loader.exec_module(_iso_mod)
+
 # pydantic-settings gives the environment precedence over .env, so an empty
 # value here keeps the worker's MLX bridge off unless a test opts in.
 os.environ["MLX_WHISPER_URL"] = ""
@@ -35,6 +44,8 @@ for _key in ("YOUTUBE_API_KEY", "TAVILY_API_KEY", "EXA_API_KEY",
 # model is cached; that turns a slow CPU test into a hung one.
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
+
+_iso_mod.provision()
 
 
 import pytest as _pytest

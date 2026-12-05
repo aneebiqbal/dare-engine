@@ -152,6 +152,15 @@ ensure_db() {
       tail -5 "$DEV_DIR/logs/migrate.log" >&2
       exit 5
     }
+  # Two live runtimes on one database contend for a single queue: the claim SQL
+  # fences by deployment id, and two stacks can resolve to the same one.
+  DATABASE_URL="$url" DATABASE_URL_DIRECT="$url" \
+  .venv/bin/python "$ROOT/scripts/runtime_preflight.py" >/dev/null || {
+    echo "refusing to start: another live deployment holds $DB_NAME." >&2
+    echo "  give this stack its own DEPLOYMENT_ID or database," >&2
+    echo "  or set CLIPDESK_ALLOW_SHARED_DB=1 to accept the contention." >&2
+    exit 5
+  }
 }
 
 common_env() {

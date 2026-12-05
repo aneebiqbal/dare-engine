@@ -163,7 +163,7 @@ class OpenAICompatibleLLM:
                     total += len(chunk)
                     if total > MAX_RESPONSE_BYTES:
                         raise LLMError("LLM response too large")
-                return json.loads(b"".join(chunks).decode("utf-8"))
+                return self._decode(chunks)
         except urllib.error.HTTPError as exc:
             detail = exc.read()[:500].decode(errors="replace")
             raise LLMError(f"LLM HTTP {exc.code}: {detail}") from None
@@ -173,6 +173,19 @@ class OpenAICompatibleLLM:
             # socket.timeout / TimeoutError is not a URLError; wrap it so the
             # caller sees one honest failure type instead of an uncaught error.
             raise LLMError(f"LLM timed out after {limit:.0f}s") from exc
+        except (OSError, EOFError) as exc:
+            # A reset or broken socket escapes the socket layer raw on a loaded
+            # host (measured 2026-12-05: ConnectionResetError / BrokenPipeError
+            # reached callers instead of LLMError). One honest failure type.
+            raise LLMError(f"LLM unreachable: {exc}") from exc
+
+    @staticmethod
+    def _decode(chunks: list[bytes]) -> dict:
+        """Parse a provider reply, reporting bad payloads as LLM failures."""
+        try:
+            return json.loads(b"".join(chunks).decode("utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise LLMError(f"LLM returned invalid JSON: {exc}") from exc
 
     def _post_ollama(self, messages: list[dict], model: str | None = None,
                      max_tokens: int | None = None, think: bool | None = None,
@@ -220,7 +233,7 @@ class OpenAICompatibleLLM:
                     total += len(chunk)
                     if total > MAX_RESPONSE_BYTES:
                         raise LLMError("LLM response too large")
-                data = json.loads(b"".join(chunks).decode("utf-8"))
+                data = self._decode(chunks)
         except urllib.error.HTTPError as exc:
             detail = exc.read()[:500].decode(errors="replace")
             raise LLMError(f"LLM HTTP {exc.code}: {detail}") from None
@@ -228,6 +241,8 @@ class OpenAICompatibleLLM:
             raise LLMError(f"LLM unreachable: {exc.reason}") from None
         except TimeoutError as exc:
             raise LLMError(f"LLM timed out after {limit:.0f}s") from exc
+        except (OSError, EOFError) as exc:
+            raise LLMError(f"LLM unreachable: {exc}") from exc
         message = (data.get("message") or {})
         return {
             "choices": [{"message": {"content": message.get("content") or ""}}],

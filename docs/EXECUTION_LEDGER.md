@@ -4,7 +4,28 @@ Canonical truth is `BUILD_STATE.md`. This ledger tracks the autonomous mandate:
 acceptance gates, workstreams, evidence and the next executable task. Updated
 after every verified change.
 
-Last updated: 2026-12-05.
+Last updated: 2026-12-06. Canonical current truth is `BUILD_STATE.md`; earlier
+chronology is in `docs/archive/build-state-history-2026-12-05.md`.
+
+## 2026-12-06 — isolation, the real provider failure, consolidated truth
+
+| Change | Evidence |
+| --- | --- |
+| `shared/llm.py`: raw socket errors (`ConnectionResetError`, `BrokenPipeError`, `OSError`, `EOFError`) and non-JSON replies now wrap into `LLMError` instead of escaping the transport. **Root cause** of the intermittent `test_provider_conformance` failure: under load the socket layer surfaced a reset that `urllib` did not wrap as `URLError`. | probe before fix showed `ESCAPED: ConnectionResetError/BrokenPipeError/OSError`; 4 new regressions in `tests/unit/test_provider_conformance.py` |
+| `tests/isolated_db.py` + conftest wiring: one scratch database per pytest session (`CLIPDESK_TEST_ISOLATE=1`), migrated then dropped. Two suites can no longer truncate each other. | created/migrated/dropped with no leftovers; `make test-isolated` |
+| Ordering bug found by isolation: provisioning imported the app **before** the hermetic env scrub, freezing a real YouTube key from `.env` into `settings` for the whole session. Provisioning now runs after the scrub. | isolated run reported `SET_YT ''` (was the live key); 3 retrieval tests that silently depended on that leak now pass honestly |
+| `scripts/runtime_preflight.py`: reports every deployment holding leases on a database, flags live conflicts and stale leases, exit 3 on conflict unless `CLIPDESK_ALLOW_SHARED_DB=1`. Wired into `scripts/dev_stack.sh up` and `make preflight`. | live report shows `production-6d20f83f` and `development-788999b6` sharing `clipdesk_discover` |
+| Records consolidated: `BUILD_STATE.md` rewritten as a concise current-state + acceptance matrix; full chronology archived to `docs/archive/build-state-history-2026-12-05.md`. | this file |
+
+| Gate | Result |
+| --- | --- |
+| `tests/unit` + `tests/security`, isolated DB | **1785 passed, 3 skipped, 0 failed** (62 s) |
+| TypeScript | clean (`tsc --noEmit -p .`) |
+| Runtime conflict detector | works; detects the two-id sharing of the dev DB |
+
+Not done: production deploy (VPS `1d925404` < local `dad346f`) — not authorized;
+unit suite still absent from GitHub CI; cold-start keyless discovery still
+partial. Concurrent agents' files in this checkout were left uncommitted.
 
 ## Baseline (verified this session)
 
