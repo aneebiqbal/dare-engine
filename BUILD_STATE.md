@@ -30,8 +30,8 @@ cut completion tokens (mean 1,361; eval ≈70% of wall), model-affinity scheduli
 
 | Fact | Value | Evidence |
 | --- | --- | --- |
-| Integrated commit | `dad346f` on `main`, local = `origin/main` | `git ls-remote origin refs/heads/main` |
-| Deployed release | VPS `1d925404` — **behind local by several commits** | read-only `ssh deploy@162.35.45.37 git log -1` |
+| Integrated commit | `main` is several commits past `dad346f` (isolation, inference, identity); local = `origin/main` unless a push is pending | `git log --oneline -6` |
+| Deployed release | VPS `1d925404` — **behind local** | read-only `ssh deploy@162.35.45.37 git log -1` |
 | Worktrees | 11 registered; 2 active branches (`feat/autonomous-creator-intelligence-v2`, `feat/discover-workspace`), 8 `agent-*` worktrees at older commits, `.claude/worktrees/brain` | `git worktree list` |
 | Running runtimes | API `:8012` (this checkout) and `:8010` (`clipdesk-wt`) — **both on `clipdesk_discover`** | `lsof`, process cwd |
 | Worker leases | deployment-scoped claim/reap/fence, contract v2 | `api/app/research_worker.py`, `tests/unit/test_runtime_isolation.py` |
@@ -50,7 +50,7 @@ user can grant.
 | # | Capability | State | Evidence / gap |
 | --- | --- | --- | --- |
 | 1 | Full unit + security suite, isolated DB | **verified** | `make test-isolated`; per-session scratch DB; see ledger entry 2026-12-06 |
-| 2 | Provider conformance (one failure type) | **verified** | raw `OSError`/`EOFError`/bad JSON now wrap to `LLMError`; 4 new regressions |
+| 2 | Provider conformance (one failure type) | **verified** | two real root causes fixed: raw `OSError`/`EOFError`/bad JSON escaped the transport, and a second copy of `shared/llm.py` created a second `LLMError` class so order-dependent tests failed |
 | 3 | Runtime conflict detection | **verified** | `scripts/runtime_preflight.py`; wired into `dev_stack up`; reports the two-id sharing of `clipdesk_discover` |
 | 4 | Deployment exclusivity | **verified (script)** | `deploy-release.sh` flock + atomic symlink swap; open risk: another session deploys in place |
 | 5 | Release parity local ↔ VPS | **partial** | VPS `1d925404` < local `dad346f`; deploy not authorized this session |
@@ -61,6 +61,7 @@ user can grant.
 | 10 | Production packages (recording-ready) | **partial** | dossier PDFs exist from earlier journeys; target is 10 complete packages, count not yet audited |
 | 11 | Clipdesk 2.0 page rebuild | **partial** | many pages rebuilt; no per-page completion audit yet |
 | 12 | Repo quality (README/CI/contributing) | **partial** | CI runs acceptance + licence/mock checks only; **unit suite is not in CI**; docs scattered |
+| 13 | Fast local inference defaults | **verified (code)** | reasoning off by default on direct API and local paths; measured 35–39 s vs 413.6 s. Not re-benchmarked per model at 4K/8K/16K |
 
 ## Open items, in priority order
 
@@ -84,3 +85,55 @@ CLIPDESK_TEST_ISOLATE=1 DATABASE_URL=postgresql://clipdesk:clipdesk@localhost:15
   .venv/bin/python -m pytest tests/unit tests/security -q     # or: make test-isolated
 .venv/bin/python scripts/runtime_preflight.py               # runtime conflicts
 ```
+
+## Cold-start keyless certification, and the production-package gaps — 2026-12-06
+
+### There is no permitted keyless topic→video route
+
+The audit is conclusive. Every keyless route in the code needs a channel id that
+a fresh channel does not have:
+
+| Route | Key | Videos | Works with zero seed |
+| --- | --- | --- | --- |
+| YouTube Data API `search.list` | yes | yes | yes |
+| `youtube_feeds` public upload feed | no | yes | **no** — needs a `UC…` id |
+| reference channels | no (for `UC…`/channel URL) | yes | **no** — creator must add one |
+| `channel_expansion` from `discovered_videos` | no | yes | **no** — needs a prior run |
+| SearXNG | no | **no** — no video engine, `keep_only` pins the list | n/a |
+| GDELT / RSS / GitHub / Stack Exchange | no | no | yes (articles) |
+| SocialCrawl / Tavily / Exa | yes | no | yes |
+
+So `source_plan` now records the limitation as an explicit `keyless_video` skip
+naming both ways in, instead of showing a silently empty video lane.
+
+`scripts/certify_cold_start.py` certifies a fresh channel **independently** of
+`certify_keyless_videos.py` (which seeds a reference). Ran on `clipdesk_ctx`:
+limitation reported verbatim, **0 videos discovered, 0 evidence, nothing
+invented**. The article lanes (GDELT TLS timeout, StackExchange backoff, GitHub
+no match) also returned nothing, and SearXNG is not configured on this stack —
+`dev_stack.sh searxng up` is the lever that would give a cold start real article
+evidence, but its engine policy still cannot return video results.
+
+### Production packages
+
+Two gaps closed from stored records, no new columns:
+
+* `_continue_one` attached the saved script but never filled its package, so a
+  run that timed out left the script `package_pending` forever — no thumbnail,
+  titles or description. It now calls `fill_saved_package` as the inline path
+  does.
+* `export_package` surfaced the edit handoff but not the shoot. It now carries
+  `preparation`: hardware, software, recording prep, the four standard checks,
+  and the demo and B-roll requirements.
+
+Still missing for a full package: **humor** (lives in the on-demand
+`story_treatments` row, which is empty locally) and the treatment's title/thumbnail
+directions. Those need the treatment generated in the same job; not done here.
+
+### Test order-dependence
+
+`test_worker_llm.py` reloaded `shared/llm.py` as `llm_shared`, replacing
+conftest's copy. Two copies means two `LLMError` classes, so `pytest.raises`
+passed or failed by import order — the intermittent provider-conformance
+failures (9 one run, 6 the next, different tests each time). It now reuses the
+registered module. Full suite: **1,791 passed, 3 skipped, 0 failed**.
