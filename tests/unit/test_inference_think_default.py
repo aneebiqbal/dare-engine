@@ -88,6 +88,20 @@ def test_run_ai_honours_an_explicit_reasoning_request(monkeypatch):
     assert fake.kwargs["think"] is True
 
 
+def test_the_shared_client_module_is_not_duplicated():
+    """A second copy of shared/llm.py means a second LLMError class, so an
+    exception raised by one copy fails `except`/`pytest.raises` written against
+    the other — the real cause of the intermittent provider-conformance failure."""
+    import sys
+
+    import llm_shared
+    from app.llm.base import LLMError
+
+    assert research_local.llm_shared is sys.modules["llm_shared"]
+    assert research_local.llm_shared.LLMError is LLMError
+    assert llm_shared.LLMError is LLMError
+
+
 def test_the_direct_local_path_sends_thinking_off(monkeypatch):
     seen = {}
 

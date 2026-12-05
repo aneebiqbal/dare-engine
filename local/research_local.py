@@ -21,10 +21,18 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "api"))
 
-_spec = importlib.util.spec_from_file_location("llm_shared", ROOT / "shared" / "llm.py")
-llm_shared = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(llm_shared)
-sys.modules["llm_shared"] = llm_shared
+# Reuse the caller's `llm_shared` when there is one. Loading a second copy of
+# shared/llm.py creates a second `LLMError` class, and an exception raised by
+# one copy is not an instance of the other — provider tests then failed only
+# when this module happened to be imported first (intermittent 2026-12-05/06).
+_shared = sys.modules.get("llm_shared")
+if _shared is not None and hasattr(_shared, "OpenAICompatibleLLM"):
+    llm_shared = _shared
+else:
+    _spec = importlib.util.spec_from_file_location("llm_shared", ROOT / "shared" / "llm.py")
+    llm_shared = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(llm_shared)
+    sys.modules["llm_shared"] = llm_shared
 
 from app import research  # noqa: E402
 from app.ai import _schema  # noqa: E402
