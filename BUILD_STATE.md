@@ -49,6 +49,28 @@ Known gap: `kind_capability` has no entry for `classify`, `extract`, `scoring`,
 default to `reasoning` and the router sends them to the 35B. That is the next
 repair.
 
+## Release candidate (2026-12-06, in progress)
+
+RC commit is `main` at `06ca514` plus the two reviewed unpushed commits
+(`3bac31d` per-call deadline, `b295fc0` chunked-script test). Gates:
+
+| Gate | Result |
+| --- | --- |
+| Unit + security, isolated DB | **green** — 1793 passed, 3 skipped at `f5f845a`; later agent commits not yet re-run |
+| TypeScript | **clean** |
+| Production build (`scripts/build-web-standalone.sh`) | **green** — `web/.next/standalone` ready |
+| OpenAPI contract | **regenerated**, exact both ways (`06ca514`) |
+| Acceptance | **partial** — first full run 90 passed / 24 failed / 4 errors in 47 min under heavy concurrent DB+worker contention; lifecycle and projects fixtures repaired and pass standalone |
+
+Defects found and fixed while gating: migration `0097` rolled back on a legacy
+`channel_personas` table (renamed aside, `71697ac`); approval fixtures predated
+the complete-script, owned-recording and `review_required` gates
+(`7c4aa1c`). Remaining acceptance failures are being classified; several are
+stale fixtures or a stale `test-web` image rather than RC defects.
+
+Deployment is held until acceptance is green on one quiet run: pushing to
+`main` now triggers CI-gated deploy, so it must not happen before then.
+
 ## Current truth (verified)
 
 | Fact | Value | Evidence |
