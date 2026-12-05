@@ -2048,7 +2048,12 @@ def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None)
     # timed out and the creator saw an error while the Mac kept writing.
     # It now runs in the background under a hard deadline; the idea shows
     # "Writing script" and every page picks the result up when it lands.
-    had_script = bool((idea.get("script") or {}).get("narrative"))
+    # A stored version without a narrative is a partial script from an
+    # interrupted run. It must be rewritten, not retried: `attach_script`
+    # writes version 1 only, so a retry would 409 and leave the idea
+    # "generating" forever (measured 2026-12-06 on four candidates).
+    had_script = bool((idea.get("script") or {}).get("narrative")) \
+        or int(idea.get("current_version") or 0) > 0
     with db.session() as conn:
         with conn.cursor() as cur:
             _set_script_state(cur, idea_id, "generating")

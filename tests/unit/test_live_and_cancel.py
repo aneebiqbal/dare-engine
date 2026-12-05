@@ -335,6 +335,57 @@ def test_regenerate_returns_immediately_and_writes_in_the_background(monkeypatch
     ideas.mark_continuing([idea["id"]], on=False)
 
 
+def test_a_partial_script_is_rewritten_not_retried(monkeypatch):
+    """A stored version with no narrative is a partial script. Retrying would
+    409 in attach_script (version 1 is taken) and leave it generating forever."""
+    import contextlib
+
+    from app import ideas
+
+    idea = {"id": "22222222-2222-2222-2222-222222222222", "topic_id": "t1",
+            "title": "T", "angle": "a", "audience": "b", "why_now": "c", "hook": "d",
+            "promise": "e", "platform": "youtube_long", "sources": [],
+            "script": {"package_pending": ["thumbnail_concept"]}, "current_version": 1}
+
+    class Cur:
+        def execute(self, sql, params=None):
+            self.sql = sql
+
+        def fetchone(self):
+            return ("t1", "slug", "Topic", None, "en")
+
+    class DB:
+        @contextlib.contextmanager
+        def session(self):
+            yield self
+
+        @contextlib.contextmanager
+        def cursor(self):
+            yield Cur()
+
+    started = []
+
+    class FakeThread:
+        def __init__(self, target, args, name, daemon):
+            started.append((target, args))
+
+        def start(self):
+            pass
+
+    monkeypatch.setattr(ideas, "db", DB())
+    monkeypatch.setattr(ideas, "current_user", lambda r: {"id": "u1", "role": "creator"})
+    monkeypatch.setattr(ideas, "get_idea", lambda i: dict(idea))
+    monkeypatch.setattr(ideas, "_can_view", lambda u, i: True)
+    monkeypatch.setattr(ideas, "audit", lambda *a, **k: None)
+    monkeypatch.setattr(ideas, "_set_script_state",
+                        lambda cur, i, state, error=None: True)
+    monkeypatch.setattr(ideas.threading, "Thread", FakeThread)
+
+    ideas.regenerate_idea(idea["id"], None)
+    assert started[0][1][-1] is True
+    ideas.mark_continuing([idea["id"]], on=False)
+
+
 def test_background_writer_never_leaves_an_idea_generating(monkeypatch):
     from app import ideas
 
