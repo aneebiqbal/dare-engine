@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { effectiveStatus, elapsed, humanize, liveJobId as liveJobIdFor, relativeTime } from "@/lib/dashboard-api";
 import type { ActivityItem } from "@/lib/dashboard-api";
 import { LiveOutput } from "@/components/live-output";
+import { LiveDot } from "@/components/work";
 import type { ActivitySnapshot } from "@/components/activity-provider";
 import { useChromeStats } from "./state";
 import { ArtMark, TaskArt } from "./remote-art";
@@ -27,7 +28,7 @@ import {
   type Capability,
 } from "./remote-model";
 import { RemoteBrain } from "./remote-brain";
-import { BigNumber, Empty, Eyebrow, KeyValue, Rule } from "./remote-ui";
+import { BigNumber, Empty, Eyebrow, KeyValue } from "./remote-ui";
 
 function useNow(intervalMs = 1000): number {
   const [now, setNow] = useState(() => Date.now());
@@ -133,100 +134,107 @@ export function NowView({
   const title = item ? titleFor(item, ideas) : "";
 
   return (
-    <div className="flex flex-col gap-7">
-      {/* the state, in editorial type */}
-      <section className="flex flex-col gap-4">
-        <Eyebrow>
-          <span className={`h-1.5 w-1.5 rounded-full ${running.length ? "bg-hi animate-live" : "bg-muted"}`} />
-          Brain · {meta.label}
-        </Eyebrow>
-        <h2 className="font-display text-[clamp(1.85rem,8vw,2.5rem)] font-semibold leading-[0.94] tracking-[-0.032em]">
-          {item ? title : <>Making something <span className="font-serif italic">good.</span></>}
-        </h2>
-        <p className="max-w-[38ch] text-sm leading-relaxed text-muted">{meta.detail}</p>
-
+    <div className="flex flex-col gap-5">
+      {/* status instrument: organism + what the Brain is doing */}
+      <div className="flex items-center gap-3">
         <RemoteBrain
           state={state}
-          size={172}
+          size={54}
           playing={playing}
           done={item && stage >= 0 ? stage : undefined}
           total={stageTotal}
-          className="self-center"
+          className="shrink-0"
         />
+        <div className="min-w-0 flex-1">
+          <p className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+            Brain · <span className="text-accent">{meta.label}</span>
+          </p>
+          <p className="mt-1 truncate text-xs leading-relaxed text-muted">
+            {item ? `${taskTypeOf(item)}${item.channel_name ? ` · ${item.channel_name}` : ""}` : meta.detail}
+          </p>
+        </div>
+        <Equalizer active={Boolean(job)} />
+      </div>
 
-        {item ? (
-          <>
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-accent">{operationFor(item)}</p>
-              <Equalizer active={Boolean(job)} />
+      {/* the live job */}
+      {item ? (
+        <section className="flex flex-col gap-3 rounded-md border border-border bg-surface p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-text">
+              <LiveDot tone={running.length ? "accent" : "muted"} label={meta.label} />
+              {operationFor(item)}
+            </span>
+            <span className="font-mono text-[10px] tabular-nums text-muted">{elapsed(item.started_at, now) ?? "—"}</span>
+          </div>
+
+          <h2 className="font-display text-xl font-semibold leading-tight tracking-[-0.03em]">{title}</h2>
+          <p className="font-mono text-[11px] text-muted">
+            {taskTypeOf(item)}
+            {item.model ?? item.child?.model ? ` · ${item.model ?? item.child?.model}` : ""}
+            {item.channel_name ? ` · ${item.channel_name}` : ""}
+          </p>
+
+          {job ? (
+            <LiveOutput jobId={job} compact />
+          ) : item.detail ? (
+            <p className="text-xs leading-relaxed text-muted">{item.detail}</p>
+          ) : null}
+
+          <div className="flex items-center gap-3 border-t border-border pt-2.5">
+            <StageRing done={stage >= 0 ? stage : 0} total={stageTotal} label={`Stage ${stage + 1} of ${stageTotal}`} live={stage >= 0} />
+            <div className="flex flex-col gap-0.5 font-mono text-[10px] text-muted">
+              <span>{progressLabel(item) ?? "Running"}</span>
+              <span>
+                {exec != null ? `ran ${Math.round(exec)}s` : "executing"}
+                {queued != null && queued > 0 ? ` · waited ${Math.round(queued)}s` : ""}
+              </span>
+              {item.queue_ahead != null ? <span>{item.queue_ahead} ahead in the lane</span> : null}
             </div>
-            <p className="font-mono text-[11px] text-muted">
-              {taskTypeOf(item)}
-              {item.model ?? item.child?.model ? ` · ${item.model ?? item.child?.model}` : ""}
-              {progressLabel(item) ? ` · ${progressLabel(item)}` : ""}
-            </p>
+          </div>
 
-            {job ? (
-              <LiveOutput jobId={job} compact />
-            ) : item.detail ? (
-              <p className="text-sm leading-relaxed text-muted">{item.detail}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {item.href ? (
+              <button
+                type="button"
+                onClick={() => onOpen(item.href!)}
+                className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-text bg-hi px-3.5 py-2 text-xs font-medium text-hi-ink transition duration-1 ease-out hover:shadow-[3px_3px_0_0_var(--text)] active:scale-[0.97]"
+              >
+                Open {taskTypeOf(item).toLowerCase()}
+                <span aria-hidden>→</span>
+              </button>
             ) : null}
-
-            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
-              {item.href ? (
-                <button
-                  type="button"
-                  onClick={() => onOpen(item.href!)}
-                  className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-text bg-hi px-4 py-2 text-sm font-medium text-hi-ink transition duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)] active:scale-[0.97]"
-                >
-                  Open {taskTypeOf(item).toLowerCase()}
-                  <span aria-hidden>→</span>
-                </button>
-              ) : null}
-              {item.pause ? (
-                <button type="button" onClick={() => onPause(item)} className="text-xs font-medium text-muted underline decoration-border underline-offset-4 hover:text-text">
-                  Pause mission
-                </button>
-              ) : null}
-              {item.cancel ? (
-                <button type="button" onClick={() => onStop(item)} className="text-xs font-medium text-danger underline decoration-danger/40 underline-offset-4">
-                  Stop
-                </button>
-              ) : null}
-              {item.instruct ? <GuideForm onSubmit={(text) => onGuide(item, text)} /> : null}
-            </div>
-          </>
-        ) : (
+            {item.pause ? (
+              <button
+                type="button"
+                onClick={() => onPause(item)}
+                className="rounded-full border-[1.5px] border-text px-3.5 py-2 text-xs font-medium transition duration-1 ease-out hover:bg-text hover:text-bg"
+              >
+                Pause mission
+              </button>
+            ) : null}
+            {item.cancel ? (
+              <button
+                type="button"
+                onClick={() => onStop(item)}
+                className="rounded-full border-[1.5px] border-danger px-3.5 py-2 text-xs font-medium text-danger transition duration-1 ease-out hover:bg-danger-soft"
+              >
+                Stop
+              </button>
+            ) : null}
+            {item.instruct ? <GuideForm onSubmit={(text) => onGuide(item, text)} /> : null}
+          </div>
+        </section>
+      ) : (
+        <section className="flex flex-col gap-2 rounded-md border border-border bg-surface p-3.5">
+          <p className="text-sm leading-relaxed text-muted">{meta.detail}</p>
           <Link href={stats.next.href} className="inline-flex items-center gap-2 text-sm font-medium text-accent">
             {stats.next.label} <span aria-hidden>→</span>
           </Link>
-        )}
-      </section>
-
-      <Rule />
-
-      {/* elapsed vs waited, stage position — measured separately */}
-      {item ? (
-        <section className="grid grid-cols-2 gap-4">
-          <div className="flex flex-col gap-1.5">
-            <span className="font-display text-[1.9rem] font-semibold leading-[0.9] tracking-[-0.03em] tabular-nums">
-              {elapsed(item.started_at, now) ?? "—"}
-            </span>
-            <span className="font-mono text-[0.66rem] uppercase tracking-[0.14em] text-muted">
-              Elapsed{exec != null ? ` · ran ${Math.round(exec)}s` : ""}
-            </span>
-            {queued != null && queued > 0 ? (
-              <span className="font-mono text-[10px] text-muted">waited {Math.round(queued)}s before this</span>
-            ) : null}
-          </div>
-          <div className="flex items-start justify-end">
-            <StageRing done={stage >= 0 ? stage : 0} total={stageTotal} label={`Stage ${stage + 1} of ${stageTotal}`} live={stage >= 0} />
-          </div>
         </section>
-      ) : null}
+      )}
 
       {/* the three numbers that matter */}
-      <section className="grid grid-cols-3 gap-3 border-y border-border py-4">
+      <section className="grid grid-cols-3 gap-3 border-y border-border py-3">
         <BigNumber value={running.length} label="Generating" tone={running.length ? "hi" : "default"} />
         <BigNumber value={waiting.length} label="Waiting" />
         <BigNumber value={deliveredToday(delivered).length} label="Done today" />

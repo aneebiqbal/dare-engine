@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { dashboardRequest, humanize, relativeTime } from "@/lib/dashboard-api";
 import type { ActionItem, ActivityItem, RuntimeStatus } from "@/lib/dashboard-api";
-import { Icon } from "@/components/icons";
 import { LiveDot } from "@/components/work";
 import { Dialog } from "@/components/ui";
-import { ActionRow, BigNumber, Empty, Eyebrow, KeyValue, Rule } from "./remote-ui";
+import { ActionRow, BigNumber, Empty, Eyebrow, KeyValue } from "./remote-ui";
 import { MeterBar } from "./remote-gauges";
 import { capabilityOf } from "./remote-model";
 
@@ -402,56 +401,56 @@ export function ComputerView({ active }: { active: ActivityItem[] }) {
   const modelMemGB = num(own.model_mem_bytes) != null ? (num(own.model_mem_bytes) as number) / 1e9 : null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <Panel
-        title="Device"
-        action={
-          <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+    <div className="flex flex-col gap-7">
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <Eyebrow>Your computer</Eyebrow>
+          <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
             <LiveDot tone={online && !stale ? "success" : online ? "muted" : "danger"} label={online ? "online" : "offline"} />
             {online ? (stale ? "Stale" : "Online") : "Offline"}
           </span>
-        }
-      >
-        <div className="overflow-hidden rounded-md border border-border bg-surface">
-          <DeviceCutaway
-            name={name}
-            online={online}
-            stale={stale}
-            cpu={num(sys.cpu_pct)}
-            gpu={num(sys.gpu_pct)}
-            memPct={memPct}
-            memUsedGB={memUsedGB}
-            memTotalGB={memTotalGB}
-            swapGB={swapGB}
-            diskFreeGB={diskFreeGB}
-            tempC={tempC}
-            thermal={thermal}
-            tps={tps}
-            slots={slots}
-            slotsTotal={slotsTotal}
-            activeModel={activeModel}
-            modelMemGB={modelMemGB}
-            modules={modules}
-          />
         </div>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-0 pt-1">
-          <KeyValue label="Model" value={activeModel} />
-          <KeyValue label="Slots" value={slots != null ? `${slots} of ${slotsTotal ?? 1}` : "—"} />
-          <KeyValue
-            label="Pressure"
-            value={pressure ? humanize(pressure) : memPct != null ? `${memPct}% used` : "—"}
-            tone={pressure === "critical" ? "danger" : undefined}
-          />
-          <KeyValue label="Speed" value={tps != null ? `${tps.toFixed(1)} tok/s` : "idle"} />
-        </div>
+        <h2 className="font-display text-[1.6rem] font-semibold leading-[0.95] tracking-[-0.03em]">{name}</h2>
         <p className="font-mono text-[10px] text-muted">
           {error ?? (device ? `Measured ${age != null ? `${Math.round(age)}s ago` : "just now"}` : runtime ? "No paired computer" : "Checking…")}
         </p>
-      </Panel>
+
+        <DeviceCutaway
+          name={name}
+          online={online}
+          stale={stale}
+          cpu={num(sys.cpu_pct)}
+          gpu={num(sys.gpu_pct)}
+          memPct={memPct}
+          memUsedGB={memUsedGB}
+          memTotalGB={memTotalGB}
+          swapGB={swapGB}
+          diskFreeGB={diskFreeGB}
+          tempC={tempC}
+          thermal={thermal}
+          tps={tps}
+          slots={slots}
+          slotsTotal={slotsTotal}
+          activeModel={activeModel}
+          modelMemGB={modelMemGB}
+          modules={modules}
+        />
+
+        <div className="grid grid-cols-3 gap-3 border-y border-border py-3">
+          <BigNumber value={pressure ? humanize(pressure) : memPct != null ? `${memPct}%` : "—"} label="Memory" tone={pressure === "critical" || (memPct != null && memPct > 90) ? "danger" : "default"} />
+          <BigNumber value={tps != null ? tps.toFixed(1) : "idle"} label="Tok / s" />
+          <BigNumber value={slots != null ? `${slots}/${slotsTotal ?? 1}` : "—"} label="Slots" />
+        </div>
+      </section>
 
       {runtime && runtime.models.length > 0 ? (
-        <Panel title="Models" count={runtime.models.length}>
-          <ul className="flex flex-wrap gap-1.5">
+        <section className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <Eyebrow>Models</Eyebrow>
+            <span className="flex-1 border-t border-border" />
+            <span className="font-mono text-[10px] text-muted">{runtime.models.length}</span>
+          </div>
+          <ul className="flex flex-wrap gap-x-3 gap-y-1">
             {runtime.models.slice(0, 6).map((m) => {
               const tone =
                 m.state === "RUNNING"
@@ -464,7 +463,7 @@ export function ComputerView({ active }: { active: ActivityItem[] }) {
               return (
                 <li
                   key={`${m.device_id}:${m.name}`}
-                  className="flex max-w-full items-center gap-1.5 rounded-full bg-surface py-1 pl-2 pr-2.5 ring-surface"
+                  className="flex max-w-full items-center gap-1.5 border-b border-border pb-1"
                   title={`${m.name}${m.size_gb ? ` · ${m.size_gb} GB` : ""}${m.last_error ? `\n${m.last_error}` : ""}`}
                 >
                   <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${CAP_DOT[tone]}`} />
@@ -474,51 +473,46 @@ export function ComputerView({ active }: { active: ActivityItem[] }) {
               );
             })}
           </ul>
-        </Panel>
+        </section>
       ) : null}
 
-      <details className="group rounded-md border border-border bg-surface">
-        <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-xs font-medium [&::-webkit-details-marker]:hidden">
-          Diagnostics
-          <Icon name="arrow" size={12} className="rotate-90 transition-transform group-open:-rotate-90" />
-        </summary>
-        <div className="flex flex-col gap-2.5 border-t border-border px-3 py-3">
-          <MeterBar label="CPU" frac={(num(sys.cpu_pct) ?? 0) / 100} value={num(sys.cpu_pct) != null ? `${Math.round(num(sys.cpu_pct)!)}%` : "—"} />
-          <MeterBar label="GPU" frac={(num(sys.gpu_pct) ?? 0) / 100} value={num(sys.gpu_pct) != null ? `${Math.round(num(sys.gpu_pct)!)}%` : "—"} />
-          <MeterBar
-            label="Unified memory"
-            frac={memPct != null ? memPct / 100 : null}
-            value={memUsedGB != null && memTotalGB ? `${memUsedGB.toFixed(1)} of ${memTotalGB.toFixed(1)} GB` : "—"}
-            tone={memPct != null && memPct > 90 ? "danger" : "hi"}
-          />
-          <MeterBar
-            label="Swap"
-            frac={swapGB != null ? Math.min(1, swapGB / 32) : null}
-            value={swapGB != null ? `${swapGB.toFixed(1)} GB` : "—"}
-            tone={swapGB != null && swapGB > 24 ? "needs" : "hi"}
-          />
-          <div className="grid grid-cols-2 gap-x-3">
-            <KeyValue label="Free disk" value={diskFreeGB != null ? `${diskFreeGB.toFixed(0)} GB` : "—"} />
-            <KeyValue
-              label="Temp"
-              value={tempC != null ? `${Math.round(tempC)} °C` : thermal ? humanize(thermal) : "—"}
-              tone={tempC != null && tempC > 85 ? "needs" : undefined}
-            />
-            <KeyValue
-              label="Network"
-              value={netRx != null ? `↓ ${(netRx / 1e6).toFixed(1)} MB/s` : "—"}
-            />
-            <KeyValue label="Upload" value={netTx != null ? `↑ ${(netTx / 1e6).toFixed(1)} MB/s` : "—"} />
-            <KeyValue label="Worker" value={num(own.worker_rss_bytes) != null ? `${Math.round((num(own.worker_rss_bytes) as number) / 1e6)} MB` : "—"} />
-            <KeyValue label="Resident" value={modelMemGB != null ? `${modelMemGB.toFixed(1)} GB` : "—"} />
-          </div>
-          {runtime?.setup.steps?.length ? (
-            <p className="text-[10px] text-muted">
-              Setup {runtime.setup.steps.filter(Boolean).length} of {runtime.setup.steps.length} steps complete
-            </p>
-          ) : null}
+      <section className="flex flex-col gap-2.5">
+        <div className="flex items-center gap-2">
+          <Eyebrow>Diagnostics</Eyebrow>
+          <span className="flex-1 border-t border-border" />
         </div>
-      </details>
+        <MeterBar label="CPU" frac={(num(sys.cpu_pct) ?? 0) / 100} value={num(sys.cpu_pct) != null ? `${Math.round(num(sys.cpu_pct)!)}%` : "—"} />
+        <MeterBar label="GPU" frac={(num(sys.gpu_pct) ?? 0) / 100} value={num(sys.gpu_pct) != null ? `${Math.round(num(sys.gpu_pct)!)}%` : "—"} />
+        <MeterBar
+          label="Unified memory"
+          frac={memPct != null ? memPct / 100 : null}
+          value={memUsedGB != null && memTotalGB ? `${memUsedGB.toFixed(1)} of ${memTotalGB.toFixed(1)} GB` : "—"}
+          tone={memPct != null && memPct > 90 ? "danger" : "hi"}
+        />
+        <MeterBar
+          label="Swap"
+          frac={swapGB != null ? Math.min(1, swapGB / 32) : null}
+          value={swapGB != null ? `${swapGB.toFixed(1)} GB` : "—"}
+          tone={swapGB != null && swapGB > 24 ? "needs" : "hi"}
+        />
+        <div className="grid grid-cols-2 gap-x-3 pt-1">
+          <KeyValue label="Free disk" value={diskFreeGB != null ? `${diskFreeGB.toFixed(0)} GB` : "—"} />
+          <KeyValue
+            label="Temp"
+            value={tempC != null ? `${Math.round(tempC)} °C` : thermal ? humanize(thermal) : "—"}
+            tone={tempC != null && tempC > 85 ? "needs" : undefined}
+          />
+          <KeyValue label="Network" value={netRx != null ? `↓ ${(netRx / 1e6).toFixed(1)} MB/s` : "—"} />
+          <KeyValue label="Upload" value={netTx != null ? `↑ ${(netTx / 1e6).toFixed(1)} MB/s` : "—"} />
+          <KeyValue label="Worker" value={num(own.worker_rss_bytes) != null ? `${Math.round((num(own.worker_rss_bytes) as number) / 1e6)} MB` : "—"} />
+          <KeyValue label="Resident" value={modelMemGB != null ? `${modelMemGB.toFixed(1)} GB` : "—"} />
+        </div>
+        {runtime?.setup.steps?.length ? (
+          <p className="text-[10px] text-muted">
+            Setup {runtime.setup.steps.filter(Boolean).length} of {runtime.setup.steps.length} steps complete
+          </p>
+        ) : null}
+      </section>
     </div>
   );
 }
@@ -549,108 +543,81 @@ export function ControlView({
   const activeTotal = golden?.active.reduce((n, r) => n + r.active, 0) ?? 0;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-7">
       {!golden ? (
         <Empty>Operating controls are loading.</Empty>
       ) : (
         <>
-          <Panel title="Operating mode">
-            <div className="flex flex-col gap-3 rounded-md border border-border bg-surface px-3 py-3">
-              <ModeDial
-                modes={golden.modes}
-                mode={golden.mode}
-                admitted={golden.admitted.length}
-                disabled={busy}
-                onChoose={onChooseMode}
-              />
-              <p className="text-center text-[11px] leading-relaxed text-muted">{MODE_HINT[golden.mode]}</p>
-              <p className="text-center font-mono text-[10px] text-muted">
-                Admits {golden.admitted.length ? golden.admitted.map((a) => a.label).join(" · ") : "nothing"}
-              </p>
+          <section className="flex flex-col gap-3 rounded-md border border-border bg-surface p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-text">
+                <LiveDot tone={paused ? "danger" : "success"} label={paused ? "paused" : "live"} />
+                {humanize(golden.mode)}
+              </span>
+              <span className="font-mono text-[10px] text-muted">autonomy {paused ? "off" : "on"}</span>
             </div>
-          </Panel>
+            <p className="text-xs leading-relaxed text-muted">{MODE_HINT[golden.mode]}</p>
+            <ModeDial
+              modes={golden.modes}
+              mode={golden.mode}
+              admitted={golden.admitted.length}
+              disabled={busy}
+              onChoose={onChooseMode}
+            />
+            <p className="font-mono text-[10px] leading-relaxed text-muted">
+              Admits {golden.admitted.length ? golden.admitted.map((a) => a.label).join(" · ") : "nothing"}
+            </p>
+          </section>
 
-          <div className="grid grid-cols-2 gap-2">
-            <Stat value={golden.resources.available_gb != null ? `${golden.resources.available_gb} GB` : "—"} label="Free memory" />
-            <Stat value={golden.resources.swap_used_gb != null ? `${golden.resources.swap_used_gb} GB` : "—"} label="Swap in use" />
-            <Stat value={golden.resources.load != null ? golden.resources.load.toFixed(1) : "—"} label="Load" />
-            <Stat value={paused ? "Paused" : "On"} label="Autonomy" tone={paused ? "danger" : "hi"} />
-          </div>
+          <section className="grid grid-cols-2 gap-x-4 gap-y-5 border-y border-border py-4">
+            <BigNumber value={golden.resources.available_gb != null ? `${golden.resources.available_gb}` : "—"} label="Free GB" />
+            <BigNumber value={golden.resources.swap_used_gb != null ? `${golden.resources.swap_used_gb}` : "—"} label="Swap GB" />
+            <BigNumber value={golden.resources.load != null ? golden.resources.load.toFixed(1) : "—"} label="Load" />
+            <BigNumber value={paused ? "Paused" : "On"} label="Autonomy" tone={paused ? "danger" : "hi"} />
+          </section>
 
           {golden.blockers.length > 0 ? (
-            <div className="flex flex-col gap-1 rounded-md bg-needs-soft px-3 py-2.5 text-[11px] text-needs">
+            <section className="flex flex-col gap-1 border-l-2 border-needs pl-3">
               {golden.blockers.map((b) => (
-                <span key={b}>{b}</span>
+                <p key={b} className="text-xs leading-relaxed text-needs">
+                  {b}
+                </p>
               ))}
-            </div>
+            </section>
           ) : (
-            <p className="flex items-center gap-2 text-[11px] text-success">
+            <p className="flex items-center gap-2 text-xs text-success">
               <LiveDot tone="success" label="protected" /> Resource protection clear
             </p>
           )}
 
           {golden.last_defer ? (
-            <p className="text-[11px] text-muted">
+            <p className="font-mono text-[10px] leading-relaxed text-muted">
               Last deferred: {golden.last_defer.reason} · {relativeTime(new Date(golden.last_defer.at * 1000).toISOString())}
             </p>
           ) : null}
           {golden.last_recovery ? (
-            <p className="text-[11px] text-muted">
+            <p className="font-mono text-[10px] leading-relaxed text-muted">
               {golden.last_recovery.recovered
                 ? `Recovered ${golden.last_recovery.available_gb_before ?? "—"} → ${golden.last_recovery.available_gb_after ?? "—"} GB free`
                 : "Last recovery released nothing; still blocked"}
             </p>
           ) : null}
 
-          <Panel title="Controls" action={<span className="font-mono text-[10px] text-muted">{activeTotal} active · {queuedTotal} queued</span>}>
-            <div className="flex flex-col gap-1.5">
-              <button
-                type="button"
-                onClick={onRefresh}
-                disabled={busy}
-                className="flex items-center gap-2.5 rounded-md border border-border bg-surface px-3 py-2 text-left text-xs transition hover:bg-surface-2 disabled:opacity-50"
-              >
-                <Icon name="radio" size={14} /> Refresh connection
-              </button>
-              <button
-                type="button"
-                onClick={onPrioritize}
-                disabled={busy}
-                className="flex items-center gap-2.5 rounded-md border border-border bg-surface px-3 py-2 text-left text-xs transition hover:bg-surface-2 disabled:opacity-50"
-              >
-                <Icon name="queue" size={14} /> Reprioritize waiting work
-              </button>
-              <button
-                type="button"
-                onClick={onRecover}
-                disabled={busy || paused}
-                className="flex items-center gap-2.5 rounded-md border border-border bg-surface px-3 py-2 text-left text-xs transition hover:bg-surface-2 disabled:opacity-50"
-              >
-                <Icon name="spark" size={14} /> Recover resources
-              </button>
-              <button
-                type="button"
-                onClick={onTest}
-                disabled={busy}
-                className="flex items-center gap-2.5 rounded-md border border-border bg-surface px-3 py-2 text-left text-xs transition hover:bg-surface-2 disabled:opacity-50"
-              >
-                <Icon name="chip" size={14} /> Test inference on this computer
-              </button>
-              <button
-                type="button"
-                onClick={onReconnect}
-                className="flex items-center gap-2.5 rounded-md border border-border bg-surface px-3 py-2 text-left text-xs transition hover:bg-surface-2"
-              >
-                <Icon name="radio" size={14} /> Reconnect computer
-              </button>
-              <Link
-                href="/brain"
-                className="flex items-center gap-2.5 rounded-md bg-hi px-3 py-2 text-left text-xs font-medium text-hi-ink transition hover:shadow-[3px_3px_0_0_var(--text)]"
-              >
-                <Icon name="arrow" size={14} /> Open the Brain
-              </Link>
+          <section className="flex flex-col">
+            <div className="flex items-center gap-2 pb-1">
+              <Eyebrow>Controls</Eyebrow>
+              <span className="flex-1 border-t border-border" />
+              <span className="font-mono text-[10px] text-muted">
+                {activeTotal} active · {queuedTotal} queued
+              </span>
             </div>
-          </Panel>
+            <ActionRow label="Refresh connection" onClick={onRefresh} />
+            <ActionRow label="Reprioritize waiting work" onClick={onPrioritize} />
+            <ActionRow label="Recover resources" onClick={onRecover} />
+            <ActionRow label="Test inference on this computer" onClick={onTest} />
+            <ActionRow label="Reconnect computer" onClick={onReconnect} />
+            <ActionRow label="Open the Brain" href="/brain" tone="primary" />
+          </section>
         </>
       )}
     </div>
@@ -675,55 +642,58 @@ export function AttentionCenter({
   const issues = actions.filter((a) => a.severity === "blocker" || a.severity === "warning");
   if (issues.length === 0) {
     return (
-      <Panel title="Attention">
-        <p className="flex items-center gap-2 text-[11px] text-success">
+      <section className="flex flex-col gap-2">
+        <Eyebrow>Attention</Eyebrow>
+        <p className="flex items-center gap-2 text-xs text-success">
           <LiveDot tone="success" label="clear" /> Nothing needs you. Routine failures recover themselves.
         </p>
-      </Panel>
+      </section>
     );
   }
   return (
-    <Panel title="Attention" count={issues.length}>
-      <div className="flex flex-col gap-2">
+    <section className="flex flex-col gap-1">
+      <div className="flex items-center gap-2 pb-1">
+        <Eyebrow>Attention</Eyebrow>
+        <span className="flex-1 border-t border-border" />
+        <span className="font-mono text-[10px] text-danger">{issues.length}</span>
+      </div>
+      <ul>
         {issues.map((a) => {
           const runIds = a.fix?.run_ids ?? [];
           const actionable = Boolean(a.fix?.href || runIds.length);
           return (
-            <div key={a.id} className="flex flex-col gap-1.5 rounded-md border border-danger/40 bg-surface px-3 py-2.5">
+            <li key={a.id} className="flex flex-col gap-1 border-b border-border py-3 last:border-0">
               <p className="text-sm font-medium leading-snug">{a.title}</p>
-              {a.detail ? <p className="text-[11px] leading-relaxed text-muted">{a.detail}</p> : null}
+              {a.detail ? <p className="text-xs leading-relaxed text-muted">{a.detail}</p> : null}
               <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
                 {a.count && a.count > 1 ? `${a.count} runs affected` : "1 run affected"} ·{" "}
                 {actionable ? "automatic recovery possible" : "needs your decision"}
               </p>
-              <div className="flex flex-wrap gap-2 pt-0.5">
+              <div className="mt-1 flex flex-wrap items-center gap-4">
                 {runIds.length > 0 ? (
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => onRetry(runIds)}
-                    className="rounded-full bg-hi px-3 py-1 text-[11px] font-medium text-hi-ink transition hover:shadow-[2px_2px_0_0_var(--text)] disabled:opacity-50"
+                    className="text-xs font-medium text-accent underline decoration-border underline-offset-4 disabled:opacity-50"
                   >
                     {a.fix?.label ?? "Retry"} {runIds.length > 1 ? `(${runIds.length})` : ""}
                   </button>
                 ) : a.fix?.href ? (
-                  <Link
-                    href={a.fix.href}
-                    className="rounded-full border border-text px-3 py-1 text-[11px] font-medium transition hover:bg-text hover:text-bg"
-                  >
+                  <Link href={a.fix.href} className="text-xs font-medium text-accent underline decoration-border underline-offset-4">
                     {a.fix.label}
                   </Link>
                 ) : a.href ? (
-                  <Link href={a.href} className="text-[11px] font-medium text-accent underline decoration-border underline-offset-4">
+                  <Link href={a.href} className="text-xs font-medium text-accent underline decoration-border underline-offset-4">
                     Review →
                   </Link>
                 ) : null}
               </div>
-            </div>
+            </li>
           );
         })}
-      </div>
-    </Panel>
+      </ul>
+    </section>
   );
 }
 
