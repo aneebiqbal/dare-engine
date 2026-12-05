@@ -49,6 +49,7 @@ import { RunControls } from "./run-controls";
 import { WatchAI } from "./live-output";
 import { ChannelOverview, liveRunCount, useWorkspace } from "./channel-overview";
 import { ChannelResearchTab } from "./channel-research-tab";
+import { ChannelDiscoverTab } from "./channel-discover-tab";
 import { ChannelDirections } from "./channel-directions";
 import { ChannelIdeasTab, ChannelScriptsTab } from "./channel-ideas-tab";
 import { ChannelOperationsTab } from "./channel-operations";
@@ -1511,6 +1512,7 @@ const TABS = [
   { id: "strategy", label: "Strategy" },
   { id: "topics", label: "Directions" },
   { id: "research", label: "Research" },
+  { id: "discover", label: "Discover" },
   { id: "ideas", label: "Ideas" },
   { id: "scripts", label: "Scripts" },
   { id: "production", label: "Production" },
@@ -1758,6 +1760,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
               onDailyOpen={setDailyOpen}
             />
           ) : null}
+          {tab === "discover" ? <ChannelDiscoverTab channelId={channelId} /> : null}
           {/* Keeps the topic list's "Researching…" lines and the finish toasts live on every tab. */}
           <div className="hidden" aria-hidden>
             <Runs channelId={channelId} bump={runBump} onSettled={onSettled} onRuns={setRuns} onTick={onTick} />

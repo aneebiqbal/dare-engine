@@ -665,6 +665,39 @@ export type DirectionsView = {
   insufficient: string | null;
 };
 
+/** One real video a run found, with the public metadata YouTube returned. */
+export type DiscoveredVideo = {
+  video_id: string;
+  url: string;
+  title: string;
+  summary: string | null;
+  channel_title: string | null;
+  channel_id: string | null;
+  thumbnail: string | null;
+  published_at: string | null;
+  duration_seconds: number | null;
+  view_count: number | null;
+  like_count: number | null;
+  comment_count: number | null;
+  format: string | null;
+  families: string[];
+  retrieved_at: string | null;
+  topic_name: string;
+  topic_id: string;
+};
+
+export type DiscoveryView = {
+  videos: DiscoveredVideo[];
+  channels: {
+    channel_id: string | null;
+    channel_title: string | null;
+    videos: number;
+    families: string[];
+    latest: string | null;
+  }[];
+  count: number;
+};
+
 export const channelApi = {
   list: () => get<{ items: ChannelFull[]; oauth_configured?: boolean }>("/me/channels"),
   resolve: (ref: string) => post<ResolveResult>("/me/channels/resolve", { ref }),
@@ -776,6 +809,11 @@ export const channelApi = {
     body: { interest_ids?: string[]; all?: boolean; again?: boolean; mode?: "quick" | "daily" | "deep" },
   ) => post<BatchResult>(`/me/channels/${id}/research/batch`, { mode: "daily", ...body }),
 
+  /** Real videos and channels this channel's research has discovered. */
+  discovery: (id: string, topicId?: string | null) =>
+    get<DiscoveryView>(
+      `/me/channels/${id}/discovery?limit=200${topicId ? `&topic_id=${encodeURIComponent(topicId)}` : ""}`,
+    ),
   daily: (id: string) => get<DailyStatus>(`/me/channels/${id}/daily`),
   saveDaily: (id: string, settings: Partial<DailySettings>) =>
     request<DailyStatus>("PUT", `/me/channels/${id}/daily/settings`, settings),
