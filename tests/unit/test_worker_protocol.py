@@ -140,7 +140,7 @@ class _Cursor:
             heavy_caps = p[0]
             device_id = p[1]
             owner, share_org, platform = p[4], p[5], p[7]
-            limit = p[10]
+            limit = p[12]
             org_members = self.s.members.get(share_org, {}) if share_org else {}
             busy = any(
                 j["state"] == "running" and j.get("device") == device_id
