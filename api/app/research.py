@@ -658,7 +658,8 @@ def start_scheduler() -> None:
     def sweep():
         # Cheap, idempotent state repairs: every minute, so a stuck run is
         # reported within a minute instead of after the next 5-minute tick.
-        for name in ("expire_stale_waiting", "reconcile_orphaned_waiting"):
+        for name in ("expire_stale_waiting", "reconcile_orphaned_waiting",
+                     "auto_resume_device_stops"):
             try:
                 from . import intelligence
 

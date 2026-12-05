@@ -66,10 +66,18 @@ def current_research_run_id() -> str | None:
 # work (other runs, other users' jobs). The run budget measures this run's
 # own execution, so that time is credited back — capped, so a run still can
 # never wait without bound (see intelligence.waiting_limit_seconds).
+#
+# 2026-12-05: a stress batch of 20 topics on one paired computer queued each
+# run's model calls for longer than 15 minutes, so the 900 s cap turned "the
+# computer is busy" into "budget exhausted" and the runs died having generated
+# almost nothing (measured: 15-70 s of active work, 700 s parked). A computer
+# that is present and busy is not a stuck run — the wait is credited in full
+# (now 1 h). The absent-computer case stays bounded by
+# `waiting_limit_seconds`, which interrupts a `waiting` run regardless.
+QUEUE_CREDIT_CAP_SECONDS = 3600.0
 _queue_credit: contextvars.ContextVar = contextvars.ContextVar(
     "clipdesk_queue_credit", default=None,
 )
-QUEUE_CREDIT_CAP_SECONDS = 900.0
 
 
 def reset_queue_credit(seconds: float = 0.0) -> None:

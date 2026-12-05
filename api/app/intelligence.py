@@ -278,6 +278,7 @@ CANDIDATE_SCHEMA = {
                     "why_keep_watching": {"type": "string"},
                     "effort": {"type": "string"},
                     "humor_mechanism": {"type": "string"},
+                    "mechanism": {"type": "string"},
                     "source_ids": {
                         "type": "array", "minItems": 1,
                         # A candidate may cite several corroborating sources; a
@@ -477,7 +478,12 @@ def update_topic(topic_id: str, **fields) -> dict | None:
 # --- retrieval ------------------------------------------------------------
 
 MAX_QUERIES = 4
-MAX_REFERENCE_FEEDS = 3
+# A channel can hold up to 10 references (`_channel_references`); reading only
+# three silently discarded the rest of the creator's own keyless video sources.
+MAX_REFERENCE_FEEDS = 10
+# Channels already discovered for a topic are free to expand: their public
+# upload feeds need no key, so a topic's video evidence grows run over run.
+MAX_EXPANSION_FEEDS = 8
 _QUERY_FILLER = {"explained", "news", "latest", "history", "guide", "analysis"}
 
 
@@ -698,6 +704,14 @@ def source_plan(topic: dict, persona: dict | None = None,
                       "channel(s) you added",
             "feeds": len(reference_feeds), "role": "audience",
         })
+    expansion_feeds = _topic_channel_feeds(topic.get("id"))
+    if expansion_feeds:
+        sources.append({
+            "source": "channel_expansion",
+            "reason": f"recent uploads from {len(expansion_feeds)} channel(s) "
+                      "already discovered for this topic (keyless)",
+            "feeds": len(expansion_feeds), "role": "audience",
+        })
     # SocialCrawl is the primary multi-platform provider when enabled.
     # Bounded + cached (see _socialcrawl_settings_cached) for the same reason
     # _reddit_and_brave_configured is: a slow settings/credential store must
@@ -858,6 +872,7 @@ def source_plan(topic: dict, persona: dict | None = None,
     return {
         "sources": sources, "skipped": skipped, "categories": categories,
         "feeds": feeds, "reference_feeds": reference_feeds,
+        "expansion_feeds": expansion_feeds,
         "socialcrawl_platforms": socialcrawl_platforms,
     }
 
@@ -999,6 +1014,40 @@ def rank_evidence(topic: dict, records: list[dict], lead: int = 16) -> list[dict
     return head + rest
 
 
+def _topic_channel_feeds(topic_id: str | None,
+                         limit: int = MAX_EXPANSION_FEEDS) -> list[tuple[str, str, str]]:
+    """Public upload feeds for channels already discovered on this topic.
+
+    Keyless channel expansion: ``discovered_videos`` already names the
+    channels a topic's viewers watch, and their Atom upload feeds need no API
+    key. Re-reading them each run is what turns one topic's evidence into a
+    growing set of real video references. The channel id travels with the feed
+    so the videos it yields are attributed back to their channel and can be
+    expanded again.
+    """
+    if not topic_id:
+        return []
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT DISTINCT youtube_channel_id, channel_title "
+                    "FROM discovered_videos "
+                    "WHERE topic_id = %s AND youtube_channel_id IS NOT NULL "
+                    "ORDER BY youtube_channel_id LIMIT %s",
+                    (str(topic_id), int(limit)),
+                )
+                rows = cur.fetchall()
+    except Exception:  # noqa: BLE001 - expansion is an extra lane, never a blocker
+        return []
+    out: list[tuple[str, str, str]] = []
+    for channel_id, title in rows:
+        url = connectors.reference_feed_url(channel_id)
+        if url and url not in [u for _, u, _ in out]:
+            out.append((title or channel_id, url, channel_id))
+    return out
+
+
 def _channel_references(channel_id: str | None) -> list[dict]:
     """Reference channels the creator added. Read-only; empty when none."""
     if not channel_id:
@@ -1095,14 +1144,14 @@ def _feed_key(prefix: str, url: str) -> str:
 # How many requests one provider may have in flight. Search APIs stay serial so
 # a failing source cannot fill the pool before its circuit opens; feeds are
 # independent publishers and are read side by side.
-_LANE_WIDTH = {"rss": 6, "references": 3, "github_releases": 3}
+_LANE_WIDTH = {"rss": 6, "references": 3, "channel_expansion": 3, "github_releases": 3}
 # Publisher feeds are the official and news evidence. Sufficiency never drops
 # them. Release atoms and search lanes that have not started are the extra work.
 # Video discovery is never the lane that gets skipped for sufficiency: the
 # research object is a video, so a sufficient article pack must not silence it
 # (mandate §1/§6). References stay because a creator's own channels are the
 # most relevant evidence there is.
-_SUFFICIENCY_KEEP = frozenset({"rss", "references", "youtube"})
+_SUFFICIENCY_KEEP = frozenset({"rss", "references", "channel_expansion", "youtube"})
 # Audience / discussion lanes: hold these until publisher feeds settle so a
 # sufficient RSS pack can skip them. News indexes (GDELT) and release atoms
 # still run beside feeds — a slow index must never starve publishers.
@@ -1185,7 +1234,10 @@ def collect_evidence(topic: dict, plan: dict | None = None,
                                         *(topic.get("keywords") or []))
 
     def feed(url: str, curated: bool) -> list[dict]:
-        # Fetch the feed once and keep only what is about this topic.
+        # Fetch the feed once and keep only what is about this topic. No
+        # process cache here: the sweep's sanctioned reuse is `recent_evidence`
+        # (14 days, topic-scoped) and the gateway result cache, and a 20-minute
+        # feed cache would serve a second run of the same topic stale items.
         items = connectors.feed_items(url, max_items=60, timeout=timeout)
         primary = curated and connectors.authority_class("rss", url) in (
             "official", "authoritative")
@@ -1248,6 +1300,22 @@ def collect_evidence(topic: dict, plan: dict | None = None,
         tasks += [
             (f"reference:{name}"[:60], "references", lambda u=url: feed(u, False))
             for name, url in plan.get("reference_feeds") or []
+        ]
+    if "channel_expansion" in planned:
+        # Keyless expansion of the channels this topic already discovered. The
+        # channel id is stamped on each item so the videos it yields join the
+        # channel set and can be expanded again next run.
+        def _expansion(url: str, channel_id: str, name: str) -> list[dict]:
+            rows = feed(url, False)
+            for row in rows:
+                row.setdefault("channel_id", channel_id)
+                row.setdefault("channel_title", name)
+            return rows
+
+        tasks += [
+            (f"expansion:{name}"[:60], "channel_expansion",
+             lambda u=url, c=cid, n=name: _expansion(u, c, n))
+            for name, url, cid in plan.get("expansion_feeds") or []
         ]
     if "gdelt" in planned:
         tasks += [
@@ -1656,7 +1724,7 @@ def provider_unavailable(provider: str) -> dict | None:
             from . import socialcrawl
 
             return socialcrawl.unavailable()
-        if provider in ("rss", "references"):
+        if provider in ("rss", "references", "channel_expansion"):
             return None  # separate publishers: one down is not the source down
         return connectors.unavailable(provider)
     except Exception:  # noqa: BLE001 - availability is advisory, never fatal
@@ -1891,6 +1959,7 @@ def explain_quality(candidates: list[dict]) -> tuple[list[dict], list[dict]]:
     """
     kept: list[dict] = []
     seen: list[set[str]] = []
+    used_mechanisms: set[str] = set()
     rejected: list[dict] = []
     for candidate in candidates:
         title = (candidate.get("title") or "").strip()
@@ -1901,6 +1970,13 @@ def explain_quality(candidates: list[dict]) -> tuple[list[dict], list[dict]]:
             reason = "too_short"
         elif _GENERIC.search(title) or _GENERIC.search(angle):
             reason = "generic_packaging"
+        mechanism = playbook.mechanism_id(
+            (candidate.get("concept") or {}).get("mechanism")
+            or candidate.get("mechanism"))
+        if reason is None and mechanism and mechanism in used_mechanisms:
+            # Ten wordings of one question all named a different subject but
+            # the same device. The mechanism is the discrete diversity axis.
+            reason = "repeated_mechanism"
         tokens = _tokens(f"{title} {angle}")
         if reason is None and any(
             tokens and len(tokens & other) / max(len(tokens), 1) >= 0.7
@@ -1910,6 +1986,8 @@ def explain_quality(candidates: list[dict]) -> tuple[list[dict], list[dict]]:
         if reason:
             rejected.append({"title": title, "gates": [reason], "stage": "quality"})
             continue
+        if mechanism:
+            used_mechanisms.add(mechanism)
         seen.append(tokens)
         kept.append(candidate)
     return kept, rejected
@@ -1961,6 +2039,12 @@ def _has_concept_body(item: dict | None) -> bool:
     concept = item.get("concept") if isinstance(item.get("concept"), dict) else {}
     return any(str(concept.get(k) or item.get(k) or "").strip()
                for k in ("premise", "demonstration", "visible_result", "audience_problem"))
+
+
+def _premise_of(candidate: dict) -> str:
+    """The concept's premise, from either the grouped or the flat shape."""
+    concept = candidate.get("concept") if isinstance(candidate.get("concept"), dict) else {}
+    return str(concept.get("premise") or candidate.get("premise") or "").strip()
 
 
 def _same_video(candidate: dict, other: dict, *, concepts: bool) -> bool:
@@ -2151,6 +2235,13 @@ REJECTION_ADVICE.setdefault(
     "find a different question, demonstration or audience problem",
 )
 REJECTION_ADVICE.setdefault(
+    "repeated_mechanism",
+    "another candidate in the same answer already uses this creative mechanism; "
+    "choose a different device (test, competition, constraint, transformation, "
+    "discovery, human-vs-machine, economic, myth test, consequence, comparison, "
+    "humor or narrative)",
+)
+REJECTION_ADVICE.setdefault(
     "no_evidenced_demand",
     "nothing in the evidence or demand signals shows viewers asking for this; "
     "anchor the premise in a cited audience question, frustration or gap",
@@ -2228,8 +2319,10 @@ def steer_prompt(steer: dict | None) -> str:
             "A first pass proposed these and they were rejected. Do not "
             "resubmit or reword them; avoid the stated problem:\n"
             + "\n".join(
-                f"- {r.get('title')} (rejected: "
-                f"{', '.join(r.get('reasons') or []) or 'not good enough'})"
+                f"- {r.get('title')}"
+                + (f" — {_premise_of(r)}" if _premise_of(r) else "")
+                + f" (rejected: "
+                + f"{', '.join(r.get('reasons') or []) or 'not good enough'})"
                 for r in steer["retry"]
             )
         )
@@ -2237,7 +2330,9 @@ def steer_prompt(steer: dict | None) -> str:
         # wordings of ONE question ("why AI says no"), and the duplicates were
         # rejected one by one while the model kept rewording it. Naming the
         # titles is not enough; the retry has to force a different question.
-        if any("near_duplicate" in (r.get("reasons") or []) for r in steer["retry"]):
+        # The codes, not the advice prose: "near_duplicate" never appears in
+        # the advice strings, so testing them was always False.
+        if any("near_duplicate" in (r.get("codes") or []) for r in steer["retry"]):
             parts.append(
                 "Every rejected candidate above is the SAME question in different "
                 "words. Each new candidate must ask a DIFFERENT question about a "
@@ -4519,17 +4614,31 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
         if round_no > 1:
             round_steer["retry"] = [
                 {"title": r.get("title"),
+                 # The premise, not just the title: "do not reword this" is only
+                 # actionable at the level of the question being asked.
+                 "premise": _premise_of(r),
                  "reasons": [REJECTION_ADVICE.get(g, str(g).replace("_", " ").lower())
                              for g in (r.get("gates") or [])
-                             + (r.get("creative_defects") or [])]}
+                             + (r.get("creative_defects") or [])],
+                 # The raw codes. Testing the advice strings for "near_duplicate"
+                 # never matched (measured 2026-12-05): the advice says "it
+                 # repeats another concept", so the different-question steer
+                 # below stayed silent while one question came back ten times.
+                 "codes": list((r.get("gates") or [])
+                               + (r.get("creative_defects") or []))}
                 for r in rejected if r.get("title")
             ][-8:]
             round_steer["accepted"] = [c.get("title") for c in qualified]
-            # One stronger steer, and only when rescue would still return
-            # nothing. A filmable soft-gated pool keeps the ordinary retry so
-            # a later pass can clear the gate before rescue.
+            # One stronger steer. It fires when rescue would return nothing, or
+            # when every rejection is a duplicate: that is exactly the
+            # "one question, ten wordings" lock, and a filmable soft-gated pool
+            # still gets the ordinary retry so a later pass can clear the gate.
+            duplicate_lock = bool(rejected) and all(
+                "near_duplicate" in ((r.get("gates") or [])
+                                     + (r.get("creative_defects") or []))
+                for r in rejected)
             if (not recovery_steer_sent and not qualified
-                    and not rescue_best_candidates(assessed_pool)):
+                    and (not rescue_best_candidates(assessed_pool) or duplicate_lock)):
                 round_steer["failure_recovery"] = creative.failure_recovery_prompt(
                     (topic or {}).get("name") or "")
                 recovery_steer_sent = True
@@ -7685,6 +7794,74 @@ def expire_stale_waiting() -> int:
         except Exception:  # noqa: BLE001
             pass
     return len(ids)
+
+
+# A run stopped only because the computer was busy, or because the research
+# queue had not reached it, is not a failed generation: nothing was wrong with
+# the topic, and its own stop reason already says "resume when the computer is
+# free". Resuming it by hand is the difference between a pipeline that finishes
+# overnight and one that waits for the owner to notice, so the sweeper does it.
+# Bounded per run, so a topic that genuinely cannot run is still reported
+# rather than retried forever.
+AUTO_RESUME_MAX = 3
+AUTO_RESUME_ERRORS = ("waiting for worker timed out", "not started in time")
+
+
+def auto_resume_device_stops() -> int:
+    """Resume runs whose only stop was a busy computer or a slow queue.
+
+    Eligible: `budget_exhausted` whose counters say a busy device caused it, or
+    `interrupted` by the worker/admission wait limit. A cancelled or paused run
+    is never touched. Each run is auto-resumed at most ``AUTO_RESUME_MAX``
+    times; the count lives in its counters and survives a resume.
+    """
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT r.id::text, r.counters, r.error, "
+                "(SELECT j.payload->>'user_id' FROM jobs j "
+                " WHERE j.payload->>'run_id' = r.id::text "
+                " AND j.kind = ANY(%s) "
+                " ORDER BY j.created_at DESC LIMIT 1) "
+                "FROM research_runs r "
+                "WHERE r.status IN ('budget_exhausted', 'interrupted') "
+                "AND r.cancel_requested = false AND r.pause_requested = false "
+                "AND ( (r.status = 'budget_exhausted' "
+                "       AND COALESCE(r.counters->>'device_busy_exhausted', '') = 'true') "
+                "      OR (r.status = 'interrupted' AND r.error = ANY(%s)) )",
+                (_current_research_kinds(), list(AUTO_RESUME_ERRORS)),
+            )
+            rows = cur.fetchall()
+    resumed = 0
+    for run_id, counters, error, user_id in rows:
+        if not user_id:
+            continue
+        used = int((counters or {}).get("auto_resumes") or 0)
+        if used >= AUTO_RESUME_MAX:
+            continue
+        try:
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "UPDATE research_runs SET counters = counters || %s::jsonb "
+                        "WHERE id = %s",
+                        (json.dumps({"auto_resumes": used + 1}), run_id),
+                    )
+            resume_topic_run(run_id, {"id": user_id})
+        except ValueError:
+            continue
+        resumed += 1
+        try:
+            from . import research_events
+
+            research_events.emit(
+                run_id, "pipeline_resumed",
+                f"Resumed automatically after: {error or 'a busy computer'}",
+                stage="queued", severity="info",
+            )
+        except Exception:  # noqa: BLE001
+            pass
+    return resumed
 
 
 def recover_interrupted() -> int:
