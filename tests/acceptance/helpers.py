@@ -79,7 +79,9 @@ class Client:
 
 def dev_sign_in(name: str) -> Client:
     client = Client()
-    client.post("/auth/dev/sign-in", {"display_name": name})
+    out = client.post("/auth/dev/sign-in", {"display_name": name})
+    # The caller often needs the deterministic identity the provider just made.
+    client.user_id = (out.get("user") or {}).get("id")
     return client
 
 

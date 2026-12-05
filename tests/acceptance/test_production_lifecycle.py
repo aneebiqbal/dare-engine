@@ -35,6 +35,59 @@ def _bind_topic(idea_id: str) -> None:
     _ensure_fixture_evidence(topic_id)
 
 
+def _attach_recording(admin) -> str:
+    """A studio recording this admin owns; `recording_id` is verified on write."""
+    sql(
+        f"insert into studio_recordings "
+        f"(id, user_id, filename, storage_key, duration_seconds, width, height) "
+        f"values (gen_random_uuid(), '{admin.user_id}', 'fixture.mp4', "
+        f"'fixtures/1.mp4', 10, 1920, 1080)"
+    )
+    return sql(
+        f"select id from studio_recordings where user_id = '{admin.user_id}' "
+        f"order by created_at desc limit 1"
+    ).strip()
+
+
+def _complete_script():
+    """A script that passes both scripts.completeness and SCRIPT_SCHEMA:
+    >=4 beats, >=140 spoken words, short lines, a hook, and every required key."""
+
+    def beat(name, words):
+        lines = [words[i:i + 18] for i in range(0, len(words), 18)]
+        return {"beat": name, "narration": "\n".join(lines), "visual": "demo",
+                "duration_seconds": 10}
+
+    return {
+        "title": "A fixture title",
+        "why_now": "Because this just became possible.",
+        "audience": "Curious builders",
+        "angle": "Build it yourself",
+        "hook": "A hook worth clicking.",
+        "alternative_hooks": ["One hook", "Another hook"],
+        "narrative": [
+            beat("Setup", " ".join(["setup"] * 40)),
+            beat("Discovery", " ".join(["discovery"] * 40)),
+            beat("Escalation", " ".join(["escalation"] * 40)),
+            beat("Payoff", " ".join(["payoff"] * 40)),
+        ],
+        "payoff": "It works at the end.",
+        "shot_list": ["A wide shot", "A close shot"],
+        "thumbnail_concept": "Big text over the device",
+        "alternative_titles": ["One title", "Two title", "Three title"],
+        "estimated_minutes": 3,
+        "production_effort": "low",
+        "used_fact_ids": [],
+    }
+
+
+def _force_complete_script(idea_id: str) -> None:
+    import json
+
+    payload = json.dumps(_complete_script()).replace("'", "''")
+    sql(f"update video_ideas set script = '{payload}'::jsonb where id = '{idea_id}'")
+
+
 def _idea(admin):
     row = sql(
         "select id from video_ideas v "
@@ -53,6 +106,10 @@ def _idea(admin):
         sql(f"update video_ideas set status = 'candidate', "
             f"production_status = 'idea' where id = '{row}'")
     idea_id = row
+    # Approval requires a complete script (scripts.completeness); a stored row
+    # may hold a partial one, which would make these tests about fixtures rather
+    # than lifecycle transitions.
+    _force_complete_script(idea_id)
     _bind_topic(idea_id)
     # Deterministic fixture: one supported claim so the approval gate is about
     # the lifecycle, not about pre-existing model output.
@@ -81,11 +138,16 @@ def test_transitions_persist_and_gates_hold():
     idea = patch({"production_status": "ready_to_record"})
     assert idea["production_status"] == "ready_to_record"
 
-    recording_id = "00000000-0000-0000-0000-000000000001"
+    # `recording_id` has no foreign key, so the route verifies ownership; an
+    # arbitrary uuid is correctly a 404.
+    recording_id = _attach_recording(admin)
     idea = patch({"production_status": "recorded", "recording_id": recording_id})
     assert idea["production_status"] == "recorded"
     idea = patch({"production_status": "editing"})
     assert idea["production_status"] == "editing"
+    # The lifecycle now has an explicit review step between editing and publish.
+    idea = patch({"production_status": "review_required"})
+    assert idea["production_status"] == "review_required"
 
     # ready_to_publish requires a recording to be attached.
     try:
@@ -201,19 +263,22 @@ def test_script_edit_invalidates_approval_until_reapproved():
     if topic_id:
         _ensure_fixture_evidence(topic_id)
     sql(
-        f"update video_ideas set claims = "
-        f"'[{{\"text\": \"A supported fixture claim.\", \"source_ids\": [\"e1\"], "
-        f"\"status\": \"SUPPORTED\", \"reason\": \"fixture\"}}]'::jsonb, "
+        f"update video_ideas set claims = '[]'::jsonb, "
         f"claim_resolutions = '[]'::jsonb, production_status = 'idea', "
         f"status = 'candidate' where id = '{idea_id}'"
     )
     idea = admin.get(f"/ideas/{idea_id}")
-    admin.patch(f"/ideas/{idea_id}", {"status": "approved"})
+    admin.patch(f"/ideas/{idea_id}", {
+        "status": "approved", "claim_free_reason": "creative_demo"})
     admin.patch(f"/ideas/{idea_id}", {"production_status": "approved"})
     admin.patch(f"/ideas/{idea_id}", {"production_status": "ready_to_record"})
 
-    edited = dict(idea["script"])
-    edited["hook"] = f"A genuinely new hook after the edit {time.time()}"
+    edited = _complete_script()
+    # Bump the version through packaging fields only: changing narration or the
+    # hook would surface new uncited claims and make this test about claims
+    # rather than about the stale-approval rule.
+    edited["alternative_titles"] = ["A new title", "Another new title", "Third"]
+    edited["shot_list"] = ["A different wide shot", "A different close shot"]
     before_version = idea["current_version"]
     admin.patch(f"/ideas/{idea_id}", {"script": edited})
     assert admin.get(f"/ideas/{idea_id}")["current_version"] == before_version + 1
@@ -227,11 +292,13 @@ def test_script_edit_invalidates_approval_until_reapproved():
     # Editing surfaces newly uncited narration claims; the creator acknowledges
     # them explicitly, and the refreshed version is approved.
     admin.patch(f"/ideas/{idea_id}", {
-        "status": "approved", "acknowledge_claims": True,
+        # The fixture narration is a demo, not an evidenced claim: approve it as
+        # a claim-free format so the assertion below is about the stale version.
+        "status": "approved", "claim_free_reason": "creative_demo",
     })
     admin.patch(f"/ideas/{idea_id}", {
         "production_status": "recorded",
-        "recording_id": "00000000-0000-0000-0000-000000000002",
+        "recording_id": _attach_recording(admin),
     })
 
 
