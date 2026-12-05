@@ -372,7 +372,9 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
                   schema: dict | None = None, model: str | None = None,
                   wait_seconds: int | None = None,
                   on_wait=None, run_id: str | None = None,
-                  on_partial=None, parkable: bool = False) -> dict:
+                  on_partial=None, parkable: bool = False,
+                  max_tokens: int | None = None,
+                  think: bool | None = None) -> dict:
     """Run one inference job remotely and return ``(result, usage)``.
 
     ``usage`` carries the device-reported model, token counts and latency, or
@@ -394,6 +396,8 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     body = {
         "system": system, "prompt": prompt,
         "schema": decode_schema(schema),
+        # Optional generation bounds; an older device simply ignores them.
+        "max_tokens": max_tokens, "think": think,
         "kind": kind, "model": worker_model(kind, model) or None,
         "deployment_id": settings.resolved_deployment_id,
         # Claim class: an interactive call (hook rewrite, Studio beat, claim

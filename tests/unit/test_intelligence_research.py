@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "api"))
 sys.path.insert(0, str(ROOT / "shared"))
 
 from app import (certify, channel_research, claims, connectors, creative,  # noqa: E402
-                 demand, gaps, ideas, intelligence, scripts)
+                 demand, gaps, ideas, intelligence, playbook, scripts)
 
 MONEY = "Who controls the worldwide money?"
 
@@ -327,7 +327,7 @@ def test_ideation_keeps_an_audience_problem_ahead_of_video_titles(monkeypatch):
 
     seen = {}
 
-    def fake_run_ai(user, page, kind, system, prompt, schema, model=None, durable=False):
+    def fake_run_ai(user, page, kind, system, prompt, schema, model=None, durable=False, **kwargs):
         seen["system"] = system
         seen["prompt"] = prompt
         return {"candidates": []}, True
@@ -764,7 +764,7 @@ def test_evidence_plan_never_takes_a_fact_from_a_video(monkeypatch):
     ]
 
     def fake_run_ai(user, page, kind, system, prompt, schema, model=None,
-                    durable=False):
+                    durable=False, **kwargs):
         assert '"authority": "video"' in prompt and '"authority": "official"' in prompt
         return {"facts": [
             {"text": "BlackRock controls the world with 15 trillion dollars",
@@ -838,7 +838,7 @@ def _script_ai(words_per_sentence, extra=None, package=True):
     calls = []
 
     def fake_run_ai(user, page, kind, system, prompt, schema, model=None,
-                    durable=False):
+                    durable=False, **kwargs):
         calls.append(kind)
         if kind == "video_script":
             assert "PLAN THE SCRIPT FIRST" in prompt
@@ -959,14 +959,18 @@ def test_package_failure_keeps_the_script_and_names_what_is_pending(monkeypatch)
 # --- modes and budgets -----------------------------------------------------------
 
 def test_daily_writes_scripts_quick_stays_concept_level_and_budgets_are_bounded():
-    assert intelligence.mode_script_limit("daily", 5) > 0
+    # `complete` is the mode that writes scripts; `standard` (the old
+    # `daily`) and `quick` are ideas-only by design.
+    assert intelligence.mode_script_limit("complete", 5) > 0
+    assert intelligence.mode_script_limit("standard", 5) == 0
+    assert intelligence.mode_script_limit("daily", 5) == 0
     assert intelligence.mode_script_limit("quick", 5) == 0
     assert intelligence.TARGET_CANDIDATES == 4
     assert intelligence.DEVELOPED_CEILING == 6
     assert intelligence.MAX_SCRIPTS_PER_RUN == 6
     assert intelligence.CREATIVE_EVIDENCE_LIMIT >= 12
     assert intelligence.CANDIDATE_GENERATE_SCHEMA[
-        "properties"]["candidates"]["maxItems"] == intelligence.TARGET_CANDIDATES
+        "properties"]["candidates"]["maxItems"] == intelligence.TARGET_CANDIDATES + 4
     assert gaps.MAX_ROUNDS * gaps.MAX_QUERIES_PER_ROUND <= 3
 
 
@@ -1179,7 +1183,7 @@ def _bad(reason):
 def test_run_saves_each_concept_first_then_updates_it_as_its_script_lands(monkeypatch):
     reason = "the script has 210 spoken words; a long-form script needs at least 520"
     events, progress = _wire_run(monkeypatch, "daily", [_ok(), _bad(reason), _ok(701)])
-    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     kinds = [e[0] for e in events]
     # every concept is saved (script generating) before any script is written
     assert kinds[:3] == ["save_concept"] * 3
@@ -1219,7 +1223,7 @@ def test_run_saves_each_concept_first_then_updates_it_as_its_script_lands(monkey
 
 def test_quick_run_saves_concepts_and_writes_no_script(monkeypatch):
     events, _ = _wire_run(monkeypatch, "quick", [])
-    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="quick")
     kinds = [e[0] for e in events]
     assert kinds == ["save_concept"] * 3, "concept-level ideas, no angles, no scripts"
     assert all(e[2] == "none" for e in events)
@@ -1236,7 +1240,7 @@ def test_a_crashing_run_leaves_no_idea_claiming_a_script_is_coming(monkeypatch):
     # The crash happens while scripts are still pending.
     monkeypatch.setattr(intelligence, "write_script", boom)
     with pytest.raises(RuntimeError):
-        intelligence.execute_topic_run("run", "topic", {"id": "u"})
+        intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     assert [e[0] for e in events][:3] == ["save_concept"] * 3
     assert events[-1][0] == "fail_pending" and "worker vanished" in events[-1][1]
 
@@ -1251,7 +1255,7 @@ def test_angles_that_cannot_fit_never_fail_a_run_whose_scripts_are_done(monkeypa
         raise intelligence.RunBudgetSpent("the run's execution budget ran out")
 
     monkeypatch.setattr(intelligence, "generate_angles", out_of_time)
-    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     # a finished run, not a budget failure
     assert not result.get("budget_exhausted")
     assert result["counters"]["scripts"] == 3
@@ -1264,7 +1268,7 @@ def test_angles_that_cannot_fit_never_fail_a_run_whose_scripts_are_done(monkeypa
 def test_an_expired_budget_stops_the_run_and_reports_the_real_reason(monkeypatch):
     events, _ = _wire_run(monkeypatch, "daily", [_ok(), _ok(), _ok()])
     monkeypatch.setattr(intelligence, "run_budget_for_mode", lambda mode: -1)
-    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     assert result["status"] == "budget_exhausted"
     assert result["counters"]["budget_exhausted"] is True
     assert result["budget_seconds"] == -1
@@ -1283,7 +1287,7 @@ def test_a_retry_does_not_reset_an_expired_deadline(monkeypatch):
         "id": rid, "channel_id": "chan", "mode": "daily",
         "counters": {"deadline_epoch": time.time() - 1},
         "result": {}, "checkpoints": []})
-    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     assert result["status"] == "budget_exhausted"
     assert result["counters"]["budget_exhausted"] is True
 
@@ -1300,7 +1304,7 @@ def test_an_interrupted_run_is_never_re_executed_by_an_orphaned_job(monkeypatch)
         "error": None, "detail": None,
     })
     with pytest.raises(ValueError, match="interrupted"):
-        intelligence.execute_topic_run("run", "topic", {"id": "u"})
+        intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
 
 
 def test_a_finished_run_reports_queued_active_and_wall_time(monkeypatch):
@@ -1309,7 +1313,7 @@ def test_a_finished_run_reports_queued_active_and_wall_time(monkeypatch):
         "id": rid, "channel_id": "chan", "mode": "daily", "counters": {},
         "result": {}, "checkpoints": [],
         "created_at": datetime.now(timezone.utc)})
-    result = intelligence.execute_topic_run("run", "topic", {"id": "u"})
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     counters = result["counters"]
     assert counters["budget_seconds"] == intelligence.settings.run_budget_seconds
     assert counters["active_seconds"] >= 0
@@ -1352,10 +1356,12 @@ def test_premise_tournament_shapes_and_ranks_before_develop(monkeypatch):
     assert briefs[0]["evidence_refs"][0]["authority"] == "official"
     assert briefs[0]["evidence_refs"][0]["id"] == "e1"
     assert briefs[0]["sources"]
-    assert intelligence.PREMISE_TOURNAMENT_MIN == 10
-    assert intelligence.PREMISE_TOURNAMENT_MAX == 16
-    assert intelligence.PREMISE_TOURNAMENT_SCHEMA["properties"]["candidates"]["minItems"] == 10
-    assert intelligence.PREMISE_TOURNAMENT_SCHEMA["properties"]["candidates"]["maxItems"] == 16
+    # Measured 2026-12-05: 16 premises cost ~8,600 completion tokens
+    # (~135 s). Six to eight keeps a real ranking pool for 4-6 concepts.
+    assert intelligence.PREMISE_TOURNAMENT_MIN == 6
+    assert intelligence.PREMISE_TOURNAMENT_MAX == 8
+    assert intelligence.PREMISE_TOURNAMENT_SCHEMA["properties"]["candidates"]["minItems"] == 6
+    assert intelligence.PREMISE_TOURNAMENT_SCHEMA["properties"]["candidates"]["maxItems"] == 8
     from app import creative as creative_mod
     order = creative_mod.rank_premises(
         briefs, labelled, [], "Node.js security releases")
@@ -1426,15 +1432,15 @@ def test_premise_tournament_runs_only_when_the_budget_allows():
     assert intelligence.premise_tournament_allowed("daily", None) is True
     assert intelligence.premise_tournament_allowed("deep", 10_000) is True
     assert intelligence.premise_tournament_allowed("daily", 30) is False
-    assert intelligence.PREMISE_TOURNAMENT_MIN == 10
-    assert intelligence.PREMISE_TOURNAMENT_MAX == 16
+    assert intelligence.PREMISE_TOURNAMENT_MIN == 6
+    assert intelligence.PREMISE_TOURNAMENT_MAX == 8
     # Four fit one reply. Six needs the script reserve plus the premise headroom.
     floor = intelligence.script_reserve_seconds(None) + intelligence.PREMISE_TOURNAMENT_RESERVE_SECONDS
     assert intelligence.developed_limit(None) == 4
     assert intelligence.developed_limit(floor - 1) == 4
     assert intelligence.developed_limit(floor) == 6
     assert intelligence.CANDIDATE_GENERATE_SCHEMA[
-        "properties"]["candidates"]["maxItems"] == 4
+        "properties"]["candidates"]["maxItems"] == intelligence.TARGET_CANDIDATES + 4
 
 
 def test_a_rich_clock_keeps_extra_concepts_in_a_second_call(monkeypatch):
@@ -1494,3 +1500,41 @@ def test_ideate_skips_the_premise_tournament_when_the_budget_is_tight(monkeypatc
         record_rules=False, tournament=False)
     assert out["stats"]["tournament_premises"] == 0
     assert out["candidates"]
+
+
+# --- generation-contract regressions found by the live model -----------------
+
+def test_an_unknown_archetype_does_not_discard_the_whole_reply():
+    """qwen3.6:35b-mlx wrote "MYTH_TESTING"; the enum made four good concepts a
+    schema mismatch and the run saved zero ideas (measured 2026-12-05)."""
+    raw = [_candidate("A premise about testing a myth", "Myth testing",
+                      archetype="MYTH_TESTING",
+                      source_ids=["e1"])]
+    labelled = [{"id": "e1", "url": "https://x.test/1", "title": "T",
+                 "provider": "rss", "authority": "news",
+                 "published_at": None, "summary": None}]
+    shaped = intelligence.shape_candidates(raw, labelled)
+    assert len(shaped) == 1, "the reply survives an unknown archetype"
+    # The declared value is kept, and the playbook maps it from the title.
+    assert shaped[0]["concept"]["archetype"] == "MYTH_TESTING"
+    assert playbook.archetype_of(shaped[0]) in playbook.ARCHETYPE_CODES
+
+
+def test_one_extra_candidate_is_kept_to_the_ceiling_not_rejected():
+    """The model returned five concepts when four were asked for; maxItems made
+    that a schema mismatch too."""
+    labelled = [{"id": "e1", "url": "https://x.test/1", "title": "T",
+                 "provider": "rss", "authority": "news",
+                 "published_at": None, "summary": None}]
+    raw = [_candidate(f"Concept number {i}: the {i} votes behind your rate",
+                      f"Follow decision {i}", source_ids=["e1"])
+           for i in range(5)]
+    shaped = intelligence.shape_candidates(raw, labelled)
+    assert len(shaped) == 5
+
+    # More than the ceiling is still capped, not rejected.
+    shaped = intelligence.shape_candidates(
+        raw * 2, labelled)
+    assert len(shaped) == intelligence.DEVELOPED_CEILING
+    assert intelligence.CANDIDATE_GENERATE_SCHEMA[
+        "properties"]["candidates"]["maxItems"] > intelligence.TARGET_CANDIDATES

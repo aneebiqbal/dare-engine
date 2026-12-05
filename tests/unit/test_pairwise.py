@@ -32,7 +32,7 @@ def test_shortlist_returns_deterministic_fallback_without_a_model():
 
 def test_model_comparison_orders_by_wins(monkeypatch):
     def fake_run_ai(user, page, kind, system, prompt, schema, model=None,
-                    durable=False):
+                    durable=False, **kwargs):
         return {"comparisons": [
             {"a": 0, "b": 1, "winner": 0, "reason": "more useful and feasible"},
             {"a": 0, "b": 2, "winner": 2, "reason": "stronger evidence"},
@@ -49,7 +49,7 @@ def test_model_comparison_orders_by_wins(monkeypatch):
 
 def test_invalid_pair_is_ignored(monkeypatch):
     def fake_run_ai(user, page, kind, system, prompt, schema, model=None,
-                    durable=False):
+                    durable=False, **kwargs):
         return {"comparisons": [
             {"a": 0, "b": 9, "winner": 0, "reason": "out of range pair"},
             {"a": 0, "b": 1, "winner": 3, "reason": "winner not in pair"},

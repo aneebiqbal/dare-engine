@@ -256,11 +256,18 @@ def test_repeated_provider_failure_opens_a_circuit(monkeypatch):
 
 def test_research_mode_budgets_share_one_pipeline():
     assert intelligence.mode_script_limit("quick", 3) == 0
-    assert intelligence.mode_script_limit("daily", 3) == 3
+    # `daily` is the old name for `standard`, which is ideas-only:
+    # script generation must not be forced on a request for ideas.
+    assert intelligence.mode_script_limit("daily", 3) == 0
+    assert intelligence.mode_script_limit("standard", 3) == 0
+    assert intelligence.mode_script_limit("complete", 3) == 3
     assert intelligence.mode_script_limit("deep", 3) == 3
     assert intelligence._mode_evidence_limit("quick", 14) == 14
     assert intelligence._mode_evidence_limit("deep", 14) == 28
-    assert set(intelligence.RESEARCH_MODES) == {"quick", "daily", "deep"}
+    assert set(intelligence.RESEARCH_MODES) == {
+        "quick", "standard", "complete", "deep", "autonomous"}
+    # The old name still resolves, so a saved link keeps working.
+    assert intelligence.normalise_mode("daily") == "standard"
 
 
 
@@ -316,7 +323,7 @@ def test_ideation_payload_drops_optional_self_ratings(monkeypatch):
     captured = {}
 
     def fake_run_ai(user, page, kind, system, prompt, schema, model=None,
-                    durable=False):
+                    durable=False, **kwargs):
         captured["schema"] = schema
         return {"candidates": [{
             "title": "A specific angle", "angle": "a concrete differentiated take",

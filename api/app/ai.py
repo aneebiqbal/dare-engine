@@ -193,7 +193,8 @@ def _record_usage(params: tuple) -> None:
 
 def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
            schema: dict | None = None, model: str | None = None,
-           durable: bool = False):
+           durable: bool = False, max_tokens: int | None = None,
+           think: bool | None = None):
     """Return (result, fallback). Never raises: a failure is a visible fallback.
 
     `model` is an explicit per-stage routing override; the default is the
@@ -250,6 +251,7 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
                 wait_seconds=wait,
                 on_wait=_on_wait.get(),
                 run_id=_research_run_id.get(),
+                max_tokens=max_tokens, think=think,
                 **extra,
             )
             reported = device_usage or {}
@@ -314,7 +316,8 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
         if deadline and time.time() >= deadline:
             raise LLMError("the run's execution budget was spent before this call")
         result = llm.complete_json(
-            system, prompt, schema or _schema(kind), kind=kind, model=model
+            system, prompt, schema or _schema(kind), kind=kind, model=model,
+            max_tokens=max_tokens, think=think,
         )
         fallback = False
     except LLMError as exc:

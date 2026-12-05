@@ -340,7 +340,10 @@ def test_generation_schema_asks_for_the_playbook_fields_without_extra_cost():
     item = intelligence.CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]
     assert {"archetype", "why_keep_watching", "effort"} <= set(item["required"])
     assert "viewer_transformation" not in item["required"]
-    assert item["properties"]["archetype"]["enum"] == list(playbook.ARCHETYPE_CODES)
+    # The enum is deliberately absent from the generation contract: an unknown
+    # code ("MYTH_TESTING", measured 2026-12-05) used to invalidate the whole
+    # reply and the run saved zero ideas. `playbook.archetype_of` maps it later.
+    assert "enum" not in item["properties"]["archetype"]
 
 
 def test_title_overclaim_and_an_invented_habit_are_caught():

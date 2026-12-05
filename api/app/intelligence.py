@@ -58,11 +58,24 @@ MAX_SCRIPTS_PER_RUN = 6  # mandate: five-to-six qualified packages per full run
 # Short fields only. 10–16 is the pool when ``premise_tournament_allowed``
 # says the clock can still start a script; a tight clock skips the pass.
 # Full concepts stay at ``TARGET_CANDIDATES`` after ``rank_premises``.
-PREMISE_TOURNAMENT_MIN = 10
-PREMISE_TOURNAMENT_MAX = 16
+# Measured 2026-12-05 on qwen3.6:35b-mlx: 16 premises cost ~8,600 completion
+# tokens (~400 of them hidden reasoning) and ~135 s of generation. Eight premises
+# still leaves a real ranking pool for 4-6 developed concepts and roughly halves
+# that cost, which is the difference between an idea in four minutes and none.
+PREMISE_TOURNAMENT_MIN = 6
+PREMISE_TOURNAMENT_MAX = 8
 # One short premise call. A script still needs its reserve afterwards, so a
 # tight clock skips the comparison and develops the usual shortlist.
 PREMISE_TOURNAMENT_RESERVE_SECONDS = 70
+# Output ceilings per call, in completion tokens. They bound what one model
+# reply may cost; the schemas already cap item counts, so these catch a model
+# that explains at length inside each item.
+# Measured completion sizes on this model: 7,130-8,583 tokens for 10-16
+# premises and 6,448-8,009 for four concepts. The ceilings are set above those
+# so they bound a runaway reply without truncating a real one — a truncated JSON
+# reply is a total failure, an over-long one is only slow.
+PREMISE_TOURNAMENT_MAX_TOKENS = 9000
+CANDIDATE_MAX_TOKENS = 9000
 
 
 def developed_limit(remaining_seconds: float | None = None) -> int:
@@ -106,12 +119,32 @@ DISCOVER_BUDGET_SECONDS = 4.0
 # run stops at its last checkpoint, keeps everything already persisted, and is
 # marked with the real reason. The ceiling is per mode and configurable; it is
 # never extended by a retry.
+def normalise_mode(mode: str | None) -> str:
+    """The deliverable-named modes, with the old `daily` kept as an alias.
+
+    `quick`        compact ideas from existing context, bounded research, no script
+    `standard`     fresh research and qualified original concepts, no script
+    `complete`     research, concepts, scripts and production packages
+    `deep`         wider evidence and more creative rounds
+    `autonomous`   the recurring background edition (concepts, no forced script)
+    """
+    text = (mode or "standard").strip().lower()
+    return "standard" if text == "daily" else text
+
+
 def run_budget_for_mode(mode: str) -> int:
+    mode = normalise_mode(mode)
     if mode == "quick":
-        return int(getattr(settings, "quick_run_budget_seconds", 90) or 90)
+        # Ideas only, one bounded research sweep and one develop call. 90 s was
+        # measured to be too tight for even that; 240 s is what the work needs.
+        return int(getattr(settings, "quick_run_budget_seconds", 240) or 240)
     if mode == "deep":
-        return int(getattr(settings, "deep_run_budget_seconds", 900) or 900)
-    return int(getattr(settings, "run_budget_seconds", 300) or 300)
+        return int(getattr(settings, "deep_run_budget_seconds", 1500) or 1500)
+    if mode == "autonomous":
+        return int(getattr(settings, "autonomous_run_budget_seconds", 600) or 600)
+    if mode == "complete":
+        return int(getattr(settings, "complete_run_budget_seconds", 900) or 900)
+    return int(getattr(settings, "run_budget_seconds", 600) or 600)
 # Mirrored by dashboard.py (a test pins the two together), so the tuple is
 # unchanged. The run itself now gates before it writes angles, so only
 # qualified concepts pay for an angle call: ideate -> gate -> angle -> script.
@@ -217,15 +250,18 @@ CANDIDATE_SCHEMA = {
                     "visible_result": {"type": "string"},
                     "viewer_transformation": {"type": "string"},
                     "unique_contribution": {"type": "string"},
-                    "experiment_status": {
-                        "type": "string",
-                        "enum": list(creative.EXPERIMENT_STATUSES),
-                    },
+                    # Enums are deliberately NOT enforced in the generation
+                    # contract. Measured 2026-12-05: qwen3.6:35b-mlx wrote
+                    # "MYTH_TESTING" for an archetype, and the enum made the
+                    # whole reply a schema mismatch — so a run with four good
+                    # concepts saved zero ideas. `playbook.archetype_of`
+                    # already maps an unknown value from the title, and effort
+                    # is advisory. Structure is required; vocabulary is not.
+                    "experiment_status": {"type": "string"},
                     # Creative Playbook (api/app/playbook.py).
-                    "archetype": {"type": "string",
-                                  "enum": list(playbook.ARCHETYPE_CODES)},
+                    "archetype": {"type": "string"},
                     "why_keep_watching": {"type": "string"},
-                    "effort": {"type": "string", "enum": list(playbook.EFFORTS)},
+                    "effort": {"type": "string"},
                     "humor_mechanism": {"type": "string"},
                     "source_ids": {
                         "type": "array", "minItems": 1,
@@ -293,7 +329,10 @@ CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]["properties"].pop
 # Four developed concepts fit the local worker's bounded reply; a fifth in
 # the same reply does not, and a truncated reply loses all of them. The schema
 # caps one reply at TARGET_CANDIDATES. A fifth concept is a later call.
-CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["maxItems"] = TARGET_CANDIDATES
+# A model that returns one more concept than the schema allows used to lose the
+# whole reply ("5 is greater than the maximum of 4", measured 2026-12-05). The
+# contract now allows a little more and the code keeps the first four.
+CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["maxItems"] = TARGET_CANDIDATES + 4
 CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["minItems"] = 2
 # Schema-constrained decoding writes ONLY required fields (shortest valid
 # path). With just title/angle/source_ids required, the model omitted the hook
@@ -321,11 +360,13 @@ PREMISE_TOURNAMENT_SCHEMA = {
                 "type": "object",
                 "additionalProperties": False,
                 "properties": {
-                    "title": {"type": "string", "minLength": 1},
-                    "premise": {"type": "string", "minLength": 1},
-                    "archetype": {"type": "string",
-                                  "enum": list(playbook.ARCHETYPE_CODES)},
-                    "effort": {"type": "string", "enum": list(playbook.EFFORTS)},
+                    # Length caps are part of the generation contract: without
+                    # them a model spends hundreds of tokens restating one
+                    # premise, and the extra completion time is the bottleneck.
+                    "title": {"type": "string", "minLength": 1, "maxLength": 90},
+                    "premise": {"type": "string", "minLength": 1, "maxLength": 200},
+                    "archetype": {"type": "string"},
+                    "effort": {"type": "string"},
                     "source_ids": {
                         "type": "array", "minItems": 1, "maxItems": 4,
                         "items": {"type": "string", "minLength": 1},
@@ -2498,10 +2539,18 @@ def run_premise_tournament(user: dict, topic: dict, records: list[dict],
     result, fallback = run_ai(
         user, "topics", "premise_tournament", SYSTEM, prompt,
         PREMISE_TOURNAMENT_SCHEMA, model=model, durable=True,
+        max_tokens=PREMISE_TOURNAMENT_MAX_TOKENS, think=False,
     )
     if fallback or not result or not result.get("candidates"):
         return [], True, 0
     briefs = shape_tournament_premises(result.get("candidates") or [], labelled)
+    # Persist the premises the moment they exist: they are useful even if the
+    # ranking, the develop call or the run's budget fails afterwards.
+    if briefs and topic.get("id"):
+        try:
+            persist_creative(topic["id"], "premise", briefs)
+        except Exception:  # noqa: BLE001 - persistence is a bonus, never a failure
+            pass
     if len(briefs) < 2:
         return [], True, len(briefs)
     try:
@@ -2549,6 +2598,7 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
     result, fallback = run_ai(
         user, "topics", "topic_candidates", SYSTEM, prompt,
         CANDIDATE_GENERATE_SCHEMA, model=model, durable=True,
+        max_tokens=CANDIDATE_MAX_TOKENS, think=False,
     )
     # A provider that answers with an unexpected shape is a failure, not an
     # empty idea list presented as success. One bounded retry on the legacy
@@ -2564,15 +2614,23 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
         )
     if fallback or not result or not result.get("candidates"):
         return [], True
-    return shape_candidates(result.get("candidates", []), labelled), False
+    candidates = shape_candidates(result.get("candidates", []), labelled)
+    if candidates and topic.get("id"):
+        try:
+            persist_creative(topic["id"], "concept", candidates)
+        except Exception:  # noqa: BLE001 - persistence is a bonus, never a failure
+            pass
+    return candidates, False
 
 
 def shape_candidates(raw_candidates: list[dict], labelled: list[dict]) -> list[dict]:
     """Model candidates as the run stores them: cited evidence resolved, the
-    concept fields grouped. An uncited candidate is dropped."""
+    concept fields grouped. An uncited candidate is dropped, and the reply is
+    capped at the developed ceiling — a model may return one or two more than
+    the four the run asked for, and the extra ones are simply not kept."""
     known = {item["id"]: item for item in labelled}
     out = []
-    for raw in raw_candidates:
+    for raw in raw_candidates[:DEVELOPED_CEILING]:
         raw = dict(raw)
         cited = [i for i in raw.pop("source_ids", []) or [] if i in known]
         if not cited:
@@ -3443,13 +3501,32 @@ def _persist_discovered(cur, topic_id: str, records: list[dict],
     live = False
     terms = video_discovery.topic_terms(topic) if topic else set()
     for record in records:
-        if record.get("provider") != "youtube" or not record.get("external_id"):
+        # Two ways a video enters the store: the YouTube lane (a live search),
+        # or the creator's own reference channels, whose public upload feed is
+        # read with no key at all. Without the second, a keyless run has no
+        # video references and therefore no brief — the keyless workflow the
+        # mission requires.
+        is_youtube = record.get("provider") == "youtube"
+        url = str(record.get("source_url") or "")
+        from_reference_feed = (
+            not is_youtube
+            and re.search(r"(?:youtube\.com/watch\?v=|youtu\.be/|"
+                          r"youtube\.com/shorts/)([A-Za-z0-9_-]{6,})", url)
+            and record.get("method") == "feed.entry"
+        )
+        video_id = str(record.get("external_id") or "")
+        if not video_id and from_reference_feed:
+            match = re.search(
+                r"(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/shorts/)"
+                r"([A-Za-z0-9_-]{6,})", url)
+            video_id = match.group(1) if match else ""
+        if not (is_youtube or from_reference_feed) or not video_id:
             continue
-        video_id = str(record["external_id"])
         if record.get("_family"):
             live = True
         entry = videos.setdefault(video_id, {
-            "provider": record.get("provider"), "method": record.get("method"),
+            "provider": "youtube",
+            "method": record.get("method") if is_youtube else "references.feed",
             "source_url": record.get("source_url"), "title": record.get("title"),
             "summary": record.get("summary"), "published_at": record.get("published_at"),
             "fingerprint": record.get("fingerprint"), "retrieved_at": record.get("retrieved_at"),
@@ -3503,6 +3580,93 @@ def _persist_discovered(cur, topic_id: str, records: list[dict],
             v.get("channel_id") or v.get("channel_title") for v in videos.values()
             if (v.get("channel_id") or v.get("channel_title"))})
     return stored
+
+
+# --- progressive creative persistence (mandate §2) ---------------------------
+#
+# A model reply is useful the moment it arrives. Premises and developed
+# concepts are written here immediately, with their stage and validation state,
+# so a later stage that fails (budget, schema, a provider outage) cannot
+# discard them. Nothing here decides quality: `validation` records what is
+# known, and an unvalidated premise is never shown as a recommendation.
+
+def _candidate_fingerprint(stage: str, title: str, premise: str) -> str:
+    raw = f"{stage}\n{title}\n{premise or ''}".encode()
+    return connectors.hashlib.sha256(raw).hexdigest()[:32]
+
+
+def _current_run_id() -> str | None:
+    try:
+        from .ai import _research_run_id
+
+        return _research_run_id.get()
+    except Exception:  # noqa: BLE001 - an interactive call has no run
+        return None
+
+
+def persist_creative(topic_id: str, stage: str, rows: list[dict], *,
+                     run_id: str | None = None, parent_id: str | None = None,
+                     validation: str = "unvalidated",
+                     reason: str | None = None, rank: int | None = None) -> int:
+    """Write each candidate now. Returns the number stored.
+
+    A duplicate fingerprint is updated rather than inserted, so a recovery round
+    that re-proposes the same premise does not create a second row.
+    """
+    if not rows:
+        return 0
+    run_id = run_id if run_id is not None else _current_run_id()
+    stored = 0
+    for n, row in enumerate(rows):
+        title = str(row.get("title") or "").strip()
+        if not title:
+            continue
+        premise = (row.get("premise") or row.get("angle") or "").strip()
+        fingerprint = _candidate_fingerprint(stage, title, premise)
+        payload = {k: v for k, v in row.items()
+                   if k in ("premise", "archetype", "effort", "angle", "hook",
+                            "concept", "sources", "evidence_refs")}
+        db.write_one(
+            "INSERT INTO creative_candidates (topic_id, run_id, stage, parent_id, "
+            "fingerprint, title, premise, archetype, effort, angle, hook, "
+            "source_ids, raw, validation, validation_reason, rank) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+            "ON CONFLICT (fingerprint) DO UPDATE SET raw = EXCLUDED.raw, "
+            "validation = EXCLUDED.validation, "
+            "validation_reason = EXCLUDED.validation_reason, "
+            "rank = COALESCE(EXCLUDED.rank, creative_candidates.rank)",
+            (str(topic_id), run_id, stage, parent_id, fingerprint, title,
+             premise or None, row.get("archetype"), row.get("effort"),
+             row.get("angle"), row.get("hook"),
+             list(row.get("source_ids") or []), json.dumps(payload, default=str),
+             validation, (reason or None)[:200],
+             rank if rank is not None else (n + 1)),
+        )
+        stored += 1
+    return stored
+
+
+def list_creative(topic_id: str, stage: str | None = None,
+                  validation: str | None = None, limit: int = 100) -> list[dict]:
+    """Stored candidates for one topic, newest first, with their validation."""
+    sql = ("SELECT id, stage, title, premise, archetype, effort, angle, hook, "
+           "source_ids, validation, validation_reason, rank, created_at::text "
+           "FROM creative_candidates WHERE topic_id = %s")
+    params: list = [str(topic_id)]
+    if stage:
+        sql += " AND stage = %s"
+        params.append(stage)
+    if validation:
+        sql += " AND validation = %s"
+        params.append(validation)
+    sql += " ORDER BY created_at DESC, rank NULLS LAST LIMIT %s"
+    params.append(max(1, min(int(limit), 500)))
+    return [{
+        "id": r[0], "stage": r[1], "title": r[2], "premise": r[3],
+        "archetype": r[4], "effort": r[5], "angle": r[6], "hook": r[7],
+        "source_ids": r[8] or [], "validation": r[9],
+        "validation_reason": r[10], "rank": r[11], "created_at": r[12],
+    } for r in db.read(sql, tuple(params)) or []]
 
 
 EVIDENCE_REUSE_DAYS = 14
@@ -6475,12 +6639,16 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         set_research_deadline(None)
 
 
-RESEARCH_MODES = ("quick", "daily", "deep")
+RESEARCH_MODES = ("quick", "standard", "complete", "deep", "autonomous")
 
 
 def mode_script_limit(mode: str, default: int) -> int:
-    """Quick discovery never generates full scripts; daily/deep use the budget."""
-    return 0 if mode == "quick" else default
+    """Ideas-only modes never generate scripts; complete/deep use the budget.
+
+    "Standard" is the creator asking for ideas, and the mission is explicit that
+    script generation must not be forced on that request.
+    """
+    return 0 if normalise_mode(mode) in ("quick", "standard", "autonomous") else default
 
 
 def _mode_evidence_limit(mode: str, base: int) -> int:
@@ -6865,11 +7033,12 @@ def _annotate_run(run_id: str, interest_id: str | None,
 
 def start_topic_run(topic_id: str, user: dict,
                     channel_id: str | None = None,
-                    mode: str = "daily", force: bool = False,
+                    mode: str = "standard", force: bool = False,
                     interest_id: str | None = None,
                     feedback: dict | None = None) -> dict:
     if get_topic(topic_id) is None:
         raise ValueError("topic not found")
+    mode = normalise_mode(mode)
     if mode not in RESEARCH_MODES:
         raise ValueError("unknown research mode")
     if not _channel_owned(channel_id, user["id"]):

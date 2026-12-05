@@ -291,7 +291,7 @@ def test_generation_prompt_carries_the_steer(monkeypatch):
     seen = {}
 
     def fake_run_ai(user, page, kind, system, prompt, schema, model=None,
-                    durable=False):
+                    durable=False, **kwargs):
         seen["prompt"] = prompt
         seen.setdefault("kinds", []).append(kind)
         return {"candidates": []}, False

@@ -26,7 +26,8 @@ class FakeLLM:
         self.last_usage = {}
         self.seen_timeout = None
 
-    def complete_json(self, system, prompt, schema=None, kind=None, model=None):
+    def complete_json(self, system, prompt, schema=None, kind=None, model=None,
+                      max_tokens=None, think=None, **kwargs):
         self.seen_timeout = self.timeout
         return {"ok": True}
 
