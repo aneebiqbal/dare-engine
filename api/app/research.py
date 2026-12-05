@@ -667,9 +667,12 @@ def start_scheduler() -> None:
             except Exception:
                 pass
         try:
-            from .ideas import fail_stranded_scripts
+            from .ideas import fail_stranded_scripts, reconcile_stranded_scripts
 
             fail_stranded_scripts()
+            # Re-queue a durable write for a script whose job is gone, so a
+            # script survives an API restart or a worker disconnect on its own.
+            reconcile_stranded_scripts()
         except Exception:
             pass
         try:

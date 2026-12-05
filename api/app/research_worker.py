@@ -46,6 +46,10 @@ from . import scheduler as _scheduler
 JOB_CONTRACT_VERSION = 2
 KIND_TOPIC = f"research_topic.v{JOB_CONTRACT_VERSION}"
 KIND_DEEPEN = f"research_deepen.v{JOB_CONTRACT_VERSION}"
+# Durable script writing: the same queue, lease and checkpoint machinery as a
+# research run, so a script survives an API restart, a worker disconnect or an
+# agent terminating. It used to run on a thread inside the API process.
+KIND_SCRIPT = f"script_write.v{JOB_CONTRACT_VERSION}"
 # Channel intelligence (channel_context.py, daily_pipeline.py). Same queue,
 # same fences and the same concurrency cap: an audit holds a slot only for its
 # bounded reads and its one model call, and the daily pipeline holds one only
@@ -53,7 +57,7 @@ KIND_DEEPEN = f"research_deepen.v{JOB_CONTRACT_VERSION}"
 KIND_AUDIT = f"channel_audit.v{JOB_CONTRACT_VERSION}"
 KIND_DAILY = f"channel_daily.v{JOB_CONTRACT_VERSION}"
 CHANNEL_KINDS = (KIND_AUDIT, KIND_DAILY)
-KINDS = (KIND_TOPIC, KIND_DEEPEN) + CHANNEL_KINDS
+KINDS = (KIND_TOPIC, KIND_DEEPEN, KIND_SCRIPT) + CHANNEL_KINDS
 # What every runner before this contract claims and reaps. Kept only so the
 # UI can still label historical rows and tests can prove the fence.
 LEGACY_KINDS = ("research_topic", "research_deepen")
@@ -91,7 +95,7 @@ MAX_PARKS = 24
 # device itself still runs one model call at a time (one heavy slot per
 # device), so concurrent runs share it in claim order without ever stacking
 # requests inside Ollama. Each pool's cap is exact (claim under a lock).
-RESEARCH_POOL_KINDS = (KIND_TOPIC, KIND_DEEPEN, KIND_DAILY)
+RESEARCH_POOL_KINDS = (KIND_TOPIC, KIND_DEEPEN, KIND_SCRIPT, KIND_DAILY)
 AUDIT_POOL_KINDS = (KIND_AUDIT,)
 CONCURRENCY = _scheduler.research_concurrency()
 AUDIT_CONCURRENCY = _scheduler.audit_concurrency()
@@ -579,7 +583,11 @@ def _execute_claimed(job_id: str, kind: str, payload: dict) -> bool:
         # a requeue must never restart it. Queue waiting is credited back by
         # ai.add_queue_credit during the model-call wait, capped, so a parked run
         # resumes with the time it had left.
-        if kind == KIND_DEEPEN:
+        if kind == KIND_SCRIPT:
+            from . import ideas as _ideas
+
+            _ideas.execute_script_job(job_id, payload)
+        elif kind == KIND_DEEPEN:
             intelligence.deepen_idea_job(
                 payload["run_id"], payload["idea_id"], {"id": user_id}, job_id=job_id
             )

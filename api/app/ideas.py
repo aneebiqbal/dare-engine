@@ -741,12 +741,64 @@ def fail_stranded_scripts(grace_minutes: int = STRANDED_SCRIPT_MINUTES) -> int:
                     "    < now() - make_interval(mins => %s) "
                     "AND NOT EXISTS (SELECT 1 FROM research_runs r "
                     "  WHERE r.id = v.run_id "
-                    "  AND r.status IN ('running', 'waiting', 'paused'))",
-                    (STRANDED_SCRIPT_ERROR, grace_minutes),
+                    "  AND r.status IN ('running', 'waiting', 'paused')) "
+                    # A durable script_write job is the real health signal: while
+                    # it is queued or running the script is being written, however
+                    # stale its timestamp looks (a long prompt, a slow model).
+                    "AND NOT EXISTS (SELECT 1 FROM jobs j "
+                    "  WHERE j.payload->>'idea_id' = v.id::text "
+                    "  AND j.kind = %s AND j.state IN ('queued', 'running'))",
+                    (STRANDED_SCRIPT_ERROR, grace_minutes, _script_job_kind()),
                 )
                 return cur.rowcount
     except Exception:  # noqa: BLE001 - pre-0060, or a sweep is best effort
         return 0
+
+
+def _script_job_kind() -> str:
+    from . import research_worker
+
+    return research_worker.KIND_SCRIPT
+
+
+def reconcile_stranded_scripts() -> int:
+    """Queue a durable write for a ``generating`` script with no live job.
+
+    Health comes from a real job lease, never from a timestamp: a script whose
+    ``script_write`` job is queued or running is being written, however stale its
+    ``script_updated_at`` looks. Only a script with no job at all — or whose job
+    already finished or failed — is re-queued, and the generation counter keeps
+    the idempotency key from colliding, so this cannot loop.
+    """
+    kind = _script_job_kind()
+    try:
+        rows = db.read(
+            "SELECT i.id::text, p.user_id::text, "
+            "  (SELECT count(*) FROM jobs j WHERE j.payload->>'idea_id' = i.id::text "
+            "   AND j.kind = %s) "
+            "FROM video_ideas i "
+            "JOIN creator_channels c ON c.id = i.channel_id "
+            "JOIN creator_profiles p ON p.id = c.profile_id "
+            "WHERE i.script_state = 'generating' "
+            "AND NOT EXISTS (SELECT 1 FROM jobs j "
+            "  WHERE j.payload->>'idea_id' = i.id::text AND j.kind = %s "
+            "  AND j.state IN ('queued', 'running'))",
+            (kind, kind),
+        ) or []
+    except Exception:  # noqa: BLE001 - a sweep is best effort
+        return 0
+    queued = 0
+    for idea_id, user_id, gens in rows:
+        if not user_id:
+            continue
+        try:
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    enqueue_script_job(cur, idea_id, user_id, int(gens or 0))
+            queued += 1
+        except Exception:  # noqa: BLE001 - one bad idea must not stop the sweep
+            continue
+    return queued
 
 
 def _records_for_topic(topic_id: str) -> list[dict]:
@@ -2013,6 +2065,98 @@ def record_publication(idea_id: str, request: Request, payload: dict):
     return idea_publishing(idea_id, request)
 
 
+def enqueue_script_job(cur, idea_id: str, user_id: str, generation: int,
+                       mode: str = "rewrite") -> str:
+    """Queue a durable script write. Same queue, lease and fence as a run."""
+    from . import research_worker
+
+    return research_worker.enqueue(
+        cur, research_worker.KIND_SCRIPT,
+        {"idea_id": str(idea_id), "user_id": str(user_id),
+         "mode": mode, "generation": int(generation)},
+        f"script:{idea_id}:{int(generation)}",
+    )
+
+
+def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
+    """Write one script as a durable research job (worker-dispatched).
+
+    Survives an API restart, a worker disconnect and an agent terminating: the
+    job is re-queued under its lease, and the writer resumes from the stored
+    ``script_progress`` rather than starting over. Idempotent by generation.
+    """
+    from . import intelligence  # imported late: intelligence imports this module
+
+    payload = payload or {}
+    idea_id = str(payload.get("idea_id") or "")
+    user = {"id": str(payload.get("user_id") or "")}
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise ValueError("idea not found")
+    topic_id = idea.get("topic_id")
+    if not topic_id:
+        raise ValueError("this idea has no stored evidence to write from")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id, slug, name, region, language FROM topics "
+                        "WHERE id = %s", (topic_id,))
+            row = cur.fetchone()
+    if row is None:
+        raise ValueError("topic no longer exists")
+    topic = {"id": str(row[0]), "slug": row[1], "name": row[2],
+             "region": row[3], "language": row[4]}
+    candidate = {
+        "title": idea.get("title") or "", "angle": idea.get("angle") or "",
+        "audience": idea.get("audience") or "", "why_now": idea.get("why_now") or "",
+        "hook": idea.get("hook") or "", "promise": idea.get("promise") or "",
+        "platform": idea.get("platform") or "", "sources": idea.get("sources") or [],
+        "concept": idea.get("concept") or {},
+    }
+    records = intelligence.rank_evidence(topic, _records_for_topic(topic["id"]))
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            _set_script_state(cur, idea_id, "generating")
+    # Keep the research lease fresh across the several model calls; the
+    # inference jobs have their own renewers, this job did not.
+    stop = threading.Event()
+
+    def _beat() -> None:
+        while not stop.wait(20):
+            try:
+                intelligence._heartbeat(job_id, "script")
+            except Exception:  # noqa: BLE001 - a heartbeat is best effort
+                pass
+
+    threading.Thread(target=_beat, name=f"script-job-{idea_id[:8]}",
+                     daemon=True).start()
+    resume = load_script_progress(idea_id)
+    progress: dict = {}
+    try:
+        written = intelligence.write_script(user, topic, candidate, records, None,
+                                            progress=progress, resume=resume)
+    except Exception as exc:  # noqa: BLE001 - recorded, never left generating
+        written = {"error": f"{type(exc).__name__}: {str(exc)[:200]}"}
+    finally:
+        stop.set()
+    if written.get("error"):
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                if progress.get("outline"):
+                    save_script_progress(cur, idea_id,
+                                         {"outline": progress["outline"],
+                                          "beats": progress.get("beats")})
+                fail_script(cur, idea_id, written["error"])
+        raise HTTPException(503, f"no complete script was written: {written['error']}")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            attached = attach_script(cur, idea_id, written["script"], written["claims"])
+    if not attached:
+        raise HTTPException(409, "this idea already has a script")
+    _complete_package(user, topic, candidate, idea_id, written["script"])
+    audit(user["id"], "idea.regenerate", "video_idea", idea_id, {"durable": True})
+    return get_idea(idea_id)
+
+
 @router.post("/ideas/{idea_id}/regenerate")
 def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None):
     """Append a new AI version; creator-edited fields survive the rewrite."""
@@ -2057,15 +2201,19 @@ def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None)
     with db.session() as conn:
         with conn.cursor() as cur:
             _set_script_state(cur, idea_id, "generating")
-    # Registered as continuing so a run that is deferred or interrupted while
-    # this script is being written does not fail it as a pending script.
-    mark_continuing([idea_id])
-    threading.Thread(
-        target=_write_in_background, args=(user, idea, topic, candidate, had_script),
-        name=f"script-{idea_id[:8]}", daemon=True,
-    ).start()
+            # Durable: the write is a research job, so an API restart, a worker
+            # disconnect or an agent terminating re-queues it and the writer
+            # resumes from script_progress. The generation keeps the idempotency
+            # key unique per deliberate rewrite, so a retry never duplicates.
+            from . import research_worker
+
+            cur.execute("SELECT count(*) FROM jobs WHERE payload->>'idea_id' = %s "
+                        "AND kind = %s", (idea_id, research_worker.KIND_SCRIPT))
+            generation = int(cur.fetchone()[0])
+            job_id = enqueue_script_job(cur, idea_id, user["id"], generation,
+                                        "rewrite" if had_script else "new")
     audit(user["id"], "idea.regenerate", "video_idea", idea_id,
-          {"background": True, "rewrite": had_script})
+          {"background": True, "durable": True, "job_id": str(job_id)})
     out = get_idea(idea_id) or {}
     out["script_state"] = "generating"
     out["queued"] = True
