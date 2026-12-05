@@ -893,10 +893,17 @@ def rotate(api: str, token: str) -> dict:
     return _request("POST", f"{api}/worker/rotate", {}, token=token)
 
 
+# The model this device ran last. Sent with each claim so the server prefers a
+# job for the same model and keeps it resident instead of reloading between
+# compatible calls (measured: a 75 s reload between two creative jobs).
+_last_model: str | None = None
+
+
 def claim(api: str, token: str, limit: int = 1) -> dict:
     """Return the claim payload (`items`, optional `deferred` / `reason`)."""
     return _request("POST", f"{api}/worker/jobs/claim",
-                    {"limit": limit, "client_version": CLIENT_VERSION},
+                    {"limit": limit, "client_version": CLIENT_VERSION,
+                     "preferred_model": _last_model or ""},
                     token=token)
 
 
@@ -1366,6 +1373,8 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
         raise RuntimeError(f"this client cannot execute {capability}")
     try:
         use_model = resolve_model(payload.get("model"), model)
+        global _last_model
+        _last_model = use_model
     except NoLocalModel as exc:
         report_failure(str(exc))
         raise RuntimeError(str(exc)) from exc
