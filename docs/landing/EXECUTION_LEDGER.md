@@ -146,5 +146,63 @@ Mounted now: Hero, Problem, Brain, Ideas, Demo, Script, Local-first, Open
 source, Launch (`#get`), FAQ, Finale, Footer. Inspected after the cut at
 1440 × 900 and 390 × 844: no horizontal overflow, no console errors.
 
-Still owed: the seven-viewport screenshot matrix, Lighthouse and accessibility
-measurements, the rendered film files, and commits.
+## 7. Verification, 2026-12-05 (production build)
+
+Measured against `next build` + `next start` in an isolated copy of `web/`,
+with the API running against a throwaway PostgreSQL database.
+
+| Gate | Result | How |
+| --- | --- | --- |
+| Production build | passes; `/landing` prerendered static, 139 kB first-load JS, `s-maxage=3600` | `next build` |
+| TypeScript | clean | `npx tsc --noEmit -p .` |
+| Launch API tests | 53 passed | `pytest tests/unit/test_launch.py` on scratch DB `clipdesk_unit` |
+| Signup through the web proxy | new 201, duplicate 200, invalid 422; row stored from the real form | curl + Playwright, `clipdesk_launch_e2e` |
+| Click counter through the proxy | 204, counter incremented | curl |
+| Seven-viewport matrix | 12 sections × 7 sizes: 0 px horizontal overflow, 0 console errors, 0 failed requests | `scripts/landing/matrix.py`; images in `screens/after/` |
+| Mechanical layout audit | 0 clipped text, 0 dead in-page links, one `h1`, every image has alt text | `scripts/landing/audit.py` |
+| Flows | demo runs and exposes five views and a shareable hash; FAQ operable by keyboard; signup validation and success | `scripts/landing/audit.py` |
+| Reduced motion | all 60 reveal elements visible, hero parked on its resolved frame | same |
+| Lighthouse mobile (3 runs) | Performance **87** / Accessibility 100 / Best practices 100 / SEO 100. FCP 1.5 s, LCP 4.1 s (simulated slow 4G; observed 0.1 s on localhost), TBT 20–60 ms, CLS 0.001 | Lighthouse 12.8, default mobile profile |
+| Lighthouse desktop | Performance 100 / Accessibility 97 / Best practices 100 / SEO 100. LCP 0.8 s, TBT 0 ms, CLS 0.001 | `--preset=desktop` |
+| Launch film | 43 s, 1920×1080 and 1080×1920, H.264 MP4 + VP9 WebM, 3.4–4.9 MB each, silent | `scripts/landing/render_film.py` |
+
+### Targets not met, stated plainly
+
+- **Mobile performance is 87, not 90.** The remaining cost is simulated LCP:
+  three preloaded variable fonts (Geist 70 kB, Geist Mono 69 kB, Bricolage
+  129 kB) on a 1.6 Mbps link. Using the 78 kB width-only cut of Bricolage would
+  recover part of it, but changes letterforms and was not done without a
+  visual check.
+- **Desktop accessibility is 97.** Lighthouse samples the Script scene before
+  it is scrolled, while its list items are still fading in (contrast 1.85:1 in
+  that transitional state). They reach full contrast as the scene plays and
+  under reduced motion.
+- **Visual review is incomplete.** The hero, the film and the social images
+  were inspected by eye. Each section builder inspected its own sections. The
+  final integrated page after the scope cut was captured at all seven
+  viewports and passed the mechanical checks, but those final images were not
+  looked at: the image viewer in the working environment stopped responding.
+  Someone should scroll the page once at desktop and phone width before launch.
+- **No audio** on the film: no licensed track was available.
+- **Lighthouse INP** is a field metric and was not measured; TBT is the lab proxy.
+
+### Changes outside the landing folders
+
+| File | Change | Why |
+| --- | --- | --- |
+| `web/app/layout.tsx` | import Geist from `geist/font/sans` and `geist/font/mono` instead of the package index | the index made every page preload 18 font files (~900 kB); payload 1,238 → 510 kB |
+| `web/app/api/[...path]/route.ts` | return a null body for 204 / 205 / 304 | the proxy turned every upstream 204 into a 500 |
+| `web/app/privacy/page.tsx` | launch-list paragraph | discloses what the signup stores |
+| `api/app/main.py`, `api/app/config.py` | register the launch router; `launch_signup_enabled` | signup API |
+| `contracts/openapi.yaml` | three new paths | contract test compares served routes |
+
+### Before launch (owner)
+
+1. Privacy/GRC sign-off for collecting email addresses; then apply migration
+   `0099` and deploy. Nothing was deployed.
+2. Rotate the access token embedded in this checkout's `origin` URL.
+3. Upgrade Next.js: `npm ci` reports a security advisory for the pinned 15.1.6.
+4. Set `NEXT_PUBLIC_SITE_URL`, and `NEXT_PUBLIC_CONTACT_EMAIL` /
+   `NEXT_PUBLIC_COMMUNITY_URL` if they exist.
+5. Decide whether the six unmounted sections (`research`, `persona`, `shorts`,
+   `learning`, `creators`, `mission`) should be deleted or kept for later.
