@@ -36,10 +36,12 @@ export RSYNC_RSH="ssh ${SSH_OPTS[*]}"
 
 DRY=0
 ALLOW_DIRTY=0
+FROM_COMMIT=0
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY=1 ;;
     --allow-dirty) ALLOW_DIRTY=1 ;;
+    --from-commit) FROM_COMMIT=1 ;;
   esac
 done
 
@@ -74,9 +76,16 @@ if [ "$DRY" = "1" ]; then
 fi
 
 echo "== upload to the staging release =="
-rsync -az --delete --exclude node_modules --exclude .next --exclude .venv \
-  --exclude 'public/downloads' --exclude '*.pyc' --exclude __pycache__ --exclude .DS_Store \
-  --exclude releases web/ "$HOST:$STAGE/web/"
+if [ "$FROM_COMMIT" = "1" ]; then
+  # Build the committed tree, not the working tree: another session's
+  # half-finished edit must not be able to break a deploy.
+  git archive --format=tar HEAD web | ssh "${SSH_OPTS[@]}" "$HOST" \
+    "mkdir -p '$STAGE' && tar -x -C '$STAGE'"
+else
+  rsync -az --delete --exclude node_modules --exclude .next --exclude .venv \
+    --exclude 'public/downloads' --exclude '*.pyc' --exclude __pycache__ --exclude .DS_Store \
+    --exclude releases web/ "$HOST:$STAGE/web/"
+fi
 
 echo "== build, health-check, promote (host, under lock) =="
 ssh "${SSH_OPTS[@]}" "$HOST" "bash -s" <<REMOTE

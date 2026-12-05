@@ -167,6 +167,13 @@ Re-running the affected topics must wait for the shared inference slot; quality
 gates were not weakened to raise completion. Artifacts:
 `docs/benchmarks/13-topic-batch/start.json`, `…/report.json`.
 
+**Retry (same day).** Re-running the best-evidenced topic (`more: true`, quick)
+reached `ideate` with 28 stored records and then sat there until its execution
+budget was spent (`budget_exhausted`, active 175.5 s, 0 ideas). The single
+Ollama slot was held by another generation, so an admitted run can still stall
+past its own budget. That is a scheduling gap (admission does not check whether
+the inference slot is free), recorded rather than papered over.
+
 ## §3 Inference — measured diagnosis (P0)
 
 | Setting | VRAM allocated | Output tokens | Wall | TTFT |

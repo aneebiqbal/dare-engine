@@ -162,7 +162,8 @@ def defer_heavy_for_memory(
     """True when new heavy inference admission should wait for memory to ease."""
     if mem_pressure in ELEVATED_MEM_PRESSURE:
         return True
-    if mem_pressure == "normal":
+    # Known non-critical pressure must not fall through to the swap heuristic.
+    if mem_pressure in ("normal", "warning"):
         return False
     if (
         swap_used_bytes is not None

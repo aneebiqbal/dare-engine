@@ -1,0 +1,16 @@
+{
+  "run_id": "346d57a0-b71e-4b74-a977-c0a14fa4f628",
+  "response": {
+    "runs": [
+      {
+        "run_id": "346d57a0-b71e-4b74-a977-c0a14fa4f628",
+        "job_id": "e7c21996-4398-4097-8b27-8deff5344d8e",
+        "interest_id": "38264998-82ec-40f4-9086-5bcb2c936dee",
+        "topic_id": "2244d568-2e19-40f2-be19-8b8fd2b294a8",
+        "status": "running",
+        "duplicate": false
+      }
+    ],
+    "waiting_for_worker": false
+  }
+}
