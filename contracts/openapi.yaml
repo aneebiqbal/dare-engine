@@ -1906,6 +1906,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/candidates:
+    get:
+      summary: Channel Candidates
+      description: 'Every stored creative candidate for this channel, with its provenance.
+
+
+        Premises and concepts are written the moment the model returns them, so a
+
+        run that stops later still leaves its useful output inspectable. Nothing
+
+        here is presented as a verified recommendation: the validation field says
+
+        exactly what was checked.'
+      operationId: channel_candidates_me_channels__channel_id__candidates_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: stage
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stage
+      - name: validation
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Validation
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 100
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /me/research-runs/{run_id}/events:
     get:
       summary: Research Run Events
@@ -4822,6 +4878,120 @@ paths:
           content:
             application/json:
               schema: {}
+  /admin/command:
+    get:
+      summary: Command
+      operationId: command_admin_command_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /admin/command/channels:
+    get:
+      summary: Command Channels
+      operationId: command_channels_admin_command_channels_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /me/channels/{channel_id}/candidates/recovery:
+    get:
+      summary: Channel Recovery Status
+      operationId: channel_recovery_status_me_channels__channel_id__candidates_recovery_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/candidates/recover:
+    post:
+      summary: Channel Recover
+      description: Turn this channel's stored concepts into exploratory ideas. Owner
+        only.
+      operationId: channel_recover_me_channels__channel_id__candidates_recover_post
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - type: object
+                additionalProperties: true
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /admin/candidates/recovery:
+    get:
+      summary: Admin Recovery Status
+      operationId: admin_recovery_status_admin_candidates_recovery_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /admin/candidates/recover:
+    post:
+      summary: Admin Recover
+      description: Recover every channel's stored concepts for their own owners. Admin
+        only.
+      operationId: admin_recover_admin_candidates_recover_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - additionalProperties: true
+                type: object
+              - type: 'null'
+              title: Payload
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /me/profile:
     get:
       summary: Profile
@@ -5981,29 +6151,6 @@ paths:
         schema:
           type: string
           title: Game Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-  /admin/research/{run_id}:
-    get:
-      summary: Research Run
-      operationId: research_run_admin_research__run_id__get
-      parameters:
-      - name: run_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Run Id
       responses:
         '200':
           description: Successful Response
@@ -7360,6 +7507,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /me/channels/{channel_id}/reference-suggestions:
+    get:
+      summary: Reference Suggestions
+      description: 'Reference channels supported by this channel''s own discovered
+        videos.
+
+
+        Evidence-backed and keyless: the channels are the ones real discoveries came
+
+        from, with counts and example titles, so the creator can accept or ignore
+
+        them. An empty list is the honest answer when nothing has been discovered.'
+      operationId: reference_suggestions_me_channels__channel_id__reference_suggestions_get
+      parameters:
+      - name: channel_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Channel Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 10
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /me/channels/{channel_id}/references/{reference_id}:
     patch:
       summary: Update Reference
@@ -7695,6 +7881,70 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /system/golden-time:
+    get:
+      summary: Golden Time Status
+      description: 'The Autonomous controls: mode, real resources, what is admitted,
+        queued.'
+      operationId: golden_time_status_system_golden_time_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Golden Time Status System Golden Time Get
+    put:
+      summary: Golden Time Set Mode
+      description: Change the operating mode. Deployment-wide, so an admin action.
+      operationId: golden_time_set_mode_system_golden_time_put
+      requestBody:
+        content:
+          application/json:
+            schema:
+              additionalProperties: true
+              type: object
+              title: Payload
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Golden Time Set Mode System Golden Time Put
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /system/golden-time/recover:
+    post:
+      summary: Golden Time Recover
+      description: 'Run the recovery lifecycle once: observe, release what we own,
+        reassess.
+
+
+        Refusal alone is not recovery. This is the operator-triggered half; the
+
+        scheduler''s own admission still prevents queueing work the machine cannot
+
+        carry.'
+      operationId: golden_time_recover_system_golden_time_recover_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Golden Time Recover System Golden Time Recover Post
   /system/status:
     get:
       summary: System Status
@@ -9436,6 +9686,25 @@ paths:
 
         with ``python scripts/source_digest.py`` to prove a fix reached a host.'
       operationId: version_healthz_version_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /healthz/runtime:
+    get:
+      summary: Runtime
+      description: 'Which code, database, scheduler and execution mode this process
+        is.
+
+
+        Two API processes on one database look identical from the outside, and a
+
+        stale one will happily claim and execute the other''s jobs. This is what
+
+        tells them apart, and whether this process owns the scheduler lease.'
+      operationId: runtime_healthz_runtime_get
       responses:
         '200':
           description: Successful Response
