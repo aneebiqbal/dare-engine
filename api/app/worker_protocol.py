@@ -174,6 +174,14 @@ def sanitize_runtime(raw) -> dict | None:
             "default_model": _text(client.get("default_model"), 160),
             "heartbeat_seconds": _count(client.get("heartbeat_seconds"), 3600),
         }
+    maintenance = raw.get("maintenance")
+    if isinstance(maintenance, dict):
+        out["maintenance"] = {
+            "mode": _text(maintenance.get("mode"), 16),
+            "ran_at": _text(maintenance.get("ran_at"), 40),
+            "reclaimed_bytes": _count(maintenance.get("reclaimed_bytes"), 1e12),
+            "removed": _count(len(maintenance.get("removed") or []), 100000),
+        }
     return out or None
 
 
@@ -962,6 +970,9 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
         limit = max(1, min(DEVICE_HEAVY_LIMIT, int((payload or {}).get("limit", 1))))
     except (TypeError, ValueError):
         limit = DEVICE_HEAVY_LIMIT
+    # The model this device ran last, so a claim prefers that model and keeps it
+    # resident instead of reloading between compatible jobs.
+    preferred = str((payload or {}).get("preferred_model") or "").strip()
     from .telemetry import MEM_PRESSURE_DEFER_REASON, device_defers_heavy_admission
 
     # Memory-pressure scheduling (Phase 6): idle devices defer claiming heavy
@@ -1030,6 +1041,12 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
              AND NOT EXISTS (SELECT 1 FROM busy)
            ORDER BY {_priority_sql('j')},
                     (j.user_id = %s::uuid) DESC,
+                    -- Model affinity: keep the model this device just ran
+                    -- resident, so two creative calls in a row do not pay a
+                    -- 75 s reload between them. Priority and ownership still
+                    -- come first and age below is the tie-break, so no job
+                    -- starves.
+                    (%s::text IS NOT NULL AND j.payload->>'model' = %s) DESC,
                     COALESCE((j.payload->>'order_epoch')::float8,
                              extract(epoch from j.created_at)),
                     j.available_at, j.id
@@ -1058,7 +1075,7 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
         (
             heavy_caps, device["id"], fingerprint, fingerprint,
             device["user_id"], share_org, share_org, platform,
-            heavy_caps, device["user_id"], limit,
+            heavy_caps, device["user_id"], preferred, preferred, limit,
             device["id"], device["id"], lease, attempt_id,
             CLAIM_GENERATION_CAP, DEFAULT_GENERATION_SECONDS,
         ),

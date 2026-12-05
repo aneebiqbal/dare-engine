@@ -1,40 +1,48 @@
-# Isolated acceptance environment. Use with:
-#   docker compose -p clipdesk-test -f docker-compose.yml -f docker-compose.test.yml up
+# Acceptance environment, fully parameterised so every run is isolated.
+#
+#   ACCEPT_NAME=rel scripts/accept_isolated.sh rel     # recommended
+#
+# Every value below has a safe default for a single developer run, but the
+# runner sets all of them per session: unique Compose project (containers,
+# network, volumes), unique database, unique host ports, unique temp dir and a
+# unique scheduler identity. Two sessions can therefore run acceptance at the
+# same time without seeing each other's rows, jobs or artifacts.
 #
 # Why this file exists: the developer `.env` points at a managed Neon database.
-# Acceptance tests TRUNCATE shared tables, so they must never run there. This
-# override starts a throwaway Postgres (`clipdesk_test`), publishes it on
-# localhost:5433 for the host-side test helpers, and moves every host port so a
-# running production stack is left untouched.
+# Acceptance tests TRUNCATE shared tables, so they must never run there.
+
 services:
   db:
     environment:
       POSTGRES_USER: clipdesk
       POSTGRES_PASSWORD: clipdesk
-      POSTGRES_DB: clipdesk_test
+      POSTGRES_DB: ${ACCEPT_DB:-clipdesk_test}
     ports: !override
-      - "15432:5432"
+      - "${ACCEPT_DB_PORT:-15432}:5432"
 
   api:
     environment:
-      DATABASE_URL: postgresql://clipdesk:clipdesk@db:5432/clipdesk_test
-      DATABASE_URL_DIRECT: postgresql://clipdesk:clipdesk@db:5432/clipdesk_test
+      DATABASE_URL: postgresql://clipdesk:clipdesk@db:5432/${ACCEPT_DB:-clipdesk_test}
+      DATABASE_URL_DIRECT: postgresql://clipdesk:clipdesk@db:5432/${ACCEPT_DB:-clipdesk_test}
       DEV_AUTH_ENABLED: "true"
       APP_ENV: development
+      # A session that is not production must never claim production's jobs.
+      DEPLOYMENT_ID: ${ACCEPT_DEPLOYMENT_ID:-acc-standalone}
       RATE_LIMIT_REQUESTS: "100000"
       RATE_LIMIT_AUTH: "100000"
       LLM_PROVIDER: recorded
       STORAGE_DRIVER: local
     ports: !override
-      - "18000:8000"
+      - "${ACCEPT_API_PORT:-18000}:8000"
 
   worker:
     environment:
-      DATABASE_URL: postgresql://clipdesk:clipdesk@db:5432/clipdesk_test
-      DATABASE_URL_DIRECT: postgresql://clipdesk:clipdesk@db:5432/clipdesk_test
+      DATABASE_URL: postgresql://clipdesk:clipdesk@db:5432/${ACCEPT_DB:-clipdesk_test}
+      DATABASE_URL_DIRECT: postgresql://clipdesk:clipdesk@db:5432/${ACCEPT_DB:-clipdesk_test}
+      DEPLOYMENT_ID: ${ACCEPT_DEPLOYMENT_ID:-acc-standalone}
       MLX_WHISPER_URL: http://host.docker.internal:8798
     ports: !override
-      - "18001:8001"
+      - "${ACCEPT_WORKER_PORT:-18001}:8001"
 
   web:
     build:
@@ -43,9 +51,9 @@ services:
         NEXT_PUBLIC_DEV_AUTH: "1"
     environment:
       NEXT_PUBLIC_DEV_AUTH: "1"
-      NEXT_PUBLIC_API_URL: http://localhost:18000
+      NEXT_PUBLIC_API_URL: http://localhost:${ACCEPT_API_PORT:-18000}
     ports: !override
-      - "13100:3000"
+      - "${ACCEPT_WEB_PORT:-13100}:3000"
 
   # MediaMTX is not exercised by the acceptance suites and its RTMP/RTSP ports
   # collide with a running local stack.

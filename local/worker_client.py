@@ -356,6 +356,16 @@ def _memory_runtime() -> dict | None:
         return None
 
 
+def _maintenance_runtime() -> dict | None:
+    """The device maintenance agent's last report, or None if it never ran."""
+    try:
+        data = json.loads((pathlib.Path.home() / ".clipdesk" / "maintenance.json")
+                          .read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def collect_runtime(default_model: str | None = None) -> dict:
     mlx = _mlx_runtime()
     with _job_lock:
@@ -367,6 +377,9 @@ def collect_runtime(default_model: str | None = None) -> dict:
         "ffmpeg": _ffmpeg_runtime(),
         "memory": _memory_runtime(),
         "job": job,
+        # The device maintenance agent's last run, so Activity can show real
+        # cleanup activity instead of a claim that none exists.
+        "maintenance": _maintenance_runtime(),
         "client": {
             "version": CLIENT_VERSION,
             "platform": f"{platform.system()} {platform.machine()}",
@@ -1601,6 +1614,40 @@ def idle_delay(interval: float, last_job_at: float | None,
     return interval
 
 
+# An idle device has no reason to keep a 20 GB model resident. Ollama's own
+# keep_alive releases it a few minutes after the last call, but a parked run or
+# a model left loaded by a benchmark can hold it far longer. After this many
+# seconds with no job the worker unloads everything and reclaims the memory; a
+# new job reloads it, which the hot poll already anticipates.
+IDLE_UNLOAD_SECONDS = float(os.environ.get("CLIPDESK_IDLE_UNLOAD_SECONDS", "600") or 600)
+
+
+def unload_idle_models() -> int:
+    """Unload every resident Ollama model. Best-effort: returns how many were
+    released, and never raises (an unload failure is not a job failure)."""
+    try:
+        ps = _get_json(f"{OLLAMA_API}/api/ps", timeout=5)
+    except Exception:  # noqa: BLE001 - no Ollama, nothing to release
+        return 0
+    released = 0
+    for model in ps.get("models", []) or []:
+        name = model.get("name")
+        if not name:
+            continue
+        try:
+            req = urllib.request.Request(
+                f"{OLLAMA_API}/api/generate",
+                data=json.dumps({"model": name, "keep_alive": 0}).encode(),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                resp.read()
+            released += 1
+        except Exception:  # noqa: BLE001
+            pass
+    return released
+
+
 def run(api: str, token: str, model: str | None, loop: bool = False,
         interval: float = 5.0) -> None:
     awake = keep_awake() if loop else None
@@ -1692,6 +1739,12 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
                 if not loop:
                     print("no jobs")
                     return
+                if (IDLE_UNLOAD_SECONDS > 0 and last_job_at is not None
+                        and time.monotonic() - last_job_at >= IDLE_UNLOAD_SECONDS):
+                    released = unload_idle_models()
+                    if released and LOCAL_LOG:
+                        print(f"idle {IDLE_UNLOAD_SECONDS:.0f}s: "
+                              f"unloaded {released} resident model(s)", flush=True)
                 time.sleep(idle_delay(interval, last_job_at))
                 continue
             for job in jobs:

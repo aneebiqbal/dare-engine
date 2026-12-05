@@ -55,6 +55,10 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-https://opencode.ai/zen/v1}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
+      # Host Ollama for embeddings and model-residency probes. Inside the
+      # container `127.0.0.1` is the container itself, so the host bridge name
+      # is the default; `localhost` does not resolve to the host.
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       # Inference execution mode: LOCAL_DIRECT | REMOTE_WORKER |
       # AUTHORIZED_CLOUD_PROVIDER | UNAVAILABLE. Empty derives from LLM_PROVIDER.
       EXECUTION_MODE: ${EXECUTION_MODE:-}

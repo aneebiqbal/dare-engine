@@ -18,6 +18,34 @@ def test_jaccard_and_cosine():
     assert semantic.cosine([1, 0], [0, 1]) == 0.0
 
 
+def test_embed_targets_the_ollama_host_not_localhost(monkeypatch):
+    import json as _json
+    import urllib.request
+
+    seen = {}
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return b'{"embeddings": [[1.0, 0.0]]}'
+
+    def fake_urlopen(req, timeout=0):
+        seen["url"] = req.full_url
+        seen["body"] = _json.loads(req.data)
+        return Resp()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.delenv("OLLAMA_URL", raising=False)
+    assert semantic.embed(["a"]) == [[1.0, 0.0]]
+    assert seen["url"].startswith("http://127.0.0.1:11434/api/embed")
+    assert seen["body"]["keep_alive"] == 60
+
+
 def test_dedupe_uses_embeddings_when_available(monkeypatch):
     vectors = [[1.0, 0.0], [1.0, 0.0], [0.0, 1.0]]
     monkeypatch.setattr(semantic, "embed", lambda texts, model=None: vectors)

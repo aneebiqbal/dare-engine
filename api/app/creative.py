@@ -438,10 +438,11 @@ def concept_instruction(creator: dict | None = None) -> str:
         "an outcome ONLY for VERIFIED_COMPLETED_EXPERIMENT, "
         "CREATOR_SUPPLIED_EXPERIENCE or OBSERVED_EXTERNAL_RESULT.\n"
         "- The hook opens the question; it never states the conclusion.\n"
-        "- Curiosity first: a question whose answer is not obvious, never a "
-        "subject overview.\n"
-        "- Reach: a question a stranger would ask, a scale anyone can feel. "
-        "Potential, never a promise — never claim, predict or imply a view count.\n"
+        "- Curiosity first: any subject, but it must read as a curious video — a "
+        "question whose answer is not obvious, never a subject overview.\n"
+        "- Reach: it should have the potential to travel to a million viewers — a "
+        "question a stranger would ask, a scale anyone can feel. Potential, never "
+        "a promise: never claim, predict or imply a view count.\n"
         "- News is the why_now, not the title. Never '<release>: I try it'.\n"
         "- Never invent a source, statistic, quote, version number or personal "
         "experience. 'I tried' is not specificity. Do not copy an evidence title.\n"
@@ -452,7 +453,7 @@ def concept_instruction(creator: dict | None = None) -> str:
         "- why_now uses 'this week', 'latest', 'recently' or 'breaking' ONLY with "
         "an evidence item from the last 7 days.\n"
         "- Cite official, authoritative or news items for facts; a `video` item is "
-        "never the source of a fact.\n"
+        "never as the source of a fact.\n"
     )
 
 

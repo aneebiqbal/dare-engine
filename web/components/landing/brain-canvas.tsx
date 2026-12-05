@@ -17,6 +17,12 @@ type Props = {
   tone?: "light" | "dark";
   hub?: number;
   paused?: boolean;
+  /**
+   * network only: 0..1 how much signal travels through the links. Driven by the
+   * caller's real state, so the organism is calm when idle and alive when work
+   * is executing. Falls back to the assemble ramp when omitted.
+   */
+  energy?: number;
   count?: number;
   scale?: number;
   /** Brain centre as a fraction of the canvas: [desktop, small screens]. */
@@ -28,12 +34,14 @@ type Props = {
 
 export const LOOP_SECONDS = 12;
 
-export function BrainCanvas({ variant, tone = "light", hub = -1, paused = false, count, scale, center, centerSmall, scaleSmall, className }: Props) {
+export function BrainCanvas({ variant, tone = "light", hub = -1, paused = false, energy, count, scale, center, centerSmall, scaleSmall, className }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const brainRef = useRef<Brain | null>(null);
   const hubRef = useRef(hub);
+  const energyRef = useRef(energy);
   const pausedRef = useRef(paused);
   hubRef.current = hub;
+  energyRef.current = energy;
 
   useEffect(() => {
     const canvas = ref.current;
@@ -96,7 +104,7 @@ export function BrainCanvas({ variant, tone = "light", hub = -1, paused = false,
       brain.onFrame((_, dt) => {
         if (seen && assemble < 1) assemble = Math.min(1, assemble + dt / 2.2);
         s.mix = assemble;
-        s.energy = 0.25 + assemble * 0.55;
+        s.energy = energyRef.current ?? (0.25 + assemble * 0.55);
         s.hub = assemble >= 1 ? hubRef.current : -1;
       });
     } else {
@@ -110,12 +118,22 @@ export function BrainCanvas({ variant, tone = "light", hub = -1, paused = false,
       });
     }
 
+    // A paused network is a held frame: assembled, no signal. Used for the
+    // offline/disconnected state so it reads as static, not as a frozen crash.
+    if (pausedRef.current) {
+      s.from = "scatter";
+      s.to = "brain";
+      s.mix = 1;
+      s.energy = 0;
+      s.hub = -1;
+    }
+
     if (reduce) {
       // One still: the resolved state of each variant.
       s.mix = 1;
       s.energy = 0;
       if (variant === "loop" && stage) stage.dataset.phase = "4";
-      s.hub = variant === "network" ? hubRef.current : -1;
+      s.hub = variant === "network" && !pausedRef.current ? hubRef.current : -1;
       brain.still();
       return () => brain.destroy();
     }

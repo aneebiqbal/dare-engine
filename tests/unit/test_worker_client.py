@@ -393,3 +393,32 @@ def test_connect_derives_a_unique_fingerprint_and_sends_only_the_code(monkeypatc
     assert sent["url"] == "http://api/worker/connect" and sent["token"] is None
     assert set(sent["body"]) == {"code", "fingerprint", "capabilities"}
     assert first != sent["body"]["fingerprint"] and len(first) > 12
+
+
+class _Resp:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        return b""
+
+
+def test_unload_idle_models_releases_every_resident_model(monkeypatch):
+    posts = []
+    monkeypatch.setattr(worker_client, "_get_json", lambda url, timeout=4: {
+        "models": [{"name": "qwen3.6:35b-mlx"}, {"name": "qwen3:4b"}]})
+    monkeypatch.setattr(worker_client.urllib.request, "urlopen",
+                        lambda req, timeout=0: posts.append(req.full_url) or _Resp())
+    assert worker_client.unload_idle_models() == 2
+    assert len(posts) == 2 and all(u.endswith("/api/generate") for u in posts)
+
+
+def test_unload_idle_models_survives_ollama_being_down(monkeypatch):
+    def boom(url, timeout=4):
+        raise OSError("ollama down")
+
+    monkeypatch.setattr(worker_client, "_get_json", boom)
+    assert worker_client.unload_idle_models() == 0

@@ -14,7 +14,7 @@ TEST_ENV := DEV_AUTH_ENABLED=true NEXT_PUBLIC_DEV_AUTH=1 LLM_PROVIDER=recorded \
 	EXECUTION_MODE_DEFAULT=UNAVAILABLE \
 	RATE_LIMIT_REQUESTS=100000 RATE_LIMIT_AUTH=100000
 
-.PHONY: up down status up-cert down-cert logs accept test check web-accept screens budgets doctor create-admin voice cleanup contract types research setup-engine research-local ssd-bridge mlx-bridge flow backup desktop vision-model vision-run pipeline-demo certify-sources certify-model certify certify-dry native-up native-down native-accept worker-install worker-status worker-run
+.PHONY: up down status up-cert down-cert logs accept test check web-accept screens budgets doctor create-admin voice cleanup contract types research setup-engine research-local ssd-bridge mlx-bridge flow backup desktop vision-model vision-run pipeline-demo certify-sources certify-model certify certify-dry native-up native-down native-accept worker-install worker-status worker-run maintenance maintenance-install
 
 # Local device worker (macOS LaunchAgent); see docs/worker-mac.md
 WORKER_API ?= http://127.0.0.1:8000
@@ -60,10 +60,11 @@ COMPOSE_TEST := docker compose -p clipdesk-test -f docker-compose.yml -f docker-
 TEST_DB_URL := postgresql://clipdesk:clipdesk@localhost:15432/clipdesk_test
 TEST_API_URL := http://localhost:18000
 
-# Acceptance tests are the definition of done.
+
+# One isolated acceptance session (own project, database, ports, identity).
+# ACCEPT_NAME defaults to "rel"; override to run two sessions concurrently.
 accept: $(VENV)/bin/python
-	$(TEST_ENV) $(COMPOSE_TEST) up -d --wait --build
-	DATABASE_URL_DIRECT=$(TEST_DB_URL) CLIPDESK_API_URL=$(TEST_API_URL) $(TEST_ENV) $(PYTHON) -m pytest tests/acceptance --ignore=tests/acceptance/test_web_pages.py -v
+	ACCEPT_NAME=$${ACCEPT_NAME:-rel} scripts/accept_isolated.sh "$${ACCEPT_NAME:-rel}"
 
 test: $(VENV)/bin/python
 	$(VENV)/bin/python -m pytest tests -v
@@ -85,6 +86,13 @@ licence: $(VENV)/bin/python
 # Independent execution watchdog. Dry run by default; pass WATCHDOG_ARGS=--apply.
 watchdog: $(VENV)/bin/python
 	$(VENV)/bin/python scripts/watchdog.py $(WATCHDOG_ARGS)
+
+# Device storage maintenance (dry run unless MAINTENANCE_ARGS=--apply).
+maintenance: $(VENV)/bin/python
+	$(VENV)/bin/python scripts/runtime_maintenance.py $(MAINTENANCE_ARGS)
+
+maintenance-install:
+	bash scripts/install-maintenance-launchd.sh
 
 # Web page flows and accessibility against the real backend.
 web-accept: $(VENV)/bin/python
