@@ -168,6 +168,10 @@ common_env() {
   export DATABASE_URL_DIRECT="$DATABASE_URL"
   export DEV_AUTH_ENABLED=true
   export APP_ENV="${DEV_APP_ENV:-development}"
+  # Environment-scoped scheduler identity: without an explicit id every runtime
+  # derives one from host+database, so two stacks on one database would share a
+  # queue. This stack names itself after its database.
+  export DEPLOYMENT_ID="${DEPLOYMENT_ID:-dev-$DB_NAME}"
   export INVITE_REQUIRED=false
   export SESSION_SECRET="${DEV_SESSION_SECRET:-dev-session-secret-change-me}"
   export WEB_ORIGIN="http://127.0.0.1:$WEB_PORT"
