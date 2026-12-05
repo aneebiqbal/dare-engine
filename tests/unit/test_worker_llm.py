@@ -11,10 +11,15 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
-_spec = importlib.util.spec_from_file_location("llm_shared", ROOT / "shared" / "llm.py")
-llm_shared = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(llm_shared)
-sys.modules["llm_shared"] = llm_shared
+# Reuse the copy conftest installed. A second copy of shared/llm.py means a
+# second `LLMError` class, so an exception raised by one copy is not an
+# instance of the other and provider tests fail only in some import orders.
+llm_shared = sys.modules.get("llm_shared")
+if llm_shared is None:
+    _spec = importlib.util.spec_from_file_location("llm_shared", ROOT / "shared" / "llm.py")
+    llm_shared = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(llm_shared)
+    sys.modules["llm_shared"] = llm_shared
 
 from clip.llm import get_llm  # noqa: E402
 
