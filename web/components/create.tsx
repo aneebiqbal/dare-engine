@@ -34,7 +34,7 @@ const STAGE_ORDER = [
 ];
 
 // Mirrors the backend transition table; publishing is never automatic.
-const PRODUCTION_NEXT: Record<string, string[]> = {
+export const PRODUCTION_NEXT: Record<string, string[]> = {
   // Rejecting is the idea's own Reject button (status), not a production stage.
   idea: ["approved", "archived"],
   approved: ["assigned", "ready_to_record", "archived"],
@@ -78,7 +78,7 @@ type AppliedRule = {
   enforcement_type: string;
 };
 
-const REJECTION_REASONS: Record<string, string> = {
+export const REJECTION_REASONS: Record<string, string> = {
   not_relevant_to_my_audience: "Not relevant to my audience",
   already_covered_this: "Already covered this",
   too_generic: "Too generic",
@@ -120,7 +120,7 @@ function ClaimList({ claims }: { claims: Claim[] }) {
   );
 }
 
-function DossierPreview({ dossier }: { dossier: Record<string, unknown> }) {
+export function DossierPreview({ dossier }: { dossier: Record<string, unknown> }) {
   const brief = (dossier.executive_brief || {}) as Record<string, unknown>;
   const why = (dossier.why_this_video || {}) as Record<string, unknown>;
   const creative = (dossier.creative_direction || {}) as Record<string, unknown>;

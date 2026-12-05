@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, type VideoIdea } from "@/lib/api";
 import { channelApi, errorText, rememberBatch, type Interest } from "@/lib/channel-api";
@@ -12,10 +11,19 @@ import {
   studioApi,
   type ResearchFeedback,
 } from "@/lib/research-api";
-import { IdeaDialog } from "./create";
+import {
+  Decision,
+  JourneyRail,
+  PublishStep,
+  RecordStep,
+  ScriptEditor,
+  journey,
+  nextStep,
+  type StepId,
+} from "./creator/idea-journey";
 import { ClaimReview } from "./claim-review";
 import { ScriptStudio } from "./script-studio";
-import { Button, Card, Notice, Skeleton, Status, Tabs, useToast, type StatusKind } from "./ui";
+import { Button, Card, Notice, Skeleton, Status, useToast, type StatusKind } from "./ui";
 import { Block, Go, Split, Unavailable } from "./dash/kit";
 import { LiveOutput } from "./live-output";
 import { AgentDots } from "./agent-dots";
@@ -84,7 +92,7 @@ function IdeaActions({ idea, onScript }: { idea: VideoIdea; onScript: () => void
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-md bg-surface p-3 ring-surface">
+    <div className="flex flex-wrap items-center gap-3">
       <Button size="sm" disabled={closed || busy !== null} onClick={() => void script()} title={closed ? "Rejected or archived ideas are not rewritten" : undefined}>
         {busy === "script" ? "Starting…" : hasScript ? "Rebuild idea" : "Complete script"}
       </Button>
@@ -194,13 +202,9 @@ function ResearchMore({ channelId }: { channelId: string | null }) {
 
 /* ------------------------------------------------------------ workspace */
 
-type TabId = "brief" | "script" | "facts" | "produce";
-const TABS: { id: TabId; label: string }[] = [
-  { id: "brief", label: "Brief" },
-  { id: "script", label: "Script" },
-  { id: "facts", label: "Fact check" },
-  { id: "produce", label: "Produce" },
-];
+type TabId = StepId;
+/** Old deep links (`?tab=brief`, `?tab=produce`) land on the matching step. */
+const TAB_ALIAS: Record<string, TabId> = { brief: "idea", produce: "record" };
 
 const words = (s: string | null | undefined) => (s ?? "").replace(/_/g, " ").trim();
 const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
@@ -337,7 +341,7 @@ function Brief({ idea, onGo }: { idea: VideoIdea; onGo: (tab: TabId) => void }) 
 }
 
 /** The current script as something you can read, not a form. */
-function ScriptReading({ idea }: { idea: VideoIdea }) {
+function ScriptReading({ idea, onEdit }: { idea: VideoIdea; onEdit: () => void }) {
   const beats = idea.script?.narrative ?? [];
   if (beats.length === 0) return null;
   const total = beats.reduce((n, b) => n + (b.duration_seconds || 0), 0);
@@ -348,6 +352,9 @@ function ScriptReading({ idea }: { idea: VideoIdea }) {
       aside={
         <>
           {total > 0 ? <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em]">{minutes(total)} total</span> : null}
+          <Button size="sm" variant="ghost" onClick={onEdit}>
+            Edit by hand
+          </Button>
           <Go href={`/production/teleprompter/${idea.id}`} variant="secondary">
             Open teleprompter
           </Go>
@@ -417,12 +424,12 @@ const STATE_KIND: Record<string, StatusKind> = {
 };
 
 export function ResearchIdea({ id }: { id: string }) {
-  const router = useRouter();
   const [studioKey, setStudioKey] = useState(0);
   const [idea, setIdea] = useState<VideoIdea | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<TabId>("brief");
+  const [tab, setTab] = useState<TabId>("idea");
   const [writing, setWriting] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -446,8 +453,9 @@ export function ResearchIdea({ id }: { id: string }) {
   }, [id]);
 
   useEffect(() => {
-    const want = new URLSearchParams(window.location.search).get("tab");
-    if (TABS.some((t) => t.id === want)) setTab(want as TabId);
+    const raw = new URLSearchParams(window.location.search).get("tab") ?? "";
+    const want = TAB_ALIAS[raw] ?? raw;
+    if (["idea", "script", "facts", "record", "publish"].includes(want)) setTab(want as TabId);
     void load();
     // Opening the idea marks it read. A failure here never blocks the page.
     researchApi.markSeen(id).catch(() => {});
@@ -469,12 +477,24 @@ export function ResearchIdea({ id }: { id: string }) {
 
   const go = useCallback((next: string) => {
     setTab(next as TabId);
+    setEditing(false);
     const url = new URL(window.location.href);
     url.searchParams.set("tab", next);
     window.history.replaceState(null, "", url);
   }, []);
 
+  // A save returns the updated idea; show it at once, then re-read for the
+  // server-computed parts (readiness, recommendation).
+  const saved = useCallback(
+    (next: VideoIdea) => {
+      setIdea((prev) => ({ ...(prev ?? next), ...next }));
+      void load();
+    },
+    [load],
+  );
+
   const hasScript = (idea?.script?.narrative?.length ?? 0) > 0;
+  const next = idea ? nextStep(idea, Boolean(writing)) : null;
 
   return (
     <div className="flex w-full flex-col gap-10">
@@ -496,32 +516,34 @@ export function ResearchIdea({ id }: { id: string }) {
             Retry
           </button>
         </Notice>
-      ) : !idea ? (
+      ) : !idea || !next ? (
         <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-label="Loading idea">
           <Skeleton className="h-10" />
           <Skeleton className="h-64" />
         </div>
       ) : (
         <>
-          <header className="flex flex-col gap-5 animate-entry">
+          <header className="flex flex-col gap-6 animate-entry">
             <div className="flex flex-wrap items-center gap-2">
               <Status kind={STATE_KIND[idea.status] ?? "queued"}>{words(idea.status)}</Status>
-              <Status kind={writing ? "running" : hasScript ? "done" : "planned"}>
-                {writing ? "Writing script" : hasScript ? "Script ready" : "No script yet"}
-              </Status>
+              {writing ? <Status kind="running">Writing script</Status> : null}
               <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
                 Version {idea.current_version}
               </span>
             </div>
-            <h1 className="app-h1 max-w-[20ch] break-words">{idea.title}</h1>
-            <IdeaActions
-              idea={idea}
-              onScript={() => {
-                setStudioKey((k) => k + 1);
-                go("script");
-              }}
-            />
+            <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+              <h1 className="app-h1 max-w-[20ch] break-words">{idea.title}</h1>
+              <div className="flex max-w-[18rem] flex-col items-start gap-2">
+                <span className="folio">Next</span>
+                <Button size="lg" onClick={() => go(next.step)}>
+                  {next.label}
+                </Button>
+                <span className="text-[0.8125rem] leading-[1.5] text-muted">{next.hint}</span>
+              </div>
+            </div>
           </header>
+
+          <JourneyRail steps={journey(idea)} active={tab} onGo={go} />
 
           {writing ? (
             <WritingNow
@@ -534,55 +556,47 @@ export function ResearchIdea({ id }: { id: string }) {
             />
           ) : null}
 
-          <div className="flex min-w-0 flex-col gap-10">
-            <div className="-mx-1 max-w-full self-start overflow-x-auto px-1 py-1">
-              <Tabs tabs={TABS} active={tab} onChange={go} />
+          {tab === "idea" ? (
+            <div className="flex flex-col gap-12">
+              <Brief idea={idea} onGo={go} />
+              <Decision idea={idea} onSaved={saved} />
+              <ResearchMore channelId={idea.channel_id ?? null} />
             </div>
+          ) : null}
 
-            {tab === "brief" ? (
-              <div className="flex flex-col gap-12">
-                <Brief idea={idea} onGo={go} />
-                <ResearchMore channelId={idea.channel_id ?? null} />
-              </div>
-            ) : null}
-
-            {tab === "script" ? (
-              <div className="flex flex-col gap-12">
-                {hasScript ? (
-                  <ScriptReading idea={idea} />
-                ) : writing ? null : (
-                  <Unavailable>
-                    There is no script yet. “Complete script” above writes the outline, the spoken narration and the
-                    production package on your computer, and you can watch it arrive here.
-                  </Unavailable>
-                )}
+          {tab === "script" ? (
+            <div className="flex flex-col gap-12">
+              {editing && hasScript ? (
+                <ScriptEditor idea={idea} onSaved={saved} onCancel={() => setEditing(false)} />
+              ) : hasScript ? (
+                <ScriptReading idea={idea} onEdit={() => setEditing(true)} />
+              ) : writing ? null : (
+                <Unavailable>
+                  There is no script yet. “Complete script” below writes the outline, the spoken narration and the
+                  production package on your computer, and you can watch it arrive here.
+                </Unavailable>
+              )}
+              <Block index="With the Brain" title={hasScript ? "Improve it" : "Write it"}>
+                <IdeaActions idea={idea} onScript={() => setStudioKey((k) => k + 1)} />
                 {/* Stable key: a new version reloads the script above, not the
                     studio's last result. */}
                 <ScriptStudio key={`studio:${idea.id}:${studioKey}`} ideaId={idea.id} onChanged={() => void load()} />
-              </div>
-            ) : null}
+              </Block>
+            </div>
+          ) : null}
 
-            {tab === "facts" ? (
-              /* Claim-level fact check of the current version; a correction
-                 stores a new version, so the script reloads. */
-              <ClaimReview
-                key={`claims:${idea.id}:${idea.current_version}`}
-                ideaId={idea.id}
-                onChanged={() => void load()}
-              />
-            ) : null}
+          {tab === "facts" ? (
+            /* Claim-level fact check of the current version; a correction
+               stores a new version, so the script reloads. */
+            <ClaimReview
+              key={`claims:${idea.id}:${idea.current_version}`}
+              ideaId={idea.id}
+              onChanged={() => void load()}
+            />
+          ) : null}
 
-            {tab === "produce" ? (
-              <IdeaDialog
-                key={`${idea.id}:${idea.current_version}`}
-                inline
-                hideTitle
-                idea={idea}
-                onClose={() => router.push("/ideas")}
-                onChanged={() => void load()}
-              />
-            ) : null}
-          </div>
+          {tab === "record" ? <RecordStep key={`rec:${idea.id}:${idea.production_status}`} idea={idea} onSaved={saved} /> : null}
+          {tab === "publish" ? <PublishStep key={`pub:${idea.id}`} idea={idea} onSaved={saved} /> : null}
         </>
       )}
     </div>
