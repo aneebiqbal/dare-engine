@@ -5,6 +5,27 @@ with evidence, and what is not done. The chronological record of how it got
 here is archived in `docs/archive/build-state-history-2026-12-05.md`; the
 change-by-change log is `docs/EXECUTION_LEDGER.md`.
 
+## 2026-12-06 — the device context cap that never reached the device
+
+The cloud has always computed a per-kind context budget (`shared/llm.py`
+`CONTEXT_BUDGETS`), but it never reached Ollama: `local/worker_client.py` sends
+`num_ctx` only when `CLIPDESK_OLLAMA_NUM_CTX` is set, and the worker's
+LaunchAgent set nothing. The device ran `qwen3:4b` at the model's 65,536 default.
+
+| Measurement | Before | After |
+| --- | --- | --- |
+| `ollama ps` residency, `qwen3:4b` | **12 GB @ 65,536** | **5.1 GB @ 16,384** |
+| Load-seconds on 96 jobs (12 h) | 806 total, **799 in 5 jobs** (184/256/306/30/21 s) | 3 jobs since restart: avg **4 ms**, max 7 ms |
+
+Fix: `CLIPDESK_OLLAMA_NUM_CTX=16384` in the worker LaunchAgent (the largest budget
+any kind asks for), worker restarted. No code change, no quality change.
+
+Measured, not applied (a quality/throughput trade-off for the owner): **76% of
+jobs requested a 27B/35B model but ran the pinned `qwen3:4b`**; registry creative
+quality **0.42 (4B) vs 0.86 (27B)**; removing the pin costs ~73 device-minutes/12 h.
+Ranked levers: batch per-topic ideation (up to 12 `topic_candidates` jobs per run),
+cut completion tokens (mean 1,361; eval ≈70% of wall), model-affinity scheduling.
+
 ## Current truth (verified)
 
 | Fact | Value | Evidence |
