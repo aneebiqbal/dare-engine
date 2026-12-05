@@ -113,6 +113,39 @@ def _resolve(ref: str) -> dict | None:
         return None
 
 
+def _suggestions(cur, channel_id: str, limit: int = 10) -> list[dict]:
+    """Channels this channel's own discoveries came from, with the evidence.
+
+    Only real discovered videos: the channel id, how many of its videos this
+    channel's topics surfaced, the most recent publication and the example
+    titles. Nothing is fetched and nothing is invented, so a keyless stack can
+    still offer references. Channels already added as references are excluded.
+    """
+    cur.execute(
+        "SELECT dv.youtube_channel_id, dv.channel_title, count(*) AS n, "
+        "max(dv.published_at) AS latest, "
+        "jsonb_agg(dv.title ORDER BY dv.published_at DESC NULLS LAST) AS titles "
+        "FROM discovered_videos dv "
+        "JOIN topics t ON t.id = dv.topic_id "
+        "WHERE t.channel_id = %s AND dv.youtube_channel_id IS NOT NULL "
+        "AND NOT EXISTS (SELECT 1 FROM reference_channels rc "
+        "                WHERE rc.channel_id = %s AND rc.resolved_id = dv.youtube_channel_id) "
+        "GROUP BY 1, 2 ORDER BY n DESC, latest DESC NULLS LAST LIMIT %s",
+        (channel_id, channel_id, int(limit)),
+    )
+    out = []
+    for channel, title, n, latest, titles in cur.fetchall():
+        out.append({
+            "resolved_id": channel,
+            "channel_title": title or channel,
+            "video_count": int(n),
+            "latest_published_at": latest.isoformat() if latest else None,
+            "example_titles": [str(t) for t in (titles or [])[:3]],
+            "source": "discovered_videos",
+        })
+    return out
+
+
 @router.get("/me/channels/{channel_id}/references")
 def list_references(channel_id: str, request: Request,
                     include_archived: bool = False):
@@ -122,6 +155,22 @@ def list_references(channel_id: str, request: Request,
             if not _owned(cur, user["id"], channel_id):
                 raise HTTPException(404, "channel not found")
             return {"items": _list(cur, channel_id, include_archived)}
+
+
+@router.get("/me/channels/{channel_id}/reference-suggestions")
+def reference_suggestions(channel_id: str, request: Request, limit: int = 10):
+    """Reference channels supported by this channel's own discovered videos.
+
+    Evidence-backed and keyless: the channels are the ones real discoveries came
+    from, with counts and example titles, so the creator can accept or ignore
+    them. An empty list is the honest answer when nothing has been discovered.
+    """
+    user = current_user(request)
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            if not _owned(cur, user["id"], channel_id):
+                raise HTTPException(404, "channel not found")
+            return {"items": _suggestions(cur, channel_id, limit)}
 
 
 @router.post("/me/channels/{channel_id}/references")

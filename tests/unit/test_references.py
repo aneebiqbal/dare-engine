@@ -45,3 +45,29 @@ def test_a_resolved_id_yields_a_public_upload_feed():
         "https://www.youtube.com/feeds/videos.xml?channel_id=" + CHANNEL)
     assert connectors.reference_feed_url(None) is None
     assert connectors.reference_feed_url("not-a-channel") is None
+
+
+def test_suggestions_come_from_discovered_videos_only():
+    """Evidence-backed references: real discovered channels, counts, examples."""
+
+    class Cur:
+        def __init__(self):
+            self.sql = self.params = None
+
+        def execute(self, sql, params=()):
+            self.sql, self.params = sql, params
+
+        def fetchall(self):
+            return [
+                ("UC_one", "One", 3, None, ["a", "b", "c", "d"]),
+                ("UC_two", "Two", 1, None, ["e"]),
+            ]
+
+    cur = Cur()
+    items = references._suggestions(cur, "chan", 5)
+    assert [i["resolved_id"] for i in items] == ["UC_one", "UC_two"]
+    assert items[0]["video_count"] == 3
+    assert items[0]["example_titles"] == ["a", "b", "c"]
+    assert items[0]["source"] == "discovered_videos"
+    assert "discovered_videos" in cur.sql and "reference_channels" in cur.sql
+    assert cur.params == ("chan", "chan", 5)
