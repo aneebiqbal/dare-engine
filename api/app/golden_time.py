@@ -235,8 +235,11 @@ def admit(kind: str | None, payload: dict | None = None) -> tuple[bool, str | No
     if job_class_id not in admitted_classes():
         return False, (f"{current} mode does not admit "
                        f"{CLASS_LABELS[job_class_id]}.")
-    # A person's own request is never blocked by resources: they asked for it.
-    if job_class_id == P0_INTERACTIVE:
+    # A person's own request, and work resuming from an interruption, are not
+    # background: they are the user's own work, so the mode's class list decides
+    # them, not the machine's spare capacity. Only background classes
+    # (P2 and up) are gated on resources — that is what "spare capacity" means.
+    if job_class_id < P2_DEVELOP:
         return True, None
     blockers = resource_blockers()
     if blockers:

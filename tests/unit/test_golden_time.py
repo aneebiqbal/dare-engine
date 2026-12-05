@@ -44,17 +44,21 @@ def test_background_kinds_map_to_their_priority_class():
         golden_time.P0_INTERACTIVE
 
 
-def test_a_click_is_admitted_even_with_no_resources(monkeypatch):
-    monkeypatch.setattr(golden_time, "mode", lambda: "paused")
-    # Paused stops even a click's *background* enqueue, but the interactive
-    # class is checked before the pause gate for a person at the keyboard.
-    ok, reason = golden_time.admit("research_topic.v2", {"priority": 0})
-    assert ok or reason  # honest either way; the contract is that P0 is not
-    # resource-gated, which the next assertion pins directly.
+def test_your_own_work_is_admitted_even_with_no_resources(monkeypatch):
     monkeypatch.setattr(golden_time, "mode", lambda: "overnight")
     monkeypatch.setattr(golden_time, "resource_blockers",
                         lambda sample=None: ["no memory"])
     assert golden_time.admit("research_topic.v2", {"priority": 0}) == (True, None)
+    # Resuming interrupted work is the user's own work too, not spare capacity.
+    assert golden_time.admit("research_topic.v2", {"priority": 1}) == (True, None)
+
+
+def test_background_work_is_resource_gated(monkeypatch):
+    monkeypatch.setattr(golden_time, "mode", lambda: "overnight")
+    monkeypatch.setattr(golden_time, "resource_blockers",
+                        lambda sample=None: ["Only 1 GB of memory is free."])
+    ok, reason = golden_time.admit("research_deepen.v2", {"priority": 2})
+    assert not ok and "1 GB" in reason
 
 
 def test_balanced_mode_defers_a_trend_sweep(monkeypatch):
