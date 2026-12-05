@@ -1,0 +1,425 @@
+/* 06 — It understands you. Light.
+   Motion concept: rearrangement. Seven shapes never appear or disappear; they
+   travel, turn and reshape into the next creator's portrait. */
+
+.cd-per-top {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1rem, 2vw, 2rem);
+  row-gap: 1.75rem;
+  align-items: end;
+}
+.cd-per-top .cd-head {
+  grid-column: 1 / span 8;
+}
+.cd-per-top > .cd-lede {
+  grid-column: 9 / -1;
+  padding-bottom: 0.5rem;
+}
+
+.cd-per-stage {
+  margin-top: clamp(3.5rem, 7vw, 6.5rem);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1rem, 2vw, 2rem);
+  row-gap: clamp(2.5rem, 5vw, 4.5rem);
+  align-items: start;
+}
+
+/* ---------------------------------------------------------------- switch */
+
+.cd-per-pick {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1.5px solid var(--graphite);
+}
+.cd-per-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.cd-per-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.9rem;
+  padding: 0 1.05rem 0 0.85rem;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 520;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) ease,
+    color var(--dur-1) ease,
+    border-color var(--dur-1) ease;
+}
+.cd-per-type:hover {
+  border-color: var(--graphite);
+}
+.cd-per-type[aria-checked="true"] {
+  background: var(--graphite);
+  border-color: var(--graphite);
+  color: var(--porcelain);
+}
+.cd-per-type__n {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  opacity: 0.6;
+}
+.cd-per-type[aria-checked="true"] .cd-per-type__n {
+  color: var(--lime);
+  opacity: 1;
+}
+.cd-per-pause {
+  flex: none;
+}
+
+/* ------------------------------------------------------------------ chat */
+
+.cd-per-chat {
+  grid-column: 1 / span 4;
+  display: grid;
+  gap: 1.25rem;
+}
+.cd-per-chat .cd-label {
+  margin: 0;
+}
+.cd-per-chat ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.15rem;
+}
+.cd-per-chat li {
+  display: grid;
+  gap: 0.45rem;
+}
+.cd-per-q,
+.cd-per-a {
+  margin: 0;
+  max-width: 24rem;
+  line-height: 1.35;
+}
+.cd-per-q {
+  justify-self: start;
+  padding: 0.6rem 0.9rem;
+  border: 1.5px solid var(--line);
+  border-radius: 1.1rem 1.1rem 1.1rem 0.3rem;
+  font-size: 0.93rem;
+  color: var(--muted);
+  animation: cd-per-pop var(--dur-3) var(--ease-out) both;
+  animation-delay: calc(var(--n) * 260ms);
+}
+.cd-per-a {
+  justify-self: end;
+  padding: 0.75rem 1rem;
+  border-radius: 1.1rem 1.1rem 0.3rem 1.1rem;
+  background: var(--graphite);
+  color: var(--porcelain);
+  font-size: 1.02rem;
+  letter-spacing: -0.008em;
+  transform-origin: 100% 100%;
+  animation: cd-per-pop var(--dur-3) var(--spring) both;
+  animation-delay: calc(140ms + var(--n) * 260ms);
+}
+/* The answer writes itself in from the left. */
+.cd-per-a > span {
+  display: block;
+  animation: cd-per-type 700ms steps(22, end) both;
+  animation-delay: calc(260ms + var(--n) * 260ms);
+}
+@keyframes cd-per-pop {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem) scale(0.94);
+  }
+}
+@keyframes cd-per-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* -------------------------------------------------------------- portrait */
+
+.cd-per-portrait {
+  grid-column: 6 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 3vw, 3rem);
+  align-items: center;
+}
+.cd-per-emblem {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  border: 1.5px solid var(--graphite);
+  overflow: hidden;
+}
+.cd-per-ring {
+  position: absolute;
+  inset: 7%;
+  border-radius: 50%;
+  border: 1px dashed var(--line);
+}
+.cd-per-shape {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30%;
+  height: 30%;
+  background: var(--graphite);
+  clip-path: inset(0 round var(--round));
+  transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(var(--sx), var(--sy));
+  transition:
+    transform 1100ms var(--spring),
+    clip-path 700ms var(--ease-in-out);
+  transition-delay: calc(var(--n) * 45ms);
+  will-change: transform;
+}
+.cd-per-shape[data-tint="lime"] {
+  background: var(--lime);
+}
+.cd-per-shape[data-tint="coral"] {
+  background: var(--coral);
+}
+.cd-per-shape[data-tint="lav"] {
+  background: var(--lavender);
+}
+.cd-per-shape[data-tint="paper"] {
+  background: #d8d1c0;
+}
+.cd-per-emblem:has([data-on]) .cd-per-shape:not([data-on]) {
+  opacity: 0.28;
+}
+.cd-per-name {
+  position: absolute;
+  left: 1rem;
+  bottom: 0.8rem;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.5rem, 2.4vw, 2.2rem);
+  line-height: 1;
+  color: var(--graphite);
+  animation: cd-per-pop var(--dur-3) var(--ease-out) both;
+}
+
+.cd-per-facets {
+  margin: 0;
+  display: grid;
+}
+.cd-per-facets > div {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--line);
+}
+.cd-per-facets > div:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.cd-per-facets dt {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cd-per-facets dt i {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+  background: var(--graphite);
+  box-shadow: 0 0 0 1px var(--graphite);
+}
+.cd-per-facets dt i[data-tint="lime"] {
+  background: var(--lime);
+}
+.cd-per-facets dt i[data-tint="coral"] {
+  background: var(--coral);
+}
+.cd-per-facets dt i[data-tint="lav"] {
+  background: var(--lavender);
+}
+.cd-per-facets dt i[data-tint="paper"] {
+  background: #d8d1c0;
+}
+.cd-per-facets dd {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.3;
+  letter-spacing: -0.008em;
+  animation: cd-per-slide var(--dur-3) var(--ease-out) both;
+  animation-delay: calc(120ms + var(--n) * 50ms);
+}
+@keyframes cd-per-slide {
+  from {
+    opacity: 0;
+    transform: translateX(0.8rem);
+  }
+}
+
+/* -------------------------------------------------------- recommendations */
+
+.cd-per-recs {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1rem, 2vw, 2rem);
+  row-gap: 1rem;
+  padding-top: clamp(1.5rem, 3vw, 2.5rem);
+  border-top: 1.5px solid var(--graphite);
+}
+.cd-per-recs .cd-label {
+  grid-column: 1 / span 3;
+  margin: 0.4rem 0 0;
+}
+.cd-per-recs ul {
+  grid-column: 4 / -1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.cd-per-recs li {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) auto minmax(0, 1.2fr);
+  align-items: center;
+  gap: 1rem;
+  animation: cd-per-slide var(--dur-3) var(--ease-out) both;
+  animation-delay: calc(350ms + var(--n) * 110ms);
+}
+.cd-per-because {
+  color: var(--muted);
+}
+.cd-per-then {
+  justify-self: start;
+  padding: 0.6rem 1rem 0.65rem;
+  border-radius: 999px;
+  background: var(--lime);
+  border: 1.5px solid var(--graphite);
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.cd-per-foot {
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.25rem;
+}
+.cd-per-foot .cd-body {
+  max-width: 56ch;
+  flex: 1 1 26rem;
+}
+
+/* --------------------------------------------------------------- tablet */
+
+@media (max-width: 1100px) {
+  .cd-per-top .cd-head,
+  .cd-per-top > .cd-lede {
+    grid-column: 1 / -1;
+  }
+  .cd-per-chat {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+  .cd-per-chat ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+  }
+  .cd-per-portrait {
+    grid-column: 1 / -1;
+    order: 2;
+  }
+  .cd-per-recs {
+    order: 4;
+  }
+  .cd-per-recs .cd-label,
+  .cd-per-recs ul {
+    grid-column: 1 / -1;
+  }
+}
+
+/* --------------------------------------------------------------- mobile */
+/* Chips scroll sideways in their own rail; the portrait leads, the
+   conversation follows. */
+
+@media (max-width: 760px) {
+  .cd-per-pick {
+    flex-direction: column;
+    align-items: stretch;
+    margin-inline: calc(var(--gutter) * -1);
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+  .cd-per-switch {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    padding: 0.25rem var(--gutter) 1rem;
+    scrollbar-width: none;
+    border-bottom: 1.5px solid var(--graphite);
+  }
+  .cd-per-switch::-webkit-scrollbar {
+    display: none;
+  }
+  .cd-per-type {
+    scroll-snap-align: start;
+    flex: none;
+    min-height: 3rem;
+  }
+  .cd-per-pause {
+    align-self: flex-end;
+    margin-right: var(--gutter);
+  }
+  .cd-per-portrait {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cd-per-chat ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cd-per-recs li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+    padding-bottom: 0.6rem;
+  }
+  .cd-per-recs li svg {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-per-q,
+  .cd-per-a,
+  .cd-per-a > span,
+  .cd-per-name,
+  .cd-per-facets dd,
+  .cd-per-recs li {
+    animation: none;
+  }
+}

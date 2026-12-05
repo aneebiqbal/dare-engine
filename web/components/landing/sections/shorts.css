@@ -1,0 +1,609 @@
+/* 09 — One video. More possibilities.
+   Motion concept: horizontal becomes vertical. Three strips of a 16:9 timeline
+   lift out and open into 9:16 Shorts. Positions use container units so the
+   board keeps its proportions at every viewport. */
+
+.cd-sho-top {
+  padding-bottom: clamp(1rem, 3vw, 3rem);
+}
+.cd-sho-top .cd-lede {
+  max-width: 36ch;
+}
+
+.cd-sho-pin {
+  position: relative;
+  height: 420vh;
+}
+.cd-sho-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: clip;
+}
+.cd-sho-frame {
+  position: relative;
+  height: 100%;
+  padding-top: clamp(5.5rem, 12vh, 7rem);
+  padding-bottom: 3.25rem;
+}
+.cd-sho-note {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 1rem;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted);
+}
+
+.cd-sho-board {
+  --sho-bg: var(--graphite-2);
+  --sho-line: var(--porcelain);
+  --sho-body: var(--graphite-3);
+  --sho-accent: var(--lime);
+  --pp: var(--p, 1);
+  /* Short card geometry. */
+  --sw: 14cqw;
+  --vw: min(47cqw, 92cqh);
+  --stop: 3.4rem;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+}
+
+/* ------------------------------------------------------------------- rail */
+
+.cd-sho-rail {
+  position: absolute;
+  inset: 0 0 auto 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.cd-sho-rail li {
+  --a: clamp(0, calc((var(--pp) - var(--d)) / 0.04), 1);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  opacity: calc(0.4 + var(--a) * 0.6);
+}
+.cd-sho-rail i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--porcelain);
+  position: relative;
+}
+.cd-sho-rail i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--lime);
+  transform: scale(var(--a));
+}
+
+/* ------------------------------------------------------------------ video */
+
+.cd-sho-video {
+  --b: clamp(0, calc((var(--pp) - 0.5) / 0.2), 1);
+  position: absolute;
+  left: 0;
+  top: var(--stop);
+  width: var(--vw);
+  aspect-ratio: 16 / 9;
+  border-radius: 0.9rem;
+  overflow: hidden;
+  border: 1.5px solid var(--porcelain);
+  transform-origin: 0 0;
+  transform: scale(calc(1 - var(--b) * 0.08));
+  opacity: calc(1 - var(--b) * 0.45);
+}
+.cd-sho-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cd-sho-rec {
+  position: absolute;
+  left: 0.8rem;
+  top: 0.7rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  color: var(--porcelain);
+}
+.cd-sho-rec i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--coral);
+  animation: cd-sho-blink 1.6s steps(2, jump-none) infinite;
+}
+@keyframes cd-sho-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+.cd-sho-wave {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 5%;
+  height: 8%;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.cd-sho-wave i {
+  flex: 1;
+  height: 100%;
+  background: var(--lime);
+  border-radius: 1px;
+  transform-origin: bottom;
+  transform: scaleY(0.3);
+  animation: cd-sho-wave 1.3s var(--ease-in-out) infinite alternate;
+  animation-delay: calc(var(--n) * -137ms);
+}
+@keyframes cd-sho-wave {
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* ------------------------------------------------------------- transcript */
+
+.cd-sho-transcript {
+  position: absolute;
+  left: 0;
+  top: calc(var(--stop) + var(--vw) * 0.5625 + 1rem);
+  width: var(--vw);
+  margin: 0;
+  font-size: clamp(0.95rem, 1.5cqw, 1.3rem);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.cd-sho-transcript .cd-label {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 0.3rem;
+}
+.cd-sho-tw {
+  opacity: clamp(0.14, calc((var(--pp) - 0.06 - var(--i) * 0.012) / 0.02), 1);
+}
+
+/* --------------------------------------------------------------- timeline */
+
+.cd-sho-timeline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 1.6rem;
+}
+.cd-sho-timeline .cd-label {
+  color: var(--muted);
+}
+.cd-sho-track {
+  position: relative;
+  height: 2.6rem;
+  border-radius: 0.5rem;
+  border: 1.5px solid var(--porcelain);
+  background:
+    repeating-linear-gradient(to right, rgb(245 242 234 / 0.28) 0 1px, transparent 1px 2.5%) 0 100% / 100% 30% no-repeat,
+    var(--graphite-2);
+}
+.cd-sho-moment {
+  --a: clamp(0, calc((var(--pp) - 0.3 - var(--i) * 0.045) / 0.06), 1);
+  --lift: clamp(0, calc((var(--pp) - 0.44 - var(--i) * 0.07) / 0.04), 1);
+  position: absolute;
+  top: -1.5px;
+  bottom: -1.5px;
+  left: var(--x);
+  width: var(--w);
+  transform: translateY(calc(var(--lift) * -0.5rem));
+}
+.cd-sho-moment i {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.35rem;
+  background: var(--tone);
+  box-shadow: inset 0 0 0 1.5px var(--graphite), 0 0 0 1.5px var(--porcelain);
+  transform-origin: left;
+  transform: scaleX(var(--a));
+}
+.cd-sho-moment b {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.4rem);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: var(--a);
+}
+.cd-sho-moment em {
+  font-style: normal;
+  color: var(--muted);
+}
+.cd-sho-board .is-lime {
+  --tone: var(--lime);
+}
+.cd-sho-board .is-coral {
+  --tone: var(--coral);
+}
+.cd-sho-board .is-lav {
+  --tone: var(--lavender);
+}
+.cd-sho-playhead {
+  position: absolute;
+  top: -0.5rem;
+  bottom: -0.5rem;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  transform: translateX(calc(min(var(--pp) / 0.45, 1) * 100%));
+}
+.cd-sho-playhead::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--porcelain);
+}
+
+/* ----------------------------------------------------------------- Shorts */
+/* Each card is a full 9:16 card that starts clipped to a 16:9 strip over its
+   place on the timeline, travels up, then opens vertically. */
+
+.cd-sho-short {
+  --a: clamp(0, calc((var(--pp) - 0.46 - var(--i) * 0.07) / 0.2), 1);
+  --open: clamp(0, calc((var(--a) - 0.4) / 0.6), 1);
+  position: absolute;
+  left: var(--sx);
+  top: var(--sy, calc(var(--stop) + 1.5rem));
+  width: var(--sw);
+  aspect-ratio: 9 / 16;
+  opacity: clamp(0, calc(var(--a) * 8), 1);
+  transform: translate(calc((1 - var(--a)) * var(--dx)), calc((1 - var(--a)) * var(--dy)))
+    rotate(calc((1 - var(--a)) * -14deg + var(--a) * var(--r)))
+    scale(calc(0.45 + var(--a) * 0.55));
+  will-change: transform;
+}
+.cd-sho-short--0 {
+  --sx: 54cqw;
+  --dx: -43cqw;
+  --dy: 52cqh;
+  --r: -3deg;
+}
+.cd-sho-short--1 {
+  --sx: 69.5cqw;
+  --dx: -25cqw;
+  --dy: 52cqh;
+  --r: 1.5deg;
+  --sy: calc(var(--stop) + 3.5rem);
+}
+.cd-sho-short--2 {
+  --sx: 85cqw;
+  --dx: -9cqw;
+  --dy: 52cqh;
+  --r: 4deg;
+}
+.cd-sho-short__in {
+  --sho-bg: var(--tone);
+  --sho-line: var(--graphite);
+  --sho-body: var(--porcelain);
+  --sho-accent: var(--graphite);
+  position: absolute;
+  inset: 0;
+  border-radius: 0.8rem;
+  overflow: hidden;
+  background: var(--tone);
+  box-shadow: inset 0 0 0 1.5px var(--graphite);
+  clip-path: inset(calc((1 - var(--open)) * 34.2%) 0 round 0.8rem);
+}
+.cd-sho-short__tag {
+  position: absolute;
+  left: 0.55rem;
+  top: 0.55rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 3px;
+  background: var(--graphite);
+  color: var(--porcelain);
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+}
+.cd-sho-short__cap {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 13%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem;
+}
+.cd-sho-short__cap b {
+  --a2: clamp(0, calc((var(--pp) - 0.74 - var(--i) * 0.03 - var(--j) * 0.022) / 0.02), 1);
+  padding: 0.14em 0.4em 0.18em;
+  border-radius: 0.3em;
+  background: var(--graphite);
+  color: var(--porcelain);
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 88, "opsz" 24;
+  font-weight: 700;
+  font-size: clamp(0.72rem, 1.5cqw, 1.2rem);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  opacity: var(--a2);
+  transform: scale(calc(0.7 + var(--a2) * 0.3));
+}
+.cd-sho-short__cap b.is-hi {
+  background: var(--porcelain);
+  color: var(--graphite);
+  box-shadow: 0 0 0 1.5px var(--graphite);
+}
+.cd-sho-short__bar {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 5%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--graphite);
+  transform-origin: left;
+  transform: scaleX(clamp(0.08, calc((var(--pp) - 0.74) / 0.2), 1));
+}
+
+.cd-sho-export {
+  --a: clamp(0, calc((var(--pp) - 0.9) / 0.04), 1);
+  position: absolute;
+  left: 54cqw;
+  top: calc(var(--stop) + 3.5rem + var(--sw) * 1.7778 + 1.75rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--graphite);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: var(--a);
+  transform: translateY(calc((1 - var(--a)) * 0.8rem)) scale(calc(0.9 + var(--a) * 0.1));
+}
+
+/* ------------------------------------------------------------ after the pin */
+
+.cd-sho-after {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1rem, 2vw, 2rem);
+  padding-top: clamp(3rem, 7vw, 7rem);
+  align-items: start;
+}
+.cd-sho-aftercopy {
+  grid-column: 1 / span 4;
+  display: grid;
+  gap: 1.1rem;
+}
+.cd-sho-caps {
+  grid-column: 6 / -1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1.5px solid var(--porcelain);
+}
+.cd-sho-caps li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 1rem;
+  padding: 1.05rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.cd-sho-caps__n {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: 0.1em;
+  color: var(--lime);
+}
+.cd-sho-caps__name {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 90, "opsz" 36;
+  font-weight: 620;
+  font-size: clamp(1.15rem, 1.7vw, 1.6rem);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.cd-sho-caps__note {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.cd-sho-caps .cd-status {
+  align-self: center;
+}
+
+/* ------------------------------------------------------------------ tablet */
+
+@media (max-width: 1100px) {
+  .cd-sho-aftercopy {
+    grid-column: 1 / -1;
+    margin-bottom: 2rem;
+    max-width: 34rem;
+  }
+  .cd-sho-caps {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Tablet portrait: the board is tall, so the Shorts land in a row under the
+   video instead of beside it. */
+@media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
+  .cd-sho-board {
+    --vw: 62cqw;
+    --sw: 21cqw;
+  }
+  .cd-sho-transcript {
+    left: 66cqw;
+    top: var(--stop);
+    width: 34cqw;
+  }
+  .cd-sho-short {
+    --sy: calc(var(--stop) + 34.9cqw + 2.5rem);
+    --dy: 28cqh;
+  }
+  .cd-sho-short--0 {
+    --sx: 4cqw;
+    --dx: 4cqw;
+  }
+  .cd-sho-short--1 {
+    --sx: 30cqw;
+    --dx: 11cqw;
+    --sy: calc(var(--stop) + 34.9cqw + 3.75rem);
+  }
+  .cd-sho-short--2 {
+    --sx: 56cqw;
+    --dx: 16cqw;
+  }
+  .cd-sho-export {
+    left: 80cqw;
+    top: calc(var(--stop) + 34.9cqw + 6rem);
+    white-space: normal;
+    width: 19cqw;
+    border-radius: 1rem;
+  }
+}
+
+/* ------------------------------------------------------------------ mobile */
+/* The board stacks: video, transcript, then the three Shorts land in a row
+   directly above the timeline they were cut from. */
+
+@media (max-width: 760px) {
+  .cd-sho-pin {
+    height: 380vh;
+  }
+  .cd-sho-frame {
+    padding-top: 5.25rem;
+    padding-bottom: 3.4rem;
+  }
+  .cd-sho-note {
+    bottom: 0.8rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.06em;
+    gap: 0.5rem;
+  }
+  .cd-sho-board {
+    --stop: 3.1rem;
+    --sw: 27cqw;
+    --vw: 100cqw;
+  }
+  .cd-sho-timeline > .cd-label {
+    display: none;
+  }
+  .cd-sho-rail {
+    gap: 0.3rem 0.9rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+  }
+  .cd-sho-video {
+    width: 100cqw;
+    border-radius: 0.7rem;
+    transform-origin: 50% 0;
+  }
+  .cd-sho-transcript {
+    width: 100cqw;
+    top: calc(var(--stop) + 56.25cqw + 0.7rem);
+    font-size: 0.92rem;
+  }
+  .cd-sho-short {
+    --sy: calc(var(--stop) + 56.25cqw + 6.6rem);
+    --dy: 30cqh;
+  }
+  .cd-sho-short--0 {
+    --sx: 5cqw;
+    --dx: -0.5cqw;
+  }
+  .cd-sho-short--1 {
+    --sx: 36.5cqw;
+    --dx: 1.5cqw;
+    --sy: calc(var(--stop) + 56.25cqw + 7.4rem);
+  }
+  .cd-sho-short--2 {
+    --sx: 68cqw;
+    --dx: 1.5cqw;
+  }
+  .cd-sho-short__in {
+    border-radius: 0.6rem;
+  }
+  .cd-sho-short__cap b {
+    font-size: 0.72rem;
+  }
+  .cd-sho-short__tag {
+    font-size: 0.5rem;
+    left: 0.4rem;
+    top: 0.4rem;
+  }
+  .cd-sho-export {
+    left: 50%;
+    top: auto;
+    bottom: 5.2rem;
+    transform: translateX(-50%) translateY(calc((1 - var(--a)) * 0.8rem));
+    font-size: 0.6rem;
+  }
+  .cd-sho-timeline {
+    gap: 1.4rem;
+  }
+  .cd-sho-track {
+    height: 2.1rem;
+  }
+  .cd-sho-moment b em {
+    display: none;
+  }
+
+  .cd-sho-after {
+    display: block;
+  }
+  .cd-sho-caps li {
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    row-gap: 0.25rem;
+  }
+  .cd-sho-caps__note {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
+
+/* Reduced motion: the scene is not pinned; the finished board is shown once. */
+@media (prefers-reduced-motion: reduce) {
+  .cd-sho-pin {
+    height: auto;
+  }
+  .cd-sho-stage {
+    position: relative;
+    height: min(100svh, 54rem);
+  }
+}

@@ -1,0 +1,178 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { createBrain, type Brain, type BrainColors } from "./brain-engine";
+
+const LIGHT: BrainColors = { ink: "#151515", lime: "#D4FF45", coral: "#FF725E", lavender: "#B9A7FF", bg: "#FBF9F4" };
+const DARK: BrainColors = { ink: "#F5F2EA", lime: "#D4FF45", coral: "#FF725E", lavender: "#B9A7FF", bg: "#1F1F1D" };
+
+type Props = {
+  /**
+   * loop     the hero story on a 12 s clock; writes data-phase (0..4) on the
+   *          nearest [data-brain-stage] so DOM overlays can follow.
+   * network  assembles once when seen, then stays alive; `hub` lights a capability.
+   * finale   brain → finished video frame, driven by the nearest [data-scene]'s --p.
+   */
+  variant: "loop" | "network" | "finale";
+  tone?: "light" | "dark";
+  hub?: number;
+  paused?: boolean;
+  count?: number;
+  scale?: number;
+  /** Brain centre as a fraction of the canvas: [desktop, small screens]. */
+  center?: [number, number];
+  centerSmall?: [number, number];
+  scaleSmall?: number;
+  className?: string;
+};
+
+export const LOOP_SECONDS = 12;
+
+export function BrainCanvas({ variant, tone = "light", hub = -1, paused = false, count, scale, center, centerSmall, scaleSmall, className }: Props) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const brainRef = useRef<Brain | null>(null);
+  const hubRef = useRef(hub);
+  const pausedRef = useRef(paused);
+  hubRef.current = hub;
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const small = window.innerWidth < 720;
+    const brain = createBrain(canvas, {
+      count: count ?? (small ? 110 : 180),
+      colors: tone === "dark" ? DARK : LIGHT,
+      scale: small ? scaleSmall ?? scale : scale,
+      center: small ? centerSmall ?? center : center,
+    });
+    brainRef.current = brain;
+    const stage = canvas.closest<HTMLElement>("[data-brain-stage]");
+    const scene = canvas.closest<HTMLElement>("[data-scene]");
+    const s = brain.state;
+    let clock = 0;
+    let seen = false;
+    let assemble = 0;
+
+    if (variant === "loop") {
+      brain.onFrame((_, dt) => {
+        clock = (clock + dt) % LOOP_SECONDS;
+        const t = clock;
+        // 0 scatter · 1 converge · 2 think · 3 concept · 4 expand, then release.
+        let phase = 0;
+        s.from = "scatter";
+        s.to = "brain";
+        if (t < 1.6) {
+          s.mix = 0;
+          s.energy = 0;
+        } else if (t < 4.4) {
+          phase = 1;
+          s.mix = (t - 1.6) / 2.8;
+          s.energy = s.mix * 0.5;
+        } else if (t < 6) {
+          phase = 2;
+          s.mix = 1;
+          s.energy = 1;
+        } else if (t < 7.2) {
+          phase = 3;
+          s.mix = 1;
+          s.energy = 0.8;
+        } else if (t < 10.9) {
+          phase = 4;
+          s.mix = 1;
+          s.energy = 0.55;
+        } else {
+          phase = 0;
+          s.mix = 1 - (t - 10.9) / 1.1;
+          s.energy = 0;
+        }
+        s.hub = phase === 2 ? Math.floor(((t - 4.4) / 1.6) * 7) % 7 : phase >= 3 ? 3 : -1;
+        if (stage && stage.dataset.phase !== String(phase)) stage.dataset.phase = String(phase);
+      });
+    } else if (variant === "network") {
+      s.from = "scatter";
+      s.to = "brain";
+      brain.onFrame((_, dt) => {
+        if (seen && assemble < 1) assemble = Math.min(1, assemble + dt / 2.2);
+        s.mix = assemble;
+        s.energy = 0.25 + assemble * 0.55;
+        s.hub = assemble >= 1 ? hubRef.current : -1;
+      });
+    } else {
+      s.from = "brain";
+      s.to = "frame";
+      s.energy = 0.7;
+      brain.onFrame(() => {
+        const p = Number(scene?.style.getPropertyValue("--p") || 0);
+        s.mix = Math.min(1, Math.max(0, (p - 0.18) / 0.55));
+        s.energy = 0.8 * (1 - s.mix);
+      });
+    }
+
+    if (reduce) {
+      // One still: the resolved state of each variant.
+      s.mix = 1;
+      s.energy = 0;
+      if (variant === "loop" && stage) stage.dataset.phase = "4";
+      s.hub = variant === "network" ? hubRef.current : -1;
+      brain.still();
+      return () => brain.destroy();
+    }
+
+    let onScreen = false;
+    const sync = () => {
+      if (onScreen && !document.hidden && !pausedRef.current) brain.start();
+      else brain.stop();
+    };
+    const io = new IntersectionObserver(
+      ([e]) => {
+        onScreen = e.isIntersecting;
+        if (onScreen) seen = true;
+        sync();
+      },
+      { rootMargin: "5% 0px 5% 0px" },
+    );
+    io.observe(canvas);
+    document.addEventListener("visibilitychange", sync);
+    (brain as Brain & { sync?: () => void }).sync = sync;
+
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const move = (ev: PointerEvent) => {
+      const r = canvas.getBoundingClientRect();
+      brain.setPointer([ev.clientX - r.left, ev.clientY - r.top]);
+    };
+    const leave = () => brain.setPointer(null);
+    const host = stage ?? canvas;
+    if (fine) {
+      host.addEventListener("pointermove", move, { passive: true });
+      host.addEventListener("pointerleave", leave, { passive: true });
+    }
+
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      host.removeEventListener("pointermove", move);
+      host.removeEventListener("pointerleave", leave);
+      brain.destroy();
+      brainRef.current = null;
+    };
+    // The engine is created once per mount; live values flow through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variant, tone]);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+    (brainRef.current as (Brain & { sync?: () => void }) | null)?.sync?.();
+  }, [paused]);
+
+  useEffect(() => {
+    // With reduced motion there is no loop, so a hub change redraws the still.
+    const b = brainRef.current;
+    if (b && variant === "network" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      b.state.hub = hub;
+      b.still();
+    }
+  }, [hub, variant]);
+
+  return <canvas ref={ref} className={className} aria-hidden="true" />;
+}
