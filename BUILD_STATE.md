@@ -123,6 +123,27 @@ and through Caddy: `200 text/css`. The files were present in
 `.next/standalone/.next/static`; the failure was a stale cached response, not a
 missing asset. Worth watching if it recurs.
 
+## Login / use-now + fresh product screenshots, 2026-12-05
+
+Owner request: add a login option and a "use now" option to the landing page,
+and put real (post-restyle) screenshots in the one section that uses product
+shots. Layout, motion and styling untouched.
+
+| Change | Detail |
+| --- | --- |
+| Nav links | `FAQ` → `FAQ · Log in` (`content.ts NAV`), so the mobile menu gets it too |
+| Nav actions | new `Use now` bordered pill → `/signin`, beside `Get Clipdesk` (still the single lime primary) |
+| Mobile menu | `Use now` ghost added to the menu foot |
+| Screenshots | `public/landing/product/{idea-script,script-studio,teleprompter}.webp` + `-800` variants re-captured from the **restyled** app (the old ones were pre-restyle: coral badges, square buttons) |
+| Alt text | teleprompter and Script Studio descriptions corrected to what the shots actually show |
+
+Captured from a signed-in session on a complete seeded idea ("One-pan student
+dinners", 4 scenes, claims), cropped to the exact declared intrinsic sizes so
+the absolute-positioned collage is unchanged. Verified live at
+`https://clipdesk.bpulse.dev/landing`: nav reads `… FAQ · Log in | GitHub MIT |
+Use now | Get Clipdesk`, and the Script section shows the three new shots.
+
+
 
 
 
