@@ -78,6 +78,30 @@ failures: gdelt unavailable (TLS handshake timeout), guardian RSS network-blocke
 A dead lane no longer zeroes the run: the keyless lanes carry it. No key is
 required, and no record is fabricated to fill the gap.
 
+## Deployed to production, verified 2026-12-05
+
+Owner-authorised. The deploy script's push guard could not be satisfied — the
+`origin` URL still embeds a live GitHub PAT (`ghp_y6DZ…`) and push is not
+possible with a compromised credential — so the same steps were run directly
+(per-item `rsync --delete`, server backup, `setup-pm2.sh`,
+`build-web-standalone.sh`, `pm2 reload`, health check). **Nothing was pushed and
+the token was not used.**
+
+| Gate | Before | After |
+| --- | --- | --- |
+| VPS migrations | 86 (`0097`) | **87** (`0098`) — applied by the API lifespan on boot |
+| `discovered_videos` | absent | **exists** (0 rows; no successful run yet) |
+| `GET /me/channels/{id}/discovery` | **404** | **200**, `count: 0` |
+| `/healthz`, `/healthz/ready`, web `/api/health` | — | ok, ready, **200** |
+| Stuck `running` runs | 3 forever | **0** — the boot reaper marked them; 13 `budget_exhausted` total, 1 `done` |
+| Run budget | 600 s | 900 s (deployed code) |
+| Server backup | — | `~/deploy-backups/tree-20261205T102601Z.tgz` (168 MB) |
+
+Live verification was against `https://clipdesk.bpulse.dev/api` as
+`aneeb@bpulse.dev`. The deployed tree includes the Discover workspace,
+Research All queueing and the park diagnostics.
+
+
 
 
 
