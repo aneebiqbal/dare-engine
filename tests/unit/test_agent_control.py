@@ -151,7 +151,9 @@ def test_steer_prompt_omits_sections_with_nothing_to_say():
 # --- execution budget -------------------------------------------------------
 
 def test_run_budget_is_per_mode_and_reads_settings(monkeypatch):
-    # Quick must cover one develop call (253 s average measured 2026-12-05).
+    # Quick is 420 s. 90 s could never fit a single idea (9 of 13 batch topics
+    # died at the ideate checkpoint), and 240 s was still short: 29 real
+    # develop calls averaged 253 s on 2026-12-05.
     assert intelligence.run_budget_for_mode("quick") == 420
     assert intelligence.run_budget_for_mode("daily") == 900
     assert intelligence.run_budget_for_mode("deep") == 1500
