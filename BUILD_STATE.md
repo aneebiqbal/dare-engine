@@ -2,6 +2,40 @@
 
 Updated 2026-12-05 (release-based deploys, activity remote, animated auth).
 
+## Admin and creator dashboards rebuilt, verified 2026-12-05
+
+Two desks from one navigation model (`web/components/chrome/nav-model.ts`).
+Creators get twelve rows; platform admins also get a ten-row command center
+behind a "My desk / Command" switch. Old admin URLs redirect to their section.
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| TypeScript | **clean** | `cd web && npx tsc --noEmit -p .` exit 0, on the branch and on `main` after the merge |
+| Production build | **exit 0** | `next build`; all new routes compiled |
+| New backend tests | **8 passed** | `tests/unit/test_admin_command.py` |
+| Role isolation | **74 checks, 0 failed** | creator gets 403 on 12 admin API routes and a redirect on 10 admin pages; signed-out gets 401 / `/signin`; one creator cannot read or start research on another's channel |
+| Screens | **88 captures OK** | 22 routes x 1440x900 and 390x844 x light and dark: no horizontal overflow, one `h1`, no console errors (`scripts/dashboard_shots.py`) |
+| Full unit suite | **not run** | only the new test file was run in this pass |
+
+New, read-only, admin-only: `GET /admin/command` (creators, channels, ideas and
+scripts produced, research success rate, median time to first idea, job times,
+model throughput, failure causes) and `GET /admin/command/channels` (roster with
+versions, readiness and counts; no persona, strategy or script text).
+
+Not built or not confirmed, stated on the pages themselves:
+
+- Admins can start research only on channels they own (`/me/channels/...` is
+  owner-scoped). No cross-tenant write route was added.
+- Suspend / restore an account: `PATCH /admin/users/{id}` only changes role.
+- Editing Brain memory: no endpoint; memory is read-only on `/brain`.
+- YouTube performance (views, CTR, retention): not read by the app; shown as Planned.
+- MCP integrations, per-tool permissions, editable fallback order: not built.
+- `GET /admin/research/health` and `/quota` return 422 (same route-order defect
+  as `/searxng`); the Research page reads `/admin/operations` instead.
+- On seed rows, deepen / generate script / approve / start production were
+  refused by server guards (422 / 409), so only "Not interested" was confirmed
+  end to end in a browser. Assistant chat was not seen to answer (no device paired).
+
 ## Deployment safety: release directories + exclusive lock, 2026-12-05
 
 The old path rebuilt `web/.next` **in place** while the web process was serving

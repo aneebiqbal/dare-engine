@@ -112,3 +112,19 @@ cannot run here. The API (port 8010) is healthy and all backend work continues.
    call succeed); then measure the time to the first idea against the 4-minute
    target and remove or parallelise the second model call.
 4. Continue the clipdesk-ui per-route review, writing `docs/ui/restyle-ledger.md` rows.
+
+## Dashboards rebuild (2026-12-05)
+
+| Step | State | Evidence / gap |
+| --- | --- | --- |
+| Audit routes, permissions, contracts | **DONE** | 62 page routes, `requireAdmin` / `require_admin`, `/admin/operations`, `/dashboard` |
+| Information architecture | **DONE** | `web/components/chrome/nav-model.ts` |
+| Admin command center (10 sections) | **DONE** | `web/components/admin/*`, `web/app/admin/{overview,brain,models,tools,creators,channels,research,content,analytics,system}` |
+| Creator desk (Today, My Brain, Ideas, Studio, Library, Analytics) | **DONE** | `web/components/creator/*` |
+| Shared Activity panel preserved | **DONE** | `chrome/activity.tsx` untouched; dashboards link to it instead of repeating its controls |
+| Role isolation | **DONE** | 74 checks, 0 failed |
+| Screens, build, TypeScript | **DONE** | see BUILD_STATE.md |
+| Interaction certification | **PARTIAL** | reject confirmed; other idea actions refused on seed rows; admin run actions wired but not clicked |
+| Full unit suite, axe sweep | **NOT RUN** | next pass |
+
+Merged to local `main` by fast-forward. Not pushed, not deployed.
