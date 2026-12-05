@@ -46,7 +46,7 @@ length.**
 | --- | --- |
 | Unit + security suite | **1612 passed, 3 skipped, 0 failed** |
 | `tsc --noEmit` | clean |
-| Candidate persistence | two identical writes leave one row (idempotent upsert) |
+| Candidate persistence | two identical writes leave one row (idempotent upsert); a real run that later exhausted its budget still left **7 premises and 2 concepts** stored and inspectable |
 | Job heartbeat | a long job's `heartbeat_at` advances every ~20 s during a model call |
 
 The reported 87.7 tok/s **is** reproducible: warm probes run 95–118 tok/s. The
