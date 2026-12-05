@@ -687,3 +687,10 @@ def _reaper_loop() -> None:
     while True:
         time.sleep(30)
         reap()
+        try:
+            # Read back late model replies and stored concepts. No model call.
+            from . import autonomous_recovery
+
+            autonomous_recovery.tick()
+        except Exception:
+            traceback.print_exc()

@@ -32,6 +32,9 @@ from .users import current_user, require_admin
 router = APIRouter()
 
 DEFAULT_LIMIT = 6        # exploratory ideas delivered per topic in one pass
+# An automatic pass stops adding to a topic that already has this many
+# recovered ideas the creator has not decided on.
+MAX_UNDECIDED_PER_TOPIC = 9
 MAX_LIMIT = 25
 MIN_TITLE = 12
 MIN_BODY = 40            # characters of premise + hook a concept needs to be usable
@@ -183,7 +186,7 @@ def near_duplicate(title: str, seen: list[set[str]], threshold: float = 0.6) -> 
 
 def recover(*, channel_id: str | None = None, topic_id: str | None = None,
             run_id: str | None = None, limit: int = DEFAULT_LIMIT,
-            dry_run: bool = False, more: bool = False) -> dict:
+            dry_run: bool = False, more: bool = False, auto: bool = False) -> dict:
     """Evaluate stored concepts and save the usable ones as exploratory ideas.
 
     At most ``limit`` ideas are created per topic per call, best concept first,
@@ -237,6 +240,13 @@ def recover(*, channel_id: str | None = None, topic_id: str | None = None,
                 items.sort(key=lambda it: (len(it[2]["defects"]), -int(it[2]["score"] or 0)))
                 cur.execute("SELECT title FROM video_ideas WHERE topic_id = %s", (topic,))
                 existing = [r[0] for r in cur.fetchall()]
+                room = limit
+                if auto:
+                    cur.execute(
+                        "SELECT count(*) FROM video_ideas WHERE topic_id = %s "
+                        "AND status = 'candidate' AND qualification->>'origin' = %s",
+                        (topic, ORIGIN))
+                    room = max(0, min(limit, MAX_UNDECIDED_PER_TOPIC - int(cur.fetchone()[0])))
                 seen = {_norm(t) for t in existing}
                 seen_tokens = [_tokens(t) for t in existing]
                 made = 0
@@ -259,7 +269,7 @@ def recover(*, channel_id: str | None = None, topic_id: str | None = None,
                                 "validation_reason = 'near duplicate of an existing idea' "
                                 "WHERE id = %s", (row["id"],))
                         continue
-                    if made >= limit:
+                    if made >= room:
                         out["held"] += 1
                         if not dry_run:
                             cur.execute(

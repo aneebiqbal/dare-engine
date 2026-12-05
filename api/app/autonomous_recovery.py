@@ -1,0 +1,60 @@
+"""Background recovery: no model calls, only reading back what already exists.
+
+Runs from the research worker's maintenance thread. While automation is not
+paused it (1) reads back model replies that outlived their run and (2) turns
+stored concepts into exploratory ideas, a few per topic per pass so a creator's
+desk is never flooded. Both steps are idempotent and bounded; a failure in one
+never stops the other or the worker.
+"""
+from __future__ import annotations
+
+import time
+
+INTERVAL_SECONDS = 120
+PER_TOPIC = 3            # exploratory ideas delivered per topic per pass
+
+_last = 0.0
+last_result: dict = {}
+
+
+def enabled() -> bool:
+    try:
+        from . import golden_time
+
+        return golden_time.mode() != "paused"
+    except Exception:  # noqa: BLE001 - an unreadable mode is not permission to run
+        return False
+
+
+def run_once() -> dict:
+    """One pass, whatever the clock says. Returns what each step did."""
+    out: dict = {"at": time.time()}
+    try:
+        from . import response_recovery
+
+        out["replies"] = response_recovery.sweep()
+    except Exception as exc:  # noqa: BLE001
+        out["replies_error"] = f"{type(exc).__name__}: {exc}"[:200]
+    try:
+        from . import candidate_recovery
+
+        result = candidate_recovery.recover(limit=PER_TOPIC, more=True, auto=True)
+        result.pop("ideas", None)
+        out["concepts"] = result
+    except Exception as exc:  # noqa: BLE001
+        out["concepts_error"] = f"{type(exc).__name__}: {exc}"[:200]
+    return out
+
+
+def tick(now: float | None = None) -> dict | None:
+    """Called often; does work at most once per INTERVAL_SECONDS. Never raises."""
+    global _last, last_result
+    now = time.time() if now is None else now
+    if now - _last < INTERVAL_SECONDS:
+        return None
+    _last = now
+    if not enabled():
+        last_result = {"at": now, "skipped": "automation is paused"}
+        return last_result
+    last_result = run_once()
+    return last_result

@@ -107,6 +107,10 @@ GUIDE = (pathlib.Path(__file__).resolve().parent / "help_guide.md").read_text()
 FALLBACK_NOTICE = "AI is unavailable, so this used a non-AI fallback."
 
 
+# Calls whose reply is worth more than the deadline: they produce the concepts.
+LATE_REPLY_KINDS = ("topic_candidates", "topic_candidates_legacy")
+
+
 def _schema(kind: str) -> dict | None:
     if kind == "cards":
         return {"type": "object", "properties": {"cards": {"type": "array", "items": CARD_SCHEMA}}, "required": ["cards"]}
@@ -322,7 +326,13 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
         remaining = int(deadline - time.time())
         if remaining > 0:
             per_attempt = int(original_timeout or settings.llm_timeout)
-            llm.timeout = max(1, min(per_attempt, remaining))
+            # The budget is a performance goal, not a reason to throw away a
+            # reply that is already being written: an ideation call may run
+            # past it by a bounded grace. Its concepts are stored the moment it
+            # returns, and the run then stops at its next checkpoint.
+            grace = int(getattr(settings, "ideation_grace_seconds", 0) or 0) \
+                if kind in LATE_REPLY_KINDS else 0
+            llm.timeout = max(1, min(per_attempt, remaining + grace))
     error = None
     try:
         if deadline and time.time() >= deadline:

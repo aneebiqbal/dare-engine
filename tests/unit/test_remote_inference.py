@@ -198,7 +198,15 @@ def test_job_body_carries_the_callers_deadline(monkeypatch):
                         lambda cur, job_id: {"state": "done", "result": {"output": "{}"},
                                              "usage": None})
     before = _time.time()
-    remote_inference.complete_json("u1", "topic_candidates", "s", "p", wait_seconds=120)
+    remote_inference.complete_json("u1", "video_script", "s", "p", wait_seconds=120)
     deadline = captured["body"]["deadline_epoch"]
     assert before + 119 <= deadline <= _time.time() + 121
+    # An ideation call may finish a bounded grace past the caller's wait, so a
+    # reply that is already being written is read back instead of discarded.
+    monkeypatch.setattr(remote_inference.settings, "ideation_grace_seconds", 240)
+    before = _time.time()
+    remote_inference.complete_json("u1", "topic_candidates", "s", "p", wait_seconds=120)
+    late = captured["body"]["deadline_epoch"]
+    assert before + 359 <= late <= _time.time() + 361
+    assert captured["body"]["budget_seconds"] == 360.0
     _json.dumps(captured["body"])  # must stay JSON-serialisable for the queue

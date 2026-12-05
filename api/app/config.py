@@ -249,6 +249,9 @@ class Settings(BaseSettings):
     # 2026-12-05; 240 s stopped every quick run inside that call.
     quick_run_budget_seconds: int = 420
     deep_run_budget_seconds: int = 1500
+    # How far past a run's budget an ideation call that is already generating
+    # may run, so its reply is stored instead of discarded.
+    ideation_grace_seconds: int = 240
     # Do not start a full script unless this much of the run budget remains: a
     # script that cannot finish is marked incomplete, not started and abandoned.
     # Outline + two narration parts measured ~2-2.5 min on the 14B model.
