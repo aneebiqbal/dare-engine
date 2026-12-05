@@ -1538,3 +1538,17 @@ def test_one_extra_candidate_is_kept_to_the_ceiling_not_rejected():
     assert len(shaped) == intelligence.DEVELOPED_CEILING
     assert intelligence.CANDIDATE_GENERATE_SCHEMA[
         "properties"]["candidates"]["maxItems"] > intelligence.TARGET_CANDIDATES
+
+
+def test_a_long_premise_does_not_invalidate_the_tournament_reply():
+    """Measured 2026-12-05: a 220-character premise failed a maxLength of 200 and
+    the whole tournament reply was discarded, so no concept was ever developed."""
+    item = intelligence.PREMISE_TOURNAMENT_SCHEMA["properties"]["candidates"]["items"]
+    assert "maxLength" not in item["properties"]["premise"]
+    assert "maxLength" not in item["properties"]["title"]
+    import jsonschema
+    jsonschema.validate({"candidates": [
+        {"title": "A tipping point", "premise": "p" * 400,
+         "archetype": "ANYTHING", "effort": "quick", "source_ids": ["e1"]}
+        for _ in range(intelligence.PREMISE_TOURNAMENT_MIN)
+    ]}, intelligence.PREMISE_TOURNAMENT_SCHEMA)

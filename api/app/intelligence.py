@@ -364,11 +364,13 @@ PREMISE_TOURNAMENT_SCHEMA = {
                 "type": "object",
                 "additionalProperties": False,
                 "properties": {
-                    # Length caps are part of the generation contract: without
-                    # them a model spends hundreds of tokens restating one
-                    # premise, and the extra completion time is the bottleneck.
-                    "title": {"type": "string", "minLength": 1, "maxLength": 90},
-                    "premise": {"type": "string", "minLength": 1, "maxLength": 200},
+                    # No length caps: a model that writes a 220-character
+                    # premise must not lose the whole reply (measured
+                    # 2026-12-05 — that exact mismatch cost the tournament).
+                    # Brevity is asked for in the instruction; max_tokens
+                    # bounds the worst case.
+                    "title": {"type": "string", "minLength": 1},
+                    "premise": {"type": "string", "minLength": 1},
                     "archetype": {"type": "string"},
                     "effort": {"type": "string"},
                     "source_ids": {
@@ -2536,6 +2538,9 @@ def run_premise_tournament(user: dict, topic: dict, records: list[dict],
         "a stranger understands in one sentence. Use a technical comparison "
         "only when the unknown result is the point. "
         "A software release or changelog is evidence, not a premise.\n"
+        "Keep each premise to one sentence of at most ~30 words and each title "
+        "under 15 words; a premise that explains at length costs the run its "
+        "idea budget.\n"
         + pb.archetype_brief()
         + steer_prompt({**(steer or {}), "wanted": PREMISE_TOURNAMENT_MAX})
     )
