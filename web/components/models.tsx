@@ -152,6 +152,12 @@ export function AdminModels({ embedded = false }: { embedded?: boolean } = {}) {
   const host = engine?.host ?? null;
   const running = new Set(ollama?.running.map((r) => r.name) ?? []);
   const vram = (ollama?.running ?? []).reduce((sum, r) => sum + r.size_vram_bytes, 0);
+  // The window the engine actually allocated, against the largest window
+  // Clipdesk's own table allows. Above it means another client loaded the
+  // model; Clipdesk never unloads a model it does not own.
+  const maxContext = Math.max(0, ...(ollama?.running ?? []).map((r) => r.context ?? 0));
+  const ceiling = Math.max(status?.context_default ?? 0,
+                           ...Object.values(status?.context_budgets ?? {}));
   const models = ollama?.models ?? [];
   const available = host ? Math.max(0, host.total_bytes - host.used_bytes) : 0;
   const installed = new Map((ollama?.models ?? []).map((m) => [m.name, m]));
@@ -280,6 +286,17 @@ export function AdminModels({ embedded = false }: { embedded?: boolean } = {}) {
               hint={host ? `${host.percent}% used` : undefined}
             />
             <Metric label="Ollama VRAM" value={gb(vram)} hint={`${running.size} resident`} />
+            <Metric
+              label="Largest context"
+              value={maxContext ? `${maxContext.toLocaleString()} tok` : "none"}
+              hint={
+                maxContext && ceiling > 0 && maxContext > ceiling
+                  ? "above Clipdesk's budgets — another client loaded it"
+                  : running.size
+                    ? "within Clipdesk's budgets"
+                    : "no model resident"
+              }
+            />
             <Metric
               label="MLX peak"
               value={gb(mlx?.peak_memory_bytes ?? 0)}

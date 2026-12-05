@@ -70,6 +70,8 @@ def main() -> int:
     ap.add_argument("--topic", action="append", required=True)
     ap.add_argument("--mode", default="quick")
     ap.add_argument("--wait", type=float, default=180.0)
+    ap.add_argument("--force", action="store_true",
+                    help="start a new run per interest even when one already exists")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
@@ -103,7 +105,8 @@ def main() -> int:
     _, interests = c.get(f"/me/channels/{cid}/interests")
     by_label = {i["label"].lower(): i for i in interests.get("items", [])}
 
-    status, started = c.post(f"/me/channels/{cid}/research", {"mode": args.mode})
+    status, started = c.post(f"/me/channels/{cid}/research",
+                             {"mode": args.mode, "more": bool(args.force)})
     if status != 200:
         raise SystemExit(f"research did not start: {status} {started}")
     run_ids = [r["run_id"] for r in started.get("runs", []) if r.get("run_id")]

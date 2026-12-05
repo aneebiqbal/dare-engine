@@ -707,6 +707,8 @@ export type RunningModel = {
   size_bytes: number;
   size_vram_bytes: number;
   expires_at: string | null;
+  /** Context window the engine allocated, in tokens. */
+  context?: number;
 };
 
 export type HostMemory = {

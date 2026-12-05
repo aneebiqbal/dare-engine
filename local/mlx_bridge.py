@@ -127,6 +127,10 @@ def _ollama_state() -> dict:
                 "size_bytes": int(m.get("size", 0) or 0),
                 "size_vram_bytes": int(m.get("size_vram", 0) or 0),
                 "expires_at": m.get("expires_at"),
+                # The window the engine actually allocated. Ollama's OpenAI
+                # endpoint ignores `num_ctx`, so a model held at 65,536 was
+                # loaded by a client that did not bound it.
+                "context": int(m.get("context") or 0),
             }
             for m in ps.get("models", [])
         ]
