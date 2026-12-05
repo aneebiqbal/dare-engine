@@ -142,6 +142,44 @@ def select_for_kind(kind: str | None, *, profile: str = "automatic",
                   available_gb=available_gb, requested=requested)
 
 
+# Which routing profile each capability gets. A "fast" or "reasoning" stage must
+# not pay for a 23 GB creative model when a 2.5 GB one meets its quality bar;
+# a creative stage keeps the quality-weighted choice.
+_CAPABILITY_PROFILE = {
+    "fast": "fast",
+    "reasoning": "balanced",
+    "coding": "balanced",
+    "creative": "automatic",
+    "vision": "automatic",
+    "embedding": "fast",
+}
+
+
+def for_stage(kind: str | None, explicit: str | None = None, *,
+              resident: tuple[str, ...] = (),
+              available_gb: float | None = None) -> str | None:
+    """The model for one pipeline stage.
+
+    An explicitly configured stage model (``CREATIVE_MODEL``, ``SCRIPT_MODEL``,
+    …) always wins — an owner's choice is not overridden. When nothing is
+    configured, the stage is routed by its job kind, so a small task can use a
+    small model and a creative one keeps the creative model. Before this, an
+    unset stage model fell through to ``settings.llm_model`` for every stage,
+    which meant the router was only consulted on the remote-worker path.
+    """
+    if explicit and str(explicit).strip():
+        return str(explicit).strip()
+    capability = capability_for_kind(kind)
+    return select(
+        capability,
+        profile=_CAPABILITY_PROFILE.get(capability, "automatic"),
+        resident=resident,
+        available_gb=(measure_available_gb() if available_gb is None
+                      else available_gb),
+        requested=None,
+    )
+
+
 def measure_available_gb() -> float | None:
     """Actually available unified memory, or None when it cannot be measured.
 

@@ -115,3 +115,23 @@ def test_plan_batch_puts_the_resident_model_first():
     plan = model_router.plan_batch(requests, profile="balanced", available_gb=36,
                                    resident=("qwen2.5-coder:14b",))
     assert plan[0]["model"] == "qwen2.5-coder:14b"
+
+
+def test_an_explicit_stage_model_is_never_overridden():
+    assert model_router.for_stage("ideate", "qwen3:4b") == "qwen3:4b"
+    assert model_router.for_stage("suggest", "qwen2.5-coder:14b") == "qwen2.5-coder:14b"
+
+
+def test_an_unset_stage_model_is_routed_by_job_kind():
+    """Before this, an unset stage model fell through to settings.llm_model for
+    every stage, so the router was only consulted on the remote-worker path."""
+    # 36 GB available, so the choice is about the capability, not the memory.
+    fast = model_router.for_stage("suggest", available_gb=36.0)
+    creative = model_router.for_stage("ideate", available_gb=36.0)
+    assert fast and creative
+    reg = model_router.registry()["models"]
+    # A fast stage must not pick the 23 GB creative model when a small one is
+    # installed; a creative stage must keep the creative capability.
+    assert reg[fast]["resident_gb"] <= reg[creative]["resident_gb"]
+    assert "fast" in reg[fast]["capabilities"] or "reasoning" in reg[fast]["capabilities"]
+    assert "creative" in reg[creative]["capabilities"]

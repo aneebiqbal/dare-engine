@@ -299,6 +299,18 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
             fallback, usage.get("error")))
         return result, fallback
 
+    # Local inference: with no explicit stage model, route by job kind. The
+    # router picks the fastest installed model that meets the capability's
+    # quality bar and the memory actually available, so a "suggest" or a claim
+    # check does not occupy a 23 GB creative model. An explicit model (an
+    # owner's CREATIVE_MODEL) is passed through untouched above.
+    if not model:
+        try:
+            from . import model_router
+
+            model = model_router.for_stage(kind)
+        except Exception:  # noqa: BLE001 - routing is an optimisation, never a blocker
+            model = None
     llm = get_llm()
     # A scheduled run's budget must bound its own model calls. The client's
     # socket timeout is per attempt and it retries once, so without this clamp

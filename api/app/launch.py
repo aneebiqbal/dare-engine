@@ -47,6 +47,9 @@ _SOURCE = re.compile(r"^[a-z0-9_-]{1,32}$")
 # Every `data-track` name the landing page emits. Anything else is dropped.
 EVENT_NAMES = frozenset({
     "nav_github", "nav_get", "menu_get", "menu_github",
+    # The nav's app links (data-track on <a href={LINKS.app}>): a click on the
+    # product link from the bar and from the mobile menu.
+    "nav_use", "menu_use",
     "hero_get", "hero_watch", "hero_github",
     "demo_get", "demo_start", "demo_github",
     "finale_get", "finale_star",
