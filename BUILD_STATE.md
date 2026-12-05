@@ -33,7 +33,21 @@ running them concurrently — not raising the budget again.
 A brevity instruction and a `max_tokens` ceiling were added after this
 measurement; length caps were deliberately kept out of the candidate schema
 because a long field must not invalidate a whole reply (a regression test pins
-that).
+that). The tournament's own length caps were then measured doing exactly that —
+a 220-character premise failed a `maxLength` of 200 and the whole tournament
+reply was discarded — so they were removed too and brevity is asked for in the
+instruction instead. **The rule now pinned by two regression tests: the
+generation contract requires structure and vocabulary-free fields, never
+length.**
+
+### Verified
+
+| Gate | Result |
+| --- | --- |
+| Unit + security suite | **1612 passed, 3 skipped, 0 failed** |
+| `tsc --noEmit` | clean |
+| Candidate persistence | two identical writes leave one row (idempotent upsert) |
+| Job heartbeat | a long job's `heartbeat_at` advances every ~20 s during a model call |
 
 The reported 87.7 tok/s **is** reproducible: warm probes run 95–118 tok/s. The
 first call after an idle period pays the model load (64 s for a 1,229-token
