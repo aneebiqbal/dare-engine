@@ -31,6 +31,8 @@ class OpenAICompatibleLLM:
         model: str,
         timeout: int = 60,
         log_usage=None,
+        num_ctx: int | None = None,
+        native_ollama: bool = False,
     ):
         self.base_url = (base_url or "").rstrip("/")
         self.api_key = api_key or ""
@@ -38,6 +40,14 @@ class OpenAICompatibleLLM:
         self.timeout = timeout
         self._log_usage = log_usage
         self.last_usage: dict = {}
+        # Ollama's OpenAI-compatible endpoint IGNORES `num_ctx` (measured
+        # 2026-12-05: 8192 requested, 65,536 allocated, 12.56 GB resident). Only
+        # the native `/api/chat` honours it, and the difference is the whole
+        # usable memory of the machine: qwen3:4b is 12.56 GB at a 65,536-token
+        # window and 3.88 GB at 8,192. A task-sized window is the difference
+        # between "cannot run" and "runs".
+        self.num_ctx = int(num_ctx) if num_ctx and int(num_ctx) > 0 else None
+        self.native_ollama = bool(native_ollama)
 
     def _report(self, kind, started, fallback, prompt_tokens=0, completion_tokens=0,
                 model: str | None = None, attempts=1, prompt_chars=0,
@@ -72,6 +82,10 @@ class OpenAICompatibleLLM:
               max_tokens: int | None = None,
               think: bool | None = None,
               timeout: float | None = None) -> dict:
+        limit = float(self.timeout if timeout is None else timeout)
+        if self.native_ollama:
+            return self._post_ollama(messages, model=model, max_tokens=max_tokens,
+                                      think=think, limit=limit)
         body = {
             "model": model or self.model,
             "messages": messages,
@@ -85,7 +99,6 @@ class OpenAICompatibleLLM:
             body["max_tokens"] = int(max_tokens)
         if think is False:
             body["think"] = False
-        limit = float(self.timeout if timeout is None else timeout)
         req = urllib.request.Request(
             f"{self.base_url}/chat/completions",
             data=json.dumps(body).encode(),
@@ -123,6 +136,66 @@ class OpenAICompatibleLLM:
             # socket.timeout / TimeoutError is not a URLError; wrap it so the
             # caller sees one honest failure type instead of an uncaught error.
             raise LLMError(f"LLM timed out after {limit:.0f}s") from exc
+
+    def _post_ollama(self, messages: list[dict], model: str | None = None,
+                     max_tokens: int | None = None, think: bool | None = None,
+                     limit: float = 60.0) -> dict:
+        """Native `/api/chat`, the only path that honours a context window.
+
+        The reply is normalised to the OpenAI shape so ``_parse`` and the usage
+        instrumentation downstream do not care which endpoint answered.
+        """
+        options: dict = {}
+        if self.num_ctx:
+            options["num_ctx"] = self.num_ctx
+        if max_tokens:
+            options["num_predict"] = int(max_tokens)
+        body: dict = {
+            "model": model or self.model,
+            "messages": messages,
+            "stream": False,
+            "temperature": 0,
+            "format": "json",
+        }
+        if options:
+            body["options"] = options
+        if think is not None:
+            body["think"] = bool(think)
+        base = self.base_url[:-3] if self.base_url.endswith("/v1") else self.base_url
+        req = urllib.request.Request(
+            base + "/api/chat",
+            data=json.dumps(body).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            deadline = time.monotonic() + limit
+            with urllib.request.urlopen(req, timeout=limit) as resp:
+                chunks: list[bytes] = []
+                total = 0
+                while True:
+                    if time.monotonic() > deadline:
+                        raise LLMError(f"LLM timed out after {limit:.0f}s")
+                    chunk = resp.read1(65536)
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                    total += len(chunk)
+                    if total > MAX_RESPONSE_BYTES:
+                        raise LLMError("LLM response too large")
+                data = json.loads(b"".join(chunks).decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read()[:500].decode(errors="replace")
+            raise LLMError(f"LLM HTTP {exc.code}: {detail}") from None
+        except urllib.error.URLError as exc:
+            raise LLMError(f"LLM unreachable: {exc.reason}") from None
+        except TimeoutError as exc:
+            raise LLMError(f"LLM timed out after {limit:.0f}s") from exc
+        message = (data.get("message") or {})
+        return {
+            "choices": [{"message": {"content": message.get("content") or ""}}],
+            "usage": {"prompt_tokens": data.get("prompt_eval_count") or 0,
+                      "completion_tokens": data.get("eval_count") or 0},
+        }
 
     @staticmethod
     def _parse(data: dict) -> dict:

@@ -17,6 +17,9 @@ def get_llm() -> LLM:
             resolve("llm"),
             stored("llm_model") or settings.llm_model,
             settings.llm_timeout,
+            num_ctx=getattr(settings, "ollama_num_ctx", None),
+            native_ollama=(getattr(settings, "ollama_native", True)
+                           and settings.llm_is_local),
         )
     if provider == "recorded":
         return RecordedLLM(settings.llm_recorded_response)

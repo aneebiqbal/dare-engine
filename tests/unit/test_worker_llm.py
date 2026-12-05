@@ -228,3 +228,100 @@ def test_the_retry_shares_one_budget_rather_than_restarts_it():
     assert calls["n"] == 2, "the invalid first reply should have been retried"
     # Two independent 2 s timeouts would be ~4 s; one shared budget is ~2 s.
     assert elapsed < 3.5, f"the retry restarted the budget: {elapsed:.1f}s"
+
+
+def test_native_ollama_sends_a_bounded_context_and_normalises_the_reply():
+    """Ollama's OpenAI-compatible endpoint ignores `num_ctx` (measured: 8192
+    requested, 65,536 allocated, 12.56 GB resident). Only /api/chat honours it
+    (8,192 -> 3.88 GB), so the local client must use it."""
+    import json as _json
+
+    seen = {}
+
+    class Native(BaseHTTPRequestHandler):
+        def do_POST(self):
+            seen["path"] = self.path
+            raw = self.rfile.read(int(self.headers.get("Content-Length", 0)) or 0)
+        # keep the body: re-read is impossible, so capture before consuming
+            seen["body"] = _json.loads(raw or b"{}")
+            body = _json.dumps({"message": {"content": "{\"ok\": true}"},
+                                "prompt_eval_count": 11, "eval_count": 7,
+                                "done": True}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Native)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    llm = llm_shared.OpenAICompatibleLLM(
+        f"http://127.0.0.1:{server.server_port}/v1", "k", "m",
+        num_ctx=8192, native_ollama=True)
+    out = llm.complete_json("s", "u", None, kind="k")
+    server.shutdown()
+    assert seen["path"] == "/api/chat", seen["path"]
+    assert seen["body"]["options"]["num_ctx"] == 8192
+    assert seen["body"]["stream"] is False and seen["body"]["format"] == "json"
+    assert out == {"ok": True}
+    assert llm.last_usage["prompt_tokens"] == 11
+    assert llm.last_usage["completion_tokens"] == 7
+
+
+def test_max_tokens_maps_to_num_predict_on_the_native_path():
+    seen = {}
+
+    class Native(BaseHTTPRequestHandler):
+        def do_POST(self):
+            raw = self.rfile.read(int(self.headers.get("Content-Length", 0)) or 0)
+            seen["body"] = json.loads(raw or b"{}")
+            body = json.dumps({"message": {"content": "{}"},
+                               "prompt_eval_count": 1, "eval_count": 1}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Native)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    llm = llm_shared.OpenAICompatibleLLM(
+        f"http://127.0.0.1:{server.server_port}/v1", "k", "m",
+        num_ctx=4096, native_ollama=True)
+    llm.complete_json("s", "u", None, max_tokens=2500)
+    server.shutdown()
+    assert seen["body"]["options"]["num_predict"] == 2500
+    assert "max_tokens" not in seen["body"]
+
+
+def test_the_openai_compatible_path_is_unchanged_when_not_native():
+    seen = {}
+
+    class Compat(BaseHTTPRequestHandler):
+        def do_POST(self):
+            seen["path"] = self.path
+            raw = self.rfile.read(int(self.headers.get("Content-Length", 0)) or 0)
+            seen["body"] = json.loads(raw or b"{}")
+            body = json.dumps({"choices": [{"message": {"content": "{}"}}],
+                               "usage": {"prompt_tokens": 1, "completion_tokens": 1}}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Compat)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    llm = llm_shared.OpenAICompatibleLLM(
+        f"http://127.0.0.1:{server.server_port}/v1", "k", "m", num_ctx=8192)
+    llm.complete_json("s", "u", None)
+    server.shutdown()
+    assert seen["path"] == "/v1/chat/completions"
+    assert seen["body"]["response_format"] == {"type": "json_object"}

@@ -24,7 +24,18 @@ sys.path.insert(0, str(ROOT / "shared"))
 sys.path.insert(0, os.environ.get("DEV_DIR", str(ROOT / ".dev-clipdesk_keyless"))
                + "/shim")
 
+# Both locks go on BEFORE the app is imported, because Pydantic reads the dotenv
+# source and the credentials at import time:
+#   * CLIPDESK_ENV_FILE points at a profile with no credentials, so they are
+#     never loaded from the owner's .env;
+#   * KEYLESS_MODE makes keys.resolve() return nothing, so a key inherited
+#     from the process environment or already stored cannot be used either.
+os.environ["CLIPDESK_ENV_FILE"] = os.environ.get(
+    "CLIPDESK_ENV_FILE", str(ROOT / "deploy" / "keyless" / "clipdesk.env"))
+os.environ["KEYLESS_MODE"] = "1"
+
 from app import connectors, db, intelligence, keys, searxng, video_discovery  # noqa: E402
+from app.config import settings  # noqa: E402
 
 
 RESEARCH_KEYS = ("youtube", "tavily", "exa", "firecrawl", "socialcrawl",
@@ -33,23 +44,20 @@ RESEARCH_KEYS = ("youtube", "tavily", "exa", "firecrawl", "socialcrawl",
 
 def main() -> int:
     # Credentials are read from the environment at import time, so they must be
-    # absent before this process starts (`env -u …`); clearing os.environ here
-    # would only lie about it. What matters is what actually resolves.
-    print("commercial credentials present:",
-          [n for n in keys.INTEGRATIONS if connectors.resolve(n)] or "none")
-    print("youtube key resolves:", bool(connectors.resolve("youtube")))
-    print("searxng configured:", searxng.configured(), searxng.allowlist()[:4])
+    # absent before this process starts. What matters is what actually resolves.
+    print("dotenv source:", os.environ.get("CLIPDESK_ENV_FILE"))
+    print("strict keyless mode:", bool(settings.keyless_mode))
+    print("commercial credentials resolving:",
+          [n for n in keys.INTEGRATIONS if keys.resolve(n)] or "none")
     print("youtube skip reason:", connectors.youtube_skip_reason())
-    live = [n for n in RESEARCH_KEYS if connectors.resolve(n)]
+    live = [n for n in RESEARCH_KEYS if keys.resolve(n)]
     print("research keys still resolving:", live or "none")
     if live:
-        print("\nNOT credential-free. Re-run with the environment scrubbed, e.g.:")
-        names = sorted({keys.INTEGRATIONS[n].get("env") for n in live
-                        if keys.INTEGRATIONS.get(n, {}).get("env")})
-        print("  env -u " + " -u ".join(names) + " \\")
-        print("    .venv/bin/python scripts/dev_keyless.py")
-        if os.environ.get("CLIPDESK_KEYLESS_STRICT") == "1":
-            return 2
+        print("\nNOT credential-free. The strict lock is on, so this should be "
+              "impossible; investigate before trusting the run.")
+        return 2
+    print("credential-free: yes")
+    print("searxng configured:", searxng.configured(), searxng.allowlist()[:4])
 
     with db.session() as conn:
         with conn.cursor() as cur:

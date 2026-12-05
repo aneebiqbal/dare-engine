@@ -1,3 +1,5 @@
+import os
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,7 +19,12 @@ def is_local_base_url(url: str) -> bool:
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # The dotenv source is controllable so a deployment can run a profile that
+    # deliberately does not read the default file (`CLIPDESK_ENV_FILE`). Without
+    # this, Pydantic silently restores every credential in `api/app/.env` no
+    # matter how the process environment was scrubbed.
+    model_config = SettingsConfigDict(
+        env_file=os.environ.get("CLIPDESK_ENV_FILE", ".env"), extra="ignore")
 
     # --- Database --------------------------------------------------------
     # Pooled connection for the API; direct connection for migrations and the
@@ -84,6 +91,14 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = ""
     llm_recorded_response: str = "/app/app/llm_recorded.json"
+    # Context window for a local Ollama model. Ollama's OpenAI-compatible
+    # endpoint ignores `num_ctx` and always allocates the model's full window
+    # (qwen3:4b: 65,536 -> 12.56 GB resident); the native endpoint honours it
+    # (8,192 -> 3.88 GB). Clipdesk's calls are 3-12k tokens, so the window is a
+    # memory decision, not a capability one.
+    ollama_num_ctx: int = 16384
+    # Use Ollama's native /api/chat when the provider is a local endpoint.
+    ollama_native: bool = True
     # Explicit inference execution mode (see app.execution). Empty = derive
     # from the provider. REMOTE_WORKER routes inference to a paired local device.
     execution_mode: str = ""
@@ -159,6 +174,10 @@ class Settings(BaseSettings):
     # --- Research brain ---------------------------------------------------
     # All optional: with no keys the brain runs on the recorded sample feed and
     # marks its output as a fallback. Never a secret in a log or response.
+    # Strict keyless mode: `keys.resolve` returns nothing for every integration,
+    # so a credential cannot be inherited from the process environment or
+    # silently restored from a dotenv file. Off by default.
+    keyless_mode: bool = False
     rawg_api_key: str = ""
     youtube_api_key: str = ""
     reddit_client_id: str = ""

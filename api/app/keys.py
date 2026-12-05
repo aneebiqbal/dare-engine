@@ -125,9 +125,18 @@ def _write_status(name: str, status: str, detail: str | None) -> None:
 
 
 def resolve(name: str) -> str:
-    """Stored key first, environment second. Never raises."""
+    """Stored key first, environment second. Never raises.
+
+    In strict keyless mode (``CLIPDESK_KEYLESS=1``) nothing resolves: a
+    credential inherited from the process environment, from a dotenv file or
+    from the database cannot leak into a run that is supposed to be
+    credential-free. That is the point of the mode — the caller must be able to
+    prove the absence, not assume it.
+    """
     spec = INTEGRATIONS.get(name)
     if spec is None:
+        return ""
+    if getattr(settings, "keyless_mode", False):
         return ""
     row = _row(name)
     if row and row[0]:
@@ -157,6 +166,9 @@ def resolve_many(names: tuple[str, ...]) -> dict[str, str]:
         if spec is None:
             out[name] = ""
             continue
+        if getattr(settings, "keyless_mode", False):
+            out[name] = ""
+            continue
         row = rows.get(name)
         value = decrypt(settings.session_secret, row[1]) if row and row[1] else ""
         out[name] = value or (getattr(settings, spec["env"], "") or "")
@@ -175,15 +187,17 @@ def configured_many(names: tuple[str, ...]) -> dict[str, bool]:
     """
     out: dict[str, bool] = {}
     missing: list[str] = []
+    keyless = getattr(settings, "keyless_mode", False)
     for name in names:
         spec = INTEGRATIONS.get(name)
-        env_value = (getattr(settings, spec["env"], "") or "") if spec else ""
+        env_value = ((getattr(settings, spec["env"], "") or "")
+                     if spec and not keyless else "")
         if env_value:
             out[name] = True
         else:
             out[name] = False
             missing.append(name)
-    if missing:
+    if missing and not keyless:
         rows = _rows()
         for name in missing:
             row = rows.get(name)

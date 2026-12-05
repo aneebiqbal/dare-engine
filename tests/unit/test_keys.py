@@ -123,3 +123,53 @@ def test_configured_many_falls_back_to_stored_keys(monkeypatch):
                         lambda: {"exa": ("exa", "blob", None, None, None)})
     assert keys.configured_many(("exa", "tavily")) == {
         "exa": True, "tavily": False}
+
+
+def test_strict_keyless_mode_resolves_nothing(monkeypatch):
+    """The certification must be able to *prove* the absence of credentials.
+
+    A key in the process environment, in a dotenv file or already stored in the
+    database cannot leak into a run that is supposed to be credential-free.
+    """
+    import types
+
+    monkeypatch.setattr(keys, "settings", types.SimpleNamespace(
+        keyless_mode=True, youtube_api_key="env-key", exa_api_key="env-key",
+        tavily_api_key="env-key"))
+    monkeypatch.setattr(keys, "_row", lambda name: ("blob",))
+    monkeypatch.setattr(keys, "_rows",
+                        lambda: {"exa": ("exa", "blob", None, None, None)})
+    for name in ("youtube", "exa", "tavily"):
+        assert keys.resolve(name) == ""
+    assert keys.resolve_many(("youtube", "exa")) == {"youtube": "", "exa": ""}
+    assert keys.configured_many(("youtube", "exa")) == {
+        "youtube": False, "exa": False}
+    assert keys.research_sources_configured() is False
+
+
+def test_normal_mode_still_resolves_an_environment_key(monkeypatch):
+    import types
+
+    monkeypatch.setattr(keys, "settings", types.SimpleNamespace(
+        keyless_mode=False, youtube_api_key="env-key", exa_api_key=""))
+    monkeypatch.setattr(keys, "_row", lambda name: None)
+    assert keys.resolve("youtube") == "env-key"
+
+
+def test_the_dotenv_source_is_controllable(monkeypatch):
+    """`CLIPDESK_ENV_FILE` decides which dotenv file Pydantic reads, so a profile
+    can deliberately avoid the default one. Without this the file silently
+    restores every credential however the environment was scrubbed."""
+    import importlib
+    import os
+
+    monkeypatch.setenv("CLIPDESK_ENV_FILE", "/tmp/clipdesk-profile.env")
+    import app.config as config
+
+    importlib.reload(config)
+    try:
+        assert config.Settings.model_config["env_file"] == "/tmp/clipdesk-profile.env"
+    finally:
+        monkeypatch.delenv("CLIPDESK_ENV_FILE", raising=False)
+        importlib.reload(config)
+    assert config.Settings.model_config["env_file"] == ".env"
