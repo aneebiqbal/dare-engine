@@ -377,10 +377,10 @@ def test_ideation_instructions_are_compact_and_keep_every_rule():
     for rule in ("PROPOSED_EXPERIMENT", "EXPECT", "Never present a proposed result",
                  "version number", "I tried", "Do not copy an evidence title",
                  "explained", "step-by-step", "the truth about", "Understanding",
-                 "you'll learn", "last 7 days", "never as the source of a fact",
+                 "you'll learn", "last 7 days", "never the source of a fact",
                  "PRACTICAL_SOLUTION", "never do a long task twice",
                  "never states the conclusion", "Never pad",
-                 "curious video", "million viewers",
+                 "Curiosity first", "Potential, never a promise",
                  "never claim, predict or imply"):
         assert rule in text, rule
 

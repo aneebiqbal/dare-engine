@@ -36,5 +36,13 @@ def test_sampler_uses_absolute_probe_paths(monkeypatch):
         seen.append(worker_client._VM_STAT),
         {"used_bytes": 1, "total_bytes": 2})[1])
     worker_client.TelemetrySampler().sample()
-    for path in ABSOLUTE:
+    # The sampler probes Darwin-only interfaces (sysctl/ioreg/pmset) only on
+    # macOS; the cross-platform probes (vm_stat/netstat/ps) always run. CI is
+    # Linux, so asserting the Darwin set there fails on the platform, not on a
+    # bare-name probe.
+    cross_platform = (worker_client._VM_STAT, worker_client._NETSTAT,
+                      worker_client._PS)
+    darwin_only = (worker_client._SYSCTL, worker_client._IOREG,
+                   worker_client._PMSET)
+    for path in cross_platform + (darwin_only if sys.platform == "darwin" else ()):
         assert path in seen, f"{path} was not called by absolute path"
