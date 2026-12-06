@@ -4890,8 +4890,11 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     tournament_winners: list[dict] = []
     # Thin evidence: one generation, no recovery passes. A retry without
     # anything to judge against just rewords the same premise (measured:
-    # three rounds, one candidate, 11 calls).
-    max_rounds = 1 if not records else MAX_IDEATION_ROUNDS
+    # three rounds, one candidate, 11 calls). Weak evidence has no
+    # official/authoritative record, so a comparison adds nothing.
+    weak = not any((r.get("authority") or "") in ("official", "authoritative")
+                   for r in records)
+    max_rounds = 1 if (not records or weak) else MAX_IDEATION_ROUNDS
     for round_no in range(1, max_rounds + 1):
         if round_no > 1:
             if compact:
@@ -4959,7 +4962,7 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
         # generate still runs.
         # None and False skip the extra model call. The research run passes
         # True only when the clock still covers the pass and a script.
-        run_tournament = bool(tournament) and bool(records)
+        run_tournament = bool(tournament) and bool(records) and not weak
         if (run_tournament and round_no == 1 and not tournament_winners
                 and not (round_steer.get("opportunity") or (steer or {}).get("opportunity"))):
             try:
@@ -7195,76 +7198,79 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
     except NoEvidence as exc:
         counters["active_seconds"] = round(time.monotonic() - started, 2)
         reason = str(exc)[:500]
+        # Rescue is not instant (the model path may wait for a device), so this
+        # is deliberately NOT a terminal write: `finished_at` stays NULL and the
+        # run reads as still working. The previous code wrote a finished
+        # `failed` row here, which every dashboard showed as a dead run for the
+        # whole rescue — and as a permanent failure when the rescue was slow.
         with db.session() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "UPDATE research_runs SET status = 'failed', stage = 'retrieve', "
-                    "detail = %s, error = %s, finished_at = now(), counters = %s, "
+                    "UPDATE research_runs SET status = 'running', stage = 'retrieve', "
+                    "detail = %s, error = NULL, finished_at = NULL, counters = %s, "
                     "result = %s WHERE id = %s",
-                    (reason, "no evidence: every source failed or returned nothing",
-                     json.dumps(counters),
-                     json.dumps({**cache, "no_new_reason": "no_evidence",
+                    (reason, json.dumps(counters),
+                     json.dumps({**cache, "no_new_reason": "no_evidence_rescuing",
                                  "topic_name": topic["name"],
                                  "source_plan": counters.get("source_plan") or [],
                                  "sources_skipped": counters.get("sources_skipped") or []}),
                      run_id),
                 )
-        # TEMP AUDIT (remove after diagnosing): prove which branch a real run
-        # takes when every provider fails.
-        import sys
-        print("NOEVIDENCE-HANDLER run=%s cancelled=%s creator_bound=%s"
-              % (run_id, _cancelled(run_id), "creator" in locals()),
-              file=sys.stderr, flush=True)
-        # No source answered. Rather than end with nothing, write a few ideas
-        # from the creator's own context: uncited, so they are delivered only
-        # as exploratory and labelled not evidence-backed. Never for a cancel.
+        # No source answered. Write a few ideas from the creator's own context:
+        # uncited, so they are delivered only as exploratory and labelled not
+        # evidence-backed. Deterministic first because it is instant and needs
+        # no device; the model call is only worth making when that yielded
+        # nothing. Never for a cancel.
+        made, mode = 0, None
         if not _cancelled(run_id):
             from . import candidate_recovery
 
             # Retrieval can fail before the creator context is built; the
             # fallbacks must not depend on it being bound.
             ctx = creator if "creator" in locals() else None
-            made = context_only_ideas(user, topic, ctx, run_id=str(run_id))
-            print("NOEVIDENCE-FALLBACK model_made=%s" % made,
-                  file=sys.stderr, flush=True)
-            mode = "model"
+            made = deterministic_context_ideas(user, topic, ctx, run_id=str(run_id))
+            mode = "deterministic"
             if not made:
-                # No device, no quota or a failed call: still deliver something
-                # useful, deterministically and clearly labelled exploratory.
-                made = deterministic_context_ideas(user, topic, ctx,
-                                                   run_id=str(run_id))
-                mode = "deterministic"
-                print("NOEVIDENCE-FALLBACK deterministic_made=%s" % made,
-                      file=sys.stderr, flush=True)
+                made = context_only_ideas(user, topic, ctx, run_id=str(run_id))
+                mode = "model"
             if made:
                 delivered = candidate_recovery.deliver_for_run(run_id) or {}
                 made = int(delivered.get("created") or made)
-            if made:
-                db.write_one(
-                    "UPDATE research_runs SET status = 'partially_completed', "
-                    "stage = 'save', ideas_count = %s, detail = %s, "
-                    "counters = counters || %s::jsonb, "
-                    "result = result || %s::jsonb WHERE id = %s",
-                    (made,
-                     f"No source could be reached. {made} exploratory idea(s) "
-                     f"from your channel context ({mode}); none is evidence-backed.",
-                     json.dumps({"ideas": made, "rescued": made,
-                                 "context_only": True, "fallback_mode": mode}),
-                     json.dumps({"no_new_reason": "no_evidence_context_only",
-                                     "outcome": OUTCOME_EXPLORATORY,
-                                     "fallback_mode": mode}),
-                     run_id))
+        status = "partially_completed" if made else "failed"
+        detail = (
+            f"No source could be reached. {made} exploratory idea(s) from your "
+            f"channel context ({mode}); none is evidence-backed."
+            if made else reason
+        )
+        db.write_one(
+            "UPDATE research_runs SET status = %s, stage = 'save', "
+            "ideas_count = %s, detail = %s, error = %s, finished_at = now(), "
+            "counters = counters || %s::jsonb, result = result || %s::jsonb "
+            "WHERE id = %s",
+            (status, made, detail,
+             None if made else "no evidence: every source failed or returned nothing",
+             json.dumps({"ideas": made, "rescued": made, "context_only": bool(made),
+                         "fallback_mode": mode}),
+             json.dumps({"no_new_reason": ("no_evidence_context_only" if made
+                                           else "no_evidence"),
+                         "outcome": OUTCOME_EXPLORATORY if made else None,
+                         "fallback_mode": mode}),
+             run_id))
         ideas.fail_pending_scripts(run_id, reason)
         try:
             from . import research_events
 
-            research_events.emit(str(run_id), "pipeline_failed", reason,
-                                 stage="retrieve", severity="warn", counters=counters)
+            research_events.emit(
+                str(run_id),
+                "pipeline_delivered_exploratory" if made else "pipeline_failed",
+                detail, stage="retrieve", severity="info" if made else "warn",
+                counters=counters)
         except Exception:  # noqa: BLE001
             pass
         audit(user["id"], "research.no_evidence", "research_run", run_id,
-              {"failures": list((counters.get("failures") or {}).keys())})
-        return {"topic_id": topic_id, "status": "failed", "detail": reason,
+              {"rescued": made, "mode": mode,
+                "failures": list((counters.get("failures") or {}).keys())})
+        return {"topic_id": topic_id, "status": status, "detail": detail,
                 "counters": counters, "idea_ids": saved_ids}
     except (ResearchCancelled, RunCancelled):
         with db.session() as conn:

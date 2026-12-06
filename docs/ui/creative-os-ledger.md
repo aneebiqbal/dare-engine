@@ -86,16 +86,11 @@ the seed for the live workspace.
 
 ### P0-4 My Brain (`components/creator/brain.tsx`)
 
-Present: one conversation with intent labels, channel-scoped memory counts and
-latest records, persona versions with activate, strategy approved/draft state,
-command confirmation for work-starting phrases, honest offline notice.
+Rebuilt on the launch page's own capability-network composition (`sections/brain.tsx`): a living `BrainCanvas variant="network"` whose energy follows the canonical execution state, eight radial hubs placed by side (left / right / top / bottom) with the selected one filled lime, and a detail panel that follows the selection with a numbered index, the step track, its real live work (`LiveOutput`, stage label, model), its recent real deliverables and one way in. A pause control holds the frame; below `md` the same eight become sequential rows so nothing depends on the stage. Every value comes from `chrome/remote-model.ts`; nothing is inferred.
 
-Open — the second largest gap: no interactive Brain organism tied to real
-capability state (Research / Discovery / Creative development / Writing /
-Verification / Production / Memory / Learning), responses are plain bubbles
-only (no research summary, source preview, comparison, mission proposal, plan
-blocks), memory is read-only with an explicit "editing is not available yet",
-and the command set is three questions plus "Suggest topics".
+Also present: one conversation with intent labels, eight contextual commands plus three questions, command confirmation for work-starting phrases, an honest offline notice, grouped memory with provenance and observed time, the real editable creative identity (`creative-identity.tsx`: approve / edit / reject through `decideCreative`), persona versions with activate, and approved/draft strategy state.
+
+Open: assistant replies are still plain bubbles — structured response blocks (research summary, source preview, comparison, mission proposal, plan) need an assistant contract change; memory *records* are inspectable but only the creative identity is editable today.
 
 ### P0-5 Discover (`components/discover.tsx`, `video-reference.tsx`)
 
@@ -124,6 +119,7 @@ channels / searches left, and no audience-questions or coverage-gap views
 | Pass | Scope | Result |
 | --- | --- | --- |
 | Browser baseline | `/`, `/brain`, `/ideas`, `/research`, `/discover`, Activity sheet | captured at 1440×900 and 390×844, light/dark during the restyle; re-captured from a clean `next dev` for this audit |
+| My Brain rebuild | `docs/ui/screenshots/brain-network/` (4 states) | 0 console errors in all four; capability network matches the launch §03 composition |
 | TypeScript | `tsc --noEmit -p .` | exit 0 after the hierarchy/transport changes |
 
 Independent specialist reviews (product, visual, interaction, motion,
