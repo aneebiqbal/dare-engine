@@ -241,6 +241,11 @@ def current_priority() -> int:
         else PRIORITY_INTERACTIVE
 
 
+def in_background() -> bool:
+    """True while this thread executes scheduler-started (autonomous) work."""
+    return bool(getattr(_origin, "background", False))
+
+
 def enqueue(cur, kind: str, payload: dict, idempotency_key: str) -> str:
     """Insert one research job under the current contract; returns its id.
 
@@ -334,6 +339,35 @@ def _scope() -> tuple:
     return (list(KINDS), deployment_id(), str(JOB_CONTRACT_VERSION))
 
 
+# Autonomous missions are serialized per deployment: a second topic/deepen run
+# waits durably queued instead of sharing the one device, where six concurrent
+# runs each burned their 600 s budget queued and produced zero ideas
+# (measured 2026-12-06). Interactive and creator-requested script work stays
+# eligible, so a person clicking "write script" is never blocked by a mission.
+AUTONOMOUS_KINDS = (KIND_TOPIC, KIND_DEEPEN)
+
+
+def _without_active_autonomous(deployment: str, contract: str,
+                               kinds: list) -> list:
+    if not any(k in AUTONOMOUS_KINDS for k in kinds):
+        return kinds
+    try:
+        from . import db as _db
+
+        row = _db.read(
+            "SELECT 1 FROM jobs WHERE kind = ANY(%s) AND state = 'running' "
+            "AND payload->>'deployment_id' = %s "
+            "AND payload->>'contract' = %s "
+            "AND (payload->>'priority')::int >= %s LIMIT 1",
+            (list(AUTONOMOUS_KINDS), deployment, contract, PRIORITY_BACKGROUND),
+        )
+    except Exception:  # noqa: BLE001 - serialization is an optimisation
+        return kinds
+    if row:
+        return [k for k in kinds if k not in AUTONOMOUS_KINDS]
+    return kinds
+
+
 def claim(worker_id: str, pool: str | None = None):
     """Claim one job of ``pool`` ("research" or "audit") under its exact cap.
 
@@ -345,6 +379,8 @@ def claim(worker_id: str, pool: str | None = None):
     else:
         pool_kinds, cap, lock = POOLS[pool]
         kinds = list(pool_kinds)
+    kinds = _without_active_autonomous(deployment, contract, kinds)
+
     def attempt():
         with _session() as conn:
             with conn.cursor() as cur:

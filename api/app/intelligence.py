@@ -4174,6 +4174,13 @@ def _plain(value):
     return value
 
 
+def _research_worker():
+    """Late import: research_worker imports this module's run functions."""
+    from . import research_worker
+
+    return research_worker
+
+
 def _creator_context(user: dict, channel_id: str | None = None) -> dict | None:
     """The creator's profile merged with the channel's answers and context.
 
@@ -6336,7 +6343,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     evidence_limit=evidence_limit,
                     remaining_seconds=remaining,
                     tournament=premise_tournament_allowed(mode, remaining),
-                    compact=normalise_mode(mode) == "quick",
+                    compact=(normalise_mode(mode) == "quick"
+                             or _research_worker().in_background()),
                 )
             finally:
                 reset_partial_callback(partial_token)
