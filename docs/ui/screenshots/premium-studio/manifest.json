@@ -1,0 +1,97 @@
+[
+  {
+    "route": "/research/ideas/1264627d-38a6-4600-83a6-9ba0620ced97?tab=script",
+    "slug": "studio",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/premium-studio/studio-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3160/research/ideas/1264627d-38a6-4600-83a6-9ba0620ced97?tab=script&theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    ]
+  },
+  {
+    "route": "/research/ideas/1264627d-38a6-4600-83a6-9ba0620ced97?tab=script",
+    "slug": "studio",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/premium-studio/studio-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3160/signin",
+    "auth_fail": true,
+    "errors": []
+  },
+  {
+    "route": "/research/ideas/1264627d-38a6-4600-83a6-9ba0620ced97?tab=script",
+    "slug": "studio",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/premium-studio/studio-light-390x844.png",
+    "final_url": "http://127.0.0.1:3160/research/ideas/1264627d-38a6-4600-83a6-9ba0620ced97?tab=script&theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    ]
+  },
+  {
+    "route": "/research/ideas/1264627d-38a6-4600-83a6-9ba0620ced97?tab=script",
+    "slug": "studio",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/premium-studio/studio-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3160/signin",
+    "auth_fail": true,
+    "errors": []
+  },
+  {
+    "route": "/research/ideas/1264627d-38a6-4600-83a6-9ba0620ced97?tab=script",
+    "slug": "studio",
+    "theme": "light",
+    "size": "1024x768",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/premium-studio/studio-light-1024x768.png",
+    "final_url": "http://127.0.0.1:3160/research/ideas/1264627d-38a6-4600-83a6-9ba0620ced97?tab=script&theme=light",
+    "auth_fail": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)",
+      "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    ]
+  },
+  {
+    "route": "/research/ideas/1264627d-38a6-4600-83a6-9ba0620ced97?tab=script",
+    "slug": "studio",
+    "theme": "dark",
+    "size": "1024x768",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/premium-studio/studio-dark-1024x768.png",
+    "final_url": "http://127.0.0.1:3160/signin",
+    "auth_fail": true,
+    "errors": []
+  },
+  {
+    "route": "/research/ideas/1264627d-38a6-4600-83a6-9ba0620ced97?tab=script",
+    "slug": "studio",
+    "theme": "light",
+    "size": "768x1024",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/premium-studio/studio-light-768x1024.png",
+    "final_url": "http://127.0.0.1:3160/signin",
+    "auth_fail": true,
+    "errors": []
+  },
+  {
+    "route": "/research/ideas/1264627d-38a6-4600-83a6-9ba0620ced97?tab=script",
+    "slug": "studio",
+    "theme": "dark",
+    "size": "768x1024",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/premium-studio/studio-dark-768x1024.png",
+    "final_url": "http://127.0.0.1:3160/signin",
+    "auth_fail": true,
+    "errors": []
+  }
+]
