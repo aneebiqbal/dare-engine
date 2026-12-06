@@ -603,6 +603,12 @@ def attach_script(cur, idea_id: str, script: dict, claims: list,
     """
     from . import scripts
 
+    # The canonical gate, applied to the body being written: a script is only
+    # ever stored as "ready" when it is recordable (scripts.completeness).
+    complete, _reason = scripts.completeness(script)
+    if not complete:
+        return False
+
     cur.execute("SELECT current_version, script FROM video_ideas WHERE id = %s",
                 (idea_id,))
     row = cur.fetchone()

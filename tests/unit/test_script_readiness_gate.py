@@ -155,5 +155,10 @@ def test_attach_script_writes_the_next_version_for_a_recovered_idea():
                 cur.execute("SELECT current_version FROM video_ideas WHERE id = %s",
                             (idea_id,))
                 assert cur.fetchone()[0] == 2
+                # A placeholder body is refused at the write boundary too.
+                assert ideas.attach_script(cur, idea_id, PLACEHOLDER, []) is False
+                cur.execute("SELECT script_state FROM video_ideas WHERE id = %s",
+                            (idea_id,))
+                assert cur.fetchone()[0] == "ready"
             finally:
                 cur.execute("ROLLBACK TO SAVEPOINT recovered")
