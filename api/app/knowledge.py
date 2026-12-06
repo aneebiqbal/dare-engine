@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime
 import hashlib
+import re
 
 import time
 
@@ -194,6 +195,9 @@ def enrich_records(records: list[dict], *, topic_id=None, channel_id=None,
               external_id=record.get("external_id"))
         record["has_content"] = True
         record["content"] = text[:800]
+        # Full text is kept for passage ranking in this run; the index row
+        # already holds it for later runs.
+        record["extracted_text"] = text
         stored += 1
     return stored
 
@@ -209,20 +213,103 @@ def _when(value) -> datetime.datetime | None:
     return None
 
 
+PASSAGE_CHARS = 700
+
+
+def _passage_terms(topic: dict) -> list[str]:
+    """The words worth matching a passage against, from the topic itself."""
+    import re
+
+    raw = f"{topic.get('name') or ''} {' '.join(topic.get('keywords') or [])}"
+    return [t for t in re.findall(r"[A-Za-z0-9][A-Za-z0-9+#.\-]{2,}", raw.lower())]
+
+
+def best_passage(text: str, terms: list[str], limit: int = PASSAGE_CHARS) -> str | None:
+    """The most relevant bounded run of sentences, or None.
+
+    Passage-level ranking (not whole-document injection): the model gets the
+    part of an extracted page that speaks to this topic, and the record keeps
+    its own title, URL and dates, so citations still resolve.
+    """
+    if not text or not terms:
+        return None
+    want = set(terms)
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text) if len(s.strip()) > 25]
+    if not sentences:
+        return None
+    scored = []
+    for i, sentence in enumerate(sentences):
+        words = set(re.findall(r"[a-z0-9+#.\-]+", sentence.lower()))
+        scored.append((len(words & want), i, sentence))
+    best = ""
+    for start in sorted(range(len(scored)), key=lambda i: -scored[i][0])[:6]:
+        chunk, size = [], 0
+        for _hits, i, sentence in scored[start:start + 6]:
+            if size + len(sentence) > limit:
+                break
+            chunk.append(sentence)
+            size += len(sentence) + 1
+        candidate = " ".join(chunk)
+        if len(candidate) > len(best):
+            best = candidate
+    return best[:limit] or None
+
+
+def attach_passages(records: list[dict], topic: dict,
+                    limit: int = PASSAGE_CHARS) -> int:
+    """Replace each record's summary with its most relevant extracted passage.
+
+    Only records whose pages were actually read are touched, and ``published_at``
+    is never changed — an old discovery must not look newly published. Returns
+    how many records gained a passage.
+    """
+    terms = _passage_terms(topic)
+    attached = 0
+    for record in records:
+        text = record.get("extracted_text")
+        if not text:
+            continue
+        passage = best_passage(text, terms, limit)
+        if not passage:
+            continue
+        record["summary"] = passage
+        record["passage"] = True
+        attached += 1
+    return attached
+
+
+def _by_url(url: str) -> dict | None:
+    rows = db.read(
+        "SELECT id, content_hash, title, provider, method, kind, "
+        "published_at, observed_at, topic_id::text, clipdesk_channel_id::text "
+        "FROM evidence_items WHERE source_url = %s ORDER BY retrieved_at DESC LIMIT 1",
+        (url,))
+    if not rows:
+        return None
+    r = rows[0]
+    return {"id": str(r[0]), "content_hash": r[1], "title": r[2], "provider": r[3],
+            "method": r[4], "kind": r[5], "published_at": r[6], "observed_at": r[7],
+            "topic_id": r[8], "channel_id": r[9]}
+
+
 def refresh(limit: int = 8, timeout: float = DEFAULT_TIMEOUT) -> dict:
     """Refetch extracted pages whose freshness window passed.
 
-    Re-storing the same words updates ``retrieved_at``, which is an honest
-    revalidation (we did fetch it again). An unreachable source is left alone,
-    never marked failed from here: one bad day must not expire the corpus.
-    Returns what happened so the scheduler can report it.
+    Three times are kept apart on purpose. Same words: only ``retrieved_at``
+    moves (an honest revalidation, ``content_changed_at`` untouched). Different
+    words: the stored finding is replaced and ``content_changed_at`` is set —
+    while ``published_at`` keeps the date the source itself claims, so an old
+    discovery can never look newly published because we read it again. An
+    unreachable source is left alone, never marked failed: one bad day must not
+    expire the corpus.
     """
     due = refresh_due(limit)
-    refreshed = 0
+    refreshed = changed = 0
     for row in due:
         url = row.get("source_url")
         if not url:
             continue
+        existing = _by_url(url) or row
         try:
             body = connectors._fetch(url, timeout=max(2.0, min(timeout, DEFAULT_TIMEOUT)))
         except Exception:  # noqa: BLE001 - a dead page is skipped quietly
@@ -232,13 +319,27 @@ def refresh(limit: int = 8, timeout: float = DEFAULT_TIMEOUT) -> dict:
         text = extract_bytes(body, url)
         if len(text) < 200:
             continue
-        store(url=url, title=row.get("title") or url, text=text,
-              provider=row.get("provider") or "page_fetch",
-              method="refresh.trafilatura", topic_id=row.get("topic_id"),
-              channel_id=row.get("channel_id"), kind=row.get("kind") or "article",
+        digest = content_hash(text)
+        published = existing.get("published_at") or existing.get("observed_at")
+        if existing.get("content_hash") and existing["content_hash"] != digest:
+            # The page changed under the same URL: new words, dated as a change.
+            db.write_one(
+                "UPDATE evidence_items SET content = %s, content_hash = %s, "
+                "summary = %s, retrieved_at = now(), content_changed_at = now() "
+                "WHERE id = %s",
+                (text, digest, text[:800], existing["id"]))
+            changed += 1
+            refreshed += 1
+            continue
+        store(url=url, title=existing.get("title") or url, text=text,
+              provider=existing.get("provider") or "page_fetch",
+              method="refresh.trafilatura", topic_id=existing.get("topic_id"),
+              channel_id=existing.get("channel_id"),
+              kind=existing.get("kind") or "article", published_at=published,
               external_id=None)
+        row["extracted_text"] = text
         refreshed += 1
-    return {"due": len(due), "refreshed": refreshed}
+    return {"due": len(due), "refreshed": refreshed, "changed": changed}
 
 
 def refresh_due(limit: int = 25) -> list[dict]:
