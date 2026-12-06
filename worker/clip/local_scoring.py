@@ -106,7 +106,27 @@ def _composite(scores: dict) -> float:
 
 def score_window(transcript: str, timeline: str, language: str,
                  content_type: str | None = None) -> dict:
-    """Score one candidate window against the rubric. Returns the LLM's JSON."""
+    """Score one candidate window against the rubric. Returns the LLM's JSON.
+
+    round4/F: each call is recorded as one `clip-scoring` skill execution
+    (worker/clip/skill_record.py); the scoring itself is unchanged."""
+    from clip import skill_record
+
+    started = time.monotonic()
+    try:
+        data = _score_window(transcript, timeline, language, content_type)
+    except Exception as exc:
+        skill_record.record(_skill_path(""), "error", int((time.monotonic() - started) * 1000),
+                            settings.scoring_model, f"{type(exc).__name__}: {exc}")
+        raise
+    skill_record.record(_skill_path(""), "ok", int((time.monotonic() - started) * 1000),
+                        settings.scoring_model, None,
+                        {"composite": data.get("composite"), "keep": bool(data.get("keep"))})
+    return data
+
+
+def _score_window(transcript: str, timeline: str, language: str,
+                  content_type: str | None = None) -> dict:
     system = load_skill("prompt_score.md").replace("{rubric}", load_skill("rubric.md"))
     system = system.replace("{language}", language or "the source")
     user = (

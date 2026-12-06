@@ -34,7 +34,8 @@ docker compose -p clipdesk-test -f docker-compose.yml -f docker-compose.test.yml
   -e "DATABASE_URL=postgresql://clipdesk:clipdesk@db:5432/$db" \
   -e "DATABASE_URL_DIRECT=postgresql://clipdesk:clipdesk@db:5432/$db" \
   -e "WEB_ORIGIN=http://localhost:$((port + 1000))" \
-  -v "$PWD/api/app:/app/app" -v "$PWD/worker/clip/fonts:/worker/clip/fonts:ro" api >/dev/null
+  -v "$PWD/api/app:/app/app" -v "$PWD/skills:/app/skills:ro" \
+  -v "$PWD/worker/clip/fonts:/worker/clip/fonts:ro" api >/dev/null
 for _ in $(seq 1 60); do
   curl -s "http://127.0.0.1:$port/healthz" | grep -q ok && { echo "$container up on http://127.0.0.1:$port (db $db)"; exit 0; }
   sleep 2

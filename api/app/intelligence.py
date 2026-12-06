@@ -30,6 +30,29 @@ from .editorial import ALGORITHM_VERSION, DIMENSIONS, classify_lifecycle, score_
 from .remote_inference import RemotePending, RunBudgetSpent, RunCancelled
 from .users import audit
 
+
+def _skill(name: str, inputs: dict, direct, ctx: dict | None = None):
+    """round4/F: run a pipeline gate as its registered, recorded skill
+    (``app.skills``, observe mode: behaviour unchanged). Falls back to the
+    direct call when the skill package or its manifest is not deployed."""
+    try:
+        from . import skills
+    except Exception:  # noqa: BLE001 - skills are bookkeeping, never a blocker
+        return direct()
+    return skills.run_or(name, inputs, ctx or {}, direct)
+
+
+def _creative_memory(user: dict, channel_id, topic_name: str | None,
+                     purpose: str = "ideation") -> list[dict]:
+    """round4/F: bounded learned preferences for this channel (contract #2)."""
+    try:
+        from . import creative_memory
+
+        return creative_memory.retrieve(channel_id, purpose, topic_name, limit=8,
+                                        user_id=user.get("id"))
+    except Exception:  # noqa: BLE001 - memory is an enrichment, never a blocker
+        return []
+
 RESEARCH_WINDOW_DAYS = 14
 # The model reads the head of the ranked evidence list (see ``rank_evidence``):
 # primary sources first, then news, with a few videos for audience context.
@@ -1949,6 +1972,16 @@ def steer_prompt(steer: dict | None) -> str:
         )
     if steer.get("freshness_note"):
         parts.append(steer["freshness_note"])
+    if steer.get("memory"):
+        # round4/F: bounded creative memory (explicit feedback only).
+        try:
+            from .creative_memory import prompt_block
+
+            block = prompt_block(steer["memory"])
+        except Exception:  # noqa: BLE001
+            block = ""
+        if block:
+            parts.append(block)
     wanted = int(steer.get("wanted") or TARGET_CANDIDATES)
     if steer.get("retry"):
         parts.append(
@@ -4066,14 +4099,27 @@ def write_script(user: dict, topic: dict, candidate: dict, records: list[dict],
     # One row per factual sentence of the script as written (claims.py,
     # "claim-level review"); questions, opinions, promises and planned tests
     # are not claims, an invented test result is.
-    review = claim_plan.review_script(
-        script, scripts._labelled(records), topic_name=topic.get("name") or "",
-        concept=candidate.get("concept") or {}, plan=plan)
+    labelled_records = scripts._labelled(records)
+    # round4/F: executed as the registered `claim-validation` skill.
+    review = _skill(
+        "claim-validation",
+        {"script": script, "records": labelled_records,
+         "topic_name": topic.get("name") or "",
+         "concept": candidate.get("concept") or {}, "plan": plan},
+        lambda: claim_plan.review_script(
+            script, labelled_records, topic_name=topic.get("name") or "",
+            concept=candidate.get("concept") or {}, plan=plan),
+        {"user_id": user.get("id")})
     claim_list = review["claims"]
     script["claim_review"] = {"version": review["version"],
                               "excluded": review["excluded"]}
     if settings.claim_llm_verification:
-        claim_list = claim_plan.verify_claims_batch(user, claim_list, records)
+        # round4/F: executed as the registered `fact-check` skill.
+        checked_list = claim_list
+        claim_list = _skill(
+            "fact-check", {"user": user, "claims": checked_list, "records": records},
+            lambda: {"claims": claim_plan.verify_claims_batch(user, checked_list, records)},
+            {"user_id": user.get("id")})["claims"]
     script["next_action"] = next_action(script, claim_list)
     return {
         "script": script, "claims": claim_list, "plan": plan,
@@ -4646,6 +4692,34 @@ def _early_idea_reader(run_id, topic_id, user, channel_id, topic, records, signa
     return read
 
 
+def _skill_annotations(candidates: list[dict], prior: list | None, topic_name: str | None,
+                       creator: dict | None, ctx: dict) -> dict:
+    """round4/F: originality / feasibility / title checks on the concepts a run
+    keeps, recorded as skill executions and stored on the run for review.
+    Read-only: nothing here filters or rewrites a candidate."""
+    if not candidates:
+        return {}
+    out: dict = {}
+    try:
+        from . import skills
+    except Exception:  # noqa: BLE001
+        return {}
+    jobs = (
+        ("originality-check", {"candidates": candidates, "prior": list(prior or [])[:100],
+                               "topic": topic_name}),
+        ("feasibility-check", {"candidates": candidates, "creator": creator}),
+        ("title-validation", {"titles": [c.get("title") or "" for c in candidates][:50]}),
+    )
+    for name, inputs in jobs:
+        try:
+            result = skills.run(name, inputs, {**ctx, "mode": "observe"})
+        except Exception as exc:  # noqa: BLE001 - an annotation never fails a run
+            out[name] = {"error": f"{type(exc).__name__}"[:80]}
+            continue
+        out[name] = result.get("results")
+    return out
+
+
 def curiosity_gate(candidates: list[dict]) -> tuple[list[dict], list[dict]]:
     """skills/curiosity-check: reject curiosity manufactured by phrasing alone.
 
@@ -5030,7 +5104,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             counters["coverage"] = connectors.coverage(records)
             # skills/freshness-check: a deterministic version-drift signal,
             # not a verdict — see classify_freshness's docstring.
-            freshness = classify_freshness(records)
+            # round4/F: executed as the registered `freshness-check` skill.
+            freshness = _skill(
+                "freshness-check", {"records": records},
+                lambda: {"freshness": classify_freshness(records)},
+                {"user_id": user.get("id"), "channel_id": run.get("channel_id"),
+                 "run_id": run_id})["freshness"]
             counters["freshness"] = freshness
             cache["freshness"] = freshness
             timed("gap", stage_started)
@@ -5112,6 +5191,10 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                             topic["name"])
                     except Exception:  # noqa: BLE001 - the plain steer still applies
                         pass
+                # round4/F: what the creator taught us (explicit feedback only),
+                # bounded and topic-relevant; checkpointed with the steer so a
+                # resumed run builds the identical prompt.
+                steer["memory"] = _creative_memory(user, channel, topic.get("name"))
                 cache["steer_ctx"] = steer
                 cache["prior_ctx"] = prior[:100]
                 progress("ideate", "Asking the model for original angles…",
@@ -5129,22 +5212,44 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
 
             partial_token = set_partial_callback(early_reader)
             try:
-                outcome = ideate(
-                    user, topic, records, creator=creator_now,
-                    signals=run_signals,
-                    prior=prior, steer=steer,
-                    preferences=preferences,
-                    evidence_limit=evidence_limit,
-                    tournament=premise_tournament_allowed(
-                        mode, _effective(deadline_epoch) - time.time()),
-                )
+                tournament = premise_tournament_allowed(
+                    mode, _effective(deadline_epoch) - time.time())
+                # round4/F: executed as the registered `candidate-qualification`
+                # skill (schema-checked, recorded); same call, same result.
+                outcome = _skill(
+                    "candidate-qualification",
+                    {"user": user, "topic": topic, "records": records,
+                     "creator": creator_now, "signals": run_signals, "prior": prior,
+                     "steer": steer, "preferences": preferences,
+                     "evidence_limit": evidence_limit, "tournament": tournament},
+                    lambda: ideate(
+                        user, topic, records, creator=creator_now,
+                        signals=run_signals,
+                        prior=prior, steer=steer,
+                        preferences=preferences,
+                        evidence_limit=evidence_limit,
+                        tournament=tournament,
+                    ),
+                    {"user_id": user.get("id"), "channel_id": run.get("channel_id"),
+                     "run_id": run_id})
             finally:
                 reset_partial_callback(partial_token)
             ai_fallback = ai_fallback or outcome["fallback"]
             # skills/curiosity-check: reject curiosity manufactured only by
             # sensational phrasing, before these candidates consume any more
             # of the run's script budget.
-            candidates, sensational = curiosity_gate(outcome["candidates"])
+            skill_ctx = {"user_id": user.get("id"), "channel_id": run.get("channel_id"),
+                         "run_id": run_id}
+            gated = _skill(
+                "curiosity-check", {"candidates": outcome["candidates"]},
+                lambda: dict(zip(("kept", "rejected"),
+                                 curiosity_gate(outcome["candidates"]))),
+                skill_ctx)
+            candidates, sensational = gated["kept"], gated["rejected"]
+            # round4/F: read-only skill annotations on the surviving concepts
+            # (originality, feasibility, title). They never change a candidate.
+            cache["skill_checks"] = _skill_annotations(
+                candidates, prior, topic.get("name"), creator_now, skill_ctx)
             stats = outcome["stats"]
             counters["generated"] = stats["generated"]
             counters["ideation_rounds"] = stats["rounds"]

@@ -1,0 +1,109 @@
+{
+  "name": "curiosity-check",
+  "version": "1.1.0",
+  "description": "Rejects curiosity manufactured by sensational phrasing alone (and invented 'I tried' experiences) before candidates consume script budget.",
+  "implementation": "app.skills.builtin:curiosity_check",
+  "call_sites": [
+    "api/app/intelligence.py execute_topic_run, ideate stage (after candidate-qualification)"
+  ],
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "candidates"
+    ],
+    "properties": {
+      "candidates": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "kept",
+      "rejected"
+    ],
+    "properties": {
+      "kept": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "rejected": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "rejection_reason"
+          ]
+        }
+      }
+    }
+  },
+  "allowed_tools": [],
+  "evidence": {
+    "required": false
+  },
+  "model": {
+    "required": false,
+    "capability": null,
+    "settings": [],
+    "hint": "deterministic; no model"
+  },
+  "budget": {
+    "max_seconds": 1,
+    "max_tokens": 0,
+    "max_provider_calls": 0,
+    "enforce": "pre_call"
+  },
+  "failure": {
+    "on_error": "raise",
+    "on_invalid_output": "raise",
+    "fallback": "none: a regex miss rejects nothing; it never fabricates a rejection"
+  },
+  "params": {
+    "defaults": {
+      "extra_sensational_openers": []
+    },
+    "bounds": {
+      "extra_sensational_openers": {
+        "type": "string_list",
+        "max_items": 12,
+        "max_length": 40
+      }
+    }
+  },
+  "validation": {
+    "fixtures": "eval/cases.jsonl",
+    "metric": "accuracy",
+    "existing_tests": [
+      "tests/unit/test_agent_control.py::test_curiosity_gate_*"
+    ]
+  },
+  "metrics": [
+    "in",
+    "kept",
+    "rejected",
+    "weak"
+  ],
+  "improvement": {
+    "feedback_signals": [],
+    "min_failures": 3,
+    "window_days": 30
+  },
+  "runtime": "api"
+}

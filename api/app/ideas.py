@@ -1448,6 +1448,14 @@ def patch_idea(idea_id: str, request: Request, payload: dict):
                 )
     audit(user["id"], "idea.update", "video_idea", idea_id, {"fields": changed})
     _invalidate_dashboard(user["id"], idea.get("owner_id"), idea.get("assignee_id"))
+    # round4/F: explicit edits (archive, choosing a title, editing the script,
+    # marking recorded/published) become creative-memory signals. Best effort.
+    try:
+        from . import creative_memory
+
+        creative_memory.capture_patch(user, idea, payload, changed)
+    except Exception:  # noqa: BLE001 - learning never blocks an edit
+        pass
     return get_idea(idea_id)
 
 
@@ -2209,14 +2217,39 @@ def review_idea(idea_id: str, request: Request):
 
 @router.post("/ideas/{idea_id}/feedback")
 def idea_feedback(idea_id: str, request: Request, payload: dict):
-    """Record an explicit rejection reason and apply a bounded preference nudge."""
+    """Explicit creator feedback on an idea.
+
+    Two shapes, both explicit (nothing is learned from silence):
+
+    - ``{"reason": <personalization.REASONS>, "note"?}`` (unchanged): rejects
+      the idea and applies the bounded editorial nudge; it is now also stored
+      in creative memory as the matching signal.
+    - ``{"signal": <creative_memory.SIGNALS>, "note"?}``: a lightweight action
+      ("more like this", "funnier", "easier to record", …). The idea's status
+      is not changed; creative memory learns the signal and why.
+    """
     user = current_user(request)
     idea = get_idea(idea_id)
     if idea is None:
         raise HTTPException(404, "idea not found")
     if not _can_view(user, idea):
         raise HTTPException(404, "idea not found")
+    from . import creative_memory
+
     reason = payload.get("reason")
+    signal = payload.get("signal")
+    if signal is not None and reason is None:
+        if signal not in creative_memory.SIGNALS:
+            raise HTTPException(422, "unknown feedback signal")
+        try:
+            memory = creative_memory.record_signal(
+                user["id"], idea.get("channel_id"), idea_id, signal,
+                payload.get("note"), idea=idea)
+        except Exception as exc:  # noqa: BLE001 - never a silent success
+            raise HTTPException(503, f"feedback was not stored: {type(exc).__name__}")
+        audit(user["id"], "idea.feedback", "video_idea", idea_id,
+              {"signal": signal, "learned": memory.get("learned")})
+        return {"idea": idea, "memory": memory}
     if reason not in personalization.REASONS:
         raise HTTPException(422, "unknown rejection reason")
     with db.session() as conn:
@@ -2244,9 +2277,19 @@ def idea_feedback(idea_id: str, request: Request, payload: dict):
                 "rejection_reason = %s, updated_at = now() WHERE id = %s",
                 (reason, idea_id),
             )
+    memory = None
+    try:
+        memory = creative_memory.record_signal(
+            user["id"], idea.get("channel_id"), idea_id,
+            creative_memory.REASON_TO_SIGNAL.get(reason, "rejected"),
+            "; ".join(x for x in (f"reason: {reason.replace('_', ' ')}",
+                                  (payload.get("note") or "").strip()) if x),
+            idea=idea)
+    except Exception:  # noqa: BLE001 - the rejection itself is already stored
+        memory = {"learned": False, "reason": "creative memory unavailable"}
     audit(user["id"], "idea.feedback", "video_idea", idea_id,
           {"reason": reason})
-    return {"idea": get_idea(idea_id), "preferences": prefs}
+    return {"idea": get_idea(idea_id), "preferences": prefs, "memory": memory}
 
 
 def _creator_overview(user: dict) -> dict:

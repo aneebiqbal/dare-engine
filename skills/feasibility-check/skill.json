@@ -1,0 +1,127 @@
+{
+  "name": "feasibility-check",
+  "version": "1.0.0",
+  "description": "How hard a concept is to record by one creator in one sitting (easy / moderate / hard) with the reasons, from the creative feasibility score and the playbook effort estimate.",
+  "implementation": "app.skills.builtin:feasibility_check",
+  "call_sites": [
+    "api/app/intelligence.py execute_topic_run, post-ideation annotation (does not change candidates)"
+  ],
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "candidates"
+    ],
+    "properties": {
+      "candidates": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "creator": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "records": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "results"
+    ],
+    "properties": {
+      "results": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "title",
+            "level",
+            "reasons"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "easy",
+                "moderate",
+                "hard",
+                "unknown"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "allowed_tools": [],
+  "evidence": {
+    "required": false
+  },
+  "model": {
+    "required": false,
+    "capability": null,
+    "settings": [],
+    "hint": "deterministic; no model"
+  },
+  "budget": {
+    "max_seconds": 3,
+    "max_tokens": 0,
+    "max_provider_calls": 0,
+    "enforce": "pre_call"
+  },
+  "failure": {
+    "on_error": "raise",
+    "on_invalid_output": "raise",
+    "fallback": "a concept that cannot be scored is 'unknown', never 'easy'"
+  },
+  "params": {
+    "defaults": {
+      "easy_min": 3,
+      "hard_max": 1
+    },
+    "bounds": {
+      "easy_min": {
+        "type": "integer",
+        "min": 2,
+        "max": 4
+      },
+      "hard_max": {
+        "type": "integer",
+        "min": 0,
+        "max": 2
+      }
+    }
+  },
+  "validation": {
+    "fixtures": "eval/cases.jsonl",
+    "metric": "accuracy"
+  },
+  "metrics": [
+    "checked",
+    "easy",
+    "moderate",
+    "hard"
+  ],
+  "improvement": {
+    "feedback_signals": [
+      "too_difficult",
+      "easier_to_record"
+    ],
+    "min_failures": 3,
+    "window_days": 30
+  },
+  "runtime": "api"
+}

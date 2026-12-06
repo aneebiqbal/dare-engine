@@ -14,6 +14,8 @@ RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY api/app /app/app
 COPY contracts /app/contracts
+# round4/F: skill manifests + benchmarks read by app.skills (registry).
+COPY skills /app/skills
 COPY shared/llm.py /app/llm_shared.py
 COPY shared/key_crypto.py /app/key_crypto.py
 COPY shared/platforms.py /app/platforms.py

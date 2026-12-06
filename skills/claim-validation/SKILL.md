@@ -1,3 +1,8 @@
+---
+name: claim-validation
+description: Claim-level review of the current script: every factual sentence is checked against stored evidence; questions, opinions and planned tests are not claims; figures no source states are UNSUPPORTED.
+---
+
 # Claim-validation skill
 
 `claim-validation` · v3 (`CLAIM_VALIDATOR_VERSION = "clipdesk-claim-validator-3"`)
@@ -33,3 +38,12 @@ Not yet built: a Settings page listing this skill's version/last-run status
 next to the new `curiosity-check`/`freshness-check` entries — the Pipeline
 Center catalog (`api/app/pipeline_catalog.py`) is the right place to extend,
 not a new page.
+
+## Executable skill (round 4)
+
+This skill is registered in `app.skills` and executes through
+`app.skills.run("claim-validation", inputs, ctx)` — input/output JSON-schema validation,
+declared budget and tools, and one `skill_executions` row per call (version,
+outcome, duration, model, usage). Manifest: [`skill.json`](skill.json)
+(implementation pointer `app.skills.builtin:claim_validation`). Benchmark: `../../fixtures/claim_eval/real_labelled_v1.json` (train/eval split).
+Statistics: `GET /skills` and the Pipeline Center.

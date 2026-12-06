@@ -1,0 +1,75 @@
+{
+  "name": "clip-scoring",
+  "version": "1.0.0",
+  "runtime": "media_worker",
+  "description": "Scores transcript windows against the clip rubric (prompt_score.md + rubric.md) with hard kill criteria; runs in the media worker, which records each execution.",
+  "implementation": "worker/clip/local_scoring.py:score_window",
+  "call_sites": [
+    "worker/clip/pipeline.py moment picker"
+  ],
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "transcript"
+    ],
+    "properties": {
+      "transcript": {
+        "type": "string"
+      },
+      "timeline": {
+        "type": "string"
+      },
+      "language": {
+        "type": "string"
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "scores",
+      "composite",
+      "keep"
+    ]
+  },
+  "allowed_tools": [
+    "model"
+  ],
+  "evidence": {
+    "required": false
+  },
+  "model": {
+    "required": true,
+    "capability": "TEXT_INFERENCE",
+    "settings": [
+      "score_model"
+    ],
+    "hint": "worker scoring model (Ollama)"
+  },
+  "budget": {
+    "max_seconds": 300,
+    "max_tokens": 4000,
+    "max_provider_calls": 1,
+    "enforce": "observed"
+  },
+  "failure": {
+    "on_error": "raise",
+    "on_invalid_output": "raise",
+    "fallback": "ScoringError; a window is never kept without a valid score"
+  },
+  "params": {
+    "defaults": {},
+    "bounds": {}
+  },
+  "validation": {
+    "fixtures": null,
+    "metric": null,
+    "existing_tests": [
+      "tests/unit/test_clip_units.py"
+    ]
+  },
+  "metrics": [
+    "composite",
+    "keep"
+  ]
+}
