@@ -1212,10 +1212,15 @@ def job_live(job_id: str, request: Request):
         "extract(epoch from now() - created_at), "
         "extract(epoch from now() - coalesce(heartbeat_at, updated_at)), "
         "(SELECT count(*) FROM jobs q WHERE q.state = 'queued' "
-        "  AND q.capability = j.capability AND q.user_id = j.user_id "
+        "  AND q.capability = j.capability "
+        "  AND coalesce(q.user_id, q.payload->>'user_id') "
+        "      = coalesce(j.user_id, j.payload->>'user_id') "
         "  AND q.created_at < j.created_at) "
-        "FROM jobs j WHERE id = %s AND user_id = %s",
-        (job_id, user["id"]),
+        # A device job owns its `user_id` column; a durable research job (the
+        # script writer) carries the owner in its payload. Both are the caller's.
+        "FROM jobs j WHERE id = %s "
+        "  AND (j.user_id = %s OR j.payload->>'user_id' = %s)",
+        (job_id, user["id"], user["id"]),
     )
     if not rows:
         raise HTTPException(404, "job not found")
