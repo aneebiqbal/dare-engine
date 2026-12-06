@@ -786,6 +786,12 @@ def start_scheduler() -> None:
                         daily_pipeline.scan_due()
             except Exception:
                 pass
-            time.sleep(300)
+            # Renew while waiting. The lease lasts 120 s and the tick is 300 s,
+            # so renewing only once per tick left it free three minutes in five:
+            # a second API process could take it in between, and /healthz/runtime
+            # reported a live scheduler as holding nothing.
+            for _ in range(5):
+                time.sleep(60)
+                scheduler_lease.guard(identity)
 
     threading.Thread(target=loop, name="research-scheduler", daemon=True).start()

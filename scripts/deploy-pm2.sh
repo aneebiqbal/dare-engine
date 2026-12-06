@@ -87,6 +87,31 @@ if [ -n "$REMOTE" ] && [ "$LOCAL" != "$REMOTE" ]; then
     exit 1
   fi
 fi
+# Same proof as deploy-release.sh. Inside the gated workflow the CI run that
+# triggered it is the proof (CLIPDESK_CERTIFIED_SHA); by hand, a successful CI
+# run for this exact commit is required, or a named emergency reason that is
+# recorded on the release. On 2026-12-06 this script shipped an uncertified
+# main head by hand because only deploy-release.sh carried the check.
+UNCERTIFIED_REASON="${DEPLOY_UNCERTIFIED_REASON:-}"
+if [ -z "${CLIPDESK_CERTIFIED_SHA:-}" ] && [ "$DRY_RUN" != "1" ]; then
+  if command -v gh >/dev/null 2>&1; then
+    CI_STATE="$(gh run list -w CI --commit "$LOCAL" --json conclusion \
+      --jq '[.[].conclusion] | if index("success") then "success" elif length == 0 then "no CI run" else (.[0] | if . == "" then "in_progress" else . end) end' 2>/dev/null || echo unknown)"
+  else
+    CI_STATE="unknown (gh not installed)"
+  fi
+  if [ "$CI_STATE" != "success" ]; then
+    if [ -z "$UNCERTIFIED_REASON" ]; then
+      echo "refusing: CI has not passed for $LOCAL (state: $CI_STATE)." >&2
+      echo "Push to main and let 'Deploy to VPS' ship it, or set" >&2
+      echo "DEPLOY_UNCERTIFIED_REASON='<why this cannot wait>' for an emergency." >&2
+      exit 6
+    fi
+    echo "WARNING: deploying uncertified $LOCAL: $UNCERTIFIED_REASON" >&2
+  fi
+fi
+# Quoted into the remote shell below: no quotes, backslashes or expansions.
+SAFE_REASON="$(printf %s "$UNCERTIFIED_REASON" | tr -d "'\"\\\\\$\`")"
 ssh "${SSH_OPTS[@]}" "$HOST" true || { echo "cannot reach $HOST" >&2; exit 4; }
 echo "commit $LOCAL -> $HOST:$DIR"
 
@@ -142,6 +167,7 @@ ssh "${SSH_OPTS[@]}" "$HOST" "set -e; cd '$DIR'
   mkdir -p \"\$STAGE/web/.next\"
   rm -rf \"\$STAGE/web/.next/standalone\"
   cp -a \"\$BUILT\" \"\$STAGE/web/.next/standalone\"
+  if [ -n '$SAFE_REASON' ]; then printf '%s\\n' '$SAFE_REASON' > \"\$STAGE/UNCERTIFIED\"; fi
   PREV=\$(readlink -f current-web || true)
   ln -sfn \"\$STAGE/web/.next/standalone\" current-web
   pm2 restart clipdesk-web >/dev/null
