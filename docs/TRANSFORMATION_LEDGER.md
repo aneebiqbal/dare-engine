@@ -104,6 +104,21 @@ Verified in the browser in dark and light on the real package; `tsc` clean and
 `tests/unit/test_spoken_beats.py` + `test_pdf_dossier.py` green. Branch
 `script-delivery/premium-studio`.
 
+### Studio reading workspace (2026-12-07)
+
+The idea's script tab was a long ruled document: every scene at equal weight,
+the shooting direction always expanded. It is now a reading workspace.
+
+| Change | Evidence |
+|---|---|
+| Scene index pills (01–06) jump to a scene; each scene is a card with the number, purpose, duration, the spoken line dominant, an "Audience sees" line, and the camera / on-screen / b-roll / editing / sound / transition behind one "Shooting details" disclosure | Playwright captures of the real package at 1440×900, 1024×768, 768×1024 and 390×844, light and dark (`docs/ui/screenshots/premium-studio/`) |
+| One-tap Humor / Clarity / Pacing / Originality / Narration chips fill the beat-rewrite instruction | same |
+| The capture harness now covers 1440 / 1024 / 768 / 390, not only desktop and phone | `scripts/ui_capture.py` |
+
+Reviewed against the landing page's craft: the number uses the display face, the
+narration is the largest text in the card, one lime accent per view, and the
+direction is hidden until asked for.
+
 Still open: the 12 (now 6) research unit regressions block a green CI run, and
 the authenticated production browser journey needs the owner's session (the
 session cookie is HttpOnly); the journey above was certified through the
