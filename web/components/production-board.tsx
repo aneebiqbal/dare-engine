@@ -392,13 +392,22 @@ function Card({
         <ActionButton card={card} busy={busy} onRun={onRun} />
         <div className="flex items-center gap-2">
           {card.has_script && !card.project_only ? (
-            <Link
-              href={`/production/teleprompter/${card.id}`}
-              className="text-xs text-muted hover:text-accent"
-              title="Open the script in the teleprompter"
-            >
-              Prompter
-            </Link>
+            <>
+              <Link
+                href={`/production/record/${card.id}`}
+                className="text-xs text-muted hover:text-accent"
+                title="Record scene by scene"
+              >
+                Record
+              </Link>
+              <Link
+                href={`/production/teleprompter/${card.id}`}
+                className="text-xs text-muted hover:text-accent"
+                title="Open the script in the teleprompter"
+              >
+                Prompter
+              </Link>
+            </>
           ) : null}
           {card.pdf && (
             <a

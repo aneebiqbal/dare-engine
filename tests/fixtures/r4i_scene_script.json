@@ -1,0 +1,79 @@
+{
+  "_comment": "Hand-constructed contract-#5 script for agent I's recording/PDF tests. Not model output. No result is asserted: the experiment scene depends on a real result and carries a placeholder.",
+  "title": "I gave an AI my raw footage and one rule: make it funny",
+  "language": "en",
+  "platform": "youtube_long",
+  "concept": {
+    "premise": "Most AI editors promise speed; nobody checks whether they understand a joke.",
+    "premise_sentence": "I hand an AI editor 10 minutes of raw footage and one instruction — make it funny — then compare its cut with mine.",
+    "target_audience": "creators who edit their own videos and wonder whether AI tools can take over the boring parts",
+    "reason_to_watch": "You see the actual cut side by side and decide for yourself who is funnier.",
+    "mechanism": "head-to-head challenge",
+    "humor_mechanism": "the AI takes the instruction painfully literally",
+    "twist": "the viewer votes before the reveal of which cut is mine",
+    "visual_direction": "split screen, AI cut on the left, human cut on the right, labels hidden until the reveal",
+    "viewer_payoff": "a clear sense of which editing jobs are safe to hand to AI today",
+    "production_effort": {"level": "easy", "why": "screen recording plus one talking-head setup"},
+    "required_resources": ["an AI video editor with a free tier", "10 minutes of your own raw footage"],
+    "packaging": [
+      {"title": "I gave an AI my raw footage and one rule: make it funny",
+       "thumbnail": {"composition": "split frame, robot hand vs human hand on a timeline", "focal_point": "the timeline", "contrast": "cold blue vs warm orange", "text": "WHO'S FUNNIER?", "curiosity": "which side is the AI?"}},
+      {"title": "Can AI edit a joke? I tested it on my own footage",
+       "thumbnail": {"composition": "creator squinting at a laptop", "focal_point": "the laptop screen", "contrast": "dark room, bright screen", "text": "AI vs ME", "curiosity": "the reaction"}},
+      {"title": "My AI editor vs me: the comedy cut challenge",
+       "thumbnail": {"composition": "two clapperboards", "focal_point": "the scores", "contrast": "black and yellow", "text": "", "curiosity": "the blank score"}}
+    ],
+    "exploratory": false
+  },
+  "script": {
+    "hook": "I gave an AI editor my raw footage and exactly one rule: make it funny.",
+    "payoff": "Tell me in the comments which cut you thought was mine before the reveal.",
+    "estimated_minutes": 4,
+    "production_effort": "low",
+    "audience": "creators who edit their own videos",
+    "narrative": [
+      {"beat": "Cold open", "narration": "I gave an AI editor my raw footage and exactly one rule. Make it funny.", "visual": "Talking head, raw timeline visible behind", "duration_seconds": 12},
+      {"beat": "The rules", "narration": "Same ten minutes of footage. Same music library. The AI gets one sentence, I get one evening.", "visual": "Screen recording of both project folders", "duration_seconds": 20},
+      {"beat": "Watching the AI work", "narration": "Here is the AI reading my instruction. Watch what it decides is a joke.", "visual": "Screen recording of the AI tool processing", "duration_seconds": 30},
+      {"beat": "The comparison", "narration": "Two cuts, side by side, no labels yet.", "visual": "Split screen of both cuts", "duration_seconds": 45},
+      {"beat": "The verdict", "narration": "Here is which cut got more laughs from my test group.", "visual": "Result card", "duration_seconds": 20}
+    ],
+    "scenes": [
+      {"n": 1, "purpose": "Cold open — the rule", "duration_s": 12,
+       "say": ["I gave an AI editor my raw footage.", "And exactly one rule.", "Make it funny."],
+       "show": "Talking head, raw timeline visible behind", "action": "Hold up a sticky note that says MAKE IT FUNNY", "camera": "Medium close-up, eye level",
+       "broll": ["sticky note close-up"], "edit": "Hard cut on 'funny'", "sound_cue": "record-scratch on the last word", "humor_cue": "deadpan pause before 'funny'", "transition": "smash cut",
+       "depends_on_real_result": false, "result_placeholder": ""},
+      {"n": 2, "purpose": "Set the rules", "duration_s": 20,
+       "say": ["Same ten minutes of footage.", "Same music library.", "The AI gets one sentence.", "I get one evening."],
+       "show": "Screen recording of both project folders", "action": "Drag the same footage folder into both projects", "camera": "Screen capture at 1080p",
+       "broll": ["both project folders side by side"], "edit": "Split the screen as each rule is said", "sound_cue": "tick sound per rule", "humor_cue": "", "transition": "wipe",
+       "depends_on_real_result": false, "result_placeholder": ""},
+      {"n": 3, "purpose": "Watch the AI work", "duration_s": 30,
+       "say": ["Here is the AI reading my instruction.", "Watch what it decides is a joke."],
+       "show": "Screen recording of the AI tool processing the footage", "action": "Type the instruction 'make it funny' and press export", "camera": "Screen capture plus face-cam corner",
+       "broll": ["progress bar close-up"], "edit": "Speed ramp the processing to 8x", "sound_cue": "elevator music under the wait", "humor_cue": "cut to my face waiting", "transition": "",
+       "depends_on_real_result": false, "result_placeholder": ""},
+      {"n": 4, "purpose": "Side-by-side comparison", "duration_s": 45,
+       "say": ["Two cuts.", "Side by side.", "No labels yet.", "Pause here and guess which one is mine."],
+       "show": "Split screen of both cuts, labels hidden", "action": "Play both cuts in sync", "camera": "Full-screen split",
+       "broll": [], "edit": "Hide labels until scene 5", "sound_cue": "drumroll before the pause prompt", "humor_cue": "", "transition": "fade to black",
+       "depends_on_real_result": false, "result_placeholder": ""},
+      {"n": 5, "purpose": "The verdict", "duration_s": 20,
+       "say": ["Here is which cut got more laughs from my test group."],
+       "show": "Result card with the real vote count", "action": "Reveal the labels", "camera": "Medium close-up",
+       "broll": ["result card"], "edit": "Hold on the result card for 3 seconds", "sound_cue": "applause sting", "humor_cue": "", "transition": "",
+       "depends_on_real_result": true, "result_placeholder": "[Record the real vote count from your test group here — do not script it]"}
+    ],
+    "shot_list": ["Talking head, raw timeline visible behind", "Screen recording of both project folders", "Split screen of both cuts"],
+    "recording_prep": ["Export the raw footage once so both editors get the same file", "Charge the camera battery"],
+    "demo_requirements": ["An AI video editor account with a free tier"],
+    "broll_requirements": ["sticky note close-up", "progress bar close-up"],
+    "alternative_titles": ["Can AI edit a joke? I tested it on my own footage", "My AI editor vs me: the comedy cut challenge"],
+    "thumbnail_concept": "split frame, robot hand vs human hand on a timeline",
+    "publishing_description": "I gave an AI editor my raw footage and one rule — make it funny — then cut the same footage myself. Watch both cuts side by side and guess which one is mine before the reveal.",
+    "shorts": [
+      {"title": "AI tried to edit a joke", "hook": "I told an AI to make my footage funny.", "from_beat": "Watching the AI work", "script": "Here is the AI reading my instruction. Watch what it decides is a joke."}
+    ]
+  }
+}

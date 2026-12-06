@@ -635,3 +635,129 @@ def _claim_pipeline(requested: str | None):
             )
             row = cur.fetchone()
             return row[0] if row is not None else None
+
+
+# =====================================================================
+# round4/I: editing assembly over recorded takes (recording workspace)
+# =====================================================================
+
+def _assembly_update(assembly_id: str, **fields) -> None:
+    sets = ", ".join(f"{k} = %s" for k in fields) + ", updated_at = now()"
+    values = [json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v
+              for v in fields.values()]
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(f"UPDATE edit_assemblies SET {sets} WHERE id = %s",
+                        (*values, assembly_id))
+
+
+@jobs.register("assemble_edit")
+def assemble_edit(payload: dict) -> None:
+    """Analyse -> transcribe -> align -> decide -> captions -> shorts -> render.
+
+    Reads the plan snapshot the API stored on `edit_assemblies` (saved scenes
+    + takes); never reads or writes the script itself.
+    """
+    from clip import assembly
+    from clip.engine import FONTS_DIR
+    from clip.transcribe import transcribe
+
+    assembly_id = payload["assembly_id"]
+    job_id = payload.get("_job_id")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT plan, user_id, idea_id FROM edit_assemblies WHERE id = %s",
+                        (assembly_id,))
+            row = cur.fetchone()
+    if row is None:
+        return
+    plan, user_id, idea_id = row[0] or {}, str(row[1]), str(row[2])
+    language = plan.get("language") if plan.get("language") in ("en", "ur") else None
+    timings: dict[str, float] = {}
+
+    def stage(name: str) -> None:
+        timings[name] = time.time()
+        _assembly_update(assembly_id, state="running", stage=name)
+        if job_id:
+            jobs.set_stage(job_id, name)
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="assemble-") as tmp:
+            tmpdir = pathlib.Path(tmp)
+            _require_disk(tmp, 500)
+            stage("import")
+            paths: dict[str, str] = {}
+            for take in plan.get("takes") or []:
+                if not take.get("storage_key"):
+                    continue
+                suffix = pathlib.Path(take["storage_key"]).suffix or ".mp4"
+                local = tmpdir / f"take-{take['id']}{suffix}"
+                storage.get_file(take["storage_key"], str(local))
+                paths[take["id"]] = str(local)
+            stage("analyse")
+            probes = {tid: assembly.probe(p) for tid, p in paths.items()}
+            stage("transcribe")
+            transcripts = {tid: transcribe(p, language=language) if probes[tid]["has_audio"] else []
+                           for tid, p in paths.items()}
+            stage("align")
+            result = assembly.plan_edit(plan, transcripts, probes)
+            cuts = result.decisions["cuts"]
+            if not cuts:
+                raise RuntimeError("no take could be placed on the timeline")
+            stage("captions")
+            srt = tmpdir / "captions.srt"
+            assembly.write_srt(str(srt), result.captions)
+            stage("render")
+            widths = [p["width"] for p in probes.values() if p["has_video"]]
+            heights = [p["height"] for p in probes.values() if p["has_video"]]
+            portrait = bool(widths) and max(heights) > max(widths)
+            width, height = (1080, 1920) if portrait else (1920, 1080)
+            from clip.engine import codec_args
+
+            encode = codec_args()
+            segments = []
+            for i, cut in enumerate(cuts):
+                seg = tmpdir / f"seg-{i:03d}.mp4"
+                assembly.render_segment(paths[cut["take_id"]], probes[cut["take_id"]], cut,
+                                        str(seg), width=width, height=height, encode=encode)
+                segments.append(str(seg))
+            master = tmpdir / "master.mp4"
+            assembly.concat(segments, str(master), str(tmpdir / "concat.txt"))
+            stage("preview")
+            small = tmpdir / "preview.mp4"
+            burned = assembly.preview(str(master), str(small), str(srt), FONTS_DIR)
+            stage("export")
+            base = f"edits/{user_id}/{idea_id}/{assembly_id}"
+            storage.put_file(f"{base}/export.mp4", str(master))
+            storage.put_file(f"{base}/preview.mp4", str(small))
+            storage.put_file(f"{base}/captions.srt", str(srt))
+            final = assembly.probe(str(master))
+        steps = list(timings)
+        durations = {name: round((timings[steps[i + 1]] if i + 1 < len(steps) else time.time())
+                                 - timings[name], 2) for i, name in enumerate(steps)}
+        _assembly_update(
+            assembly_id, state="done", stage="done", error=None,
+            preview_key=f"{base}/preview.mp4", export_key=f"{base}/export.mp4",
+            captions_key=f"{base}/captions.srt",
+            result={
+                "decisions": result.decisions,
+                "alignment": result.alignment,
+                "shorts": result.shorts,
+                "captions": {"segments": len(result.captions), "burned_into_preview": burned,
+                             "language": language},
+                "export": {"width": width, "height": height,
+                           "duration_s": round(final["duration"], 3)},
+                "stage_seconds": durations,
+                "steps": {
+                    "import": "real", "analyse": "real (ffprobe)",
+                    "transcribe": "real (faster-whisper / MLX bridge)",
+                    "align": "real (deterministic text alignment)",
+                    "decide": "real (rule-based from the saved scene fields)",
+                    "captions": "real (SRT from the transcript)",
+                    "shorts": "real (saved Shorts + clip selector windows; no model scoring)",
+                    "render": "real (ffmpeg)", "publish": "not built — no external posting",
+                },
+            },
+        )
+    except Exception as exc:  # the assembly row carries the failure
+        _assembly_update(assembly_id, state="failed", error=f"{type(exc).__name__}: {exc}"[:1500])

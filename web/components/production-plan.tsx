@@ -103,8 +103,14 @@ export function ProductionPlan({ ideaId }: { ideaId: string }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
-              href={`/production/teleprompter/${ideaId}`}
+              href={`/production/record/${ideaId}`}
               className="rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-ink hover:bg-accent/90"
+            >
+              Record scene by scene
+            </Link>
+            <Link
+              href={`/production/teleprompter/${ideaId}`}
+              className="rounded-md px-3 py-2 text-sm ring-surface hover:bg-surface-2"
             >
               Open teleprompter
             </Link>
