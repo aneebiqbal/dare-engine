@@ -1,5 +1,20 @@
 # Build state
 
+## Creative model routing (measured 2026-12-06, paired Mac)
+
+Identical creative prompt, local Ollama, `think=false`:
+
+| Model | Wall | Output | tok/s | Result |
+| --- | --- | --- | --- | --- |
+| qwen3:4b | 107.8 s | 3,995 tok | 53.3 | echoed the prompt, no usable idea |
+| qwen3.8:27b-mlx | 35.8 s | 185 tok | 21.3 | specific JSON idea: hook, visual demo, payoff |
+
+Routing: light stages (claims, editorial, topic candidates) use `qwen3:4b`;
+concept, storytelling and narration use `qwen3.8:27b-mlx`
+(`WORKER_TEXT_MODEL` / `WORKER_CREATIVE_MODEL`). The 35B was not benchmarked:
+its 23 GB load thrashes this swap-saturated Mac and the directive forbids adding
+memory pressure. No models were downloaded.
+
 Updated 2026-12-06 (Brain control room, safe script reconciliation, canonical readiness).
 
 ## Brain control room — feature page, verified 2026-12-06
