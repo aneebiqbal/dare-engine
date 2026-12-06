@@ -28,6 +28,10 @@ services:
       # mounted in and activated by this path. Without the variable no live
       # provider is ever bypassed; production does not set it.
       CLIPDESK_RESEARCH_FIXTURES: /app/tests/fixtures/acceptance/research.json
+      # Match the relay's published ports; locally these can differ from the
+      # shared dev stack to avoid binding the same host ports twice.
+      RELAY_RTMP_HOST: ${RELAY_RTMP_HOST:-localhost}
+      RELAY_RTMP_PORT: ${RELAY_RTMP_PORT:-1935}
       DEV_AUTH_ENABLED: "true"
       APP_ENV: development
       # A session that is not production must never claim production's jobs.
