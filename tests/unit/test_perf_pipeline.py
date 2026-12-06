@@ -788,6 +788,33 @@ def test_fill_saved_package_enqueues_one_durable_job_when_the_device_is_busy(mon
     assert research_worker.KIND_PACKAGE.startswith("script_package.v")
 
 
+def test_package_enrichment_preserves_the_narration_and_is_idempotent(monkeypatch):
+    """The fill merges only packaging keys: a finished narration is never
+    rewritten, and a script with nothing pending is a no-op."""
+    narration = [{"beat": "b", "narration": "the spoken words", "visual": "v"}]
+    script = {"hook": "h", "narrative": narration,
+              "package_pending": ["thumbnail_concept", "alternative_titles"]}
+    fields = {"thumbnail_concept": "A thumb", "alternative_titles": ["a", "b"],
+              "publishing_description": "d", "production_effort": "low"}
+    patch = intelligence.scripts.package_patch(script, fields)
+    assert "narrative" not in patch and "hook" not in patch, "only packaging keys"
+    assert patch["package_pending"] == [] and patch["package_error"] is None
+    monkeypatch.setattr(intelligence.scripts, "fill_package", lambda *a: (fields, None))
+    applied = []
+    monkeypatch.setattr(intelligence, "patch_saved_script",
+                        lambda iid, s, p: applied.append(p) or True)
+    out = intelligence.fill_saved_package({"id": "u"}, {"name": "T"}, _cand(),
+                                           "idea-1", script, enqueue=False)
+    assert out["state"] == "ready" and applied == [patch]
+    assert script["narrative"] == narration, "the saved script is untouched"
+    # Nothing pending: no model call, no write, the same answer.
+    applied.clear()
+    out = intelligence.fill_saved_package({"id": "u"}, {"name": "T"}, _cand(),
+                                           "idea-1", {**script, "package_pending": []},
+                                           enqueue=False)
+    assert out == {"state": "ready", "error": None} and applied == []
+
+
 def test_quota_failure_detail_reads_as_a_hard_failure():
     detail = intelligence._failure_detail(
         urllib.error.HTTPError("https://youtube", 403, "quotaExceeded", None, None))
