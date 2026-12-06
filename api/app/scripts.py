@@ -710,24 +710,31 @@ def repair_unrun_narration(script: dict | None) -> dict:
 
     Models still slip into \"I built…\" on PROPOSED_EXPERIMENT concepts. Convert
     first-hand past to future tense so a complete script can ship without
-    inventing the experiment's result.
+    inventing the experiment's result. Always rewrite matching verbs for an
+    unrun experiment — do not wait for the classifier to fire first.
     """
     body = dict(script or {})
     status = body.get("experiment_status") or "PROPOSED_EXPERIMENT"
     if status in _OUTCOME_OK_STATUSES:
         return body
-    before = invented_unrun_narration(body)
-    if not before:
-        return body
-    body["hook"] = future_tense_unrun_text(str(body.get("hook") or ""))
+    hook = str(body.get("hook") or "")
+    new_hook = future_tense_unrun_text(hook)
     narrative = []
+    changed = new_hook != hook
     for beat in body.get("narrative") or []:
         if not isinstance(beat, dict):
             narrative.append(beat)
             continue
         nxt = dict(beat)
-        nxt["narration"] = future_tense_unrun_text(str(nxt.get("narration") or ""))
+        narration = str(nxt.get("narration") or "")
+        fixed = future_tense_unrun_text(narration)
+        if fixed != narration:
+            changed = True
+        nxt["narration"] = fixed
         narrative.append(nxt)
+    if not changed:
+        return body
+    body["hook"] = new_hook
     body["narrative"] = narrative
     body["honesty_repaired"] = True
     return body
