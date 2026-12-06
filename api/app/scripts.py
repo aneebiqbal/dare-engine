@@ -664,7 +664,9 @@ UNRUN_TEST_RULE = (
     "THE TEST IN THIS VIDEO HAS NOT BEEN RUN YET. Write what the creator WILL "
     "do and what the viewer should watch for, in the future tense ('I'll time "
     "each rebuild', 'we'll see whether'). Never state its result, a timing, a "
-    "winner, or 'I did X' as if it already happened.")
+    "winner, or 'I did X' / 'I built X' as if it already happened. Mark any "
+    "line that depends on the recorded result as [RESULT: …] so the creator "
+    "can drop the real outcome in after filming.")
 _OUTCOME_OK_STATUSES = ("CREATOR_SUPPLIED_EXPERIENCE", "VERIFIED_COMPLETED_EXPERIMENT",
                         "OBSERVED_EXTERNAL_RESULT")
 
@@ -672,6 +674,37 @@ _OUTCOME_OK_STATUSES = ("CREATOR_SUPPLIED_EXPERIENCE", "VERIFIED_COMPLETED_EXPER
 def unrun_test(candidate: dict) -> bool:
     concept = candidate.get("concept") or {}
     return (concept.get("experiment_status") or "PROPOSED_EXPERIMENT") not in _OUTCOME_OK_STATUSES
+
+
+def invented_unrun_narration(script: dict | None) -> str | None:
+    """Why an unrun experiment's spoken words invent a finished result, or None.
+
+    ``scripts.completeness`` used to ignore this and mark past-tense proposed
+    experiments ``ready`` (measured 2026-12-06: "I built a blind detector…"
+    shipped as a finished script). The claim classifier is the source of truth.
+    """
+    body = script or {}
+    status = body.get("experiment_status") or "PROPOSED_EXPERIMENT"
+    if status in _OUTCOME_OK_STATUSES:
+        return None
+    from . import claims
+
+    chunks = [str(body.get("hook") or "")]
+    chunks.extend(str((b or {}).get("narration") or "")
+                  for b in (body.get("narrative") or []) if isinstance(b, dict))
+    for block in chunks:
+        for sentence in re.split(r"(?<=[.!?])\s+", block or ""):
+            sentence = sentence.strip()
+            if len(sentence) < 8:
+                continue
+            kind, why = claims.classify_sentence(sentence, outcome_supported=False)
+            if kind == "invented_outcome":
+                return why
+            # Belt-and-braces: first-hand fabrication detector covers "I built…".
+            flags = claims.detect_fabricated_outcomes(sentence, [])
+            if flags:
+                return flags[0].get("reason") or "invented first-hand result"
+    return None
 
 
 def fact_lines(facts: list[dict], ids: list[str] | None = None) -> str:
@@ -1156,6 +1189,11 @@ def completeness(script: dict | None) -> tuple[bool, str | None]:
     beats = (script or {}).get("narrative") or []
     if len(beats) < SCRIPT_MIN_BEATS:
         return False, f"only {len(beats)} beat(s); a script needs {SCRIPT_MIN_BEATS}"
+    # Honesty first: a script that narrates an unrun experiment as done is not
+    # salvageable by padding, so it must not be reported as a length problem.
+    invented = invented_unrun_narration(script)
+    if invented:
+        return False, (f"proposed experiment narrated as already done: {invented}")
     thin = [b.get("beat") or str(i + 1) for i, b in enumerate(beats)
             if isinstance(b, dict) and _beat_words(b) < MIN_BEAT_WORDS]
     if thin:
@@ -1957,7 +1995,12 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     # checking the raw beats rejected a whole script over one 30-word line that
     # the stored script would have wrapped (measured: the GitHub Free Tier idea
     # failed 15 times on "a spoken line is 30 words").
-    body = {**outline, "hook": hook, "narrative": finish_narrative(beats)}
+    experiment_status = (
+        (candidate.get("concept") or {}).get("experiment_status")
+        or "PROPOSED_EXPERIMENT"
+    )
+    body = {**outline, "hook": hook, "narrative": finish_narrative(beats),
+            "experiment_status": experiment_status}
     topped_up = False
     # A top-up only when the script is below the floor for the runtime it plans.
     # A short declared script is already recordable, and the extra call used to
@@ -1968,6 +2011,7 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         calls += 1
         topped_up = _narrate(user, topic, candidate, outline, beats, shortest,
                              per_beat + TOP_UP_EXTRA_LINES, facts, creator, shared)
+        body["narrative"] = finish_narrative(beats)
     progress["calls"] = progress.get("calls", 0) + calls
     missing = [b.get("beat") for b in beats if not (b.get("narration") or "").strip()]
     if missing:
@@ -1989,10 +2033,7 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         "angle": outline.get("angle") or candidate.get("angle") or "",
         "hook": hook,
         "narrative": finish_narrative(beats),
-        "experiment_status": (
-            (candidate.get("concept") or {}).get("experiment_status")
-            or "PROPOSED_EXPERIMENT"
-        ),
+        "experiment_status": experiment_status,
         # The narrative structure at a glance: what each beat establishes and
         # the validated facts it rests on (claim review tries those first).
         "structure": [{"beat": b.get("beat"), "point": b.get("point"),

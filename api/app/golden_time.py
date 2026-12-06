@@ -237,6 +237,27 @@ def admitted_classes() -> tuple[int, ...]:
     return MODE_CLASSES.get(mode(), MODE_CLASSES[DEFAULT_MODE])
 
 
+def unreviewed_ready_scripts() -> int:
+    """Ready scripts the creator has not archived, rejected or approved yet.
+
+    Finish-first rule: once a small slate of finished videos is waiting, new
+    research missions yield so the machine spends capacity on packaging and
+    review, not on more ideas.
+    """
+    try:
+        from .config import settings
+
+        rows = db.read(
+            "SELECT count(*) FROM video_ideas "
+            "WHERE script_state = 'ready' "
+            "AND status NOT IN ('archived', 'rejected') "
+            "AND approved_version IS NULL",
+        )
+        return int((rows[0][0] if rows else 0) or 0)
+    except Exception:  # noqa: BLE001 - admission must not crash on a read miss
+        return 0
+
+
 def admit(kind: str | None, payload: dict | None = None) -> tuple[bool, str | None]:
     """May this job start now? Returns (allowed, reason-when-not)."""
     current = mode()
@@ -252,6 +273,18 @@ def admit(kind: str | None, payload: dict | None = None) -> tuple[bool, str | No
     # (P2 and up) are gated on resources — that is what "spare capacity" means.
     if job_class_id < P2_DEVELOP:
         return True, None
+    # New research / intelligence work yields while finished videos wait.
+    if job_class_id >= P3_RESEARCH:
+        try:
+            from .config import settings
+
+            cap = int(getattr(settings, "unreviewed_script_slate", 3) or 3)
+        except Exception:  # noqa: BLE001
+            cap = 3
+        waiting = unreviewed_ready_scripts()
+        if waiting >= cap:
+            return False, (f"{waiting} finished videos are waiting for your review; "
+                           "new research waits until you archive, approve or record.")
     blockers = resource_blockers()
     if blockers:
         return False, " ".join(blockers)

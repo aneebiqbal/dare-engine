@@ -578,7 +578,7 @@ def _wire(monkeypatch, retrieval_counters=None, fill_raises=None):
     intel = intelligence
     records = [_rec("rss", "https://www.blackmagicdesign.com/notes/1", "Resolve 20 notes")]
     qualified = [dict(_cand(), title=f"Resolve 20 proxy test number {i}", angle="a" * 30,
-                      editorial={"score": 70 - i}, qualification={"gates": []},
+                      editorial={"score": 90 - i}, qualification={"gates": []},
                       rules_applied=[], creative_defects=[]) for i in range(2)]
     monkeypatch.setattr(intel.db, "session", lambda: _Null())
     monkeypatch.setattr(intel, "audit", lambda *a, **k: None)
@@ -1289,7 +1289,7 @@ def test_the_first_qualified_idea_is_saved_before_ideation_ends_and_scripted_fir
     events = _wire(monkeypatch)
     from app import ai as ai_ctx
     finished = [dict(_cand(), title=f"Resolve 20 proxy test number {i}", angle="a" * 30,
-                     editorial={"score": 70 - i}, qualification={"gates": []},
+                     editorial={"score": 90 - i}, qualification={"gates": []},
                      rules_applied=[], creative_defects=[]) for i in range(2)]
     # the reader's gates are tested on their own; here the second-ranked
     # concept is the one that finished first in the stream

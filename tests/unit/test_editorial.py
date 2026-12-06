@@ -34,9 +34,21 @@ def test_weights_sum_to_one_hundred():
 def test_perfect_ratings_score_one_hundred():
     result = score_opportunity(ALL, EVIDENCED)
     assert result["score"] == 100
-    assert result["verdict"] == "PROMISING"
+    assert result["verdict"] == "BREAKOUT"
     assert result["coverage"] == 1.0
     assert result["uncertainty"] == 0.0
+
+
+def test_breakout_bar_is_eighty_five_with_coverage():
+    """Cream-of-crop auto-script uses 85/100; below that stays PROMISING."""
+    ratings = {name: 3.4 for name in DIMENSIONS}  # 3.4/4 * 100 = 85
+    result = score_opportunity(ratings, EVIDENCED)
+    assert result["score"] == 85
+    assert result["verdict"] == "BREAKOUT"
+    just_under = {name: 3.3 for name in DIMENSIONS}  # 82.5
+    under = score_opportunity(just_under, EVIDENCED)
+    assert under["score"] < 85
+    assert under["verdict"] == "PROMISING"
 
 
 def test_zero_ratings_are_weak_not_rejected():

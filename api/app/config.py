@@ -220,6 +220,11 @@ class Settings(BaseSettings):
     # every extra record costs latency and memory.
     research_evidence_limit: int = 14
     script_limit: int = 5
+    # Editorial score (0–100) a qualified concept must clear before the Brain
+    # auto-writes its script. Brief default 85; drop only with human calibration.
+    development_score_threshold: int = 85
+    # Once this many ready scripts sit unreviewed, stop enqueueing new research.
+    unreviewed_script_slate: int = 3
     # Retrieval is bounded twice: one request may not hang forever, and the whole
     # source sweep may not hold the brief hostage. Sources that miss the second
     # bound are reported as failures while the healthy ones are kept.

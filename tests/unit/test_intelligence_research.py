@@ -1099,7 +1099,7 @@ def _wire_run(monkeypatch, mode, script_results):
     qualified = [
         dict(_candidate(f"Concept number {i}: the {i + 12} votes behind your rate",
                         f"Follow decision {i} from the vote to a household bill"),
-             editorial={"score": 70 - i}, qualification={"gates": [], "signals": []},
+             editorial={"score": 90 - i}, qualification={"gates": [], "signals": []},
              rules_applied=[], creative_defects=[])
         for i in range(3)
     ]

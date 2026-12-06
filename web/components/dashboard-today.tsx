@@ -70,7 +70,7 @@ export function BestOpportunity({
             Today&apos;s best opportunity
           </span>
           <p className="text-sm text-muted">
-            No qualified idea with a ready script yet. Research finds them; scripts are written as each idea qualifies.
+            No finished video yet. Research selects the strongest concept and writes the complete script automatically.
           </p>
         </div>
         {hasChannels ? (
@@ -85,7 +85,7 @@ export function BestOpportunity({
       </section>
     );
   }
-  const href = `/research/ideas/${idea.id}`;
+  const href = `/research/ideas/${idea.id}?tab=script`;
   return (
     <section
       aria-labelledby={headingId}
@@ -93,7 +93,7 @@ export function BestOpportunity({
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="folio" id={headingId}>
-          Today&apos;s best opportunity
+          Your next finished video
         </span>
         {idea.is_new && <Badge tone="accent">New</Badge>}
       </div>
@@ -122,9 +122,9 @@ export function BestOpportunity({
           onClick={() => onOpen(idea)}
           className="inline-flex items-center justify-center gap-2 rounded-full bg-hi px-4 py-2 text-sm font-medium text-hi-ink transition duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)] active:scale-[0.98]"
         >
-          Review the script <Icon name="arrow" />
+          Read complete script <Icon name="arrow" />
         </Link>
-        <LinkButton href="/research">All research</LinkButton>
+        <LinkButton href="/scripts">All scripts</LinkButton>
       </div>
     </section>
   );
