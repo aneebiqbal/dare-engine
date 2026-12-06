@@ -38,6 +38,22 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      # A green CI run for an older commit must never deploy over a newer push:
+      # the run that certified X may finish after main has already moved to Y.
+      - name: Refuse a stale certified run
+        if: github.event_name != 'workflow_dispatch'
+        run: |
+          git fetch --quiet origin main
+          certified="${{ github.event.workflow_run.head_sha }}"
+          current="$(git rev-parse origin/main)"
+          if [ "$certified" != "$current" ]; then
+            echo "stale: CI certified $certified but origin/main is $current; not deploying" >&2
+            exit 1
+          fi
+          echo "certified commit is current: $current"
 
       # Cheap breakage gate before anything touches the server.
       - name: Sanity checks
