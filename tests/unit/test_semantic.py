@@ -19,6 +19,9 @@ def test_jaccard_and_cosine():
 
 
 def test_embed_targets_the_ollama_host_not_localhost(monkeypatch):
+    # The embedder circuit breaker is process state: an earlier test that
+    # failed a probe would make this one return None before any request.
+    monkeypatch.setattr(semantic, "_unavailable_until", 0.0)
     import json as _json
     import urllib.request
 
