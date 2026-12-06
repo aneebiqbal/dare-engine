@@ -824,6 +824,13 @@ def _raw_fetch(url: str, headers: dict, timeout: float,
                 k: v for k, v in headers.items()
                 if k.lower() not in _SENSITIVE_HEADERS
             }
+        # HTTPConnection's default port is 80, so for an https URL on 443 it
+        # would send "Host: name:443". Some servers (forum.shotcut.org)
+        # redirect that to themselves until the hop limit. Send the Host a
+        # browser sends: the bare name on the scheme's default port.
+        default_port = 443 if parsed.scheme == "https" else 80
+        hop_headers = {**hop_headers, "Host": parsed.hostname if port == default_port
+                       else f"{parsed.hostname}:{port}"}
         connection.request("GET", path, headers=hop_headers)
         response = connection.getresponse()
         body = response.read(MAX_BYTES + 1)

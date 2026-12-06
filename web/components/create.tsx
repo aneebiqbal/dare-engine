@@ -461,6 +461,27 @@ export function IdeaDialog({
           </Notice>
         ) : null}
 
+        {detail.editorial?.breakdown && Object.keys(detail.editorial.breakdown).length ? (
+          <div className="flex flex-col gap-1 rounded-md bg-surface-2 p-3 ring-surface">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+              Quality breakdown (deterministic, evidence-rated)
+            </span>
+            <ul className="flex flex-col gap-2 text-xs">
+              {Object.entries(detail.editorial.breakdown).map(([dim, entry]) => (
+                <li key={dim} className="flex flex-col gap-0.5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-muted">{dim.replace(/_/g, " ")}</span>
+                    <span className="font-mono">
+                      {entry.rating}/4{entry.evidenced ? "" : " · unevidenced"}
+                    </span>
+                  </div>
+                  {entry.anchor_4 ? <p className="text-text">{entry.anchor_4}</p> : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
         {detail.editorial_review?.review ? (
           <div className="flex flex-col gap-1 rounded-md bg-surface-2 p-3 ring-surface">
             <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">

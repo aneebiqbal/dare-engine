@@ -342,6 +342,12 @@ class Settings(BaseSettings):
     # MediaMTX control API. Containers use the service name; the native host
     # stack overrides it to the published port.
     relay_control_url: str = "http://relay:9997"
+    # The RTMP ingest endpoint handed to creators. Compose maps the host port
+    # from RELAY_RTMP_PORT; it must match what the relay actually publishes, or
+    # ffmpeg cannot reach it (measured locally: a second relay could not bind
+    # 1935 because the production relay already held it).
+    relay_rtmp_host: str = "localhost"
+    relay_rtmp_port: int = 1935
     # Per-installation credential sent to the control API. Empty = control is
     # disabled (fail closed) rather than open on loopback alone.
     relay_control_token: str = ""

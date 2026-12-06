@@ -151,6 +151,45 @@ def test_connections_use_the_validated_ip_and_real_tls_name(monkeypatch):
     assert seen["server_hostname"] == "example.com"
 
 
+class _WireSocket:
+    """A pinned socket that records the bytes the real HTTPConnection sends."""
+
+    def __init__(self, sent: list[bytes]):
+        self.sent = sent
+
+    def sendall(self, data):
+        self.sent.append(bytes(data))
+
+    def makefile(self, mode, *args, **kwargs):
+        import io
+
+        return io.BytesIO(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")
+
+    def settimeout(self, value):
+        pass
+
+    def close(self):
+        pass
+
+
+@pytest.mark.parametrize("url, host", [
+    ("https://forum.example.org/latest.rss", "forum.example.org"),
+    ("http://feeds.example.org/a", "feeds.example.org"),
+    ("https://api.example.org:8443/x", "api.example.org:8443"),
+])
+def test_host_header_omits_the_schemes_default_port(monkeypatch, url, host):
+    """http.client defaults to port 80, so an https request on 443 used to
+    send "Host: name:443"; some forums redirect that to themselves forever."""
+    sent: list[bytes] = []
+    monkeypatch.setattr(connectors, "validate_destination", lambda u: u)
+    monkeypatch.setattr(connectors, "_pin_connect",
+                        lambda parsed, timeout: _WireSocket(sent))
+    assert connectors._raw_fetch(url, {"User-Agent": "clipdesk"}, 5.0) == b"{}"
+    head = b"".join(sent).split(b"\r\n\r\n", 1)[0].decode()
+    hosts = [line for line in head.split("\r\n") if line.lower().startswith("host:")]
+    assert hosts == [f"Host: {host}"]
+
+
 def test_injected_source_text_never_becomes_an_instruction(monkeypatch):
     """Evidence is data: an injected instruction cannot relax citation rules."""
     injected = {

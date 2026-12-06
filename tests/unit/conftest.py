@@ -1,6 +1,12 @@
 """Unit tests are hermetic: never inherit a host bridge from .env, and never
 wait on the network for a model that is already cached."""
 import os
+import tempfile as _tempfile
+
+# Never share the computer's model lock (~/.clipdesk/heavy.lock) with a running
+# worker: a direct-mode test would wait for a production job to finish.
+os.environ.setdefault("CLIPDESK_HEAVY_LOCK",
+                      os.path.join(_tempfile.mkdtemp(prefix="clipdesk-lock-"), "heavy.lock"))
 import pathlib
 import sys
 

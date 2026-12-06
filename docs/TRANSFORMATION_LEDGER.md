@@ -91,6 +91,60 @@ Verified production journey: fresh C# idea `0ca74c00` — `ready`, 6 scenes,
 6 shots, 6 b-roll, 4 prep; title + 2 alternatives, chapters, 13 tags, thumbnail,
 2 shorts; a 12-page PDF; teleprompter scenes carry the spoken narration.
 
+### Premium Studio and production handbook (2026-12-07)
+
+| Change | Evidence |
+|---|---|
+| Every Studio scene is now a complete shooting card: spoken line, show note, camera, on-screen, b-roll, editing, sound and transition — not just the narration | real archived package (`ee5dd0e0`, GitHub Free Tier): dark + light browser captures |
+| One-tap scene improvements: humor, clarity, pacing, originality, narration set the beat-rewrite instruction | `script-studio.tsx` |
+| The PDF "On screen" column recovers the overlay the treatment folds into the show note, so it is not an em dash for every scene | `pdftoppm` capture of the real dossier, page 4 |
+| A finished or expired live job says so calmly instead of "no longer available" | `live-output.tsx` |
+
+Verified in the browser in dark and light on the real package; `tsc` clean and
+`tests/unit/test_spoken_beats.py` + `test_pdf_dossier.py` green. Branch
+`script-delivery/premium-studio`.
+
+### Studio reading workspace (2026-12-07)
+
+The idea's script tab was a long ruled document: every scene at equal weight,
+the shooting direction always expanded. It is now a reading workspace.
+
+| Change | Evidence |
+|---|---|
+| Scene index pills (01–06) jump to a scene; each scene is a card with the number, purpose, duration, the spoken line dominant, an "Audience sees" line, and the camera / on-screen / b-roll / editing / sound / transition behind one "Shooting details" disclosure | Playwright captures of the real package at 1440×900, 1024×768, 768×1024 and 390×844, light and dark (`docs/ui/screenshots/premium-studio/`) |
+| One-tap Humor / Clarity / Pacing / Originality / Narration chips fill the beat-rewrite instruction | same |
+| The capture harness now covers 1440 / 1024 / 768 / 390, not only desktop and phone | `scripts/ui_capture.py` |
+
+Reviewed against the landing page's craft: the number uses the display face, the
+narration is the largest text in the card, one lime accent per view, and the
+direction is hidden until asked for.
+
+## Scripts workspace — script-first (2026-12-07)
+
+The product moved from idea-first to script-first. `Scripts` is now in the primary
+nav (Decide, above My Brain) and `/scripts` is a dedicated workspace.
+
+| Change | Evidence |
+|---|---|
+| `/scripts` renders one flagship video, up to two more exceptional recommendations, the videos being written, and a searchable library of every finished script | `web/app/scripts/page.tsx` + `scripts-workspace.tsx`; browser captures still to take |
+| A video is only shown when the stored body is a recordable script (`has_script` and `script_state === "ready"`); an unscripted idea is never presented as complete | `isReady` in `scripts-workspace.tsx`; the earlier seed of placeholder bodies showed nothing |
+| Nav badge counts finished scripts, not ideas; the “next” hint points at `/scripts` | `useChromeStats().readyScripts` |
+| Card actions: Read complete script (primary), Filming guide, Teleprompter, PDF, Improve, Archive | same captures |
+
+### Discoverability audit (item 2)
+
+- `/ideas/feed?filter=all` is `i.status <> 'archived'`; archived ideas are
+  invisible by design.
+- The 2026-12-06 golden reset moved the previous 137 ideas and their complete
+  scripts out of `video_ideas` into schema `archive_20261206_golden`. No app route
+  reads that schema, so those finished videos cannot be found from the product at
+  all — this, not the feed filter, is why existing complete scripts are missing.
+- The PDF, teleprompter and filming guide are all reachable from the idea page and
+  the Scripts card; the artifact path is fine.
+
+Restoring the archive is a production data operation (the reset was deliberate), so
+it is recorded here for the owner rather than done unilaterally.
+
 Still open: the 12 (now 6) research unit regressions block a green CI run, and
 the authenticated production browser journey needs the owner's session (the
 session cookie is HttpOnly); the journey above was certified through the
@@ -187,3 +241,73 @@ Blocker: the Mac is shared and under memory pressure. The worker log is
 30–35 tok/s instead of 55. A five-for-five sweep now would measure the
 contention, not the product, so it is deliberately not run until the principal
 agent grants a dedicated window.
+## Scheduler & editorial reliability (2026-12-07, evidence/drain-and-integrity)
+
+| Change | Evidence |
+|---|---|
+| Maintenance is decoupled from `RESEARCH_ENABLED`: the minute sweep (stale-lease reap, checkpoint and device-stop resume, job reconciliation, stranded script/package recovery) and the worker reaper run while autonomous missions are off; only the claiming loops and the daily mission scheduler are gated | `tests/unit/test_maintenance_decoupled.py` |
+| Waiting no longer consumes the execution budget: stage gating uses `budget - active_seconds`, and a bounded mission lifetime (`started_epoch`, 1 h) caps how long a run may wait | `tests/unit/test_run_budget.py`, `tests/unit/test_recovery_clocks.py` |
+| Every stored idea carries a canonical editorial verdict. Recovery used to save `editorial = {}`; it now runs `intelligence.assess_candidates` (deterministic, no model) and the maintenance sweep backfills any idea still missing one | `tests/unit/test_editorial_reassessment.py`; production 19/19 reassessed, 0 unevaluated |
+| A deliberate resume clears the wall-clock deadline but never `started_epoch` or `active_seconds`, so recovery cannot replenish consumed time | `tests/unit/test_recovery_clocks.py` |
+| A parked run reports its generation budget left, not a draining wall clock | `tests/unit/test_recovery_clocks.py` |
+
+Reassessed production ideas keep `state = exploratory` / `origin =
+recovered_candidate`; 19 of 19 carry hard gates (mostly `empty_humor`,
+`no_evidenced_demand`, `low_curiosity`), so none is recommended. Creator
+decisions (status, editorial review) were not touched.
+
+Still open: `cd255506` is `interrupted` with no checkpoints and no counters
+("not started in time"), so it has no remaining mission lifetime to preserve.
+Completion needs the dedicated inference window with the memory safeguard left
+intact (swap 12.9 of 14.3 GB used at the time of writing).
+
+## Script-first product transform — Phase 0 (2026-12-06 ~22:40Z)
+
+Working tree: `products/clipdesk`. Brief: finish videos, not ideas.
+
+### Production audit (live DB)
+
+| Metric | Count |
+|---|---|
+| Complete readable scripts | **0** (all bodies empty) |
+| `script_state=generating` stuck | 6–7 |
+| `script_write.v2` stranded queued | 7 (drain now running) |
+| Archive ready scripts (`narrative[]`) | 43 in `archive_20261206_golden` |
+| Research fails waiting for worker | 8 |
+
+### Root causes
+
+1. `mode_script_limit(standard|autonomous)` returned **0** → research never
+   auto-enqueued scripts (ideas-only by design). Fixed: cream-of-crop 1–3.
+2. `RESEARCH_ENABLED=false` → `start(autonomous=False)` started **no claim
+   loops** (reaper only), so queued `script_write` never ran. Fixed: script
+   pool always claims; research/audit pools stay gated.
+3. Golden Time `interactive` admitted only P0; `script_package` was P3;
+   `script_write` missing from `KIND_CLASS`. Fixed: interactive admits
+   P0–P2; script kinds → P2_DEVELOP.
+4. No first-class Scripts destination in creator nav.
+
+### Landed
+
+- Code: `research_worker.py`, `golden_time.py`, `intelligence.py`,
+  `web/app/scripts/page.tsx`, `nav-model.ts`, `studio.tsx` + unit tests.
+- Host: `RESEARCH_ENABLED=true`, `golden_time:mode=balanced`, stranded
+  `lab_invent` cancelled, API restarted; hot-patched API files onto VPS.
+- Evidence: `holds_lease=true`; `script_write` 1 running / 6 queued;
+  hotpatch strings present on host.
+
+### Milestone progress (22:49Z)
+
+| Item | Evidence |
+|---|---|
+| First `ready` script | idea `b0b3ee86` — *Building A Blind Wi-Fi Detector With Zero Budget*; 6 narrative beats, `word_count=141`, `package_pending=[]` |
+| Scripts route live | web release `20261206T224916Z-b1b6ffb-scripts`; `GET /scripts` → 307 (auth), `/signin` 200 |
+| Drain | `script_write` still running/queued; several failed (device wait / restart) |
+
+Honesty: this first script clears the mechanical gate but still sounds generic and uses an invented “I built…” opener on a proposed experiment — Phase 6 quality bar is not met yet.
+
+### Open
+
+- Phase 6 writing quality (no invented results; Breakthrough Pulse voice).
+- Phase 13 archive recovery; Phase 9 Today redesign; certs A–E.
+- Keep finishing queued scripts; stop new idea generation until the slate is useful.

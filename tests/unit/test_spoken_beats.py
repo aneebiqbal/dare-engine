@@ -51,6 +51,21 @@ def test_scene_directions_do_not_repeat_the_spoken_line():
     assert "narration" not in card
 
 
+def test_the_on_screen_overlay_is_recovered_from_the_show_note():
+    """A treatment that folds the overlay into the show note still fills the
+    "On screen" column; otherwise every scene reads as an em dash."""
+    beat = {
+        "beat": "The question",
+        "show": "Creator speaks to camera, text overlay: 'Free = ?'",
+        "narration": "Who pays when the product is free?",
+    }
+    card = scripts.scene_direction(beat, 0, 6)
+    assert card["on_screen"] == "'Free = ?'"
+    # A dedicated field still wins.
+    dedicated = scripts.scene_direction({**beat, "on_screen": "A price table"}, 0, 6)
+    assert dedicated["on_screen"] == "A price table"
+
+
 def test_progression_adapts_and_does_not_force_humor():
     assert scripts.scene_roles(6) == [
         "curiosity", "setup", "discovery", "escalation", "twist", "payoff",

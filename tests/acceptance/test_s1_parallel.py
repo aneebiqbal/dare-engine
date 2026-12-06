@@ -26,8 +26,11 @@ def test_killing_a_worker_mid_render_still_finishes_three_clips():
     while time.time() < deadline and not any(s == "ready" for s in states()):
         time.sleep(3)
 
-    # Kill the worker mid-render, then bring it back.
-    subprocess.run(["docker", "kill", "clipdesk-worker-1"], capture_output=True)
+    # Kill the worker mid-render, then bring it back. Target this session's
+    # compose project (COMPOSE_PROJECT_NAME), never the shared dev stack's
+    # clipdesk-worker-1: killing the wrong container made the recovery path
+    # untested and the assertion fail on a timeout.
+    subprocess.run(["docker", "compose", "kill", "worker"], capture_output=True)
     subprocess.run(["docker", "compose", "up", "-d", "worker"], capture_output=True)
     time.sleep(6)
 

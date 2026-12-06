@@ -983,7 +983,7 @@ export type VideoIdea = {
   thumbnail_concept: string | null;
   alternative_titles: string[];
   sources: string[];
-  editorial: { score?: number; verdict?: string; coverage?: number; breakdown?: Record<string, { rating: number; weighted: number; evidenced: boolean }> };
+  editorial: { score?: number; verdict?: string; coverage?: number; breakdown?: Record<string, { rating: number; weighted: number; evidenced: boolean; anchor_4?: string }> };
   rules_applied: { slug: string; version: number }[];
   claims: Claim[];
   script: VideoScript | null;

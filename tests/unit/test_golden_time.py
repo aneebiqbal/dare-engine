@@ -27,13 +27,21 @@ def test_every_mode_admits_at_least_the_users_own_request_or_nothing():
             assert golden_time.P0_INTERACTIVE in classes
 
 
-def test_overnight_admits_every_class_and_interactive_only_the_click():
+def test_overnight_admits_every_class_and_interactive_finishes_videos():
     assert golden_time.MODE_CLASSES["overnight"] == tuple(range(8))
-    assert golden_time.MODE_CLASSES["interactive"] == (golden_time.P0_INTERACTIVE,)
+    assert golden_time.MODE_CLASSES["interactive"] == (
+        golden_time.P0_INTERACTIVE,
+        golden_time.P1_RECOVERY,
+        golden_time.P2_DEVELOP,
+    )
 
 
 def test_background_kinds_map_to_their_priority_class():
     assert golden_time.job_class("research_deepen.v2", {"priority": 2}) == \
+        golden_time.P2_DEVELOP
+    assert golden_time.job_class("script_write.v2", {"priority": 2}) == \
+        golden_time.P2_DEVELOP
+    assert golden_time.job_class("script_package.v2", {"priority": 2}) == \
         golden_time.P2_DEVELOP
     assert golden_time.job_class("channel_daily.v2", {"priority": 2}) == \
         golden_time.P4_SCHEDULED

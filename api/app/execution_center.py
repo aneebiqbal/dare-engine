@@ -259,6 +259,7 @@ SELECT r.id::text, r.status, r.stage, left(r.detail, 400), left(r.error, 400),
     'budget_seconds', r.counters->'budget_seconds',
     'deadline_epoch', r.counters->'deadline_epoch',
     'active_seconds', r.counters->'active_seconds',
+    'park_reason', r.counters->'park_reason',
     'queue_credit_seconds', r.counters->'queue_credit_seconds',
     'requests', r.counters->'requests',
     'successful_requests', r.counters->'successful_requests',
@@ -405,8 +406,10 @@ def shape_parent(row: tuple, now_dt, now_epoch: float) -> dict:
         #
         # A paused run is different: it is not spending anything, so its
         # remaining budget is the generation time it has actually used. Using
-        # the wall clock there would let a long pause drain the countdown.
-        if pause_req:
+        # the wall clock there would let a long pause drain the countdown. A
+        # parked run is the same: it is waiting for an unavailable computer and
+        # its generation budget is not being spent.
+        if pause_req or counters.get("park_reason"):
             remaining = budget - active if budget else None
         elif deadline:
             remaining = deadline - now_epoch

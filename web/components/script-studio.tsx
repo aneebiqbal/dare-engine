@@ -546,6 +546,26 @@ export function ScriptStudio({ ideaId, onChanged }: { ideaId: string; onChanged:
           ) : (
             <p className="text-xs text-muted">There are no beats yet. Complete the script first.</p>
           )}
+          {hasScript ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-muted">Improve:</span>
+              {["Humor", "Clarity", "Pacing", "Originality", "Narration"].map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setInstruction(c.toLowerCase())}
+                  aria-pressed={instruction === c.toLowerCase()}
+                  className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                    instruction === c.toLowerCase()
+                      ? "border-text bg-hi text-hi-ink"
+                      : "border-border text-muted hover:border-text hover:text-text"
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <p className="text-xs text-muted">Only the chosen beat changes; every other beat stays exactly as it is.</p>
         </section>
 

@@ -373,7 +373,23 @@ function Brief({ idea, onGo }: { idea: VideoIdea; onGo: (tab: TabId) => void }) 
   );
 }
 
-/** The current script as something you can read, not a form. */
+/** The per-scene filming fields worth showing, in reading order. */
+function directionFields(b: Record<string, unknown>): [string, string][] {
+  const fields: [string, string][] = [];
+  const add = (label: string, value: unknown) => {
+    const text = typeof value === "string" ? value.trim() : "";
+    if (text) fields.push([label, text]);
+  };
+  add("Camera", b.camera);
+  add("On screen", b.on_screen);
+  add("B-roll", b.broll);
+  add("Editing", b.editing);
+  add("Sound", b.sound);
+  add("Transition", b.transition);
+  return fields;
+}
+
+/** The current script as a reading workspace: narration first, direction on demand. */
 function ScriptReading({ idea, onEdit }: { idea: VideoIdea; onEdit: () => void }) {
   const beats = idea.script?.narrative ?? [];
   if (beats.length === 0) return null;
@@ -384,7 +400,9 @@ function ScriptReading({ idea, onEdit }: { idea: VideoIdea; onEdit: () => void }
       title="The script"
       aside={
         <>
-          {total > 0 ? <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em]">{minutes(total)} total</span> : null}
+          {total > 0 ? (
+            <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em]">{minutes(total)} total</span>
+          ) : null}
           <Button size="sm" variant="ghost" onClick={onEdit}>
             Edit by hand
           </Button>
@@ -394,29 +412,63 @@ function ScriptReading({ idea, onEdit }: { idea: VideoIdea; onEdit: () => void }
         </>
       }
     >
-      <ol className="flex flex-col divide-y divide-border border-y border-border">
+      <nav className="flex flex-wrap gap-1.5" aria-label="Scenes">
         {beats.map((b, i) => (
-          <li key={`${i}:${b.beat}`} className="grid gap-x-8 gap-y-2 py-5 sm:grid-cols-[7rem_minmax(0,1fr)]">
-            <div className="flex items-baseline gap-3 sm:flex-col sm:gap-1">
-              <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <span className="text-[0.8125rem] font-medium">{b.beat}</span>
-              {b.duration_seconds ? (
-                <span className="font-mono text-[0.72rem] text-muted">{minutes(b.duration_seconds)}</span>
-              ) : null}
-            </div>
-            <div className="flex min-w-0 flex-col gap-2">
-              <p className="max-w-[68ch] text-[0.9375rem] leading-[1.55]">{b.narration}</p>
+          <a
+            key={`nav:${i}`}
+            href={`#scene-${i + 1}`}
+            className="inline-flex min-h-[2.25rem] items-center rounded-full border border-border px-3 font-mono text-[0.72rem] text-muted transition-colors hover:border-text hover:text-text"
+          >
+            {String(i + 1).padStart(2, "0")}
+          </a>
+        ))}
+      </nav>
+      <ol className="flex flex-col gap-4">
+        {beats.map((b, i) => {
+          const details = directionFields(b);
+          return (
+            <li
+              key={`${i}:${b.beat}`}
+              id={`scene-${i + 1}`}
+              className="flex flex-col gap-3 rounded-[1.25rem] border border-border bg-surface p-5 sm:p-6"
+            >
+              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                <span className="font-display text-[1.35rem] font-semibold leading-none tracking-[-0.02em] text-muted">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 className="app-h3">{b.beat}</h3>
+                {b.duration_seconds ? (
+                  <span className="ml-auto font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+                    {minutes(b.duration_seconds)}
+                  </span>
+                ) : null}
+              </div>
+              <p className="max-w-[62ch] text-[1.125rem] leading-[1.5]">{b.narration}</p>
               {b.visual?.trim() ? (
-                <p className="max-w-[68ch] text-[0.8125rem] leading-[1.5] text-muted">
-                  <span className="folio mr-2">Show</span>
+                <p className="max-w-[62ch] text-[0.9375rem] leading-[1.55] text-muted">
+                  <span className="folio mr-2">Audience sees</span>
                   {b.visual}
                 </p>
               ) : null}
-            </div>
-          </li>
-        ))}
+              {details.length ? (
+                <details className="group mt-1 border-t border-border pt-3">
+                  <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-medium text-muted transition-colors hover:text-text">
+                    <span aria-hidden className="inline-block transition-transform duration-2 group-open:rotate-90">▸</span>
+                    Shooting details · {details.length}
+                  </summary>
+                  <dl className="mt-3 grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
+                    {details.map(([label, value]) => (
+                      <div key={label} className="flex gap-2 text-[0.8125rem] leading-[1.5]">
+                        <dt className="folio shrink-0">{label}</dt>
+                        <dd className="min-w-0 text-muted">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              ) : null}
+            </li>
+          );
+        })}
       </ol>
     </Block>
   );

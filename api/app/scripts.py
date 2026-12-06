@@ -1084,6 +1084,14 @@ def _on_screen_text(beat: dict) -> str:
         text = _clean_line(beat.get(key))
         if text:
             return text
+    # The treatment model often folds the overlay into the show note
+    # ("Creator speaks to camera, text overlay: 'Free = ?'"). Recover it so the
+    # "On screen" column is not an em dash for every scene.
+    show = _clean_line(beat.get("show") or beat.get("visual"))
+    if show:
+        match = re.search(r"(?:text overlay|on[- ]screen|overlay)\s*:\s*(.+)$", show, re.I)
+        if match:
+            return _clean_line(match.group(1))
     return ""
 
 

@@ -130,10 +130,10 @@ def normalise_mode(mode: str | None) -> str:
     """The deliverable-named modes, with the old `daily` kept as an alias.
 
     `quick`        compact ideas from existing context, bounded research, no script
-    `standard`     fresh research and qualified original concepts, no script
+    `standard`     research, invent, select the cream of the crop, write scripts
     `complete`     research, concepts, scripts and production packages
     `deep`         wider evidence and more creative rounds
-    `autonomous`   the recurring background edition (concepts, no forced script)
+    `autonomous`   background edition that still finishes one selected video
     """
     text = (mode or "standard").strip().lower()
     return "standard" if text == "daily" else text
@@ -7174,10 +7174,11 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         counters["budget_seconds"] = budget_seconds
         # The generation ceiling is the budget; queue credit protects a queued
         # call but must never make the remaining budget look larger than the
-        # budget (the owner saw "remaining" exceed the initial budget).
+        # budget (the owner saw "remaining" exceed the initial budget). What a
+        # creator must see is the generation time left, not the wall clock:
+        # waiting for an unavailable computer does not spend it.
         counters["budget_remaining_seconds"] = round(
-            min(float(budget_seconds),
-                max(0.0, _effective(deadline_epoch) - time.time())), 2
+            _remaining_active(counters, budget_seconds), 2
         )
         if run.get("created_at"):
             # queued = total - active: admission wait plus every park.
@@ -7222,6 +7223,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             from . import candidate_recovery
 
             delivered = candidate_recovery.deliver_for_run(run_id) or {}
+            counters["concepts_pending"] = candidate_recovery.pending_for_run(run_id)
             if delivered.get("created"):
                 ideas_count = int(delivered["created"])
                 counters["rescued"] = int(counters.get("rescued") or 0) + ideas_count
@@ -7362,6 +7364,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             delivered = candidate_recovery.deliver_for_run(run_id) or {}
             pending_recovery = int(delivered.get("pending") or 0)
             result["recovery_pending"] = pending_recovery
+            counters["concepts_pending"] = pending_recovery
             if delivered.get("created"):
                 db.write_one(
                     "UPDATE research_runs SET ideas_count = %s, "
@@ -7497,6 +7500,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 mode = "deterministic"
             if made:
                 delivered = candidate_recovery.deliver_for_run(run_id) or {}
+                counters["concepts_pending"] = candidate_recovery.pending_for_run(run_id)
                 made = int(delivered.get("created") or made)
                 # The exploratory path is a delivery too: measure it, so the
                 # first idea is not inferred from the run's total wall time.
@@ -7619,12 +7623,20 @@ RESEARCH_MODES = ("quick", "standard", "complete", "deep", "autonomous")
 
 
 def mode_script_limit(mode: str, default: int) -> int:
-    """Ideas-only modes never generate scripts; complete/deep use the budget.
+    """How many ranked qualified concepts auto-proceed to script writing.
 
-    "Standard" is the creator asking for ideas, and the mission is explicit that
-    script generation must not be forced on that request.
+    Quick stays ideas-only (a fast glance). Every other creative mission must
+    finish videos, not stockpile concepts: standard and autonomous develop the
+    cream of the crop (one flagship, at most two more). Complete/deep keep the
+    configured budget. Passing a score threshold still cannot override the
+    hard rejection gates that run before this budget is applied.
     """
-    return 0 if normalise_mode(mode) in ("quick", "standard", "autonomous") else default
+    mode = normalise_mode(mode)
+    if mode == "quick":
+        return 0
+    if mode in ("standard", "autonomous"):
+        return min(3, max(1, int(default or 1)))
+    return max(0, int(default or 0))
 
 
 def _mode_evidence_limit(mode: str, base: int) -> int:
@@ -8163,6 +8175,20 @@ def start_topic_run(topic_id: str, user: dict,
     }
 
 
+# A deliberate resume starts a fresh wall-clock deadline, but it must never
+# clear the run's own history: the mission lifetime (`started_epoch`) and the
+# generation time already spent (`active_seconds`) are what stop a run being
+# recovered over and over with a replenished budget.
+RESUME_CLEARS = ("deadline_epoch", "deadline_base_epoch",
+                 "queue_credit_seconds", "parked_at")
+RESUME_PRESERVES = ("started_epoch", "active_seconds", "queued_seconds",
+                    "wall_seconds")
+
+
+def _resume_counters_sql() -> str:
+    return "counters = counters - " + " - ".join(f"'{key}'" for key in RESUME_CLEARS)
+
+
 def resume_topic_run(run_id: str, user: dict) -> dict:
     """Re-queue an interrupted/failed run from its last valid checkpoint."""
     run = _run_row(run_id)
@@ -8208,8 +8234,7 @@ def resume_topic_run(run_id: str, user: dict) -> dict:
                 "UPDATE research_runs SET cancel_requested = false, "
                 "pause_requested = false, error = NULL, finished_at = NULL, "
                 "status = 'running', stage = 'queued', "
-                "counters = counters - 'deadline_epoch' - 'deadline_base_epoch' "
-                "- 'queue_credit_seconds' - 'parked_at' WHERE id = %s", (run_id,),
+                + _resume_counters_sql() + " WHERE id = %s", (run_id,),
             )
             if not active:
                 # attempt_generation: a deliberate resume is a new bounded

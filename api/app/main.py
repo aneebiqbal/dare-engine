@@ -111,10 +111,20 @@ async def lifespan(app: FastAPI):
     if settings.research_enabled:
         from .research import start_scheduler
 
-        start_scheduler()
+        start_scheduler(autonomous=True)
         from .research_worker import start as start_research_worker
 
-        start_research_worker()
+        start_research_worker(autonomous=True)
+    else:
+        # Maintenance is not autonomy. Lease reaping, checkpoint recovery,
+        # device-stop resume, job reconciliation and interrupted package
+        # recovery must keep running while autonomous missions are off.
+        from .research import start_scheduler
+
+        start_scheduler(autonomous=False)
+        from .research_worker import start as start_research_worker
+
+        start_research_worker(autonomous=False)
     # Lab runs are enqueued by POST /lab/invent; a restart must still drain the
     # queue instead of leaving them parked until the next request.
     try:

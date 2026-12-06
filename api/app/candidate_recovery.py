@@ -158,6 +158,166 @@ def idea_fields(candidate: dict, verdict: dict, row: dict) -> tuple[dict, dict, 
     return for_save, script, qualification
 
 
+def _topic_row(topic_id: str) -> dict | None:
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, slug, name, region, language, channel_id "
+                "FROM topics WHERE id = %s", (topic_id,))
+            row = cur.fetchone()
+    if row is None:
+        return None
+    return {"id": str(row[0]), "slug": row[1], "name": row[2], "region": row[3],
+            "language": row[4],
+            "channel_id": str(row[5]) if row[5] else None}
+
+
+def _context_for(topic_id: str, channel_id: str | None,
+                 owner_id: str | None) -> tuple:
+    """Evidence, demand signals, creator and sibling titles for one verdict.
+
+    The canonical evaluation reads the same inputs a live run reads; a recovered
+    concept is judged on the evidence its topic actually holds, not on nothing.
+    """
+    from . import intelligence
+
+    return (
+        intelligence.evidence_for(topic_id),
+        intelligence._signals_for(topic_id, channel_id),
+        intelligence._creator_context({"id": owner_id}, channel_id),
+        intelligence._existing_titles({"id": owner_id}, channel_id),
+        _topic_row(topic_id),
+    )
+
+
+def _verdict(candidate: dict, context: tuple) -> dict:
+    """The pipeline's own deterministic assessment of one candidate.
+
+    ``intelligence.assess_candidates`` is the canonical mechanism: it scores the
+    editorial dimensions, applies the hard gates and records the creative read.
+    It calls no model, so a stored concept can be judged after the fact without
+    regenerating or inventing anything.
+    """
+    from . import intelligence
+
+    records, signals, creator, titles, topic = context
+    if topic is None:
+        return {}
+    assessed = intelligence.assess_candidates(
+        [candidate], records, signals, creator, list(titles or []),
+        topic=topic, channel_id=topic.get("channel_id"))
+    return assessed[0] if assessed else {}
+
+
+def _with_canonical(provenance: dict, canonical: dict) -> dict:
+    """Canonical quality read, with the recovery provenance kept on top."""
+    block = dict((canonical.get("qualification") or {}))
+    for key in ("state", "origin", "candidate_id", "source_run_id", "note"):
+        if provenance.get(key) is not None:
+            block[key] = provenance[key]
+    return block
+
+
+_REASSESS_COLUMNS = (
+    "i.id, i.topic_id, i.channel_id, i.owner_id, i.title, i.angle, i.audience, "
+    "i.why_now, i.hook, i.promise, i.platform, i.sources, i.concept, "
+    "i.qualification, i.editorial, t.name, t.region, t.language"
+)
+
+
+def _candidate_from_idea(row: dict) -> dict:
+    return {
+        "title": row.get("title") or "",
+        "angle": row.get("angle") or "",
+        "audience": row.get("audience") or "",
+        "why_now": row.get("why_now") or "",
+        "hook": row.get("hook") or "",
+        "promise": row.get("promise") or "",
+        "platform": row.get("platform") or "youtube_long",
+        "sources": row.get("sources") or [],
+        "concept": row.get("concept") or {},
+    }
+
+
+def _refs_from_sources(sources: list, records: list) -> list:
+    """Readable citation refs for the URLs an idea kept, from stored evidence."""
+    by_url = {}
+    for record in records or []:
+        url = record.get("source_url") or record.get("url")
+        if url:
+            by_url[url] = record
+    refs = []
+    for url in sources or []:
+        record = by_url.get(url)
+        if record:
+            refs.append({"id": record.get("external_id"), "title": record.get("title"),
+                         "url": url, "provider": record.get("provider"),
+                         "published_at": record.get("published_at"),
+                         "summary": record.get("summary")})
+    return refs
+
+
+def reassess_ideas(*, channel_id: str | None = None, limit: int = 25,
+                   dry_run: bool = False) -> dict:
+    """Give every stored idea the canonical editorial verdict it is missing.
+
+    Recovery used to save ``editorial = {}`` because it had no verdict, so a
+    real stored concept read as "unrated" and could never be recommended. The
+    canonical assessment is deterministic, so it runs here against the evidence
+    the topic actually holds — nothing is regenerated or invented. Creator
+    decisions (status, editorial review, rejection reason) are never touched,
+    and an idea that already carries a verdict is left alone.
+    """
+    sql = (
+        "SELECT " + _REASSESS_COLUMNS + " FROM video_ideas i "
+        "JOIN topics t ON t.id = i.topic_id "
+        "WHERE (i.editorial IS NULL OR i.editorial = '{}'::jsonb "
+        "       OR i.editorial->>'verdict' IS NULL)")
+    params: list = []
+    if channel_id:
+        sql += " AND i.channel_id = %s"
+        params.append(channel_id)
+    sql += " ORDER BY i.created_at LIMIT %s"
+    params.append(max(1, int(limit)))
+    out = {"examined": 0, "reassessed": 0, "skipped": 0, "ideas": [],
+           "dry_run": dry_run}
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(sql, tuple(params))
+            names = [d.name for d in cur.description]
+            rows = [dict(zip(names, r)) for r in cur.fetchall()]
+            for row in rows:
+                out["examined"] += 1
+                topic_id = str(row["topic_id"])
+                channel = str(row["channel_id"]) if row.get("channel_id") else None
+                owner = str(row["owner_id"]) if row.get("owner_id") else None
+                candidate = _candidate_from_idea(row)
+                context = _context_for(topic_id, channel, owner)
+                candidate["evidence_refs"] = _refs_from_sources(
+                    candidate["sources"], context[0])
+                canonical = _verdict(candidate, context)
+                if not canonical:
+                    out["skipped"] += 1
+                    continue
+                editorial = canonical.get("editorial") or {}
+                qualification = _with_canonical(
+                    row.get("qualification") or {}, canonical)
+                if not dry_run:
+                    cur.execute(
+                        "UPDATE video_ideas SET editorial = %s, "
+                        "qualification = %s, rules_applied = %s, "
+                        "updated_at = now() WHERE id = %s",
+                        (json.dumps(editorial), json.dumps(qualification),
+                         json.dumps(canonical.get("rules_applied") or []),
+                         str(row["id"])))
+                out["reassessed"] += 1
+                out["ideas"].append({"id": str(row["id"]), "title": row.get("title"),
+                                     "verdict": editorial.get("verdict")})
+        if not dry_run:
+            conn.commit()
+    return out
+
+
 def _rows(cur, where: str, params: tuple, include_held: bool = False,
           active_runs_only: bool = False) -> list[dict]:
     cur.execute(
@@ -259,6 +419,8 @@ def recover(*, channel_id: str | None = None, topic_id: str | None = None,
                 items.sort(key=lambda it: (len(it[2]["defects"]), -int(it[2]["score"] or 0)))
                 cur.execute("SELECT title FROM video_ideas WHERE topic_id = %s", (topic,))
                 existing = [r[0] for r in cur.fetchall()]
+                first = items[0][0]
+                context = _context_for(topic, first.get("channel_id"), first.get("owner_id"))
                 room = limit
                 if auto:
                     cur.execute(
@@ -304,11 +466,15 @@ def recover(*, channel_id: str | None = None, topic_id: str | None = None,
                                              "defects": verdict["defects"]})
                         continue
                     for_save, script, qualification = idea_fields(candidate, verdict, row)
+                    canonical = _verdict(candidate, context)
                     idea_id, created = ideas.save_idea(
                         cur, topic_id=topic, run_id=row.get("run_id"), candidate=for_save,
-                        script=script, claims=[], editorial={}, rules_applied=[],
+                        script=script, claims=[],
+                        editorial=canonical.get("editorial") or {},
+                        rules_applied=canonical.get("rules_applied") or [],
                         owner_id=str(row["owner_id"]), channel_id=str(row["channel_id"]),
-                        qualification=qualification, concept=for_save["concept"])
+                        qualification=_with_canonical(qualification, canonical),
+                        concept=for_save["concept"])
                     cur.execute(
                         "UPDATE creative_candidates SET validation = 'valid', "
                         "validation_reason = %s, selected = TRUE WHERE id = %s",
@@ -344,6 +510,25 @@ def deliver_for_run(run_id: str | None) -> dict | None:
         return None
 
 
+def pending_for_run(run_id: str | None) -> int:
+    """Stored concepts a run never delivered, so a finished run can say honestly
+    that recovery is still pending instead of reading as the whole delivery."""
+    if not run_id:
+        return 0
+    import uuid
+
+    try:
+        uuid.UUID(str(run_id))
+    except (ValueError, TypeError, AttributeError):
+        # Callers in tests and older rows use a non-uuid label; there is nothing
+        # to count rather than an error to raise.
+        return 0
+    rows = db.read(
+        "SELECT count(*) FROM creative_candidates WHERE run_id = %s AND stage = 'concept' "
+        "AND NOT selected AND validation <> 'rejected'", (str(run_id),))
+    return int((rows or [(0,)])[0][0] or 0)
+
+
 def pending_counts(channel_id: str | None = None) -> dict:
     """Stored concepts that have not been delivered, for the dashboards.
 
@@ -364,18 +549,6 @@ def pending_counts(channel_id: str | None = None) -> dict:
     rows = db.read(sql, params) or [(0, 0, 0)]
     return {"waiting": int(rows[0][0] or 0), "delivered": int(rows[0][1] or 0),
             "rejected": int(rows[0][2] or 0)}
-
-
-def pending_for_run(run_id: str | None) -> int:
-    """Concepts a run stored that were never delivered, so a finished run can say
-    honestly that recovery is still pending instead of reading as the whole
-    delivery."""
-    if not run_id:
-        return 0
-    rows = db.read(
-        "SELECT count(*) FROM creative_candidates WHERE run_id = %s AND stage = 'concept' "
-        "AND NOT selected AND validation <> 'rejected'", (str(run_id),))
-    return int((rows or [(0,)])[0][0] or 0)
 
 
 @router.get("/me/channels/{channel_id}/candidates/recovery")
