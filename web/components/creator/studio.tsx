@@ -43,6 +43,7 @@ export async function loadIdeas(filter: FeedFilter = "all"): Promise<Feed> {
         evidence_count: typeof i.evidence_count === "number" ? i.evidence_count : null,
         has_script: i.has_script === true,
         script_state: s(i.script_state),
+        package_state: s(i.package_state),
         score: typeof i.score === "number" ? i.score : null,
         verdict: s(i.verdict),
         is_new: i.is_new === true,
@@ -144,6 +145,11 @@ export function StudioHub() {
               <LedgerRow
                 key={i.id}
                 href={`/research/ideas/${i.id}`}
+                lead={
+                  <Status kind={i.package_state === "pending" ? "running" : "done"}>
+                    {i.package_state === "pending" ? "Packaging" : "Package ready"}
+                  </Status>
+                }
                 title={i.title}
                 detail={where(i)}
                 actions={

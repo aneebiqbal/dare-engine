@@ -29,6 +29,9 @@ export type IdeaSummary = {
    *  `has_script`; the server derives it, a page must never re-derive it). */
   script_complete?: boolean;
   script_state: "none" | "generating" | "ready" | "failed" | string;
+  /** Server-derived package gate: none | pending | complete. A ready script can
+   *  still be filling its thumbnail, titles and description. */
+  package_state?: "none" | "pending" | "complete" | string | null;
   score: number | null;
   verdict: string | null;
   is_new: boolean;
