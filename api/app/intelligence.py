@@ -124,6 +124,8 @@ RESCUE_BLOCKING_DEFECTS = frozenset({
     "COPIED_CONCEPT",
     "INVENTED_EXPERIENCE",
     "CLICKBAIT_MISMATCH",
+    # Creative Lab: packaging that misleads is never shipped, even exploratory.
+    "MISLEADING_PACKAGING",
 })
 
 CANDIDATE_SCHEMA = {
@@ -3458,7 +3460,11 @@ def _existing_concepts(user: dict, channel_id: str | None = None) -> list[dict]:
                             "concept": {k: concept.get(k) for k in (
                                 "premise", "demonstration", "audience_problem",
                                 "viewer_transformation", "visible_result",
-                                "archetype")
+                                "archetype",
+                                # The lab excludes earlier premises and
+                                # mechanisms at the premise level.
+                                "premise_sentence", "mechanism",
+                                "audience_problem_id")
                                 if concept.get(k)},
                             "promise": item.get("promise") or "",
                             "sources": [u for u in (item.get("sources") or [])
@@ -3951,6 +3957,146 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     return {
         "candidates": qualified[:TARGET_CANDIDATES], "rejected": rejected,
         "stats": stats, "fallback": fallback,
+    }
+
+
+# --- Creative Invention Lab (round 4, agent D) ---------------------------------
+#
+# ``ideate_lab`` replaces the single "propose 3 concepts" call with the lab in
+# ``creative_lab.py``: a writers' room pitches 10-14 mechanism-driven premises,
+# a critic judges them as a stranger would, deterministic code de-duplicates
+# at the premise level and selects, and a producer develops the strongest 4-5
+# into complete idea artifacts. Every developed concept still passes the same
+# deterministic gates as before (``assess_candidates``, ``split_qualified``,
+# ``curiosity_gate``) plus the lab's own packaging / jargon / breakout checks.
+# A first-call failure falls back to ``ideate`` so a run is never worse off.
+
+LAB_MIN_SECONDS = 150          # below this the lab cannot finish; use ``ideate``
+LAB_STAGE_CEILING = 420        # the lab ends by this many seconds into the run
+LAB_SCRIPT_RESERVE = 180       # seconds kept for the first script after the lab
+
+
+def creative_lab_enabled(mode: str | None) -> bool:
+    import os as _os
+
+    if str(_os.environ.get("CLIPDESK_CREATIVE_LAB", "1")).strip().lower() in (
+            "0", "false", "off", "no"):
+        return False
+    return mode != "quick"
+
+
+def lab_deadline(run_deadline: float | None, run_started_epoch: float | None,
+                 now: float | None = None) -> float | None:
+    """When candidate development must end: the run's deadline minus a script
+    reserve, and never later than ``LAB_STAGE_CEILING`` s into the run."""
+    options = []
+    if run_deadline:
+        options.append(float(run_deadline) - LAB_SCRIPT_RESERVE)
+    if run_started_epoch:
+        options.append(float(run_started_epoch) + LAB_STAGE_CEILING)
+    return min(options) if options else None
+
+
+def lab_gate(records: list[dict], signals: list[dict], creator: dict | None,
+             prior: list[dict], preferences: dict | None, record_rules: bool,
+             topic: dict | None):
+    """The run's deterministic gate stack for lab concepts.
+
+    Returns ``gate(developed) -> (passed, rejected_rows, soft)``: ``soft`` are
+    gated concepts with no integrity blocker, promoted as rescued so they can
+    only ever be shown as exploratory."""
+    from . import creative_lab
+
+    prior_titles = [p.get("title") or "" for p in prior or []]
+
+    def gate(developed: list[dict]):
+        rows: list[dict] = []
+        kept, generic = explain_quality(developed)
+        rows += generic
+        survivors, _n = drop_covered(kept, prior_titles)
+        rows += [{"title": c.get("title"), "gates": ["already_covered"], "stage": "dedupe"}
+                 for c in kept if c not in survivors]
+        survivors, repeats = dedupe_concepts(survivors, prior or [], [])
+        rows += repeats
+        assessed = assess_candidates(survivors, records, signals or [], creator,
+                                     list(prior or []), preferences, record_rules,
+                                     topic=topic)
+        for c in assessed:
+            extra = creative_lab.lab_defects(c)
+            if extra:
+                c["creative_defects"] = list(dict.fromkeys(
+                    list(c.get("creative_defects") or []) + extra))
+                block = dict(c.get("creative") or {})
+                block["defects"] = c["creative_defects"]
+                c["creative"] = block
+        passed, gated = split_qualified(assessed)
+        passed, sensational = curiosity_gate(passed)
+        rows += gated + [{"title": c.get("title"), "gates": [c.get("rejection_reason")],
+                          "stage": "curiosity"} for c in sensational]
+        gated_titles = {r.get("title") for r in gated}
+        soft = []
+        for c in assessed:
+            if c.get("title") in gated_titles:
+                promoted = _rescueable(c)
+                if promoted:
+                    soft.append(promoted)
+        for row in rows:
+            row.setdefault("stage", "gate")
+        return passed, rows, soft
+
+    return gate
+
+
+def ideate_lab(user: dict, topic: dict, records: list[dict], *,
+               creator: dict | None = None, signals: list[dict] | None = None,
+               prior: list[dict] | None = None, steer: dict | None = None,
+               preferences: dict | None = None, evidence_limit: int | None = None,
+               record_rules: bool = True, channel_id: str | None = None,
+               run_id: str | None = None, cache: dict | None = None,
+               deadline_epoch: float | None = None, session_ready=None,
+               progress=None, call=None) -> dict:
+    """Ideation through the Creative Invention Lab. Same return shape as
+    ``ideate`` plus ``exploratory`` and ``lab``. ``session_ready(session)`` is
+    called before the first model call (the run's early-idea reader uses it).
+    On a failed first call returns ``fallback=True`` with no candidates."""
+    from . import creative_lab
+
+    limit = min(evidence_limit or settings.research_evidence_limit, CREATIVE_EVIDENCE_LIMIT)
+    labelled = ideation_evidence(records, limit)
+    session = creative_lab.LabSession(
+        user, topic, labelled, creator=creator, channel_id=channel_id, run_id=run_id,
+        cache=cache, prior=prior, steer=_with_broad_topic_steer(steer, topic),
+        deadline_epoch=deadline_epoch, call=call)
+    if session_ready:
+        session_ready(session)
+    gate = lab_gate(records, signals or [], creator, list(prior or []), preferences,
+                    record_rules, topic)
+    out = creative_lab.invent(session, gate, progress=progress)
+    exploratory = out.get("exploratory") or []
+    qualified = list(out["candidates"])
+    stats = out["stats"]
+    gates_of = [r.get("gates") or [] for r in out["rejected"]]
+    return {
+        "candidates": qualified + exploratory,
+        "exploratory": exploratory,
+        "rejected": out["rejected"],
+        "fallback": out["fallback"],
+        "lab": stats,
+        "stats": {
+            "generated": stats.get("pool", 0), "rounds": stats.get("calls", 0),
+            "rejected_generic": sum(1 for r in out["rejected"]
+                                    if r.get("stage") in ("lab_premise", "quality")),
+            "rejected_duplicate": sum(1 for g in gates_of
+                                      if "near_duplicate_premise" in g
+                                      or "near_duplicate" in g),
+            "rejected_already_covered": sum(1 for g in gates_of if "already_covered" in g),
+            "rejected_gates": sum(1 for r in out["rejected"]
+                                  if r.get("stage") in ("gate", "curiosity", "lab_critic")),
+            "rescued": len(exploratory),
+            "recovery_rounds": len(stats.get("recovery") or []),
+            "tournament_premises": stats.get("pool", 0),
+            "tournament_winners": stats.get("developed", 0),
+        },
     }
 
 
@@ -4549,7 +4695,13 @@ def _rank_qualified(qualified: list[dict], records: list[dict], prior: list | No
     ``lead`` keeps an idea already on screen in the list. It does not pin a
     weaker premise ahead of the tournament winner. Never drops a concept; on
     any error the order is unchanged.
+
+    Creative Lab concepts keep the lab's own order (critic verdict, then the
+    labelled selection criteria); exploratory ones always go last.
     """
+    if qualified and all((c.get("concept") or {}).get("lab_version") for c in qualified):
+        return ([c for c in qualified if not c.get("exploratory")]
+                + [c for c in qualified if c.get("exploratory")])
     ordered = _order_strongest(qualified, records, prior, topic_name, creator)
     if lead and qualified and ordered and all(c not in ordered for c in qualified[:1]):
         ordered = [qualified[0], *ordered]
@@ -4574,22 +4726,36 @@ def _early_first(qualified: list[dict], early: dict | None) -> list[dict]:
 def _early_idea_reader(run_id, topic_id, user, channel_id, topic, records, signals,
                        creator, prior, preferences, evidence_limit, mode, cache,
                        counters, signal_ids, gap_trace, started, progress,
-                       saved_ids: list):
+                       saved_ids: list, lab: dict | None = None):
     """A partial-output reader for the ideation call: the first concept that
     passes every gate is saved and shown while the model is still writing the
     others (measured 2026-12-03: the first of three concepts is complete ~15 s
     into a ~50 s reply on the 27B). Once per run; skipped when the optional
     model critique is on (it is part of the gating) or on a resumed run that
-    already published one. The finished reply is gated as before."""
-    state = {"seen": 0, "done": bool(cache.get("early_idea"))}
+    already published one. The finished reply is gated as before.
+
+    ``lab`` (round 4): ``{"session", "gate"}`` filled by ``ideate_lab``; the
+    reader then watches the lab's develop call and shapes each finished
+    concept with the lab session, gated by the same stack as the full reply."""
+    state = {"seen": 0, "len": 0, "done": bool(cache.get("early_idea"))}
     if settings.creative_critique:
         state["done"] = True
-    item_schema = CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]
+    if lab is not None:
+        from . import creative_lab
+
+        item_schema = creative_lab.DEVELOP_SCHEMA["properties"]["candidates"]["items"]
+        want_kind = "creative_lab_develop"
+    else:
+        item_schema = CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]
+        want_kind = "topic_candidates"
     script_budget = min(mode_script_limit(mode, settings.script_limit), MAX_SCRIPTS_PER_RUN)
 
     def read(kind: str, text: str) -> None:
-        if state["done"] or kind != "topic_candidates":
+        if state["done"] or kind != want_kind:
             return
+        if len(text or "") < state["len"]:
+            state["seen"] = 0  # a new call (lab recovery) started over
+        state["len"] = len(text or "")
         objects = partial_candidates(text)
         if len(objects) <= state["seen"]:
             return
@@ -4603,9 +4769,16 @@ def _early_idea_reader(run_id, topic_id, user, channel_id, topic, records, signa
             except jsonschema.ValidationError:
                 break  # the gates read a prefix of the reply
             valid.append(obj)
-        labelled = ideation_evidence(records, min(evidence_limit, CREATIVE_EVIDENCE_LIMIT))
-        chosen = early_qualified(shape_candidates(valid, labelled), records, signals,
-                                 creator, prior, preferences, topic)
+        if lab is not None:
+            session, gate = lab.get("session"), lab.get("early_gate")
+            if session is None or gate is None or not valid:
+                return
+            passed, _rows, _soft = gate(session.shape(valid))
+            chosen = passed[0] if passed else None
+        else:
+            labelled = ideation_evidence(records, min(evidence_limit, CREATIVE_EVIDENCE_LIMIT))
+            chosen = early_qualified(shape_candidates(valid, labelled), records, signals,
+                                     creator, prior, preferences, topic)
         if chosen is None:
             return
         state["done"] = True
@@ -5120,26 +5293,72 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             counters.setdefault("stage_seconds", {})["ideate_context"] = round(
                 time.monotonic() - stage_started, 2)
             evidence_limit = _mode_evidence_limit(mode, settings.research_evidence_limit)
-            early_reader = _early_idea_reader(
-                run_id, topic_id, user, run.get("channel_id"), topic, records,
-                run_signals, creator_now, prior, preferences, evidence_limit,
-                mode, cache, counters, signal_ids, gap_trace, started, progress,
-                saved_ids)
             from .ai import reset_partial_callback, set_partial_callback
 
-            partial_token = set_partial_callback(early_reader)
-            try:
-                outcome = ideate(
-                    user, topic, records, creator=creator_now,
-                    signals=run_signals,
-                    prior=prior, steer=steer,
-                    preferences=preferences,
-                    evidence_limit=evidence_limit,
-                    tournament=premise_tournament_allowed(
-                        mode, _effective(deadline_epoch) - time.time()),
-                )
-            finally:
-                reset_partial_callback(partial_token)
+            # Creative Invention Lab (round 4): the default ideation path when
+            # the clock can fit it; the older ideation runs when it cannot, or
+            # when the lab's first model call fails.
+            lab_until = lab_deadline(_effective(deadline_epoch),
+                                     time.time() - (time.monotonic() - started))
+            use_lab = (creative_lab_enabled(mode)
+                       and not (steer or {}).get("opportunity")
+                       and (lab_until is None or lab_until - time.time() >= LAB_MIN_SECONDS))
+            outcome = None
+            if use_lab:
+                lab_ctx: dict = {}
+
+                def _lab_ready(session, _ctx=lab_ctx):
+                    _ctx["session"] = session
+                    _ctx["early_gate"] = lab_gate(
+                        records, run_signals, creator_now, list(prior or []),
+                        preferences, False, topic)
+
+                early_reader = _early_idea_reader(
+                    run_id, topic_id, user, run.get("channel_id"), topic, records,
+                    run_signals, creator_now, prior, preferences, evidence_limit,
+                    mode, cache, counters, signal_ids, gap_trace, started, progress,
+                    saved_ids, lab=lab_ctx)
+                partial_token = set_partial_callback(early_reader)
+                try:
+                    outcome = ideate_lab(
+                        user, topic, records, creator=creator_now,
+                        signals=run_signals, prior=prior, steer=steer,
+                        preferences=preferences, evidence_limit=evidence_limit,
+                        channel_id=run.get("channel_id"), run_id=str(run_id),
+                        cache=cache, deadline_epoch=lab_until,
+                        session_ready=_lab_ready,
+                        progress=lambda m: progress("ideate", m, counters=counters),
+                    )
+                finally:
+                    reset_partial_callback(partial_token)
+                counters["creative_lab"] = {
+                    k: v for k, v in (outcome.get("lab") or {}).items()
+                    if k != "calls_detail"}
+                counters["creative_lab"]["calls"] = [
+                    {"kind": c["kind"], "seconds": c["seconds"], "fallback": c["fallback"]}
+                    for c in (outcome.get("lab") or {}).get("calls_detail") or []]
+                if outcome["fallback"] and not outcome["candidates"]:
+                    counters["creative_lab_fallback"] = True
+                    outcome = None
+            if outcome is None:
+                early_reader = _early_idea_reader(
+                    run_id, topic_id, user, run.get("channel_id"), topic, records,
+                    run_signals, creator_now, prior, preferences, evidence_limit,
+                    mode, cache, counters, signal_ids, gap_trace, started, progress,
+                    saved_ids)
+                partial_token = set_partial_callback(early_reader)
+                try:
+                    outcome = ideate(
+                        user, topic, records, creator=creator_now,
+                        signals=run_signals,
+                        prior=prior, steer=steer,
+                        preferences=preferences,
+                        evidence_limit=evidence_limit,
+                        tournament=premise_tournament_allowed(
+                            mode, _effective(deadline_epoch) - time.time()),
+                    )
+                finally:
+                    reset_partial_callback(partial_token)
             ai_fallback = ai_fallback or outcome["fallback"]
             # skills/curiosity-check: reject curiosity manufactured only by
             # sensational phrasing, before these candidates consume any more
@@ -5171,9 +5390,14 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             cache["rejected"] = outcome["rejected"] + sensational
             cache["ai_fallback"] = ai_fallback
             rescued_n = counters.get("rescued") or 0
+            n_rejected = len(outcome['rejected']) + len(sensational)
             progress(
                 "ideate",
                 (
+                    f"Creative Lab: {len(candidates) - rescued_n} concept(s) passed "
+                    f"every gate, {rescued_n} labelled exploratory, {n_rejected} "
+                    "premise(s) or concept(s) rejected"
+                    if outcome.get("lab") is not None else
                     f"{len(candidates)} concept(s) rescued after gates "
                     f"({len(outcome['rejected']) + len(sensational)} soft-gated)"
                     if rescued_n

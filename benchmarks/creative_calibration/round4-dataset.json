@@ -1,0 +1,898 @@
+{
+ "version": "round4-1",
+ "about": "Fixed dataset for old-vs-new ideation (scripts/creative_lab_eval.py). Every record is real public evidence ClipDesk already retrieved and stored (no new provider calls). Noisy on purpose: it is what the pipeline actually gets.",
+ "creator": {
+  "niche": "Making technology unexpectedly entertaining",
+  "audience": "curious people who like tech but are not experts",
+  "interests": [
+   "AI",
+   "video editing",
+   "software engineering",
+   "tech experiments",
+   "productivity",
+   "gaming tech",
+   "creative tools",
+   "digital inventions"
+  ],
+  "point_of_view": "curious, humorous, playful, inventive, intelligent but accessible, visual, human",
+  "production_resources": {
+   "gear": "laptop, phone camera, desk, household props"
+  },
+  "provenance": "the owner's proposed Breakthrough Pulse identity (an AI proposal, editable)"
+ },
+ "topics": [
+  {
+   "name": "Video editing",
+   "keywords": [
+    "video editing",
+    "editing"
+   ],
+   "records": [
+    {
+     "provider": "exa",
+     "method": "search",
+     "source_url": "https://www.digitaltrends.com/home-theater/borrowing-computational-prowess-for-micro-edits-in-filmmmaking-to-free-up-time-for-creativity/",
+     "title": "Utilizing computational prowess for micro-edits in filmmmaking to free up time for creativity - Digital Trends",
+     "summary": "While theoretically this should give filmmakers and creatives more time to focus on other aspects of filmmaking, I wonder if it’ll be adopted and trusted by creatives in the industry. After all, the most important part of the whole creative process is to",
+     "published_at": "2026-12-03T13:58:32+00:00",
+     "retrieved_at": "2026-12-03T22:59:20.645888+00:00",
+     "source_db": "clipdesk_iso_a4",
+     "source_topic": "Video editing"
+    },
+    {
+     "provider": "exa",
+     "method": "search",
+     "source_url": "https://shotbook.art/blog/how-to-break-down-an-edit",
+     "title": "How Was This Made? How to Break Down an Edit, Cut by Cut | ShotBook",
+     "summary": "Find every cut ... ### Pass 3. Name what carries each cut For each cut, compare the last frame before it with the first frame ... Usually something connects the two: ... If nothing connects two shots, it is a plain cut, and that is an answer too.",
+     "published_at": "2026-11-12T18:07:00+00:00",
+     "retrieved_at": "2026-12-03T22:59:20.645854+00:00",
+     "source_db": "clipdesk_iso_a4",
+     "source_topic": "Video editing"
+    },
+    {
+     "provider": "exa",
+     "method": "search",
+     "source_url": "https://exa.ai/library/podcast/jx8tclqkkrq/episode/wky1kdxt4kg",
+     "title": "The Creative Friction Advantage in Editing 'Primetime'",
+     "summary": "So that was something that I ... And that sort of supplanted the original idea of how they arrived at the nickname, putting the emphasis not on the process of coming up with the nickname, but instead on what happens once he has come up with the nickname.",
+     "published_at": "2026-10-30T18:43:00+00:00",
+     "retrieved_at": "2026-12-03T22:59:23.086547+00:00",
+     "source_db": "clipdesk_iso_a4",
+     "source_topic": "Video editing"
+    },
+    {
+     "provider": "exa",
+     "method": "search",
+     "source_url": "https://arxiv.org/pdf/2610.40653",
+     "title": "Micro-Edits: Computational Support for Fine-Scale Edits in Film",
+     "summary": "F2) Contextual Information is Important: Editing decisions often depend on local context. For example, editors generally place audio cuts in silent parts of a clip. On the other hand, they often adjust visual cuts based on narrative goals (e.g., cutting to see a particular character’s reaction during a dramatic moment), or following the “cut on action” principle (Dmytryk et al., 2018; Chandler, 20",
+     "published_at": "2026-10-29T17:59:49+00:00",
+     "retrieved_at": "2026-12-03T22:59:20.645814+00:00",
+     "source_db": "clipdesk_iso_a4",
+     "source_topic": "Video editing"
+    },
+    {
+     "provider": "exa",
+     "method": "search",
+     "source_url": "https://arxiv.org/html/2610.40653v1",
+     "title": "Micro-Edits: Computational Support for Fine-Scale Edits in Film",
+     "summary": "On the other hand, they often adjust visual cuts based on narrative goals (e.g., cutting to see a particular character’s reaction during a dramatic moment), or following the “cut on action” principle (Dmytryk et al., 2018; Chandler, 2012), where visuals before and after a cut should show the continuity of some visible action (e.g., a gesture, blink, or gaze turn). This type of higher-level reasoni",
+     "published_at": "2026-10-29T00:00:00+00:00",
+     "retrieved_at": "2026-12-03T22:59:23.0865+00:00",
+     "source_db": "clipdesk_iso_a4",
+     "source_topic": "Video editing"
+    },
+    {
+     "provider": "exa",
+     "method": "search",
+     "source_url": "https://exa.ai/library/podcast/kh3wshg1jxg/episode/qpb6lf72v4d",
+     "title": "EditCon 2026: Assistant Editors: The Heart of Post Production",
+     "summary": "This panel has assistant editors from Davey and Jonesy's Locker, Disco's Revenge, and Love Island USA. They'll discuss the assistant editing journey from working with editors on projects to the difference between remote and office workflows and navigating",
+     "published_at": "2026-10-27T07:01:00+00:00",
+     "retrieved_at": "2026-12-03T22:59:23.08654+00:00",
+     "source_db": "clipdesk_iso_a4",
+     "source_topic": "Video editing"
+    },
+    {
+     "provider": "exa",
+     "method": "search",
+     "source_url": "https://exa.ai/library/podcast/0sc26jpnynk/episode/rcgdx7zjsdd",
+     "title": "“Primetime” Editor Daniel Garber ACE on Cutting the A24 Feature Film",
+     "summary": "And that, I think we really associated with the subjective experience of each of our main characters. ... How are those things all going to fit together in the same movie and have it not just feel completely fragmented and disorganized? And so that was, I",
+     "published_at": "2026-10-15T16:25:48+00:00",
+     "retrieved_at": "2026-12-03T22:59:23.086535+00:00",
+     "source_db": "clipdesk_iso_a4",
+     "source_topic": "Video editing"
+    },
+    {
+     "provider": "exa",
+     "method": "search",
+     "source_url": "https://exa.ai/library/podcast/6fcrh97q517/episode/g57jtyzw7dp",
+     "title": "How Do You Edit a Film for Four Screens at Once? | Ep 25 w/ Jamie Rusiti",
+     "summary": "I think that, you know, when, when thinking about things that were, or projects that had, I don't know, ... Because it was something where we were trying to have to, we were trying to think about what people were gonna be looking at at any given time.",
+     "published_at": "2026-10-14T14:49:00+00:00",
+     "retrieved_at": "2026-12-03T22:59:23.086526+00:00",
+     "source_db": "clipdesk_iso_a4",
+     "source_topic": "Video editing"
+    },
+    {
+     "provider": "exa",
+     "method": "search",
+     "source_url": "https://azelify.com/blog/browser-video-editor/video-editor-timeline-data-model",
+     "title": "How a video editor timeline works — Azelify",
+     "summary": "| Edit | What you drag | This clip's length | Neighboring clips | Total timeline length | | --- | --- | --- | --- | --- | | Ripple | one clip's edge | changes | later clips shift to follow | changes | | Roll | the cut between two clips | one grows, one",
+     "published_at": "2026-10-13T23:22:22+00:00",
+     "retrieved_at": "2026-12-03T22:59:20.645899+00:00",
+     "source_db": "clipdesk_iso_a4",
+     "source_topic": "Video editing"
+    },
+    {
+     "provider": "exa",
+     "method": "search",
+     "source_url": "https://digital-mixing.com/en/features/18762-voice-in-a-video-edit-the-processing-chain-most-editors-skip-12-09-2026/",
+     "title": "Voice in a video edit: the processing chain most editors skip - Digital Mixing",
+     "summary": "Spoken voice, however, is a signal with a very wide dynamic range. ... Second, perceived level jumps from one sequence to the next, because the takes come from different days, different rooms and sometimes different microphones, and no stage was ever",
+     "published_at": "2026-09-12T10:00:00+00:00",
+     "retrieved_at": "2026-12-03T22:59:20.645844+00:00",
+     "source_db": "clipdesk_iso_a4",
+     "source_topic": "Video editing"
+    }
+   ]
+  },
+  {
+   "name": "AI",
+   "keywords": [
+    "AI",
+    "artificial intelligence"
+   ],
+   "records": [
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=qgL_IbP2qKg",
+     "title": "OpenAI insider: An AI accident is the most likely way people will die",
+     "summary": "OpenAI Board Member Paul Christiano details a warning: within the next one to three years, there is a high risk of an artificial ...",
+     "published_at": "2026-11-24T04:00:06+00:00",
+     "retrieved_at": "2026-11-28T17:06:11.519559+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Artificial intelligence"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=da-WFG3W9ZI",
+     "title": "🔴Developing GTA 6 PC Port & Recomp Race — LIVE 24/7 Progress Tracker: NEW #1 after Belobug removed",
+     "summary": "Open source projects are racing to run GTA VI on Windows PC, and this stream follows them live. Merged and closed pull ...",
+     "published_at": "2026-11-24T02:27:08+00:00",
+     "retrieved_at": "2026-11-28T17:06:11.519559+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Artificial intelligence"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=r7zc_EUBeRw",
+     "title": "Yapay zeka arabayı sürerse",
+     "summary": "Yapay zeka arabayı sürerse trafik polisleri ne yapar acaba yapay zekaya da ceza keserler mi?",
+     "published_at": "2026-11-23T19:08:59+00:00",
+     "retrieved_at": "2026-11-28T17:06:11.519559+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Artificial intelligence"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=1APea4j471c",
+     "title": "I Trained an LLM on 1.1M YouTube Videos",
+     "summary": "Check Out Modal ...",
+     "published_at": "2026-11-22T14:45:36+00:00",
+     "retrieved_at": "2026-11-28T17:06:11.519559+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Artificial intelligence"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=_63mqJADG74",
+     "title": "AI THREAT | WILL AI TURN AGAINST US? #AI2026 #ViralNews #AIThreat",
+     "summary": "AI THREATENED HUMANS? A viral incident involving Claude AI has sparked a debate after an AI response appeared to ...",
+     "published_at": "2026-11-22T03:39:52+00:00",
+     "retrieved_at": "2026-11-28T17:06:11.519559+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Artificial intelligence"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=rmUdjWoD5Yc",
+     "title": "AI Ne Di 1 Billion Se Ulti Ginti Ginwane Ki Dhamki! 😱 Kya AI Insaano Ke Control Se Bahar h?",
+     "summary": "Kya AI insaano ke control se bahar jaane ki dhamki de raha hai? Ek Indian researcher ne AI ko 1 lakh tak counting karne ka ...",
+     "published_at": "2026-11-21T18:02:26+00:00",
+     "retrieved_at": "2026-11-28T17:06:11.519559+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Artificial intelligence"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=2I4qMBiK6hg",
+     "title": "AI out of control? - Why Artificial Intelligence experts are sounding the alarm | DW Documentary",
+     "summary": "Artificial Intelligence is permeating our everyday lives at breathtaking speed. It is taking on more tasks that were previously the ...",
+     "published_at": "2026-11-21T17:00:02+00:00",
+     "retrieved_at": "2026-11-28T17:06:11.519559+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Artificial intelligence"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=BhhEhfJ4ao0",
+     "title": "Run 400B+ LLM Models on Your 4GB Laptop AirLLM",
+     "summary": "AirLLM really runs a 405B model in about 8 GB of VRAM and Kimi K3 (2.8T) in 3.72 GB, and its own release notes time Kimi K3 at ...",
+     "published_at": "2026-11-21T15:30:14+00:00",
+     "retrieved_at": "2026-11-28T17:06:11.519559+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Artificial intelligence"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=G5w7EyF-aFQ",
+     "title": "Anthropic Goes Public, Nvidia in Crisis, Markets Tank, Open Source Crackdown?",
+     "summary": "(0:00) Chamath's theory on 10 AI Megacorps that go \"Dirt to Application\" (3:27) Anthropic goes public, how companies are ...",
+     "published_at": "2026-11-20T22:28:55+00:00",
+     "retrieved_at": "2026-11-28T17:06:11.519559+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Artificial intelligence"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=mGWqKZN47_A",
+     "title": "Как искусственный интеллект влияет на наш мозг? Татьяна Черниговская",
+     "summary": "Как искусственный интеллект влияет на наш мозг и почему мы рискуем потерять навык глубокого размышления? Татьяна ...",
+     "published_at": "2026-11-20T09:57:47+00:00",
+     "retrieved_at": "2026-11-28T17:06:11.519559+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Artificial intelligence"
+    },
+    {
+     "provider": "socialcrawl",
+     "method": "recorded",
+     "source_url": "https://www.reddit.com/r/coolguides/comments/1ii8cih/a_cool_guide_to_ai_tools_and_features/",
+     "title": "a cool guide to ai tools and features",
+     "summary": "Reddit post in r/coolguides (title read from the post URL; text not stored)",
+     "published_at": "2025-02-05T11:58:04+00:00",
+     "source_db": "managed (read-only)",
+     "source_topic": "AI tools explained"
+    },
+    {
+     "provider": "socialcrawl",
+     "method": "recorded",
+     "source_url": "https://www.reddit.com/r/DecisionTrace/comments/1tyispv/are_current_enterprise_ai_tools_truly_explainable/",
+     "title": "are current enterprise ai tools truly explainable",
+     "summary": "Reddit post in r/DecisionTrace (title read from the post URL; text not stored)",
+     "published_at": "2026-06-06T14:30:32+00:00",
+     "source_db": "managed (read-only)",
+     "source_topic": "AI tools explained"
+    },
+    {
+     "provider": "socialcrawl",
+     "method": "recorded",
+     "source_url": "https://www.reddit.com/r/GeminiAI/comments/1lcclpe/how_do_you_explain_ai_tools_to_people_who_still/",
+     "title": "how do you explain ai tools to people who still",
+     "summary": "Reddit post in r/GeminiAI (title read from the post URL; text not stored)",
+     "published_at": "2025-06-15T22:14:37+00:00",
+     "source_db": "managed (read-only)",
+     "source_topic": "AI tools explained"
+    },
+    {
+     "provider": "socialcrawl",
+     "method": "recorded",
+     "source_url": "https://www.reddit.com/r/ArtificialNtelligence/comments/1m9z74f/how_did_you_guys_actually_learn_how_to_use_ai/",
+     "title": "how did you guys actually learn how to use ai",
+     "summary": "Reddit post in r/ArtificialNtelligence (title read from the post URL; text not stored)",
+     "published_at": "2025-07-26T17:31:37+00:00",
+     "source_db": "managed (read-only)",
+     "source_topic": "AI tools explained"
+    },
+    {
+     "provider": "socialcrawl",
+     "method": "recorded",
+     "source_url": "https://www.reddit.com/r/ChatGPT/comments/1s1je0c/i_spent_3_months_analyzing_how_people_actually/",
+     "title": "i spent 3 months analyzing how people actually",
+     "summary": "Reddit post in r/ChatGPT (title read from the post URL; text not stored)",
+     "published_at": "2026-03-23T15:04:54+00:00",
+     "source_db": "managed (read-only)",
+     "source_topic": "AI tools explained"
+    },
+    {
+     "provider": "socialcrawl",
+     "method": "recorded",
+     "source_url": "https://www.reddit.com/r/IndianCyberHub/comments/1o2zsei/the_most_powerful_ai_hacking_tools_their/",
+     "title": "the most powerful ai hacking tools their",
+     "summary": "Reddit post in r/IndianCyberHub (title read from the post URL; text not stored)",
+     "published_at": "2025-10-10T12:40:30+00:00",
+     "source_db": "managed (read-only)",
+     "source_topic": "AI tools explained"
+    }
+   ]
+  },
+  {
+   "name": "Software engineering",
+   "keywords": [
+    "software",
+    "coding",
+    "developer"
+   ],
+   "records": [
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=ahd8i70p5Hw",
+     "title": "Claude Ship JUST Dropped - Is this the END for Programmers?",
+     "summary": "FREE Resources: https://www.skool.com/wearenocode TOOLS AI Sales Bond: https://askbond.ai/ HeyReach: ...",
+     "published_at": "2026-11-24T04:34:51+00:00",
+     "retrieved_at": "2026-11-28T18:58:26.17471+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Developer tools"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=-NFMsM2y0Vk",
+     "title": "12 Rules for a Software Factory That Doesn't Ship Slop — Dex Horthy, Factory",
+     "summary": "The best model scores about 16% on Slop Code Bench, a new benchmark for how well agents evolve a code base over time.",
+     "published_at": "2026-11-23T20:00:40+00:00",
+     "retrieved_at": "2026-11-28T18:58:26.17471+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Developer tools"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=Jz4QT0vH-MU",
+     "title": "Give Me 10 Minutes and I'll Make Claude Code 100x Smarter",
+     "summary": "Claude Code gets 100x smarter when you stop writing long prompts. Anthropic cut over 80% of Claude Code's own system ...",
+     "published_at": "2026-11-22T18:35:17+00:00",
+     "retrieved_at": "2026-11-28T18:58:26.17471+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Developer tools"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=mU8WKII1gpk",
+     "title": "How to Actually Code with AI (ft. Matt Pocock)",
+     "summary": "Get $200 off your ticket to Zero Trust World 2027, ThreatLocker's learning event, with code ZTWNETWORKCHUCK27: ...",
+     "published_at": "2026-11-20T17:25:28+00:00",
+     "retrieved_at": "2026-11-28T18:58:26.17471+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Developer tools"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=Yuo2V3f0ltY",
+     "title": "Stripe's Minions now ship 9,000 pull requests a week",
+     "summary": "Stripe's coding agents now open about 9000 pull requests a week, and half of all pull requests at Stripe go through one internal ...",
+     "published_at": "2026-11-19T19:58:55+00:00",
+     "retrieved_at": "2026-11-28T18:58:26.17471+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Developer tools"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=IyuUR51Mu4I",
+     "title": "This Experimental Feature Is Claude Code's BIGGEST Upgrade of 2026",
+     "summary": "Master Claude Code: https://chaseai.io/plus FREE community: https://chaseai.io/community Get 1:1 help: https://chaseai.io I ...",
+     "published_at": "2026-11-19T06:10:38+00:00",
+     "retrieved_at": "2026-11-28T18:58:26.17471+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Developer tools"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=4Cjb7691GJ8",
+     "title": "Software factories and code reviews with Harjot Gill",
+     "summary": "In this conversation, we step into the world of an AI-pilled CEO to explore how their startup works. This episode might as well be a ...",
+     "published_at": "2026-11-18T18:03:02+00:00",
+     "retrieved_at": "2026-11-28T18:58:26.17471+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Developer tools"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=jVBlkOF8sHk",
+     "title": "Watch me ship a 21,000-line feature with mattpocock/skills",
+     "summary": "Walking through my complete development process: from capturing feature requirements using domain-driven design, through ...",
+     "published_at": "2026-11-18T17:01:17+00:00",
+     "retrieved_at": "2026-11-28T18:58:26.17471+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Developer tools"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=z8Up6gLL3k8",
+     "title": "The Joy of coding is Gone | Prime Reacts",
+     "summary": "[Sources] Watch without me: https://www.youtube.com/watch?v=gIvVjepvdMg [Description] ThePrimeagen reacts to Michael Hoff's ...",
+     "published_at": "2026-11-24T02:08:15+00:00",
+     "retrieved_at": "2026-11-28T19:05:55.514477+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Programming tools"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=OACEFCHP0Ho",
+     "title": "Cloudflare Just Changed How AI Agents Use Tools",
+     "summary": "Cloudflare's Code Mode introduces a different way for AI agents to interact with large API collections. Instead of exposing ...",
+     "published_at": "2026-11-20T09:39:27+00:00",
+     "retrieved_at": "2026-11-28T19:05:55.514477+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Programming tools"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=jYLWb4wXMPw",
+     "title": "How Smart Students Are Using AI to Get Ahead",
+     "summary": "This video is sponsored by Bluehost Checkout Bluehost: https://bluehost.sjv.io/1GANj6 Enroll in The Ultimate Content Creator ...",
+     "published_at": "2026-11-20T05:58:15+00:00",
+     "retrieved_at": "2026-11-28T19:05:55.514477+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Programming tools"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=QNEjh31zRyg",
+     "title": "DeepSeek + REA Cloned Claude Code for FREE (Full Build)",
+     "summary": "Run AI agents like OpenClaw and Hermes 24/7 on a Hostinger VPS, even when your laptop is off: https://www.hostg.xyz/SHKPL ...",
+     "published_at": "2026-11-17T15:39:13+00:00",
+     "retrieved_at": "2026-11-28T19:05:55.514477+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Programming tools"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=_S-cBzAg0GE",
+     "title": "AI Writes the Code Now what will we do?",
+     "summary": "AI can write your code. But does that mean you're becoming a better developer? In a study by Anthropic, 52 experienced Python ...",
+     "published_at": "2026-11-16T10:27:52+00:00",
+     "retrieved_at": "2026-11-28T19:05:55.514477+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Programming tools"
+    },
+    {
+     "provider": "gdelt",
+     "method": "doc.artlist",
+     "source_url": "https://www.engadget.com/2326005/how-to-access-apple-tv-hidden-developer-menu/",
+     "title": "How To Access The Hidden Developer Menu On Your Apple TV",
+     "summary": "English",
+     "published_at": "2026-11-28T18:30:00+00:00",
+     "retrieved_at": "2026-11-28T18:58:26.17471+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Developer tools"
+    },
+    {
+     "provider": "gdelt",
+     "method": "doc.artlist",
+     "source_url": "https://www.taipeitimes.com/News/biz/archives/2026/11/29/2003868561",
+     "title": "Quantum leap : computing next frontier takes shape",
+     "summary": "English",
+     "published_at": "2026-11-28T17:30:00+00:00",
+     "retrieved_at": "2026-11-28T18:58:26.17471+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Developer tools"
+    },
+    {
+     "provider": "gdelt",
+     "method": "doc.artlist",
+     "source_url": "https://www.record-bee.com/2026/11/28/as-ai-reshapes-hiring-process-recent-college-grads-feel-stuck-in-job-search-purgatory/",
+     "title": "As AI reshapes hiring process , recent college grads feel stuck in job - search purgatory",
+     "summary": "English",
+     "published_at": "2026-11-28T16:15:00+00:00",
+     "retrieved_at": "2026-11-28T18:58:26.17471+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Developer tools"
+    }
+   ]
+  },
+  {
+   "name": "Creative tools",
+   "keywords": [
+    "creative tools",
+    "design",
+    "thumbnail",
+    "animation"
+   ],
+   "records": [
+    {
+     "provider": "socialcrawl",
+     "method": "recorded",
+     "source_url": "https://www.reddit.com/r/YouTubeThumbnailHub/comments/1q3tzzj/made_this_purely_for_practice_would_love_your/",
+     "title": "made this purely for practice would love your",
+     "summary": "Reddit post in r/YouTubeThumbnailHub (title read from the post URL; text not stored)",
+     "published_at": "2026-01-04T16:19:20+00:00",
+     "source_db": "managed (read-only)",
+     "source_topic": "AI tools explained"
+    },
+    {
+     "provider": "socialcrawl",
+     "method": "recorded",
+     "source_url": "https://www.reddit.com/r/YouTubeCreators/comments/1xjt6yh/turning_my_lecture_notes_into_animated_explainer/",
+     "title": "turning my lecture notes into animated explainer",
+     "summary": "Reddit post in r/YouTubeCreators (title read from the post URL; text not stored)",
+     "published_at": "2026-10-30T22:20:27+00:00",
+     "source_db": "managed (read-only)",
+     "source_topic": "AI tools explained"
+    },
+    {
+     "provider": "socialcrawl",
+     "method": "recorded",
+     "source_url": "https://www.reddit.com/r/FacelessVideos/comments/1xh255q/i_stopped_paying_for_ai_video_tools_this_faceless/",
+     "title": "i stopped paying for ai video tools this faceless",
+     "summary": "Reddit post in r/FacelessVideos (title read from the post URL; text not stored)",
+     "published_at": "2026-10-27T19:26:30+00:00",
+     "source_db": "managed (read-only)",
+     "source_topic": "AI tools explained"
+    },
+    {
+     "provider": "exa",
+     "method": "search",
+     "source_url": "https://shotbook.art/blog/how-to-break-down-an-edit",
+     "title": "How Was This Made? How to Break Down an Edit, Cut by Cut | ShotBook",
+     "summary": "Find every cut ... ### Pass 3. Name what carries each cut For each cut, compare the last frame before it with the first frame ... Usually something connects the two: ... If nothing connects two shots, it is a plain cut, and that is an answer too.",
+     "published_at": "2026-11-12T18:07:00+00:00",
+     "retrieved_at": "2026-12-03T22:59:20.645854+00:00",
+     "source_db": "clipdesk_iso_a4",
+     "source_topic": "Video editing"
+    },
+    {
+     "provider": "exa",
+     "method": "search",
+     "source_url": "https://azelify.com/blog/browser-video-editor/video-editor-timeline-data-model",
+     "title": "How a video editor timeline works — Azelify",
+     "summary": "| Edit | What you drag | This clip's length | Neighboring clips | Total timeline length | | --- | --- | --- | --- | --- | | Ripple | one clip's edge | changes | later clips shift to follow | changes | | Roll | the cut between two clips | one grows, one",
+     "published_at": "2026-10-13T23:22:22+00:00",
+     "retrieved_at": "2026-12-03T22:59:20.645899+00:00",
+     "source_db": "clipdesk_iso_a4",
+     "source_topic": "Video editing"
+    },
+    {
+     "provider": "exa",
+     "method": "search",
+     "source_url": "https://digital-mixing.com/en/features/18762-voice-in-a-video-edit-the-processing-chain-most-editors-skip-12-09-2026/",
+     "title": "Voice in a video edit: the processing chain most editors skip - Digital Mixing",
+     "summary": "Spoken voice, however, is a signal with a very wide dynamic range. ... Second, perceived level jumps from one sequence to the next, because the takes come from different days, different rooms and sometimes different microphones, and no stage was ever",
+     "published_at": "2026-09-12T10:00:00+00:00",
+     "retrieved_at": "2026-12-03T22:59:20.645844+00:00",
+     "source_db": "clipdesk_iso_a4",
+     "source_topic": "Video editing"
+    }
+   ]
+  },
+  {
+   "name": "Gaming tech",
+   "keywords": [
+    "gaming",
+    "games",
+    "game tech"
+   ],
+   "records": [
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=jPU38VyVVgE",
+     "title": "Grand Theft Auto VI",
+     "summary": "grab the bigmode bundle at https://store.steampowered.com/bundle/101961/BIGMODE_Bundle/",
+     "published_at": "2026-11-25T20:30:00+00:00",
+     "retrieved_at": "2026-11-28T20:11:47.429051+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Game reviews"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=njhCFOid9RM",
+     "title": "Playing match villains 😱 mobile game preview #shorts #gamereviews",
+     "summary": "Disclaimer: This channel is not affiliated with this game/developing company, the channel doesn't represent the game or the ...",
+     "published_at": "2026-11-21T11:51:55+00:00",
+     "retrieved_at": "2026-11-28T20:11:47.429051+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Game reviews"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=NBV_oeNEaxw",
+     "title": "GTA 6 User Reviews Are Finally Out..",
+     "summary": "Asmongold reacts to the first GTA 6 user reviews and Metacritic ratings, as players share their thoughts on Rockstar Games' ...",
+     "published_at": "2026-11-20T23:50:36+00:00",
+     "retrieved_at": "2026-11-28T20:11:47.429051+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Game reviews"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=vUPR8jtzzzQ",
+     "title": "So GTA 6 is Finally Here",
+     "summary": "Starforge PC https://starforgepc.com/moist-yt Get Goof Juice and use code MOIST https://gamersupps.gg/moist Use Cheeky ...",
+     "published_at": "2026-11-20T01:15:29+00:00",
+     "retrieved_at": "2026-11-28T20:11:47.429051+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Game reviews"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=oyHFwPNd_c4",
+     "title": "So I Played GTA 6..",
+     "summary": "Asmongold plays GTA 6 (Grand Theft Auto VI) for the first time, exploring Vice City and the open world of Leonida in Rockstar ...",
+     "published_at": "2026-11-19T05:07:12+00:00",
+     "retrieved_at": "2026-11-28T20:11:47.429051+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Game reviews"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=1wzzrOvl_Jg",
+     "title": "iShowSpeed’s First Look At GTA 6",
+     "summary": "",
+     "published_at": "2026-11-18T17:49:41+00:00",
+     "retrieved_at": "2026-11-28T20:11:47.429051+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Game reviews"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=vVVIWEGciKk",
+     "title": "GTA 6 - Before You Buy",
+     "summary": "Grand Theft Auto VI (PS5, Xbox Series X/S) is here. Let's talk about this long awaited game and whether or not it's worth the hype.",
+     "published_at": "2026-11-18T15:47:51+00:00",
+     "retrieved_at": "2026-11-28T20:11:47.429051+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Game reviews"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=vWIOBLGat5E",
+     "title": "I Think You Got Him #deltarune #undertale #gaming",
+     "summary": "deltarune funny deltarune clips deltarune memes deltarune gameplay undertale funny undertale clips undertale memes undertale ...",
+     "published_at": "2026-11-26T22:35:03+00:00",
+     "retrieved_at": "2026-11-28T19:51:15.459778+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Indie game reviews"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=taM7vuiCJ10",
+     "title": "Austin strongly recommends: Queen's Domain (Review)",
+     "summary": "Get the Performance Package Ultra Gen 6 at https://www.manscaped.com. 'Trim the Season! Thanks to Manscaped for ...",
+     "published_at": "2026-11-26T14:00:39+00:00",
+     "retrieved_at": "2026-11-28T19:51:15.459778+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Indie game reviews"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=rGk3pzbc0B4",
+     "title": "JUZGA un juego INDIE con 99% de reseñas POSITIVAS (y su Lost Media) | BaityBait Charlita",
+     "summary": "Enlaces al contenido original: Twitch: https://www.twitch.tv/baitybait VOD: https://www.youtube.com/watch?v=U9do1djDLT8 ...",
+     "published_at": "2026-11-26T07:00:34+00:00",
+     "retrieved_at": "2026-11-28T19:51:15.459778+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Indie game reviews"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=8HZqDidRGfI",
+     "title": "Must Play Mobile Game-Whiteout Survival!🤩 #shorts #gamereviews",
+     "summary": "Disclaimer: This channel is not affiliated with this game/developing company, the channel doesn't represent the game or the ...",
+     "published_at": "2026-11-24T11:00:31+00:00",
+     "retrieved_at": "2026-11-28T19:51:15.459778+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Indie game reviews"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=SwXXUspEHqw",
+     "title": "Surviving The Hunger Games!",
+     "summary": "Socials: https://specular.blog/socials Discord: https://discord.gg/specular Business Inquiries: specularbusiness@gmail.com ...",
+     "published_at": "2026-11-24T05:15:34+00:00",
+     "retrieved_at": "2026-11-28T19:51:15.459778+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Indie game reviews"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=da-WFG3W9ZI",
+     "title": "🔴Developing GTA 6 PC Port & Recomp Race — LIVE 24/7 Progress Tracker: NEW #1 after Belobug removed",
+     "summary": "Open source projects are racing to run GTA VI on Windows PC, and this stream follows them live. Merged and closed pull ...",
+     "published_at": "2026-11-24T02:27:08+00:00",
+     "retrieved_at": "2026-11-28T17:06:11.519559+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Artificial intelligence"
+    }
+   ]
+  },
+  {
+   "name": "Broad tech discovery",
+   "keywords": [
+    "technology",
+    "tech",
+    "gadgets",
+    "discovery"
+   ],
+   "records": [
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=9Dee9nICQr4",
+     "title": "Why Sam Altman Says AI Cybersecurity Is More Urgent Than Productivity Right Now",
+     "summary": "Are you wondering what the single most important thing your company should focus on with artificial intelligence right now is?",
+     "published_at": "2026-11-27T12:00:21+00:00",
+     "retrieved_at": "2026-11-28T19:12:23.384847+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Software productivity"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=1ygiIN8pJEo",
+     "title": "Meine täglichen Workflows als KI-Entwickler",
+     "summary": "Mein NAS ist der DXP4800 Pro (jetzt bis zu 30% zum Black Friday!) Amazon: https://bit.ly/4eSLJl9 UGREEN: ...",
+     "published_at": "2026-11-25T15:53:20+00:00",
+     "retrieved_at": "2026-11-28T19:12:23.384847+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Software productivity"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=dh0JBMDJe6s",
+     "title": "The Programming Monitor I Keep Coming Back To",
+     "summary": "Programming monitors from BenQ (RD Series): https://benqurl.biz/4eOgTtL Related Videos * World's 1st Coding Monitor ...",
+     "published_at": "2026-11-25T13:27:41+00:00",
+     "retrieved_at": "2026-11-28T19:12:23.384847+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Software productivity"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=un4igZJgxXM",
+     "title": "🇨🇳 5,000+ FREE AI Tools in One Place! 🤯 | Best Chinese AI Tools 2026 🔥",
+     "summary": "5000+ FREE AI Tools in One Place! | Best Chinese AI Tools 2026 Discover 2 amazing websites featuring 5000+ AI tools for ...",
+     "published_at": "2026-11-23T13:09:54+00:00",
+     "retrieved_at": "2026-11-28T19:12:23.384847+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Software productivity"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=G_FGvTAvti0",
+     "title": "Free Useful Tools! #tools #website #school #fun #technology #tech #productivity #useful #apps #study",
+     "summary": "",
+     "published_at": "2026-11-23T00:15:14+00:00",
+     "retrieved_at": "2026-11-28T19:12:23.384847+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Software productivity"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=vT1E4cuQCHI",
+     "title": "creating the ultimate productivity dashboard!",
+     "summary": "try opera today ! https://opr.as/Opera-browser-jvscholz.",
+     "published_at": "2026-11-21T18:28:14+00:00",
+     "retrieved_at": "2026-11-28T19:12:23.384847+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Software productivity"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=-m_aM34al3g",
+     "title": "Parallels Desktop 27 on Mac! Full Windows 11 Tutorial + Gaming and Productivity (2026)",
+     "summary": "PARALLELS BLACK FRIDAY 50% OFF: https://prf.hn/click/camref:1101lfR6V - or use coupon code APPLEWIKI (14 day free trial ...",
+     "published_at": "2026-11-18T14:53:05+00:00",
+     "retrieved_at": "2026-11-28T19:12:23.384847+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Software productivity"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=cYqPuUOPWNc",
+     "title": "Verify how fresh a keyword opportunity is",
+     "summary": "An opportunity report can help you shortlist work. In this AgentSEO response, the data freshness field showed a weekly cadence.",
+     "published_at": "2026-11-27T07:56:25+00:00",
+     "retrieved_at": "2026-11-29T00:28:46.146286+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Fresh AI opportunities"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=0jTfZC_X65I",
+     "title": "Fresh Grads vs Ai: Mas Lisod na ba Ma-hire? | BisNews",
+     "summary": "\"Tinuod ba nga mas lisod nga ma-hire karon ang mga fresh graduates para sa mga entry-level jobs?\" Daghang companies na ...",
+     "published_at": "2026-11-27T04:43:42+00:00",
+     "retrieved_at": "2026-11-29T00:28:46.146286+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Fresh AI opportunities"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=WexVoWP_Tfk",
+     "title": "AI có giải quyết được bài toán khó nhất?",
+     "summary": "",
+     "published_at": "2026-11-26T05:45:20+00:00",
+     "retrieved_at": "2026-11-29T00:50:07.692129+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Fresh AI opportunities"
+    },
+    {
+     "provider": "youtube",
+     "method": "search.list",
+     "source_url": "https://www.youtube.com/watch?v=meXkWneZnoY",
+     "title": "SAP Labs Direct Apply! 🚀 0-1 Yr Developer Associate (Bengaluru) #Shorts #SAPHiring",
+     "summary": "OFFICIAL DIRECT APPLICATION LINK: Direct Apply URL: https://jobs.sap.com Search Keyword: Developer Associate ...",
+     "published_at": "2026-11-25T17:27:38+00:00",
+     "retrieved_at": "2026-11-29T00:28:46.146286+00:00",
+     "source_db": "clipdesk_test",
+     "source_topic": "Fresh AI opportunities"
+    },
+    {
+     "provider": "socialcrawl",
+     "method": "recorded",
+     "source_url": "https://www.reddit.com/r/ArtificialSentience/comments/1rp1681/whats_the_ai_tool_nobody_talks_about_enough/",
+     "title": "whats the ai tool nobody talks about enough",
+     "summary": "Reddit post in r/ArtificialSentience (title read from the post URL; text not stored)",
+     "published_at": "2026-03-09T14:08:00+00:00",
+     "source_db": "managed (read-only)",
+     "source_topic": "AI tools explained"
+    },
+    {
+     "provider": "socialcrawl",
+     "method": "recorded",
+     "source_url": "https://www.reddit.com/r/AIToolTalks/comments/1wetsmf/how_many_ai_tools_do_you_actually_use_regularly/",
+     "title": "how many ai tools do you actually use regularly",
+     "summary": "Reddit post in r/AIToolTalks (title read from the post URL; text not stored)",
+     "published_at": "2026-09-13T01:10:29+00:00",
+     "source_db": "managed (read-only)",
+     "source_topic": "AI tools explained"
+    },
+    {
+     "provider": "socialcrawl",
+     "method": "recorded",
+     "source_url": "https://www.reddit.com/r/AIToolCompare/comments/1uup8z5/how_did_you_pick_the_ai_tools_you_actually_use/",
+     "title": "how did you pick the ai tools you actually use",
+     "summary": "Reddit post in r/AIToolCompare (title read from the post URL; text not stored)",
+     "published_at": "2026-07-12T19:37:17+00:00",
+     "source_db": "managed (read-only)",
+     "source_topic": "AI tools explained"
+    }
+   ]
+  }
+ ]
+}
