@@ -86,7 +86,7 @@ export function LiveOutput({
         const next = await fetchLive(jobId, ctrl.signal);
         if (ctrl.signal.aborted) return;
         if (next === null) {
-          setError("This AI task is no longer available.");
+          setError("This task has ended. Nothing is being written right now — the result appears in the idea or production.");
           return;
         }
         setJob(next);
