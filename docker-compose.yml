@@ -55,6 +55,10 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-https://opencode.ai/zen/v1}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
+      # Host Ollama for embeddings and model-residency probes. Inside the
+      # container `127.0.0.1` is the container itself, so the host bridge name
+      # is the default; `localhost` does not resolve to the host.
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       # Inference execution mode: LOCAL_DIRECT | REMOTE_WORKER |
       # AUTHORIZED_CLOUD_PROVIDER | UNAVAILABLE. Empty derives from LLM_PROVIDER.
       EXECUTION_MODE: ${EXECUTION_MODE:-}
@@ -139,8 +143,13 @@ services:
       context: .
       dockerfile: worker/Dockerfile
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql://clipdesk:clipdesk@db:5432/clipdesk}
-      DATABASE_URL_DIRECT: ${DATABASE_URL_DIRECT:-postgresql://clipdesk:clipdesk@db:5432/clipdesk}
+      # The worker runs inside this compose network, so `db` is the same
+      # database the API uses. `.env`'s DATABASE_URL is the host's SSH tunnel:
+      # inside the container `127.0.0.1` is the container itself, which is the
+      # crash loop (105 restarts). Override with WORKER_DATABASE_URL if the
+      # worker ever has to leave this network.
+      DATABASE_URL: ${WORKER_DATABASE_URL:-postgresql://clipdesk:clipdesk@db:5432/clipdesk}
+      DATABASE_URL_DIRECT: ${WORKER_DATABASE_URL_DIRECT:-postgresql://clipdesk:clipdesk@db:5432/clipdesk}
       SESSION_SECRET: ${SESSION_SECRET:-dev-session-secret-change-me}
       STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
       STORAGE_LOCAL_DIR: /data/storage
