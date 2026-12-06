@@ -1,5 +1,23 @@
 # Build state
 
+## Research throughput (measured 2026-12-07, paired Mac, qwen3.6:35b-mlx)
+
+Weak-evidence topic ("Film camera restoration"), standard daily run:
+
+| Metric | Before consolidation | After |
+| --- | --- | --- |
+| Inference calls | 11 | **2** (1 warm-up + 1 ideation) |
+| Ideas delivered | 1 | **4** |
+| Run wall time | 458 s | **123.6 s** |
+| First idea | 363 s | delivered progressively in the single batch |
+
+Script on the same idea: narration ready in **60 s** (6 beats, 10,914 chars) with the
+package fill deferred until after the save. The package fields are still pending on
+the manual-regenerate path (the fill call is swallowed when the worker is busy) — P1.
+
+Gates: no official/authoritative record → one generation, no recovery passes, no
+premise tournament, no critique. Strong evidence keeps the existing multi-round path.
+
 ## Creative model routing (measured 2026-12-06, paired Mac)
 
 Identical creative prompt, local Ollama, `think=false`:
