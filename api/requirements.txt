@@ -13,3 +13,6 @@ simpleobsws==1.4.3
 # Production dossier PDF: embedded font, HarfBuzz shaping for Urdu RTL.
 fpdf2==2.9.0
 uharfbuzz==0.57.0
+# Local main-text extraction of permitted pages (Apache-2.0; optional at runtime,
+# app/sources/extract.py falls back to a plain extractor without it).
+trafilatura==2.4.0

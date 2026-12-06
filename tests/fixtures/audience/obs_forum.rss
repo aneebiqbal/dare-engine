@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <language>en-US</language>
+    <title>OBS Forums</title>
+    <description>Discussion forums for OBS Studio, the free and open source software for video recording and live streaming.</description>
+    <pubDate>Thu, 03 Dec 2026 23:00:14 +0000</pubDate>
+    <lastBuildDate>Thu, 03 Dec 2026 23:00:14 +0000</lastBuildDate>
+    <generator>OBS Forums</generator>
+    <link>https://obsproject.com/forum/</link>
+    <atom:link rel="self" type="application/rss+xml" href="https://obsproject.com/forum/list/-/index.rss"/>
+    <item>
+      <title>NowPlaying Widget for OBS, Supports Spotify, YoutubeMusic, QQMusic, and More</title>
+      <pubDate>Thu, 03 Dec 2026 21:39:59 +0000</pubDate>
+      <link>https://obsproject.com/forum/threads/nowplaying-widget-for-obs-supports-spotify-youtubemusic-qqmusic-and-more.196014/</link>
+      <guid isPermaLink="false">urn:xenforo:thread:196014</guid>
+      <author>invalid@example.com (lingeriegoat)</author>
+      <category domain="https://obsproject.com/forum/list/plugins.35/"><![CDATA[Plugins]]></category>
+      <dc:creator>(removed)</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">lingeriegoat submitted a new resource:<br />
+<br />
+<a href="https://obsproject.com/forum/resources/native-nowplaying-widget-for-obs.2638/" class="link link--internal"><span class="bbPlain">Native NowPlaying Widget for OBS</span></a> - <span class="bbPlain">An entirely self contained NowPlaying widget that does not require external programs</span><br />
+<br />
+
+
+
+
+<blockquote data-attributes="" data-quote="" data-source=""
+	class="bbCodeBlock bbCodeBlock--expandable bbCodeBlock--quote js-expandWatch">
+	
+	<div class="bbCodeBlock-content">
+		
+		<div class="bbCodeBlock-expandContent js-expandContent ">
+			This plugin allows you to have a native &quot;now playing&quot; widget inside of OBS. No need for additional programs or web servers or browser sources or any of that stuff. This is all native inside of OBS.<br />
+<br />
+<br />
+Works for Spotify, YoutubeMusic desktop clients, and Apple Music. More services may be added later if they are...
+		</div>
+		<div class="bbCodeBlock-expandLink js-expandLink"><a role="button" tabindex="0">Click to expand...</a></div>
+	</div>
+</blockquote><br />
+<a href="https://obsproject.com/forum/threads/nowplaying-widget-for-obs-supports-spotify-youtubemusic-qqmusic-and-more.196014/" class="link link--internal">Read more</a></div>]]></content:encoded>
+      <slash:comments>40</slash:comments>
+    </item>
+    <item>
+      <title>Spout2OverlayHUD</title>
+      <pubDate>Thu, 03 Dec 2026 21:23:57 +0000</pubDate>
+      <link>https://obsproject.com/forum/threads/spout2overlayhud.185178/</link>
+      <guid isPermaLink="false">urn:xenforo:thread:185178</guid>
+      <author>invalid@example.com (Marsic1)</author>
+      <category domain="https://obsproject.com/forum/list/tools.27/"><![CDATA[Tools]]></category>
+      <dc:creator>(removed)</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">Marsic1 submitted a new resource:<br />
+<br />
+<a href="https://obsproject.com/forum/resources/spout2overlayhud.2121/" class="link link--internal"><span class="bbPlain">Spout2OverlayHUD</span></a> - <span class="bbPlain">App that displays Spout2 signal as a HUD overlay on windows, use scenes and sources as overlay</span><br />
+<br />
+
+
+
+
+<blockquote data-attributes="" data-quote="" data-source=""
+	class="bbCodeBlock bbCodeBlock--expandable bbCodeBlock--quote js-expandWatch">
+	
+	<div class="bbCodeBlock-content">
+		
+		<div class="bbCodeBlock-expandContent js-expandContent ">
+			<h3 class="bbHeading">Spout2OverlayHUD&#8203;</h3> <b>Spout2OverlayHUD</b> is a Windows application that displays a Spout2 sender signal as a HUD overlay, with direct access to OpenGL textures. Perfect for integrating OBS scenes and sources directly on your screen!<br />
+<br />
+<hr /><h3 class="bbHeading">✨ Features&#8203;</h3>✅ <b>Low latency</b>: The signal is rendered as an...
+		</div>
+		<div class="bbCodeBlock-expandLink js-expandLink"><a role="button" tabindex="0">Click to expand...</a></div>
+	</div>
+</blockquote><br />
+<a href="https://obsproject.com/forum/threads/spout2overlayhud.185178/" class="link link--internal">Read more</a></div>]]></content:encoded>
+      <slash:comments>8</slash:comments>
+    </item>
+    <item>
+      <title>DroidCam Virtual Output</title>
+      <pubDate>Thu, 03 Dec 2026 18:24:20 +0000</pubDate>
+      <link>https://obsproject.com/forum/threads/droidcam-virtual-output.158752/</link>
+      <guid isPermaLink="false">urn:xenforo:thread:158752</guid>
+      <author>invalid@example.com (dev47)</author>
+      <category domain="https://obsproject.com/forum/list/plugins.35/"><![CDATA[Plugins]]></category>
+      <dc:creator>(removed)</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">dev47 submitted a new resource:<br />
+<br />
+<a href="https://obsproject.com/forum/resources/droidcam-virtual-output.1580/" class="link link--internal"><span class="bbPlain">DroidCam Virtual Output</span></a> - <span class="bbPlain">An alternative virtual output plugin</span><br />
+<br />
+
+
+
+
+<blockquote data-attributes="" data-quote="" data-source=""
+	class="bbCodeBlock bbCodeBlock--expandable bbCodeBlock--quote js-expandWatch">
+	
+	<div class="bbCodeBlock-content">
+		
+		<div class="bbCodeBlock-expandContent js-expandContent ">
+			This is an alternative virtual output plugin that connects OBS Studio with the DroidCam virtual camera drivers on Windows.<br />
+<br />
+<b>Key differences</b><br />
+<br />
+Existing virtualcam implementations use DirectShow, whereas DroidCam uses kernel drivers which closer simulate hardware. This approach is more complex but results in wider support for apps.<br />
+<br />
+For audio: all apps/programs should...
+		</div>
+		<div class="bbCodeBlock-expandLink js-expandLink"><a role="button" tabindex="0">Click to expand...</a></div>
+	</div>
+</blockquote><br />
+<a href="https://obsproject.com/forum/threads/droidcam-virtual-output.158752/" class="link link--internal">Read more</a></div>]]></content:encoded>
+      <slash:comments>89</slash:comments>
+    </item>
+    <item>
+      <title>Scoreboard overlay for handicapped pool games</title>
+      <pubDate>Thu, 03 Dec 2026 14:36:17 +0000</pubDate>
+      <link>https://obsproject.com/forum/threads/scoreboard-overlay-for-handicapped-pool-games.197045/</link>
+      <guid isPermaLink="false">urn:xenforo:thread:197045</guid>
+      <author>invalid@example.com (Stu-Aspinall)</author>
+      <category domain="https://obsproject.com/forum/list/resource-requests.29/"><![CDATA[Resource Requests]]></category>
+      <dc:creator>(removed)</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">Hi<br />
+<br />
+Im looking to start streaming some pool games from a competition in our local sports club, where the competition is handicapped based on players abilities.  All games are a race to 5, but some players, depending on who they play, may start off at -2 or -3.  Does anyone know a scoreboard overlay I can use in OBS, where the names can be put in, and their handicaps applied with a minus figure.<br />
+<br />
+Also, anyone got any tips for setting up....ie webcam make etc...and do I just need obs and a...<br />
+<br />
+<a href="https://obsproject.com/forum/threads/scoreboard-overlay-for-handicapped-pool-games.197045/" class="link link--internal">Read more</a></div>]]></content:encoded>
+      <slash:comments>0</slash:comments>
+    </item>
+    <item>
+      <title>Audio monitoring drift over time</title>
+      <pubDate>Thu, 03 Dec 2026 12:09:12 +0000</pubDate>
+      <link>https://obsproject.com/forum/threads/audio-monitoring-drift-over-time.196926/</link>
+      <guid isPermaLink="false">urn:xenforo:thread:196926</guid>
+      <author>invalid@example.com (mavv)</author>
+      <category domain="https://obsproject.com/forum/list/general-development.21/"><![CDATA[General Development]]></category>
+      <dc:creator>(removed)</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">So I searched forum and found temporary solution to mute/unmute monitoring, but nothing else. Audio monitoring getting lag over time. I used native audio out from system / headphone attached to mini mac directly.<br />
+<br />
+What is today status of this?<br />
+<br />
+It appeared for me on windows and mac, mac is just fresh installation of system, only few apps installed. I think also good configured, all outputs at 48KHz, and drift is still there.<br />
+Please advice what I else should pay attenction to? I found also...<br />
+<br />
+<a href="https://obsproject.com/forum/threads/audio-monitoring-drift-over-time.196926/" class="link link--internal">Read more</a></div>]]></content:encoded>
+      <slash:comments>2</slash:comments>
+    </item>
+    <item>
+      <title>Screen capture (Pipewire) selector popups on every startup</title>
+      <pubDate>Thu, 03 Dec 2026 10:58:17 +0000</pubDate>
+      <link>https://obsproject.com/forum/threads/screen-capture-pipewire-selector-popups-on-every-startup.197040/</link>
+      <guid isPermaLink="false">urn:xenforo:thread:197040</guid>
+      <author>invalid@example.com (Adrian Tepez)</author>
+      <category domain="https://obsproject.com/forum/list/linux-support.34/"><![CDATA[Linux Support]]></category>
+      <dc:creator>(removed)</dc:creator>
+      <content:encoded><![CDATA[<div class="bbWrapper">I have a few scenes with screen capture sources in them. Whenever I run OBS, I get window selector popups asking me to find a window for each one, something like 6 different prompts. There doesn&#039;t seem to be a convenient way to get rid of them, as clicking &quot;Don&#039;t Allow&quot; doesn&#039;t work unless I do them in a specific order, meaning I have to tab to one to figure out which is the &quot;active&quot; popup and then close it. Pressing escape doesn&#039;t close them, and disabling them in sources doesn&#039;t prevent...<br />
+<br />
+<a href="https://obsproject.com/forum/threads/screen-capture-pipewire-selector-popups-on-every-startup.197040/" class="link link--internal">Read more</a></div>]]></content:encoded>
+      <slash:comments>1</slash:comments>
+    </item>
+  </channel>
+</rss>

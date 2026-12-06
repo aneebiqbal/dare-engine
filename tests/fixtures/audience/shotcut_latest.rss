@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:discourse="http://www.discourse.org/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Shotcut Forum - Latest topics</title>
+    <link>https://forum.shotcut.org/latest</link>
+    <description>Latest topics</description>
+    
+      <lastBuildDate>Thu, 03 Dec 2026 17:24:38 +0000</lastBuildDate>
+      <atom:link href="https://forum.shotcut.org/latest.rss" rel="self" type="application/rss+xml" />
+        <item>
+          <title>Ubuntu pro 22.04 bug run</title>
+          <dc:creator>(removed)</dc:creator>
+          <category>Bug</category>
+          <description><![CDATA[
+            <p>Ubuntu 22.04 pro 6.8.0-149-generic</p>
+<p>ram 11.7 GO + NVIDIA Corporation GP106 [GeForce GTX 1060 6GB]</p>
+<p>Launching Shotcut versions 26.10.3 and 26.11.15 does not work.<br>
+Nothing appears on the screen.<br>
+However, version 26.2.26 works without any issues.<br>
+What is the problem?</p>
+            <p><small>2 posts - 2 participants</small></p>
+            <p><a href="https://forum.shotcut.org/t/ubuntu-pro-22-04-bug-run/52337">Read full topic</a></p>
+          ]]></description>
+          <link>https://forum.shotcut.org/t/ubuntu-pro-22-04-bug-run/52337</link>
+          <pubDate>Thu, 03 Dec 2026 17:24:38 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">forum.shotcut.org-topic-52337</guid>
+          <source url="https://forum.shotcut.org/t/ubuntu-pro-22-04-bug-run/52337.rss">Ubuntu pro 22.04 bug run</source>
+        </item>
+        <item>
+          <title>Will a small Core i3 mini PC handle 1080p editing in Shotcut?</title>
+          <dc:creator>(removed)</dc:creator>
+          <category>Uncategorized</category>
+          <description><![CDATA[
+            <p>I edit short 1080p clips at home for family projects and want to move off my aging laptop. I’m looking at the GMKtec G3 Pro Core i3 mini PC and trying to figure out whether it makes sense. Most of my work is trimming, a few filters, titles, and exporting to H.264, with clips from a phone and an older camcorder. The small size appeals to me since desk space is limited. I read through the <a href="https://pickranked.com/product/gmktec-g3-pro-core-i3-mini-pc-review" rel="noopener nofollow ugc">GMKtec G3 Pro Core i3 Mini PC Review</a> and it covers the specs, but it doesn’t say much about how video editing software actually behaves on it. I’m unsure whether an i3 with integrated graphics will struggle with playback and export times compared to what I use now. Has anyone edited 1080p footage in Shotcut on a mini PC like this, and did it hold up?</p>
+            <p><small>3 posts - 3 participants</small></p>
+            <p><a href="https://forum.shotcut.org/t/will-a-small-core-i3-mini-pc-handle-1080p-editing-in-shotcut/52336">Read full topic</a></p>
+          ]]></description>
+          <link>https://forum.shotcut.org/t/will-a-small-core-i3-mini-pc-handle-1080p-editing-in-shotcut/52336</link>
+          <pubDate>Thu, 03 Dec 2026 10:32:34 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">forum.shotcut.org-topic-52336</guid>
+          <source url="https://forum.shotcut.org/t/will-a-small-core-i3-mini-pc-handle-1080p-editing-in-shotcut/52336.rss">Will a small Core i3 mini PC handle 1080p editing in Shotcut?</source>
+        </item>
+        <item>
+          <title>Pokemon 30th anniversary PackOpening ! (FR)</title>
+          <dc:creator>(removed)</dc:creator>
+          <category>Made with Shotcut</category>
+          <description><![CDATA[
+            <p>Hi,</p>
+<p>I want to share you a funny cute project done with my son, on Shotcut 26.11.15 :</p>
+<p><a href="https://www.youtube.com/watch?v=69mhVpQvkgY">CHANCEUX pour mes 2 PREMIERS BOOSTERS Pokémon des 30 ANS ???</a></p>
+
+<p></p><div class="lightbox-wrapper"><a class="lightbox" href="https://d2t917e3b1b2xy.cloudfront.net/original/3X/2/8/280f2c451a0f5a08147a5368330c43339d17578d.png" data-download-href="/uploads/short-url/5InBC2hnXgFsHTJSjlYi6PUnjqd.png?dl=1" title="image" rel="noopener nofollow ugc"><img src="https://d2t917e3b1b2xy.cloudfront.net/optimized/3X/2/8/280f2c451a0f5a08147a5368330c43339d17578d_2_690x151.png" alt="image" data-base62-sha1="5InBC2hnXgFsHTJSjlYi6PUnjqd" width="690" height="151" srcset="https://d2t917e3b1b2xy.cloudfront.net/optimized/3X/2/8/280f2c451a0f5a08147a5368330c43339d17578d_2_690x151.png, https://d2t917e3b1b2xy.cloudfront.net/optimized/3X/2/8/280f2c451a0f5a08147a5368330c43339d17578d_2_1035x226.png 1.5x, https://d2t917e3b1b2xy.cloudfront.net/optimized/3X/2/8/280f2c451a0f5a08147a5368330c43339d17578d_2_1380x302.png 2x" data-dominant-color="434F43"></a></div><p></p>
+<p>Principal Effects explained :</p>
+<ul>
+<li>All over the vidéo :
+<ul>
+<li>Round audio spectrum on the bottom left : Filters “Audio Spectrum Visualization” with 5 colors and mirror parameter + “360: Equirectangular to Stererographic” with Nearest-neighbor Interpolation</li>
+<li>Zoom/Unzoom : Filters applied with Adjustement clip (very useful !)</li>
+<li>Mask subjects and rotoscoping are made with Cutie-Onnx (thanks to <a class="mention" href="https://forum.shotcut.org/u/tlr_pictures">@TLR_Pictures</a> : <a href="https://forum.shotcut.org/t/how-to-mask-automatically-using-shotcut-video-editor/51370" class="inline-onebox">How to Mask Automatically Using Shotcut Video Editor</a> ) + Filters “Chroma key : Advanced” + “Drop shadow”</li>
+<li>Main Video track : Filters “Brigthness” + “Color grading”</li>
+<li>Main Voice Audio track : Filters “Compressor” + “Equalizer: 3-band” + “Stereo enhancer”</li>
+<li>Main Background music track : Properties “Automatic audio ducking”</li>
+</ul>
+</li>
+<li>0:30 : Elements “Text:Centered Title Boxes”</li>
+<li>1:09, 1:32, 2:13 and 3:18 : Filters “Audio Light Visualization” with 1 to 5 colors</li>
+<li>1:20 : Elements “Graphics:Arrow”</li>
+<li>2:05 : Elements “Sounds:Whoosh”</li>
+<li>2:15 : Filters “Defish0r”</li>
+<li>2:27 : Filters “Crop: Rectangle” + “Ntsc” + Properties “Speed:1,400000x”</li>
+<li>2:47 : Filters “Motion Tracker” + “Size,position…Load Keyframes…Adjust=Offset Position” (object locked-on stabilization effect) + Filters Sets “Glow intensity”</li>
+<li>3:03 : Filters “Mask: Simple shape” + “Color Grading” + “Blur: Box” + “Distort” (I’m pretty proud of this sun <img src="https://forum.shotcut.org/images/emoji/twitter/slight_smile.png?v=15" title=":slight_smile:" class="emoji" alt=":slight_smile:" loading="lazy" width="20" height="20">) + Elements “Emojis: 068-SunGlasses” + “Glow”</li>
+<li>3:18 : Filters “Fisheye”</li>
+<li>3:20 : Generate “Plasma”</li>
+</ul>
+<p>Have a nice day ! (it’s 4:27 PM in France <img src="https://forum.shotcut.org/images/emoji/twitter/wink.png?v=15" title=":wink:" class="emoji" alt=":wink:" loading="lazy" width="20" height="20">)</p>
+            <p><small>1 post - 1 participant</small></p>
+            <p><a href="https://forum.shotcut.org/t/pokemon-30th-anniversary-packopening-fr/52335">Read full topic</a></p>
+          ]]></description>
+          <link>https://forum.shotcut.org/t/pokemon-30th-anniversary-packopening-fr/52335</link>
+          <pubDate>Wed, 02 Dec 2026 15:34:02 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">forum.shotcut.org-topic-52335</guid>
+          <source url="https://forum.shotcut.org/t/pokemon-30th-anniversary-packopening-fr/52335.rss">Pokemon 30th anniversary PackOpening ! (FR)</source>
+        </item>
+        <item>
+          <title>Batch processing of files in a playlist</title>
+          <dc:creator>(removed)</dc:creator>
+          <category>Suggestion</category>
+          <description><![CDATA[
+            <p>I would like to be able to select multiple video files in a playlist and change their settings in bulk via the “Properties” tab. For example, I often need to adjust the playback speed and orientation, or disable the audio track, for a large number of files. Currently, I have to do this for each file individually, it would be a great improvement if a bulk-editing feature were added. Thank you.</p>
+<p></p><div class="lightbox-wrapper"><a class="lightbox" href="https://d2t917e3b1b2xy.cloudfront.net/original/3X/0/8/088e0034a3a1c04f237797009c4b23384f7d05b2.jpeg" data-download-href="/uploads/short-url/1dG3pJqz8CpVQ43tanuJ7Awjt4u.jpeg?dl=1" title="Снимок экрана от 2026-12-02 11-55-30" rel="noopener nofollow ugc"><img src="https://d2t917e3b1b2xy.cloudfront.net/original/3X/0/8/088e0034a3a1c04f237797009c4b23384f7d05b2.jpeg" alt="Снимок экрана от 2026-12-02 11-55-30" data-base62-sha1="1dG3pJqz8CpVQ43tanuJ7Awjt4u" width="453" height="500" data-dominant-color="7E5849"></a></div><p></p>
+            <p><small>2 posts - 2 participants</small></p>
+            <p><a href="https://forum.shotcut.org/t/batch-processing-of-files-in-a-playlist/52334">Read full topic</a></p>
+          ]]></description>
+          <link>https://forum.shotcut.org/t/batch-processing-of-files-in-a-playlist/52334</link>
+          <pubDate>Wed, 02 Dec 2026 09:59:57 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">forum.shotcut.org-topic-52334</guid>
+          <source url="https://forum.shotcut.org/t/batch-processing-of-files-in-a-playlist/52334.rss">Batch processing of files in a playlist</source>
+        </item>
+        <item>
+          <title>Stretch or Tighten Audio to Match Duration of Frames</title>
+          <dc:creator>(removed)</dc:creator>
+          <category>Help/How To</category>
+          <description><![CDATA[
+            <p>Good evening.</p>
+<p>I was experimenting with exporting video frames and then reinserting them into a different framerate from what they were before in a new track.</p>
+<p>Now I am looking to see how to adjust the audio clip from the original video so that it is synchronized with the duration of the new video track’s framerate.</p>
+<p>This is not me wanting to trim the audio so that it gets cut off if it exceeds the video track’s frame duration or copy and paste some frames of the video track’s frames to match the audio.</p>
+<p>If I want to stretch or tighten the audio so it keeps its audio intact by modifying its speed, what should I do?</p>
+            <p><small>4 posts - 4 participants</small></p>
+            <p><a href="https://forum.shotcut.org/t/stretch-or-tighten-audio-to-match-duration-of-frames/52333">Read full topic</a></p>
+          ]]></description>
+          <link>https://forum.shotcut.org/t/stretch-or-tighten-audio-to-match-duration-of-frames/52333</link>
+          <pubDate>Wed, 02 Dec 2026 04:12:31 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">forum.shotcut.org-topic-52333</guid>
+          <source url="https://forum.shotcut.org/t/stretch-or-tighten-audio-to-match-duration-of-frames/52333.rss">Stretch or Tighten Audio to Match Duration of Frames</source>
+        </item>
+        <item>
+          <title>Shotcut 26.11.15 compositing performance worse on Windows 10</title>
+          <dc:creator>(removed)</dc:creator>
+          <category>Bug</category>
+          <description><![CDATA[
+            <p>Title: Severe playback stuttering with stacked video tracks and filters in 26.11.15 compared with 26.8</p>
+<h4><a name="p-180031-what-is-your-operating-system-1" class="anchor" href="https://forum.shotcut.org#p-180031-what-is-your-operating-system-1" aria-label="Heading link"></a>What is your operating system?</h4>
+<p>Windows 10 Pro 22H2, 64-bit.</p>
+<p>Hardware:</p>
+<ul>
+<li>AMD Ryzen 7 3700X, 8 cores / 16 threads</li>
+<li>32 GB RAM</li>
+<li>NVIDIA GeForce GTX 1650, 4 GB VRAM</li>
+<li>NVIDIA Studio Driver 621.40</li>
+</ul>
+<h4><a name="p-180031-what-is-your-shotcut-version-see-help-about-shotcut-2" class="anchor" href="https://forum.shotcut.org#p-180031-what-is-your-shotcut-version-see-help-about-shotcut-2" aria-label="Heading link"></a>What is your Shotcut version (see Help &gt; About Shotcut)?</h4>
+<p>The problem occurs in version 26.11.15.<br>
+I reverted to version 26.8, and playback is much smoother.</p>
+<h4><a name="p-180031-can-you-repeat-the-problem-if-so-what-are-the-steps-3" class="anchor" href="https://forum.shotcut.org#p-180031-can-you-repeat-the-problem-if-so-what-are-the-steps-3" aria-label="Heading link"></a>Can you repeat the problem? If so, what are the steps?</h4>
+<p>Yes, on my existing editing project:</p>
+<ol>
+<li>Place video clips on separate video tracks so that they overlap in time and are composited together.</li>
+<li>Apply a video filter.</li>
+<li>Play the overlapping section in the preview player.</li>
+</ol>
+<p>Actual result in 26.11.15:<br>
+With just two overlapping video tracks and a filter, preview playback becomes extremely choppy and slow. The stuttering is severe enough to make editing practically unusable.</p>
+<p>Comparison with 26.8:<br>
+After reverting to 26.8 on the same PC, I can work with three or four overlapping video tracks and filters with much smoother playback.</p>
+<p>This report concerns preview playback performance when compositing multiple video tracks with filters, rather than delays when clicking or dragging clips in the timeline.</p>
+<p>Expected result:<br>
+Playback performance should be comparable to version 26.8 on the same hardware.</p>
+<p>I have not yet performed a controlled comparison of all preview and processing settings between the two versions.</p>
+            <p><small>2 posts - 2 participants</small></p>
+            <p><a href="https://forum.shotcut.org/t/shotcut-26-11-15-compositing-performance-worse-on-windows-10/52325">Read full topic</a></p>
+          ]]></description>
+          <link>https://forum.shotcut.org/t/shotcut-26-11-15-compositing-performance-worse-on-windows-10/52325</link>
+          <pubDate>Tue, 01 Dec 2026 16:56:00 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">forum.shotcut.org-topic-52325</guid>
+          <source url="https://forum.shotcut.org/t/shotcut-26-11-15-compositing-performance-worse-on-windows-10/52325.rss">Shotcut 26.11.15 compositing performance worse on Windows 10</source>
+        </item>
+        <item>
+          <title>No processor found... Only GPU Processing possible</title>
+          <dc:creator>(removed)</dc:creator>
+          <category>Help/How To</category>
+          <description><![CDATA[
+            <p>I bought a new mini pc and moved all my programs including shotcut to the new device. Shotcut will start happily but every project I created has to be converted because Shotcut is convinced I have no CPU… I can switch to the experimental GPU mode and that will work but this setting seems not strictly permanent (on next startup / new project / loading old project I am sometimes again on the dysfunctional native CPU setting). Converting all projects is also not so convenient… Can this be remedied? It looks like a bug to me.</p>
+<ul>
+<li>
+<h4><a name="p-180023-windows-11-pro-with-latest-updates-26h2-1" class="anchor" href="https://forum.shotcut.org#p-180023-windows-11-pro-with-latest-updates-26h2-1" aria-label="Heading link"></a>Windows 11 Pro with latest updates 26H2</h4>
+</li>
+<li>
+<p><strong>AMD Ryzen 5 7430U with Radeon Graphics (2.30 GHz)</strong></p>
+</li>
+<li>
+<p><strong>AMD Radeon ™ Graphics (496 MB)</strong></p>
+</li>
+<li>
+<h4><a name="p-180023-newest-shotcut-version-to-date-161115-2" class="anchor" href="https://forum.shotcut.org#p-180023-newest-shotcut-version-to-date-161115-2" aria-label="Heading link"></a>Newest Shotcut Version to date (16.11.15)</h4>
+</li>
+</ul>
+            <p><small>15 posts - 5 participants</small></p>
+            <p><a href="https://forum.shotcut.org/t/no-processor-found-only-gpu-processing-possible/52324">Read full topic</a></p>
+          ]]></description>
+          <link>https://forum.shotcut.org/t/no-processor-found-only-gpu-processing-possible/52324</link>
+          <pubDate>Tue, 01 Dec 2026 08:27:16 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">forum.shotcut.org-topic-52324</guid>
+          <source url="https://forum.shotcut.org/t/no-processor-found-only-gpu-processing-possible/52324.rss">No processor found... Only GPU Processing possible</source>
+        </item>
+        <item>
+          <title>Best export settings? Loading exported videos into new project - could quality be preserved when exporting again?</title>
+          <dc:creator>(removed)</dc:creator>
+          <category>Help/How To</category>
+          <description><![CDATA[
+            <p>I’ve picked up Shotcut again after three years and, unfortunately, I’ve forgotten quite a bit. Fortunately, though, a lot of it came back to me as I worked with the programme.<br>
+Now I want to export a video and I’m not sure which settings I should use. It’s a concert video, lasts 150 minutes, has 8 video tracks in 1080p60 and 1 audio track and I want it to be very high quality (Blu-ray quality). What tips can you give me?</p>
+<p>I also have an additional question: I want to edit a 5-minute trailer from the concert. I’ve been thinking that, rather than doing this from the original project and dealing with 8 video tracks, it would be better to export the relevant songs or sections, then import just that video/audio tracks into a new project and edit it there. If I then set it to ‘Lossless’ when exporting again, the quality of the first exports should be preserved, shouldn’t it?</p>
+<p>Thanks in advance for your answers.</p>
+            <p><small>5 posts - 3 participants</small></p>
+            <p><a href="https://forum.shotcut.org/t/best-export-settings-loading-exported-videos-into-new-project-could-quality-be-preserved-when-exporting-again/52321">Read full topic</a></p>
+          ]]></description>
+          <link>https://forum.shotcut.org/t/best-export-settings-loading-exported-videos-into-new-project-could-quality-be-preserved-when-exporting-again/52321</link>
+          <pubDate>Mon, 30 Nov 2026 07:47:35 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">forum.shotcut.org-topic-52321</guid>
+          <source url="https://forum.shotcut.org/t/best-export-settings-loading-exported-videos-into-new-project-could-quality-be-preserved-when-exporting-again/52321.rss">Best export settings? Loading exported videos into new project - could quality be preserved when exporting again?</source>
+        </item>
+  </channel>
+</rss>
