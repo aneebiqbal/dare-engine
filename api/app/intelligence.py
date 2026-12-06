@@ -984,6 +984,14 @@ def source_plan(topic: dict, persona: dict | None = None,
         skipped.append({
             "source": "github_releases",
             "reason": "not a software / developer topic"})
+    # Hacker News: keyless (Algolia search API), broad technology and audience
+    # signal. Restored by owner decision 2026-12-07; still never a facts lane.
+    sources.append({
+        "source": "hackernews",
+        "reason": "Hacker News stories and comments on this subject "
+                  "(audience reaction; keyless, rate limited)",
+        "role": "audience",
+    })
     # Private SearXNG: keyless web discovery through our own instance and its
     # approved API-backed engines (api/app/searxng.py). Planned only when
     # SEARXNG_URL is set; it never needs a commercial key.
@@ -1577,6 +1585,11 @@ def collect_evidence(topic: dict, plan: dict | None = None,
         tasks.append((
             "stackexchange", "stackexchange",
             lambda q=primary_query: connectors.stackexchange_search(q, timeout=timeout),
+        ))
+    if "hackernews" in planned and primary_query:
+        tasks.append((
+            "hackernews", "hackernews",
+            lambda q=primary_query: connectors.hackernews_search(q, timeout=timeout),
         ))
     if "searxng" in planned and primary_query:
         from . import searxng
@@ -5401,12 +5414,12 @@ _PATCH_SCRIPT_SQL = (
     "  alternative_titles = COALESCE(%(titles)s::jsonb, alternative_titles),"
     "  production_effort = COALESCE(%(effort)s::text, production_effort),"
     "  updated_at = now()"
-    " WHERE id = %(id)s AND current_version = 1 AND approved_version IS NULL"
+    " WHERE id = %(id)s AND current_version >= 1 AND approved_version IS NULL"
     "  AND NOT (COALESCE(edited_fields, '{}'::text[]) && "
     "   ARRAY['thumbnail_concept', 'alternative_titles', 'production_effort']::text[])"
-    " RETURNING id, claims),"
+    " RETURNING id, claims, current_version),"
     " v AS (UPDATE video_idea_versions w SET script = w.script || %(patch)s::jsonb,"
-    "  claims = u.claims FROM u WHERE w.idea_id = u.id AND w.version = 1 RETURNING 1)"
+    "  claims = u.claims FROM u WHERE w.idea_id = u.id AND w.version = u.current_version RETURNING 1)"
     " SELECT (SELECT count(*) FROM u)"
 )
 
@@ -5414,10 +5427,12 @@ _PATCH_SCRIPT_SQL = (
 def patch_saved_script(idea_id: str, script: dict, patch: dict) -> bool:
     """Merge ``patch`` into a script the run already saved, in ONE statement.
 
-    Only while it is still the generated version 1, unapproved, and the
-    creator has not edited the packaging fields: a creator's edit or a
-    regeneration always wins. The idea row, its version-1 snapshot and the
-    claims' script fingerprint move together. Returns whether it applied."""
+    Only while it is still an unapproved generated version and the creator has
+    not edited the packaging fields: a creator's edit always wins. A
+    regeneration (version 2+) is still the generated script, so its package
+    fills land too — the old `current_version = 1` gate left every regenerated
+    script package-pending forever. The idea row, its current version snapshot
+    and the claims' script fingerprint move together. Returns whether it applied."""
     merged = {**script, **patch}
     row = _one_trip(_PATCH_SCRIPT_SQL, {
         "patch": json.dumps(patch, default=str),
@@ -5434,28 +5449,17 @@ def patch_saved_script(idea_id: str, script: dict, patch: dict) -> bool:
     return applied
 
 
-def fill_saved_package(user: dict, topic: dict, candidate: dict,
-                       idea_id: str | None, script: dict) -> dict:
-    """The progressive half of the production package, after the save.
+def _apply_package_fill(user: dict, topic: dict, candidate: dict,
+                        idea_id: str | None, script: dict) -> dict:
+    """ONE packaging call, merged into the saved script.
 
-    ONE bounded model call (``scripts.fill_package``) for thumbnail, titles,
-    description and effort, merged into the saved script. A packaging call
-    never parks or fails a run whose script is saved: a worker that is away
-    or a run out of time leaves the fields pending with the reason, written on
-    the script. A cancel still stops the run."""
+    Returns the state (``ready`` | ``kept`` | ``pending``) and the reason. A
+    device that is busy raises ``RemotePending``/``RunBudgetSpent`` so the
+    durable job can park and resume; the inline path catches them instead."""
     if not idea_id or not script.get("package_pending"):
         return {"state": "ready" if script else "none", "error": None}
-    try:
-        fields, error = scripts.fill_package(user, topic, candidate, script)
-    except (RemotePending, RunBudgetSpent) as exc:
-        fields, error = None, (
-            "the packaging call could not run before the run's deadline "
-            f"({getattr(exc, 'message', None) or 'worker not available'}); "
-            "thumbnail, titles and description are still pending")
-    if fields:
-        patch = scripts.package_patch(script, fields)
-    else:
-        patch = {"package_error": error}
+    fields, error = scripts.fill_package(user, topic, candidate, script)
+    patch = scripts.package_patch(script, fields) if fields else {"package_error": error}
     try:
         applied = patch_saved_script(idea_id, script, patch)
     except Exception as exc:  # noqa: BLE001 - the saved script is still complete
@@ -5465,6 +5469,43 @@ def fill_saved_package(user: dict, topic: dict, candidate: dict,
     if fields:
         return {"state": "kept", "error": "the creator edited or replaced this script first"}
     return {"state": "pending", "error": error}
+
+
+def fill_saved_package(user: dict, topic: dict, candidate: dict,
+                       idea_id: str | None, script: dict, *,
+                       enqueue: bool = True) -> dict:
+    """The progressive half of the production package, after the save.
+
+    ONE bounded model call (``scripts.fill_package``) for thumbnail, titles,
+    description and effort, merged into the saved script. A packaging call
+    never parks or fails a run whose script is saved: a worker that is away
+    or a run out of time leaves the fields pending with the reason, written on
+    the script, and a durable ``script_package`` job is queued so the fill
+    resumes when the device is free instead of being swallowed. A cancel still
+    stops the run."""
+    try:
+        out = _apply_package_fill(user, topic, candidate, idea_id, script)
+    except (RemotePending, RunBudgetSpent) as exc:
+        # The inline call cannot run right now; the durable job queued below
+        # resumes it when a device is free. Never park the research run itself.
+        error = ("the packaging call could not run before the run's deadline "
+                 f"({getattr(exc, 'message', None) or 'worker not available'}); "
+                 "thumbnail, titles and description are still pending")
+        out = {"state": "pending", "error": error}
+        try:
+            patch_saved_script(idea_id, script, {"package_error": error})
+        except Exception:  # noqa: BLE001 - the reason is already in the return
+            pass
+    if enqueue and out["state"] == "pending":
+        try:
+            from . import ideas
+
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    ideas.enqueue_package_job(cur, idea_id, user.get("id") or "")
+        except Exception:  # noqa: BLE001 - the inline attempt already recorded it
+            pass
+    return out
 
 
 # The treatment is a large structured reply; measured on the 35B creative model
@@ -5898,6 +5939,8 @@ def _early_idea_reader(run_id, topic_id, user, channel_id, topic, records, signa
         counters["first_idea_seconds"] = round(time.monotonic() - started, 2)
         counters["first_idea_early"] = True
         _publish_ideas(run_id, counters, rows, persist=False)
+        counters["first_visible_idea_seconds"] = round(
+            time.monotonic() - started, 2)
         progress("ideate", f"First idea ready while the others are written: "
                            f"{(chosen.get('title') or '')[:80]}",
                  counters=counters, result=cache, ideas_count=1)
@@ -6600,6 +6643,13 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             timed("gate", stage_started)
             if qualified and "first_idea_seconds" not in counters:
                 counters["first_idea_seconds"] = round(time.monotonic() - started, 2)
+            # Visibility is the publish, not the save: the poll reads this row.
+            if qualified and "first_visible_idea_seconds" not in counters:
+                counters["first_visible_idea_seconds"] = round(
+                    time.monotonic() - started, 2)
+            if qualified and "batch_complete_seconds" not in counters:
+                counters["batch_complete_seconds"] = round(
+                    time.monotonic() - started, 2)
             progress(
                 "gate",
                 f"{len(qualified)} qualified and saved, {len(rejected)} rejected",
@@ -6836,6 +6886,19 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 idea_rows[str(index)] = row
                 cache["idea_rows"] = idea_rows
                 _publish_ideas(run_id, counters, idea_rows, persist=False)
+
+        # Narration and packaging, measured separately from the batch: the
+        # creator watches the first script land, not the whole concept set.
+        if idea_rows and "scripts_complete_seconds" not in counters and not any(
+                r.get("script_state") == "generating" for r in idea_rows.values()):
+            counters["scripts_complete_seconds"] = round(
+                time.monotonic() - started, 2)
+        ready_rows = [r for r in idea_rows.values()
+                      if r.get("script_state") == "ready"]
+        if ready_rows and "package_complete_seconds" not in counters and not any(
+                r.get("package") == "pending" for r in ready_rows):
+            counters["package_complete_seconds"] = round(
+                time.monotonic() - started, 2)
 
         if handoff:
             continued = continue_scripts(

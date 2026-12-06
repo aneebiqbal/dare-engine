@@ -31,75 +31,55 @@ def _record(provider, url, title, summary="", published="2026-11-28T00:00:00+00:
                               published_at=published)
 
 
-# --- Hacker News is gone from every current path -----------------------------
+# --- Hacker News is a keyless audience lane (owner decision 2026-12-07) -------
 
-def _ban_hackernews(monkeypatch):
-    def banned(*a, **k):
-        raise AssertionError("hackernews must never be queried by research")
-    monkeypatch.setattr(connectors, "hackernews_search", banned)
+def test_hackernews_is_planned_and_queried_once_per_run(monkeypatch):
+    asked: list[str] = []
 
+    def hn(query, max_results=15, timeout=None):
+        asked.append(query)
+        return [_record("hackernews", "https://news.ycombinator.com/item?id=9",
+                        "Why this forgotten protocol still runs the web")]
 
-def test_no_module_but_the_connector_references_hackernews_search():
-    offenders = []
-    # Runtime code only. `scripts/benchmark_retrieval.py` is a standalone
-    # connector benchmark, not a research path, and is not imported by any.
-    for folder in ("api/app", "local", "worker"):
-        base = ROOT / folder
-        if not base.exists():
-            continue
-        for path in base.rglob("*.py"):
-            if path == ROOT / "api" / "app" / "connectors.py":
-                continue
-            if "hackernews_search" in path.read_text(errors="replace"):
-                offenders.append(str(path.relative_to(ROOT)))
-    assert offenders == [], f"Hacker News is called outside the connector: {offenders}"
-    offline = (ROOT / "scripts" / "certify_research_offline.py").read_text()
-    assert "hackernews" not in offline.lower()
-
-
-def test_hackernews_is_not_planned_queried_or_probed(monkeypatch):
-    _ban_hackernews(monkeypatch)
-    video = _record("youtube", "https://www.youtube.com/watch?v=a",
-                    "How do I understand who controls money?")
-    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: True)
-    monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: [video])
+    monkeypatch.setattr(connectors, "hackernews_search", hn)
     monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: [])
     monkeypatch.setattr(connectors, "feed_items", lambda *a, **k: [])
-    monkeypatch.setattr(gaps, "followup_sources", lambda: ["youtube"])
-    monkeypatch.setattr(gaps, "_record_gap", lambda *a, **k: None)
+    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: False)
     topic = _topic()
 
-    # planner + retrieval
     plan = intelligence.source_plan(topic)
-    assert "hackernews" not in {s["source"] for s in plan["sources"]}
+    lane = next(s for s in plan["sources"] if s["source"] == "hackernews")
+    assert lane["role"] == "audience"
     records, counters = intelligence.collect_evidence(topic, plan)
-    assert "hackernews" not in counters["requests_by_provider"]
-    assert all(q["source"] != "hackernews" for q in counters["sources_queried"])
-    # audience demand, both helpers
-    assert demand.retrieve(topic) is not None
-    assert intelligence._demand_signals(topic) is not None
-    assert not any("hn" in shape.lower().split() for shape in demand.QUESTION_QUERIES)
-    # gap follow-ups (also what deep research and "research more" reach)
-    clusters = intelligence.cluster_records(records)
-    gaps.run_rounds(topic, list(records), clusters, "run", {"id": "u"})
-    gaps._search("central bank problem", 5)
-    gaps._search("central bank problem", 5, ["hackernews"])  # unknown: ignored
-    # the live certification probe
-    assert "hackernews" not in certify.QUERIES
-    # the registry still says why
-    assert "hackernews" in connectors.DISABLED_PROVIDERS
-    assert "hackernews" not in connectors.ACTIVE_PROVIDERS
+
+    assert len(asked) == 1, "one bounded query per run"
+    assert counters["requests_by_provider"].get("hackernews") == 1
+    assert any(r["provider"] == "hackernews" for r in records)
+    assert connectors.DISABLED_PROVIDERS == ()
+    assert "hackernews" in connectors.ACTIVE_PROVIDERS
 
 
-def test_deep_research_and_scheduler_source_never_names_hackernews():
+def test_hackernews_needs_no_key_and_is_registry_declared():
+    from app import research_registry as reg
+
+    spec = reg.BY_ID["hackernews"]
+    assert spec.category is reg.Category.KEYLESS
+    assert spec.configured() is True
+    assert "none" in spec.access
+
+
+def test_deep_research_and_the_scheduler_still_avoid_it():
+    """Deep research and scheduled topics are separate surfaces; the mandate's
+    audience lane belongs to a research run, so those must not grow their own
+    HN calls."""
     source = (ROOT / "api" / "app" / "intelligence.py").read_text()
-    for name in ("deepen_idea", "deepen_idea_job", "daily_topic_research",
-                 "execute_topic_run", "collect_evidence"):
+    for name in ("deepen_idea", "deepen_idea_job", "daily_topic_research"):
         start = source.index(f"def {name}(")
         end = source.find("\ndef ", start + 1)
         body = source[start:end if end != -1 else None]
         assert "hackernews" not in body.lower(), name
         assert "hn.algolia" not in body.lower(), name
+    assert "hackernews" not in certify.QUERIES
 
 
 # --- retrieval: lanes do not starve each other --------------------------------
@@ -226,7 +206,7 @@ def test_finance_topic_reads_central_banks_and_no_tech_feed():
         assert skipped[source] == "not integrated"
     assert skipped["google_trends"] == (
         "no documented public RSS or export; scraping is not used")
-    assert skipped["hackernews"] == "disabled (owner decision)"
+    assert "hackernews" not in skipped, "restored as a keyless audience lane"
 
 
 def test_authority_classes_and_coverage():

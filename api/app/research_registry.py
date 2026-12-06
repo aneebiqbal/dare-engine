@@ -159,6 +159,11 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         "none", "GitHub search API, unauthenticated",
         "10 searches/minute (shared with issues)", 8.0, status_name="github_issues"),
     ProviderSpec(
+        "hackernews", Category.KEYLESS,
+        frozenset({"questions.search", "trends.discover"}),
+        "none (Algolia HN Search API)", "community discussion, not facts",
+        "10,000 requests/hour per IP; 1,000 hits per query", 8.0),
+    ProviderSpec(
         "github_releases", Category.KEYLESS, frozenset({"releases.search"}),
         "none", "the project's own public releases.atom feed",
         "one feed per repository; cached", 8.0),

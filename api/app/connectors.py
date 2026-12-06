@@ -692,11 +692,11 @@ def annotate_freshness(records: list[dict], now: datetime.datetime | None = None
     return records
 
 
-# Providers channel research may plan. Hacker News was removed by owner
-# decision: the connector function stays for historical provenance and admin
-# probes, but nothing here plans, schedules or falls back to it.
-ACTIVE_PROVIDERS = ("youtube", "gdelt", "rss")
-DISABLED_PROVIDERS = ("hackernews",)
+# Providers channel research may plan. Hacker News was removed by an earlier
+# owner decision and restored on 2026-12-07 (keyless Algolia search API); it is
+# planned as an audience lane like Stack Exchange and GitHub issues.
+ACTIVE_PROVIDERS = ("youtube", "gdelt", "rss", "hackernews")
+DISABLED_PROVIDERS: tuple[str, ...] = ()
 
 
 class UnsafeDestination(ValueError):

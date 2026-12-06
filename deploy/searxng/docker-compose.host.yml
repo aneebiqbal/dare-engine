@@ -8,6 +8,13 @@
 # Limits keep the metasearch off the creative model's memory budget on a
 # 4 GB / 1 vCPU host: at most half a core and 640 MB combined.
 services:
+  # The base file's containerised `api` service is not used when the API runs
+  # under PM2 on the host. Compose validates every service in the project, so
+  # it still needs an image; this one is never started (`up -d searxng-gateway`).
+  api:
+    image: busybox:1.37.0
+    entrypoint: ["true"]
+
   searxng:
     deploy:
       resources:
