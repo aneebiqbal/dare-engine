@@ -2206,3 +2206,29 @@ def pause_topics(user_id: str, channel_id: str, interest_ids: list) -> dict:
                         (channel_id, ids[:20]))
             count = getattr(cur, "rowcount", 0)
     return {"paused": count}
+
+
+# --- round-4 contract #1: the persona brief ---------------------------------------------
+
+def creative_brief(channel_id: str) -> dict:
+    """The compact (<= 2 KB) creator persona for ideation and script prompts:
+    {identity, positioning, audience_segments[], personality[], humor_style,
+    storytelling[], formats[{name, mechanism, example_shape}],
+    production_capabilities[], interests[], dislikes[], boundaries[],
+    preferred_duration, language, narration_style, growth_objectives[],
+    provenance{field: confirmed|inferred|approved|edited}, binding[], version}.
+    Only confirmed / approved / edited fields are the creator's word (listed in
+    ``binding`` when it fits the 2 KB; ``persona.binding_fields`` reads either);
+    the rest are hints.
+    Implemented in persona.py; never raises (an empty brief on any failure)."""
+    try:
+        from . import persona
+
+        return persona.creative_brief(str(channel_id))
+    except Exception:  # noqa: BLE001 - callers degrade to their existing behaviour
+        return {"identity": None, "positioning": None, "audience_segments": [],
+                "personality": [], "humor_style": None, "storytelling": [], "formats": [],
+                "production_capabilities": [], "interests": [], "dislikes": [],
+                "boundaries": [], "preferred_duration": None, "language": None,
+                "narration_style": None, "growth_objectives": [], "provenance": {},
+                "binding": [], "version": None}

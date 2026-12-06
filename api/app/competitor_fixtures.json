@@ -1,0 +1,774 @@
+{
+ "_note": "SYNTHETIC recorded-format fixtures for competitor_intel tests and dev stacks. These channels do not exist; every value is invented test data and every profile built from it is stored with origin=fixture.",
+ "search": {
+  "*": {
+   "items": [
+    {
+     "id": {
+      "videoId": "fx000"
+     },
+     "snippet": {
+      "channelId": "UCfixtureCircuitLab0001",
+      "title": "I Let AI Edit My Entire Video (it went badly)"
+     }
+    },
+    {
+     "id": {
+      "videoId": "fx001"
+     },
+     "snippet": {
+      "channelId": "UCfixtureCircuitLab0001",
+      "title": "Can a $20 Webcam Beat My Camera?"
+     }
+    },
+    {
+     "id": {
+      "videoId": "fx002"
+     },
+     "snippet": {
+      "channelId": "UCfixtureCircuitLab0001",
+      "title": "I Tried Coding Only With Voice for 24 Hours"
+     }
+    },
+    {
+     "id": {
+      "videoId": "fx003"
+     },
+     "snippet": {
+      "channelId": "UCfixtureCircuitLab0001",
+      "title": "The CURSED Keyboard Shortcut Nobody Uses"
+     }
+    },
+    {
+     "id": {
+      "videoId": "fx100"
+     },
+     "snippet": {
+      "channelId": "UCfixtureExplainDesk0002",
+      "title": "How Video Codecs Actually Work"
+     }
+    },
+    {
+     "id": {
+      "videoId": "fx101"
+     },
+     "snippet": {
+      "channelId": "UCfixtureExplainDesk0002",
+      "title": "What Is a Color Space? (Simple Explanation)"
+     }
+    },
+    {
+     "id": {
+      "videoId": "fx102"
+     },
+     "snippet": {
+      "channelId": "UCfixtureExplainDesk0002",
+      "title": "How Does Autocomplete Know What You Mean?"
+     }
+    },
+    {
+     "id": {
+      "videoId": "fx200"
+     },
+     "snippet": {
+      "channelId": "UCfixturePixelGremlins03",
+      "title": "I Ran a Game on 10 Year Old Hardware"
+     }
+    },
+    {
+     "id": {
+      "videoId": "fx201"
+     },
+     "snippet": {
+      "channelId": "UCfixturePixelGremlins03",
+      "title": "Overclocking Until It Breaks"
+     }
+    }
+   ]
+  }
+ },
+ "channels": {
+  "UCfixtureCircuitLab0001": {
+   "id": "UCfixtureCircuitLab0001",
+   "snippet": {
+    "title": "Fixture: Circuit Comedy Lab",
+    "description": "SYNTHETIC FIXTURE for tests. Tech experiments with jokes."
+   },
+   "statistics": {
+    "subscriberCount": "182000"
+   },
+   "contentDetails": {
+    "relatedPlaylists": {
+     "uploads": "UUfixtureCircuitLab0001"
+    }
+   }
+  },
+  "UCfixtureExplainDesk0002": {
+   "id": "UCfixtureExplainDesk0002",
+   "snippet": {
+    "title": "Fixture: The Explain Desk",
+    "description": "SYNTHETIC FIXTURE for tests. Calm explainers about software."
+   },
+   "statistics": {
+    "subscriberCount": "64000"
+   },
+   "contentDetails": {
+    "relatedPlaylists": {
+     "uploads": "UUfixtureExplainDesk0002"
+    }
+   }
+  },
+  "UCfixturePixelGremlins03": {
+   "id": "UCfixturePixelGremlins03",
+   "snippet": {
+    "title": "Fixture: Pixel Gremlins",
+    "description": "SYNTHETIC FIXTURE for tests. Gaming tech chaos."
+   },
+   "statistics": {
+    "subscriberCount": "410000"
+   },
+   "contentDetails": {
+    "relatedPlaylists": {
+     "uploads": "UUfixturePixelGremlins03"
+    }
+   }
+  }
+ },
+ "playlistItems": {
+  "UUfixtureCircuitLab0001": {
+   "items": [
+    {
+     "contentDetails": {
+      "videoId": "fx000"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx001"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx002"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx003"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx004"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx005"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx006"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx007"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx008"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx009"
+     }
+    }
+   ]
+  },
+  "UUfixtureExplainDesk0002": {
+   "items": [
+    {
+     "contentDetails": {
+      "videoId": "fx100"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx101"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx102"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx103"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx104"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx105"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx106"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx107"
+     }
+    }
+   ]
+  },
+  "UUfixturePixelGremlins03": {
+   "items": [
+    {
+     "contentDetails": {
+      "videoId": "fx200"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx201"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx202"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx203"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx204"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx205"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx206"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx207"
+     }
+    },
+    {
+     "contentDetails": {
+      "videoId": "fx208"
+     }
+    }
+   ]
+  }
+ },
+ "videos": {
+  "fx000": {
+   "id": "fx000",
+   "snippet": {
+    "title": "I Let AI Edit My Entire Video (it went badly)",
+    "publishedAt": "2026-11-26T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx000/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "412000"
+   },
+   "contentDetails": {
+    "duration": "PT11M20S"
+   }
+  },
+  "fx001": {
+   "id": "fx001",
+   "snippet": {
+    "title": "Can a $20 Webcam Beat My Camera?",
+    "publishedAt": "2026-11-20T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx001/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "151000"
+   },
+   "contentDetails": {
+    "duration": "PT9M05S"
+   }
+  },
+  "fx002": {
+   "id": "fx002",
+   "snippet": {
+    "title": "I Tried Coding Only With Voice for 24 Hours",
+    "publishedAt": "2026-11-14T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx002/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "98000"
+   },
+   "contentDetails": {
+    "duration": "PT14M40S"
+   }
+  },
+  "fx003": {
+   "id": "fx003",
+   "snippet": {
+    "title": "The CURSED Keyboard Shortcut Nobody Uses",
+    "publishedAt": "2026-11-08T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx003/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "640000"
+   },
+   "contentDetails": {
+    "duration": "PT0M58S"
+   }
+  },
+  "fx004": {
+   "id": "fx004",
+   "snippet": {
+    "title": "Why Does My Render Take Forever?",
+    "publishedAt": "2026-11-02T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx004/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "72000"
+   },
+   "contentDetails": {
+    "duration": "PT8M12S"
+   }
+  },
+  "fx005": {
+   "id": "fx005",
+   "snippet": {
+    "title": "I Accidentally Built a Useless Robot",
+    "publishedAt": "2026-10-27T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx005/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "120000"
+   },
+   "contentDetails": {
+    "duration": "PT12M30S"
+   }
+  },
+  "fx006": {
+   "id": "fx006",
+   "snippet": {
+    "title": "AI vs Me: Who Makes the Better Thumbnail?",
+    "publishedAt": "2026-10-21T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx006/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "88000"
+   },
+   "contentDetails": {
+    "duration": "PT10M02S"
+   }
+  },
+  "fx007": {
+   "id": "fx007",
+   "snippet": {
+    "title": "This Hidden Setting Doubled My Battery",
+    "publishedAt": "2026-10-15T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx007/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "300000"
+   },
+   "contentDetails": {
+    "duration": "PT0M45S"
+   }
+  },
+  "fx008": {
+   "id": "fx008",
+   "snippet": {
+    "title": "Testing 5 Free Video Editors (one is a disaster)",
+    "publishedAt": "2026-10-09T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx008/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "45000"
+   },
+   "contentDetails": {
+    "duration": "PT16M10S"
+   }
+  },
+  "fx009": {
+   "id": "fx009",
+   "snippet": {
+    "title": "Why Is Everyone Wrong About Frame Rates?",
+    "publishedAt": "2026-10-03T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx009/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "60000"
+   },
+   "contentDetails": {
+    "duration": "PT7M44S"
+   }
+  },
+  "fx100": {
+   "id": "fx100",
+   "snippet": {
+    "title": "How Video Codecs Actually Work",
+    "publishedAt": "2026-11-25T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx100/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "52000"
+   },
+   "contentDetails": {
+    "duration": "PT13M10S"
+   }
+  },
+  "fx101": {
+   "id": "fx101",
+   "snippet": {
+    "title": "What Is a Color Space? (Simple Explanation)",
+    "publishedAt": "2026-11-19T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx101/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "41000"
+   },
+   "contentDetails": {
+    "duration": "PT9M30S"
+   }
+  },
+  "fx102": {
+   "id": "fx102",
+   "snippet": {
+    "title": "How Does Autocomplete Know What You Mean?",
+    "publishedAt": "2026-11-13T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx102/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "77000"
+   },
+   "contentDetails": {
+    "duration": "PT11M00S"
+   }
+  },
+  "fx103": {
+   "id": "fx103",
+   "snippet": {
+    "title": "The Map of Every Export Setting",
+    "publishedAt": "2026-11-07T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx103/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "23000"
+   },
+   "contentDetails": {
+    "duration": "PT18M20S"
+   }
+  },
+  "fx104": {
+   "id": "fx104",
+   "snippet": {
+    "title": "Why Your Audio Sounds Thin",
+    "publishedAt": "2026-11-01T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx104/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "30000"
+   },
+   "contentDetails": {
+    "duration": "PT6M40S"
+   }
+  },
+  "fx105": {
+   "id": "fx105",
+   "snippet": {
+    "title": "How GPUs Render a Frame",
+    "publishedAt": "2026-10-26T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx105/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "44000"
+   },
+   "contentDetails": {
+    "duration": "PT15M05S"
+   }
+  },
+  "fx106": {
+   "id": "fx106",
+   "snippet": {
+    "title": "What Happens When You Press Save?",
+    "publishedAt": "2026-10-20T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx106/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "19000"
+   },
+   "contentDetails": {
+    "duration": "PT8M15S"
+   }
+  },
+  "fx107": {
+   "id": "fx107",
+   "snippet": {
+    "title": "How Compression Throws Data Away",
+    "publishedAt": "2026-10-14T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx107/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "26000"
+   },
+   "contentDetails": {
+    "duration": "PT10M50S"
+   }
+  },
+  "fx200": {
+   "id": "fx200",
+   "snippet": {
+    "title": "I Ran a Game on 10 Year Old Hardware",
+    "publishedAt": "2026-11-24T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx200/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "900000"
+   },
+   "contentDetails": {
+    "duration": "PT12M00S"
+   }
+  },
+  "fx201": {
+   "id": "fx201",
+   "snippet": {
+    "title": "Overclocking Until It Breaks",
+    "publishedAt": "2026-11-18T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx201/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "350000"
+   },
+   "contentDetails": {
+    "duration": "PT14M20S"
+   }
+  },
+  "fx202": {
+   "id": "fx202",
+   "snippet": {
+    "title": "The WORST Gaming Laptop Mod",
+    "publishedAt": "2026-11-12T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx202/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "1200000"
+   },
+   "contentDetails": {
+    "duration": "PT0M50S"
+   }
+  },
+  "fx203": {
+   "id": "fx203",
+   "snippet": {
+    "title": "Can You Game on a Smart Fridge?",
+    "publishedAt": "2026-11-06T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx203/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "780000"
+   },
+   "contentDetails": {
+    "duration": "PT11M30S"
+   }
+  },
+  "fx204": {
+   "id": "fx204",
+   "snippet": {
+    "title": "Why Do Games Stutter? (it's not your GPU)",
+    "publishedAt": "2026-10-31T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx204/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "210000"
+   },
+   "contentDetails": {
+    "duration": "PT9M10S"
+   }
+  },
+  "fx205": {
+   "id": "fx205",
+   "snippet": {
+    "title": "I Built a PC Only Using Parts From 2015",
+    "publishedAt": "2026-10-25T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx205/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "260000"
+   },
+   "contentDetails": {
+    "duration": "PT20M05S"
+   }
+  },
+  "fx206": {
+   "id": "fx206",
+   "snippet": {
+    "title": "Ranking Every Cooling Hack (some are insane)",
+    "publishedAt": "2026-10-19T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx206/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "95000"
+   },
+   "contentDetails": {
+    "duration": "PT13M45S"
+   }
+  },
+  "fx207": {
+   "id": "fx207",
+   "snippet": {
+    "title": "Fan Noise Fixed in 60 Seconds",
+    "publishedAt": "2026-10-13T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx207/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "400000"
+   },
+   "contentDetails": {
+    "duration": "PT0M59S"
+   }
+  },
+  "fx208": {
+   "id": "fx208",
+   "snippet": {
+    "title": "We Tried Ray Tracing on a Potato",
+    "publishedAt": "2026-10-07T15:00:00Z",
+    "thumbnails": {
+     "medium": {
+      "url": "https://i.ytimg.com/vi/fx208/mqdefault.jpg"
+     }
+    }
+   },
+   "statistics": {
+    "viewCount": "150000"
+   },
+   "contentDetails": {
+    "duration": "PT10M10S"
+   }
+  }
+ }
+}
