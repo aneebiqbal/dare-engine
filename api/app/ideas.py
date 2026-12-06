@@ -2067,9 +2067,23 @@ def record_publication(idea_id: str, request: Request, payload: dict):
 
 def enqueue_script_job(cur, idea_id: str, user_id: str, generation: int,
                        mode: str = "rewrite") -> str:
-    """Queue a durable script write. Same queue, lease and fence as a run."""
+    """Queue a durable script write. Same queue, lease and fence as a run.
+
+    Idempotent while a write is already in flight: a retry, a double click or a
+    refresh must not stack a second model sequence on the same idea (measured
+    2026-12-06: one idea had six queued script jobs, all waiting for the same
+    computer).
+    """
     from . import research_worker
 
+    cur.execute(
+        "SELECT id FROM jobs WHERE payload->>'idea_id' = %s AND kind = %s "
+        "AND state IN ('queued', 'running') LIMIT 1",
+        (str(idea_id), research_worker.KIND_SCRIPT),
+    )
+    row = cur.fetchone()
+    if row:
+        return str(row[0])
     return research_worker.enqueue(
         cur, research_worker.KIND_SCRIPT,
         {"idea_id": str(idea_id), "user_id": str(user_id),
