@@ -114,14 +114,35 @@ for d in "${DIRS[@]}"; do upload "$d"; done
 for f in "${FILES[@]}"; do upload "$f"; done
 
 echo "== build + roll out =="
+# PM2 serves `current-web` (a release symlink), not `web/.next/standalone`.
+# Building in place and reloading without swapping that symlink leaves the
+# previous release live — that is what kept Dec-5 pages up after a main deploy.
+COMMIT="$(git rev-parse --short HEAD)"
 ssh "${SSH_OPTS[@]}" "$HOST" "set -e; cd '$DIR'
   scripts/setup-pm2.sh | tail -1
   scripts/build-web-standalone.sh | tail -1
+  BUILT=\"\$PWD/web/.next/standalone\"
+  test -f \"\$BUILT/server.js\"
+  printf '%s\\n' '$COMMIT' > \"\$BUILT/.release-commit\"
+  ID=\"\$(date -u +%Y%m%dT%H%M%SZ)-$COMMIT\"
+  STAGE=\"\$PWD/releases/\$ID\"
+  mkdir -p \"\$STAGE/web/.next\"
+  rm -rf \"\$STAGE/web/.next/standalone\"
+  cp -a \"\$BUILT\" \"\$STAGE/web/.next/standalone\"
+  PREV=\$(readlink -f current-web || true)
+  ln -sfn \"\$STAGE/web/.next/standalone\" current-web
+  pm2 restart clipdesk-web >/dev/null
   pm2 reload ecosystem.config.cjs | tail -2
   sleep 8
+  if ! curl -fsS -o /dev/null http://127.0.0.1:3100/signin; then
+    echo \"WEB HEALTH FAILED — restoring previous current-web\" >&2
+    if [ -n \"\$PREV\" ]; then ln -sfn \"\$PREV\" current-web; pm2 restart clipdesk-web >/dev/null; fi
+    exit 7
+  fi
   curl -fsS http://127.0.0.1:8000/healthz >/dev/null
   curl -fsS http://127.0.0.1:8000/healthz/ready >/dev/null
-  curl -fsS -o /dev/null http://127.0.0.1:3100/api/health"
+  curl -fsS -o /dev/null http://127.0.0.1:3100/api/health
+  echo \"current-web -> \$(readlink -f current-web) BUILD_ID=\$(cat current-web/.next/BUILD_ID)\""
 RC=$?
 
 if [ "$RC" -ne 0 ]; then
