@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
 
       # The acceptance suite drives real media (ffmpeg/ffprobe) and a real
       # browser (Playwright). Without these the job failed on missing
@@ -58,7 +60,7 @@ jobs:
           CLIPDESK_RESEARCH_FIXTURES: ${{ github.workspace }}/tests/fixtures/acceptance/research.json
         run: >-
           python -m pytest tests/acceptance --ignore=tests/acceptance/test_web_pages.py
-          -v -s --timeout=300 --timeout-method=thread 2>&1 | tee acceptance.log
+          -v -s --timeout=300 --timeout-method=thread --durations=20 2>&1 | tee acceptance.log
 
       - name: Tear down acceptance stack
         if: always()
@@ -110,6 +112,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
 
       # The unit suite imports the API (fpdf2, boto3, simpleobsws, ...) and the
       # clip worker shells out to ffmpeg, so CI needs both or collection fails
