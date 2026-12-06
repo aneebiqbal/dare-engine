@@ -808,7 +808,8 @@ def create_stream(request: Request, payload: dict):
     import secrets
 
     key = secrets.token_urlsafe(24)
-    rtmp_url = f"rtmp://localhost:1935/live/{key}"
+    rtmp_url = (f"rtmp://{settings.relay_rtmp_host}:{int(settings.relay_rtmp_port)}"
+                f"/live/{key}")
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
