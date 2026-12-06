@@ -731,7 +731,11 @@ def test_patch_saved_script_is_one_statement_with_the_new_fingerprint(counting):
     assert db.round_trips() == 1
     sql, params, _a = db.statements[0]
     assert "video_idea_versions" in sql and "edited_fields" in sql
-    assert "approved_version IS NULL" in sql and "current_version = 1" in sql
+    assert "approved_version IS NULL" in sql
+    # Any unapproved generated version: a regeneration is version 2+ and its
+    # package fill must still land (the old `= 1` gate left it pending forever).
+    assert "current_version >= 1" in sql and "current_version = 1" not in sql
+    assert "w.version = u.current_version" in sql
     assert params["fp"] == ideas.script_fingerprint(
         {"hook": "h", "package_pending": [], "thumbnail_concept": "Two timers"})
     assert script["thumbnail_concept"] == "Two timers", "the caller's copy is updated"
@@ -747,13 +751,41 @@ def test_fill_saved_package_reports_budget_and_worker_problems_as_pending(monkey
     monkeypatch.setattr(intelligence, "patch_saved_script",
                         lambda iid, s, p: written.append(p) or True)
     out = intelligence.fill_saved_package({"id": "u"}, {"name": "T"}, _cand(), "idea-1",
-                                          {"package_pending": ["thumbnail_concept"]})
+                                          {"package_pending": ["thumbnail_concept"]},
+                                          enqueue=False)
     assert out["state"] == "pending" and "budget ran out" in out["error"]
     assert written == [{"package_error": out["error"]}]
     # nothing pending: nothing to call
     out = intelligence.fill_saved_package({"id": "u"}, {"name": "T"}, _cand(), "idea-1",
-                                          {"hook": "h"})
+                                          {"hook": "h"}, enqueue=False)
     assert out == {"state": "ready", "error": None}
+
+
+def test_fill_saved_package_enqueues_one_durable_job_when_the_device_is_busy(monkeypatch):
+    """A busy device queues the fill instead of swallowing it; a creator's edit
+    wins, so no job is queued to overwrite it."""
+    from app import ideas, research_worker
+
+    monkeypatch.setattr(intelligence.scripts, "fill_package", lambda *a: (_ for _ in ()).throw(
+        intelligence.RemotePending("job-1", reason="device_busy")))
+    monkeypatch.setattr(intelligence, "patch_saved_script", lambda *a: True)
+    queued = []
+    monkeypatch.setattr(ideas, "enqueue_package_job",
+                        lambda cur, iid, uid: queued.append((iid, uid)) or "job-9")
+    out = intelligence.fill_saved_package({"id": "u"}, {"name": "T"}, _cand(), "idea-1",
+                                           {"package_pending": ["thumbnail_concept"]})
+    assert out["state"] == "pending" and queued == [("idea-1", "u")]
+    monkeypatch.setattr(intelligence, "patch_saved_script", lambda *a: False)
+    monkeypatch.setattr(intelligence.scripts, "fill_package",
+                        lambda *a: ({"thumbnail_concept": "t",
+                                     "alternative_titles": ["a", "b"],
+                                     "publishing_description": "d",
+                                     "production_effort": "low"}, None))
+    queued.clear()
+    out = intelligence.fill_saved_package({"id": "u"}, {"name": "T"}, _cand(), "idea-1",
+                                           {"package_pending": ["thumbnail_concept"]})
+    assert out["state"] == "kept" and queued == []
+    assert research_worker.KIND_PACKAGE.startswith("script_package.v")
 
 
 def test_quota_failure_detail_reads_as_a_hard_failure():

@@ -941,6 +941,18 @@ export type VideoScript = {
   claims: Claim[];
   claim_validation?: Claim[];
   sources?: string[];
+  /** Packaging fields still filling after the narration was saved. */
+  package_pending?: string[];
+  package_missing?: string[];
+  package_error?: string | null;
+};
+
+/** Narration, packaging and recordability are separate delivery states. */
+export type DeliveryState = {
+  narration: "none" | "generating" | "ready";
+  package: "none" | "pending" | "complete";
+  recordable: boolean;
+  pending_fields: string[];
 };
 
 /** (Agent F) GET /ideas and /ideas/{id}: whether every part of a finished
@@ -953,6 +965,7 @@ export type RecommendationState = {
 
 export type VideoIdea = {
   recommendation?: RecommendationState;
+  delivery?: DeliveryState;
   id: string;
   topic_id: string | null;
   run_id: string | null;

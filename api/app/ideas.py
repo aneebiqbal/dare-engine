@@ -306,6 +306,29 @@ def recommendation(idea: dict) -> dict:
             "missing": missing, "checks": checks}
 
 
+def delivery_state(idea: dict) -> dict:
+    """The three delivery states a creator watches, kept distinct.
+
+    ``narration`` is the spoken script (``scripts.completeness``: enough beats,
+    words and a hook). ``package`` is the judgement fields (thumbnail, titles,
+    description, effort) that fill after the save. ``recordable`` is both:
+    a saved narration whose package is complete. Never inferred from a run
+    status, and never raised by a marker."""
+    script = idea.get("script") if isinstance(idea.get("script"), dict) else {}
+    complete, _why = scripts.completeness(script) if script else (False, "no script yet")
+    pending = [k for k in (script.get("package_pending") or []) if k]
+    if not script:
+        narration = "none"
+    elif complete:
+        narration = "ready"
+    else:
+        narration = "generating"
+    package = "none" if not complete else ("pending" if pending else "complete")
+    return {"narration": narration, "package": package,
+            "recordable": bool(complete and not pending),
+            "pending_fields": pending}
+
+
 _recommendation_of = recommendation
 
 
@@ -1179,6 +1202,7 @@ def idea_detail(idea_id: str, request: Request):
     payload = {
         **idea, "blocking_claims": blocking_claims(idea),
         "readiness": readiness(idea),
+        "delivery": delivery_state(idea),
         "recommendation": recommendation(idea),
         # Lets the page decide what to show without a second request. No email.
         "viewer": {"role": user["role"]},
@@ -2236,6 +2260,79 @@ def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
     _complete_package(user, topic, candidate, idea_id, written["script"])
     audit(user["id"], "idea.regenerate", "video_idea", idea_id, {"durable": True})
     return get_idea(idea_id)
+
+
+def enqueue_package_job(cur, idea_id: str, user_id: str) -> str:
+    """Queue the packaging fill for a saved script. Same queue, lease and fence
+    as a script write, so a busy device parks it instead of the inline call
+    being swallowed, and it resumes when a heavy slot frees.
+
+    Idempotent per script version: a retry, a double save or a second replica
+    returns the job already queued or running rather than stacking a duplicate
+    model call on the same idea."""
+    from . import research_worker
+
+    idea_id = str(idea_id)
+    cur.execute(
+        "SELECT id FROM jobs WHERE payload->>'idea_id' = %s AND kind = %s "
+        "AND state IN ('queued', 'running') LIMIT 1",
+        (idea_id, research_worker.KIND_PACKAGE),
+    )
+    row = cur.fetchone()
+    if row:
+        return str(row[0])
+    cur.execute("SELECT current_version FROM video_ideas WHERE id = %s", (idea_id,))
+    version_row = cur.fetchone()
+    version = int(version_row[0]) if version_row and version_row[0] else 0
+    return research_worker.enqueue(
+        cur, research_worker.KIND_PACKAGE,
+        {"idea_id": idea_id, "user_id": str(user_id), "version": version},
+        f"package:{idea_id}:{version}",
+    )
+
+
+def execute_package_job(job_id: str | None, payload: dict | None = None) -> dict:
+    """Fill the packaging of one saved script as a durable research job.
+
+    The narration is already stored, so this only merges the missing packaging
+    fields; a device that is busy raises ``RemotePending`` and the job parks,
+    then resumes and retries only the sections still pending. A creator edit of
+    a packaging field wins (``patch_saved_script``), and a script that is
+    already packaged is a no-op."""
+    from . import intelligence  # imported late: intelligence imports this module
+
+    payload = payload or {}
+    idea_id = str(payload.get("idea_id") or "")
+    idea = get_idea(idea_id)
+    if idea is None:
+        raise ValueError("idea not found")
+    topic_id = idea.get("topic_id")
+    if not topic_id:
+        raise ValueError("this idea has no topic to package from")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id, slug, name, region, language FROM topics "
+                        "WHERE id = %s", (topic_id,))
+            row = cur.fetchone()
+    if row is None:
+        raise ValueError("topic no longer exists")
+    topic = {"id": str(row[0]), "slug": row[1], "name": row[2],
+             "region": row[3], "language": row[4]}
+    script = idea.get("script") or {}
+    if not script.get("package_pending"):
+        return {"state": "ready", "error": None}
+    candidate = {
+        "title": idea.get("title") or "", "angle": idea.get("angle") or "",
+        "audience": idea.get("audience") or "", "why_now": idea.get("why_now") or "",
+        "hook": idea.get("hook") or "", "promise": idea.get("promise") or "",
+        "platform": idea.get("platform") or "", "sources": idea.get("sources") or [],
+        "concept": idea.get("concept") or {},
+    }
+    user = {"id": str(payload.get("user_id") or "")}
+    out = intelligence._apply_package_fill(user, topic, candidate, idea_id, script)
+    audit(user["id"], "idea.package", "video_idea", idea_id,
+          {"state": out["state"], "error": out["error"]})
+    return out
 
 
 @router.post("/ideas/{idea_id}/regenerate")

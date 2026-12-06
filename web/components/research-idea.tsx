@@ -271,6 +271,38 @@ function Completeness({ idea, onGo }: { idea: VideoIdea; onGo: (tab: TabId) => v
   );
 }
 
+/** Narration, packaging and recordability arrive one at a time. A saved script
+ *  must never look finished while its thumbnail and titles are still filling. */
+function Delivery({ idea }: { idea: VideoIdea }) {
+  const d = idea.delivery;
+  if (!d) return null;
+  const rows = [
+    { label: "Narration", value: d.narration === "ready" ? "Ready" : d.narration === "generating" ? "Writing" : "None", done: d.narration === "ready" },
+    {
+      label: "Package",
+      value: d.package === "complete" ? "Complete" : d.package === "pending" ? `Filling ${d.pending_fields.length || 1}` : "None",
+      done: d.package === "complete",
+    },
+    { label: "Recordable", value: d.recordable ? "Ready" : "Not yet", done: d.recordable },
+  ];
+  return (
+    <Block index="Delivery" title="Where it stands">
+      <ul className="flex flex-col divide-y divide-border border-y border-border">
+        {rows.map((r) => (
+          <li key={r.label} className="flex items-center gap-3 py-2.5">
+            <span
+              aria-hidden
+              className={`h-2 w-2 shrink-0 rounded-full ${r.done ? "bg-success" : "border border-dashed border-muted"}`}
+            />
+            <span className="text-[0.8125rem] text-muted">{r.label}</span>
+            <span className="ml-auto text-[0.8125rem] font-medium text-text">{r.value}</span>
+          </li>
+        ))}
+      </ul>
+    </Block>
+  );
+}
+
 function Brief({ idea, onGo }: { idea: VideoIdea; onGo: (tab: TabId) => void }) {
   const sources = (idea.sources ?? []).filter(Boolean);
   const alt = (idea.alternative_titles ?? []).filter(Boolean);
@@ -311,6 +343,7 @@ function Brief({ idea, onGo }: { idea: VideoIdea; onGo: (tab: TabId) => void }) 
       }
       side={
         <>
+          <Delivery idea={idea} />
           <Completeness idea={idea} onGo={onGo} />
           <Block index="Evidence" title={sources.length ? `${sources.length} stored source${sources.length === 1 ? "" : "s"}` : "No stored evidence"}>
             {sources.length ? (

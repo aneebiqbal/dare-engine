@@ -259,6 +259,8 @@ export type Delivered = {
   kind: string;
   channel: string | null;
   tone: "script" | "research" | "idea" | "production" | "claim";
+  /** Idea items: narration saved, package still filling. */
+  package?: "none" | "pending" | "complete" | string | null;
 };
 
 const DONE = new Set(["done", "completed", "finished", "succeeded", "success", "ready", "approved", "recorded"]);
@@ -293,6 +295,7 @@ export function deliveredItems(recent: RecentItem[], ideas: IdeaSummary[], limit
       kind: "video_idea",
       channel: i.channel_name,
       tone: "script",
+      package: i.package_state ?? null,
     });
   }
   const time = (d: Delivered) => {

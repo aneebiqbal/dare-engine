@@ -99,6 +99,9 @@ services:
       REDDIT_PASSWORD: ${REDDIT_PASSWORD:-}
       REDDIT_USER_AGENT: ${REDDIT_USER_AGENT:-clipdesk-research/0.1}
       RESEARCH_ENABLED: ${RESEARCH_ENABLED:-true}
+      # Private SearXNG metasearch: keyless web discovery we host ourselves.
+      SEARXNG_URL: ${SEARXNG_URL:-}
+      SEARXNG_TOKEN: ${SEARXNG_TOKEN:-}
       RESEARCH_HOUR: ${RESEARCH_HOUR:-5}
       RESEARCH_TIMEZONE: ${RESEARCH_TIMEZONE:-UTC}
       RESEARCH_POLL_SECONDS: ${RESEARCH_POLL_SECONDS:-1}

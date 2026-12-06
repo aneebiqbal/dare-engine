@@ -163,3 +163,31 @@ def test_pdf_download_survives_an_audit_or_cache_failure(reads, monkeypatch):
     monkeypatch.setattr(ideas, "audit", boom)
     monkeypatch.setattr(dashboard, "invalidate", boom)
     assert ideas.idea_pdf(IDEA_ID, Request()).body == b"%PDF-fake"
+
+
+def _complete_script(pending=None):
+    line = " ".join(["word"] * 20)
+    beat = f"{line}\n{line}"
+    return {
+        "hook": "A hook that is long enough.",
+        "narrative": [
+            {"beat": f"Beat {i}", "narration": beat, "visual": "v"}
+            for i in range(scripts.SCRIPT_MIN_BEATS)
+        ],
+        "package_pending": list(pending or []),
+    }
+
+
+def test_delivery_state_keeps_narration_package_and_recordable_apart():
+    none = ideas.delivery_state({"script": None})
+    assert none == {"narration": "none", "package": "none",
+                    "recordable": False, "pending_fields": []}
+    writing = ideas.delivery_state({"script": {"hook": "h"}})
+    assert writing["narration"] == "generating" and not writing["recordable"]
+    pending = ideas.delivery_state(
+        {"script": _complete_script(["thumbnail_concept"])})
+    assert pending["narration"] == "ready" and pending["package"] == "pending"
+    assert pending["recordable"] is False and pending["pending_fields"] == [
+        "thumbnail_concept"]
+    done = ideas.delivery_state({"script": _complete_script()})
+    assert done["package"] == "complete" and done["recordable"] is True

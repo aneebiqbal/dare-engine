@@ -70,6 +70,7 @@ MODE_CLASSES = {
 KIND_CLASS = {
     "research_deepen.v2": P2_DEVELOP,
     "research_topic.v2": P3_RESEARCH,
+    "script_package.v2": P3_RESEARCH,
     "channel_daily.v2": P4_SCHEDULED,
     "channel_audit.v2": P5_INTELLIGENCE,
 }

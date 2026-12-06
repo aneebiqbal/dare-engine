@@ -50,6 +50,11 @@ KIND_DEEPEN = f"research_deepen.v{JOB_CONTRACT_VERSION}"
 # research run, so a script survives an API restart, a worker disconnect or an
 # agent terminating. It used to run on a thread inside the API process.
 KIND_SCRIPT = f"script_write.v{JOB_CONTRACT_VERSION}"
+# The packaging half of a saved script (thumbnail, titles, description, effort).
+# Its own kind so a busy device queues it instead of the inline call being
+# swallowed: it resumes when a heavy slot frees, and it is idempotent per
+# script version.
+KIND_PACKAGE = f"script_package.v{JOB_CONTRACT_VERSION}"
 # Channel intelligence (channel_context.py, daily_pipeline.py). Same queue,
 # same fences and the same concurrency cap: an audit holds a slot only for its
 # bounded reads and its one model call, and the daily pipeline holds one only
@@ -57,7 +62,7 @@ KIND_SCRIPT = f"script_write.v{JOB_CONTRACT_VERSION}"
 KIND_AUDIT = f"channel_audit.v{JOB_CONTRACT_VERSION}"
 KIND_DAILY = f"channel_daily.v{JOB_CONTRACT_VERSION}"
 CHANNEL_KINDS = (KIND_AUDIT, KIND_DAILY)
-KINDS = (KIND_TOPIC, KIND_DEEPEN, KIND_SCRIPT) + CHANNEL_KINDS
+KINDS = (KIND_TOPIC, KIND_DEEPEN, KIND_SCRIPT, KIND_PACKAGE) + CHANNEL_KINDS
 # What every runner before this contract claims and reaps. Kept only so the
 # UI can still label historical rows and tests can prove the fence.
 LEGACY_KINDS = ("research_topic", "research_deepen")
@@ -100,7 +105,7 @@ RESEARCH_POOL_KINDS = (KIND_TOPIC, KIND_DEEPEN, KIND_DAILY)
 # heavy call at a time. Letting eight scripts run at once made every one of them
 # park on the device, hit MAX_PARKS and fail (measured 2026-12-06: 41 failed
 # script jobs, zero completed). One script at a time finishes; the queue drains.
-SCRIPT_POOL_KINDS = (KIND_SCRIPT,)
+SCRIPT_POOL_KINDS = (KIND_SCRIPT, KIND_PACKAGE)
 AUDIT_POOL_KINDS = (KIND_AUDIT,)
 CONCURRENCY = _scheduler.research_concurrency()
 AUDIT_CONCURRENCY = _scheduler.audit_concurrency()
@@ -640,6 +645,10 @@ def _execute_claimed(job_id: str, kind: str, payload: dict) -> bool:
             from . import ideas as _ideas
 
             _ideas.execute_script_job(job_id, payload)
+        elif kind == KIND_PACKAGE:
+            from . import ideas as _ideas
+
+            _ideas.execute_package_job(job_id, payload)
         elif kind == KIND_DEEPEN:
             intelligence.deepen_idea_job(
                 payload["run_id"], payload["idea_id"], {"id": user_id}, job_id=job_id

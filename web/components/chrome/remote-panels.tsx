@@ -434,7 +434,8 @@ export function DeliveredView({ snap }: { snap: ActivitySnapshot }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{d.title}</span>
                   <span className="block truncate font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
-                    {d.channel ?? "Clipdesk"} · {humanize(d.kind)} · {relativeTime(d.at, now) ?? ""}
+                    {d.channel ?? "Clipdesk"} · {humanize(d.kind)}
+                    {d.package === "pending" ? " · packaging" : ""} · {relativeTime(d.at, now) ?? ""}
                   </span>
                 </span>
                 <span className="mt-1 shrink-0 text-muted">

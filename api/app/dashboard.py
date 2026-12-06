@@ -105,6 +105,8 @@ _JOB_KINDS = {
     "research_topic": ("research", "Research"),
     "research_topic.v2": ("research", "Research"),
     "research_deepen.v2": ("deep_research", "Deep research"),
+    "script_write.v2": ("script_generation", "Writing the script"),
+    "script_package.v2": ("script_generation", "Finishing the package"),
     "detect_moments": ("media_analysis", "Finding moments"),
     "run_pipeline": ("media_analysis", "Processing a recording"),
     "run_project": ("media_analysis", "Processing a project"),
@@ -396,6 +398,12 @@ def _summary(row: dict, now: datetime.datetime | None = None) -> dict:
         # re-deriving it from `has_script`.
         "script_complete": has_script,
         "script_state": state,
+        # Narration and packaging are separate: a saved script can be ready to
+        # record while its thumbnail, titles and description are still filling.
+        "package_state": (
+            "pending" if int(row.get("package_pending") or 0) > 0
+            else "complete" if has_script else "none"
+        ),
         "score": row.get("score"),
         "verdict": row.get("verdict"),
         "is_new": is_new(not row.get("unseen"), row.get("created_at"), now),
@@ -814,7 +822,7 @@ _IDEA_COLS = (
     "production_status", "run_id", "assigned", "has_recording", "has_script",
     "evidence_count", "claims_total", "open_claims", "claim_free", "score",
     "verdict", "recommended", "run_status", "deepening", "unseen",
-    "script_marker", "script_complete", "updated_at",
+    "script_marker", "script_complete", "package_pending", "updated_at",
 )
 _RECENT_COLS = ("id", "kind", "title", "channel_id", "status", "at", "ref",
                 "channel_name")
@@ -867,7 +875,11 @@ _IDEA_SELECT = (
     "AND d.status IN ('queued', 'running')) AS deepening, "
     "(s.idea_id IS NULL) AS unseen, "
     f"{_SCRIPT_MARKER} AS script_marker, "
-    f"{_HAS_SCRIPT} AS script_complete, i.updated_at "
+    f"{_HAS_SCRIPT} AS script_complete, "
+    "CASE WHEN jsonb_typeof(i.script->'package_pending') = 'array' "
+    "THEN jsonb_array_length(i.script->'package_pending') ELSE 0 END "
+    "AS package_pending, "
+    "i.updated_at "
     "FROM video_ideas i "
     "LEFT JOIN creator_channels cc ON cc.id = i.channel_id "
     "LEFT JOIN research_runs rr ON rr.id = i.run_id "

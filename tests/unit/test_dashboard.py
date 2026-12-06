@@ -164,15 +164,22 @@ def test_summary_shape_matches_the_contract():
     row = dict(zip(dashboard._IDEA_COLS, [
         "i1", "A title", "c1", "Channel", (NOW - datetime.timedelta(days=1)).isoformat(),
         "candidate", "idea", "r1", False, False, True, 3, 2, 1, False, 67.5,
-        "VIABLE", True, "done", False, True, None, True,
+        "VIABLE", True, "done", False, True, None, True, 0,
     ]))
     out = dashboard._summary(row, NOW)
     assert list(out) == [
         "id", "title", "channel_id", "channel_name", "created_at", "status",
         "display_status", "evidence_count", "has_script", "script_complete",
-        "script_state", "score", "verdict", "is_new", "run_id", "recommended",
-        "updated_at", "retry",
+        "script_state", "package_state", "score", "verdict", "is_new", "run_id",
+        "recommended", "updated_at", "retry",
     ]
+    assert out["package_state"] == "complete"
+    # Narration saved, packaging still filling: a distinct, honest state.
+    assert dashboard._summary({**row, "package_pending": 2}, NOW)[
+        "package_state"] == "pending"
+    assert dashboard._summary(
+        {**row, "has_script": False, "script_complete": False}, NOW)[
+        "package_state"] == "none"
     assert out["retry"] is None and out["updated_at"] == out["created_at"]
     assert out["display_status"] == "needs_fact_check"
     assert out["is_new"] is True and out["recommended"] is True
