@@ -687,6 +687,24 @@ def start_scheduler() -> None:
             fail_stranded_studio()
         except Exception:
             pass
+        # Knowledge upkeep (Golden Time): refetch extracted pages whose
+        # freshness window has passed. Retrieval-only and cheap, run at most
+        # once a day, and only when the operating mode admits maintenance —
+        # never ahead of a creator's own request.
+        try:
+            from . import golden_time, knowledge
+            from .settings_store import get as stored, set as store
+            from .research_worker import PRIORITY_BACKGROUND
+
+            today = datetime.date.today().isoformat()
+            if (stored("knowledge_refresh_day") != today
+                    and golden_time.admit(
+                        "knowledge.refresh",
+                        {"priority": PRIORITY_BACKGROUND})[0]):
+                knowledge.refresh(limit=8)
+                store("knowledge_refresh_day", today)
+        except Exception:  # noqa: BLE001 - upkeep must never break the sweep
+            pass
         # Daily channel pipelines: the hard deadline holds even while the
         # research queue is busy, and a pipeline whose job died is closed.
         try:

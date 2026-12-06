@@ -21,6 +21,9 @@ from . import connectors, db
 MAX_PAGE_BYTES = 2_000_000
 MAX_CONTENT_CHARS = 40_000
 DEFAULT_TIMEOUT = 8.0
+# Academic sources are often PDFs; reading the first few pages is enough for a
+# finding and keeps extraction cheap on a small host.
+MAX_PDF_PAGES = 5
 
 # How long an extracted page is reused without another fetch. Conditional
 # revalidation by ETag/Last-Modified needs a cache table we do not have, so the
@@ -44,6 +47,33 @@ def extract_text(html: str, url: str) -> str:
     except Exception:  # noqa: BLE001 - extraction is best effort
         return ""
     return " ".join(text.split())[:MAX_CONTENT_CHARS]
+
+
+def extract_pdf(data: bytes, max_pages: int = MAX_PDF_PAGES) -> str:
+    """First pages of a PDF as plain text. Never raises; "" when unreadable."""
+    try:
+        import io
+
+        from pypdf import PdfReader
+
+        reader = PdfReader(io.BytesIO(data))
+        pages = []
+        for page in reader.pages[:max_pages]:
+            pages.append(page.extract_text() or "")
+        return " ".join(" ".join(pages).split())[:MAX_CONTENT_CHARS]
+    except Exception:  # noqa: BLE001 - an unreadable PDF is skipped, not fatal
+        return ""
+
+
+def looks_like_pdf(body: bytes) -> bool:
+    return body[:5] == b"%PDF-"
+
+
+def extract_bytes(body: bytes, url: str) -> str:
+    """Text from a fetched response, HTML or PDF."""
+    if looks_like_pdf(body):
+        return extract_pdf(body)
+    return extract_text(body.decode("utf-8", "replace"), url)
 
 
 def content_hash(text: str) -> str:
@@ -143,11 +173,7 @@ def enrich_records(records: list[dict], *, topic_id=None, channel_id=None,
             continue
         if not body or len(body) > MAX_PAGE_BYTES:
             continue
-        try:
-            html = body.decode("utf-8", "replace")
-        except Exception:  # noqa: BLE001
-            continue
-        text = extract_text(html, url)
+        text = extract_bytes(body, url)
         if len(text) < 200:                     # navigation chrome, not an article
             continue
         store(url=url, title=record.get("title") or url, text=text,
@@ -171,6 +197,38 @@ def _when(value) -> datetime.datetime | None:
         except ValueError:
             return None
     return None
+
+
+def refresh(limit: int = 8, timeout: float = DEFAULT_TIMEOUT) -> dict:
+    """Refetch extracted pages whose freshness window passed.
+
+    Re-storing the same words updates ``retrieved_at``, which is an honest
+    revalidation (we did fetch it again). An unreachable source is left alone,
+    never marked failed from here: one bad day must not expire the corpus.
+    Returns what happened so the scheduler can report it.
+    """
+    due = refresh_due(limit)
+    refreshed = 0
+    for row in due:
+        url = row.get("source_url")
+        if not url:
+            continue
+        try:
+            body = connectors._fetch(url, timeout=max(2.0, min(timeout, DEFAULT_TIMEOUT)))
+        except Exception:  # noqa: BLE001 - a dead page is skipped quietly
+            continue
+        if not body or len(body) > MAX_PAGE_BYTES:
+            continue
+        text = extract_bytes(body, url)
+        if len(text) < 200:
+            continue
+        store(url=url, title=row.get("title") or url, text=text,
+              provider=row.get("provider") or "page_fetch",
+              method="refresh.trafilatura", topic_id=row.get("topic_id"),
+              channel_id=row.get("channel_id"), kind=row.get("kind") or "article",
+              external_id=None)
+        refreshed += 1
+    return {"due": len(due), "refreshed": refreshed}
 
 
 def refresh_due(limit: int = 25) -> list[dict]:

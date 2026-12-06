@@ -94,6 +94,51 @@ def test_extraction_is_bounded_to_the_limit(monkeypatch):
     assert len(writer.rows) == 2
 
 
+def test_knowledge_refresh_is_maintenance_not_creator_work():
+    from app import golden_time
+
+    assert golden_time.job_class(
+        "knowledge.refresh", {"priority": 2}) == golden_time.P6_MAINTENANCE
+
+
+def test_pdf_bytes_are_detected_and_extracted_instead_of_parsed_as_html():
+    assert knowledge.looks_like_pdf(b"%PDF-1.7 ...")
+    assert not knowledge.looks_like_pdf(b"<html></html>")
+    # garbage PDF: detected, skipped, never a crash
+    assert knowledge.extract_bytes(b"%PDF-broken", "https://example.test/a.pdf") == ""
+
+
+def test_a_garbage_pdf_returns_no_text_without_raising():
+    assert knowledge.extract_pdf(b"not a pdf at all") == ""
+
+
+def test_refresh_refetches_only_what_is_due_and_reports_it(monkeypatch):
+    writer = _wire(monkeypatch, {"https://example.test/gopher": PAGE.encode()})
+    monkeypatch.setattr(knowledge, "refresh_due", lambda limit: [{
+        "source_url": "https://example.test/gopher", "provider": "rss",
+        "method": "feed.entry", "kind": "article",
+        "topic_id": None, "channel_id": None}])
+    monkeypatch.setattr(knowledge.db, "read", lambda *a, **k: [])
+
+    outcome = knowledge.refresh(limit=4)
+
+    assert outcome == {"due": 1, "refreshed": 1}
+    sql, params = writer.rows[0]
+    assert params[3] == "refresh.trafilatura"
+
+
+def test_refresh_skips_a_dead_page(monkeypatch):
+    def dead(url, timeout=None):
+        raise OSError("404")
+
+    monkeypatch.setattr(knowledge, "refresh_due", lambda limit: [{
+        "source_url": "https://example.test/gone", "provider": "rss",
+        "method": "feed.entry", "kind": "article",
+        "topic_id": None, "channel_id": None}])
+    monkeypatch.setattr(connectors, "_fetch", dead)
+    assert knowledge.refresh() == {"due": 1, "refreshed": 0}
+
+
 def test_an_unreadable_page_does_not_stop_the_rest(monkeypatch):
     def flaky(url, timeout=None):
         if "bad" in url:

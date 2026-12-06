@@ -16,3 +16,6 @@ uharfbuzz==0.57.0
 # Keyless deep reading: page text extraction and feed parsing.
 trafilatura==2.0.0
 feedparser==6.0.11
+# Bounded first-pages extraction for the academic sources that dominate
+# technical topics; no OCR, no heavyweight document stack.
+pypdf==5.1.0

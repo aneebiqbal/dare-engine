@@ -335,3 +335,92 @@ Rules while working:
 Every page in the list has before and after screenshots in light and dark at
 both sizes, passes §8, uses only values from this file, and has a ledger row.
 `/styleguide` shows every component from §5 in both themes.
+
+## 11. Landing-to-application patterns (the 3.0 rebuild)
+
+Patterns proven in production by the creator surfaces, extracted from the launch
+source. They are additive: they do not replace §2–§6, they show how to compose
+them for dense product screens.
+
+### Composition archetypes
+
+| Archetype | When | Recipe |
+| --- | --- | --- |
+| Capability network | A living system with several real functions | `BrainCanvas variant="network"` whose `energy` follows real execution state; hub buttons positioned by side (`left/right/top/bottom`) around it; a detail panel that follows the selection with a numbered index, step track and one action; below `md`, the same items become sequential rows so nothing depends on the stage |
+| Research laboratory | Work that takes minutes and produces artifacts | Composer at the top (natural language → real record), depth/scope controls that name their deliverable, a live bench showing progressive evidence, then a history with outcomes and compare. Keep providers in a side rail, never the hero |
+| Editorial opportunity preview | An idea should read like a potential video | Ruled facts (`FactList`), a real narration preview (scene count + first spoken line), a readiness chip, then actions. Vary composition by content, not randomly |
+| Instrument rail | Always-available control | One scroll container, sticky tab bar, persistent transport dock, resizable at `lg`, bottom sheet below it. Current work first; warnings compact and expandable |
+
+### State-driven graphics
+
+- The organism is driven by the canonical projection (`chrome/remote-model.ts`),
+  never by decoration: calm when idle, alive while work actually executes.
+- `RemoteBrain` for CSS-only instrument states; `BrainCanvas` where a living
+  canvas earns its cost. Pause controls let the reader hold a frame.
+- Cutaways and maps render measured values only; an unmeasured sensor is an em
+  dash, never a guess. An evidence map draws real provenance (topic → source,
+  topic → artifact) and hides itself when there is no data.
+
+### Readiness vocabulary (single source of truth)
+
+Derive labels from the server's own canonical state, never re-derive per page:
+
+```
+display_status  →  READINESS        (researching, ready_to_review, needs_fact_check, …)
+production_status → PRODUCTION_READINESS (preparing, editing, ready_to_record, recorded, published)
+```
+
+Require the stored artifact before claiming a label (`ready_to_review` with no
+script is Exploratory; a package phase with no script is "Needs narration first").
+Keep approval, fact verification, narration completeness and production
+readiness distinct.
+
+### Interaction rules learned
+
+- Selection is capped and explicit (compare holds at most four; the bar appears
+  only when something is selected).
+- Generate-from-selection writes a real record and starts a real run — never a
+  mock result.
+- Natural-language input becomes a real stored record; note that list-returning
+  endpoints answer with the whole collection, so match by content, not index.
+- A page must be useful when nothing is running: surface real deliverables and
+  the server-derived next action instead of whitespace.
+
+### Responsive and density rules
+
+- Wide primary column + narrow instrument rail; rails collapse to strips or
+  bottom sheets, never a second scrollbar.
+- Hub-and-panel compositions fall back to sequential rows below `md`.
+- Density: body 0.9375rem, folio labels 0.72rem mono; one lime accent per
+  viewport; tables only for genuinely tabular data, otherwise ruled ledgers.
+
+## 12. Script delivery: one continuous writing session
+
+A script is written by a durable `script_write` mission that makes a series of
+device calls (outline → narration → treatment → production package). Only the
+child device job streams text, and the child changes as the mission moves.
+
+- `script_studio.script_parent(user, idea)` is the session key;
+  `script_studio.script_job(user, idea)` returns the child that is actually
+  writing, falling back to the mission only while nothing is claimed. Never
+  point a live view at the mission itself: it writes nothing.
+- `ScriptSession` (`web/components/script-session.tsx`) takes the surface's own
+  polled status and adds only the child's live text. It accumulates sections
+  across child changes, seeds from the persisted `script_progress`, and never
+  clears what is already on screen when a child changes or a poll drops.
+- Render the creative content — hook, scenes, spoken narration, direction,
+  shots — and keep the raw reply, model, tokens and tok/s in an expandable
+  diagnostics block. Raw streaming JSON is never the primary view.
+- Completion belongs to the parent mission, never to one child finishing. A
+  child's `done` is a stage change, not the end of the script.
+
+### Production preview (teleprompter source)
+
+`production_plan` is the one source for the recording plan: scene-by-scene
+narration, shot list, b-roll, prep, checklist, gates and the canonical
+`script_state` / `package_state`. The teleprompter and the PDF read it, so they
+cannot disagree. Distinguish narration-ready, package-pending, package-complete
+and ready-to-record from the server's own `script_complete`, `package_state` and
+`production_status`; a page never re-derives them from a body.
+
+

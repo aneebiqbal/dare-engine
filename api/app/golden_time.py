@@ -73,6 +73,9 @@ KIND_CLASS = {
     "script_package.v2": P3_RESEARCH,
     "channel_daily.v2": P4_SCHEDULED,
     "channel_audit.v2": P5_INTELLIGENCE,
+    # Knowledge upkeep is retrieval-only, but it still spends the network and
+    # the disk: it belongs with maintenance, not ahead of a creator's research.
+    "knowledge.refresh": P6_MAINTENANCE,
 }
 
 # Resource gates for background *inference*. Retrieval and deterministic work
