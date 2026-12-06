@@ -1,0 +1,25 @@
+# Host-mounted Clipdesk (PM2, no API container): run the same pinned SearXNG
+# behind its authenticated gateway, reached only from loopback.
+#
+#   docker compose -f docker-compose.searxng.yml \
+#     -f deploy/searxng/docker-compose.host.yml up -d
+#
+# The API reads SEARXNG_URL=http://127.0.0.1:8080 and the same SEARXNG_TOKEN.
+# Limits keep the metasearch off the creative model's memory budget on a
+# 4 GB / 1 vCPU host: at most half a core and 640 MB combined.
+services:
+  searxng:
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 512M
+  searxng-gateway:
+    # Loopback only: the module refuses any non-private SEARXNG_URL anyway.
+    ports:
+      - "127.0.0.1:8080:8080"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M

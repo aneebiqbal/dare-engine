@@ -589,33 +589,55 @@ def _brave_domain(inp, ctx: Ctx):
 
 def _local_evidence(query: str, user: dict | None, limit: int) -> list[dict]:
     """Evidence this account already gathered, matching the query's words.
-    Scoped to topics researched for the user's own channels."""
+
+    Full-text first (PostgreSQL tsvector over title/summary/extracted body), so
+    accumulated knowledge is found by meaning rather than a literal substring;
+    an ILIKE pass keeps a result when the stems miss. Scoped to what belongs to
+    the user's own channels: their researched topics, and anything saved
+    directly against a channel (references, experiments, feedback).
+    """
     if not user or not user.get("id"):
         return []
-    terms = [t for t in re.findall(r"[A-Za-z0-9][A-Za-z0-9+#.\-]{2,}", query.lower())][:6]
-    if not terms:
+    words = " ".join(re.findall(r"[A-Za-z0-9][A-Za-z0-9+#.\-]{2,}", query or ""))[:200]
+    if not words:
         return []
     from . import db
 
-    clauses = " OR ".join(["(e.title ILIKE %s OR e.summary ILIKE %s)"] * len(terms))
-    params: list = []
-    for term in terms:
-        like = f"%{term}%"
-        params += [like, like]
-    sql = (
-        "SELECT e.provider, e.method, e.source_url, e.title, e.summary, e.published_at, "
-        "e.retrieved_at, e.external_id, e.fingerprint "
-        "FROM evidence_items e WHERE e.topic_id IN ("
+    columns = ("e.provider, e.method, e.source_url, e.title, e.summary, "
+               "e.published_at, e.retrieved_at, e.external_id, e.fingerprint, "
+               "e.kind, e.content IS NOT NULL AS has_content")
+    scope = (
+        "WHERE (e.clipdesk_channel_id IN ("
+        "  SELECT ch.id FROM creator_channels ch "
+        "  JOIN creator_profiles p ON p.id = ch.profile_id WHERE p.user_id = %s) "
+        "  OR e.topic_id IN ("
         "  SELECT r.topic_id FROM research_runs r "
         "  JOIN creator_channels c ON c.id = r.channel_id "
         "  JOIN creator_profiles p ON p.id = c.profile_id "
-        "  WHERE p.user_id = %s AND r.topic_id IS NOT NULL) "
-        f"AND ({clauses}) ORDER BY e.retrieved_at DESC LIMIT %s"
+        "  WHERE p.user_id = %s AND r.topic_id IS NOT NULL))"
     )
+    params = [user["id"], user["id"]]
     with db.session() as conn:
         with conn.cursor() as cur:
-            cur.execute(sql, [user["id"], *params, int(limit)])
-            rows = cur.fetchall()
+            try:
+                cur.execute(
+                    f"SELECT {columns}, ts_rank(e.search_vector, "
+                    f"plainto_tsquery('english', %s)) AS rank "
+                    f"FROM evidence_items e {scope} "
+                    f"AND e.search_vector @@ plainto_tsquery('english', %s) "
+                    f"ORDER BY rank DESC, e.retrieved_at DESC LIMIT %s",
+                    [*params, words, words, int(limit)])
+                rows = cur.fetchall()
+            except Exception:  # noqa: BLE001 - column absent before migration 0102
+                rows = []
+            if not rows:
+                like = f"%{words}%"
+                cur.execute(
+                    f"SELECT {columns}, 0 FROM evidence_items e {scope} "
+                    "AND (e.title ILIKE %s OR e.summary ILIKE %s OR e.content ILIKE %s) "
+                    "ORDER BY e.retrieved_at DESC LIMIT %s",
+                    [*params, like, like, like, int(limit)])
+                rows = cur.fetchall()
     out = []
     for row in rows:
         out.append({
@@ -624,9 +646,10 @@ def _local_evidence(query: str, user: dict | None, limit: int) -> list[dict]:
             "published_at": row[5].isoformat() if row[5] else None,
             "retrieved_at": row[6].isoformat() if row[6] else None,
             "external_id": row[7], "fingerprint": connectors.logical_fingerprint(row[8]),
+            "kind": row[9], "has_content": row[10],
             "reused": True, "local": True,
         })
-    return out
+    return connectors.annotate_freshness(out)
 
 
 def _github_repos(query: str, *, code_language: str | None, max_results: int,
