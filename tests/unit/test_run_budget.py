@@ -174,3 +174,34 @@ def test_a_park_keeps_the_credit_accrued_while_the_call_was_queued(monkeypatch):
     assert "jsonb_build_object" in sql and "deadline_base_epoch" in sql
     assert float(params[0]) == 362.2            # the accrued credit
     assert abs(params[1] - 362.2) < 1e-6        # deadline = base + credit
+
+
+def test_queue_waiting_does_not_starve_a_later_stage():
+    """Regression: run b5f07617 (2026-12-07).
+
+    It parked 310 s behind other work, did 65.6 s of execution and 0.0 s of
+    inference, and was still refused its creative stage as though its whole
+    600 s generation budget had been spent. Waiting for an unavailable computer
+    must not consume the active execution budget.
+    """
+    from app import intelligence
+
+    counters = {
+        "active_seconds": 65.6,
+        "parked_seconds": 310.4,
+        "parks": 3,
+        "started_epoch": time.time() - 1260.0,   # alive a long time, still bounded
+    }
+    # The old wall-clock deadline has already passed; that alone must not stop it.
+    intelligence._check_stage("ideate", time.time() - 60.0, 600, counters)
+
+
+def test_indefinite_waiting_is_still_bounded_by_the_mission_lifetime():
+    """The wait is free but not infinite: past the mission lifetime the run stops
+    and keeps its checkpoints."""
+    from app import intelligence
+
+    counters = {"active_seconds": 65.6,
+                "started_epoch": time.time() - intelligence.MISSION_LIFETIME_SECONDS - 60}
+    with pytest.raises(intelligence.BudgetExhausted):
+        intelligence._check_stage("ideate", time.time() + 500, 600, counters)
