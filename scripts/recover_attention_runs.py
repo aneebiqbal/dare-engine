@@ -17,6 +17,10 @@ Not every run is eligible. Resuming is skipped when:
   * a newer `attention_required` run exists for the same topic (continue the
     most advanced attempt, not all of them).
 
+Runs the owner cancelled or paused are never touched at all: resuming one would
+queue work they explicitly stopped (measured: two of the first 23 had a stale
+`cancel_requested`).
+
 Eligible runs have their retry counters cleared — otherwise the sweeper reads
 `auto_resumes >= AUTO_RESUME_MAX` and immediately returns them to
 `attention_required` — and are then resumed from their last checkpoint.
@@ -65,6 +69,7 @@ SELECT r.id::text, r.topic_id::text, r.ideas_count,
                     AND o.status IN ('done', 'partially_completed')), 0) AS topic_ideas
 FROM research_runs r
 WHERE r.status = 'attention_required'
+  AND r.cancel_requested = false AND r.pause_requested = false
 ORDER BY r.topic_id, checkpoints DESC, r.created_at DESC
 """
 
