@@ -102,6 +102,9 @@ DEFECTS = (
     "NEAR_DUPLICATE_PREMISE",
     # Creative Playbook (api/app/playbook.py, docs/creative-playbook.md).
     "SPOILED_HOOK", "FORCED_COMPARISON", "NEWS_AS_TITLE",
+    # Creative Invention Lab (api/app/creative_lab.py, round 4).
+    "PACKAGING_INCOMPLETE", "MISLEADING_PACKAGING", "TOO_TECHNICAL",
+    "WEAK_BREAKOUT", "INCOMPLETE_ARTIFACT",
 )
 
 # A concept is a proposal until the creator has actually run it. The model must
@@ -570,6 +573,19 @@ DEFECT_ADVICE = {
     "NEWS_AS_TITLE": "the title is a news item plus a generic act; the news is the "
                      "why_now, the title carries the question or discovery it "
                      "raises (playbook P21)",
+    # Creative Invention Lab (round 4).
+    "PACKAGING_INCOMPLETE": "it needs three distinct, honest title + thumbnail "
+                            "options (composition, focal point, contrast, at most "
+                            "four words of text, the curiosity it opens)",
+    "MISLEADING_PACKAGING": "the packaging promises something the premise does not "
+                            "deliver, or uses sensational wording",
+    "TOO_TECHNICAL": "a stranger would stumble on its technical words; say what "
+                     "happens in plain words",
+    "WEAK_BREAKOUT": "two or more breakout checks failed (stranger click, one "
+                     "sentence, thumbnail, entertaining moment, twist, recordable, "
+                     "ending delivers, reason to share)",
+    "INCOMPLETE_ARTIFACT": "the concept is missing its hook, humour, twist, payoff "
+                           "or visual direction",
 }
 
 _NUM_WORD = (r"(?:(?<![.\d])\d+|one|two|three|four|five|six|seven|eight|nine|"

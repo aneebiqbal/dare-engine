@@ -26,6 +26,7 @@ from .engine import router as engine_router
 from .games import router as games_router
 from .hooks import router as hooks_router
 from .ideas import router as ideas_router
+from .creative_lab_routes import router as creative_lab_router  # round4/D: idea artifact + feedback
 from .keys import router as keys_router
 from .longform import router as longform_router
 from .missions import router as missions_router
@@ -179,6 +180,7 @@ for router in (
     engine_router,
     games_router,
     ideas_router,
+    creative_lab_router,  # round4/D
     script_studio_router,
     obs_router,
     keys_router,
