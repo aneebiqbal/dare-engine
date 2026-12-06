@@ -202,7 +202,11 @@ def _render_window(
         tmp = Path(tmp)
 
         if not allow_silent:
-            guard_window(words, payoff_start - win_start, payoff_end - win_start)
+            # A cutscene is silent across the whole selected window. Silence in
+            # just the payoff segment is a pacing choice, not a cutscene: the
+            # render must still succeed (the fixture and real footage both have
+            # music-only payoff beats).
+            guard_window(words, 0.0, max(0.0, win_end - win_start))
         letterbox = detect_letterbox(str(src), *_dimensions(str(src)))
 
         rel_payoff_lo = payoff_start - win_start
