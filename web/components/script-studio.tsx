@@ -17,6 +17,7 @@ import {
   type StudioVerifyResult,
 } from "@/lib/research-api";
 import { WatchAI } from "./live-output";
+import { ScriptSession } from "./script-session";
 import { Badge, Button, Card, Input, Notice, Select } from "./ui";
 import { LiveDot } from "./work";
 
@@ -455,15 +456,7 @@ export function ScriptStudio({ ideaId, onChanged }: { ideaId: string; onChanged:
           </p>
           {generating ? (
             <div className="flex flex-col gap-2 rounded-md bg-surface-2 p-3" aria-live="polite">
-              <p className="flex items-center gap-2 text-xs">
-                <LiveDot tone="accent" label="running" />
-                <span className="font-medium text-text">Writing the complete script on your computer</span>
-              </p>
-              {status.script_job_id ? (
-                <WatchAI key={status.script_job_id} jobId={status.script_job_id} defaultOpen />
-              ) : (
-                <p className="text-xs text-muted">Waiting for your computer to start the next step…</p>
-              )}
+              <ScriptSession status={status} onFinished={() => void refresh()} />
             </div>
           ) : status.script_error ? (
             <Notice tone="warn">Last script attempt: {status.script_error}</Notice>

@@ -80,6 +80,10 @@ export type RecordingPlan = {
   script_error?: string | null;
   /** The device job writing the script, present only while it is generating. */
   script_job_id?: string | null;
+  /** The durable script_write mission; its id is the continuous session key. */
+  script_parent_id?: string | null;
+  /** Sections already persisted across a park or a failed attempt. */
+  script_progress?: { outline?: unknown; beats?: unknown } | null;
   channel_name?: string | null;
   hook: string;
   payoff: string;

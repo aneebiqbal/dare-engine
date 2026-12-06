@@ -19,7 +19,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorMessage } from "@/lib/research-api";
 import { fmtTime, productionApi, type PlanScene, type RecordingPlan } from "./production-api";
-import { LiveOutput } from "./live-output";
+import { ScriptSession } from "./script-session";
 
 type Mode = "scroll" | "scenes";
 type Settings = {
@@ -275,8 +275,14 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
   }, [ideaId, initialScene]);
 
   // While the script is being written, re-read the plan so the finished scenes
-  // appear without a manual refresh; LiveOutput shows the words as they land.
+  // appear without a manual refresh; ScriptSession shows the words as they land.
   const writing = plan?.script_state === "generating";
+  const reloadPlan = useCallback(() => {
+    productionApi
+      .plan(ideaId)
+      .then((p) => setPlan(p))
+      .catch(() => {});
+  }, [ideaId]);
   useEffect(() => {
     if (!writing) return;
     let alive = true;
@@ -510,7 +516,7 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
         </h1>
         <p className="max-w-[46ch] text-[0.9375rem] leading-[1.55] text-muted">
           {writing
-            ? "Your Mac is writing this script now. The words appear below as they are written, and each scene joins the teleprompter when it lands."
+            ? "Your Mac is writing this script now. The hook, scenes and spoken lines appear below as they are written, and each finished section stays on screen while the next one is generated."
             : failed
               ? "The last write did not produce a complete script. Retry it from the script studio."
               : "This idea has no script. Write it first, and it will be here scene by scene, ready to record."}
@@ -518,9 +524,9 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
         {failed && plan.script_error ? (
           <p className="max-w-[46ch] text-xs text-danger">{plan.script_error}</p>
         ) : null}
-        {writing && plan.script_job_id ? (
-          <div className="w-full max-w-[62ch] text-left">
-            <LiveOutput jobId={plan.script_job_id} compact />
+        {writing ? (
+          <div className="w-full max-w-[68ch] text-left">
+            <ScriptSession status={plan} onFinished={() => void reloadPlan()} />
           </div>
         ) : null}
         <Link

@@ -25,7 +25,7 @@ import { ClaimReview } from "./claim-review";
 import { ScriptStudio } from "./script-studio";
 import { Button, Card, Notice, Skeleton, Status, useToast, type StatusKind } from "./ui";
 import { Block, Go, Split, Unavailable } from "./dash/kit";
-import { LiveOutput } from "./live-output";
+import { ScriptSession, type ScriptSessionStatus } from "./script-session";
 import { AgentDots } from "./agent-dots";
 
 /**
@@ -394,7 +394,7 @@ function ScriptReading({ idea, onEdit }: { idea: VideoIdea; onEdit: () => void }
  * it is doing, and the words as they arrive. It is the only thing on the page
  * that moves, and only while a job is really running.
  */
-function WritingNow({ jobId, onFinished }: { jobId: string; onFinished: () => void }) {
+function WritingNow({ status, onFinished }: { status: ScriptSessionStatus; onFinished: () => void }) {
   return (
     <section
       aria-label="The Brain is writing"
@@ -408,10 +408,11 @@ function WritingNow({ jobId, onFinished }: { jobId: string; onFinished: () => vo
         <Status kind="running">On your computer</Status>
       </div>
       <p className="max-w-[62ch] text-[0.8125rem] leading-[1.5] text-muted">
-        These are the model&apos;s own words as they arrive. You can leave this page; the script is saved as a new
-        version when it finishes. Pause or stop it from Activity.
+        The hook, scenes and spoken lines appear as the model writes them, and a finished section stays on screen while
+        the next one is generated. You can leave this page; the script is saved as a new version when it finishes.
+        Pause or stop it from Activity.
       </p>
-      <LiveOutput jobId={jobId} onFinished={onFinished} />
+      <ScriptSession status={status} onFinished={onFinished} />
     </section>
   );
 }
@@ -428,7 +429,7 @@ export function ResearchIdea({ id }: { id: string }) {
   const [idea, setIdea] = useState<VideoIdea | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>("idea");
-  const [writing, setWriting] = useState<string | null>(null);
+  const [session, setSession] = useState<ScriptSessionStatus | null>(null);
   const [editing, setEditing] = useState(false);
 
   const load = useCallback(async () => {
@@ -445,7 +446,7 @@ export function ResearchIdea({ id }: { id: string }) {
   const checkWriting = useCallback(async () => {
     try {
       const st = await studioApi.status(id);
-      setWriting(st.script_state === "generating" ? st.script_job_id : null);
+      setSession(st.script_state === "generating" ? st : null);
       return st.script_state === "generating";
     } catch {
       return false;
@@ -494,7 +495,7 @@ export function ResearchIdea({ id }: { id: string }) {
   );
 
   const hasScript = (idea?.script?.narrative?.length ?? 0) > 0;
-  const next = idea ? nextStep(idea, Boolean(writing)) : null;
+  const next = idea ? nextStep(idea, Boolean(session)) : null;
 
   return (
     <div className="flex w-full flex-col gap-10">
@@ -526,7 +527,7 @@ export function ResearchIdea({ id }: { id: string }) {
           <header className="flex flex-col gap-6 animate-entry">
             <div className="flex flex-wrap items-center gap-2">
               <Status kind={STATE_KIND[idea.status] ?? "queued"}>{words(idea.status)}</Status>
-              {writing ? <Status kind="running">Writing script</Status> : null}
+              {session ? <Status kind="running">Writing script</Status> : null}
               <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
                 Version {idea.current_version}
               </span>
@@ -545,12 +546,11 @@ export function ResearchIdea({ id }: { id: string }) {
 
           <JourneyRail steps={journey(idea)} active={tab} onGo={go} />
 
-          {writing ? (
+          {session ? (
             <WritingNow
-              key={writing}
-              jobId={writing}
+              status={session}
               onFinished={() => {
-                setWriting(null);
+                setSession(null);
                 void load();
               }}
             />
@@ -570,7 +570,7 @@ export function ResearchIdea({ id }: { id: string }) {
                 <ScriptEditor idea={idea} onSaved={saved} onCancel={() => setEditing(false)} />
               ) : hasScript ? (
                 <ScriptReading idea={idea} onEdit={() => setEditing(true)} />
-              ) : writing ? null : (
+              ) : session ? null : (
                 <Unavailable>
                   There is no script yet. “Complete script” below writes the outline, the spoken narration and the
                   production package on your computer, and you can watch it arrive here.

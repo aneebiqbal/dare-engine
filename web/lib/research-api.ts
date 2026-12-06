@@ -357,7 +357,12 @@ export type StudioStatus = {
   studio: StudioRun | null;
   script_state: "none" | "generating" | "ready" | "failed" | string;
   script_error: string | null;
+  /** The child device job currently streaming, when one is claimed. */
   script_job_id: string | null;
+  /** The durable script_write mission; its id is the continuous session key. */
+  script_parent_id?: string | null;
+  /** Sections already persisted across a park or a failed attempt. */
+  script_progress?: { outline?: unknown; beats?: unknown } | null;
   readiness: string;
   approved_current: boolean;
   checklist: StudioChecklistItem[];

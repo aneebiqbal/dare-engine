@@ -844,17 +844,13 @@ def studio_apply_hook(idea_id: str, request: Request, payload: dict):
     return {"version": version, "hook": hook, "idea": ideas.get_idea(idea_id)}
 
 
-def script_job(user_id: str, idea_id: str) -> str | None:
-    """The job whose live output the Studio and teleprompter should stream.
+def script_parent(user_id: str, idea_id: str) -> str | None:
+    """The durable ``script_write`` job writing this idea's script, if any.
 
-    A regeneration's durable ``script_write`` job carries the idea id, but it
-    runs in the API and writes nothing itself: each model call is a device job
-    carrying that job's id as its ``run_id``, and only the device job streams
-    text (measured 2026-12-06: ``script_write`` live is always null while its
-    ``video_script`` child carries the narration). Prefer the newest queued or
-    running child; fall back to the durable job so the page can still say it is
-    waiting before the first call is claimed. Owner lives in the payload
-    (``jobs.user_id`` is set only for device jobs)."""
+    Its id is the session key: every model call it makes is a device job whose
+    ``run_id`` is this id, so the page can follow one continuous mission across
+    all of its children. Owner lives in the payload (`jobs.user_id` is set only
+    for device jobs)."""
     from . import research_worker
 
     try:
@@ -867,9 +863,22 @@ def script_job(user_id: str, idea_id: str) -> str | None:
         )
     except Exception:  # noqa: BLE001
         return None
-    if not rows:
+    return str(rows[0][0]) if rows else None
+
+
+def script_job(user_id: str, idea_id: str) -> str | None:
+    """The child job whose live output the Studio and teleprompter should stream.
+
+    A regeneration's durable ``script_write`` job carries the idea id, but it
+    runs in the API and writes nothing itself: each model call is a device job
+    carrying that job's id as its ``run_id``, and only the device job streams
+    text (measured 2026-12-06: ``script_write`` live is always null while its
+    ``video_script`` child carries the narration). Prefer the newest queued or
+    running child; fall back to the durable job so the page can still say it is
+    waiting before the first call is claimed."""
+    writer = script_parent(user_id, idea_id)
+    if writer is None:
         return None
-    writer = str(rows[0][0])
     try:
         live = db.read(
             "SELECT id FROM jobs WHERE payload->>'run_id' = %s "
@@ -968,8 +977,10 @@ def studio_status(idea_id: str, request: Request):
         key = claim.get("status") or "UNKNOWN"
         by_status[key] = by_status.get(key, 0) + 1
     active_script_job = None
+    script_parent_id = None
     if script_state == "generating":
         # The live view only serves the caller's own jobs.
+        script_parent_id = script_parent(user["id"], idea_id)
         active_script_job = script_job(user["id"], idea_id)
     return {
         "idea_id": idea_id,
@@ -979,6 +990,11 @@ def studio_status(idea_id: str, request: Request):
         "script_state": script_state or ("ready" if script.get("narrative") else "none"),
         "script_error": script_error,
         "script_job_id": active_script_job,
+        # The session key and the sections already persisted across a park or a
+        # failed attempt, so a page reload or a child change never starts blank.
+        "script_parent_id": script_parent_id,
+        "script_progress": ideas.load_script_progress(idea_id)
+        if script_state == "generating" else None,
         "readiness": ideas.readiness(idea),
         "approved_current": ideas.approval_is_current(idea),
         "checklist": checklist(idea),

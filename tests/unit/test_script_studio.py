@@ -582,7 +582,9 @@ def test_script_job_finds_the_idea_s_own_running_writer():
                 ids.append(child)
         # The writing call is the one whose live text the page can stream.
         assert studio.script_job(user_id, idea_id) == child
+        assert studio.script_parent(user_id, idea_id) == writer
         assert studio.script_job(other, idea_id) is None
+        assert studio.script_parent(other, idea_id) is None
     finally:
         with db.session() as conn:
             with conn.cursor() as cur:

@@ -329,6 +329,7 @@ def test_plan_reports_the_stored_script_marker_not_the_absent_idea_key():
         plan = production.production_plan(ids["idea"], request)
         assert plan["script_state"] == "generating"
         assert plan["script_complete"] is False
+        assert plan["script_parent_id"] == ids["job"]
         assert plan["script_job_id"] == ids["job"]
     finally:
         with db.session() as conn:
