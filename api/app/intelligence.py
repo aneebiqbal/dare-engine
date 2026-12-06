@@ -413,6 +413,48 @@ def context_only_ideas(user: dict, topic: dict, creator: dict | None,
         return 0
 
 
+def deterministic_context_ideas(user: dict, topic: dict, creator: dict | None,
+                                 run_id: str | None = None) -> int:
+    """Labelled exploratory concepts with no model and no evidence at all.
+
+    Used only when the model-backed context fallback also fails (no device, no
+    quota, no key). Every concept is an original experiment built from the
+    channel's own pillars, cites nothing, and is marked PROPOSED_EXPERIMENT so
+    nothing here can be mistaken for a finding.
+    """
+    try:
+        name = str(topic.get("name") or "this subject").strip()
+        pillars = [str(p).strip() for p in ((creator or {}).get("pillars") or [])
+                   if str(p).strip()]
+        seeds = pillars or ["experiments", "everyday technology", "creative tools"]
+        shapes = [
+            ("myth_testing", "put the advice everyone repeats about {s} on camera and watch it fail or hold"),
+            ("absurd_constraint", "try the opposite of the normal way to use {s} and film what breaks first"),
+            ("before_after_transformation", "take the messiest everyday {s} problem and make the fix visible in one take"),
+            ("playful_challenge", "turn a boring {s} task into a scored challenge a friend can judge"),
+            ("hidden_discovery", "show the {s} setting nobody notices and what it actually does"),
+        ]
+        rows = []
+        for i, (mech, angle) in enumerate(shapes[:QUICK_CANDIDATES]):
+            seed = seeds[i % len(seeds)]
+            title = f"{name}: the {mech.replace('_', ' ')} nobody tried"
+            rows.append({
+                "title": title[:120],
+                "hook": f"What actually happens when you {angle.format(s=seed)}?",
+                "angle": angle.format(s=seed).capitalize(),
+                "premise": f"A first-person test of {seed}, filmed in one sitting.",
+                "demonstration": angle.format(s=seed).capitalize() + "; the result is on camera.",
+                "visible_result": "A clear win, fail or surprise the viewer can see.",
+                "concept": {"mechanism": mech, "experiment_status":
+                            "PROPOSED_EXPERIMENT", "sources": [],
+                            "evidence_refs": []},
+                "sources": [], "evidence_refs": [],
+            })
+        return persist_creative(topic["id"], "concept", rows, run_id=run_id) if rows else 0
+    except Exception:  # noqa: BLE001 - never fail a run from the fallback
+        return 0
+
+
 def quick_prompt(topic: dict, shown: list[dict], creator: dict | None) -> str:
     """The whole Quick brief: who it is for, the evidence, and the shape."""
     return (
@@ -7127,22 +7169,32 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         if not _cancelled(run_id):
             from . import candidate_recovery
 
-            if context_only_ideas(user, topic, None, run_id=str(run_id)):
+            made = context_only_ideas(user, topic, creator, run_id=str(run_id))
+            mode = "model"
+            if not made:
+                # No device, no quota or a failed call: still deliver something
+                # useful, deterministically and clearly labelled exploratory.
+                made = deterministic_context_ideas(user, topic, creator,
+                                                   run_id=str(run_id))
+                mode = "deterministic"
+            if made:
                 delivered = candidate_recovery.deliver_for_run(run_id) or {}
-                made = int(delivered.get("created") or 0)
-                if made:
-                    db.write_one(
-                        "UPDATE research_runs SET status = 'partially_completed', "
-                        "stage = 'save', ideas_count = %s, detail = %s, "
-                        "counters = counters || %s::jsonb, "
-                        "result = result || %s::jsonb WHERE id = %s",
-                        (made,
-                         f"No source could be reached. {made} exploratory idea(s) "
-                         "from your channel context; none is evidence-backed.",
-                         json.dumps({"ideas": made, "rescued": made, "context_only": True}),
-                         json.dumps({"no_new_reason": "no_evidence_context_only",
-                                     "outcome": OUTCOME_EXPLORATORY}),
-                         run_id))
+                made = int(delivered.get("created") or made)
+            if made:
+                db.write_one(
+                    "UPDATE research_runs SET status = 'partially_completed', "
+                    "stage = 'save', ideas_count = %s, detail = %s, "
+                    "counters = counters || %s::jsonb, "
+                    "result = result || %s::jsonb WHERE id = %s",
+                    (made,
+                     f"No source could be reached. {made} exploratory idea(s) "
+                     f"from your channel context ({mode}); none is evidence-backed.",
+                     json.dumps({"ideas": made, "rescued": made,
+                                 "context_only": True, "fallback_mode": mode}),
+                     json.dumps({"no_new_reason": "no_evidence_context_only",
+                                     "outcome": OUTCOME_EXPLORATORY,
+                                     "fallback_mode": mode}),
+                     run_id))
         ideas.fail_pending_scripts(run_id, reason)
         try:
             from . import research_events
@@ -8311,13 +8363,19 @@ HIGH_PRIORITY_KINDS = (
 _RESUME_BATCH = 2
 
 
-def defer_active_research() -> int:
+def defer_active_research(autonomous_only: bool = False,
+                          reason: str | None = None) -> int:
     """Checkpoint and defer running research so nearly-finished artifacts win.
 
     Nothing is failed or deleted: the run stops at its next checkpoint and its
     evidence, candidates and ideas stay. Only runs that were not already paused
     or cancelled are touched.
+
+    ``autonomous_only`` defers just the scheduled (``mode = 'daily'``) runs, for
+    a brief the creator explicitly asked for: their request gets the computer
+    and the scheduled background work resumes when it drains.
     """
+    scope = " AND mode = 'daily'" if autonomous_only else ""
     with db.session() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -8325,18 +8383,18 @@ def defer_active_research() -> int:
                 "counters = counters || jsonb_build_object(%s, true) "
                 "WHERE status IN ('running', 'waiting') "
                 "AND cancel_requested = false AND pause_requested = false "
-                "AND COALESCE(counters->>%s, '') <> 'true' "
+                f"AND COALESCE(counters->>%s, '') <> 'true'{scope} "
                 "RETURNING id::text",
                 (DEFERRED_MARKER, DEFERRED_MARKER),
             )
             ids = [r[0] for r in cur.fetchall()]
+    message = (reason or "Deferred: a nearly-finished artifact has the "
+               "computer. Resumes automatically when it is done.")
     for run_id in ids:
         try:
             from . import research_events
 
-            research_events.emit(run_id, "pipeline_deferred",
-                                 "Deferred: a nearly-finished artifact has the "
-                                 "computer. Resumes automatically when it is done.",
+            research_events.emit(run_id, "pipeline_deferred", message,
                                  stage="queued", severity="info")
         except Exception:  # noqa: BLE001
             pass
