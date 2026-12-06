@@ -673,8 +673,14 @@ def test_channel_creative_dna_replaces_the_default_identity():
         cand("How PostgreSQL WAL replay works under the hood",
              premise="An explanation of how replay works under the hood."),
         None, [])
-    # cand() has no sources, so fabricated_evidence is also present.
-    assert "technical_explanation" in gates
+    # cand() has no sources, so fabricated_evidence is also present. A
+    # technical explainer is a repairable format weakness, not an integrity block.
+    assert "technical_explanation" not in gates
+    _ed, block = qualification.score(
+        cand("How PostgreSQL WAL replay works under the hood",
+             premise="An explanation of how replay works under the hood."),
+        [], [], None, [])
+    assert "technical_explanation" in block["repairable"]
 
 
 def test_existing_concepts_carry_the_concept_not_only_the_title(monkeypatch):
@@ -699,7 +705,7 @@ def test_a_flat_topic_is_gated_low_curiosity_but_a_real_question_is_not():
              visible_result="A screen recording of menus.",
              unique_contribution="A general introduction."),
         refs, [], None, [])
-    assert "low_curiosity" in flat[1]["gates"]
+    assert "low_curiosity" in flat[1]["repairable"]
 
     curious = qualification.score(
         cand("Why does the same export take twice as long on one drive?",
@@ -709,7 +715,7 @@ def test_a_flat_topic_is_gated_low_curiosity_but_a_real_question_is_not():
              visible_result="A two-row table of export times, filled in on camera.",
              unique_contribution="Measured on this machine, not cited."),
         refs, [], None, [])
-    assert "low_curiosity" not in curious[1]["gates"]
+    assert "low_curiosity" not in curious[1]["repairable"]
 
 
 def test_the_curiosity_gate_has_actionable_advice():
@@ -792,10 +798,10 @@ def test_the_calibrated_floor_keeps_a_real_question_and_rejects_a_subject():
                         premise="What an AI probe reports and how it is built."),
                    "Why does your AI probe change when you ask a different question?"),
         refs, [], None, [])
-    assert "low_curiosity" not in asked[1]["gates"]
+    assert "low_curiosity" not in asked[1]["repairable"]
     flat = qualification.score(
         _with_hook(cand("AI probes",
                         premise="How an AI probe is built and what it reports."),
                    "A look at AI probes."),
         refs, [], None, [])
-    assert "low_curiosity" in flat[1]["gates"]
+    assert "low_curiosity" in flat[1]["repairable"]

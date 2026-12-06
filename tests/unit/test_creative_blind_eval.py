@@ -153,10 +153,11 @@ def test_qualification_version_still_ccie_2():
     assert block["algorithm_version"] == "ccie-qualification-2"
 
 
-def test_boring_tech_entertainment_gates_generic_listicle():
-    gates = qualification.hard_gates(PREVIOUS[0], BP_CREATOR, [], steer=None)
+def test_boring_tech_entertainment_is_repairable():
+    """Generic listicle packaging is a format weakness, not an integrity block."""
+    _ed, block = qualification.score(PREVIOUS[0], [], [], BP_CREATOR, [])
     assert (
-        "boring_tech_entertainment" in gates
-        or "generic_entertainment_packaging" in gates
-        or any("listicle" in g or "tutorial" in g for g in gates)
+        "boring_tech_entertainment" in block["repairable"]
+        or "generic_entertainment_packaging" in block["repairable"]
+        or any("listicle" in g or "tutorial" in g for g in block["repairable"])
     )

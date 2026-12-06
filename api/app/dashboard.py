@@ -814,7 +814,12 @@ _RECOMMENDED = (
     "(i.status = 'candidate' AND i.editorial->>'verdict' = 'VIABLE' "
     "AND COALESCE(i.editorial->>'rejected', 'false') <> 'true' "
     "AND COALESCE(jsonb_array_length(CASE WHEN jsonb_typeof(i.qualification->'gates') "
-    "= 'array' THEN i.qualification->'gates' END), 0) = 0)"
+    "= 'array' THEN i.qualification->'gates' END), 0) = 0 "
+    # A repairable weakness must be resolved before the Ideas tab recommends a
+    # concept; uncertainty alone does not block it.
+    "AND COALESCE(jsonb_array_length(CASE WHEN jsonb_typeof("
+    "i.qualification->'repairable') = 'array' THEN i.qualification->'repairable' "
+    "END), 0) = 0)"
 )
 _IN_PRODUCTION = (
     "(COALESCE(i.production_status, 'idea') NOT IN ('idea', 'archived') "

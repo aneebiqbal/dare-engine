@@ -80,7 +80,9 @@ def test_no_evidenced_demand_without_signals_or_lens():
     bare = _cand("Optical flow export test on a real timeline", refs=(video_only,))
     bare["sources"] = [video_only["url"]]
     _ed, block = qualification.score(bare, [video_only], [], None, [])
-    assert "no_evidenced_demand" in block["gates"]
+    # Unproven demand is uncertainty, recorded — it does not refuse an original
+    # experiment outright.
+    assert "no_evidenced_demand" in block["uncertainty"]
 
 
 def test_observed_demand_and_contribution_clear_integrity_gates():
@@ -94,8 +96,8 @@ def test_observed_demand_and_contribution_clear_integrity_gates():
         "subject": "optical flow export crash",
     }]
     _ed, block = qualification.score(good, [QUESTION], signals, None, [])
-    assert "no_evidenced_demand" not in block["gates"]
-    assert "weak_differentiation" not in block["gates"]
+    assert "no_evidenced_demand" not in block["uncertainty"]
+    assert "weak_differentiation" not in block["uncertainty"]
 
 
 def test_boring_tech_explainer_gets_boring_gate():
@@ -108,7 +110,10 @@ def test_boring_tech_explainer_gets_boring_gate():
     )
     explain["sources"] = [QUESTION["url"]]
     gates = qualification.hard_gates(explain, BP_CREATOR, [QUESTION])
-    assert "boring_tech_entertainment" in gates or "technical_explanation" in gates
+    assert "boring_tech_entertainment" not in gates and "technical_explanation" not in gates
+    _ed, block = qualification.score(explain, [QUESTION], [], BP_CREATOR, [])
+    assert ("boring_tech_entertainment" in block["repairable"]
+            or "technical_explanation" in block["repairable"])
 
 
 def test_breakthrough_pulse_listicle_gets_generic_entertainment_gate():
@@ -122,9 +127,9 @@ def test_breakthrough_pulse_listicle_gets_generic_entertainment_gate():
     listicle["sources"] = [QUESTION["url"]]
     signals = [{"id": "s1", "classification": "OBSERVED_DEMAND", "subject": "ai video tools"}]
     gates = qualification.hard_gates(listicle, BP_CREATOR, [QUESTION])
-    assert "generic_entertainment_packaging" in gates
+    assert "generic_entertainment_packaging" not in gates
     _ed, block = qualification.score(listicle, [QUESTION], signals, BP_CREATOR, [])
-    assert "generic_entertainment_packaging" in block["gates"]
+    assert "generic_entertainment_packaging" in block["repairable"]
 
 
 def test_entertainment_format_penalty_downranks_generic_archetype():

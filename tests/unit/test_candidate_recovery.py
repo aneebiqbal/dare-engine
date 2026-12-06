@@ -93,6 +93,7 @@ def test_routes_are_owner_or_admin_scoped():
         "/me/channels/{channel_id}/candidates/recover",
         "/admin/candidates/recovery",
         "/admin/candidates/recover",
+        "/admin/ideas/develop",
     }
     import inspect
 
@@ -100,6 +101,7 @@ def test_routes_are_owner_or_admin_scoped():
     assert "_owned_channel_id" in inspect.getsource(rec.channel_recovery_status)
     assert "require_admin" in inspect.getsource(rec.admin_recover)
     assert "require_admin" in inspect.getsource(rec.admin_recovery_status)
+    assert "require_admin" in inspect.getsource(rec.admin_develop_ideas)
 
 
 def test_pending_for_run_counts_only_undelivered_concepts():

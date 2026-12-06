@@ -476,7 +476,7 @@ def test_a_concept_resting_only_on_a_video_does_not_lead_when_sources_exist():
         evidence_refs=[{"id": "e1", "authority": "video"}])
     gated = intelligence.assess_candidates([candidate], [video, official], [], None,
                                            [], record_rules=False)[0]
-    assert "video_only_evidence" in gated["qualification"]["gates"]
+    assert "video_only_evidence" in gated["qualification"]["repairable"]
     assert intelligence.split_qualified([gated])[0] == []
     # No factual source was retrieved at all: kept, but it says so.
     kept = intelligence.assess_candidates([candidate], [video], [], None, [],
