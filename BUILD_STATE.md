@@ -374,3 +374,16 @@ the product:
 * `test_detect` no longer compares scores across two runs: CPU float inference
   produced a different word alignment on CI Linux than on the Mac (0 vs 12
   words in the top window), which is runtime stability, not the ranking.
+
+### Media fix: a span a hair under the floor survives
+
+A real 45 s run (`min_seconds` 14) expanded an interaction moment to 13.96 s and
+`repair_boundaries` rejected it, so `_stage_detect` produced no AI windows and
+the run's only candidate was the user's timestamp. A span within 0.5 s of the
+floor is now extended to the floor. Test: `test_a_span_a_hair_under_the_floor_survives`.
+
+Still open in the same area (concurrent workstream's): the acceptance test
+`test_timestamps_are_added_without_removing_ai_suggestions` also depends on the
+transcript, which varied between runs (62 words vs 11 words) through the MLX
+bridge, and on `non_max_suppress` not dropping an AI window that overlaps the
+user's exact window. Not changed here.
