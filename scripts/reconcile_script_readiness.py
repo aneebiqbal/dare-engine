@@ -41,8 +41,13 @@ sys.path.insert(0, str(ROOT / "shared"))
 
 import importlib.util as _ilu  # noqa: E402
 
+# Reuse the copy conftest installed: reloading shared/llm.py here would make a
+# second `LLMError` class, and an exception raised by one copy is not an
+# instance of the other (order-dependent test failures).
 for _src, _name in ((ROOT / "shared" / "llm.py", "llm_shared"),
                     (ROOT / "shared" / "key_crypto.py", "key_crypto")):
+    if _name in sys.modules:
+        continue
     _spec = _ilu.spec_from_file_location(_name, _src)
     _mod = _ilu.module_from_spec(_spec)
     _spec.loader.exec_module(_mod)
@@ -144,13 +149,15 @@ def reconcile(cur, rows: list[dict], apply: bool, audit: list[dict]) -> int:
             continue
         new_state, reason, action = decision
         # Compare-and-swap: the row must still be exactly as it was read, and
-        # the body must still satisfy (or fail) the gate at write time.
+        # the body must still satisfy (or fail) the gate at write time. The
+        # gate is inlined SQL, not a bound parameter.
+        gate = dashboard._HAS_SCRIPT if action == "ready" else f"NOT ({dashboard._HAS_SCRIPT})"
         cur.execute(
-            "UPDATE video_ideas SET script_state = %s, "
+            "UPDATE video_ideas i SET script_state = %s, "
             "script_error = COALESCE(%s, script_error), "
             "script_updated_at = now(), updated_at = now() "
-            "WHERE id = %s AND script_state = %s AND current_version = %s "
-            "  AND updated_at = %s AND (%s) RETURNING id",
+            "WHERE i.id = %s AND i.script_state = %s AND i.current_version = %s "
+            f"  AND i.updated_at = %s AND ({gate}) RETURNING i.id",
             (
                 new_state,
                 None,  # a correction never invents an error; an existing one is kept
@@ -158,9 +165,6 @@ def reconcile(cur, rows: list[dict], apply: bool, audit: list[dict]) -> int:
                 (row.get("script_state") or "none").lower(),
                 int(row.get("current_version") or 0),
                 row.get("updated_at"),
-                # __HAS_SCRIPT__ must hold when marking ready and fail when
-                # marking none, re-evaluated on the current body.
-                dashboard._HAS_SCRIPT if action == "ready" else f"NOT ({dashboard._HAS_SCRIPT})",
             ),
         )
         won = cur.fetchone() is not None
