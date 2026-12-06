@@ -2147,11 +2147,10 @@ def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
         # re-queues this job and it resumes from script_progress. Catching it
         # here would fail a script that is merely queued behind other work.
         raise
-    finally:
-        _set_resume_job(None)
     except Exception as exc:  # noqa: BLE001 - recorded, never left generating
         written = {"error": f"{type(exc).__name__}: {str(exc)[:200]}"}
     finally:
+        _set_resume_job(None)
         stop.set()
     if written.get("error"):
         with db.session() as conn:
