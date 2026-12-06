@@ -54,11 +54,12 @@ CLASS_LABELS = {
     P7_EVALUATION: "quality evaluation and benchmarks",
 }
 
-# Which classes each mode admits. ``interactive`` is the only mode that admits
-# nothing on its own: a click is always served (P0), background work waits.
+# Which classes each mode admits. ``interactive`` still blocks new research
+# (P3+), but it must finish selected videos: recovery and script development
+# are the creator's own unfinished work, not spare-capacity missions.
 MODE_CLASSES = {
     "paused": (),
-    "interactive": (P0_INTERACTIVE,),
+    "interactive": (P0_INTERACTIVE, P1_RECOVERY, P2_DEVELOP),
     "balanced": (P0_INTERACTIVE, P1_RECOVERY, P2_DEVELOP, P3_RESEARCH),
     "maximum": (P0_INTERACTIVE, P1_RECOVERY, P2_DEVELOP, P3_RESEARCH,
                 P4_SCHEDULED, P5_INTELLIGENCE, P6_MAINTENANCE),
@@ -69,8 +70,9 @@ MODE_CLASSES = {
 # enqueued on this queue, so a missing kind is research rather than a guess.
 KIND_CLASS = {
     "research_deepen.v2": P2_DEVELOP,
+    "script_write.v2": P2_DEVELOP,
+    "script_package.v2": P2_DEVELOP,
     "research_topic.v2": P3_RESEARCH,
-    "script_package.v2": P3_RESEARCH,
     "channel_daily.v2": P4_SCHEDULED,
     "channel_audit.v2": P5_INTELLIGENCE,
     # Knowledge upkeep is retrieval-only, but it still spends the network and

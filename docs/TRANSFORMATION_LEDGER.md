@@ -119,6 +119,32 @@ Reviewed against the landing page's craft: the number uses the display face, the
 narration is the largest text in the card, one lime accent per view, and the
 direction is hidden until asked for.
 
+## Scripts workspace — script-first (2026-12-07)
+
+The product moved from idea-first to script-first. `Scripts` is now in the primary
+nav (Decide, above My Brain) and `/scripts` is a dedicated workspace.
+
+| Change | Evidence |
+|---|---|
+| `/scripts` renders one flagship video, up to two more exceptional recommendations, the videos being written, and a searchable library of every finished script | `web/app/scripts/page.tsx` + `scripts-workspace.tsx`; browser captures still to take |
+| A video is only shown when the stored body is a recordable script (`has_script` and `script_state === "ready"`); an unscripted idea is never presented as complete | `isReady` in `scripts-workspace.tsx`; the earlier seed of placeholder bodies showed nothing |
+| Nav badge counts finished scripts, not ideas; the “next” hint points at `/scripts` | `useChromeStats().readyScripts` |
+| Card actions: Read complete script (primary), Filming guide, Teleprompter, PDF, Improve, Archive | same captures |
+
+### Discoverability audit (item 2)
+
+- `/ideas/feed?filter=all` is `i.status <> 'archived'`; archived ideas are
+  invisible by design.
+- The 2026-12-06 golden reset moved the previous 137 ideas and their complete
+  scripts out of `video_ideas` into schema `archive_20261206_golden`. No app route
+  reads that schema, so those finished videos cannot be found from the product at
+  all — this, not the feed filter, is why existing complete scripts are missing.
+- The PDF, teleprompter and filming guide are all reachable from the idea page and
+  the Scripts card; the artifact path is fine.
+
+Restoring the archive is a production data operation (the reset was deliberate), so
+it is recorded here for the owner rather than done unilaterally.
+
 Still open: the 12 (now 6) research unit regressions block a green CI run, and
 the authenticated production browser journey needs the owner's session (the
 session cookie is HttpOnly); the journey above was certified through the
@@ -224,8 +250,18 @@ Working tree: `products/clipdesk`. Brief: finish videos, not ideas.
 - Evidence: `holds_lease=true`; `script_write` 1 running / 6 queued;
   hotpatch strings present on host.
 
+### Milestone progress (22:49Z)
+
+| Item | Evidence |
+|---|---|
+| First `ready` script | idea `b0b3ee86` — *Building A Blind Wi-Fi Detector With Zero Budget*; 6 narrative beats, `word_count=141`, `package_pending=[]` |
+| Scripts route live | web release `20261206T224916Z-b1b6ffb-scripts`; `GET /scripts` → 307 (auth), `/signin` 200 |
+| Drain | `script_write` still running/queued; several failed (device wait / restart) |
+
+Honesty: this first script clears the mechanical gate but still sounds generic and uses an invented “I built…” opener on a proposed experiment — Phase 6 quality bar is not met yet.
+
 ### Open
 
-- Rebuild/promote web release so `/scripts` is live on `current-web`.
-- First drained script → `ready` → open on Scripts (milestone).
+- Phase 6 writing quality (no invented results; Breakthrough Pulse voice).
 - Phase 13 archive recovery; Phase 9 Today redesign; certs A–E.
+- Keep finishing queued scripts; stop new idea generation until the slate is useful.
