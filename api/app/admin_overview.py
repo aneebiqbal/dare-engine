@@ -197,6 +197,7 @@ def _device(d: dict) -> dict:
         "loaded": loaded,
         "default_model": client.get("default_model"),
         "client_version": client.get("version"),
+        "client_commit": client.get("commit"),
         "ollama_reachable": ollama.get("reachable") if runtime else None,
         "memory": ({"used_gb": round(memory["used_bytes"] / gib, 1),
                     "total_gb": round(memory["total_bytes"] / gib, 1)}

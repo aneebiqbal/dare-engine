@@ -52,6 +52,27 @@ TOKEN_FILE = pathlib.Path(os.environ.get("CLIPDESK_WORKER_TOKEN_FILE",
 KEYCHAIN_SERVICE = "clipdesk-worker-token"
 WHISPER_MODEL = os.environ.get("MLX_WHISPER_MODEL", "mlx-community/whisper-large-v3-mlx")
 CLIENT_VERSION = "3"
+
+
+def _source_commit() -> str | None:
+    """The commit of the checkout this worker was started from, "+dirty" when
+    it had uncommitted changes. The LaunchAgent runs from a checkout other
+    sessions edit, so this is what proves which worker code is live."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        sha = subprocess.run(["git", "-C", here, "rev-parse", "--short", "HEAD"],
+                             capture_output=True, text=True, timeout=5).stdout.strip()
+        if not sha:
+            return None
+        dirty = subprocess.run(["git", "-C", here, "status", "--porcelain",
+                                "--untracked-files=no", "--", "."],
+                               capture_output=True, text=True, timeout=5).stdout.strip()
+        return sha + ("+dirty" if dirty else "")
+    except Exception:  # noqa: BLE001 - no git: identity unknown, not fatal
+        return None
+
+
+SOURCE_COMMIT = _source_commit()
 # The production domain sits behind Cloudflare, which rejects the default
 # Python user-agent (403 / error 1010). A named client UA is accepted.
 USER_AGENT = "ClipdeskWorker/3 (+local)"
@@ -415,6 +436,7 @@ def collect_runtime(default_model: str | None = None) -> dict:
         "maintenance": _maintenance_runtime(),
         "client": {
             "version": CLIENT_VERSION,
+            "commit": SOURCE_COMMIT,
             "platform": f"{platform.system()} {platform.machine()}",
             "default_model": default_model,
             "heartbeat_seconds": HEARTBEAT_SECONDS,

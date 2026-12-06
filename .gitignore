@@ -87,3 +87,6 @@ desktop/runtime-dist/
 .dev/
 .dev-*/
 .dev-current-db
+
+# Written by scripts/deploy-pm2.sh on the host: the commit the API runs.
+api/RELEASE
