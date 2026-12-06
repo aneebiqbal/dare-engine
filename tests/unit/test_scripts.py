@@ -312,6 +312,16 @@ def _spoken(hook: str, lines: list[str]) -> dict:
     }
 
 
+def test_repair_unrun_narration_converts_first_hand_past():
+    body = _spoken(
+        "I built a blind detector from sixteen pixels.",
+        ["I asked the model to guess the site from the crop."] * 8,
+    )
+    fixed = scripts.repair_unrun_narration(body)
+    assert "will build" in fixed["hook"].lower()
+    assert scripts.invented_unrun_narration(fixed) is None
+
+
 def test_invented_unrun_narration_catches_past_tense_build():
     # Keep each spoken line under the per-beat word cap; pad total words.
     lines = [

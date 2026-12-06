@@ -676,6 +676,70 @@ def unrun_test(candidate: dict) -> bool:
     return (concept.get("experiment_status") or "PROPOSED_EXPERIMENT") not in _OUTCOME_OK_STATUSES
 
 
+_FIRST_PAST = re.compile(
+    r"\b(I|We)\s+(asked|tried|built|found|added|wrote|coded|ran|tested|"
+    r"rebuilt|measured|timed|benchmarked|extracted|directed|caught|"
+    r"discovered|created|made)\b",
+    re.I,
+)
+_FIRST_PAST_FUTURE = {
+    "asked": "will ask", "tried": "will try", "built": "will build",
+    "found": "will look for", "added": "will add", "wrote": "will write",
+    "coded": "will code", "ran": "will run", "tested": "will test",
+    "rebuilt": "will rebuild", "measured": "will measure",
+    "timed": "will time", "benchmarked": "will benchmark",
+    "extracted": "will extract", "directed": "will direct",
+    "caught": "will catch", "discovered": "will look for",
+    "created": "will create", "made": "will make",
+}
+
+
+def future_tense_unrun_text(text: str) -> str:
+    """Rewrite first-hand past as planned action for an unrun experiment."""
+
+    def repl(match: re.Match) -> str:
+        who = match.group(1)
+        fut = _FIRST_PAST_FUTURE.get(match.group(2).lower())
+        return f"{who} {fut}" if fut else match.group(0)
+
+    return _FIRST_PAST.sub(repl, text or "")
+
+
+def repair_unrun_narration(script: dict | None) -> dict:
+    """Deterministic honesty repair before the completeness gate rejects.
+
+    Models still slip into \"I built…\" on PROPOSED_EXPERIMENT concepts. Convert
+    first-hand past to future tense so a complete script can ship without
+    inventing the experiment's result. Always rewrite matching verbs for an
+    unrun experiment — do not wait for the classifier to fire first.
+    """
+    body = dict(script or {})
+    status = body.get("experiment_status") or "PROPOSED_EXPERIMENT"
+    if status in _OUTCOME_OK_STATUSES:
+        return body
+    hook = str(body.get("hook") or "")
+    new_hook = future_tense_unrun_text(hook)
+    narrative = []
+    changed = new_hook != hook
+    for beat in body.get("narrative") or []:
+        if not isinstance(beat, dict):
+            narrative.append(beat)
+            continue
+        nxt = dict(beat)
+        narration = str(nxt.get("narration") or "")
+        fixed = future_tense_unrun_text(narration)
+        if fixed != narration:
+            changed = True
+        nxt["narration"] = fixed
+        narrative.append(nxt)
+    if not changed:
+        return body
+    body["hook"] = new_hook
+    body["narrative"] = narrative
+    body["honesty_repaired"] = True
+    return body
+
+
 def invented_unrun_narration(script: dict | None) -> str | None:
     """Why an unrun experiment's spoken words invent a finished result, or None.
 
@@ -2012,6 +2076,8 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         topped_up = _narrate(user, topic, candidate, outline, beats, shortest,
                              per_beat + TOP_UP_EXTRA_LINES, facts, creator, shared)
         body["narrative"] = finish_narrative(beats)
+    body = repair_unrun_narration(body)
+    hook = str(body.get("hook") or hook)
     progress["calls"] = progress.get("calls", 0) + calls
     missing = [b.get("beat") for b in beats if not (b.get("narration") or "").strip()]
     if missing:

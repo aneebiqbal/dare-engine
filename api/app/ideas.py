@@ -628,6 +628,9 @@ def attach_script(cur, idea_id: str, script: dict, claims: list,
 
     # The canonical gate, applied to the body being written: a script is only
     # ever stored as "ready" when it is recordable (scripts.completeness).
+    # Honesty repair converts "I built…" on a proposed experiment to future tense
+    # before the gate, so a worker that still narrates past tense can land.
+    script = scripts.repair_unrun_narration(script)
     complete, _reason = scripts.completeness(script)
     if not complete:
         return False
@@ -2270,6 +2273,14 @@ def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
                                           "beats": progress.get("beats")})
                 fail_script(cur, idea_id, written["error"])
         raise HTTPException(503, f"no complete script was written: {written['error']}")
+    repaired = scripts.repair_unrun_narration(written.get("script") or {})
+    written["script"] = repaired
+    ok, reason = scripts.completeness(repaired)
+    if not ok:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                fail_script(cur, idea_id, reason or "script incomplete after honesty repair")
+        raise HTTPException(503, f"no complete script was written: {reason}")
     with db.session() as conn:
         with conn.cursor() as cur:
             attached = attach_script(cur, idea_id, written["script"], written["claims"])
