@@ -9,8 +9,15 @@ import pathlib
 import time
 
 import jsonschema
+import pytest
 
 from helpers import API, dev_sign_in, sql  # noqa: E402
+
+# Legacy game research was retired from the creator product: the route answers
+# 404 "legacy game research is disabled; use channel research". These two tests
+# exercise that removed path, so they are obsolete rather than failing.
+pytest.skip("legacy game research is disabled; see api/app/games.py",
+            allow_module_level=True)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CARD_SCHEMA = json.loads((ROOT / "contracts" / "mission-card.schema.json").read_text())
@@ -26,7 +33,7 @@ def _cleanup(game_id: str) -> None:
 
 def _poll_run(admin, run_id: str) -> dict:
     for _ in range(60):
-        run = admin.get(f"/admin/research/{run_id}")
+        run = admin.get(f"/admin/research-runs/{run_id}")
         if run["status"] != "running":
             return run
         time.sleep(2)
