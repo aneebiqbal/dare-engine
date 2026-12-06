@@ -33,6 +33,18 @@ concept, storytelling and narration use `qwen3.8:27b-mlx`
 its 23 GB load thrashes this swap-saturated Mac and the directive forbids adding
 memory pressure. No models were downloaded.
 
+## Continuous script session — verified 2026-12-07
+
+| Change | Evidence | Kind |
+| --- | --- | --- |
+| One continuous, readable writing session. `script_studio.script_parent` is the session key; `script_job` follows the active child device job (outline → narration → treatment → package). The plan and studio status also return the persisted `script_progress`, so a park, a failed attempt or a page reload restores the sections already written | **production real device** (idea `aab7d092`, `qwen3.8:27b-mlx`): children `a5ac4b09` outline → `46283054` narration → `37aa0071` package → `cd214c3d` treatment; the idea ended `ready`. Dev seeded with that real content: a child change kept the hook + old narration and added the new; a reload restored both from `script_progress`; the parent finishing swapped to `VERSION 2` with the saved narration and no manual refresh | browser + production |
+| Readable creative content, not raw JSON: hook, angle/audience/why-now/payoff, scenes with spoken narration and visuals, treatment scenes with camera/b-roll/editing, titles/thumbnail/description, shots. Raw reply + model/tokens/tok-s stay in an expandable **Diagnostics** block; partial narration is labelled | screenshots in the session (dev); `ScriptSession` in `web/components/script-session.tsx` | browser |
+| Completion belongs to the parent mission, never one child finishing; the teleprompter and the idea page share the same session component, and the idea page renders it once (no duplicate poll or render) | `brains:1`, `hooks:1` on the idea page; `/studio` poll skipped while generating | browser + unit |
+
+Gate: `tsc` clean, `next build` green in an isolated worktree (six creator pages + teleprompter), targeted backend **137 passed**. Full unit suite **1820 passed, 13 failed** — all 13 in the concurrent research workstream (`test_channel_research`, `test_intelligence_research`, `test_scheduler`, `test_intelligence`, `test_free_first_providers`, `test_no_fabricated_scores`, `test_perf_pipeline`, `test_breakthrough_certification`); the same tests pass at `ba0be4c`, so they are not from this change.
+
+Deployed release: web `20261206T193456Z-cc75f51` **includes `c9b5374`** (verified ancestor) but **not** this readable session (`ba0be4c`/`2563641`); the production API is a dirty tree at `1d925404` and still returns the parent job id, so the owner must deploy `c9b5374`+ to both.
+
 Updated 2026-12-06 (Brain control room, safe script reconciliation, canonical readiness).
 
 ## Brain control room — feature page, verified 2026-12-06
