@@ -57,7 +57,7 @@ class _Session:
         return False
 
 
-def _outage(monkeypatch, made=3):
+def _outage(monkeypatch, made=3, online=False):
     """Wire a run whose live retrieval finds nothing at all."""
     rec = _Recorder()
     intel = intelligence
@@ -92,17 +92,24 @@ def _outage(monkeypatch, made=3):
     monkeypatch.setattr(intel, "_creator_preferences", lambda uid: {})
     monkeypatch.setattr(intel, "_progress", lambda rid, **kw: None)
     monkeypatch.setattr(intel, "set_wait_callback", lambda cb: None, raising=False)
-    # Deterministic rescue succeeds; the model path must not be needed.
-    monkeypatch.setattr(intel, "deterministic_context_ideas",
-                        lambda user, topic, creator, run_id=None: made)
     model_calls: list = []
+    deterministic_calls: list = []
 
     def _model(user, topic, creator, run_id=None):
         model_calls.append(run_id)
-        return 0
+        return made if online else 0
 
+    def _deterministic(user, topic, creator, run_id=None):
+        deterministic_calls.append(run_id)
+        return made
+
+    import app.channel_research as cr
+
+    monkeypatch.setattr(cr, "_worker_online", lambda uid: online)
+    monkeypatch.setattr(intel, "deterministic_context_ideas", _deterministic)
     monkeypatch.setattr(intel, "context_only_ideas", _model)
     rec.model_calls = model_calls
+    rec.deterministic_calls = deterministic_calls
     import app.candidate_recovery as cr
     monkeypatch.setattr(cr, "deliver_for_run", lambda rid: {"created": made})
     return rec
@@ -131,7 +138,20 @@ def test_total_outage_still_delivers_exploratory_ideas(monkeypatch):
     assert last[1][1] == 3                       # ideas_count
     assert last[1][3] is None                    # error cleared on delivery
     assert json.loads(last[1][5])["fallback_mode"] == "deterministic"
-    assert rec.model_calls == [], "the instant rescue must not wait on the model"
+    assert rec.model_calls == [], "no computer online: no point waiting on a model"
+
+
+def test_an_online_computer_gets_model_inventions_first(monkeypatch):
+    rec = _outage(monkeypatch, made=3, online=True)
+
+    result = intelligence.execute_topic_run("run", "topic", {"id": "u"},
+                                            mode="standard")
+
+    assert result["status"] == "partially_completed"
+    last = _updates(rec)[-1]
+    assert len(rec.model_calls) == 1
+    assert rec.deterministic_calls == [], "the model answered; no starter needed"
+    assert json.loads(last[1][5])["fallback_mode"] == "model"
 
 
 def test_a_rescue_that_also_fails_ends_failed_and_honestly(monkeypatch):

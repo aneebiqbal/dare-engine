@@ -7360,11 +7360,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                                  "sources_skipped": counters.get("sources_skipped") or []}),
                      run_id),
                 )
-        # No source answered. Write a few ideas from the creator's own context:
+        # No source answered. Write ideas from the creator's own context:
         # uncited, so they are delivered only as exploratory and labelled not
-        # evidence-backed. Deterministic first because it is instant and needs
-        # no device; the model call is only worth making when that yielded
-        # nothing. Never for a cancel.
+        # evidence-backed. The model's inventions are preferred when a computer
+        # is online; deterministic experiment starters are the guaranteed
+        # emergency outcome when it is not, or when the model cannot answer.
+        # Never for a cancel.
         made, mode = 0, None
         if not _cancelled(run_id):
             from . import candidate_recovery
@@ -7372,11 +7373,24 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             # Retrieval can fail before the creator context is built; the
             # fallbacks must not depend on it being bound.
             ctx = creator if "creator" in locals() else None
-            made = deterministic_context_ideas(user, topic, ctx, run_id=str(run_id))
-            mode = "deterministic"
-            if not made:
+            # Model first when a paired computer is actually online (it can
+            # invent from channel context), deterministic otherwise or when the
+            # model yields nothing — the emergency starters are never removed.
+            online = False
+            try:
+                from .channel_research import _worker_online
+
+                online = bool(_worker_online(user.get("id")))
+            except Exception:  # noqa: BLE001 - absence of a device is normal
+                online = False
+            made, mode = 0, None
+            if online:
                 made = context_only_ideas(user, topic, ctx, run_id=str(run_id))
                 mode = "model"
+            if not made:
+                made = deterministic_context_ideas(user, topic, ctx,
+                                                   run_id=str(run_id))
+                mode = "deterministic"
             if made:
                 delivered = candidate_recovery.deliver_for_run(run_id) or {}
                 made = int(delivered.get("created") or made)
