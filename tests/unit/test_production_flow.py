@@ -313,6 +313,13 @@ def test_plan_reports_the_stored_script_marker_not_the_absent_idea_key():
                 )
                 ids["idea"] = str(cur.fetchone()[0])
                 cur.execute(
+                    "INSERT INTO jobs (kind, capability, payload, state) VALUES "
+                    "('script_write.v2','API_RESEARCH',%s,'running') RETURNING id",
+                    (json.dumps({"idea_id": ids["idea"], "user_id": ids["user"],
+                                 "mode": "rewrite", "generation": 1}),),
+                )
+                ids["job"] = str(cur.fetchone()[0])
+                cur.execute(
                     "INSERT INTO sessions (token, user_id, user_agent, ip, last_seen_at) "
                     "VALUES (%s, %s, '', '', now())",
                     (users.hash_token(token), ids["user"]),
@@ -322,10 +329,12 @@ def test_plan_reports_the_stored_script_marker_not_the_absent_idea_key():
         plan = production.production_plan(ids["idea"], request)
         assert plan["script_state"] == "generating"
         assert plan["script_complete"] is False
-        assert plan["script_job_id"] is None
+        assert plan["script_job_id"] == ids["job"]
     finally:
         with db.session() as conn:
             with conn.cursor() as cur:
+                if ids.get("job"):
+                    cur.execute("DELETE FROM jobs WHERE id = %s", (ids["job"],))
                 if ids.get("idea"):
                     cur.execute("DELETE FROM video_ideas WHERE id = %s", (ids["idea"],))
                 if ids.get("channel"):
