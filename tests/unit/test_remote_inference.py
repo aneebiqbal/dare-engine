@@ -21,7 +21,10 @@ def test_key_is_stable_and_kind_sensitive():
 
 def test_creative_kinds_use_the_creative_capability():
     assert remote_inference._capability("video_script") == "CREATIVE_INFERENCE"
-    assert remote_inference._capability("topic_candidates") == "TEXT_INFERENCE"
+    # topic_candidates is creative: routing it as text was what made the device
+    # reload the 27B and 35B between stages of one research run.
+    assert remote_inference._capability("topic_candidates") == "CREATIVE_INFERENCE"
+    assert remote_inference._capability("classify") == "TEXT_INFERENCE"
 
 
 def test_parse_output_accepts_fenced_json():
@@ -87,11 +90,13 @@ def test_cloud_model_id_is_never_sent_to_a_device(_cloud):
 
 def test_worker_models_route_by_capability(_cloud, monkeypatch):
     monkeypatch.setattr(_cloud, "worker_text_model", "small:8b")
-    assert remote_inference.worker_model("topic_candidates") == "small:8b"
-    assert remote_inference.worker_model("video_script") == "small:8b"
+    assert remote_inference.worker_model("classify") == "small:8b"
     monkeypatch.setattr(_cloud, "worker_creative_model", "big:27b")
     assert remote_inference.worker_model("video_script") == "big:27b"
-    assert remote_inference.worker_model("topic_candidates") == "small:8b"
+    # Every creative kind routes as creative, so one model stays resident
+    # instead of the device reloading between the 27B and 35B.
+    assert remote_inference.worker_model("topic_candidates") == "big:27b"
+    assert remote_inference.worker_model("story_treatment") == "big:27b"
     # An explicit local name from the caller (CREATIVE_MODEL etc.) still wins.
     assert remote_inference.worker_model("video_script", "pinned:14b") == "pinned:14b"
     # ...but the cloud id falls through to the worker setting.

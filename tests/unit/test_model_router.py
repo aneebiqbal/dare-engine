@@ -179,6 +179,24 @@ def test_every_job_kind_in_the_codebase_has_a_capability():
     assert not missing, f"job kinds with no capability mapping: {sorted(missing)}"
 
 
+def test_every_registry_creative_kind_routes_as_creative():
+    """The device's creative set must be the registry's, not a hand-written list.
+
+    A hardcoded set drifted and left 21 creative kinds routing as
+    TEXT_INFERENCE, so the Mac reloaded the 27B and 35B between stages of one
+    research run or script.
+    """
+    from app import remote_inference
+
+    reg = model_router.registry().get("kind_capability", {})
+    creative = {k for k, cap in reg.items() if cap == "creative"}
+    assert creative, "the registry names no creative kind"
+    assert creative <= remote_inference.creative_kinds()
+    for kind in ("topic_candidates", "production_package_fill",
+                 "story_treatment", "video_script_part", "video_script"):
+        assert remote_inference._capability(kind) == "CREATIVE_INFERENCE", kind
+
+
 def test_a_resident_model_is_reusable_even_when_it_exceeds_free_memory():
     """A loaded model is already paid for; rejecting it because the machine now
     has less free RAM than the model's size would throw away a warm model."""

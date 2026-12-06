@@ -846,6 +846,12 @@ def test_usage_rows_are_written_off_the_path(monkeypatch):
 
 
 def test_the_background_writer_keeps_order_and_swallows_errors():
+    # Drain anything earlier tests left on the single ordered writer, so the
+    # timing window below measures this test's three callbacks and not a queue
+    # of someone else's bookkeeping.
+    drained = threading.Event()
+    remote_inference.later(drained.set)
+    assert drained.wait(10), "the background writer did not run a sentinel"
     seen = []
     done = threading.Event()
     remote_inference.later(lambda: seen.append(1))

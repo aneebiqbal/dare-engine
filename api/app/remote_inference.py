@@ -73,10 +73,34 @@ def _trip():
 
 # Stages that carry the creative burden; they go to the larger model when the
 # device advertises the capability. Everything else is plain text inference.
-CREATIVE_KINDS = {
+# The kinds a local device should run on the creative model. Derived from
+# shared/model_registry.json, not listed here: a hardcoded set silently drifted
+# and left 21 creative kinds (topic_candidates, production_package_fill,
+# story_treatment, video_script_part, …) routing as TEXT_INFERENCE. The router
+# then picked a different model for each stage and the Mac reloaded the 27B and
+# 35B around every research run and script (measured 2026-12-06: a 162-token
+# package fill took 114 s, essentially all model load).
+_FALLBACK_CREATIVE_KINDS = {
     "video_script", "ideate", "original_angles", "creative_critique",
     "concept", "script", "deepen", "evidence_plan", "claim_review",
 }
+_CREATIVE_KINDS: set[str] | None = None
+
+
+def creative_kinds() -> set[str]:
+    global _CREATIVE_KINDS
+    if _CREATIVE_KINDS is None:
+        try:
+            from . import model_router
+
+            reg = model_router.registry()
+            _CREATIVE_KINDS = {
+                kind for kind, cap in (reg.get("kind_capability") or {}).items()
+                if cap == "creative"
+            }
+        except Exception:  # noqa: BLE001 - the explicit set still routes
+            _CREATIVE_KINDS = set(_FALLBACK_CREATIVE_KINDS)
+    return _CREATIVE_KINDS
 
 
 # The model call a run was waiting on when it parked (Agent A, scheduler). On
@@ -158,7 +182,7 @@ class RunBudgetSpent(Exception):
 
 
 def _capability(kind: str) -> str:
-    return "CREATIVE_INFERENCE" if kind in CREATIVE_KINDS else "TEXT_INFERENCE"
+    return "CREATIVE_INFERENCE" if kind in creative_kinds() else "TEXT_INFERENCE"
 
 
 def worker_model(kind: str, requested: str | None = None) -> str:

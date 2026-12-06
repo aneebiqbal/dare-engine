@@ -560,7 +560,11 @@ def generate_treatment(user: dict, idea: dict, records: list[dict],
         user, "research", "story_treatment", TREATMENT_SYSTEM,
         treatment_prompt(None, idea, creator),
         TREATMENT_SCHEMA,
-        model=settings.creative_model or settings.script_model or None,
+        # Route through the same resident-aware router as the script instead of
+        # pinning creative_model: the treatment runs right after the script, and
+        # a pinned 27B there forced a 35B->27B->35B reload around every script
+        # (measured 2026-12-06: a 162-token package fill took 114 s, a reload).
+        model=settings.script_model or None,
         durable=False,
     )
     if fallback or not result:
