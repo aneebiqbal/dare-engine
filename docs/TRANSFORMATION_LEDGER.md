@@ -4,9 +4,11 @@ One ledger for the 204-hour transformation brief (2026-12-07). Every entry
 names the phase, what was done, the evidence and what is still open. Nothing
 here is a claim without a command, record or screenshot behind it.
 
-Integration and deployment owner: the session that maintains this file. Other
-sessions land work on branches; production is changed only through the
-CI-gated `Deploy to VPS` workflow or by the owner.
+Integration and deployment owner: Claude Code session `clipdesk-21` (from
+2026-12-06 ~21:45Z), working in the worktree `../clipdesk-owner`. Other
+sessions land work on branches and hand them over; production is changed only
+through the CI-gated `Deploy to VPS` workflow or by the owner. Page and
+recovery specialists work in isolated worktrees and never push to main.
 
 ## Phase 0 — single source of truth
 
@@ -93,3 +95,48 @@ Still open: the 12 (now 6) research unit regressions block a green CI run, and
 the authenticated production browser journey needs the owner's session (the
 session cookie is HttpOnly); the journey above was certified through the
 production API.
+
+## Phase 1 — stabilise production (owner: clipdesk-21, 2026-12-06 from 21:45Z)
+
+| Commit | Change | Evidence |
+|---|---|---|
+| 8b229ea | the last 3 unit failures: two fixtures cited sources sharing no term with the idea (`citation_supports` correctly dropped them); `test_embed` depended on suite order through the five-minute embed cooldown | unit + security 1923 passed, 0 failed (at 8b229ea) |
+| 83e59cc | release identity: API reports the commit from the `api/RELEASE` file the deploy writes (`commit` was null); web `/api/health` reports its release, the API's and `in_sync`; the worker reports the commit of the checkout it runs from (`+dirty` when edited) in its runtime, shown in the admin overview | `tests/unit/test_build_info.py`; tsc clean |
+| 83e59cc | Deploy to VPS ships every CI-certified commit that is on main and newer than production, and skips one production already contains. The old rule (certified commit == head of main) almost never held with several sessions pushing every few minutes, which is why releases went out by hand | workflow YAML |
+| 342738f | the scheduler renewed its 120 s lease once per 300 s tick, so the lease was free 3 minutes in 5 (a second API could take it; `/healthz/runtime` showed `holds_lease: false`); it now renews every minute | unit suite green |
+| 342738f | `deploy-pm2.sh` by hand now needs a successful CI run for the commit, or `DEPLOY_UNCERTIFIED_REASON` (written as `UNCERTIFIED` in the release), like `deploy-release.sh`. Release `20261206T215303Z-47902b8` went out by hand through this script without CI, carrying an `UnboundLocalError` in evidence collection (fixed in 852b1c3 by another session) | release dir has no UNCERTIFIED marker |
+
+Unit + security at 852b1c3: **1927 passed, 0 failed**.
+
+### Production findings (21:55Z)
+
+- `RESEARCH_ENABLED=false` in the production `.env` since 21:31:52Z (backup
+  `.env.bak-controlled-window`; the only difference). It stops the research
+  worker and the scheduler: 5 research runs, 6 script writes and 1 channel
+  audit queued with nothing running. Session clipdesk-7a confirmed it is not
+  theirs; owner not yet identified. Plan: restore at the first certified deploy
+  unless the session that opened the window records a reason here.
+- Golden Time mode is `interactive` (creator work only) since 21:01:58Z.
+- Two worker clients on the Mac: the LaunchAgent (production) and one started
+  from an OpenCode terminal at 00:40 local, polling the shared dev stack on
+  `:8000` (actively running a dev script write at 21:43Z). Both share one
+  Ollama and the 35B model, so the cost is throughput, not memory. To stop when
+  the dev stack is idle.
+- Mac memory: 23.2 of 24.5 GB swap used.
+- `origin` remote URL embeds a GitHub token in plain text (to rotate; the
+  owner's decision).
+
+### Product constraint found (needs the owner's decision)
+
+A device claims only its owner's jobs, or those of members of an organisation
+it is shared with (`worker_protocol.claim_jobs`). A brand-new creator therefore
+gets no AI work done until they pair their own computer. The final acceptance
+journey ("a non-technical user … without assistance") depends on how that is
+resolved: guided pairing in onboarding, or a shared platform device.
+
+## Phase 2 / Phase 3 — specialists running
+
+| Lane | Worktree | Status |
+|---|---|---|
+| Snapshot inventory + backend recovery (13 branches) | isolated agent worktree | running |
+| Onboarding (Phase 3.1) | isolated agent worktree | running |
