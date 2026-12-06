@@ -52,12 +52,19 @@ import {
 const sentenceCase = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 const time = (i: Pick<IdeaSummary, "created_at">) => (i.created_at ? Date.parse(i.created_at) || 0 : 0);
 
-/** Qualified ideas first (best score, then newest), then exploratory, newest first. */
+/** Finished videos first, then writing, then qualified ideas — never idea inventory. */
+function scriptTier(i: IdeaSummary): number {
+  if (i.has_script && i.script_state === "ready") return 3;
+  if (i.script_state === "generating") return 2;
+  if (i.recommended) return 1;
+  return 0;
+}
+
 function rank(ideas: IdeaSummary[]): IdeaSummary[] {
   return [...ideas].sort(
     (a, b) =>
-      Number(b.recommended) - Number(a.recommended) ||
-      (a.recommended && b.recommended ? (b.score ?? -Infinity) - (a.score ?? -Infinity) : 0) ||
+      scriptTier(b) - scriptTier(a) ||
+      (b.score ?? -Infinity) - (a.score ?? -Infinity) ||
       time(b) - time(a),
   );
 }
@@ -98,15 +105,15 @@ function IdleDesk({
   return (
     <div className="grid items-start gap-8 lg:grid-cols-2">
       {ready.length > 0 ? (
-        <Block index="Narration ready" title="Scripts you can read aloud" aside={<Link href="/ideas">All ideas</Link>}>
+        <Block index="Narration ready" title="Scripts you can read aloud" aside={<Link href="/scripts">All scripts</Link>}>
           <Ledger label="Narration ready">
             {ready.map((i) => (
               <LedgerRow
                 key={i.id}
-                href={`/research/ideas/${i.id}`}
+                href={`/research/ideas/${i.id}?tab=script`}
                 title={i.title}
                 detail={`${evidenceLine(i)} · ${ago(i.created_at)}`}
-                actions={<Go href={`/research/ideas/${i.id}`}>Read script</Go>}
+                actions={<Go href={`/research/ideas/${i.id}?tab=script`}>Read complete script</Go>}
               />
             ))}
           </Ledger>
@@ -445,25 +452,47 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
                     </a>
                   ),
                 }
-              : hero
+              : hero && hero.has_script && hero.script_state === "ready"
                 ? {
-                    sentence: <>An idea is <Lit>ready</Lit> to read</>,
+                    sentence: <>A video is <Lit>ready</Lit> to film</>,
                     sub: hero.title,
                     action: (
-                      <Link href={`/research/ideas/${hero.id}`} className={panelButton(true)}>
-                        Open the idea
+                      <Link href={`/research/ideas/${hero.id}?tab=script`} className={panelButton(true)}>
+                        Read complete script
                       </Link>
                     ),
                   }
-                : {
-                    sentence: <>Nothing is <Lit>running</Lit></>,
-                    sub: channel ? `No idea is waiting for ${channel.name}. Start research and follow it here.` : "Start research and follow it here.",
-                    action: channel ? (
-                      <button type="button" className={panelButton(true)} disabled={starting} onClick={() => void startResearch()}>
-                        {starting ? "Starting…" : "Run research"}
-                      </button>
-                    ) : null,
-                  };
+                : hero && hero.script_state === "generating"
+                  ? {
+                      sentence: <>The Brain is <Lit>writing</Lit> your video</>,
+                      sub: hero.title,
+                      action: (
+                        <Link href={`/research/ideas/${hero.id}?tab=script`} className={panelButton(true)}>
+                          Watch it write
+                        </Link>
+                      ),
+                    }
+                  : hero
+                    ? {
+                        sentence: <>A concept is waiting for its <Lit>script</Lit></>,
+                        sub: hero.title,
+                        action: (
+                          <Link href="/scripts" className={panelButton(true)}>
+                            Open Scripts
+                          </Link>
+                        ),
+                      }
+                    : {
+                        sentence: <>Nothing is <Lit>running</Lit></>,
+                        sub: channel
+                          ? `No finished video for ${channel.name} yet. Research selects one and writes the script automatically.`
+                          : "Research selects one video and writes the script automatically.",
+                        action: channel ? (
+                          <button type="button" className={panelButton(true)} disabled={starting} onClick={() => void startResearch()}>
+                            {starting ? "Starting…" : "Run research"}
+                          </button>
+                        ) : null,
+                      };
 
   const facts = data
     ? [
@@ -558,7 +587,15 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
 
           <div className="flex flex-col gap-2 border-t-[1.5px] border-text pt-5">
             <span className="folio">What to create next</span>
-            <h2 className="app-h2">{hero ? "The best idea on your desk" : "No idea is ready yet"}</h2>
+            <h2 className="app-h2">
+              {hero && hero.has_script && hero.script_state === "ready"
+                ? "Your next finished video"
+                : hero && hero.script_state === "generating"
+                  ? "Writing your video"
+                  : hero
+                    ? "Selected — script coming next"
+                    : "No finished video yet"}
+            </h2>
           </div>
 
           {channels.length === 0 ? (
@@ -610,23 +647,27 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
 
           {others.length > 0 ? (
             <Block
-              index="Also worth a look"
-              title="Two more, if that one is not it"
+              index="Also exceptional"
+              title="Up to two more finished videos"
               aside={
-                <Link href="/ideas" className="font-medium text-text underline underline-offset-4">
-                  All ideas
+                <Link href="/scripts" className="font-medium text-text underline underline-offset-4">
+                  All scripts
                 </Link>
               }
             >
-              <Ledger label="More ideas">
+              <Ledger label="More videos">
                 {others.map((i) => (
                   <LedgerRow
                     key={i.id}
-                    href={`/research/ideas/${i.id}`}
+                    href={`/research/ideas/${i.id}?tab=script`}
                     title={i.title}
                     detail={[evidenceLine(i), ago(i.created_at)].filter(Boolean).join(" · ")}
                     lead={<QualityLabel recommended={i.recommended} />}
-                    actions={<Go href={`/research/ideas/${i.id}`}>View idea</Go>}
+                    actions={
+                      <Go href={i.has_script && i.script_state === "ready" ? `/research/ideas/${i.id}?tab=script` : `/research/ideas/${i.id}`}>
+                        {i.has_script && i.script_state === "ready" ? "Read script" : "Open"}
+                      </Go>
+                    }
                   />
                 ))}
               </Ledger>
@@ -733,9 +774,9 @@ function Hero({
   const facts = detail ? ideaFacts(detail) : [];
   const lead = facts.filter((f) => f.key === "why" || f.key === "angle" || f.key === "premise");
   const rest = facts.filter((f) => !lead.includes(f));
-  const scriptReady = idea.script_state === "ready";
+  const scriptReady = idea.has_script && idea.script_state === "ready";
   const writing = idea.script_state === "generating";
-  const href = `/research/ideas/${idea.id}`;
+  const href = scriptReady || writing ? `/research/ideas/${idea.id}?tab=script` : `/research/ideas/${idea.id}`;
 
   return (
     <article
@@ -751,7 +792,15 @@ function Hero({
         <h2 id={`hero-${idea.id}`} className="app-h2 max-w-[24ch] !text-[clamp(1.6rem,2.6vw,2.25rem)]">
           {idea.title}
         </h2>
-        {!idea.recommended ? (
+        {scriptReady ? (
+          <p className="max-w-[62ch] text-[0.8125rem] leading-[1.5] text-muted">
+            Complete narration is ready. Open the script, teleprompter, or filming package from Scripts.
+          </p>
+        ) : writing ? (
+          <p className="max-w-[62ch] text-[0.8125rem] leading-[1.5] text-muted">
+            The Brain selected this concept and is writing the full narration now.
+          </p>
+        ) : !idea.recommended ? (
           <p className="max-w-[62ch] text-[0.8125rem] leading-[1.5] text-muted">
             This one has not passed the critic yet. Treat it as a lead, not a recommendation.
           </p>
@@ -785,31 +834,43 @@ function Hero({
 
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-6">
         {scriptReady ? (
-          <Button size="lg" disabled={actions.busy !== null} onClick={() => void actions.produce(idea.id)}>
-            {actions.is("produce", idea.id) ? "Starting…" : "Start production"}
-          </Button>
+          <span onClick={onOpen}>
+            <Go href={href} variant="primary" size="lg">
+              Read complete script
+            </Go>
+          </span>
+        ) : writing ? (
+          <span onClick={onOpen}>
+            <Go href={href} variant="primary" size="lg">
+              Watch it write
+            </Go>
+          </span>
         ) : (
-          <Button size="lg" disabled={writing || actions.busy !== null} onClick={() => void actions.script(idea.id)}>
-            {writing ? "Writing the script…" : actions.is("script", idea.id) ? "Starting…" : "Generate script"}
+          <Button size="lg" disabled={actions.busy !== null} onClick={() => void actions.script(idea.id)}>
+            {actions.is("script", idea.id) ? "Starting…" : "Generate script"}
           </Button>
         )}
-        <Go href={href} size="sm">
-          View idea
-        </Go>
-        <Button variant="ghost" size="sm" disabled={actions.busy !== null} onClick={() => void actions.deepen(idea.id)}>
-          {actions.is("deepen", idea.id) ? "Starting…" : "Research deeper"}
-        </Button>
         {scriptReady ? (
-          <Button variant="ghost" size="sm" disabled={actions.busy !== null} onClick={() => void actions.script(idea.id)}>
-            {actions.is("script", idea.id) ? "Starting…" : "Rewrite script"}
-          </Button>
+          <>
+            <Go href={`/production/teleprompter/${idea.id}`} size="sm">
+              Teleprompter
+            </Go>
+            <Button size="sm" variant="ghost" disabled={actions.busy !== null} onClick={() => void actions.produce(idea.id)}>
+              {actions.is("produce", idea.id) ? "Starting…" : "Start production"}
+            </Button>
+          </>
         ) : (
-          <Button variant="ghost" size="sm" disabled={actions.busy !== null} onClick={() => void actions.produce(idea.id)}>
-            {actions.is("produce", idea.id) ? "Starting…" : "Start production"}
-          </Button>
+          <span onClick={onOpen}>
+            <Go href={href} size="sm">
+              Open
+            </Go>
+          </span>
         )}
+        <Go href="/scripts" size="sm">
+          Scripts
+        </Go>
         <Button variant="danger" size="sm" disabled={actions.busy !== null} onClick={onReject}>
-          Not interested
+          Not for me
         </Button>
       </div>
     </article>

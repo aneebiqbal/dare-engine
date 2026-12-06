@@ -260,3 +260,58 @@ def test_generate_script_returns_fallback_without_records(monkeypatch):
     monkeypatch.setattr(scripts, "run_ai", fake_run_ai)
     out, fallback = scripts.generate_script({"id": "u"}, {"name": "t"}, {}, [])
     assert out is None and fallback is True and not called
+
+
+def _spoken(hook: str, lines: list[str]) -> dict:
+    return {
+        "experiment_status": "PROPOSED_EXPERIMENT",
+        "hook": hook,
+        "narrative": [
+            {"beat": f"beat {i}", "narration": line, "visual": "desk",
+             "duration_seconds": 20}
+            for i, line in enumerate(lines, start=1)
+        ],
+    }
+
+
+def test_invented_unrun_narration_catches_past_tense_build():
+    # Keep each spoken line under the per-beat word cap; pad total words.
+    lines = [
+        "I built a blind detector from sixteen pixels.",
+        "It took me about twenty minutes on the first try.",
+        "I'll show the setup on camera next.",
+        "Watch the pixel grid fill in slowly.",
+        "Then we compare guesses against the real site.",
+        "Keep the camera tight on the screen.",
+        "Note every miss before the final check.",
+        "End on the scoreboard for the night.",
+    ]
+    body = _spoken("Can I build a blind detector from sixteen pixels?", lines)
+    why = scripts.invented_unrun_narration(body)
+    assert why
+    # Pad enough short beats to clear the word floor without long lines.
+    while scripts.word_count(body) < 140:
+        body["narrative"].append({
+            "beat": "pad",
+            "narration": "Hold for the next beat on camera now.",
+            "visual": "desk",
+            "duration_seconds": 10,
+        })
+    ok, reason = scripts.completeness(body)
+    assert ok is False
+    assert "already done" in (reason or "")
+
+
+def test_proposed_experiment_future_tense_is_allowed_by_honesty_gate():
+    lines = [
+        "I'll build a blind detector from sixteen pixels.",
+        "We'll time each rebuild before we judge it.",
+        "Mark [RESULT: what the detector returned] later.",
+        "Watch the pixel grid fill in slowly.",
+        "Then we compare guesses against the real site.",
+        "Keep the camera tight on the screen.",
+        "Note every miss before the final check.",
+        "End on the scoreboard for the night.",
+    ]
+    body = _spoken("Can sixteen pixels identify a website?", lines)
+    assert scripts.invented_unrun_narration(body) is None

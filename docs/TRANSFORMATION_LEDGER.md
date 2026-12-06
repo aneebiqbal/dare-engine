@@ -265,3 +265,23 @@ Honesty: this first script clears the mechanical gate but still sounds generic a
 - Phase 6 writing quality (no invented results; Breakthrough Pulse voice).
 - Phase 13 archive recovery; Phase 9 Today redesign; certs A–E.
 - Keep finishing queued scripts; stop new idea generation until the slate is useful.
+
+## Script-first finish path (worktree `clipdesk-script-first`, 2026-12-07)
+
+Branch `script-first/excellent-delivery`. Extends cream-of-crop delivery without a
+parallel generation architecture.
+
+| Change | Evidence |
+|---|---|
+| Script stage only writes concepts marked `generating` at the gate | `intelligence.py` `generating_indexes` |
+| Development bar 85 + PROMISING fallback ≥70 | `development_score_threshold`; `BREAKOUT` verdict in `shared/editorial.py` |
+| Invented unrun past-tense cannot become `ready` | `scripts.invented_unrun_narration` + completeness; claims `_FIRST_HAND` |
+| Finish-first slate: ≥3 unreviewed ready scripts defer P3+ research | `golden_time.unreviewed_ready_scripts` + admit gate |
+| Today hero prefers finished scripts; primary CTA Read complete script | `creator/today.tsx`, `dashboard-today.tsx` |
+| Unit | 24 focused tests green (editorial, slate, invented-unrun) |
+
+### Still open after this land
+
+- Deploy branch to production and certify one excellent auto-script on `/scripts`.
+- Phase 13 archive of weak historical candidates (no destructive reset).
+- Certs A–E on Breakthrough Pulse.

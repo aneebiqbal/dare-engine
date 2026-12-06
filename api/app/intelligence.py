@@ -6754,6 +6754,26 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             counters["rejected"] = len(rejected)
             # Every qualified concept is saved in ONE transaction (it was one
             # session per concept: BEGIN, INSERT, state UPDATE, COMMIT each).
+            # Cream of the crop: only concepts that clear the development
+            # threshold auto-proceed to script writing. Passing the score
+            # cannot override hard gates (those already removed them).
+            threshold = int(getattr(settings, "development_score_threshold", 85) or 85)
+            developable = [
+                c for c in qualified
+                if not c.get("rescued")
+                and float((c.get("editorial") or {}).get("score") or 0) >= threshold
+            ]
+            if not developable and script_budget > 0 and qualified:
+                # Honest fallback: one flagship only when something is at least
+                # PROMISING (70), never a weak fill to hit a quota.
+                top = qualified[0]
+                if (not top.get("rescued")
+                        and float((top.get("editorial") or {}).get("score") or 0) >= 70):
+                    developable = [top]
+                    counters["development_threshold_relaxed"] = True
+            develop_ids = {id(c) for c in developable[:script_budget]}
+            counters["development_threshold"] = threshold
+            counters["developable"] = len(develop_ids)
             with db.session() as conn:
                 with conn.cursor() as cur:
                     for index, candidate in enumerate(qualified):
@@ -6763,8 +6783,10 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                         # explicit Complete script — polish may still be needed.
                         if candidate.get("rescued"):
                             state = "none"
+                        elif id(candidate) in develop_ids:
+                            state = "generating"
                         else:
-                            state = "generating" if index < script_budget else "none"
+                            state = "none"
                         idea_id, created = ideas.save_concept(
                             cur, topic_id=topic_id, run_id=run_id,
                             candidate=candidate,
@@ -6829,7 +6851,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         # them (they use the chosen angle and concept), so they now run after
         # the scripts, with whatever time is left — see the "angle" stage below.
 
-        total = min(len(candidates), script_budget)
+        # Only cream-of-crop concepts marked generating at the gate get scripts.
+        generating_indexes = [
+            i for i in range(len(candidates))
+            if (idea_rows.get(str(i)) or {}).get("script_state") == "generating"
+        ]
+        total = len(generating_indexes)
         if settings.warm_model:
             _warm_model()
         plans = dict(cache.get("plans") or {})
@@ -6840,9 +6867,10 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
 
         def hand_off_from(first: int, partial: dict | None = None,
                           plan_now: dict | None = None) -> None:
-            for later, later_candidate in enumerate(candidates[:total]):
+            for later in generating_indexes:
                 if later < first or f"script:{later}" in checkpoints:
                     continue
+                later_candidate = candidates[later]
                 later_row = idea_rows.get(str(later)) or {}
                 if not later_row.get("idea_id"):
                     continue
@@ -6856,7 +6884,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     "partial": partial if later == first else None,
                 })
 
-        for index, candidate in enumerate(candidates[:total]):
+        for slot, index in enumerate(generating_indexes, start=1):
+            candidate = candidates[index]
             key = f"script:{index}"
             if key in checkpoints:
                 continue
@@ -6867,7 +6896,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             if not row.get("idea_id"):
                 progress(
                     "script",
-                    f"Script {index + 1}/{total} skipped: the concept repeats "
+                    f"Script {slot}/{total} skipped: the concept repeats "
                     "an idea this channel already has",
                     counters=counters, checkpoint=key, result=cache,
                     ideas_count=len(idea_rows),
@@ -6878,7 +6907,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 # Soft-gated rescue: the idea is on the Ideas tab; script on demand.
                 progress(
                     "script",
-                    f"Saved concept {index + 1}/{total} without a script "
+                    f"Saved concept {slot}/{total} without a script "
                     f"(open Complete script when ready): "
                     f"{candidate.get('title', '')[:80]}",
                     counters=counters, checkpoint=key, result=cache,
@@ -6895,7 +6924,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     and str(idea_id) == early_id):
                 # Already kicked off after ideation; wait instead of rewriting.
                 progress("script",
-                         f"Waiting on early script {index + 1}/{total}: "
+                         f"Waiting on early script {slot}/{total}: "
                          f"{candidate.get('title', '')[:80]}",
                          counters=counters)
                 stage_started = time.monotonic()
@@ -6909,7 +6938,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     words = scripts.word_count(live.get("script") or {})
                     row.update(script_state="ready", words=words, error=None,
                                package="ready")
-                    detail = (f"Script {index + 1}/{total} ready from early "
+                    detail = (f"Script {slot}/{total} ready from early "
                               f"kickoff ({words} words)")
                     if "first_script_seconds" not in counters:
                         counters["first_script_seconds"] = round(
@@ -6922,7 +6951,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     })
                     cache["script_failures"] = failures
                     row.update(script_state="failed", error=err)
-                    detail = f"Script {index + 1}/{total} failed: {err}"
+                    detail = f"Script {slot}/{total} failed: {err}"
                     ai_fallback = True
                 else:
                     hand_off_from(index)
@@ -6945,7 +6974,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 hand_off_from(index)
                 break
             progress("script",
-                     f"Writing script {index + 1}/{total}: "
+                     f"Writing script {slot}/{total}: "
                      f"{candidate.get('title', '')[:80]}",
                      counters=counters)
             stage_started = time.monotonic()
@@ -6988,7 +7017,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                         with conn.cursor() as cur:
                             ideas.fail_script(cur, idea_id, written["error"])
                 row.update(script_state="failed", error=written["error"])
-                detail = f"Script {index + 1}/{total} failed: {written['error']}"
+                detail = f"Script {slot}/{total} failed: {written['error']}"
             else:
                 if idea_id:
                     with db.session() as conn:
@@ -7000,7 +7029,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 row.update(script_state="ready", words=written["words"],
                            flagged_claims=written["flagged"], error=None,
                            package="pending" if pending else "ready")
-                detail = (f"Script {index + 1}/{total} written "
+                detail = (f"Script {slot}/{total} written "
                           f"({written['words']} words)"
                           + ("; packaging next" if pending else ""))
                 if "first_script_seconds" not in counters:
@@ -7028,7 +7057,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 cache["idea_rows"] = idea_rows
                 _publish_ideas(run_id, counters, idea_rows, persist=False)
                 progress("script",
-                         f"Script {index + 1}/{total}: production package "
+                         f"Script {slot}/{total}: production package "
                          + ("ready" if filled["state"] == "ready" else
                             f"still pending ({filled['error']})"),
                          counters=counters, result=cache)

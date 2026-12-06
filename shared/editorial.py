@@ -97,8 +97,13 @@ def score_opportunity(
     # Uncertainty is the unevidenced weight share, not a calibrated probability.
     uncertainty = round(1 - coverage, 3)
     rejected = bool(triggered)
+    # BREAKOUT (≥85 with strong coverage) is the cream-of-crop bar used to
+    # auto-develop scripts. It is an editorial prioritization signal, never a
+    # probability of views. Gates still override any score.
     if rejected:
         verdict = "REJECTED"
+    elif total >= 85 and coverage >= 0.8:
+        verdict = "BREAKOUT"
     elif total >= 70 and coverage >= 0.8:
         verdict = "PROMISING"
     elif total >= 50:

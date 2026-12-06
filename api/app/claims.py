@@ -181,7 +181,10 @@ _RATIO_OUTCOME = re.compile(
 # A first-hand experience, interview or survey the evidence cannot contain.
 _FIRST_HAND = re.compile(
     r"\b(?:i|we)\s+(?:interviewed|surveyed|polled|spoke\s+(?:to|with)|"
-    r"talked\s+(?:to|with)|asked\s+\d+|emailed|called)\b"
+    r"talked\s+(?:to|with)|asked\s+\d+|emailed|called|"
+    # Past-tense construction of an unrun experiment (real script, 2026-12-06:
+    # "I built a 'blind' detector…" on a PROPOSED_EXPERIMENT).
+    r"built|wrote|coded|ran|tested|tried|rebuilt|measured|timed|benchmarked)\b"
     r"|\b(?:in|from|during)\s+(?:my|our)\s+(?:own\s+)?(?:testing|tests|experience|"
     r"experiments?|benchmarks?|interviews?|survey)\b"
     r"|\b(?:after|in)\s+(?:my|our)\s+\d+\s+(?:years?|months?)\b"

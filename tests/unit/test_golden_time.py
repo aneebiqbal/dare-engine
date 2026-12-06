@@ -212,3 +212,25 @@ def test_recover_reports_whether_the_blockers_cleared(monkeypatch):
 def test_status_exposes_the_last_recovery():
     body = golden_time.status()
     assert "last_recovery" in body
+
+
+def test_finished_script_slate_defers_new_research(monkeypatch):
+    """Finish-first: once three unreviewed ready scripts wait, research yields."""
+    monkeypatch.setattr(golden_time, "mode", lambda: "overnight")
+    monkeypatch.setattr(golden_time, "resource_blockers", lambda sample=None: [])
+    monkeypatch.setattr(golden_time, "unreviewed_ready_scripts", lambda: 3)
+    ok, reason = golden_time.admit("research_topic.v2", {"priority": 2})
+    assert not ok
+    assert "finished videos are waiting" in (reason or "")
+    # Packaging / script write still proceeds — finishing beats discovery.
+    assert golden_time.admit("script_write.v2", {"priority": 2}) == (True, None)
+    assert golden_time.admit("script_package.v2", {"priority": 2}) == (True, None)
+    # Interactive research is never blocked by the slate.
+    assert golden_time.admit("research_topic.v2", {"priority": 0}) == (True, None)
+
+
+def test_slate_under_cap_allows_research(monkeypatch):
+    monkeypatch.setattr(golden_time, "mode", lambda: "overnight")
+    monkeypatch.setattr(golden_time, "resource_blockers", lambda sample=None: [])
+    monkeypatch.setattr(golden_time, "unreviewed_ready_scripts", lambda: 2)
+    assert golden_time.admit("research_topic.v2", {"priority": 2}) == (True, None)
