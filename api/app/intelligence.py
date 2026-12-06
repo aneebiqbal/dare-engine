@@ -1858,10 +1858,14 @@ def collect_evidence(topic: dict, plan: dict | None = None,
     try:
         from . import knowledge
 
-        extracted_pages = knowledge.enrich_records(
-            unique, topic_id=topic.get("id"), channel_id=topic.get("channel_id"),
-            limit=int(getattr(settings, "extract_pages_per_run", 3) or 3),
-            timeout=max(1.0, min(timeout, deadline_at - time.monotonic())))
+        remaining = deadline_at - time.monotonic()
+        # Needs enough left for at least one bounded fetch; otherwise the run
+        # keeps its snippets and extraction simply does not happen.
+        if remaining > 4.0:
+            extracted_pages = knowledge.enrich_records(
+                unique, topic_id=topic.get("id"), channel_id=topic.get("channel_id"),
+                limit=int(getattr(settings, "extract_pages_per_run", 3) or 3),
+                timeout=max(2.0, min(timeout, remaining / 2)))
     except Exception:  # noqa: BLE001 - enrichment must never fail a run
         extracted_pages = 0
     enriched = 0

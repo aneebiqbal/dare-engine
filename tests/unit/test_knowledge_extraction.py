@@ -46,7 +46,8 @@ def test_a_page_is_read_hashed_and_stored(monkeypatch):
     assert stored == 1
     sql, params = writer.rows[0]
     assert "INSERT INTO evidence_items" in sql
-    assert "ON CONFLICT (content_hash)" in sql, "the same words must not duplicate"
+    assert ("ON CONFLICT (content_hash) WHERE content_hash IS NOT NULL"
+            in sql), "the same words must not duplicate (partial index needs its predicate)"
     assert "content_hash" in sql
     assert params[3] == "extract.trafilatura"
     assert params[9] and len(params[9]) == 64            # sha256 hex

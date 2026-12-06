@@ -89,7 +89,10 @@ def store(*, url: str, title: str, text: str, provider: str, method: str,
         "retention_until) "
         "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,"
         "'PERMITTED_EDITORIAL_PROCESSING', now() + (%s || ' days')::interval) "
-        "ON CONFLICT (content_hash) DO UPDATE SET retrieved_at = EXCLUDED.retrieved_at, "
+        # The dedup index is partial (NULL hashes are not deduplicated), so the
+        # conflict target must repeat its predicate or PostgreSQL refuses it.
+        "ON CONFLICT (content_hash) WHERE content_hash IS NOT NULL "
+        "DO UPDATE SET retrieved_at = EXCLUDED.retrieved_at, "
         "summary = EXCLUDED.summary, content = EXCLUDED.content, "
         "title = CASE WHEN evidence_items.topic_id IS NULL "
         "THEN EXCLUDED.title ELSE evidence_items.title END "
