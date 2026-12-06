@@ -33,8 +33,9 @@ def _reset_stackexchange(monkeypatch):
     connectors._stackexchange_cache.clear()
 
 
-def test_active_providers_stay_the_core_three():
-    assert connectors.ACTIVE_PROVIDERS == ("youtube", "gdelt", "rss")
+def test_active_providers_are_the_keyless_core():
+    # Hacker News rejoined as a keyless audience lane (owner, 2026-12-07).
+    assert connectors.ACTIVE_PROVIDERS == ("youtube", "gdelt", "rss", "hackernews")
 
 
 def test_google_trends_is_not_scraped(monkeypatch):

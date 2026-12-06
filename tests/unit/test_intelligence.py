@@ -12,6 +12,9 @@ sys.path.insert(0, str(ROOT / "shared"))
 
 from app import connectors, intelligence, video_discovery  # noqa: E402
 
+# Captured at import, before the autouse conftest stub replaces it per test.
+_REAL_HACKERNEWS_SEARCH = connectors.hackernews_search
+
 
 # --- destination safety ---------------------------------------------------
 
@@ -56,6 +59,7 @@ def test_youtube_search_records_provenance(monkeypatch):
 
 
 def test_hackernews_search(monkeypatch):
+    monkeypatch.setattr(connectors, "hackernews_search", _REAL_HACKERNEWS_SEARCH)
     monkeypatch.setattr(connectors, "fetch_json", lambda url, timeout=None, provider=None: {"hits": [{
         "objectID": "1", "title": "Show HN: thing", "url": "https://x.test",
         "created_at": "2026-11-21T10:00:00.000Z",
@@ -120,10 +124,9 @@ def test_curated_registry_covers_the_requested_verticals():
 # --- pipeline -------------------------------------------------------------
 
 def _no_hackernews(monkeypatch):
-    """Hacker News is not a channel-research source; any call is a failure."""
-    def banned(*a, **k):
-        raise AssertionError("hackernews must never be queried by research")
-    monkeypatch.setattr(connectors, "hackernews_search", banned)
+    """Hacker News is a planned audience lane (owner decision 2026-12-07); in
+    these provider tests it answers nothing, so it contributes no records."""
+    monkeypatch.setattr(connectors, "hackernews_search", lambda *a, **k: [])
     monkeypatch.setattr(intelligence, "_youtube_configured", lambda: True)
     # The hermetic suite stubs every ledger read to None, which the video lane
     # reads as "no proven quota". These tests are about provider behaviour, so
@@ -158,7 +161,6 @@ def test_collect_evidence_uses_no_sample_data(monkeypatch):
     assert counters["duplicates_removed"] >= 0
     assert counters["providers"]["youtube"] == len(records)
     assert "hackernews" not in counters["providers"]
-    assert "hackernews" not in counters["requests_by_provider"]
     assert "sample" not in json.dumps(records).lower()
 
 

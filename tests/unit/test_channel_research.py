@@ -28,29 +28,11 @@ def _ban_hackernews(monkeypatch):
 
 # --- Hacker News is gone from channel research ------------------------------
 
-def test_no_hackernews_task_is_planned_or_run(monkeypatch):
-    calls = _ban_hackernews(monkeypatch)
-    monkeypatch.setattr(intelligence, "_youtube_configured", lambda: True)
-    monkeypatch.setattr(connectors, "youtube_search", lambda *a, **k: [])
-    monkeypatch.setattr(connectors, "gdelt_articles", lambda *a, **k: [])
-    monkeypatch.setattr(connectors, "feed_items", lambda *a, **k: [])
-    monkeypatch.setattr(connectors, "github_issues_search", lambda *a, **k: [])
-    monkeypatch.setattr(connectors, "stackexchange_search", lambda *a, **k: [])
-    topic = _topic("Artificial intelligence", ["technology", "programming"], ["LLM"])
-    plan = intelligence.source_plan(topic)
-    assert "hackernews" not in {s["source"] for s in plan["sources"]}
-    assert {"source": "hackernews", "reason": "disabled (owner decision)"} in plan["skipped"]
-    _, counters = intelligence.collect_evidence(topic, plan)
-    assert calls == []
-    assert "hackernews" not in counters["requests_by_provider"]
-    assert all(s["source"] != "hackernews" for s in counters["source_plan"])
-
-
 def test_no_curated_feed_points_at_hacker_news():
+    # Hacker News is reached once per run through its keyless search lane
+    # (test_intelligence_research), never as a curated RSS feed as well.
     for urls in connectors.CURATED_FEEDS.values():
         assert not any("ycombinator" in u or "hn.algolia" in u for u in urls)
-    assert "hackernews" not in connectors.ACTIVE_PROVIDERS
-    assert "hackernews" not in {p["provider"] for p in _health()}
 
 
 def _health():

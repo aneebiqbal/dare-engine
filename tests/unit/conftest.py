@@ -69,6 +69,10 @@ def _no_shared_provider_state(monkeypatch):
     monkeypatch.setattr(connectors, "BACKGROUND_SYNC", True)
     monkeypatch.setattr(connectors, "_db_write", lambda sql, params: None)
     monkeypatch.setattr(connectors, "bounded_read", lambda sql, params, timeout=0.8: None)
+    # Hacker News is a planned keyless lane again (owner decision 2026-12-07).
+    # Unit tests must never reach the live Algolia API: it answers nothing
+    # here unless a test stubs it to observe the lane.
+    monkeypatch.setattr(connectors, "hackernews_search", lambda *a, **k: [])
     connectors._youtube_block_mem.clear()
     connectors._read_cache.clear()
     connectors._persist_memo.clear()
