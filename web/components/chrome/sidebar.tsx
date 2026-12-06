@@ -77,6 +77,7 @@ export function Sidebar({
   // The badges are live, so the rows are rebuilt from state rather than constants.
   const badge = (r: NavRow): Row["live"] => {
     if (r.badge === "readyIdeas") return stats.readyIdeas;
+    if (r.badge === "readyScripts") return stats.readyScripts;
     if (r.badge === "needsYou") return stats.needsYou;
     if (r.badge === "researchLive") return stats.researchLive ? "live" : undefined;
     if (r.badge === "productionLive") return stats.productionLive ? "live" : undefined;

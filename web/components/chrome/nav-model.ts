@@ -6,7 +6,7 @@
  * Command center (platform admins only): visibility and control.
  */
 
-export type NavBadge = "readyIdeas" | "researchLive" | "productionLive" | "needsYou";
+export type NavBadge = "readyIdeas" | "readyScripts" | "researchLive" | "productionLive" | "needsYou";
 
 export type NavRow = {
   href: string;
@@ -27,16 +27,17 @@ export const CREATOR_NAV: NavGroup[] = [
     label: "Decide",
     rows: [
       { href: "/", label: "Today", icon: "grid" },
+      { href: "/scripts", label: "Scripts", icon: "scroll", also: ["/studio", "/research/ideas"], badge: "readyScripts" },
       { href: "/brain", label: "My Brain", icon: "radio" },
       { href: "/discover", label: "Discover", icon: "target" },
       { href: "/research", label: "Research", icon: "search", not: ["/research/ideas"], badge: "researchLive" },
-      { href: "/ideas", label: "Ideas", icon: "spark", also: ["/research/ideas"], badge: "readyIdeas" },
+      { href: "/ideas", label: "Ideas", icon: "spark" },
     ],
   },
   {
     label: "Make",
     rows: [
-      { href: "/studio", label: "Studio", icon: "scroll", also: ["/lab"] },
+      { href: "/lab", label: "Lab", icon: "spark" },
       { href: "/production", label: "Production", icon: "film", badge: "productionLive" },
       { href: "/clips", label: "Shorts", icon: "play", also: ["/export"] },
       { href: "/library", label: "Library", icon: "archive" },
