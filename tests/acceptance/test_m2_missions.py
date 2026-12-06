@@ -73,7 +73,7 @@ def test_playwright_accepts_one_mission():
         try:
             page.goto(f"{WEB}/signin", wait_until="networkidle")
             page.click('[data-testid="signin-alice"]')
-            page.wait_for_selector("text=Your day", timeout=30000)
+            page.wait_for_selector("text=/Good (morning|afternoon|evening)/", timeout=30000)
             try:
                 page.locator('[role="dialog"][aria-label="Your first mission"]').wait_for(timeout=3000)
                 page.keyboard.press("Escape")

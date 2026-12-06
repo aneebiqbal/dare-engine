@@ -111,7 +111,7 @@ def _open_signed_in(browser, name, width=390, height=844):
     )
     page = context.new_page()
     page.goto(f"{WEB}/", wait_until="networkidle")
-    page.wait_for_selector("text=Your day", timeout=30000)
+    page.wait_for_selector("text=/Good (morning|afternoon|evening)/", timeout=30000)
     try:
         page.locator('[role="dialog"][aria-modal="true"]').first.wait_for(timeout=2000)
         page.keyboard.press("Escape")
@@ -151,7 +151,7 @@ def test_loading_skeleton(browser, size):
     try:
         page.goto(f"{WEB}/signin", wait_until="networkidle")
         page.click("text=Continue as Admin")
-        page.wait_for_selector("text=Your day", timeout=30000)
+        page.wait_for_selector("text=/Good (morning|afternoon|evening)/", timeout=30000)
 
         def slow(route):
             time.sleep(1.5)
