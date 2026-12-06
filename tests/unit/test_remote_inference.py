@@ -107,11 +107,10 @@ def test_adaptive_router_selects_a_model_when_a_profile_is_set(_cloud, monkeypat
     monkeypatch.setattr(_cloud, "model_profile", "automatic")
     monkeypatch.setattr(_cloud, "model_available_gb", 36.0)
     assert remote_inference.worker_model("video_script") == "qwen3.6:35b-mlx"
-    # A small budget routes to a model that fits.
+    # A small budget has no creative model that fits: the router says so
+    # instead of silently handing the script to a small non-creative model.
     monkeypatch.setattr(_cloud, "model_available_gb", 8.0)
-    picked = remote_inference.worker_model("video_script")
-    from app import model_router
-    assert model_router.models()[picked]["resident_gb"] <= 8
+    assert remote_inference.worker_model("video_script") == ""
 
 
 def test_local_endpoint_model_is_a_local_name_and_may_be_sent(_cloud, monkeypatch):

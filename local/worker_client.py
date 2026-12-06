@@ -192,14 +192,26 @@ def _is_cloud(name: str) -> bool:
 
 
 def choose_model(requested: str | None, default: str | None,
-                 installed: list[str]) -> str | None:
+                 installed: list[str],
+                 capability: str | None = None) -> str | None:
     """The job's model if installed here; else `--model` if installed; else the
-    best installed local text model. Never a `:cloud` alias. None = no model."""
+    best installed local text model. Never a `:cloud` alias. None = no model.
+
+    ``capability`` (the registry's declared capability, e.g. ``creative``)
+    restricts the choice: a creative job is never silently run on a model that
+    cannot do creative work (measured: the 4B echoed the prompt, and the coding
+    model is not a stand-in). None means no model can do it here."""
     local = {_canon(n): n for n in installed if n and not _is_cloud(n)}
+
+    def able(name: str) -> bool:
+        return not capability or capability in model_capabilities(name)
+
     for wanted in (requested, default):
-        if wanted and _canon(wanted) in local:
+        if wanted and _canon(wanted) in local and able(local[_canon(wanted)]):
             return local[_canon(wanted)]
     text = [n for key, n in local.items() if not any(mark in key for mark in _NOT_TEXT)]
+    if capability:
+        text = [n for n in text if able(n)]
     for prefix in TEXT_MODEL_PREFERENCE:
         for name in text:
             if name.lower().startswith(prefix):
@@ -207,7 +219,28 @@ def choose_model(requested: str | None, default: str | None,
     return text[0] if text else None
 
 
-def resolve_model(requested: str | None, default: str | None) -> str:
+_REGISTRY_CAPABILITIES: dict[str, set[str]] | None = None
+
+
+def model_capabilities(name: str) -> set[str]:
+    """The registry's declared capabilities for a model (empty = unknown)."""
+    global _REGISTRY_CAPABILITIES
+    if _REGISTRY_CAPABILITIES is None:
+        caps: dict[str, set[str]] = {}
+        try:
+            path = (pathlib.Path(__file__).resolve().parents[1]
+                    / "shared" / "model_registry.json")
+            reg = json.loads(path.read_text(encoding="utf-8"))
+            for key, model in (reg.get("models") or {}).items():
+                caps[key] = set(model.get("capabilities") or [])
+        except Exception:  # noqa: BLE001 - the registry is an optimisation
+            caps = {}
+        _REGISTRY_CAPABILITIES = caps
+    return _REGISTRY_CAPABILITIES.get(name) or set()
+
+
+def resolve_model(requested: str | None, default: str | None,
+                  capability: str | None = None) -> str:
     try:
         tags = _get_json(f"{OLLAMA_API}/api/tags")
     except Exception as exc:  # noqa: BLE001
@@ -218,9 +251,9 @@ def resolve_model(requested: str | None, default: str | None) -> str:
     # CLIPDESK_FORCE_MODEL wins so a loaded giant model in the job payload
     # cannot pin the Mac to a multi-minute cold start while runs burn budget.
     forced = (os.environ.get("CLIPDESK_FORCE_MODEL") or "").strip() or None
-    chosen = choose_model(forced or requested, default, installed)
+    chosen = choose_model(forced or requested, default, installed, capability)
     if forced and chosen is None:
-        chosen = choose_model(forced, None, installed)
+        chosen = choose_model(forced, None, installed, capability)
     if chosen is None:
         raise NoLocalModel(
             "no local text model installed; run `ollama pull qwen2.5-coder:14b`"
@@ -1395,7 +1428,8 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
         report_failure(f"this client cannot execute {capability}")
         raise RuntimeError(f"this client cannot execute {capability}")
     try:
-        use_model = resolve_model(payload.get("model"), model)
+        required = "creative" if capability == "CREATIVE_INFERENCE" else None
+        use_model = resolve_model(payload.get("model"), model, required)
         global _last_model
         _last_model = use_model
     except NoLocalModel as exc:

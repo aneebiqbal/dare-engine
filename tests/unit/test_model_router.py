@@ -51,8 +51,9 @@ def test_fast_profile_picks_the_small_model():
 
 
 def test_memory_limit_excludes_large_models():
-    picked = model_router.select("creative", profile="quality", available_gb=8)
-    assert model_router.models()[picked]["resident_gb"] <= 8
+    # No creative model fits in 8 GB: the router must say so, not quietly hand
+    # back the smallest model (the 4B benchmarked as unusable for creative work).
+    assert model_router.select("creative", profile="quality", available_gb=8) is None
 
 
 def test_resident_model_is_reused_over_a_better_cold_one():
@@ -69,14 +70,24 @@ def test_automatic_uses_the_strongest_model_that_fits():
     # The best *available* creative model is the installed, benchmarked 35B MoE
     # (30/30 schema, 87.7 tok/s median vs the 27B's 27.1).
     assert picked == "qwen3.6:35b-mlx"
-    # Under a tight budget it falls back rather than picking a model that will not fit.
-    tight = model_router.select("creative", profile="automatic", available_gb=10)
-    assert model_router.models()[tight]["resident_gb"] <= 10
+    # Under a tight budget it says None rather than picking a model that will
+    # not fit: a creative stage must not silently degrade to a small model.
+    assert model_router.select("creative", profile="automatic", available_gb=10) is None
 
 
 def test_vision_fallback_is_not_a_text_model():
     picked = model_router.select("vision", profile="quality", available_gb=36)
     assert "vision" in model_router.models()[picked]["capabilities"]
+
+
+def test_creative_never_downgrades_to_a_non_creative_model():
+    # A creative stage that cannot fit the creative model must stop, not hand
+    # the job to a coding or fast model that will produce a bad script.
+    assert model_router.registry()["capability_fallback"]["creative"] == ["creative"]
+    # Even a huge budget never selects a model without the creative capability.
+    for available in (2, 8, 12, 36):
+        picked = model_router.select("creative", profile="quality", available_gb=available)
+        assert picked is None or "creative" in model_router.models()[picked]["capabilities"]
 
 
 def test_embedding_model_is_never_used_for_creative_work():

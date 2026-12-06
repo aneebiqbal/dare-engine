@@ -361,10 +361,7 @@
   },
   "capability_fallback": {
     "creative": [
-      "creative",
-      "reasoning",
-      "coding",
-      "fast"
+      "creative"
     ],
     "reasoning": [
       "reasoning",

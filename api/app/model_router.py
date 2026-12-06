@@ -143,12 +143,11 @@ def select(capability: str, *, profile: str = "automatic",
             break
 
     if not candidates:
-        # Nothing fits: the smallest available model, whatever it can do.
-        fitted = [(n, m) for n, m in reg.get("models", {}).items()
-                  if m.get("available", True)]
-        if not fitted:
-            return None
-        return min(fitted, key=lambda kv: float(kv[1].get("size_gb") or 8))[0]
+        # Nothing in the capability's chain fits. Returning the smallest model
+        # here was a silent fallback: a creative stage asked for a 23 GB model
+        # and quietly got the 4B, which the benchmark measured as unusable
+        # (it echoed the prompt). None lets the caller park or fail honestly.
+        return None
 
     effective = profile
     if profile == "automatic":
