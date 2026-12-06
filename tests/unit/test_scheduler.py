@@ -100,8 +100,12 @@ def test_scripts_run_one_at_a_time(monkeypatch):
     Sharing the research pool let eight scripts park on the device, hit
     MAX_PARKS and fail (41 failed, 0 completed on 2026-12-06).
     """
-    assert research_worker.SCRIPT_POOL_KINDS == (research_worker.KIND_SCRIPT,)
+    assert research_worker.SCRIPT_POOL_KINDS == (
+        research_worker.KIND_SCRIPT, research_worker.KIND_PACKAGE)
     assert research_worker.KIND_SCRIPT not in research_worker.RESEARCH_POOL_KINDS
+    # The packaging fill is one heavy call too, so it shares the one-at-a-time
+    # script lane rather than running beside a script on the same computer.
+    assert research_worker.KIND_PACKAGE not in research_worker.RESEARCH_POOL_KINDS
     assert research_worker.POOLS["script"][1] == 1
     assert research_worker.POOLS["script"][2] != research_worker.POOLS["research"][2]
     monkeypatch.setenv("SCRIPT_CONCURRENCY", "9")
