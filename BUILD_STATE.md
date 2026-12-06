@@ -553,3 +553,29 @@ The paired worker log: 393 jobs done, ~40 failed — 34 "Ollama is not reachable
 (a transient Mac outage, now resolved), 5 HTTP 500 from the API, 1 cancelled,
 1 expired worker token — and 463 heartbeat HTTP 500s. No blind retry: the
 failures are recorded and the successful work stands.
+
+## 2026-12-07 — deterministic acceptance, heartbeat recovery
+
+### Recorded retrieval fixtures
+
+`CLIPDESK_RESEARCH_FIXTURES` points at a JSON pack; when set, `collect_evidence`
+serves the recorded, de-duplicated records and reports the recorded per-provider
+failures instead of running any lane. The CI accept job sets it to
+`tests/fixtures/acceptance/research.json` (ok + `gdelt: rate_limited` +
+`youtube: outage`), so acceptance needs no network and no key. Live-provider
+behaviour stays certified separately (`make certify-sources`). The durable path
+is verified through the real `collect_evidence`, not an isolated helper.
+
+### Heartbeat recovery
+
+`DEVICE_AUTH_SQL` both validates the token and touches `last_seen_at`; a stale
+pooled connection turned that into a 500 and aged a healthy device out of the
+online window. It retries once on `OperationalError`. Measured production:
+11,658 telemetry beats at 200, zero rejected in the last hour.
+
+### Regression repairs
+
+Two stale guards followed the in-flight script work: the package fill is now
+deferred until save (the test drives `fill_package` + `package_patch`), and the
+premise tournament has a `THIN_EVIDENCE` floor (the fixture gained a third
+record). Full suite **1,872 passed, 3 skipped, 0 failed**.
