@@ -621,16 +621,25 @@ def _local_evidence(query: str, user: dict | None, limit: int) -> list[dict]:
     with db.session() as conn:
         with conn.cursor() as cur:
             try:
+                # Scope first, then the match: placeholder order must follow
+                # the text exactly (this was mis-aligned once and silently
+                # degraded every local search to the substring pass).
                 cur.execute(
-                    f"SELECT {columns}, ts_rank(e.search_vector, "
-                    f"plainto_tsquery('english', %s)) AS rank "
-                    f"FROM evidence_items e {scope} "
-                    f"AND e.search_vector @@ plainto_tsquery('english', %s) "
-                    f"ORDER BY rank DESC, e.retrieved_at DESC LIMIT %s",
+                    f"SELECT {columns} FROM evidence_items e {scope} "
+                    "AND e.search_vector @@ plainto_tsquery('english', %s) "
+                    "ORDER BY ts_rank(e.search_vector, "
+                    "plainto_tsquery('english', %s)) DESC, "
+                    "e.retrieved_at DESC LIMIT %s",
                     [*params, words, words, int(limit) * 3])
                 rows = cur.fetchall()
             except Exception:  # noqa: BLE001 - column absent before migration 0102
                 rows = []
+                # A failed statement aborts the whole transaction, so the
+                # substring pass needs a clean one; these are reads only.
+                try:
+                    conn.rollback()
+                except Exception:  # noqa: BLE001
+                    pass
             if not rows:
                 like = f"%{words}%"
                 cur.execute(
