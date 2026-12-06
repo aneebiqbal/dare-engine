@@ -24,6 +24,10 @@ services:
     environment:
       DATABASE_URL: postgresql://clipdesk:clipdesk@db:5432/${ACCEPT_DB:-clipdesk_test}
       DATABASE_URL_DIRECT: postgresql://clipdesk:clipdesk@db:5432/${ACCEPT_DB:-clipdesk_test}
+      # Deterministic retrieval inside the API container: the recorded pack is
+      # mounted in and activated by this path. Without the variable no live
+      # provider is ever bypassed; production does not set it.
+      CLIPDESK_RESEARCH_FIXTURES: /app/tests/fixtures/acceptance/research.json
       DEV_AUTH_ENABLED: "true"
       APP_ENV: development
       # A session that is not production must never claim production's jobs.
@@ -41,6 +45,8 @@ services:
       STORAGE_DRIVER: local
     ports: !override
       - "${ACCEPT_API_PORT:-18000}:8000"
+    volumes:
+      - ${CLIPDESK_FIXTURE_FILE:-./tests/fixtures/acceptance/research.json}:/app/tests/fixtures/acceptance/research.json:ro
 
   worker:
     environment:

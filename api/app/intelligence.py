@@ -1390,6 +1390,10 @@ def research_fixture(topic_name: str) -> dict | None:
     """
     import os
 
+    # Never in production: even if a stray env var reached a production runtime,
+    # it must not replace live retrieval.
+    if getattr(settings, "app_env", "") == "production":
+        return None
     path = (os.environ.get("CLIPDESK_RESEARCH_FIXTURES") or "").strip()
     if not path:
         return None
@@ -3035,6 +3039,45 @@ def generate_with_user(user: dict, topic: dict, records: list[dict],
     return candidates, False
 
 
+def _flatten_text(value) -> str:
+    if isinstance(value, dict):
+        return " ".join(_flatten_text(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return " ".join(_flatten_text(v) for v in value)
+    return "" if value is None else str(value)
+
+
+# Words too common in this corpus to show that a source bears on a claim.
+_CITATION_STOPWORDS = {
+    "system", "systems", "web", "data", "information", "technology", "based",
+    "using", "design", "implementation", "modern", "simple", "better", "users",
+    "video", "online", "website", "application", "software", "prototype",
+    "method", "approach", "study", "result", "results", "research", "paper",
+    "about", "their", "which", "with", "from", "that", "this", "were", "when",
+    "what", "have", "been", "more", "most", "than", "then", "them", "they",
+    "still", "very", "will", "your", "viewers", "people", "first", "today",
+}
+
+
+def _rare_terms(text: str) -> set:
+    return {t for t in re.findall(r"[a-z0-9]{4,}", (text or "").lower())
+            if t not in _CITATION_STOPWORDS}
+
+
+def citation_supports(claim: str, item: dict) -> bool:
+    """Does this stored source actually bear on the claim?
+
+    A URL alone never qualifies. Measured 2026-12-07 on the golden topic: a
+    "school gradebook" concept was cited to an Indonesian sales-system thesis,
+    and a "legacy tech" concept to a story about a Russian espionage charge and
+    to a tween gift guide. Requiring one shared specific term (a named
+    artifact, technology or place) keeps a genuine citation and drops the rest;
+    a candidate left with no supporting source is then dropped as uncited.
+    """
+    return bool(_rare_terms(claim) & _rare_terms(
+        f"{item.get('title') or ''} {item.get('summary') or ''}"))
+
+
 def shape_candidates(raw_candidates: list[dict], labelled: list[dict]) -> list[dict]:
     """Model candidates as the run stores them: cited evidence resolved, the
     concept fields grouped. An uncited candidate is dropped, and the reply is
@@ -3044,7 +3087,15 @@ def shape_candidates(raw_candidates: list[dict], labelled: list[dict]) -> list[d
     out = []
     for raw in raw_candidates[:DEVELOPED_CEILING]:
         raw = dict(raw)
-        cited = [i for i in raw.pop("source_ids", []) or [] if i in known]
+        claim = _flatten_text(raw)
+        cited = []
+        for i in (raw.pop("source_ids", []) or []):
+            # An id that is not stored, or a source that does not bear on the
+            # claim, cannot certify it. Dropping the citation here means an
+            # unsupported candidate falls out below rather than being shown as
+            # evidence-backed.
+            if i in known and citation_supports(claim, known[i]):
+                cited.append(i)
         if not cited:
             continue  # an uncited angle is never shown
         concept = {k: raw.pop(k, None) for k in creative.CONCEPT_FIELDS}
@@ -7084,6 +7135,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 ideas_count = int(delivered["created"])
                 counters["rescued"] = int(counters.get("rescued") or 0) + ideas_count
                 counters["ideas"] = ideas_count
+                # No concept qualified, so the gate never timed a first idea.
+                # The rescued batch is still the delivery: measure it.
+                landed = round(time.monotonic() - started, 2)
+                counters.setdefault("first_idea_seconds", landed)
+                counters.setdefault("first_visible_idea_seconds", landed)
+                counters["batch_complete_seconds"] = landed
         reason = no_new_reason_for(
             ideas_count=ideas_count,
             records=len(records) if records is not None else int(counters.get("evidence") or 0),

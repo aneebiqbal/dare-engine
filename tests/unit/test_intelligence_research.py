@@ -1527,9 +1527,12 @@ def test_an_unknown_archetype_does_not_discard_the_whole_reply():
     raw = [_candidate("A premise about testing a myth", "Myth testing",
                       archetype="MYTH_TESTING",
                       source_ids=["e1"])]
-    labelled = [{"id": "e1", "url": "https://x.test/1", "title": "T",
+    # A citation must bear on the claim; this one is about the same myth test.
+    labelled = [{"id": "e1", "url": "https://x.test/1",
+                 "title": "Myth testing evidence",
+                 "summary": "A myth testing experiment and its result.",
                  "provider": "rss", "authority": "news",
-                 "published_at": None, "summary": None}]
+                 "published_at": None}]
     shaped = intelligence.shape_candidates(raw, labelled)
     assert len(shaped) == 1, "the reply survives an unknown archetype"
     # The declared value is kept, and the playbook maps it from the title.
@@ -1540,9 +1543,11 @@ def test_an_unknown_archetype_does_not_discard_the_whole_reply():
 def test_one_extra_candidate_is_kept_to_the_ceiling_not_rejected():
     """The model returned five concepts when four were asked for; maxItems made
     that a schema mismatch too."""
-    labelled = [{"id": "e1", "url": "https://x.test/1", "title": "T",
+    labelled = [{"id": "e1", "url": "https://x.test/1",
+                 "title": "Rate decision votes",
+                 "summary": "The votes behind the rate decision.",
                  "provider": "rss", "authority": "news",
-                 "published_at": None, "summary": None}]
+                 "published_at": None}]
     raw = [_candidate(f"Concept number {i}: the {i} votes behind your rate",
                       f"Follow decision {i}", source_ids=["e1"])
            for i in range(5)]
@@ -1761,4 +1766,11 @@ def test_a_fixture_replays_retrieval_without_any_live_provider(monkeypatch, tmp_
 
 def test_without_a_fixture_the_live_path_is_unchanged(monkeypatch):
     monkeypatch.delenv("CLIPDESK_RESEARCH_FIXTURES", raising=False)
+    assert intelligence.research_fixture("Anything") is None
+
+
+def test_recorded_fixtures_never_activate_in_production(monkeypatch, tmp_path):
+    """A stray env var must not replace live retrieval in production."""
+    monkeypatch.setattr(intelligence.settings, "app_env", "production")
+    monkeypatch.setenv("CLIPDESK_RESEARCH_FIXTURES", str(tmp_path / "research.json"))
     assert intelligence.research_fixture("Anything") is None

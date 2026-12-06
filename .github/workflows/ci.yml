@@ -55,11 +55,27 @@ jobs:
           # for acceptance. Live-provider behaviour is certified separately
           # (make certify-sources), never through this path.
           CLIPDESK_RESEARCH_FIXTURES: ${{ github.workspace }}/tests/fixtures/acceptance/research.json
-        run: python -m pytest tests/acceptance --ignore=tests/acceptance/test_web_pages.py -q
+        run: >-
+          python -m pytest tests/acceptance --ignore=tests/acceptance/test_web_pages.py
+          -v -s --timeout=300 --timeout-method=thread 2>&1 | tee acceptance.log
 
       - name: Tear down acceptance stack
         if: always()
-        run: docker compose -p clipdesk-test -f docker-compose.yml -f docker-compose.test.yml down -v
+        run: |
+          docker compose -p clipdesk-test -f docker-compose.yml -f docker-compose.test.yml logs --tail 200 > container-logs.txt 2>&1 || true
+          docker compose -p clipdesk-test -f docker-compose.yml -f docker-compose.test.yml down -v --remove-orphans 2>&1 | tail -3 || true
+
+      - name: Upload acceptance diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-diagnostics
+          path: |
+            acceptance.log
+            container-logs.txt
+            tests/acceptance/**/__pycache__/*.pyc
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Mock layer doesn't leak into app code
         run: make check
