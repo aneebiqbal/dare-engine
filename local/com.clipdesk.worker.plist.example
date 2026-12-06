@@ -56,6 +56,12 @@
   <dict>
     <key>PATH</key>
     <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <!-- Keep the creative model resident between runs. Without this Ollama's
+         idle timeout unloaded it (measured: "idle 600s: unloaded 1 resident
+         model(s)"), so the next call paid a full load. 30 m covers the gaps
+         between a run's stages without pinning the model forever. -->
+    <key>CLIPDESK_OLLAMA_KEEP_ALIVE</key>
+    <string>30m</string>
   </dict>
 </dict>
 </plist>
