@@ -213,6 +213,38 @@ def test_streaming_joins_the_text_and_reports_first_token_and_wall_time(monkeypa
     assert snap["text"] == '{"a": 1}' and snap["phase"] == "writing"
 
 
+def test_live_serves_a_durable_script_writer(monkeypatch):
+    """A script_write job streams text but owns no `user_id` column and is not a
+    device inference capability; the live view must still serve it, or the
+    Studio and teleprompter show a status with no narration."""
+    from app import db
+
+    user = {"id": "u-live-1", "role": "creator"}
+    monkeypatch.setattr(worker_protocol, "current_user", lambda request: user)
+    job_id = None
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO jobs (kind, capability, payload, state, result) VALUES "
+                    "('script_write.v2','API_RESEARCH',%s,'running',%s) RETURNING id",
+                    (json.dumps({"idea_id": "i-live-1", "user_id": user["id"]}),
+                     json.dumps({"live": {"text": "partial narration",
+                                          "phase": "writing"}})),
+                )
+                job_id = str(cur.fetchone()[0])
+        live = worker_protocol.job_live(job_id, None)
+        assert live["inference"] is True
+        assert live["live"]["text"] == "partial narration"
+        assert live["task"] == "script_write"
+        assert live["state"] == "running"
+    finally:
+        if job_id:
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    cur.execute("DELETE FROM jobs WHERE id = %s", (job_id,))
+
+
 def test_a_409_from_the_cloud_stops_generation():
     posts = []
 

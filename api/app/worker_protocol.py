@@ -1207,19 +1207,23 @@ def job_live(job_id: str, request: Request):
     except ValueError:
         raise HTTPException(404, "job not found")
     rows = db.read(
-        "SELECT state, stage, result, error, payload->>'kind', payload->>'model', "
-        "capability IN ('TEXT_INFERENCE', 'CREATIVE_INFERENCE'), "
+        "SELECT state, stage, result, error, "
+        "coalesce(payload->>'kind', "
+        "  CASE WHEN kind LIKE 'script_write%%' THEN 'script_write' END) AS task, "
+        "payload->>'model', "
+        "(capability IN ('TEXT_INFERENCE', 'CREATIVE_INFERENCE') "
+        " OR kind LIKE 'script_write%%') AS inference, "
         "extract(epoch from now() - created_at), "
         "extract(epoch from now() - coalesce(heartbeat_at, updated_at)), "
         "(SELECT count(*) FROM jobs q WHERE q.state = 'queued' "
         "  AND q.capability = j.capability "
-        "  AND coalesce(q.user_id, q.payload->>'user_id') "
-        "      = coalesce(j.user_id, j.payload->>'user_id') "
+        "  AND coalesce(q.user_id::text, q.payload->>'user_id') "
+        "      = coalesce(j.user_id::text, j.payload->>'user_id') "
         "  AND q.created_at < j.created_at) "
         # A device job owns its `user_id` column; a durable research job (the
         # script writer) carries the owner in its payload. Both are the caller's.
         "FROM jobs j WHERE id = %s "
-        "  AND (j.user_id = %s OR j.payload->>'user_id' = %s)",
+        "  AND (j.user_id::text = %s OR j.payload->>'user_id' = %s)",
         (job_id, user["id"], user["id"]),
     )
     if not rows:

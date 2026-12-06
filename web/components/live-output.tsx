@@ -31,6 +31,7 @@ export type LiveJob = {
 const TASK_LABEL: Record<string, string> = {
   topic_candidates: "Writing video ideas",
   topic_candidates_legacy: "Writing video ideas (retry)",
+  script_write: "Writing the script",
   video_script: "Writing the script outline",
   video_script_part: "Writing the spoken script",
   production_package: "Writing titles, shots and B-roll",
