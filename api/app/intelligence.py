@@ -4916,13 +4916,22 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     recovery_calls = 0
     recovery_steer_sent = False
     tournament_winners: list[dict] = []
-    # Thin evidence: one generation, no recovery passes. A retry without
+    # No evidence: one generation, no recovery passes. A retry without
     # anything to judge against just rewords the same premise (measured:
-    # three rounds, one candidate, 11 calls). Weak evidence has no
-    # official/authoritative record, so a comparison adds nothing.
+    # three rounds, one candidate, 11 calls). Weak evidence (no
+    # official/authoritative record) skips the tournament comparison, but
+    # keeps ONE bounded refinement pass: almost all web, feed and community
+    # evidence is "weak", and with zero passes an empty or all-rejected first
+    # reply ended the run with nothing although one stronger steer usually
+    # recovers it. Only authoritative evidence earns the full cap.
     weak = not any((r.get("authority") or "") in ("official", "authoritative")
                    for r in records)
-    max_rounds = 1 if (not records or weak) else MAX_IDEATION_ROUNDS
+    if not records:
+        max_rounds = 1
+    elif weak:
+        max_rounds = min(2, MAX_IDEATION_ROUNDS)
+    else:
+        max_rounds = MAX_IDEATION_ROUNDS
     for round_no in range(1, max_rounds + 1):
         if round_no > 1:
             if compact:
