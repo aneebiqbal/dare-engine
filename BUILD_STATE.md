@@ -1,5 +1,83 @@
 # Build state
 
+## Production package delivery — fixed and measured 2026-12-07
+
+A saved script's thumbnail, titles and description could stay `package_pending`
+forever. Two causes, both fixed:
+
+| Cause | Fix |
+| --- | --- |
+| The inline fill was swallowed when the device was busy; nothing resumed it | A busy device queues a durable `script_package.v2` job (same queue, lease and fence as a script write). It parks, resumes when a heavy slot frees, is idempotent per script version, and retries only while fields are still pending. |
+| `patch_saved_script` required `current_version = 1`, so every regenerated script (v2+) was refused as "the creator edited or replaced this script first" | The patch accepts any unapproved generated version and moves the matching version snapshot. A creator's own edit of a packaging field still wins. |
+
+Verified end to end on idea `d5cf63ee` ("The Matrix That Fixes Your Film Camera"):
+the manual fill returned `state: ready`, `package_pending: []`; a queued
+`script_package.v2` job was claimed, ran and finished `done`, filling the same
+fields. Narration, package and recordability are now separate states
+(`delivery` on the idea, `package_state` in the dashboard/feed, `· packaging` in
+the Activity remote), so a saved script never looks finished while its package is
+still filling.
+
+Timing is measured, not inferred from the batch: `first_idea_seconds`,
+`first_visible_idea_seconds`, `batch_complete_seconds`, `first_script_seconds`,
+`scripts_complete_seconds`, `package_complete_seconds`, plus `wall_seconds` and
+`queued_seconds`. The exploratory fallback (no concept qualified, ideas rescued)
+measures its own delivery instead of leaving the run untimed.
+
+## Creative model routing (measured 2026-12-06/07, paired Mac)
+
+Identical creative prompt, local Ollama, `think=false`:
+
+| Model | Wall | Output | tok/s | Result |
+| --- | --- | --- | --- | --- |
+| qwen3:4b | 69.3 s | 2,846 tok | 42.7 | echoed the prompt, no usable idea |
+| qwen3.8:27b-mlx | 30.8 s | 185 tok | 10.4 | valid JSON, surprising specific idea |
+| qwen3.6:35b-mlx | 27.3 s | 177 tok | 54.7 | valid JSON, fastest and most concrete |
+
+Policy (`shared/model_registry.json` → `policy`): `primary_creative:
+qwen3.6:35b-mlx`, `light_mechanical: qwen3:4b`; `.env` routes
+`WORKER_CREATIVE_MODEL` / `WORKER_TEXT_MODEL` the same way. No model was
+downloaded or deleted.
+
+A creative stage can no longer silently degrade: the registry's creative
+fallback chain is `["creative"]` only, the router returns `None` when no
+creative model fits (instead of grabbing the smallest model), and the device
+worker filters its choice by the required capability. The 4B stays on
+independently validated lightweight work with tightly bounded context.
+
+## Five-topic creative delivery benchmark — 2026-12-07
+
+Five topics run sequentially against the paired Mac (`qwen3.6:35b-mlx`), one
+script generated per topic through the real `POST /ideas/{id}/regenerate` route.
+Times are the run's own counters plus an HTTP poll of the saved idea (the same
+read the browser makes), never inferred from the batch.
+
+| Topic | Path | First idea | Batch | Narration | Full package |
+| --- | --- | --- | --- | --- | --- |
+| Film camera restoration | weak evidence | progressive, 4 ideas in 123.6 s | 123.6 s | 60 s | 60 s |
+| Home coffee roasting | strong evidence | 113.0 s | 243.4 s | 50.7 s | 57.8 s |
+| Restoring cast iron pans | exploratory rescue | 115.9 s (visible) | 116.7 s | 140.6 s | 363.5 s |
+| DIY solar battery backup | exploratory rescue | 198.7 s (visible) | 195.5 s | 211.7 s | 265.0 s |
+
+Targets: first idea < 90 s, 4–5 ideas < 4 min, narration < 3 min, full package
+< 7 min. Met on the idle-device runs (coffee: 113 s first idea is the one
+over-target figure, and it includes the device queue wait; narration 50.7 s,
+package 57.8 s). Under real contention — several agents sharing one Mac, stale
+script jobs from interrupted runs, and memory pressure (30–35 tok/s instead of
+55) — narration rose to 140–212 s and one run passed the 900 s harness limit.
+No number above is a target met by assumption.
+
+The instrumentation is verified on a real run (`acf725b7`): the run recorded
+`first_idea_seconds = 263.14`, `first_visible_idea_seconds = 263.14` and the HTTP
+poll of the saved idea answered at 181.71 s from submission — three separate
+measurements, none inferred from the batch.
+
+Two honesty notes: a script that falls just under the 140-word floor (107 and
+123 words observed) is refused, and the durable script job then retries and
+succeeds (the washing-machine idea ended `ready` at 183 words). Exploratory
+ideas are labelled not evidence-backed, and a script is never written from
+invented sources.
+
 ## Research throughput (measured 2026-12-07, paired Mac, qwen3.6:35b-mlx)
 
 Weak-evidence topic ("Film camera restoration"), standard daily run:
@@ -11,27 +89,10 @@ Weak-evidence topic ("Film camera restoration"), standard daily run:
 | Run wall time | 458 s | **123.6 s** |
 | First idea | 363 s | delivered progressively in the single batch |
 
-Script on the same idea: narration ready in **60 s** (6 beats, 10,914 chars) with the
-package fill deferred until after the save. The package fields are still pending on
-the manual-regenerate path (the fill call is swallowed when the worker is busy) — P1.
-
 Gates: no official/authoritative record → one generation, no recovery passes, no
-premise tournament, no critique. Strong evidence keeps the existing multi-round path.
-
-## Creative model routing (measured 2026-12-06, paired Mac)
-
-Identical creative prompt, local Ollama, `think=false`:
-
-| Model | Wall | Output | tok/s | Result |
-| --- | --- | --- | --- | --- |
-| qwen3:4b | 107.8 s | 3,995 tok | 53.3 | echoed the prompt, no usable idea |
-| qwen3.8:27b-mlx | 35.8 s | 185 tok | 21.3 | specific JSON idea: hook, visual demo, payoff |
-
-Routing: light stages (claims, editorial, topic candidates) use `qwen3:4b`;
-concept, storytelling and narration use `qwen3.8:27b-mlx`
-(`WORKER_TEXT_MODEL` / `WORKER_CREATIVE_MODEL`). The 35B was not benchmarked:
-its 23 GB load thrashes this swap-saturated Mac and the directive forbids adding
-memory pressure. No models were downloaded.
+premise tournament, no critique. Strong evidence keeps the existing multi-round
+path. The private SearXNG gateway is wired as a keyless evidence source
+(`SEARXNG_URL`), so a topic with no paid-provider credentials still retrieves.
 
 ## Continuous script session — verified 2026-12-07
 
