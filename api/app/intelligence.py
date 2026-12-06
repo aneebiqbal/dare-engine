@@ -1891,13 +1891,14 @@ def collect_evidence(topic: dict, plan: dict | None = None,
     # The current run reads the passages, not whole documents: each record's
     # summary becomes the part of its page that speaks to this topic, so the
     # ideation prompt gains findings without losing citations or provenance.
+    passages_attached = 0
     try:
         from . import knowledge as _knowledge
 
-        counters["passages_attached"] = _knowledge.attach_passages(
+        passages_attached = _knowledge.attach_passages(
             unique, {"name": topic.get("name"), "keywords": topic.get("keywords")})
     except Exception:  # noqa: BLE001
-        counters["passages_attached"] = 0
+        passages_attached = 0
     enriched = 0
     if web_research and "firecrawl" in planned and unique:
         # Inside the same sweep deadline: whatever time the lanes left.
@@ -1962,7 +1963,7 @@ def collect_evidence(topic: dict, plan: dict | None = None,
         # Pages read with Trafilatura into the knowledge index (keyless).
         "extracted_pages": extracted_pages,
         # Records whose shown summary became the most relevant passage.
-        "passages_attached": counters.get("passages_attached", 0),
+        "passages_attached": passages_attached,
         "coverage": connectors.coverage(unique),
         "missing_credentials": [
             entry for entry in plan["skipped"]
