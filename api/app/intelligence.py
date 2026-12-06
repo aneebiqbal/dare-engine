@@ -8590,6 +8590,23 @@ def _mark_attention_required(run_id: str, used: int, stalled: int) -> None:
         pass
 
 
+def reap_stale_device_leases() -> int:
+    """Release leases whose device stopped responding, whichever device it was.
+
+    Reaping used to run only inside a claiming device, so a worker that died
+    left its jobs `running` forever and blocked that pool: measured 2026-12-07,
+    two `lab_invent.v1` leases held by one device with heartbeats 16 and 31
+    minutes old. A lease that has passed `lease_expires_at` is safe to requeue
+    (bounded by attempts); the device's own running job is never touched.
+    """
+    try:
+        from .worker_protocol import _reap_expired_leases
+
+        return int(_reap_expired_leases(None) or 0)
+    except Exception:  # noqa: BLE001 - a sweep must never block a claim
+        return 0
+
+
 def auto_resume_device_stops() -> int:
     """Re-queue runs stopped by their budget or by a wait, from their checkpoint.
 
