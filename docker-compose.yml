@@ -118,6 +118,9 @@ services:
     volumes:
       - storage-data:/data/storage
       - voices:/data/voices
+      # The image copies shared/ next to the app; the compose container must see
+      # the same registry at /shared or /dashboard/runtime 500s.
+      - ./shared:/shared:ro
       # The host SSD bridge copies the chosen video here; the API imports it.
       - ${HOME}/.clipdesk/ssd-inbox:/ssd-inbox
     depends_on:
