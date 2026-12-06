@@ -89,6 +89,19 @@ Verified production journey: fresh C# idea `0ca74c00` — `ready`, 6 scenes,
 6 shots, 6 b-roll, 4 prep; title + 2 alternatives, chapters, 13 tags, thumbnail,
 2 shorts; a 12-page PDF; teleprompter scenes carry the spoken narration.
 
+### Premium Studio and production handbook (2026-12-07)
+
+| Change | Evidence |
+|---|---|
+| Every Studio scene is now a complete shooting card: spoken line, show note, camera, on-screen, b-roll, editing, sound and transition — not just the narration | real archived package (`ee5dd0e0`, GitHub Free Tier): dark + light browser captures |
+| One-tap scene improvements: humor, clarity, pacing, originality, narration set the beat-rewrite instruction | `script-studio.tsx` |
+| The PDF "On screen" column recovers the overlay the treatment folds into the show note, so it is not an em dash for every scene | `pdftoppm` capture of the real dossier, page 4 |
+| A finished or expired live job says so calmly instead of "no longer available" | `live-output.tsx` |
+
+Verified in the browser in dark and light on the real package; `tsc` clean and
+`tests/unit/test_spoken_beats.py` + `test_pdf_dossier.py` green. Branch
+`script-delivery/premium-studio`.
+
 Still open: the 12 (now 6) research unit regressions block a green CI run, and
 the authenticated production browser journey needs the owner's session (the
 session cookie is HttpOnly); the journey above was certified through the
