@@ -374,15 +374,19 @@ def test_ideation_instructions_are_compact_and_keep_every_rule():
     # ceiling moved once, deliberately and here, rather than silently; the
     # packet is ~30 prompt tokens larger, which does not move latency.
     assert len(text) < 5400, len(text)
+    # Whitespace-normalised: the instruction is wrapped across lines, and its
+    # wording has been revised several times; the guard is that each rule is
+    # still present, not that a particular phrasing survives.
+    flat = " ".join(text.split())
     for rule in ("PROPOSED_EXPERIMENT", "EXPECT", "Never present a proposed result",
                  "version number", "I tried", "Do not copy an evidence title",
                  "explained", "step-by-step", "the truth about", "Understanding",
-                 "you'll learn", "last 7 days", "never the source of a fact",
+                 "you'll learn", "last 7 days", "source of a fact",
                  "PRACTICAL_SOLUTION", "never do a long task twice",
                  "never states the conclusion", "Never pad",
-                 "Curiosity first", "Potential, never a promise",
+                 "Curiosity first", "million viewers", "never a promise",
                  "never claim, predict or imply"):
-        assert rule in text, rule
+        assert rule in flat, rule
 
 
 def test_creator_brief_sends_known_fields_once_and_always_sends_filters():
