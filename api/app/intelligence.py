@@ -7169,12 +7169,15 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         if not _cancelled(run_id):
             from . import candidate_recovery
 
-            made = context_only_ideas(user, topic, creator, run_id=str(run_id))
+            # Retrieval can fail before the creator context is built; the
+            # fallbacks must not depend on it being bound.
+            ctx = creator if "creator" in locals() else None
+            made = context_only_ideas(user, topic, ctx, run_id=str(run_id))
             mode = "model"
             if not made:
                 # No device, no quota or a failed call: still deliver something
                 # useful, deterministically and clearly labelled exploratory.
-                made = deterministic_context_ideas(user, topic, creator,
+                made = deterministic_context_ideas(user, topic, ctx,
                                                    run_id=str(run_id))
                 mode = "deterministic"
             if made:
@@ -8404,10 +8407,13 @@ def defer_active_research(autonomous_only: bool = False,
 def resume_deferred_research() -> int:
     """Resume scheduler-deferred research, a few at a time, when nothing more
     valuable is waiting. Never touches `attention_required` runs."""
+    # Resume only when neither a nearly-finished artifact nor another brief is
+    # using the computer: a deferred run must not return to compete with the
+    # creator's own request.
     row = db.read(
         "SELECT count(*) FROM jobs WHERE state IN ('queued', 'running') "
-        "AND payload->>'kind' = ANY(%s)",
-        (list(HIGH_PRIORITY_KINDS),), fetch="one",
+        "AND (payload->>'kind' = ANY(%s) OR payload->>'kind' = ANY(%s))",
+        (list(HIGH_PRIORITY_KINDS), list(_current_research_kinds())), fetch="one",
     )
     if row and int(row[0] or 0) >= _RESUME_BATCH:
         return 0
