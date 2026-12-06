@@ -442,11 +442,12 @@ export function ResearchIdea({ id }: { id: string }) {
   }, [id]);
 
   // Is the model writing this idea right now? One cheap read; polled only
-  // while a script job exists.
+  // while a script job exists. The terminal state is kept too, so the session
+  // can announce completion instead of the poll silently clearing it.
   const checkWriting = useCallback(async () => {
     try {
       const st = await studioApi.status(id);
-      setSession(st.script_state === "generating" ? st : null);
+      setSession(st);
       return st.script_state === "generating";
     } catch {
       return false;
@@ -551,6 +552,7 @@ export function ResearchIdea({ id }: { id: string }) {
               status={session}
               onFinished={() => {
                 setSession(null);
+                setStudioKey((k) => k + 1);
                 void load();
               }}
             />

@@ -17,7 +17,6 @@ import {
   type StudioVerifyResult,
 } from "@/lib/research-api";
 import { WatchAI } from "./live-output";
-import { ScriptSession } from "./script-session";
 import { Badge, Button, Card, Input, Notice, Select } from "./ui";
 import { LiveDot } from "./work";
 
@@ -277,7 +276,10 @@ export function ScriptStudio({ ideaId, onChanged }: { ideaId: string; onChanged:
   const deepening = Boolean(deepen && (deepen.status === "queued" || deepen.status === "running"));
 
   useEffect(() => {
-    if (!running && !generating && !pending) return;
+    // While a script is being written the page's live session owns the state;
+    // polling here too would ask the same endpoint twice.
+    if (generating) return;
+    if (!running && !pending) return;
     const t = setInterval(() => {
       void refresh();
       tick((n) => n + 1);
@@ -455,9 +457,9 @@ export function ScriptStudio({ ideaId, onChanged }: { ideaId: string; onChanged:
             to the title and hook are kept. Takes a few minutes.
           </p>
           {generating ? (
-            <div className="flex flex-col gap-2 rounded-md bg-surface-2 p-3" aria-live="polite">
-              <ScriptSession status={status} onFinished={() => void refresh()} />
-            </div>
+            <p className="text-xs text-muted">
+              Writing the complete script on your computer — the live session above shows every section as it lands.
+            </p>
           ) : status.script_error ? (
             <Notice tone="warn">Last script attempt: {status.script_error}</Notice>
           ) : null}
