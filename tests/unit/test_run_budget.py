@@ -146,3 +146,31 @@ def test_the_quick_budget_fits_one_measured_ideation_call():
 
     assert intelligence.run_budget_for_mode("quick") >= 200
     assert intelligence.run_budget_for_mode("quick") >= 90 + 134
+
+
+def test_a_park_keeps_the_credit_accrued_while_the_call_was_queued(monkeypatch):
+    """Regression: the 2026-12-07 starvation incident.
+
+    Queue credit accrues in ``ai``'s contextvar while a model call waits behind
+    other work, and only ``progress()`` copies it into ``counters`` at a stage
+    boundary. A park, a budget stop or a failure persisted the raw dict, so the
+    accrued credit was discarded and the resumed run found its deadline already
+    spent: one run parked 1809 s with 362 s credited, another 805 s with 20 s.
+    That is what ended 74 runs as `attention_required`. `execute_topic_run`
+    now persists the credit on every exit, so the stored value must be the
+    accrued one, not the last stage-boundary snapshot.
+    """
+    from app import intelligence
+
+    writes = []
+    monkeypatch.setattr(
+        intelligence, "_one_trip",
+        lambda sql, params=None, fetch=None: writes.append((sql, params)),
+    )
+    ai.reset_queue_credit(362.2)
+    intelligence._persist_credit("00000000-0000-0000-0000-000000000000")
+
+    sql, params = writes[-1]
+    assert "jsonb_build_object" in sql and "deadline_base_epoch" in sql
+    assert float(params[0]) == 362.2            # the accrued credit
+    assert abs(params[1] - 362.2) < 1e-6        # deadline = base + credit

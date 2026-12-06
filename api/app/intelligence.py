@@ -7324,6 +7324,13 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             run_id, f"the research run failed: {str(exc)[-300:]}")
         raise
     finally:
+        # Queue credit accrues in this request's contextvar while a model call
+        # waits behind other work, and only `progress()` copies it into
+        # `counters` at a stage boundary. Every other exit (park, budget stop,
+        # failure) persisted the raw dict, so the accrued credit was dropped and
+        # the resumed run found its deadline already spent. Measured 2026-12-07:
+        # one run parked 1809 s with 362 s credited, another 805 s with 20 s.
+        _persist_credit(run_id)
         prestart_pool.shutdown(wait=False, cancel_futures=True)
         scripts.reset_package_deferred(package_token)
         set_research_run_id(None)
