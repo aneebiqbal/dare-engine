@@ -27,10 +27,13 @@ def test_interactive_calls_are_light_inference_and_claimed_first():
     for kind in ("studio_hooks", "studio_beat", "claim_verify", "interest_suggestions",
                  "onboarding_persona", "trending_refresh", "video_script",
                  "video_script_part", "production_package",
-                 "production_package_fill", "story_treatment"):
+                 "production_package_fill", "story_treatment",
+                 # A brief the creator asked for competes with a script, not
+                 # behind it.
+                 "topic_candidates", "topic_candidates_legacy", "evidence_plan"):
         assert scheduler.inference_class(kind) == scheduler.LIGHT_INFERENCE
         assert scheduler.job_priority(kind) == scheduler.PRIORITY_INTERACTIVE
-    for kind in ("topic_candidates", "evidence_plan", "warmup", None):
+    for kind in ("warmup", None):
         assert scheduler.inference_class(kind) == scheduler.HEAVY_INFERENCE
         assert scheduler.job_priority(kind) == scheduler.PRIORITY_NORMAL
     assert scheduler.PRIORITY_INTERACTIVE < scheduler.PRIORITY_NORMAL
@@ -74,7 +77,7 @@ def test_remote_inference_stamps_priority_and_request_key(monkeypatch):
     remote_inference.complete_json("u1", "video_script_part", "s", "p", wait_seconds=30)
     assert captured["body"]["priority"] == scheduler.PRIORITY_INTERACTIVE
     remote_inference.complete_json("u1", "topic_candidates", "s", "p", wait_seconds=30)
-    assert captured["body"]["priority"] == scheduler.PRIORITY_NORMAL
+    assert captured["body"]["priority"] == scheduler.PRIORITY_INTERACTIVE
 
 
 # --- research pools -------------------------------------------------------------

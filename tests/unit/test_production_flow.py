@@ -6,6 +6,7 @@ import datetime
 import json
 import pathlib
 import sys
+import uuid
 
 import pytest
 
@@ -15,7 +16,8 @@ sys.path.insert(0, str(ROOT / "shared"))
 
 from fastapi import HTTPException  # noqa: E402
 
-from app import dossier, ideas, pdf, production  # noqa: E402
+from app import dossier, ideas, pdf, production, users  # noqa: E402
+from app.config import settings  # noqa: E402
 
 
 # --------------------------------------------------------------- fixtures
@@ -267,6 +269,73 @@ def test_checklist_ticks_are_read_back_and_keys_follow_content():
     rewritten["narrative"][0]["narration"] = "A different opening line."
     again = production.recording_plan(_idea(script=rewritten, checklist={first: True}))
     assert again["scenes"][0]["recorded"] is False
+
+
+def test_plan_reports_the_stored_script_marker_not_the_absent_idea_key():
+    """The teleprompter plan must say "generating" while a script is written.
+
+    `load_for_viewer` selects IDEA_COLUMNS only, which omit `script_state`, so
+    the endpoint reads the marker itself. Deriving it from the body alone left
+    a script mid-write reporting "none" and the teleprompter telling the creator
+    there was nothing to read.
+    """
+    from types import SimpleNamespace
+
+    from app import db
+
+    token = "test-plan-marker"
+    ids: dict[str, str] = {}
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("INSERT INTO users (role) VALUES ('creator') RETURNING id")
+                ids["user"] = str(cur.fetchone()[0])
+                cur.execute("INSERT INTO creator_profiles (user_id) VALUES (%s) RETURNING id",
+                            (ids["user"],))
+                profile_id = str(cur.fetchone()[0])
+                cur.execute(
+                    "INSERT INTO creator_channels (profile_id, platform, channel_ref, "
+                    "connection_method, verified_ownership, scopes, persona, strategy, "
+                    "persona_version, strategy_version) VALUES "
+                    "(%s,'youtube','ref','public_reference',false,%s,'{}'::jsonb,"
+                    "'{}'::jsonb,1,1) RETURNING id",
+                    (profile_id, []),
+                )
+                ids["channel"] = str(cur.fetchone()[0])
+                cur.execute(
+                    "INSERT INTO video_ideas (fingerprint, title, angle, audience, why_now, "
+                    "hook, promise, status, current_version, script, script_state, "
+                    "channel_id, owner_id, qualification) VALUES "
+                    "(%s,'T','a','developers','why','h','p','approved',1,'{}'::jsonb,"
+                    "'generating',%s,%s,%s::jsonb) RETURNING id",
+                    (f"test-plan-{uuid.uuid4().hex[:8]}", ids["channel"], ids["user"],
+                     json.dumps({"origin": "test"})),
+                )
+                ids["idea"] = str(cur.fetchone()[0])
+                cur.execute(
+                    "INSERT INTO sessions (token, user_id, user_agent, ip, last_seen_at) "
+                    "VALUES (%s, %s, '', '', now())",
+                    (users.hash_token(token), ids["user"]),
+                )
+        # Committed, so the endpoint's own pooled reads see the row.
+        request = SimpleNamespace(cookies={settings.session_cookie: token})
+        plan = production.production_plan(ids["idea"], request)
+        assert plan["script_state"] == "generating"
+        assert plan["script_complete"] is False
+        assert plan["script_job_id"] is None
+    finally:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                if ids.get("idea"):
+                    cur.execute("DELETE FROM video_ideas WHERE id = %s", (ids["idea"],))
+                if ids.get("channel"):
+                    cur.execute("DELETE FROM creator_channels WHERE id = %s",
+                                (ids["channel"],))
+                if ids.get("user"):
+                    cur.execute("DELETE FROM sessions WHERE user_id = %s", (ids["user"],))
+                    cur.execute("DELETE FROM creator_profiles WHERE user_id = %s",
+                                (ids["user"],))
+                    cur.execute("DELETE FROM users WHERE id = %s", (ids["user"],))
 
 
 def test_checklist_patch_validation():

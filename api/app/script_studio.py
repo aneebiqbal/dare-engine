@@ -53,12 +53,6 @@ ACTION_LABELS = {
 MAX_HOOKS = 5
 MAX_INSTRUCTION = 300
 
-# Inference kinds a full regeneration uses (ideas._write_in_background). Used
-# only to point the page at the job that is writing the script right now.
-SCRIPT_KINDS = ("evidence_plan", "video_script", "video_script_part",
-                "production_package", "claim_verify")
-
-
 class StudioFailure(Exception):
     """A plain-language reason the action produced nothing."""
 
@@ -850,16 +844,20 @@ def studio_apply_hook(idea_id: str, request: Request, payload: dict):
     return {"version": version, "hook": hook, "idea": ideas.get_idea(idea_id)}
 
 
-def _script_job(user_id: str, since_epoch: float | None) -> str | None:
-    """The device job writing this idea's complete script right now, if any.
+def script_job(user_id: str, idea_id: str) -> str | None:
+    """The durable job writing this idea's complete script right now, if any.
 
-    A regeneration's jobs carry no research run id (a research run's do)."""
+    Matches the same key as ``ideas.enqueue_script_job``: idea id + script
+    kind on the jobs row. Owner lives in the payload (`jobs.user_id` is only
+    set for device inference jobs), so the live view filters on payload too."""
     try:
+        from . import research_worker
         rows = db.read(
-            "SELECT id FROM jobs WHERE user_id = %s AND state IN ('queued', 'running') "
-            "AND payload->>'kind' = ANY(%s) AND payload->>'run_id' IS NULL "
-            "AND updated_at >= to_timestamp(%s) ORDER BY updated_at DESC LIMIT 1",
-            (user_id, list(SCRIPT_KINDS), (since_epoch or time.time() - 600) - 5),
+            "SELECT id FROM jobs WHERE kind = %s "
+            "AND payload->>'idea_id' = %s AND payload->>'user_id' = %s "
+            "AND state IN ('queued', 'running') "
+            "ORDER BY updated_at DESC LIMIT 1",
+            (research_worker.KIND_SCRIPT, str(idea_id), str(user_id)),
         )
     except Exception:  # noqa: BLE001
         return None
@@ -935,7 +933,7 @@ def studio_status(idea_id: str, request: Request):
     """Everything the Script Studio panel polls: the running action (with its
     device job for the live view), the script state, readiness and checklist."""
     user, idea = ideas.load_for_viewer(request, idea_id)
-    studio, script_state, script_error, script_updated = _studio_row(idea_id)
+    studio, script_state, script_error, _script_updated = _studio_row(idea_id)
     if is_stranded(studio):
         studio = {**studio, "state": "failed", "stage": "failed",
                   "error": STRANDED_REASON.format(seconds=STUDIO_DEADLINE_SECONDS),
@@ -951,10 +949,10 @@ def studio_status(idea_id: str, request: Request):
     for claim in claims:
         key = claim.get("status") or "UNKNOWN"
         by_status[key] = by_status.get(key, 0) + 1
-    script_job = None
+    active_script_job = None
     if script_state == "generating":
         # The live view only serves the caller's own jobs.
-        script_job = _script_job(user["id"], script_updated)
+        active_script_job = script_job(user["id"], idea_id)
     return {
         "idea_id": idea_id,
         "current_version": idea.get("current_version"),
@@ -962,7 +960,7 @@ def studio_status(idea_id: str, request: Request):
         "studio": _public(studio),
         "script_state": script_state or ("ready" if script.get("narrative") else "none"),
         "script_error": script_error,
-        "script_job_id": script_job,
+        "script_job_id": active_script_job,
         "readiness": ideas.readiness(idea),
         "approved_current": ideas.approval_is_current(idea),
         "checklist": checklist(idea),

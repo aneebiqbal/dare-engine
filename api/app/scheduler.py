@@ -60,6 +60,11 @@ INTERACTIVE_KINDS = (
     "results_summary", "pool_review",
     "video_script", "video_script_part", "production_package",
     "production_package_fill", "story_treatment",
+    # A research brief the creator asked for is their work too. These ideation
+    # calls used to rank below script jobs, so a requested brief waited behind
+    # them (measured 2026-12-06: 123 s of device queue before the first idea).
+    "topic_candidates", "topic_candidates_legacy", "evidence_plan",
+    "ideate", "original_angles", "concept", "plan", "angle", "narration",
 )
 INTERACTIVE_PREFIXES = ("onboarding_", "trending")
 

@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorMessage } from "@/lib/research-api";
 import { fmtTime, productionApi, type PlanScene, type RecordingPlan } from "./production-api";
+import { LiveOutput } from "./live-output";
 
 type Mode = "scroll" | "scenes";
 type Settings = {
@@ -273,6 +274,24 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
     };
   }, [ideaId, initialScene]);
 
+  // While the script is being written, re-read the plan so the finished scenes
+  // appear without a manual refresh; LiveOutput shows the words as they land.
+  const writing = plan?.script_state === "generating";
+  useEffect(() => {
+    if (!writing) return;
+    let alive = true;
+    const id = setInterval(() => {
+      productionApi
+        .plan(ideaId)
+        .then((p) => alive && setPlan(p))
+        .catch(() => {});
+    }, 2000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [writing, ideaId]);
+
   const scenes = plan?.scenes ?? [];
   const scene = scenes[sceneIdx] ?? null;
   const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);
@@ -491,11 +510,19 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
         </h1>
         <p className="max-w-[46ch] text-[0.9375rem] leading-[1.55] text-muted">
           {writing
-            ? "Your Mac is writing this script now. Each scene appears here as soon as it lands — refresh to see progress."
+            ? "Your Mac is writing this script now. The words appear below as they are written, and each scene joins the teleprompter when it lands."
             : failed
               ? "The last write did not produce a complete script. Retry it from the script studio."
               : "This idea has no script. Write it first, and it will be here scene by scene, ready to record."}
         </p>
+        {failed && plan.script_error ? (
+          <p className="max-w-[46ch] text-xs text-danger">{plan.script_error}</p>
+        ) : null}
+        {writing && plan.script_job_id ? (
+          <div className="w-full max-w-[62ch] text-left">
+            <LiveOutput jobId={plan.script_job_id} compact />
+          </div>
+        ) : null}
         <Link
           href={`/research/ideas/${ideaId}?tab=script`}
           className="inline-flex min-h-[3.5rem] items-center rounded-full border-[1.5px] border-text bg-hi px-6 font-[560] text-hi-ink transition-shadow duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)]"

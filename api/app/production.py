@@ -795,16 +795,26 @@ def production_plan(idea_id: str, request: Request):
     """Scene-by-scene recording plan, checklist and gates (teleprompter source)."""
     from . import ideas as idea_store
 
-    _user, idea = idea_store.load_for_viewer(request, idea_id)
+    user, idea = idea_store.load_for_viewer(request, idea_id)
     plan = recording_plan(idea)
     plan["channel_name"] = idea.get("channel_name")
     # The canonical state, so the teleprompter and the PDF say the same thing
     # as every other page instead of inferring it from the presence of a body.
+    # `load_for_viewer` selects IDEA_COLUMNS only, which omit the script marker,
+    # so read it directly; otherwise a script being written reports "none".
     from . import scripts
+    from .script_studio import script_job
 
     plan["script_complete"] = scripts.completeness(idea.get("script"))[0]
-    plan["script_state"] = scripts.script_state(
-        plan["script_complete"], None, idea.get("script_state"))
+    row = db.read("SELECT script_state, script_error FROM video_ideas WHERE id = %s",
+                  (idea_id,))
+    marker = row[0][0] if row else None
+    plan["script_state"] = scripts.script_state(plan["script_complete"], None, marker)
+    plan["script_error"] = row[0][1] if row else None
+    if plan["script_state"] == "generating":
+        # The device job writing it, so the teleprompter can show the narration
+        # as it is written instead of a bare "writing" status.
+        plan["script_job_id"] = script_job(user["id"], idea_id)
     return plan
 
 

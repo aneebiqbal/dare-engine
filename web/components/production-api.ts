@@ -77,6 +77,9 @@ export type RecordingPlan = {
    *  the stored body. Never inferred from `script_version`. */
   script_state?: string;
   script_complete?: boolean;
+  script_error?: string | null;
+  /** The device job writing the script, present only while it is generating. */
+  script_job_id?: string | null;
   channel_name?: string | null;
   hook: string;
   payoff: string;
