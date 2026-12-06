@@ -466,7 +466,8 @@ def fail_now(job_id: str, error: str) -> None:
     )
 
 
-def park(job_id: str, delay_seconds: int | None = None) -> bool:
+def park(job_id: str, delay_seconds: int | None = None,
+         extra: dict | None = None) -> bool:
     """Re-queue a run that is waiting for a local worker.
 
     Counts the park on the job. Returns False once ``MAX_PARKS`` is reached so
@@ -474,9 +475,15 @@ def park(job_id: str, delay_seconds: int | None = None) -> bool:
     never treated as a failure. The slot is free as soon as this commits.
     ``delay_seconds`` is only the fallback: a device claiming or finishing the
     run's model call wakes the job at once (scheduler.wake_run), as does the
-    device coming back online."""
+    device coming back online.
+
+    ``extra`` merges into the payload, which is how a parked script job carries
+    the inference job it was waiting on: without it every requeue asked the
+    model again and the answer that eventually arrived was orphaned.
+    """
     delay = _scheduler.LEGACY_PARK_DELAY_SECONDS if delay_seconds is None \
         else max(1, int(delay_seconds))
+    merge = json.dumps(extra or {}, default=str)
 
     def attempt():
         with _session() as conn:
@@ -485,7 +492,8 @@ def park(job_id: str, delay_seconds: int | None = None) -> bool:
                     "UPDATE jobs SET state = 'queued', locked_by = NULL, "
                     "available_at = now() + make_interval(secs => %s), "
                     "payload = jsonb_set(payload, '{parks}', "
-                    "  to_jsonb(COALESCE((payload->>'parks')::int, 0) + 1)), "
+                    "  to_jsonb(COALESCE((payload->>'parks')::int, 0) + 1)) "
+                    "|| %s::jsonb, "
                     # A park is a wait, not a failed attempt: claim() added one
                     # attempt, so put it back. Otherwise a run that parks 24 times
                     # reports 25 "attempts" and looks like retry amplification.
@@ -493,7 +501,7 @@ def park(job_id: str, delay_seconds: int | None = None) -> bool:
                     "updated_at = now() "
                     "WHERE id = %s AND COALESCE((payload->>'parks')::int, 0) < %s"
                     + _FENCE + " RETURNING id",
-                    (delay, job_id, MAX_PARKS, _held(job_id), _held(job_id)),
+                    (delay, merge, job_id, MAX_PARKS, _held(job_id), _held(job_id)),
                 )
                 row = cur.fetchone()
             conn.commit()
@@ -613,7 +621,13 @@ def _execute_claimed(job_id: str, kind: str, payload: dict) -> bool:
         # device is available (woken at once when a device claims or finishes
         # that job, see scheduler.wake_run).
         reason = getattr(exc, "reason", None)
-        if not park(job_id, _scheduler.park_delay(reason)):
+        # A script job must remember which inference call it parked on: the
+        # resume path otherwise asks the model again and the earlier answer,
+        # when it arrives, has no caller.
+        extra = None
+        if kind == KIND_SCRIPT and getattr(exc, "job_id", None):
+            extra = {"resume_inference_job": str(exc.job_id)}
+        if not park(job_id, _scheduler.park_delay(reason), extra=extra):
             fail_now(job_id, f"parked {MAX_PARKS} times waiting for a device: {exc}")
     except PERMANENT_ERRORS as exc:
         traceback.print_exc()

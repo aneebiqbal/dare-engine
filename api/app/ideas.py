@@ -2131,6 +2131,14 @@ def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
                      daemon=True).start()
     resume = load_script_progress(idea_id)
     progress: dict = {}
+    # This job is run-scoped so remote_inference consults the resume job: a
+    # requeued script must reuse the inference call it parked on rather than
+    # asking the model again (the earlier answer would arrive orphaned).
+    from .ai import set_research_run_id as _set_run_id
+    from .remote_inference import set_resume_job as _set_resume_job
+
+    _set_run_id(str(job_id))
+    _set_resume_job(payload.get("resume_inference_job") or None)
     try:
         written = intelligence.write_script(user, topic, candidate, records, None,
                                             progress=progress, resume=resume)
@@ -2139,6 +2147,8 @@ def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
         # re-queues this job and it resumes from script_progress. Catching it
         # here would fail a script that is merely queued behind other work.
         raise
+    finally:
+        _set_resume_job(None)
     except Exception as exc:  # noqa: BLE001 - recorded, never left generating
         written = {"error": f"{type(exc).__name__}: {str(exc)[:200]}"}
     finally:
