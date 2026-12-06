@@ -80,6 +80,9 @@ THERMAL = ("nominal", "fair", "serious", "critical")
 # treated as elevated.
 ELEVATED_MEM_PRESSURE = frozenset({"critical"})
 SWAP_SATURATED_RATIO = 0.90
+# Above this the machine is effectively out of memory regardless of the
+# pressure label; heavy admission must wait even when it says "warning".
+SWAP_EMERGENCY_RATIO = 0.95
 MEM_PRESSURE_DEFER_REASON = "mem_pressure_elevated"
 
 # In-process fallback ring: device_id -> deque of (epoch, sample).
@@ -160,6 +163,18 @@ def defer_heavy_for_memory(
     swap_total_bytes: int | float | None = None,
 ) -> bool:
     """True when new heavy inference admission should wait for memory to ease."""
+    # Emergency tier: a swap file ~full is decisive even when the pressure label
+    # says "warning" (this Mac reports warning while 96.9% of swap is in use, and
+    # a heavy call then thrashes: measured 2026-12-06, a 6k-token ideation call
+    # ran 554 s). Below the emergency tier the documented rule stands:
+    # normal/warning win over the ordinary 0.90 saturation heuristic.
+    if (
+        swap_used_bytes is not None
+        and swap_total_bytes is not None
+        and swap_total_bytes > 0
+        and swap_used_bytes / swap_total_bytes >= SWAP_EMERGENCY_RATIO
+    ):
+        return True
     if mem_pressure in ELEVATED_MEM_PRESSURE:
         return True
     # Known non-critical pressure must not fall through to the swap heuristic.

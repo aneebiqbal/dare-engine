@@ -414,6 +414,7 @@ _PRESSURE_LEVEL = {1: "normal", 2: "warning", 4: "critical"}
 # model was loaded for, and runs burned their budget waiting.
 _ELEVATED_MEM_PRESSURE = frozenset({"critical"})
 _SWAP_SATURATED_RATIO = 0.90
+_SWAP_EMERGENCY_RATIO = 0.95
 MEM_PRESSURE_DEFER_REASON = "mem_pressure_elevated"
 _OLLAMA_PROCS = ("ollama", "llama-server", "ollama_llama_server")
 _current_live: "LiveOutput | None" = None
@@ -460,6 +461,15 @@ def defer_heavy_for_memory(
     swap_used_bytes: int | None = None,
     swap_total_bytes: int | None = None,
 ) -> bool:
+    # Emergency tier first: a ~full swap file thrashes regardless of the label
+    # (this Mac says "warning" at 96.9% swap; measured 2026-12-06).
+    if (
+        swap_used_bytes is not None
+        and swap_total_bytes is not None
+        and swap_total_bytes > 0
+        and swap_used_bytes / swap_total_bytes >= _SWAP_EMERGENCY_RATIO
+    ):
+        return True
     if mem_pressure in _ELEVATED_MEM_PRESSURE:
         return True
     # Known non-critical pressure (normal/warning) must not fall through to the

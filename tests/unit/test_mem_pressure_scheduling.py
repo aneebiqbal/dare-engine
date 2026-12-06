@@ -26,13 +26,21 @@ def test_defer_policy_respects_pressure_and_swap_thresholds():
     assert telemetry.defer_heavy_for_memory(
         mem_pressure=None, swap_used_bytes=int(0.91 * total), swap_total_bytes=total,
     ) is True
-    # Explicit normal/warning win over saturated swap.
+    # Explicit normal/warning win over merely-saturated swap.
+    assert telemetry.defer_heavy_for_memory(
+        mem_pressure="normal", swap_used_bytes=int(0.92 * total), swap_total_bytes=total,
+    ) is False
+    assert telemetry.defer_heavy_for_memory(
+        mem_pressure="warning", swap_used_bytes=int(0.92 * total), swap_total_bytes=total,
+    ) is False
+    # A ~full swap file is an emergency the label cannot override: this Mac
+    # reports "warning" at 96.9% swap and heavy calls thrashed (554 s).
+    assert telemetry.defer_heavy_for_memory(
+        mem_pressure="warning", swap_used_bytes=int(0.96 * total), swap_total_bytes=total,
+    ) is True
     assert telemetry.defer_heavy_for_memory(
         mem_pressure="normal", swap_used_bytes=total, swap_total_bytes=total,
-    ) is False
-    assert telemetry.defer_heavy_for_memory(
-        mem_pressure="warning", swap_used_bytes=total, swap_total_bytes=total,
-    ) is False
+    ) is True
 
 
 def test_client_policy_matches_api():
