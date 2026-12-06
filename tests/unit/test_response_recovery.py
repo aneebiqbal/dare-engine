@@ -135,7 +135,8 @@ def test_quick_is_one_compact_call_and_is_stored_at_once(monkeypatch):
 
     monkeypatch.setattr(intel, "run_ai", fake_run_ai)
     monkeypatch.setattr(intel, "persist_creative", lambda t, stage, rows, **k: stored.append((stage, len(rows))) or len(rows))
-    records = [{"id": f"r{n}", "title": f"Source {n}", "source_url": f"https://example.test/{n}", "url": f"https://example.test/{n}",
+    # citation_supports: a cited source must share a specific term ("bread").
+    records = [{"id": f"r{n}", "title": f"Source {n} on bread crust", "source_url": f"https://example.test/{n}", "url": f"https://example.test/{n}",
                 "provider": "rss", "authority": "news", "summary": "s",
                 "published_at": "2026-11-01T00:00:00+00:00"} for n in range(12)]
     out, fallback = intel.generate_with_user({"id": "u"}, {"id": "t", "name": "Bread"}, records,

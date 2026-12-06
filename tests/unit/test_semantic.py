@@ -44,6 +44,9 @@ def test_embed_targets_the_ollama_host_not_localhost(monkeypatch):
 
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     monkeypatch.delenv("OLLAMA_URL", raising=False)
+    # An earlier test's failed embed starts a five-minute cooldown in this
+    # module; without the reset this test depends on suite order.
+    monkeypatch.setattr(semantic, "_unavailable_until", 0.0)
     assert semantic.embed(["a"]) == [[1.0, 0.0]]
     assert seen["url"].startswith("http://127.0.0.1:11434/api/embed")
     assert seen["body"]["keep_alive"] == 60

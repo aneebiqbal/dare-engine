@@ -335,7 +335,9 @@ def test_ideation_payload_drops_optional_self_ratings(monkeypatch):
         }]}, False
 
     monkeypatch.setattr(intelligence, "run_ai", fake_run_ai)
-    records = [{"id": "e1", "provider": "gdelt", "title": "Real trend",
+    # The cited source must share a specific term with the idea
+    # (citation_supports); "developers" is that term here.
+    records = [{"id": "e1", "provider": "gdelt", "title": "Real trend among developers",
                 "summary": "Evidence", "source_url": "https://x/1",
                 "published_at": "2026-11-27T00:00:00+00:00"}]
     out, fallback = intelligence.generate_with_user(
