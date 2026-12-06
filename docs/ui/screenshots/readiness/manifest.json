@@ -1,0 +1,82 @@
+[
+  {
+    "route": "/",
+    "slug": "today",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/readiness/today-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/",
+    "slug": "today",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/readiness/today-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/",
+    "slug": "today",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/readiness/today-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/",
+    "slug": "today",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/readiness/today-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/ideas",
+    "slug": "ideas",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/readiness/ideas-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/ideas?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/ideas",
+    "slug": "ideas",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/readiness/ideas-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/ideas?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/ideas",
+    "slug": "ideas",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/readiness/ideas-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/ideas?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/ideas",
+    "slug": "ideas",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/readiness/ideas-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/ideas?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  }
+]

@@ -340,6 +340,13 @@
   .cd-status[data-kind="preview"]::before {
     background: var(--coral);
   }
+  /* Accent = work is moving (lime, same family as live but quieter). */
+  .cd-status[data-kind="accent"]::before {
+    background: var(--hi);
+  }
+  .cd-status[data-kind="success"]::before {
+    background: #2f9e4f;
+  }
   .cd-status[data-kind="experimental"]::before {
     background: var(--lavender);
     box-shadow: 0 0 0 1px var(--text);

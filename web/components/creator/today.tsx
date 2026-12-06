@@ -17,6 +17,8 @@ import { recoveryApi } from "@/lib/admin-command-api";
 import { ago, researchApi, type BoardCard, type IdeaSummary } from "@/lib/research-api";
 import { useActivityControl, useActivityFeed } from "@/components/activity-provider";
 import { AttentionSection, InlineError, Welcome } from "@/components/dashboard-sections";
+import { useChromeStats } from "@/components/chrome/state";
+import { Icon } from "@/components/icons";
 import { Block, Go, Ledger, LedgerRow } from "@/components/dash/kit";
 import { Lit, LiveWork, StatePanel, panelButton, type WorkRow } from "@/components/dash/brain-now";
 import { BrainCanvas } from "@/components/landing/brain-canvas";
@@ -25,7 +27,7 @@ import { Button, Skeleton, useToast } from "@/components/ui";
 import {
   ChannelSwitch,
   FactList,
-  IdeaStatus,
+  ReadinessBadge,
   QualityLabel,
   RejectDialog,
   evidenceLine,
@@ -71,12 +73,108 @@ function describe(e: unknown): string {
   return `Today did not load${e instanceof Error && e.message ? `: ${e.message}` : "."}`;
 }
 
+/**
+ * The idle desk: when nothing is running, the page still says what can be done
+ * right now. Only real records — a script that exists, an idea that is open, or
+ * the next action the server itself derived.
+ */
+function IdleDesk({
+  ideas,
+  board,
+  excludeId,
+  next,
+}: {
+  ideas: IdeaSummary[];
+  board?: BoardCard[];
+  excludeId?: string | null;
+  next: { label: string; href: string } | null;
+}) {
+  const ready = ideas.filter((i) => isOpen(i) && i.has_script && i.script_state === "ready").slice(0, 3);
+  const leads = ideas.filter((i) => isOpen(i) && !i.recommended && i.id !== excludeId).slice(0, 3);
+  const making = (board ?? [])
+    .filter((c) => c.lane !== "done" && ["preparing", "editing", "review_required", "changes_requested"].includes(String(c.production_status)))
+    .slice(0, 3);
+  if (!ready.length && !leads.length && !next) return null;
+  return (
+    <div className="grid items-start gap-8 lg:grid-cols-2">
+      {ready.length > 0 ? (
+        <Block index="Narration ready" title="Scripts you can read aloud" aside={<Link href="/ideas">All ideas</Link>}>
+          <Ledger label="Narration ready">
+            {ready.map((i) => (
+              <LedgerRow
+                key={i.id}
+                href={`/research/ideas/${i.id}`}
+                title={i.title}
+                detail={`${evidenceLine(i)} · ${ago(i.created_at)}`}
+                actions={<Go href={`/research/ideas/${i.id}`}>Read script</Go>}
+              />
+            ))}
+          </Ledger>
+        </Block>
+      ) : null}
+
+      {making.length > 0 ? (
+        <Block index="In production" title="Packages being prepared" aside={<Link href="/production">Production board</Link>}>
+          <Ledger label="Preparing">
+            {making.map((c) => (
+              <LedgerRow
+                key={c.id}
+                href={c.project_only ? (c.project ? `/production/${c.project.id}` : "/production") : `/research/ideas/${c.id}`}
+                title={c.title}
+                detail={c.blockers.length ? c.blockers.join(", ") : String(c.production_status ?? "").replace(/_/g, " ")}
+                lead={<ReadinessBadge idea={c} />}
+                actions={
+                  c.action.kind === "link" && c.action.href ? (
+                    <Go href={c.action.href}>{c.action.label}</Go>
+                  ) : (
+                    <span className="text-[0.8125rem] text-muted">{c.action.label}</span>
+                  )
+                }
+              />
+            ))}
+          </Ledger>
+        </Block>
+      ) : null}
+
+      {leads.length > 0 ? (
+        <Block index="Worth a second look" title="Ideas that have not passed the critic yet" aside={<span>{leads.length} open</span>}>
+          <Ledger label="Exploratory ideas">
+            {leads.map((i) => (
+              <LedgerRow
+                key={i.id}
+                href={`/research/ideas/${i.id}`}
+                title={i.title}
+                detail={`${evidenceLine(i)} · ${ago(i.created_at)}`}
+                actions={<Go href={`/research/ideas/${i.id}`}>Open idea</Go>}
+              />
+            ))}
+          </Ledger>
+          <p className="-mt-2 text-[0.8125rem] leading-[1.5] text-muted">
+            These are leads, not recommendations. Research one deeper, or say why it misses and the next round learns.
+          </p>
+        </Block>
+      ) : null}
+
+      {ready.length || leads.length ? null : (
+        <Block index="Suggested next" title="What to do right now">
+          {next ? (
+            <Link href={next.href} className="inline-flex items-center gap-2 text-sm font-medium text-accent">
+              {next.label} <Icon name="arrow" size={13} />
+            </Link>
+          ) : null}
+        </Block>
+      )}
+    </div>
+  );
+}
+
 export function CreatorToday({ displayName }: { displayName: string | null }) {
   const toast = useToast();
   const router = useRouter();
   const tone = useThemeTone();
   const feed = useActivityFeed();
   const control = useActivityControl();
+  const chrome = useChromeStats();
 
   const [data, setData] = useState<DashboardData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -535,6 +633,8 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
             </Block>
           ) : null}
 
+          {!working ? <IdleDesk ideas={ranked} board={board ?? []} excludeId={hero?.id ?? null} next={chrome.next} /> : null}
+
           {needsYou ? (
             <div className="border-t-[1.5px] border-text pt-5">
               <div id="needs" className="scroll-mt-24">
@@ -645,7 +745,7 @@ function Hero({
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <QualityLabel recommended={idea.recommended} />
-          <IdeaStatus idea={idea} />
+          <ReadinessBadge idea={idea} />
           {idea.channel_name ? <span className="folio">{idea.channel_name}</span> : null}
         </div>
         <h2 id={`hero-${idea.id}`} className="app-h2 max-w-[24ch] !text-[clamp(1.6rem,2.6vw,2.25rem)]">

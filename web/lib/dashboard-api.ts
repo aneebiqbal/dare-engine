@@ -110,6 +110,8 @@ export type IdeaSummary = {
   evidence_count: number | null;
   has_script: boolean;
   script_state: "none" | "generating" | "ready" | "failed" | string | null;
+  /** Narration saved but thumbnail/titles/description still filling. */
+  package_state: "none" | "pending" | "complete" | string | null;
   score: number | null;
   verdict: string | null;
   is_new: boolean;
@@ -431,6 +433,7 @@ function normIdea(r: Raw): IdeaSummary {
     evidence_count: num(r.evidence_count),
     has_script: bool(r.has_script) ?? scriptState === "ready",
     script_state: scriptState,
+    package_state: str(r.package_state),
     score: num(r.score),
     verdict: str(r.verdict),
     is_new: bool(r.is_new) ?? false,

@@ -55,10 +55,15 @@ Gaps closed here:
   healthy work ran. Play/Resume now renders only when nothing is generating;
   Stop stays as the individual-mission control.
 
-Still open: the idle Today page collapses to a large empty region under
-"Nothing is running"; there is no explicit "ready to use" deliverables strip
-(distinct from the production board); the device cutaway's capability modules
-are inferred from active capabilities rather than reported by the worker.
+Still open: the device cutaway's capability modules are inferred from active
+capabilities rather than reported by the worker.
+
+**Idle composition (done).** When nothing is running the page no longer leaves a
+void: a two-column desk shows *Scripts you can film today* (ideas whose stored
+script is ready) and *Worth a second look* (open exploratory ideas, hero
+excluded), each opening the real idea. If neither exists, the server-derived next
+action is shown instead. Verified at 1440×900 and 390×844 in both themes
+(`docs/ui/screenshots/today-idle/`, 0 console errors).
 
 ### P0-2 Ideas (`components/creator/ideas.tsx`)
 
@@ -71,18 +76,40 @@ Open: the refinement verbs exist on the backend (`studioApi.improveHook`,
 not explain what would qualify them beyond one sentence; no script narration
 preview or scene count on the row.
 
+**Done since:** a real **narration preview** on every open idea (scene count,
+estimated minutes, the script's own first spoken line, Writing/Ready/Failed) via
+`scriptPreview`, and **Improve hook**, wired to `studio/improve-hook` and shown
+once a script exists. Still to do: premise/originality/humour refinement needs a
+beat picker over `studio.status.beats`; the row itself still carries no preview.
+
 ### P0-3 Research (`components/creator/research-desk.tsx`)
 
-Present: channel switch, active topics with last-researched age, three depths,
-sources list (available only), runs list with pause/stop/resume and an event
-timeline, live polling while a run is active.
+Rebuilt as a laboratory on the real routes:
 
-Open — this is the largest functional gap: there is **no natural-language
-research composer** (topics + depth only), no proposed-plan step, no live
-progressive evidence workspace on the page (evidence lands on the idea),
-and source health is binary despite the brief requiring configured / available /
-exhausted / rate-limited / failed / skipped. `RunEventTimeline` exists and is
-the seed for the live workspace.
+- **Composer** — one natural-language sentence becomes a real channel interest
+  (`POST /me/channels/{id}/interests`), then a real run
+  (`POST …/research/batch`). **Bug found and fixed while testing:**
+  `addInterests` answers with the channel's whole interest list, so taking
+  `items[0]` researched the *first* topic instead of the new one. The composer
+  now re-reads the list and matches the row by the question it wrote; verified
+  in the browser (returned list of 13, first label "video editing", matched id
+  correct).
+- **Depth = deliverable** — Quick scan (evidence only, no ideas saved),
+  Standard pass (ideas, each with a script), Deep dive (more sources/passes).
+  Scope: this direction only, or every active topic. The plan line states what
+  will be saved, how many configured sources will be read, and that nothing
+  leaves the machine except search queries.
+- **In the lab** — live runs as large panels: status, stage, elapsed, per-run
+  source health (`source_plan` / `sources_skipped` / `failures`, requests and
+  evidence counts), emerging ideas, and the existing SSE `RunEventTimeline`.
+- **History** — every run with its honest outcome line, idea count and duration;
+  select two to compare evidence and outcome; an **evidence map** draws the
+  provenance from the direction to the sources it read and the ideas it wrote.
+- Sources are deliberately not the hero: ten lines in the side rail, with the
+  unavailable ones named and reasoned rather than counted as available.
+
+Still open: `compare` covers recorded counters only; there is no transcript or
+audience-sentiment view because none exists in the data.
 
 ### P0-4 My Brain (`components/creator/brain.tsx`)
 
@@ -94,14 +121,22 @@ Open: assistant replies are still plain bubbles — structured response blocks (
 
 ### P0-5 Discover (`components/discover.tsx`, `video-reference.tsx`)
 
-Present: reference cards with thumbnail, title, channel, format badge, age,
-filters (text, format, angle, topic, sort), reference detail with related
-references and an explicit "what this is not", IDLE/quota readout.
+Rebuilt with the comparison workspace kept and extended:
 
-Open: no comparison workspace across selected references, no opportunity
-generation from a selection, discovery overview metrics beyond references /
-channels / searches left, and no audience-questions or coverage-gap views
-(backend `discovery`, `reference-suggestions` exist).
+- **Compare** stays at up to four references, now with **Turn this selection into
+  research**: the selected titles and channels become one real topic ("what do
+  they all leave unanswered") and a real standard run starts on it through the
+  same `addInterests` + `research/batch` path as the Research composer.
+- **Coverage gaps** — the briefs' recorded underexplored questions and audience
+  problems, deduplicated across briefs and shown on the page (previously buried
+  inside a collapsed panel), each labelled as public-metadata evidence.
+- **Saved collections** — the channel's reference channels with kind and save
+  date, and what saving does (the next run reads them as evidence).
+- Real thumbnails, formats, matched terms, families and measured counts remain;
+  no decorative artwork, and no commercial provider is required.
+
+Still open: comparing beyond metadata (transcripts, sentiment) would be
+fabrication — none is shown.
 
 ## 3. Build order
 
@@ -114,12 +149,50 @@ channels / searches left, and no audience-questions or coverage-gap views
 5. Discover — comparison, opportunity generation, intelligence overview.
 6. Shared integration, independent review passes, CI acceptance.
 
-## 4. Review record
+## 4. Canonical development environment
+
+One URL for review and capture: **`http://127.0.0.1:3000`** from source.
+
+```sh
+cd web && API_URL=http://127.0.0.1:8000 NEXT_PUBLIC_DEV_AUTH=1 npx next dev -p 3000
+```
+
+- The API on `:8000` is the local Compose service (`clipdesk-api-1`), healthy at `/healthz`.
+- `:3100` is the **deployed container** (`clipdesk-web-1`), currently a Dec 5
+  image whose copy does not exist on `main`. Do not review or certify from it;
+  rebuild the image to change it.
+- Never run `next build` while `next dev` is serving: they share `.next`, and the
+  build leaves the dev server serving production chunks (observed: `MODULE_NOT_FOUND`
+  on `/signin`). Use a separate `distDir` for verification builds, or stop dev first.
+- Captures record route, theme, size, file and console errors via
+  `scripts/ui_capture.py --base http://127.0.0.1:3000`.
+
+## 6. Readiness vocabulary (single source of truth)
+
+The server already computes a canonical `display_status`
+(`api/app/dashboard.py`). `readinessOf` / `ReadinessBadge` in
+`components/creator/idea-parts.tsx` derive one label from it, refined by the
+stored `production_status`, and every surface uses that instead of guessing:
+
+| State | Label |
+| --- | --- |
+| Idea ready to explore | accent |
+| Narration ready / Needs fact check / Writing script / Script failed | done / preview / running / failed |
+| Preparing package / Editing / Ready to record / Recorded / Published | accent / live / success |
+| Requires your review / Changes requested | preview |
+
+Two new `StatusKind`s (`accent`, `success`) were added to `components/ui.tsx`
+with matching `.cd-status` dot colours. Today's idle desk now shows
+**Narration ready to read** (scripts) and **Packages being prepared** (board
+cards in a production phase), each opening its real artifact.
+
+## 7. Review record
 
 | Pass | Scope | Result |
 | --- | --- | --- |
 | Browser baseline | `/`, `/brain`, `/ideas`, `/research`, `/discover`, Activity sheet | captured at 1440×900 and 390×844, light/dark during the restyle; re-captured from a clean `next dev` for this audit |
 | My Brain rebuild | `docs/ui/screenshots/brain-network/` (4 states) | 0 console errors in all four; capability network matches the launch §03 composition |
+| Research lab | `docs/ui/screenshots/research-lab/` (4 states) | 0 console errors in all four; composer verified end-to-end against the live API (topic saved, run started) |
 | TypeScript | `tsc --noEmit -p .` | exit 0 after the hierarchy/transport changes |
 
 Independent specialist reviews (product, visual, interaction, motion,

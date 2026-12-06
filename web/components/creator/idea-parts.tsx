@@ -80,6 +80,74 @@ export function IdeaStatus({ idea }: { idea: Pick<IdeaSummary, "display_status">
   return <Status kind={meta.kind}>{meta.label}</Status>;
 }
 
+/**
+ * One readiness vocabulary across every surface, derived from the server's own
+ * canonical `display_status` (api/app/dashboard.py) refined by the stored
+ * production status. Never a guess: an unmapped state falls back to Exploratory.
+ */
+export type Readiness = { kind: StatusKind; label: string };
+
+const READINESS: Record<string, Readiness> = {
+  ready_to_review: { kind: "done", label: "Narration ready" },
+  needs_fact_check: { kind: "preview", label: "Needs fact check" },
+  generating_script: { kind: "running", label: "Writing script" },
+  script_failed: { kind: "failed", label: "Script failed" },
+  researching: { kind: "accent", label: "Idea ready to explore" },
+  approved: { kind: "live", label: "Ready to produce" },
+  assigned: { kind: "accent", label: "Preparing package" },
+  recorded: { kind: "success", label: "Recorded" },
+  ready_to_publish: { kind: "success", label: "Ready to publish" },
+  rejected: { kind: "paused", label: "Not interested" },
+  archived: { kind: "paused", label: "Archived" },
+};
+
+/** Production phases that refine what `display_status` can say on its own. */
+const PRODUCTION_READINESS: Record<string, Readiness> = {
+  preparing: { kind: "accent", label: "Preparing package" },
+  ready_to_record: { kind: "live", label: "Ready to record" },
+  editing: { kind: "accent", label: "Editing" },
+  review_required: { kind: "preview", label: "Needs your review" },
+  changes_requested: { kind: "preview", label: "Changes requested" },
+  recorded: { kind: "success", label: "Recorded" },
+  published: { kind: "success", label: "Published" },
+  learning: { kind: "success", label: "Learning from outcome" },
+};
+
+export type ReadinessInput = {
+  display_status?: string | null;
+  status?: string | null;
+  has_script?: boolean | null;
+  script_state?: string | null;
+  production_status?: string | null;
+};
+
+export function readinessOf(i: ReadinessInput): Readiness {
+  const key = String(i.display_status ?? i.status ?? "");
+  // Readiness is only claimed when the stored artifact exists to back it.
+  if (i.script_state === "failed") return READINESS.script_failed;
+  if ((key === "ready_to_review" || key === "needs_fact_check") && !i.has_script) {
+    return { kind: "muted", label: "Exploratory" };
+  }
+  const productionKey = i.production_status ?? "";
+  const production = i.production_status ? PRODUCTION_READINESS[productionKey] : undefined;
+  if (production) {
+    // A package phase before a narration exists is an approval state, not a
+    // prepared package. Keep the two ideas distinct rather than imply a script.
+    const packagePhase = new Set(["preparing", "editing", "review_required", "changes_requested", "recorded"]);
+    if (i.has_script === false && packagePhase.has(productionKey)) {
+      return { kind: "accent", label: "Needs narration first" };
+    }
+    return production;
+  }
+  return READINESS[key] ?? (i.has_script ? READINESS.ready_to_review : { kind: "muted", label: "Exploratory" });
+}
+
+/** The readiness chip used on rows, panels and briefings. */
+export function ReadinessBadge({ idea }: { idea: ReadinessInput }) {
+  const r = readinessOf(idea);
+  return <Status kind={r.kind}>{r.label}</Status>;
+}
+
 /** Qualified = the server's own rule (viable verdict, no failed gate). */
 export function QualityLabel({ recommended }: { recommended: boolean }) {
   return recommended ? <Status kind="live">Qualified</Status> : <Status kind="planned">Exploratory</Status>;
@@ -136,6 +204,41 @@ export function FactList({ facts, columns = false }: { facts: Fact[]; columns?: 
   );
 }
 
+/* ------------------------------------------------------------ script preview */
+
+export type ScriptPreviewData = { scenes: number; first: string; minutes: number | null };
+
+/** The stored script's own spoken lines: scene count and the first thing said. */
+export function scriptPreview(d: IdeaDetail): ScriptPreviewData | null {
+  const s = d.script;
+  if (!s) return null;
+  const narrative = Array.isArray(s.narrative) ? s.narrative.filter((b) => b && typeof b.narration === "string") : [];
+  const first = narrative.find((b) => b.narration.trim())?.narration.trim() ?? s.hook ?? "";
+  if (narrative.length === 0 && !first) return null;
+  return { scenes: narrative.length, first, minutes: typeof s.estimated_minutes === "number" ? s.estimated_minutes : null };
+}
+
+/** A compact read-off of the real script, never an empty "completed" card. */
+export function ScriptPreview({ detail, state }: { detail: IdeaDetail; state?: string | null }) {
+  const p = scriptPreview(detail);
+  if (!p) return null;
+  const writing = state === "generating";
+  return (
+    <section className="flex flex-col gap-2 border-y border-border py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="folio">
+          Narration · {p.scenes} scene{p.scenes === 1 ? "" : "s"}
+          {p.minutes ? ` · about ${p.minutes} min` : ""}
+        </span>
+        <Status kind={writing ? "running" : state === "failed" ? "failed" : "done"}>
+          {writing ? "Writing" : state === "failed" ? "Script failed" : "Ready"}
+        </Status>
+      </div>
+      {p.first ? <p className="text-[0.9375rem] leading-[1.55] text-text">{p.first}</p> : null}
+    </section>
+  );
+}
+
 /* ---------------------------------------------------------------- actions */
 
 export const REJECT_REASONS: { id: string; label: string }[] = [
@@ -151,7 +254,7 @@ export const REJECT_REASONS: { id: string; label: string }[] = [
   { id: "other", label: "Something else" },
 ];
 
-export type IdeaActionName = "deepen" | "script" | "approve" | "produce" | "reject";
+export type IdeaActionName = "deepen" | "script" | "approve" | "produce" | "reject" | "hook";
 
 /**
  * The five things a creator can do with an idea. `busy` is `"<action>:<id>"`
@@ -239,6 +342,17 @@ export function useIdeaActions(onChanged: (id: string, action: IdeaActionName) =
           toast("Removed. Your reason steers the next round of ideas.");
         },
         "Could not remove the idea",
+      ),
+    /** `POST /ideas/{id}/studio/improve-hook`: a stronger opening, written by the model. */
+    hook: (id: string) =>
+      run(
+        "hook",
+        id,
+        async () => {
+          const res = await studioApi.improveHook(id);
+          toast(res.accepted ? "A new opening is on the idea." : "The current opening was kept.", res.accepted ? "success" : undefined);
+        },
+        "Could not improve the hook",
       ),
   };
 }

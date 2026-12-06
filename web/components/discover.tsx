@@ -13,6 +13,7 @@ import {
   type StoredCandidate,
 } from "@/lib/api";
 import { Badge, Button, Dialog, Input, PageState, Select, useToast } from "@/components/ui";
+import { channelApi } from "@/lib/channel-api";
 import { Metric, WorkEmpty, WorkHeader } from "./work";
 import { Icon } from "./icons";
 
@@ -32,7 +33,7 @@ function duration(seconds: number | null): string {
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}:${String(s).padStart(2, "0")}`;
 }
 
-function age(iso: string | null): string {
+function age(iso: string | null | undefined): string {
   if (!iso) return "—";
   const then = new Date(iso);
   if (Number.isNaN(then.getTime())) return "—";
@@ -47,6 +48,8 @@ function age(iso: string | null): string {
 function formatLabel(format: string): string {
   return format === "unknown" ? "format unknown" : format === "shorts" ? "Short" : "Long";
 }
+
+const shortTitle = (s: string, n = 60) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 type SortKey = "recent" | "views" | "shortest" | "longest" | "relevant";
 
@@ -277,6 +280,8 @@ export function Discover({ channelId }: { channelId: string }) {
   const [addingReference, setAddingReference] = useState(false);
   const [memory, setMemory] = useState<CreativeMemoryItem[]>([]);
   const [candidates, setCandidates] = useState<StoredCandidate[]>([]);
+  const [collections, setCollections] = useState<ReferenceChannel[]>([]);
+  const [generating, setGenerating] = useState(false);
 
   const load = useCallback(async () => {
     if (!channelId) return;
@@ -301,6 +306,9 @@ export function Discover({ channelId }: { channelId: string }) {
     api.creativeMemory(channelId).then((res) => setMemory(res.items)).catch(() => {});
     api.storedCandidates(channelId)
       .then((res) => setCandidates(res.items))
+      .catch(() => {});
+    api.references(channelId, true)
+      .then((res) => setCollections(res.items.filter((r) => !r.archived)))
       .catch(() => {});
   }, [channelId]);
 
@@ -344,6 +352,21 @@ export function Discover({ channelId }: { channelId: string }) {
   }, [data, q, format, family, topic, sort]);
 
   const quota = data?.quota;
+
+  /** Coverage gaps and audience questions that the briefs actually evidence. */
+  const gaps = useMemo(() => {
+    const questions: string[] = [];
+    const problems: string[] = [];
+    for (const b of data?.briefs ?? []) {
+      for (const q of b.brief?.underexplored_questions ?? []) {
+        if (q && !questions.includes(q)) questions.push(q);
+      }
+      for (const p of b.brief?.audience_problems ?? []) {
+        if (p?.problem && !problems.includes(p.problem)) problems.push(p.problem);
+      }
+    }
+    return { questions: questions.slice(0, 8), problems: problems.slice(0, 8) };
+  }, [data]);
 
   function toggleCompare(video: DiscoveredVideo) {
     setCompare((rows) => {
@@ -400,8 +423,42 @@ export function Discover({ channelId }: { channelId: string }) {
         e instanceof Error ? e.message : "Could not record the signal", "danger"));
   }
 
-  async function addReferenceChannel(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  /**
+   * Opportunity generation from the selection: the chosen references become one
+   * real topic ("what these N references cover, and what they do not") and a real
+   * standard run starts on it. No fabricated findings — the run does the work.
+   */
+  async function generateFromSelection() {
+    if (compare.length < 2 || generating) return;
+    setGenerating(true);
+    try {
+      const listed = compare
+        .map((v) => `“${v.title}” (${v.channel_title || "unknown channel"})`)
+        .join("; ");
+      const text = `Go beyond these ${compare.length} references: ${listed}. What do they all leave unanswered?`;
+      await channelApi.addInterests(channelId, [{ label: shortTitle(text), question: text }]);
+      const after = await channelApi.interests(channelId);
+      const found = (after.items ?? []).find((i) => i.question === text);
+      if (!found) throw new Error("The selection was saved, but its topic could not be researched.");
+      const res = await channelApi.researchBatch(channelId, { interest_ids: [found.id], mode: "daily" });
+      const started = res.runs.filter((r) => r.run_id && !r.duplicate).length;
+      toast(
+        res.waiting_for_worker
+          ? "Selection queued. It starts when your computer is online — follow it in Research."
+          : started
+            ? `Research started on this selection in ${started} topic${started === 1 ? "" : "s"}. Follow it in Research.`
+            : "Those references are already being researched.",
+        started ? "success" : undefined,
+      );
+      setCompare([]);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not turn the selection into research", "danger");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  async function addReferenceChannel(event: FormEvent<HTMLFormElement>) {    event.preventDefault();
     const form = new FormData(event.currentTarget);
     const ref = String(form.get("ref") || "").trim();
     const name = String(form.get("name") || "").trim();
@@ -586,6 +643,93 @@ export function Discover({ channelId }: { channelId: string }) {
           <p className="text-xs text-muted">
             Public metadata only. Comparing titles, channels and formats is not a
             judgement of the videos.
+          </p>
+          <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+            <Button size="sm" onClick={() => void generateFromSelection()} disabled={generating || compare.length < 2}>
+              <Icon name="spark" className="h-3.5 w-3.5" />
+              {generating ? "Starting…" : compare.length < 2 ? "Pick two to generate an angle" : "Turn this selection into research"}
+            </Button>
+            <span className="text-xs text-muted">
+              Saves one topic naming these references and starts a standard run on it.
+            </span>
+          </div>
+        </section>
+      )}
+
+      {(gaps.questions.length > 0 || gaps.problems.length > 0) && (
+        <section className="flex flex-col gap-4 rounded-md bg-surface p-4 ring-surface">
+          <header className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <span className="folio">Coverage gaps</span>
+              <h3 className="text-base font-medium">What the references do not answer</h3>
+            </div>
+            <Link href={`/research?channel_id=${channelId}`} className="text-xs text-muted underline decoration-border underline-offset-4 hover:text-text">
+              Take these to Research
+            </Link>
+          </header>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <h4 className="folio">Underexplored questions</h4>
+              {gaps.questions.length ? (
+                <ul className="flex flex-col gap-1.5">
+                  {gaps.questions.map((q) => (
+                    <li key={q} className="flex items-start gap-2 text-sm text-muted">
+                      <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-needs" />
+                      {q}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted">Every planned angle returned something.</p>
+              )}
+            </div>
+            <div className="flex flex-col gap-2">
+              <h4 className="folio">Audience problems with evidence</h4>
+              {gaps.problems.length ? (
+                <ul className="flex flex-col gap-1.5">
+                  {gaps.problems.map((p) => (
+                    <li key={p} className="flex items-start gap-2 text-sm text-muted">
+                      <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-lavender" />
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted">No audience-problem evidence retrieved.</p>
+              )}
+            </div>
+          </div>
+          <p className="text-xs text-muted">
+            From public metadata only. A question is listed because the briefs recorded it as
+            unanswered — not because it was guessed.
+          </p>
+        </section>
+      )}
+
+      {collections.length > 0 && (
+        <section className="flex flex-col gap-3 rounded-md bg-surface p-4 ring-surface">
+          <header className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <span className="folio">Saved collections</span>
+              <h3 className="text-base font-medium">Reference channels you saved into</h3>
+            </div>
+            <span className="font-mono text-xs text-muted">{collections.length}</span>
+          </header>
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {collections.slice(0, 6).map((c) => (
+              <li key={c.id} className="flex flex-col gap-1 rounded-sm bg-surface-2 p-3">
+                <span className="truncate text-sm font-medium">
+                  {c.display_name || c.resolved_handle || c.ref || c.id}
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  {c.kind?.replace(/_/g, " ") ?? "reference"} · saved {age(c.created_at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted">
+            The next research run reads these channels as evidence, so what you save here
+            steers what it finds.
           </p>
         </section>
       )}

@@ -10,10 +10,11 @@ import { Button, Dialog, Input, Mark, Skeleton } from "@/components/ui";
 import {
   ChannelSwitch,
   FactList,
-  IdeaStatus,
+  ReadinessBadge,
   Pill,
   QualityLabel,
   RejectDialog,
+  ScriptPreview,
   evidenceLine,
   ideaFacts,
   useChannelChoice,
@@ -286,7 +287,7 @@ function IdeaRow({
         </button>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {idea.is_new ? <span className="folio text-text">New</span> : null}
-          <IdeaStatus idea={idea} />
+          <ReadinessBadge idea={idea} />
           <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-2 rounded-full border border-border px-3 text-[0.8125rem] text-muted hover:border-text hover:text-text">
             <input type="checkbox" checked={picked} onChange={onPick} className="h-4 w-4 accent-[var(--text)]" />
             Compare
@@ -332,7 +333,13 @@ function IdeaPanel({
       ) : (
         <p className="text-[0.8125rem] text-muted">This idea has no written detail yet.</p>
       )}
+      {detail ? <ScriptPreview detail={detail} state={idea.script_state} /> : null}
       <div className="flex flex-wrap items-center gap-2">
+        {scriptReady ? (
+          <Button variant="ghost" size="sm" disabled={!idle} onClick={() => void actions.hook(idea.id)}>
+            {actions.is("hook", idea.id) ? "Improving…" : "Improve hook"}
+          </Button>
+        ) : null}
         {!closed && !approved ? (
           <Button size="sm" disabled={!idle} onClick={() => void actions.approve(idea.id)}>
             {actions.is("approve", idea.id) ? "Saving…" : "Save for production"}

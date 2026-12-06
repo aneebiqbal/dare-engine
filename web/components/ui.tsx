@@ -158,6 +158,8 @@ export type StatusKind =
   | "paused"
   | "live"
   | "preview"
+  | "accent"
+  | "success"
   | "experimental"
   | "planned";
 
@@ -169,6 +171,8 @@ const STATUS_TEXT: Record<StatusKind, string> = {
   paused: "Paused",
   live: "Live",
   preview: "Preview",
+  accent: "In progress",
+  success: "Complete",
   experimental: "Experimental",
   planned: "Planned",
 };

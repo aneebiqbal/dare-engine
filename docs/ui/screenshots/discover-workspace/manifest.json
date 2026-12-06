@@ -1,0 +1,42 @@
+[
+  {
+    "route": "/discover",
+    "slug": "discover",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/discover-workspace/discover-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/discover?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/discover",
+    "slug": "discover",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/discover-workspace/discover-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/discover?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/discover",
+    "slug": "discover",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/discover-workspace/discover-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/discover?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/discover",
+    "slug": "discover",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/discover-workspace/discover-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/discover?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  }
+]
