@@ -53,7 +53,7 @@ class _Conn:
 _ROW = ("youtube", "search.list", "https://youtu.be/x", "Forgotten protocols",
         "Gopher still runs", None,
         datetime.datetime(2026, 11, 1, tzinfo=datetime.timezone.utc), "vid1",
-        "fp1", "video", True)
+        "fp1", "video", True, "Gopher remains readable text.")
 
 
 def _run(monkeypatch, rows):

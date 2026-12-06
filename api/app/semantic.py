@@ -111,11 +111,23 @@ def cosine(a, b) -> float:
     return dot / (na * nb) if na and nb else 0.0
 
 
+# A missing or slow embedder must not tax every caller: after a failure the
+# model is treated as absent for this long, so retrieval stays instant on a
+# host that has no Ollama at all.
+_unavailable_until = 0.0
+
+
 def embed(texts: list[str], *, model: str | None = None,
-          base_url: str | None = None) -> list[list[float]] | None:
+          base_url: str | None = None,
+          timeout: float = 60.0) -> list[list[float]] | None:
     """Embed with a local Ollama embedding model. None when unavailable."""
+    global _unavailable_until
     import json
+    import time
     import urllib.request
+
+    if time.monotonic() < _unavailable_until:
+        return None
 
     # 0.6B is the smallest tag that still beats token overlap on this task;
     # the 4B tag is the fallback when it is absent.
@@ -133,10 +145,14 @@ def embed(texts: list[str], *, model: str | None = None,
                              "keep_alive": 60}).encode(),
             headers={"Content-Type": "application/json"},
         )
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        with urllib.request.urlopen(req, timeout=max(1.0, float(timeout))) as resp:
             body = json.load(resp)
         return body.get("embeddings") or None
     except Exception:  # noqa: BLE001 - a missing embedding model is not fatal
+        # Five minutes: long enough that an absent embedder costs one bounded
+        # probe per process lifetime in practice, short enough that starting
+        # Ollama later is picked up without a restart.
+        _unavailable_until = time.monotonic() + 300.0
         return None
 
 
@@ -173,12 +189,13 @@ def dedupe(items: list[dict], *, text_key: str = "text", threshold: float = 0.92
 
 
 def rerank(query: str, items: list[dict], *, text_key: str = "text",
-           model: str | None = None, limit: int = 10) -> list[dict]:
+           model: str | None = None, limit: int = 10,
+           timeout: float = 60.0) -> list[dict]:
     """Order items by similarity to ``query`` (best first)."""
     if not items:
         return []
     vectors = embed([query] + [str(it.get(text_key) or "") for it in items],
-                    model=model)
+                    model=model, timeout=timeout)
     if vectors is None:
         scored = [(jaccard(query, str(it.get(text_key) or "")), i, it)
                   for i, it in enumerate(items)]

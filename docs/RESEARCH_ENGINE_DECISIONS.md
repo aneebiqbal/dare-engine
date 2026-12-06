@@ -49,10 +49,38 @@ AGPL code is not linked into Clipdesk, it runs as a separate service.
 - Hacker News Algolia: 10,000 requests/hour per IP, 1,000 hits max per query.
 - YouTube channel RSS: latest 15 uploads only; no paging; intermittent outages.
 
+## SearXNG engine benchmark (live instance, 2026-12-07)
+
+Two technology queries ("forgotten internet protocols still running", "unusual AI
+experiments at home"), one request per engine, measured on our own instance:
+
+| Engine | Results | Time | Notes |
+|---|---|---|---|
+| arxiv | 10 / 10 | 0.69 s / 0.02 s | on-topic, zero duplicates |
+| wikipedia | 0 / 0 | 0.78 s / 0.35 s | intermittent upstream block |
+| stackoverflow, github | 0 / 0 | ~0.1 s | no match for these queries |
+| wikidata | 0 / 0 | — | `access denied` (needs a real contact URL) |
+| mojeek, marginalia, duckduckgo, brave, startpage, qwant, yahoo, yandex, google, bing | 0 / 0 | ~0.01–0.34 s | not answering from this host/IP |
+
+**Decision: change nothing.** Every general-web engine returned zero, so enabling
+them would add terms exposure with no measured coverage gain. arXiv stays;
+Wikipedia/Stack Exchange/GitHub stay for queries they can answer. An operator may
+extend `SEARXNG_ENGINES` deliberately and accept those upstreams' terms — the
+module already strips bang syntax and circuit-breaks blocked engines.
+
+## Extraction
+
+Trafilatura 2.0.0 (Apache-2.0) and feedparser 6.0.11 (BSD-2-Clause) are now core
+dependencies (`api/requirements.txt`). `api/app/knowledge.py` fetches the
+top-ranked pages through the SSRF-pinned connector, extracts main text, hashes
+it, and stores it in `evidence_items`; the full-text index then serves it to
+later runs. Bounded by page size (2 MB), chars (40 k), pages per run (3) and the
+sweep deadline; video hosts are skipped; a fresh copy is not refetched inside
+its TTL. Runs report `extracted_pages`.
+
 ## Open items
 
-- SearXNG's default allowlist is academic/Q&A only; general-web coverage depends
-  on the operator extending `SEARXNG_ENGINES` and accepting those upstreams'
-  terms. Observed 2026-12-07: a broad technology topic returned zero records.
+- General-web discovery is the remaining coverage gap; the benchmark above shows
+  why simply switching engines on is not the fix.
 - Continuous discovery, crawl/extraction pipeline and UI surfacing are not yet
   built; see the mandate sections 4–8 and 11.

@@ -605,7 +605,8 @@ def _local_evidence(query: str, user: dict | None, limit: int) -> list[dict]:
 
     columns = ("e.provider, e.method, e.source_url, e.title, e.summary, "
                "e.published_at, e.retrieved_at, e.external_id, e.fingerprint, "
-               "e.kind, e.content IS NOT NULL AS has_content")
+               "e.kind, e.content IS NOT NULL AS has_content, "
+               "left(e.content, 4000) AS body")
     scope = (
         "WHERE (e.clipdesk_channel_id IN ("
         "  SELECT ch.id FROM creator_channels ch "
@@ -626,7 +627,7 @@ def _local_evidence(query: str, user: dict | None, limit: int) -> list[dict]:
                     f"FROM evidence_items e {scope} "
                     f"AND e.search_vector @@ plainto_tsquery('english', %s) "
                     f"ORDER BY rank DESC, e.retrieved_at DESC LIMIT %s",
-                    [*params, words, words, int(limit)])
+                    [*params, words, words, int(limit) * 3])
                 rows = cur.fetchall()
             except Exception:  # noqa: BLE001 - column absent before migration 0102
                 rows = []
@@ -636,7 +637,7 @@ def _local_evidence(query: str, user: dict | None, limit: int) -> list[dict]:
                     f"SELECT {columns}, 0 FROM evidence_items e {scope} "
                     "AND (e.title ILIKE %s OR e.summary ILIKE %s OR e.content ILIKE %s) "
                     "ORDER BY e.retrieved_at DESC LIMIT %s",
-                    [*params, like, like, like, int(limit)])
+                    [*params, like, like, like, int(limit) * 3])
                 rows = cur.fetchall()
     out = []
     for row in rows:
@@ -647,8 +648,22 @@ def _local_evidence(query: str, user: dict | None, limit: int) -> list[dict]:
             "retrieved_at": row[6].isoformat() if row[6] else None,
             "external_id": row[7], "fingerprint": connectors.logical_fingerprint(row[8]),
             "kind": row[9], "has_content": row[10],
+            "text": f"{row[3] or ''} {row[4] or ''} {row[11] or ''}".strip(),
             "reused": True, "local": True,
         })
+    # Hybrid: full-text finds candidates cheaply; the local 0.6B embedder (when
+    # it is resident) reranks them by meaning, falling back to token overlap.
+    # This is a re-rank of a bounded candidate set, not a scan of the corpus.
+    try:
+        from . import semantic
+
+        # A short bound: the embedder is an enrichment, never a bottleneck.
+        out = semantic.rerank(words, out, text_key="text", limit=int(limit),
+                              timeout=8.0)
+    except Exception:  # noqa: BLE001 - retrieval must work without embeddings
+        out = out[:int(limit)]
+    for record in out:
+        record.pop("text", None)
     return connectors.annotate_freshness(out)
 
 
