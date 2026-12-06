@@ -1,0 +1,447 @@
+/* 02 — The creator problem. A pinned stage; `--p` files the chaos away. */
+
+.cd-prob {
+  position: relative;
+  height: 260vh;
+  --p: 0;
+}
+.cd-prob-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: clip;
+  display: flex;
+}
+.cd-prob-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto auto 1fr;
+  column-gap: clamp(1rem, 2vw, 2rem);
+  padding-top: clamp(5.5rem, 12vh, 8rem);
+  padding-bottom: clamp(1.25rem, 4vh, 3rem);
+}
+.cd-prob-head {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: clamp(0.9rem, 2vh, 1.5rem);
+  position: relative;
+  z-index: 3;
+}
+
+/* Two lines of copy that hand over mid-way. */
+.cd-prob-copy {
+  grid-column: 1 / span 5;
+  position: relative;
+  z-index: 3;
+  margin-top: clamp(1rem, 3vh, 2rem);
+  min-height: 3.6em;
+}
+.cd-prob-copy p {
+  max-width: 24ch;
+}
+.cd-prob-copy__a {
+  opacity: calc(1 - clamp(0, (var(--p) - 0.42) / 0.14, 1));
+  transform: translateY(calc(clamp(0, (var(--p) - 0.42) / 0.14, 1) * -0.6rem));
+}
+.cd-prob-copy__b {
+  position: absolute;
+  inset: 0 auto auto 0;
+  opacity: clamp(0, (var(--p) - 0.56) / 0.14, 1);
+  transform: translateY(calc((1 - clamp(0, (var(--p) - 0.56) / 0.14, 1)) * 0.6rem));
+}
+
+/* ----------------------------------------------------------------- scene */
+
+.cd-prob-scene {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.05fr) auto;
+  align-items: end;
+  gap: clamp(1rem, 3vw, 3.5rem);
+  /* units the fragments scatter by */
+  --ux: 1vw;
+  --uy: 1vh;
+}
+
+.cd-prob-creator {
+  width: min(100%, 23rem);
+  max-height: 100%;
+  align-self: end;
+  color: var(--fg);
+  overflow: visible;
+}
+.cd-prob-screen {
+  fill: var(--lime);
+  opacity: clamp(0, (var(--p) - 0.62) / 0.2, 1);
+}
+.cd-prob-pose--a {
+  opacity: calc(1 - clamp(0, (var(--p) - 0.5) / 0.2, 1));
+}
+.cd-prob-pose--b {
+  opacity: clamp(0, (var(--p) - 0.56) / 0.2, 1);
+}
+
+/* The one clear direction. */
+.cd-prob-card {
+  --c: clamp(0, (var(--p) - 0.66) / 0.2, 1);
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 27rem);
+  padding: clamp(1.25rem, 2.2vw, 2rem);
+  border-radius: var(--radius);
+  background: var(--graphite);
+  color: var(--porcelain);
+  display: grid;
+  gap: 0.9rem;
+  opacity: var(--c);
+  transform: translateY(calc((1 - var(--c)) * 2.5rem)) rotate(calc((1 - var(--c)) * 3deg - 1.5deg)) scale(calc(0.9 + var(--c) * 0.1));
+  box-shadow: 8px 8px 0 0 var(--lime);
+}
+.cd-prob-card .cd-label {
+  color: var(--lime);
+}
+.cd-prob-hi {
+  position: relative;
+  z-index: 0;
+  color: var(--graphite);
+  white-space: nowrap;
+}
+.cd-prob-hi::before {
+  content: "";
+  position: absolute;
+  inset: 6% -0.14em 2% -0.14em;
+  z-index: -1;
+  background: var(--lime);
+  border-radius: 0.12em;
+  transform-origin: left center;
+  transform: scaleX(clamp(0, (var(--p) - 0.8) / 0.14, 1)) rotate(-1.2deg);
+}
+.cd-prob-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+  font-size: 0.95rem;
+  color: #c9c4ba;
+}
+.cd-prob-card li {
+  display: grid;
+  grid-template-columns: 4.6rem 1fr;
+  gap: 0.75rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid rgb(245 242 234 / 0.16);
+}
+.cd-prob-card li b {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--porcelain);
+  padding-top: 0.2rem;
+}
+
+/* ----------------------------------------------------------------- board */
+
+.cd-prob-board {
+  --cw: 7.4rem; /* filed cell */
+  --ch: 4.5rem;
+  --fs: 0.74; /* filed scale */
+  align-self: center;
+  display: grid;
+  gap: 0.6rem;
+}
+.cd-prob-board__label {
+  color: var(--muted);
+  opacity: clamp(0, (var(--p) - 0.6) / 0.15, 1);
+}
+.cd-prob-filed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, var(--cw));
+  grid-auto-rows: var(--ch);
+  gap: 0.55rem;
+}
+.cd-prob-filed li {
+  /* 0 = loose, 1 = filed */
+  --q: clamp(0, (var(--p) - var(--d)) / 0.5, 1);
+  --j: calc(1 - var(--q));
+  position: relative;
+  transform: translate(calc(var(--dx) * var(--ux) * var(--j)), calc((var(--dy) * var(--uy) + var(--sy0, 0px)) * var(--j))) rotate(calc(var(--r) * var(--j)));
+  z-index: calc(20 - var(--n));
+}
+.cd-prob-frag {
+  width: calc(var(--cw) / var(--fs));
+  height: calc(var(--ch) / var(--fs));
+  transform-origin: 0 0;
+  transform: scale(calc(var(--fs) + var(--j) * 0.5));
+}
+.cd-prob-frag__in {
+  width: 100%;
+  height: 100%;
+  padding: 0.6rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.3rem;
+  background: var(--paper);
+  border: 1.5px solid var(--graphite);
+  border-radius: 0.55rem;
+  animation: cd-prob-jitter 3.4s var(--ease-in-out) infinite;
+  animation-delay: calc(var(--n) * -0.47s);
+}
+/* The drift shrinks to nothing as the fragment is filed. */
+@keyframes cd-prob-jitter {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate(calc(var(--j) * 7px), calc(var(--j) * -9px)) rotate(calc(var(--j) * 2.4deg));
+  }
+  66% {
+    transform: translate(calc(var(--j) * -6px), calc(var(--j) * 6px)) rotate(calc(var(--j) * -2deg));
+  }
+}
+.cd-prob-frag__label {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  color: var(--graphite);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cd-prob-frag__art {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+}
+.cd-prob-frag[data-tint="lime"] .cd-prob-frag__in {
+  background: var(--lime);
+}
+.cd-prob-frag[data-tint="coral"] .cd-prob-frag__in {
+  background: var(--coral);
+}
+.cd-prob-frag[data-tint="lav"] .cd-prob-frag__in {
+  background: var(--lavender);
+}
+.cd-prob-frag[data-kind="note"] .cd-prob-frag__in {
+  border-radius: 0.2rem 0.2rem 1.1rem 0.2rem;
+  justify-content: center;
+}
+.cd-prob-frag[data-kind="note"] .cd-prob-frag__art {
+  display: none;
+}
+.cd-prob-frag[data-kind="note"] .cd-prob-frag__label {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.02rem;
+  letter-spacing: -0.01em;
+  white-space: normal;
+  line-height: 1.05;
+}
+.cd-prob-frag[data-kind="video"] .cd-prob-frag__in {
+  background: var(--graphite);
+}
+.cd-prob-frag[data-kind="video"] .cd-prob-frag__label {
+  color: var(--porcelain);
+}
+.cd-prob-frag[data-kind="video"][data-tint="coral"] .cd-prob-frag__in {
+  background: var(--coral);
+}
+.cd-prob-frag[data-kind="video"][data-tint="coral"] .cd-prob-frag__label {
+  color: var(--graphite);
+}
+
+/* tiny drawings inside the fragments */
+.cd-prob-caret {
+  width: 1.5px;
+  height: 1rem;
+  background: var(--graphite);
+  animation: cd-prob-caret 1.1s steps(1) infinite;
+}
+@keyframes cd-prob-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.cd-prob-lines {
+  display: grid;
+  gap: 0.24rem;
+  width: 100%;
+}
+.cd-prob-lines i {
+  height: 2px;
+  background: var(--graphite);
+  opacity: 0.55;
+  border-radius: 2px;
+}
+.cd-prob-lines i:nth-child(2n) {
+  width: 72%;
+}
+.cd-prob-lines i:nth-child(3n) {
+  width: 88%;
+}
+.cd-prob-tabs {
+  display: flex;
+  width: 100%;
+}
+.cd-prob-tabs i {
+  flex: 1;
+  height: 1rem;
+  margin-right: -0.3rem;
+  border: 1.5px solid var(--graphite);
+  border-bottom: 0;
+  border-radius: 0.3rem 0.3rem 0 0;
+  background: var(--sand);
+}
+.cd-prob-tabs i:nth-child(3) {
+  background: var(--lime);
+}
+.cd-prob-play {
+  width: 0;
+  height: 0;
+  margin-inline: auto;
+  border-left: 0.9rem solid var(--porcelain);
+  border-top: 0.55rem solid transparent;
+  border-bottom: 0.55rem solid transparent;
+}
+.cd-prob-frag[data-tint="coral"] .cd-prob-play {
+  border-left-color: var(--graphite);
+}
+.cd-prob-film {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+  padding: 3px;
+  background: var(--graphite);
+  border-radius: 3px;
+}
+.cd-prob-film i {
+  flex: 1;
+  height: 1.15rem;
+  border-radius: 2px;
+  background: var(--porcelain);
+  opacity: 0.85;
+}
+
+/* --------------------------------------------------------------- tablet */
+
+@media (max-width: 1100px) {
+  .cd-prob-scene {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) auto;
+    gap: 1rem;
+  }
+  .cd-prob-board {
+    --cw: 6rem;
+    --ch: 3.7rem;
+    --fs: 0.6;
+  }
+  .cd-prob-copy {
+    grid-column: 1 / span 8;
+  }
+}
+
+/* --------------------------------------------------------------- mobile */
+/* Headline on top, then the creator and the board side by side, then the
+   direction card full width. Six fragments instead of ten. */
+
+@media (max-width: 760px) {
+  .cd-prob {
+    height: 220vh;
+  }
+  .cd-prob-inner {
+    padding-top: 5.25rem;
+    padding-bottom: 1rem;
+    grid-template-rows: auto auto 1fr;
+  }
+  .cd-prob-head .cd-h2 {
+    font-size: clamp(2.1rem, 10.4vw, 3rem);
+  }
+  .cd-prob-copy {
+    grid-column: 1 / -1;
+    margin-top: 0.75rem;
+    min-height: 3em;
+  }
+  .cd-prob-copy p {
+    font-size: 1.05rem;
+  }
+  .cd-prob-scene {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 0.75rem 0.75rem;
+    --ux: 0.62vw;
+    --uy: -0.7vh;
+    --sy0: 14vh;
+  }
+  .cd-prob-creator {
+    width: 100%;
+    max-width: 9.5rem;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+  }
+  .cd-prob-board {
+    grid-column: 2;
+    grid-row: 1;
+    --cw: 5.3rem;
+    --ch: 3.3rem;
+    --fs: 0.56;
+  }
+  .cd-prob-filed {
+    gap: 0.4rem;
+  }
+  .cd-prob-filed li.is-wide-only {
+    display: none;
+  }
+  .cd-prob-card {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    align-self: start;
+    padding: 1rem 1.1rem;
+    gap: 0.6rem;
+    box-shadow: 5px 5px 0 0 var(--lime);
+  }
+  .cd-prob-card ul {
+    font-size: 0.86rem;
+    gap: 0.4rem;
+  }
+  .cd-prob-card li {
+    padding-top: 0.4rem;
+  }
+}
+
+@media (max-height: 700px) and (min-width: 761px) {
+  .cd-prob-head .cd-h2 {
+    font-size: clamp(2.4rem, 5.4vw, 4.6rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-prob-frag__in,
+  .cd-prob-caret {
+    animation: none;
+  }
+}
+
+/* tall, narrow viewports: keep the scene together instead of stretching it */
+@media (min-height: 950px) and (min-width: 761px) {
+  .cd-prob-scene {
+    align-self: center;
+    max-height: 36rem;
+  }
+}
