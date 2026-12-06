@@ -175,7 +175,7 @@ export function AssistantDock() {
         aria-controls={panelId}
         aria-label={open ? "Close assistant" : "Open assistant"}
         title="Assistant"
-        className="fixed bottom-4 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full border border-text bg-surface text-text shadow-float transition duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)] active:scale-[0.98]"
+        className="fixed bottom-4 right-[calc(var(--rail-w,0px)+1rem)] z-50 flex h-12 w-12 items-center justify-center rounded-full border border-text bg-surface text-text shadow-float transition duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)] active:scale-[0.98]"
       >
         <Icon name={open ? "close" : "spark"} size={20} />
       </button>

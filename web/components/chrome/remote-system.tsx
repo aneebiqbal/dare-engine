@@ -6,7 +6,7 @@ import { dashboardRequest, humanize, relativeTime } from "@/lib/dashboard-api";
 import type { ActionItem, ActivityItem, RuntimeStatus } from "@/lib/dashboard-api";
 import { Icon } from "@/components/icons";
 import { LiveDot } from "@/components/work";
-import { Dialog } from "@/components/ui";
+import { Dialog, useToast } from "@/components/ui";
 import { ActionRow, BigNumber, Empty, Eyebrow, KeyValue } from "./remote-ui";
 import { MeterBar } from "./remote-gauges";
 import { capabilityOf } from "./remote-model";
@@ -119,7 +119,7 @@ export function ModeDial({
           return <circle key={m} cx={p.x} cy={p.y} r={m === mode ? 3.4 : 2} fill={m === mode ? "var(--hi)" : "var(--muted)"} />;
         })}
       </svg>
-      <div className="flex flex-wrap justify-center gap-1" role="group" aria-label="Operating mode">
+      <div className="grid grid-cols-5 gap-1" role="group" aria-label="Operating mode">
         {modes.map((m) => {
           const current = m === mode;
           return (
@@ -128,14 +128,15 @@ export function ModeDial({
               type="button"
               disabled={disabled}
               aria-pressed={current}
+              title={humanize(m)}
               onClick={() => onChoose(m)}
-              className={
+              className={`min-w-0 truncate rounded-full border-[1.5px] px-1 py-1.5 text-[9.5px] font-[560] transition duration-1 ease-out active:scale-[0.97] ${
                 current
-                  ? "rounded-full border-[1.5px] border-text bg-hi px-2.5 py-1 text-[11px] font-[560] text-hi-ink transition duration-1 ease-out active:scale-[0.97]"
-                  : "rounded-full border-[1.5px] border-border bg-surface px-2.5 py-1 text-[11px] font-[560] text-muted transition duration-1 ease-out hover:border-text hover:text-text active:scale-[0.97]"
-              }
+                  ? "border-text bg-hi text-hi-ink"
+                  : "border-border bg-surface text-muted hover:border-text hover:text-text"
+              }`}
             >
-              {humanize(m)}
+              {m === "interactive" ? "Live" : m === "maximum" ? "Max" : m === "overnight" ? "Night" : humanize(m)}
             </button>
           );
         })}
@@ -320,7 +321,8 @@ function DeviceCutaway({
   );
 }
 
-export function ComputerView({ active, onTest }: { active: ActivityItem[]; onTest: () => void }) {
+export function ComputerView({ active }: { active: ActivityItem[] }) {
+  const toast = useToast();
   const [runtime, setRuntime] = useState<RuntimeStatus | null>(null);
   const [tele, setTele] = useState<Telemetry | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -367,6 +369,23 @@ export function ComputerView({ active, onTest }: { active: ActivityItem[]; onTes
 
   const device = tele?.devices[0] ?? null;
   const rtDevice = runtime?.devices[0] ?? null;
+
+  /** One tiny real inference on the creator's own worker. */
+  const testInference = async () => {
+    const model =
+      runtime?.models.find((m) => m.state === "RUNNING" || m.state === "LOADED_IDLE")?.name ??
+      runtime?.models.find((m) => m.name)?.name;
+    if (!model) {
+      toast("Pair a computer to test inference.", "info");
+      return;
+    }
+    try {
+      await dashboardRequest<{ job_id?: string }>("POST", "/dashboard/runtime/test", { model });
+      toast(`Test inference queued for ${model}.`, "success");
+    } catch (e) {
+      toast(e instanceof Error && e.message ? e.message : "Could not queue a test inference.", "danger");
+    }
+  };
   const name = device?.name ?? rtDevice?.name ?? "Your computer";
   const sys = device?.latest?.system ?? {};
   const own = (device?.latest?.clipdesk ?? {}) as Record<string, unknown>;
@@ -518,7 +537,7 @@ export function ComputerView({ active, onTest }: { active: ActivityItem[]; onTes
         </div>
       </details>
 
-      <ActionRow label="Test inference on this computer" hint="One tiny real call to your worker" onClick={onTest} />
+      <ActionRow label="Test inference on this computer" hint="One tiny real call to your worker" onClick={() => void testInference()} />
     </div>
   );
 }
@@ -550,7 +569,7 @@ export function ControlView({
         <Empty>Operating controls are loading.</Empty>
       ) : (
         <>
-          <section className="flex flex-col gap-3 rounded-md border border-border bg-surface p-3.5">
+          <section className="flex flex-col gap-3 border-y border-border py-4">
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-text">
                 <LiveDot tone={paused ? "danger" : "success"} label={paused ? "paused" : "live"} />
@@ -566,8 +585,8 @@ export function ControlView({
               disabled={busy}
               onChoose={onChooseMode}
             />
-            <p className="font-mono text-[10px] leading-relaxed text-muted">
-              Admits {golden.admitted.length ? golden.admitted.map((a) => a.label).join(" · ") : "nothing"}
+            <p className="text-xs leading-relaxed text-muted">
+              Admits {golden.admitted.length ? golden.admitted.map((a) => a.label).join(" · ") : "nothing new"}.
             </p>
           </section>
 

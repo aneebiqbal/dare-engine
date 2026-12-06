@@ -30,7 +30,7 @@ export const BRAIN_META: Record<BrainState, { label: string; detail: string }> =
   waiting: { label: "Waiting", detail: "Queued until the computer or a slot is free." },
   recovering: { label: "Recovering", detail: "Restarting interrupted work." },
   sleeping: { label: "Sleeping", detail: "Idle. Background work resumes when admitted." },
-  offline: { label: "Offline", detail: "No computer is connected right now." },
+  offline: { label: "Offline", detail: "No computer connected." },
 };
 
 const STAGES = [

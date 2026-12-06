@@ -175,6 +175,9 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
 
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar section={sectionLabel(pathname)} onOpenMenu={() => setMobileOpen(true)}>
+            <span className="lg:hidden">
+              <ActivityButton />
+            </span>
             {account}
           </Topbar>
 

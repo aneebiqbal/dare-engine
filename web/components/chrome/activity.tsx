@@ -89,6 +89,7 @@ function TabBar({
             id={`rmtab-${t.id}`}
             role="tab"
             aria-selected={active}
+            aria-controls={`rmpanel-${t.id}`}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(t.id)}
             className={`relative flex flex-col items-center gap-1 rounded-md py-1.5 transition duration-1 ease-out ${
@@ -140,7 +141,7 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
   const recent = snap?.recent ?? [];
   const ideas = snap?.ideas ?? [];
   const actions = snap?.actions ?? [];
-  const waiting = active.filter((a) => effectiveStatus(a) !== "running");
+  const waiting = active.filter((a) => ["queued", "waiting_for_worker"].includes(effectiveStatus(a)));
   const executing = active.filter((a) => effectiveStatus(a) === "running");
   const needsYou = actions.filter((a) => a.severity === "blocker" || a.severity === "warning").length;
   const delivered = useMemo(() => deliveredItems(recent, ideas), [recent, ideas]);
@@ -300,20 +301,6 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
     [toast],
   );
 
-  /** One tiny real inference on the creator's own worker, from the device page. */
-  const testInference = useCallback(async () => {
-    setBusy("test");
-    try {
-      const out = (await dashboardRequest("POST", "/dashboard/runtime/test")) as { job_id?: string } | undefined;
-      toast(out?.job_id ? "Test inference queued on your computer." : "Test inference queued.");
-      refresh();
-    } catch (e) {
-      toast(msg(e, "Could not queue a test inference."), "danger");
-    } finally {
-      setBusy(null);
-    }
-  }, [refresh, toast]);
-
   const resumable = active.find((a) => a.resume) ?? null;
   const stoppable = executing.find((a) => a.cancel) ?? null;
   const paused = golden?.mode === "paused";
@@ -351,7 +338,7 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
                 onClick={onCollapse}
                 aria-label="Collapse activity panel"
                 title="Collapse"
-                className="shrink-0 rounded-full border border-border p-1 text-muted transition hover:bg-surface-2 hover:text-text"
+                className="shrink-0 rounded-full border border-border p-2 text-muted transition hover:bg-surface-2 hover:text-text"
               >
                 <span aria-hidden className="text-[10px] leading-none">»</span>
               </button>
@@ -376,7 +363,7 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
             {feed?.error ?? "Connecting to your Brain…"}
           </p>
         ) : (
-          <>
+          <div role="tabpanel" id={`rmpanel-${view}`} aria-labelledby={`rmtab-${view}`}>
             {view === "now" ? (
               <div className="flex flex-col gap-5">
                 <AttentionCenter actions={actions} onRetry={retryRuns} busy={busy !== null} />
@@ -389,18 +376,18 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
                   onStop={(a) => stopOne(a)}
                   onGuide={(a, text) => void guideMission(a, text)}
                 />
-                <div className="rounded-md border border-border bg-surface">
+                <div>
                   <button
                     type="button"
                     onClick={() => setPageOpen((v) => !v)}
                     aria-expanded={pageOpen}
-                    className="flex w-full items-center justify-between px-3 py-2.5 text-xs font-medium"
+                    className="flex w-full items-center justify-between border-b border-border py-2.5 text-xs font-medium"
                   >
                     This page
                     <Icon name="arrow" size={12} className={`rotate-90 transition-transform duration-2 ease-out ${pageOpen ? "-rotate-90" : ""}`} />
                   </button>
                   {pageOpen ? (
-                    <div className="border-t border-border px-1 py-1">
+                    <div className="px-1 py-1">
                       {/* Mounted only when opened: the hardware monitor polls telemetry. */}
                       <RailPageContext />
                     </div>
@@ -419,7 +406,7 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
               />
             ) : null}
             {view === "delivered" ? <DeliveredView snap={snap} /> : null}
-            {view === "computer" ? <ComputerView active={active} onTest={() => void testInference()} /> : null}
+            {view === "computer" ? <ComputerView active={active} /> : null}
             {view === "control" ? (
               <div className="flex flex-col gap-5">
                 <AttentionCenter actions={actions} onRetry={retryRuns} busy={busy !== null} />
@@ -446,7 +433,7 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
                 />
               </div>
             ) : null}
-          </>
+          </div>
         )}
       </div>
 
@@ -464,7 +451,7 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
           </TransportButton>
           <TransportButton
             label={paused ? "Paused" : "Pause"}
-            title="Pause autonomous work (missions finish and checkpoint)"
+            title={paused ? "Autonomy paused — choose a mode to resume" : "Pause autonomous work (missions finish and checkpoint)"}
             onClick={() =>
               setConfirm({
                 title: "Pause autonomous work?",
@@ -474,6 +461,7 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
               })
             }
             disabled={busy !== null || paused}
+            pressed={paused}
           >
             <Icon name="pause" size={16} />
           </TransportButton>
@@ -487,11 +475,8 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
             <Icon name="stop" size={16} />
           </TransportButton>
         </div>
-        <p className="mt-2 flex items-center justify-between font-mono text-[10px] text-muted">
-          <span>
-            {executing.length} generating · {waiting.length} waiting · {todayCount} delivered today
-          </span>
-          <span>{active.length === 0 ? "Idle" : ""}</span>
+        <p className="mt-2 whitespace-nowrap font-mono text-[10px] text-muted">
+          {executing.length} gen · {waiting.length} wait · {todayCount} done
         </p>
       </div>
 
@@ -528,6 +513,23 @@ export function ContextRail() {
       /* storage unavailable */
     }
   }, []);
+
+  // Tell the floating assistant launcher how far left to sit so it never
+  // covers the rail's transport dock.
+  useEffect(() => {
+    const xl = window.matchMedia("(min-width: 1280px)");
+    const apply = () => {
+      const open = pref === "open" || (pref === "auto" && xl.matches);
+      const w = open ? customW ?? 320 : 0;
+      document.documentElement.style.setProperty("--rail-w", `${w}px`);
+    };
+    apply();
+    xl.addEventListener("change", apply);
+    return () => {
+      xl.removeEventListener("change", apply);
+      document.documentElement.style.removeProperty("--rail-w");
+    };
+  }, [pref, customW]);
 
   const set = (v: "auto" | "open" | "closed") => {
     setPref(v);
@@ -581,10 +583,30 @@ export function ContextRail() {
             role="separator"
             aria-orientation="vertical"
             aria-label="Resize activity panel"
-            title="Drag to resize"
+            aria-valuemin={280}
+            aria-valuemax={520}
+            aria-valuenow={customW ?? 320}
+            tabIndex={0}
+            title="Drag or use arrow keys to resize"
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
+            onKeyDown={(e) => {
+              const cur = customW ?? 320;
+              let next: number | null = null;
+              if (e.key === "ArrowLeft" || e.key === "ArrowDown") next = Math.max(280, cur - 16);
+              else if (e.key === "ArrowRight" || e.key === "ArrowUp") next = Math.min(520, cur + 16);
+              else if (e.key === "Home") next = 280;
+              else if (e.key === "End") next = 520;
+              if (next == null) return;
+              e.preventDefault();
+              setCustomW(next);
+              try {
+                localStorage.setItem("clipdesk.rail.w", String(next));
+              } catch {
+                /* ignore */
+              }
+            }}
             className="absolute left-0 top-0 h-full w-1.5 cursor-col-resize touch-none"
           />
         </div>

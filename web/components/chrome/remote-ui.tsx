@@ -154,6 +154,7 @@ export function Chip({ tone = "muted", children }: { tone?: "hi" | "muted" | "da
   title,
   onClick,
   disabled,
+  pressed = false,
   tone = "idle",
   children,
 }: {
@@ -161,6 +162,7 @@ export function Chip({ tone = "muted", children }: { tone?: "hi" | "muted" | "da
   title: string;
   onClick: () => void;
   disabled?: boolean;
+  pressed?: boolean;
   tone?: "idle" | "primary" | "danger";
   children: ReactNode;
 }) {
@@ -174,6 +176,7 @@ export function Chip({ tone = "muted", children }: { tone?: "hi" | "muted" | "da
       type="button"
       onClick={onClick}
       disabled={disabled}
+      aria-pressed={pressed}
       title={title}
       aria-label={title}
       className={`flex min-w-[3.5rem] flex-1 flex-col items-center gap-1 rounded-full border py-2 transition duration-1 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 ${tones}`}

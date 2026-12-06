@@ -118,7 +118,7 @@ export function NowView({
   const delivered = useMemo(() => deliveredItems(snap.recent ?? [], ideas), [snap.recent, ideas]);
   const latest = delivered[0] ?? null;
   const running = active.filter((a) => effectiveStatus(a) === "running");
-  const waiting = active.filter((a) => effectiveStatus(a) !== "running");
+  const waiting = active.filter((a) => ["queued", "waiting_for_worker"].includes(effectiveStatus(a)));
   const job = item ? liveJobIdFor(item) : null;
   const exec = item ? executionSeconds(item) : null;
   const queued = item ? queuedSeconds(item) : null;
@@ -142,7 +142,7 @@ export function NowView({
           <p className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
             Brain · <span className="text-accent">{meta.label}</span>
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-muted">
+          <p className="mt-1 text-xs leading-relaxed text-muted text-balance">
             {item ? `${taskTypeOf(item)}${item.channel_name ? ` · ${item.channel_name}` : ""}` : meta.detail}
           </p>
         </div>
@@ -288,8 +288,9 @@ export function QueueView({
 
   if (waiting.length === 0) {
     return (
-      <div className="flex flex-col gap-3">
-        <Empty>Nothing waiting. Start research and it will appear here in seconds.</Empty>
+      <div className="flex min-h-[46vh] flex-col items-center justify-center gap-4 text-center">
+        <p className="font-display text-[2rem] font-semibold leading-[0.95] tracking-[-0.03em]">Nothing queued</p>
+        <Empty>Start research and it will appear here in seconds.</Empty>
         {snap.worker?.paired === false ? (
           <Link href="/settings/devices" className="inline-flex items-center gap-2 text-sm font-medium text-accent">
             Connect your computer <Icon name="arrow" size={13} />
@@ -409,16 +410,19 @@ export function DeliveredView({ snap }: { snap: ActivitySnapshot }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-end justify-between gap-4">
+      <div className="grid grid-cols-2 gap-4 border-b border-border pb-4">
         <BigNumber value={today.length} label="Delivered today" tone={today.length ? "hi" : "default"} />
-        <div className="flex flex-col items-end gap-1.5 pb-1">
-          <span className="font-display text-[1.4rem] font-semibold leading-none tracking-[-0.03em] tabular-nums">{hour.length}</span>
+        <div className="flex flex-col gap-1.5">
+          <span className="font-display text-[2.1rem] font-semibold leading-[0.9] tracking-[-0.035em] tabular-nums">{hour.length}</span>
           <span className="font-mono text-[0.66rem] uppercase tracking-[0.14em] text-muted">Last hour</span>
         </div>
       </div>
 
       {items.length === 0 ? (
-        <Empty>Nothing delivered yet. Finished research, scripts and packages appear here — never failed jobs.</Empty>
+        <div className="flex min-h-[46vh] flex-col items-center justify-center gap-4 text-center">
+          <p className="font-display text-[2rem] font-semibold leading-[0.95] tracking-[-0.03em]">Nothing delivered yet</p>
+          <Empty>Finished research, scripts and packages appear here — never failed jobs.</Empty>
+        </div>
       ) : (
         <ul className="flex flex-col">
           {items.map((d) => {

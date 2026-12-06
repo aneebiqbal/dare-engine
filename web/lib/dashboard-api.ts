@@ -253,6 +253,27 @@ function csrfToken(): string {
   return match ? decodeURIComponent(match[1]) : "";
 }
 
+function describeBody(data: unknown): string {
+  const body = obj(data);
+  if (!body) return "";
+  const err = obj(body.error);
+  const detail = err ? err.message : body.detail ?? body.message;
+  if (typeof detail === "string" && detail.trim()) return detail.trim();
+  if (Array.isArray(detail)) {
+    // FastAPI validation errors: [{loc, msg, type}] -> one readable line.
+    const parts = detail
+      .map((d) => {
+        const o = obj(d);
+        if (!o) return null;
+        const where = Array.isArray(o.loc) ? (o.loc as unknown[]).filter((x) => x !== "body").join(".") : "";
+        return o.msg ? (where ? `${where}: ${String(o.msg)}` : String(o.msg)) : null;
+      })
+      .filter(Boolean);
+    if (parts.length) return parts.join("; ");
+  }
+  return "";
+}
+
 export async function dashboardRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -268,8 +289,7 @@ export async function dashboardRequest<T>(method: string, path: string, body?: u
     let detail = res.statusText;
     try {
       const data = await res.json();
-      const d = data?.error?.message ?? data?.detail;
-      detail = typeof d === "string" ? d : JSON.stringify(data);
+      detail = describeBody(data) || res.statusText;
     } catch {
       /* keep statusText */
     }
