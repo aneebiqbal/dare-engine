@@ -5,6 +5,7 @@ No database and no model: the studio status store, the version writer and
 inline so each test sees how an action ended.
 """
 import contextlib
+import json
 import pathlib
 import sys
 import time
@@ -533,3 +534,41 @@ def test_checklist_adds_the_full_completeness_item():
     assert not items["complete"]["done"]
     assert "narration" in items["complete"]["detail"]
     assert {"hook", "beats", "claims", "package"} <= set(items)
+
+
+def test_script_job_finds_the_idea_s_own_running_writer():
+    """The live view must find the durable regeneration job.
+
+    `jobs.user_id` is set only for device jobs and the job kind lives in a
+    column, not the payload, so the previous lookup matched nothing and neither
+    the Studio nor the teleprompter ever streamed the narration being written.
+    """
+    idea_id = "55555555-5555-4555-8555-555555555555"
+    user_id = "66666666-6666-4666-8666-666666666666"
+    other = "88888888-8888-4888-8888-888888888888"
+    ids: list[str] = []
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO jobs (kind, capability, payload, state) VALUES "
+                    "('script_write.v2','API_RESEARCH',%s,'running') RETURNING id",
+                    (json.dumps({"idea_id": idea_id, "user_id": user_id,
+                                 "mode": "rewrite", "generation": 1}),),
+                )
+                ids.append(str(cur.fetchone()[0]))
+                # A deepen job for the same idea is not the script writer.
+                cur.execute(
+                    "INSERT INTO jobs (kind, capability, payload, state) VALUES "
+                    "('research_deepen.v2','API_RESEARCH',%s,'running') RETURNING id",
+                    (json.dumps({"idea_id": idea_id, "user_id": user_id,
+                                 "run_id": "77777777-7777-4777-8777-777777777777"}),),
+                )
+                ids.append(str(cur.fetchone()[0]))
+        assert studio.script_job(user_id, idea_id) == ids[0]
+        assert studio.script_job(other, idea_id) is None
+    finally:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                for jid in ids:
+                    cur.execute("DELETE FROM jobs WHERE id = %s", (jid,))
