@@ -7,6 +7,20 @@ after every verified change.
 Last updated: 2026-12-06. Canonical current truth is `BUILD_STATE.md`; earlier
 chronology is in `docs/archive/build-state-history-2026-12-05.md`.
 
+## 2026-12-06 (02:40) — why production never got the fixes, and why the 27B is slow
+
+| Finding | Evidence |
+| --- | --- |
+| **Deploy never ran.** The CI `unit` job (added `e0ede82`) has never passed: collection failed on `fpdf`/`ffmpeg`. `Deploy to VPS` is CI-gated, so every run since was `skipped`; VPS `1d925404` is **165 commits** behind `origin/main`, without bounded recovery. | `gh run list`; run `47569110727` log |
+| Fixed on `fix/ci-gate-and-ollama-context` (`d7cc418`): CI installs `api/requirements.txt` + ffmpeg; whisper integration tests skip without the optional runtime; stale scheduler test updated to the owner-approved `817c35f` policy; an order-dependent compute-path test fixed. | clean py3.14 venv with only CI installs: **1804 passed / 5 skipped**; project venv: **1806 / 3** |
+| **The device contention is Clipdesk's own stale dev stack.** `:8010` (`clipdesk-wt`, `feat/discover-workspace` @ `e852b1d`, up 8 h) predates the native-Ollama path (`fb059b4`), runs `LOCAL_DIRECT` with `LLM_MODEL=qwen3.6:35b-mlx` through `/v1/chat/completions`, so it loads the 35B at **65,536 ctx / 23 GB** with no admission control, evicting the production worker's 27B on a 36 GB machine. | `ps eww`, `lsof`, Ollama `server.log` (40 `/v1` calls), runner `--ctx-size 65536` |
+| Cost: production 27B time-to-first-token went from **~1.5 s** to **25–110 s**, one call **460 s**; the last job took **617 s** for 1,833 tokens. Swap 22–31 GB. | `~/Library/Logs/Clipdesk/worker.log` |
+| Model affinity in the claim is **not** needed: 156 of 157 production claims were `qwen3.8:27b-mlx` (2 switches). Not built. | worker log |
+| Local Docker `clipdesk-api-1`: `model_router` raises `FileNotFoundError: /shared/model_registry.json` (volume not mounted). | `docker logs clipdesk-api-1` |
+
+Blocked on the owner: push/deploy (pushing `main` deploys), stopping the stale `:8010` stack (another session's process),
+production backlog reconciliation (read-only SSH to the VPS was refused in this session).
+
 ## 2026-12-06 — isolation, the real provider failure, consolidated truth
 
 | Change | Evidence |

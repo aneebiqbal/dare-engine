@@ -73,6 +73,8 @@ def test_remote_inference_stamps_priority_and_request_key(monkeypatch):
     assert captured["body"]["request_key"] == captured["key"]
     remote_inference.complete_json("u1", "video_script_part", "s", "p", wait_seconds=30)
     assert captured["body"]["priority"] == scheduler.PRIORITY_INTERACTIVE
+    remote_inference.complete_json("u1", "topic_candidates", "s", "p", wait_seconds=30)
+    assert captured["body"]["priority"] == scheduler.PRIORITY_NORMAL
 
 
 # --- research pools -------------------------------------------------------------

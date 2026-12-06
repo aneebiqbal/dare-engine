@@ -3,6 +3,8 @@ import pathlib
 import sys
 import types
 
+import pytest
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "worker"))
 
@@ -52,6 +54,10 @@ def test_compute_path_agrees_with_the_whisper_path(monkeypatch):
     monkeypatch.setattr(settings, "whisper_compute_type", "int8")
     fake = types.SimpleNamespace(get_cuda_device_count=lambda: 1)
     monkeypatch.setitem(sys.modules, "ctranslate2", fake)
+    # Before any transcription: an earlier test that really transcribed leaves
+    # the path it ran on in `_last_compute`, which would otherwise win.
+    import clip.transcribe as transcribe_mod
+    monkeypatch.setattr(transcribe_mod, "_last_compute", None)
     cp = detect_compute_path()
     assert (cp.whisper_device, cp.whisper_compute_type) == whisper_compute()
 
@@ -79,6 +85,8 @@ def test_marker_seconds():
 
 
 def test_detect_moments_returns_ranked_non_overlapping_windows():
+    # Transcribes the fixture for real: needs the optional faster-whisper runtime.
+    pytest.importorskip("faster_whisper")
     candidates, compute = detect_moments(str(FIXTURE), top_n=3)
     assert candidates
     assert all(c.start < c.end for c in candidates)
