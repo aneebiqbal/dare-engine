@@ -1023,9 +1023,14 @@ def test_concept_is_saved_before_its_script_then_the_same_row_is_updated():
     assert state[1][0] == "generating"
 
     cur = _Cursor(existing=(0, {}))
-    script = {"hook": "h", "narrative": [], "estimated_minutes": 6,
+    script = {"hook": "h", "estimated_minutes": 6,
               "production_effort": "medium", "thumbnail_concept": "t",
-              "alternative_titles": ["a", "b"]}
+              "alternative_titles": ["a", "b"],
+              "narrative": [
+                  {"beat": f"B{i}",
+                   "narration": "\n".join([" ".join(["word"] * 20)] * 2),
+                   "visual": "v"}
+                  for i in range(4)]}
     assert ideas.attach_script(cur, idea_id, script, [{"text": "c"}]) is True
     update = [s for s in cur.sql()
               if s.startswith("UPDATE video_ideas SET script =")][0]
