@@ -7168,10 +7168,11 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         counters["budget_seconds"] = budget_seconds
         # The generation ceiling is the budget; queue credit protects a queued
         # call but must never make the remaining budget look larger than the
-        # budget (the owner saw "remaining" exceed the initial budget).
+        # budget (the owner saw "remaining" exceed the initial budget). What a
+        # creator must see is the generation time left, not the wall clock:
+        # waiting for an unavailable computer does not spend it.
         counters["budget_remaining_seconds"] = round(
-            min(float(budget_seconds),
-                max(0.0, _effective(deadline_epoch) - time.time())), 2
+            _remaining_active(counters, budget_seconds), 2
         )
         if run.get("created_at"):
             # queued = total - active: admission wait plus every park.
@@ -8137,6 +8138,20 @@ def start_topic_run(topic_id: str, user: dict,
     }
 
 
+# A deliberate resume starts a fresh wall-clock deadline, but it must never
+# clear the run's own history: the mission lifetime (`started_epoch`) and the
+# generation time already spent (`active_seconds`) are what stop a run being
+# recovered over and over with a replenished budget.
+RESUME_CLEARS = ("deadline_epoch", "deadline_base_epoch",
+                 "queue_credit_seconds", "parked_at")
+RESUME_PRESERVES = ("started_epoch", "active_seconds", "queued_seconds",
+                    "wall_seconds")
+
+
+def _resume_counters_sql() -> str:
+    return "counters = counters - " + " - ".join(f"'{key}'" for key in RESUME_CLEARS)
+
+
 def resume_topic_run(run_id: str, user: dict) -> dict:
     """Re-queue an interrupted/failed run from its last valid checkpoint."""
     run = _run_row(run_id)
@@ -8182,8 +8197,7 @@ def resume_topic_run(run_id: str, user: dict) -> dict:
                 "UPDATE research_runs SET cancel_requested = false, "
                 "pause_requested = false, error = NULL, finished_at = NULL, "
                 "status = 'running', stage = 'queued', "
-                "counters = counters - 'deadline_epoch' - 'deadline_base_epoch' "
-                "- 'queue_credit_seconds' - 'parked_at' WHERE id = %s", (run_id,),
+                + _resume_counters_sql() + " WHERE id = %s", (run_id,),
             )
             if not active:
                 # attempt_generation: a deliberate resume is a new bounded

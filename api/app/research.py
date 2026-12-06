@@ -650,9 +650,16 @@ def recover_interrupted() -> int:
             return cur.rowcount
 
 
-def start_scheduler() -> None:
-    """A small DB-gated daily loop. No extra dependency; the date gate makes it
-    safe to run in every API replica."""
+def start_scheduler(autonomous: bool = True) -> None:
+    """Start the DB-gated loops. No extra dependency; the date gate makes it
+    safe to run in every API replica.
+
+    ``autonomous`` is the only switch: turning it off stops the daily mission
+    scheduler (``loop``) but never the minute ``sweeper``. Stale-lease reaping,
+    checkpoint recovery, device-stop resume, job reconciliation and interrupted
+    package recovery are maintenance a creator's own requests depend on, so
+    disabling autonomous research must not silence them.
+    """
     import threading
 
     def sweep():
@@ -674,6 +681,16 @@ def start_scheduler() -> None:
             # Re-queue a durable write for a script whose job is gone, so a
             # script survives an API restart or a worker disconnect on its own.
             reconcile_stranded_scripts()
+        except Exception:
+            pass
+        # Every stored idea carries a real editorial verdict. Recovery used to
+        # save `editorial = {}`, which read as "unrated" and could never be
+        # recommended; the canonical assessment is deterministic, so the sweep
+        # fills any still missing (bounded, idempotent, no model call).
+        try:
+            from .candidate_recovery import reassess_ideas
+
+            reassess_ideas(limit=10)
         except Exception:
             pass
         try:
@@ -795,4 +812,5 @@ def start_scheduler() -> None:
                 time.sleep(60)
                 scheduler_lease.guard(identity)
 
-    threading.Thread(target=loop, name="research-scheduler", daemon=True).start()
+    if autonomous:
+        threading.Thread(target=loop, name="research-scheduler", daemon=True).start()

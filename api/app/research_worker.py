@@ -751,13 +751,21 @@ def _loop(worker_id: str, pool: str | None = None) -> None:
             time.sleep(POLL_SECONDS)
 
 
-def start() -> None:
-    """Start the durable runner once per process: one thread per slot."""
+def start(autonomous: bool = True) -> None:
+    """Start the durable runner once per process: one thread per slot.
+
+    ``autonomous`` gates new research/audit missions only. The script pool
+    always claims: a queued ``script_write`` / ``script_package`` is a
+    creator deliverable, and ``RESEARCH_ENABLED=false`` must not strand it
+    (measured 2026-12-06: 7 script jobs sat queued for hours while ideas
+    stayed ``generating`` with empty bodies). The reaper always runs too.
+    """
     global _started
     if _started:
         return
     _started = True
-    for pool, (_, size, _) in POOLS.items():
+    pools = list(POOLS.items()) if autonomous else [("script", POOLS["script"])]
+    for pool, (_, size, _) in pools:
         for i in range(size):
             name = f"api-research-{i}" if pool == "research" else f"api-{pool}-{i}"
             threading.Thread(

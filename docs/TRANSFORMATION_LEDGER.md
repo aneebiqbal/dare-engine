@@ -168,3 +168,64 @@ resolved: guided pairing in onboarding, or a shared platform device.
 |---|---|---|
 | Snapshot inventory + backend recovery (13 branches) | isolated agent worktree | running |
 | Onboarding (Phase 3.1) | isolated agent worktree | running |
+
+## Scheduler & editorial reliability (2026-12-07, evidence/drain-and-integrity)
+
+| Change | Evidence |
+|---|---|
+| Maintenance is decoupled from `RESEARCH_ENABLED`: the minute sweep (stale-lease reap, checkpoint and device-stop resume, job reconciliation, stranded script/package recovery) and the worker reaper run while autonomous missions are off; only the claiming loops and the daily mission scheduler are gated | `tests/unit/test_maintenance_decoupled.py` |
+| Waiting no longer consumes the execution budget: stage gating uses `budget - active_seconds`, and a bounded mission lifetime (`started_epoch`, 1 h) caps how long a run may wait | `tests/unit/test_run_budget.py`, `tests/unit/test_recovery_clocks.py` |
+| Every stored idea carries a canonical editorial verdict. Recovery used to save `editorial = {}`; it now runs `intelligence.assess_candidates` (deterministic, no model) and the maintenance sweep backfills any idea still missing one | `tests/unit/test_editorial_reassessment.py`; production 19/19 reassessed, 0 unevaluated |
+| A deliberate resume clears the wall-clock deadline but never `started_epoch` or `active_seconds`, so recovery cannot replenish consumed time | `tests/unit/test_recovery_clocks.py` |
+| A parked run reports its generation budget left, not a draining wall clock | `tests/unit/test_recovery_clocks.py` |
+
+Reassessed production ideas keep `state = exploratory` / `origin =
+recovered_candidate`; 19 of 19 carry hard gates (mostly `empty_humor`,
+`no_evidenced_demand`, `low_curiosity`), so none is recommended. Creator
+decisions (status, editorial review) were not touched.
+
+Still open: `cd255506` is `interrupted` with no checkpoints and no counters
+("not started in time"), so it has no remaining mission lifetime to preserve.
+Completion needs the dedicated inference window with the memory safeguard left
+intact (swap 12.9 of 14.3 GB used at the time of writing).
+
+## Script-first product transform — Phase 0 (2026-12-06 ~22:40Z)
+
+Working tree: `products/clipdesk`. Brief: finish videos, not ideas.
+
+### Production audit (live DB)
+
+| Metric | Count |
+|---|---|
+| Complete readable scripts | **0** (all bodies empty) |
+| `script_state=generating` stuck | 6–7 |
+| `script_write.v2` stranded queued | 7 (drain now running) |
+| Archive ready scripts (`narrative[]`) | 43 in `archive_20261206_golden` |
+| Research fails waiting for worker | 8 |
+
+### Root causes
+
+1. `mode_script_limit(standard|autonomous)` returned **0** → research never
+   auto-enqueued scripts (ideas-only by design). Fixed: cream-of-crop 1–3.
+2. `RESEARCH_ENABLED=false` → `start(autonomous=False)` started **no claim
+   loops** (reaper only), so queued `script_write` never ran. Fixed: script
+   pool always claims; research/audit pools stay gated.
+3. Golden Time `interactive` admitted only P0; `script_package` was P3;
+   `script_write` missing from `KIND_CLASS`. Fixed: interactive admits
+   P0–P2; script kinds → P2_DEVELOP.
+4. No first-class Scripts destination in creator nav.
+
+### Landed
+
+- Code: `research_worker.py`, `golden_time.py`, `intelligence.py`,
+  `web/app/scripts/page.tsx`, `nav-model.ts`, `studio.tsx` + unit tests.
+- Host: `RESEARCH_ENABLED=true`, `golden_time:mode=balanced`, stranded
+  `lab_invent` cancelled, API restarted; hot-patched API files onto VPS.
+- Evidence: `holds_lease=true`; `script_write` 1 running / 6 queued;
+  hotpatch strings present on host.
+
+### Open
+
+- Rebuild/promote web release so `/scripts` is live on `current-web`.
+- First drained script → `ready` → open on Scripts (milestone).
+- Phase 13 archive recovery; Phase 9 Today redesign; certs A–E.
