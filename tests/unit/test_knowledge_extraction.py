@@ -4,6 +4,7 @@ Hermetic: no network, no database. The fetch and the writer are recorders.
 """
 from __future__ import annotations
 
+import datetime
 import pathlib
 import sys
 import time
@@ -113,6 +114,34 @@ def test_a_garbage_pdf_returns_no_text_without_raising():
     assert knowledge.extract_pdf(b"not a pdf at all") == ""
 
 
+LONG_ARTICLE = (
+    "Introduction. This paper studies an old protocol. Gopher still serves "
+    "documents over port 70 without a browser. Modern CDNs cache the responses. "
+    "We measured latency across twelve relays. Unrelated cooking recipes follow. "
+    "The relays answered in under a second on average."
+)
+
+
+def test_the_most_relevant_passage_is_chosen_not_the_whole_document():
+    record = {"summary": "snippet", "published_at": "2024-01-01T00:00:00+00:00",
+              "extracted_text": LONG_ARTICLE}
+    topic = {"name": "Gopher protocol", "keywords": ["gopher", "port 70"]}
+
+    attached = knowledge.attach_passages([record], topic)
+
+    assert attached == 1 and record["passage"] is True
+    assert "gopher" in record["summary"].lower()
+    assert len(record["summary"]) <= knowledge.PASSAGE_CHARS
+    assert record["published_at"] == "2024-01-01T00:00:00+00:00", \
+        "an old discovery must not look newly published"
+
+
+def test_records_without_extracted_text_are_left_alone():
+    records = [{"summary": "keep me", "source_url": "https://example.test/a"}]
+    assert knowledge.attach_passages(records, {"name": "Anything"}) == 0
+    assert records[0]["summary"] == "keep me"
+
+
 def test_refresh_refetches_only_what_is_due_and_reports_it(monkeypatch):
     writer = _wire(monkeypatch, {"https://example.test/gopher": PAGE.encode()})
     monkeypatch.setattr(knowledge, "refresh_due", lambda limit: [{
@@ -123,9 +152,30 @@ def test_refresh_refetches_only_what_is_due_and_reports_it(monkeypatch):
 
     outcome = knowledge.refresh(limit=4)
 
-    assert outcome == {"due": 1, "refreshed": 1}
+    assert outcome == {"due": 1, "refreshed": 1, "changed": 0}
     sql, params = writer.rows[0]
     assert params[3] == "refresh.trafilatura"
+
+
+def test_a_changed_page_is_dated_as_a_change_not_a_new_publication(monkeypatch):
+    writer = _wire(monkeypatch, {
+        "https://example.test/gopher": PAGE.encode()})
+    monkeypatch.setattr(knowledge, "refresh_due", lambda limit: [{
+        "source_url": "https://example.test/gopher"}])
+    monkeypatch.setattr(knowledge, "_by_url", lambda url: {
+        "id": "row-1", "content_hash": "a" * 64, "title": "Old title",
+        "provider": "rss", "kind": "article",
+        "published_at": datetime.datetime(2019, 5, 1, tzinfo=datetime.timezone.utc),
+        "topic_id": None, "channel_id": None})
+
+    outcome = knowledge.refresh(limit=1)
+
+    assert outcome["changed"] == 1
+    sql, params = writer.rows[0]
+    assert sql.startswith("UPDATE evidence_items SET content")
+    assert "content_changed_at = now()" in sql
+    assert "published_at" not in sql.split("WHERE")[0], \
+        "the source's own publication date must not be rewritten"
 
 
 def test_refresh_skips_a_dead_page(monkeypatch):
@@ -137,7 +187,8 @@ def test_refresh_skips_a_dead_page(monkeypatch):
         "method": "feed.entry", "kind": "article",
         "topic_id": None, "channel_id": None}])
     monkeypatch.setattr(connectors, "_fetch", dead)
-    assert knowledge.refresh() == {"due": 1, "refreshed": 0}
+    monkeypatch.setattr(knowledge, "_by_url", lambda url: None)
+    assert knowledge.refresh() == {"due": 1, "refreshed": 0, "changed": 0}
 
 
 def test_an_unreadable_page_does_not_stop_the_rest(monkeypatch):
