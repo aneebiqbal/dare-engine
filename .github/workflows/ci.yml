@@ -5,12 +5,13 @@ on:
     branches: ["**"]
   pull_request:
 
-# A newer push to the same branch supersedes an older run: the deploy gate
-# refuses any certified commit that is not origin/main anyway, so finishing a
-# superseded 70-minute acceptance run only delays the run that can deploy.
+# On feature branches a newer push supersedes an older run. On main every
+# commit runs to completion: main moves every few minutes, so cancelling
+# superseded runs there meant no main run ever finished and the CI-gated
+# deploy could never fire.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || 'branch' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   accept:
