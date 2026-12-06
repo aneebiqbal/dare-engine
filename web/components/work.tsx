@@ -63,7 +63,7 @@ export function WorkHeader({
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex flex-col gap-2">
         <span className="folio">{eyebrow}</span>
-        <h1 className="text-balance text-[clamp(2rem,4vw,3rem)] font-semibold leading-[1.05] tracking-[-0.02em]">
+        <h1 className="title-page text-balance">
           {title}
         </h1>
       </div>
@@ -93,7 +93,7 @@ export function Section({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
+        <h2 className="title-card flex items-center gap-2">
           {live && <LiveDot tone="accent" label="live" />}
           {title}
           {count != null && <span className="font-mono text-xs text-muted">({count})</span>}

@@ -332,7 +332,8 @@ def _channel_runs(channel_id: str) -> list[dict]:
         "(SELECT count(*) FROM video_ideas vi WHERE vi.run_id = r.id), "
         "r.result->>'no_new_opportunities', "
         "r.result->>'outcome', "
-        "COALESCE((r.counters->>'evidence_reused')::int, 0) "
+        "COALESCE((r.counters->>'evidence_reused')::int, 0), "
+        "COALESCE((to_jsonb(r)->>'pause_requested')::boolean, false) "
         "FROM research_runs r LEFT JOIN topics t ON t.id = r.topic_id "
         "LEFT JOIN channel_interests ci ON ci.id::text = to_jsonb(r)->>'interest_id' "
         "WHERE r.channel_id = %s ORDER BY r.created_at DESC LIMIT %s",
@@ -340,7 +341,7 @@ def _channel_runs(channel_id: str) -> list[dict]:
     out = []
     for (rid, status, stage, detail, mode, created, finished, error, counters, sc,
          resumed_from, interest_id, topic, label, plan, ideas, no_new, outcome,
-         reused_n) in rows:
+         reused_n, pause_requested) in rows:
         counters = _json(counters, {}) or {}
         out.append({
             "id": rid, "status": status, "stage": stage, "detail": detail, "mode": mode,
@@ -352,6 +353,7 @@ def _channel_runs(channel_id: str) -> list[dict]:
             "no_new": str(no_new).lower() == "true",
             "outcome": outcome or None,
             "evidence_reused": int(reused_n or 0),
+            "pause_requested": bool(pause_requested) and status != "paused",
             "_created": created,
         })
     return out
@@ -525,6 +527,7 @@ def group_investigations(runs: list[dict], daily: list[dict]) -> list[dict]:
                 "finished_at": ln["latest"]["finished_at"],
                 "outcome": topic_outcome(ln["latest"]),
                 "evidence_reused": ln["latest"].get("evidence_reused") or 0,
+                "pause_requested": bool(ln["latest"].get("pause_requested")),
                 "attempts": [{"run_id": a["id"], "status": a["status"],
                               "created_at": a["created_at"], "error": a["error"]}
                              for a in ln["attempts"]],
@@ -631,8 +634,74 @@ def _channel_ideas(user: dict, channel_id: str) -> tuple[list[dict], list[dict]]
     return summaries, raw
 
 
+_EFFORT_LEVELS = ("easy", "moderate", "hard")
+_READINESS = ("concept_ready", "script_ready")
+
+
+def card_copy(row: dict) -> dict:
+    """The creator-facing card fields of one idea, from its stored JSON.
+
+    Reads the round-4 idea artifact (contract 4: ``premise_sentence``,
+    ``production_effort {level, why}``, ``readiness``, ``exploratory`` …) from
+    the idea's ``concept`` dict or its top-level JSON, and falls back to the
+    older ``concept.premise`` / ``promise`` / ``angle`` and the text
+    ``production_effort`` column. Absent fields stay absent: nothing is
+    invented, and an idea without a premise shows only its title.
+    """
+    concept = _json(row.get("concept"), {}) or {}
+    if not isinstance(concept, dict):
+        concept = {}
+    top = _json(row.get("artifact"), {}) or {}
+    if not isinstance(top, dict):
+        top = {}
+
+    def pick(key):
+        for src in (concept, top):
+            value = src.get(key)
+            if value not in (None, "", [], {}):
+                return value
+        return None
+
+    def text(value, limit):
+        if not isinstance(value, str):
+            return None
+        value = " ".join(value.split())
+        return value[:limit] if value else None
+
+    out: dict = {}
+    premise = text(pick("premise_sentence"), 260) or text(concept.get("premise"), 260) \
+        or text(row.get("promise"), 260) or text(row.get("angle"), 260)
+    if premise:
+        out["premise"] = premise
+    for key, limit in (("reason_to_watch", 220), ("target_audience", 160),
+                       ("mechanism", 80), ("viewer_payoff", 220), ("twist", 220),
+                       ("original_contribution", 220)):
+        value = text(pick(key), limit)
+        if value:
+            out[key] = value
+    effort = pick("production_effort")
+    if isinstance(effort, dict) and effort.get("level") in _EFFORT_LEVELS:
+        out["effort"] = {"level": effort["level"], "why": text(effort.get("why"), 200)}
+    elif isinstance(row.get("production_effort"), str) and row["production_effort"].strip():
+        legacy = row["production_effort"].strip().lower()
+        level = {"low": "easy", "medium": "moderate", "high": "hard"}.get(legacy, legacy)
+        out["production_effort"] = row["production_effort"].strip()
+        if level in _EFFORT_LEVELS:
+            out["effort"] = {"level": level, "why": None}
+    readiness = pick("readiness")
+    if readiness in _READINESS:
+        out["readiness"] = readiness
+    exploratory = pick("exploratory")
+    if isinstance(exploratory, bool):
+        out["exploratory"] = exploratory
+    resources = pick("required_resources")
+    if isinstance(resources, list):
+        out["required_resources"] = [text(r, 80) for r in resources if text(r, 80)][:6]
+    return out
+
+
 def _attach_card_copy(summaries: list[dict]) -> None:
-    """Premise and recording effort for the overview cards.
+    """Premise, effort and readiness for the idea cards (see ``card_copy``).
 
     Additive only. A database that predates ``concept`` or ``production_effort``
     leaves the cards with a title and no invented sentence.
@@ -642,24 +711,22 @@ def _attach_card_copy(summaries: list[dict]) -> None:
         return
     try:
         rows = db.read(
-            "SELECT id::text, "
-            "left(COALESCE("
-            " NULLIF(btrim(concept->>'premise'), ''),"
-            " NULLIF(btrim(promise), ''),"
-            " NULLIF(btrim(angle), '')"
-            "), 220), "
-            "NULLIF(btrim(production_effort), '') "
-            "FROM video_ideas WHERE id::text = ANY(%s)",
+            "SELECT id::text, concept, promise, angle, production_effort, "
+            "jsonb_strip_nulls(jsonb_build_object("
+            " 'premise_sentence', to_jsonb(i)->'premise_sentence',"
+            " 'production_effort', to_jsonb(i)->'production_effort_detail',"
+            " 'readiness', to_jsonb(i)->'readiness',"
+            " 'exploratory', to_jsonb(i)->'exploratory')) "
+            "FROM video_ideas i WHERE id::text = ANY(%s)",
             (ids,))
     except Exception:  # noqa: BLE001 - older databases lack concept or effort
         return
-    by = {rid: (premise, effort) for rid, premise, effort in rows}
+    by = {}
+    for rid, concept, promise, angle, effort, artifact in rows:
+        by[rid] = card_copy({"concept": concept, "promise": promise, "angle": angle,
+                             "production_effort": effort, "artifact": artifact})
     for s in summaries:
-        premise, effort = by.get(s["id"], (None, None))
-        if premise:
-            s["premise"] = premise
-        if effort:
-            s["production_effort"] = effort
+        s.update(by.get(s["id"], {}))
 
 
 def _archived_count(channel_id: str) -> int:
@@ -880,9 +947,17 @@ def _worker_for(user_id: str) -> dict:
 
 
 def build_workspace(user: dict, channel_id: str, channel_name: str | None) -> dict:
-    runs = _channel_runs(channel_id)
+    marks = _marks_for(user["id"], channel_id)
+    # round4/H: archived runs leave every active list (a live run never is).
+    runs = [r for r in _channel_runs(channel_id)
+            if r["id"] not in marks["archived"]["run"] or r["status"] in LIVE_RUN]
     daily = _daily_reports(channel_id)
-    ideas, _raw = _channel_ideas(user, channel_id)
+    ideas, raw = _channel_ideas(user, channel_id)
+    favorites = marks["favorite"]["idea"]
+    stage_rows = {r["id"]: r for r in raw}
+    for i in ideas:
+        if i["id"] in favorites:
+            i["favorite"] = True
     buckets = bucket_ideas(ideas)
     scripts = _script_buckets(ideas)
     worker = _worker_for(user["id"])
@@ -914,6 +989,13 @@ def build_workspace(user: dict, channel_id: str, channel_name: str | None) -> di
         "incidents": incidents,
         "completed": _completions(runs, ideas, daily),
         "next": _next_steps(buckets, scripts, incidents, runs, int(interests[0] or 0), daily),
+        "favorites": sorted(favorites),
+        "archived": {"topic_ids": sorted(marks["archived"]["topic"]),
+                     "runs": len(marks["archived"]["run"]),
+                     "topics": len(marks["archived"]["topic"])},
+        "journey": journey([{**i, "has_recording": bool(stage_rows.get(i["id"], {}).get("has_recording"))}
+                            for i in ideas],
+                           int(interests[1] or 0) - len(marks["archived"]["topic"]), favorites),
     }
 
 
@@ -1127,3 +1209,338 @@ def admin_completed(request: Request):
         daily_done = None
     return {"runs": runs, "counts": {"runs": int(counts[0] or 0), "ideas": int(counts[1] or 0),
                                      "scripts": int(counts[2] or 0), "daily": daily_done}}
+
+
+# --- round4/H: marks (archive / favorite), history and the creator journey -----
+#
+# Archive hides an idea, research run or topic from the active views; History
+# lists it with Restore. Nothing is deleted: ideas keep their evidence and
+# feedback, runs their results, topics their research. Ideas use the idea's own
+# status (PATCH /ideas/{id}: archived <-> candidate) so research keeps reading
+# archived concepts for duplicate detection; runs and topics carry a ui_marks
+# row. A topic is also paused while archived so daily discovery skips it.
+
+MARK_KINDS = ("idea", "run", "topic")
+MAX_MARK_IDS = 100
+
+# The creator journey: Choose topic -> review ideas -> select a favorite ->
+# script -> recording -> footage -> edit -> publish and learn.
+JOURNEY = (
+    ("topic", "Topic chosen"),
+    ("ideas", "Ideas ready"),
+    ("favorite", "Favorite selected"),
+    ("script", "Script ready"),
+    ("recording", "Recording"),
+    ("footage", "Footage in"),
+    ("edit", "Edited"),
+    ("published", "Published"),
+)
+_RECORDING = ("assigned", "preparing", "ready_to_record")
+_FOOTAGE = ("recorded",)
+_EDIT = ("editing", "review_required", "changes_requested", "ready_to_publish")
+_PUBLISHED = ("published", "learning")
+
+
+def _marks_for(user_id: str, channel_id: str) -> dict[str, dict[str, set]]:
+    """{mark: {kind: {ref_id}}}; empty before migration 0102."""
+    out: dict[str, dict[str, set]] = {"archived": {k: set() for k in MARK_KINDS},
+                                      "favorite": {k: set() for k in MARK_KINDS}}
+    try:
+        rows = db.read("SELECT kind, ref_id::text, mark FROM ui_marks "
+                       "WHERE user_id = %s AND channel_id = %s", (user_id, channel_id))
+    except Exception:  # noqa: BLE001 - before migration 0102
+        return out
+    for kind, ref, mark in rows:
+        if mark in out and kind in MARK_KINDS:
+            out[mark][kind].add(ref)
+    return out
+
+
+def _stage_of(idea: dict) -> int:
+    """The last journey step this idea has reached (index into JOURNEY)."""
+    prod = idea.get("production_status") or "idea"
+    if prod in _PUBLISHED:
+        return 7
+    if prod in _EDIT:
+        return 6
+    if prod in _FOOTAGE or idea.get("has_recording"):
+        return 5
+    if prod in _RECORDING:
+        return 4
+    chosen = bool(idea.get("favorite")) or idea.get("status") == "approved"
+    if chosen and idea.get("script_state") == "ready":
+        return 3
+    if chosen:
+        return 2
+    return 1
+
+
+def journey(ideas: list[dict], topics: int, favorites: set[str]) -> dict:
+    """The channel's place on the creator journey and its one next action.
+
+    ``ideas`` are the channel's idea summaries (archived and rejected ones are
+    ignored). The focus is the idea furthest along, a favorite first; each step
+    is read from stored state (status, script state, production status,
+    recordings), never assumed. ``next`` names the first step not reached.
+    """
+    live = [dict(i, favorite=i["id"] in favorites) for i in ideas
+            if i.get("status") not in ("rejected", "archived")]
+    focus = None
+    reached = 1 if topics else 0  # number of steps reached
+    if live:
+        focus = max(live, key=lambda i: (_stage_of(i), bool(i.get("favorite")),
+                                         bool(i.get("recommended")), i.get("score") or 0))
+        reached = max(_stage_of(focus) + 1, 2)
+    steps = [{"id": sid, "label": label, "done": n < reached, "current": n == reached}
+             for n, (sid, label) in enumerate(JOURNEY)]
+    title = (focus or {}).get("title") or "this idea"
+    fid = (focus or {}).get("id")
+    nxt = {
+        0: ("Choose a topic", "Pick what this channel makes videos about.", None, "topics"),
+        1: ("Get today's ideas", "Research a topic to get 4–5 video ideas.", None, "topics"),
+        2: ("Pick your favorite idea", "Read the ideas and choose the one to make.", None, "ideas"),
+        3: ("Get the script ready", f"“{title}” needs its script.",
+            fid and f"/research/ideas/{fid}", "scripts"),
+        4: ("Prepare the recording", f"Read the scenes of “{title}” and set up.", None, "recording"),
+        5: ("Import your footage", f"Add the takes you recorded for “{title}”.", None, "editing"),
+        6: ("Edit and export", f"Cut “{title}” and export it.", None, "editing"),
+        7: ("Publish and learn", f"Publish “{title}” and record how it did.", None, "publishing"),
+    }
+    if reached >= len(JOURNEY):
+        action = {"title": "Start the next video", "detail": "This one is published. Pick a new idea.",
+                  "href": None, "view": "ideas"}
+    else:
+        t, d, h, v = nxt[reached]
+        action = {"title": t, "detail": d, "href": h, "view": v}
+    return {"steps": steps, "reached": reached,
+            "stage": JOURNEY[min(reached, len(JOURNEY) - 1)][0],
+            "complete": reached >= len(JOURNEY),
+            "focus": {"id": fid, "title": focus.get("title"),
+                      "favorite": bool(focus.get("favorite"))} if focus else None,
+            "next": action}
+
+
+def _drop_ws_cache(user_id: str, channel_id: str) -> None:
+    with _WS_LOCK:
+        _WS_CACHE.pop((user_id, channel_id), None)
+
+
+def _ids(raw) -> list[str]:
+    from fastapi import HTTPException
+
+    if not isinstance(raw, list) or not raw:
+        raise HTTPException(422, "ids must be a non-empty list")
+    if len(raw) > MAX_MARK_IDS:
+        raise HTTPException(422, f"at most {MAX_MARK_IDS} ids at a time")
+    out = []
+    for value in raw:
+        try:
+            out.append(str(uuid.UUID(str(value))))
+        except ValueError:
+            raise HTTPException(422, "ids must be uuids")
+    return list(dict.fromkeys(out))
+
+
+def _record_signal(user_id: str, channel_id: str, idea_id: str, signal: str) -> None:
+    """Learning signal (contract 2, owner F); a no-op until creative_memory exists."""
+    try:
+        from . import creative_memory  # type: ignore[attr-defined]
+
+        creative_memory.record_signal(user_id, channel_id, idea_id, signal)
+    except Exception:  # noqa: BLE001 - ImportError before F merges; never blocks the action
+        pass
+
+
+def _set_mark(cur, user_id, channel_id, kind, ref, mark, prior=None) -> None:
+    cur.execute(
+        "INSERT INTO ui_marks (user_id, channel_id, kind, ref_id, mark, prior_status) "
+        "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (user_id, kind, ref_id, mark) "
+        "DO UPDATE SET created_at = now()",
+        (user_id, channel_id, kind, ref, mark, prior))
+
+
+@router.post("/me/ui/channels/{channel_id}/archive")
+def archive_items(channel_id: str, request: Request, payload: dict):
+    """Archive (or with ``restore: true`` bring back) ideas, runs or topics.
+
+    Body: ``{kind: idea|run|topic, ids: [uuid, ...] (≤ 100), restore?: bool}``.
+    Returns ``{kind, restore, done: [ids], skipped: [{id, reason}]}``. Ideas go
+    through the idea's own update route, so every gate and audit entry of
+    PATCH /ideas applies; a research run still in flight cannot be archived.
+    """
+    from fastapi import HTTPException
+
+    user = current_user(request)
+    cid, _name = _owned_channel(channel_id, user["id"])
+    kind = payload.get("kind")
+    if kind not in MARK_KINDS:
+        raise HTTPException(422, "kind must be idea, run or topic")
+    ids = _ids(payload.get("ids"))
+    restore = bool(payload.get("restore"))
+    done: list[str] = []
+    skipped: list[dict] = []
+
+    if kind == "idea":
+        from . import ideas as ideas_mod
+
+        owned = dict(db.read(
+            "SELECT id::text, status FROM video_ideas WHERE channel_id = %s AND id::text = ANY(%s)",
+            (cid, ids)))
+        for iid in ids:
+            if iid not in owned:
+                skipped.append({"id": iid, "reason": "not an idea of this channel"})
+                continue
+            if restore and owned[iid] != "archived":
+                skipped.append({"id": iid, "reason": "not archived"})
+                continue
+            if not restore and owned[iid] == "archived":
+                done.append(iid)
+                continue
+            try:
+                ideas_mod.patch_idea(iid, request, {"status": "candidate" if restore else "archived"})
+            except HTTPException as exc:
+                skipped.append({"id": iid, "reason": str(exc.detail)})
+                continue
+            done.append(iid)
+            if not restore:
+                _record_signal(user["id"], cid, iid, "archived")
+        if done:
+            try:
+                with db.session() as conn, conn.cursor() as cur:
+                    for iid in done:
+                        if restore:
+                            cur.execute("DELETE FROM ui_marks WHERE user_id = %s AND kind = 'idea' "
+                                        "AND ref_id = %s AND mark = 'archived'", (user["id"], iid))
+                        else:
+                            _set_mark(cur, user["id"], cid, "idea", iid, "archived", owned[iid])
+                            cur.execute("DELETE FROM ui_marks WHERE user_id = %s AND kind = 'idea' "
+                                        "AND ref_id = %s AND mark = 'favorite'", (user["id"], iid))
+            except Exception:  # noqa: BLE001 - before migration 0102 the status is enough
+                pass
+    else:
+        table = "research_runs" if kind == "run" else "channel_interests"
+        owned = dict(db.read(f"SELECT id::text, status FROM {table} "
+                             "WHERE channel_id = %s AND id::text = ANY(%s)", (cid, ids)))
+        try:
+            prior = dict(db.read(
+                "SELECT ref_id::text, prior_status FROM ui_marks WHERE user_id = %s "
+                "AND kind = %s AND mark = 'archived' AND ref_id::text = ANY(%s)",
+                (user["id"], kind, ids)))
+        except Exception:  # noqa: BLE001
+            raise HTTPException(503, "archive needs migration 0102")
+        with db.session() as conn, conn.cursor() as cur:
+            for rid in ids:
+                if rid not in owned:
+                    skipped.append({"id": rid, "reason": f"not a {kind} of this channel"})
+                    continue
+                if restore:
+                    if rid not in prior:
+                        skipped.append({"id": rid, "reason": "not archived"})
+                        continue
+                    cur.execute("DELETE FROM ui_marks WHERE user_id = %s AND kind = %s "
+                                "AND ref_id = %s AND mark = 'archived'", (user["id"], kind, rid))
+                    if kind == "topic" and prior.get(rid) in ("active", "paused"):
+                        cur.execute("UPDATE channel_interests SET status = %s, updated_at = now() "
+                                    "WHERE id = %s AND channel_id = %s", (prior[rid], rid, cid))
+                    done.append(rid)
+                    continue
+                if kind == "run" and owned[rid] in LIVE_RUN:
+                    skipped.append({"id": rid, "reason": "still running — stop it first"})
+                    continue
+                _set_mark(cur, user["id"], cid, kind, rid, "archived",
+                          prior.get(rid) or owned[rid])
+                if kind == "topic":
+                    cur.execute("UPDATE channel_interests SET status = 'paused', updated_at = now() "
+                                "WHERE id = %s AND channel_id = %s", (rid, cid))
+                done.append(rid)
+    if done:
+        from .users import audit
+
+        audit(user["id"], f"ui.{kind}.{'restore' if restore else 'archive'}", "creator_channel",
+              cid, {"count": len(done)})
+    _drop_ws_cache(user["id"], cid)
+    return {"kind": kind, "restore": restore, "done": done, "skipped": skipped}
+
+
+@router.post("/me/ui/channels/{channel_id}/favorite")
+def favorite_idea(channel_id: str, request: Request, payload: dict):
+    """Pick (``on: true``) or unpick the channel's favorite idea.
+
+    One favorite per channel: a new pick replaces the previous one. It is the
+    journey's "favorite selected" step and a ``liked`` learning signal.
+    """
+    from fastapi import HTTPException
+
+    user = current_user(request)
+    cid, _name = _owned_channel(channel_id, user["id"])
+    iid = _ids([payload.get("idea_id")])[0]
+    on = payload.get("on", True) is not False
+    rows = db.read("SELECT status FROM video_ideas WHERE id = %s AND channel_id = %s", (iid, cid))
+    if not rows:
+        raise HTTPException(404, "idea not found")
+    if on and rows[0][0] in ("archived", "rejected"):
+        raise HTTPException(409, "restore the idea before picking it")
+    try:
+        with db.session() as conn, conn.cursor() as cur:
+            cur.execute("DELETE FROM ui_marks WHERE user_id = %s AND channel_id = %s "
+                        "AND kind = 'idea' AND mark = 'favorite'", (user["id"], cid))
+            if on:
+                _set_mark(cur, user["id"], cid, "idea", iid, "favorite")
+    except Exception:  # noqa: BLE001
+        raise HTTPException(503, "favorites need migration 0102")
+    if on:
+        _record_signal(user["id"], cid, iid, "liked")
+    _drop_ws_cache(user["id"], cid)
+    return {"idea_id": iid, "favorite": on}
+
+
+@router.get("/me/ui/channels/{channel_id}/history")
+def channel_history(channel_id: str, request: Request):
+    """Archived ideas, runs and topics (restorable), and research failures
+    older than the 72 h the workspace shows. Read-only."""
+    user = current_user(request)
+    cid, _name = _owned_channel(channel_id, user["id"])
+    archived_at: dict[tuple, str] = {}
+    try:
+        for kind, ref, at in db.read(
+                "SELECT kind, ref_id::text, created_at FROM ui_marks WHERE user_id = %s "
+                "AND channel_id = %s AND mark = 'archived'", (user["id"], cid)):
+            archived_at[(kind, ref)] = _iso(at)
+    except Exception:  # noqa: BLE001 - before migration 0102
+        pass
+    ideas = [{"id": rid, "title": title or "Untitled idea",
+              "archived_at": archived_at.get(("idea", rid)) or _iso(updated)}
+             for rid, title, updated in db.read(
+                 "SELECT id::text, title, updated_at FROM video_ideas WHERE channel_id = %s "
+                 "AND status = 'archived' ORDER BY updated_at DESC LIMIT 200", (cid,))]
+    run_ids = [ref for (kind, ref) in archived_at if kind == "run"]
+    topic_ids = [ref for (kind, ref) in archived_at if kind == "topic"]
+    runs = []
+    if run_ids:
+        runs = [{"id": rid, "label": label or topic or "Channel research", "status": status,
+                 "created_at": _iso(created), "error": error, "ideas": int(n or 0),
+                 "archived_at": archived_at.get(("run", rid))}
+                for rid, label, topic, status, created, error, n in db.read(
+                    "SELECT r.id::text, ci.label, t.name, r.status, r.created_at, left(r.error, 200), "
+                    "(SELECT count(*) FROM video_ideas vi WHERE vi.run_id = r.id) "
+                    "FROM research_runs r LEFT JOIN topics t ON t.id = r.topic_id "
+                    "LEFT JOIN channel_interests ci ON ci.id::text = to_jsonb(r)->>'interest_id' "
+                    "WHERE r.channel_id = %s AND r.id::text = ANY(%s) ORDER BY r.created_at DESC",
+                    (cid, run_ids))]
+    topics = []
+    if topic_ids:
+        topics = [{"id": rid, "label": label, "archived_at": archived_at.get(("topic", rid))}
+                  for rid, label in db.read(
+                      "SELECT id::text, label FROM channel_interests WHERE channel_id = %s "
+                      "AND id::text = ANY(%s) ORDER BY label", (cid, topic_ids))]
+    failures = [{"id": rid, "label": label or topic or "Channel research",
+                 "created_at": _iso(created), "error": error,
+                 "archived": ("run", rid) in archived_at}
+                for rid, label, topic, created, error in db.read(
+                    "SELECT r.id::text, ci.label, t.name, r.created_at, left(r.error, 300) "
+                    "FROM research_runs r LEFT JOIN topics t ON t.id = r.topic_id "
+                    "LEFT JOIN channel_interests ci ON ci.id::text = to_jsonb(r)->>'interest_id' "
+                    "WHERE r.channel_id = %s AND r.status = 'failed' "
+                    "AND r.created_at <= now() - interval '72 hours' "
+                    "ORDER BY r.created_at DESC LIMIT 50", (cid,))]
+    return {"ideas": ideas, "runs": runs, "topics": topics, "old_failures": failures}

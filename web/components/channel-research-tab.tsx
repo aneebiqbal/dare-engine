@@ -111,7 +111,14 @@ function TopicRow({ t, channelId, onChanged }: { t: InvestigationTopic; channelI
       {t.error && t.status === "failed" ? <p className="break-words text-xs text-danger">{t.error}</p> : null}
       {live && t.detail ? <p className="text-xs text-muted">{t.detail}</p> : null}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <RunControls runId={t.run_id} status={t.status} label={t.label} onChanged={onChanged} onAgain={again} />
+        <RunControls
+          runId={t.run_id}
+          status={t.status}
+          label={t.label}
+          onChanged={onChanged}
+          onAgain={again}
+          pauseRequested={!!t.pause_requested}
+        />
         <button type="button" aria-expanded={open === "evidence"} onClick={() => toggle("evidence")} className="text-xs text-muted hover:text-text">
           {open === "evidence" ? "Hide evidence" : "Evidence"}
         </button>

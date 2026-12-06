@@ -565,6 +565,9 @@ export function LiveExecution({
                       {time}
                     </span>
                   )}
+                  {a.pause_requested ? (
+                    <span className="text-xs text-muted" role="status">Pausing at the next checkpoint</span>
+                  ) : null}
                   {a.pause && (
                     <Button
                       variant="ghost"

@@ -12,6 +12,47 @@ export type WorkspaceIdea = IdeaSummary & {
   premise?: string | null;
   /** low | medium | high, as stored on the idea. */
   production_effort?: string | null;
+  /* Idea artifact (round-4 contract 4, owner D), read by ui_feeds.card_copy.
+     Each field is absent when the idea does not carry it — never invented. */
+  effort?: { level: "easy" | "moderate" | "hard"; why: string | null } | null;
+  readiness?: "concept_ready" | "script_ready" | null;
+  exploratory?: boolean | null;
+  reason_to_watch?: string | null;
+  target_audience?: string | null;
+  mechanism?: string | null;
+  viewer_payoff?: string | null;
+  twist?: string | null;
+  original_contribution?: string | null;
+  required_resources?: string[] | null;
+  /** The creator picked this idea to make next. */
+  favorite?: boolean;
+};
+
+export type JourneyStepId = "topic" | "ideas" | "favorite" | "script" | "recording" | "footage" | "edit" | "published";
+
+export type Journey = {
+  steps: { id: JourneyStepId; label: string; done: boolean; current: boolean }[];
+  reached: number;
+  stage: JourneyStepId;
+  complete: boolean;
+  focus: { id: string; title: string | null; favorite: boolean } | null;
+  next: { title: string; detail: string; href: string | null; view: string };
+};
+
+export type ArchiveKind = "idea" | "run" | "topic";
+
+export type ArchiveResult = {
+  kind: ArchiveKind;
+  restore: boolean;
+  done: string[];
+  skipped: { id: string; reason: string }[];
+};
+
+export type ChannelHistory = {
+  ideas: { id: string; title: string; archived_at: string | null }[];
+  runs: { id: string; label: string; status: string; created_at: string | null; error: string | null; ideas: number; archived_at: string | null }[];
+  topics: { id: string; label: string; archived_at: string | null }[];
+  old_failures: { id: string; label: string; created_at: string | null; error: string | null; archived: boolean }[];
 };
 
 export type WorkspaceRun = {
@@ -33,6 +74,8 @@ export type WorkspaceRun = {
   no_new: boolean;
   outcome?: string | null;
   evidence_reused?: number;
+  /** A pause was requested and lands at the next checkpoint (survives a refresh). */
+  pause_requested?: boolean;
 };
 
 export type InvestigationTopic = {
@@ -49,6 +92,7 @@ export type InvestigationTopic = {
   no_new: boolean;
   outcome?: string | null;
   evidence_reused?: number;
+  pause_requested?: boolean;
   created_at: string | null;
   finished_at: string | null;
   attempts: { run_id: string; status: string; created_at: string | null; error: string | null }[];
@@ -167,6 +211,10 @@ export type Workspace = {
   incidents: Incident[];
   completed: Completion[];
   next: NextStep[];
+  /** Round 4 (H). Absent on an older server. */
+  favorites?: string[];
+  archived?: { topic_ids: string[]; runs: number; topics: number };
+  journey?: Journey;
 };
 
 export type ProviderHealth = {
@@ -244,6 +292,12 @@ export const workspaceApi = {
     dashboardRequest<unknown>("POST", `/me/research-runs/${runId}/instructions`, { text }),
   regenerate: (ideaId: string) => dashboardRequest<unknown>("POST", `/ideas/${ideaId}/regenerate`),
   deepen: (ideaId: string) => dashboardRequest<{ id?: string; status?: string }>("POST", `/ideas/${ideaId}/deepen`, {}),
+  /** Archive (or restore) ideas, research runs or topics. Nothing is deleted. */
+  archive: (channelId: string, kind: ArchiveKind, ids: string[], restore = false) =>
+    dashboardRequest<ArchiveResult>("POST", `/me/ui/channels/${channelId}/archive`, { kind, ids, restore }),
+  favorite: (channelId: string, ideaId: string, on = true) =>
+    dashboardRequest<{ idea_id: string; favorite: boolean }>("POST", `/me/ui/channels/${channelId}/favorite`, { idea_id: ideaId, on }),
+  history: (channelId: string) => dashboardRequest<ChannelHistory>("GET", `/me/ui/channels/${channelId}/history`),
 };
 
 export const LIVE_STATES = new Set(["queued", "running", "waiting"]);

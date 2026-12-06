@@ -30,7 +30,9 @@ import {
   LiveExecution,
   Welcome,
 } from "./dashboard-sections";
-import { ExecutionSummarySlot, TodaysOpportunitiesSlot } from "./integration-slots";
+import { ExecutionSummarySlot } from "./integration-slots";
+import { Disclosure } from "./studio-kit";
+import { OpportunitiesForChannel, ReadyToRecord } from "./dashboard-priorities";
 import { BestOpportunity, DailySummary, ProductionNext, SuggestedTopics } from "./dashboard-today";
 import { RuntimePanel } from "./dashboard-runtime";
 import { useActivityControl } from "./activity-provider";
@@ -420,13 +422,19 @@ export function Dashboard() {
     ? bestOpportunity(mergeIdeas(qualified ?? [], data.ideas.filter((i) => i.recommended)))
     : null;
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  // Only what stops all work (no computer, computer offline) stays on top;
+  // failures and counts live in History below.
+  const STOPS_ALL = new Set(["worker_offline", "waiting_for_worker"]);
+  const blockers = (data?.actions ?? []).filter((a) => STOPS_ALL.has(a.kind));
+  const warnings = (data?.actions ?? []).filter((a) => !STOPS_ALL.has(a.kind));
+  const queued = active.filter((a) => !isExecuting(a));
   const openPicker = () => {
     setStartError(null);
     setPickerOpen(true);
   };
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex min-w-0 flex-col gap-6">
       <WorkHeader
         eyebrow={today}
         title="Dashboard"
@@ -434,7 +442,7 @@ export function Dashboard() {
         actions={
           data && channels.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" onClick={openPicker}>
+              <Button size="sm" variant="outline" onClick={openPicker}>
                 <Icon name="search" /> Run research
               </Button>
               <LinkButton href="/channels/new">
@@ -459,30 +467,63 @@ export function Dashboard() {
         firstRun ? (
           <Welcome worker={data.worker} />
         ) : (
-          <TodaysOpportunitiesSlot
-            fallback={
-              <BestOpportunity
-                idea={best}
-                loading={extrasLoading}
-                hasChannels={channels.length > 0}
-                onRunResearch={openPicker}
-                onOpen={openIdea}
+          <>
+            {blockers.length ? (
+              <AttentionSection
+                actions={blockers}
+                recent={[]}
+                onChanged={() => {
+                  kick.current();
+                  void loadFull(true);
+                }}
               />
-            }
-          />
+            ) : null}
+            {channels.length ? (
+              <OpportunitiesForChannel channels={channels} onResearch={() => kick.current()} />
+            ) : (
+              <BestOpportunity idea={best} loading={extrasLoading} hasChannels={false} onRunResearch={openPicker} onOpen={openIdea} />
+            )}
+          </>
         )
       ) : null}
 
-      {/* The five questions, in reading order: what to create (above), what is
-          running, what needs you, what has completed, what to do next. */}
+      {/* Then, in reading order: what is working now, what waits its turn,
+          what is ready to record, what just finished. History stays below. */}
       {data && !firstRun && (
-        <div className="grid items-start gap-8 xl:grid-cols-2">
-          <ExecutionSummarySlot
-            compact
-            fallback={
+        <div className="grid items-start gap-6 xl:grid-cols-2">
+          <section className="card flex min-w-0 flex-col gap-3 p-4 sm:p-5" aria-labelledby="dash-working">
+            <h2 id="dash-working" className="title-section">
+              Currently working
+            </h2>
+            <ExecutionSummarySlot
+              compact
+              fallback={
+                <LiveExecution
+                  title="What is running"
+                  active={active}
+                  cancelling={cancelling}
+                  onCancel={cancel}
+                  pausing={pausing}
+                  onPause={pause}
+                  resuming={resuming}
+                  onResume={resume}
+                  onInstruct={addInstruction}
+                  stale={pollFailed}
+                />
+              }
+            />
+          </section>
+          <div className="flex min-w-0 flex-col gap-6">
+            <section className="card flex min-w-0 flex-col gap-3 p-4 sm:p-5" aria-label="Queued">
+              {queued.length === 0 ? (
+                <>
+                  <h2 className="title-card">Queued</h2>
+                  <p className="text-sm text-muted">Nothing is waiting its turn.</p>
+                </>
+              ) : (
               <LiveExecution
-                title="What is running"
-                active={active}
+                title="Queued"
+                active={queued}
                 cancelling={cancelling}
                 onCancel={cancel}
                 pausing={pausing}
@@ -492,18 +533,35 @@ export function Dashboard() {
                 onInstruct={addInstruction}
                 stale={pollFailed}
               />
-            }
-          />
-          <AttentionSection
-            actions={data.actions}
-            recent={data.recent}
-            onChanged={() => {
-              kick.current();
-              void loadFull(true);
-            }}
-          />
-          <CompletedSection recent={data.recent} />
-          <div className="flex min-w-0 flex-col gap-8">
+              )}
+            </section>
+            <ReadyToRecord cards={board} loading={extrasLoading} error={boardError} />
+            <section className="card flex min-w-0 flex-col gap-3 p-4 sm:p-5" aria-label="Recently completed">
+              <CompletedSection recent={data.recent} />
+            </section>
+          </div>
+        </div>
+      )}
+
+      {/* History: failures already handled elsewhere, older research, the
+          full idea feed and the per-channel summaries. Closed by default. */}
+      {data && !firstRun && (
+        <div className="flex flex-col gap-3">
+          <h2 className="folio">History and everything else</h2>
+          <Disclosure
+            title="What needs you"
+            summary={warnings.length ? `${warnings.length} item${warnings.length === 1 ? "" : "s"}: failures and stopped research` : "Nothing waiting on you"}
+          >
+            <AttentionSection
+              actions={warnings}
+              recent={data.recent}
+              onChanged={() => {
+                kick.current();
+                void loadFull(true);
+              }}
+            />
+          </Disclosure>
+          <Disclosure title="Production next steps" summary="Every project's next step on the production board">
             <ProductionNext
               title="What to do next"
               cards={board}
@@ -511,33 +569,27 @@ export function Dashboard() {
               error={boardError}
               onChanged={() => void loadExtras(true)}
             />
-          </div>
+          </Disclosure>
+          <Disclosure title="Latest ideas" summary={`${data.ideas.length} recent ideas across your channels`}>
+            <IdeasSection ideas={data.ideas.slice(0, LATEST_SHOWN)} onOpen={openIdea} onRetry={retryScript} retrying={retrying} />
+          </Disclosure>
+          <Disclosure title="Daily discovery and topic suggestions" summary="Per-channel daily research and new topics to consider">
+            <div className="flex flex-col gap-6">
+              <DailySummary channels={channels} onStarted={() => kick.current()} />
+              <SuggestedTopics channels={channels} onStarted={() => kick.current()} />
+            </div>
+          </Disclosure>
+          {channels.length > 0 ? (
+            <Disclosure title="Channels" summary={`${channels.length} channel${channels.length === 1 ? "" : "s"}`}>
+              <ChannelsSection channels={channels} />
+            </Disclosure>
+          ) : null}
+          <Disclosure title="Your computer" summary="Worker, models and hardware">
+            <RuntimePanel jobActive={active.length > 0} />
+          </Disclosure>
         </div>
       )}
-
-      {/* Everything else: two columns only on 2xl, the Activity rail takes ~300 px on xl. */}
-      <div className="grid gap-8 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {data && !firstRun && (
-          <div className="flex min-w-0 flex-col gap-8">
-            <DailySummary channels={channels} onStarted={() => kick.current()} />
-            <IdeasSection
-              ideas={data.ideas.slice(0, LATEST_SHOWN)}
-              onOpen={openIdea}
-              onRetry={retryScript}
-              retrying={retrying}
-            />
-          </div>
-        )}
-        <div className="flex min-w-0 flex-col gap-8">
-          {data && !firstRun && (
-            <>
-              <SuggestedTopics channels={channels} onStarted={() => kick.current()} />
-              {channels.length > 0 && <ChannelsSection channels={channels} />}
-            </>
-          )}
-          <RuntimePanel jobActive={active.length > 0} />
-        </div>
-      </div>
+      {firstRun ? <RuntimePanel jobActive={active.length > 0} /> : null}
 
       <Dialog open={pickerOpen} onClose={() => setPickerOpen(false)} title="Run research on">
         <div className="flex flex-col gap-3">

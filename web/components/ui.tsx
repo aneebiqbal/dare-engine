@@ -32,19 +32,19 @@ export function Button({
   ...props
 }: ButtonProps) {
   const sizes = {
-    sm: "px-4 py-2 text-sm",
-    md: "px-5 py-2.5 text-sm",
-    lg: "px-7 py-4 text-base",
+    sm: "min-h-9 px-3.5 py-1.5 text-small",
+    md: "min-h-10 px-5 py-2 text-sm",
+    lg: "min-h-12 px-7 py-3 text-base",
   }[size];
   const variants = {
-    primary: "bg-accent text-accent-ink hover:bg-accent/92",
-    outline: "ring-surface bg-surface hover:bg-surface-2 text-text",
+    primary: "bg-accent text-accent-ink shadow-elev-1 hover:bg-accent-strong",
+    outline: "bg-surface text-text shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-surface-2",
     ghost: "bg-transparent hover:bg-surface-2 text-muted hover:text-text",
-    danger: "bg-danger/10 text-danger hover:bg-danger/15 ring-1 ring-danger/25",
+    danger: "bg-danger-soft text-danger hover:bg-danger/15 shadow-[inset_0_0_0_1px_var(--danger)]",
   }[variant];
   return (
     <button
-      className={`inline-flex items-center justify-center gap-3 rounded-md border border-transparent font-medium transition duration-200 ease-out active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none ${sizes} ${variants} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-md border border-transparent font-medium transition duration-200 ease-out active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none ${sizes} ${variants} ${className}`}
       {...props}
     />
   );
@@ -57,7 +57,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
     return (
       <input
         ref={ref}
-        className={`w-full rounded bg-surface px-4 py-3 text-sm text-text ring-surface outline-none transition duration-200 ease-out placeholder:text-muted focus:bg-surface-2 ${className}`}
+        className={`w-full rounded-md bg-surface px-4 py-2.5 text-sm text-text shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none transition duration-200 ease-out placeholder:text-muted focus-visible:shadow-[inset_0_0_0_2px_var(--focus)] ${className}`}
         {...props}
       />
     );
@@ -67,7 +67,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
 export function Textarea({ className = "", ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
     <textarea
-      className={`w-full rounded bg-surface px-4 py-3 text-sm text-text ring-surface outline-none transition duration-200 ease-out placeholder:text-muted focus:bg-surface-2 ${className}`}
+      className={`w-full rounded-md bg-surface px-4 py-2.5 text-sm text-text shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none transition duration-200 ease-out placeholder:text-muted focus-visible:shadow-[inset_0_0_0_2px_var(--focus)] ${className}`}
       {...props}
     />
   );
@@ -111,7 +111,7 @@ export function Card({
   as?: "div" | "article" | "section" | "li";
 }) {
   return (
-    <div className={`rounded-md bg-surface p-5 ring-surface ${className}`}>
+    <div className={`card p-5 ${className}`}>
       <Tag className="h-full">{children}</Tag>
     </div>
   );
@@ -366,12 +366,12 @@ export function EmptyState({
   icon?: string;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg bg-surface p-1.5 ring-surface">
-      <div className="flex w-full flex-col items-center gap-3 rounded-md bg-surface-2 px-6 py-16 text-center">
+    <div className="card flex flex-col items-center gap-3 p-1.5">
+      <div className="flex w-full flex-col items-center gap-3 rounded-md bg-surface-2 px-6 py-14 text-center">
         <span aria-hidden className="text-2xl text-muted">
           {icon}
         </span>
-        <h2 className="text-base font-medium">{title}</h2>
+        <h2 className="title-card">{title}</h2>
         {body && <p className="max-w-sm text-sm text-muted">{body}</p>}
         {action}
       </div>
@@ -390,7 +390,7 @@ export function Select({
 }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
-      className={`w-full appearance-none rounded bg-surface px-4 py-3 text-sm text-text ring-surface outline-none transition duration-200 ease-out focus:bg-surface-2 ${className}`}
+      className={`w-full appearance-none rounded-md bg-surface px-4 py-2.5 text-sm text-text shadow-[inset_0_0_0_1px_var(--border-strong)] outline-none transition duration-200 ease-out focus-visible:shadow-[inset_0_0_0_2px_var(--focus)] ${className}`}
       {...props}
     >
       {children}
@@ -427,10 +427,10 @@ export function Progress({
 export function Notice({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "warn" }) {
   const styles =
     tone === "warn"
-      ? "bg-danger-soft text-danger ring-danger/20"
+      ? "bg-danger-soft text-danger ring-danger/30"
       : "bg-surface-2 text-text ring-border";
   return (
-    <p className={`rounded-md px-4 py-3 text-xs leading-relaxed ring-1 ${styles}`} role="status">
+    <p className={`rounded-md px-4 py-3 text-small leading-relaxed ring-1 ${styles}`} role="status">
       {children}
     </p>
   );

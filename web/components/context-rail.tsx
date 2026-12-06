@@ -475,6 +475,9 @@ function RunningItem({ a, now, actions }: { a: ActivityItem; now: number; action
                 {p === "resume" ? "Resuming…" : "Resume"}
               </button>
             )}
+            {a.pause_requested ? (
+              <span className="text-xs text-muted" role="status">Pausing at the next checkpoint</span>
+            ) : null}
             {a.pause && (
               <button
                 type="button"
