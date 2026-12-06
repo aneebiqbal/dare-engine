@@ -315,6 +315,7 @@
     "claim_verify": "reasoning",
     "clip_review": "vision",
     "concept": "creative",
+    "concept_refine": "creative",
     "creative_critique": "creative",
     "deepen": "creative",
     "editor": "coding",

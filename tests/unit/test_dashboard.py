@@ -165,13 +165,14 @@ def test_summary_shape_matches_the_contract():
         "i1", "A title", "c1", "Channel", (NOW - datetime.timedelta(days=1)).isoformat(),
         "candidate", "idea", "r1", False, False, True, 3, 2, 1, False, 67.5,
         "VIABLE", True, "done", False, True, None, True, 0,
+        (NOW - datetime.timedelta(days=1)).isoformat(), False, False,
     ]))
     out = dashboard._summary(row, NOW)
     assert list(out) == [
         "id", "title", "channel_id", "channel_name", "created_at", "status",
         "display_status", "evidence_count", "has_script", "script_complete",
-        "script_state", "package_state", "score", "verdict", "is_new", "run_id",
-        "recommended", "updated_at", "retry",
+        "script_state", "package_state", "score", "verdict", "recovery",
+        "approved", "is_new", "run_id", "recommended", "updated_at", "retry",
     ]
     assert out["package_state"] == "complete"
     # Narration saved, packaging still filling: a distinct, honest state.
@@ -183,6 +184,12 @@ def test_summary_shape_matches_the_contract():
     assert out["retry"] is None and out["updated_at"] == out["created_at"]
     assert out["display_status"] == "needs_fact_check"
     assert out["is_new"] is True and out["recommended"] is True
+    # Recovered history and creator approval are reported, never inferred from
+    # the mechanical narration/package gates.
+    assert out["recovery"] is False and out["approved"] is False
+    assert dashboard._summary(
+        {**row, "recovery": True, "approved": True}, NOW
+    )["approved"] is True
 
 
 def test_actions_only_report_real_blockers():

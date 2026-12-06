@@ -22,8 +22,9 @@ from concurrent.futures import ThreadPoolExecutor, FIRST_COMPLETED, wait
 
 from . import claims as claim_plan
 from . import playbook
-from . import (connectors, creative, db, demand, gaps, ideas, personalization,
-               platform_rules, qualification, scripts, video_discovery)
+from . import (calibration, connectors, creative, db, demand, gaps, ideas,
+               personalization, platform_rules, qualification, scripts,
+               video_discovery)
 from .ai import run_ai
 from .config import settings
 from .editorial import ALGORITHM_VERSION, DIMENSIONS, classify_lifecycle, score_opportunity
@@ -248,23 +249,11 @@ SYSTEM = (
 )
 
 # Integrity / duplicate gates that must never ship, even as a rescued idea.
-RESCUE_BLOCKERS = frozenset({
-    "fabricated_evidence",
-    "already_covered",
-    "near_duplicate",
-    "near_duplicate_premise",
-    "incompatible_creator_preferences",
-    "no_evidenced_demand",
-    "weak_differentiation",
-    "generic_entertainment_packaging",
-    "boring_tech_entertainment",
-})
+# Mirrored from ``calibration``: a hard gate is a hard rejection, while
+# uncertainty and repairable weaknesses can still be rescued or refined.
+RESCUE_BLOCKERS = frozenset(calibration.HARD_GATES)
 # Creative defects that are integrity issues, not polish issues.
-RESCUE_BLOCKING_DEFECTS = frozenset({
-    "COPIED_CONCEPT",
-    "INVENTED_EXPERIENCE",
-    "CLICKBAIT_MISMATCH",
-}) | creative.ENTERTAINMENT_BLOCKS
+RESCUE_BLOCKING_DEFECTS = frozenset(calibration.HARD_DEFECTS)
 
 CANDIDATE_SCHEMA = {
     "type": "object",
@@ -2907,7 +2896,10 @@ def shape_tournament_premises(raw_candidates: list[dict],
         raw = dict(raw)
         cited = [i for i in (raw.get("source_ids") or []) if i in known]
         if not cited:
-            continue
+            # A declared proposed experiment needs no historical citation; any
+            # other premise still does.
+            if not calibration.is_declared_experiment(raw):
+                continue
         title = " ".join(str(raw.get("title") or "").split())
         premise = " ".join(str(raw.get("premise") or "").split())
         if not title or not premise:
@@ -3163,7 +3155,12 @@ def shape_candidates(raw_candidates: list[dict], labelled: list[dict]) -> list[d
             if i in known and citation_supports(claim, known[i]):
                 cited.append(i)
         if not cited:
-            continue  # an uncited angle is never shown
+            # An original experiment asserts no fact a source must carry. The
+            # owner's directive is explicit: it must not need a historical
+            # citation to exist. Keep it and let the deterministic gates judge
+            # it; anything else with no citation is still dropped.
+            if not calibration.is_declared_experiment(raw):
+                continue
         concept = {k: raw.pop(k, None) for k in creative.CONCEPT_FIELDS}
         out.append({
             **raw, "concept": concept,
@@ -4868,8 +4865,12 @@ def assess_candidates(generated: list[dict], records: list[dict],
             craft = (declared in playbook.ARCHETYPES
                      and not playbook.ARCHETYPES[declared]["factual"])
             if factual_available and not craft:
-                qualification_block["gates"] = list(
-                    qualification_block.get("gates") or []) + ["video_only_evidence"]
+                tiers = calibration.partition(
+                    list(qualification_block.get("gates") or []) + ["video_only_evidence"],
+                    entry)
+                qualification_block["gates"] = tiers["gates"]
+                qualification_block["uncertainty"] = tiers["uncertainty"]
+                qualification_block["repairable"] = tiers["repairable"]
             elif craft:
                 qualification_block["deferred_reasons"] = list(
                     qualification_block.get("deferred_reasons") or []
@@ -4906,25 +4907,196 @@ def _record_rule_evaluations(versions: list[dict], subjects: list) -> None:
 
 
 def split_qualified(candidates: list[dict]) -> tuple[list[dict], list[dict]]:
-    """(qualified, rejected). A candidate never leads just because it is the
-    best of a weak set; every rejection keeps its gate names."""
+    """(qualified, rejected). A candidate leads only when it is selectable.
+
+    The bar is the three-tier calibration: no hard blocker (an unresolved
+    fabricated claim, a duplicate, an impossible production, a misleading
+    premise) and no unresolved repairable weakness. Uncertainty — unproven
+    demand, an emerging format — is recorded on the candidate and does not
+    block an original experiment. Every rejection keeps its codes and stage.
+    """
     qualified, rejected = [], []
     for candidate in candidates:
-        gates = (candidate.get("qualification") or {}).get("gates") or []
-        creative_defects = candidate.get("creative_defects") or []
-        if gates or creative_defects:
+        hard = calibration.hard_blockers(candidate)
+        repairable = calibration.repairable_findings(candidate)
+        classification = (candidate.get("qualification") or {}).get(
+            "classification"
+        )
+        if hard["gates"] or hard["defects"]:
             rejected.append({
                 "title": candidate.get("title"),
-                "gates": gates,
-                "creative_defects": creative_defects,
-                "classification": (candidate.get("qualification") or {}).get(
-                    "classification"
-                ),
-                "stage": "gate",
+                "gates": hard["gates"],
+                "creative_defects": hard["defects"],
+                "classification": classification,
+                "stage": "hard_gate",
+            })
+        elif repairable:
+            rejected.append({
+                "title": candidate.get("title"),
+                "gates": [],
+                "creative_defects": repairable,
+                "classification": classification,
+                "stage": "repairable",
             })
         else:
             qualified.append(candidate)
     return qualified, rejected
+
+
+def improvement_plan(candidate: dict, records: list[dict] | None = None) -> list[str]:
+    """The specific, field-level fixes for one candidate's repairable weaknesses.
+
+    Built from the deterministic critic (``creative.triage``) plus the gate
+    advice, so the refinement pass is told exactly what to repair rather than
+    being asked to "make it better".
+    """
+    plan: list[str] = []
+    for code in calibration.repairable_findings(candidate):
+        text = REJECTION_ADVICE.get(code) or code.replace("_", " ").lower()
+        if text not in plan:
+            plan.append(text)
+    try:
+        tri = creative.triage(candidate, records,
+                              (candidate.get("qualification") or {}).get("gates") or [])
+    except Exception:  # noqa: BLE001 - the plan is steer, never a blocker
+        tri = {"fixes": []}
+    for fix in tri.get("fixes") or []:
+        if fix not in plan:
+            plan.append(fix)
+    return plan
+
+
+REFINE_MAX_TOKENS = 4000
+REFINE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "concepts": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"}, "hook": {"type": "string"},
+                    "angle": {"type": "string"}, "promise": {"type": "string"},
+                    "premise": {"type": "string"},
+                    "demonstration": {"type": "string"},
+                    "visible_result": {"type": "string"},
+                    "humor_mechanism": {"type": "string"},
+                    "unique_contribution": {"type": "string"},
+                    "audience_problem": {"type": "string"},
+                    "experiment_status": {"type": "string"},
+                    "archetype": {"type": "string"},
+                },
+            },
+        },
+    },
+}
+REFINE_SYSTEM = (
+    "You are a creative developer. You are given one promising video concept and "
+    "the exact weaknesses that stopped it leading. Keep the underlying creative "
+    "mechanism — the thing the viewer would watch happen. Rewrite the concept so "
+    "it becomes an exceptional, recordable video: add a surprising constraint, a "
+    "clear competition or challenge, a funny escalation, a visible result the "
+    "viewer watches happen, and a satisfying conclusion. Never invent a result, a "
+    "measurement, a source or an experience the creator has not had: this is a "
+    "proposal for a video, not a report. Return JSON only."
+)
+
+
+def _refined_candidate(original: dict, raw: dict, plan: list[str]) -> dict:
+    """Apply one model rewrite to the original candidate, keeping its evidence."""
+    entry = dict(original)
+    concept = dict(original.get("concept") or {})
+    for field in ("title", "hook", "angle", "promise"):
+        value = (raw.get(field) or "").strip()
+        if value:
+            entry[field] = value
+    for field in ("premise", "demonstration", "visible_result", "humor_mechanism",
+                  "unique_contribution", "audience_problem", "experiment_status",
+                  "archetype", "viewer_transformation", "why_keep_watching"):
+        value = (raw.get(field) or "").strip()
+        if value:
+            concept[field] = value
+    entry["concept"] = concept
+    # A citation the evidence does not support is worse than none: the concept is
+    # a proposal, so drop it rather than leave a mismatch behind.
+    if "EVIDENCE_MISMATCH" in calibration.repairable_findings(original):
+        entry["sources"] = []
+        entry["evidence_refs"] = []
+    entry["refined"] = True
+    entry["refinement_plan"] = plan
+    entry["_source_title"] = original.get("title")
+    return entry
+
+
+def refine_candidates(user: dict, topic: dict, candidates: list[dict],
+                      records: list[dict], *, creator: dict | None = None,
+                      limit: int = 3, steer: dict | None = None,
+                      existing_titles: list[str] | None = None) -> dict:
+    """One bounded creative pass over the strongest repairable concepts.
+
+    Concepts with a fundamental problem (a hard blocker) are never sent here: a
+    rewrite cannot repair a fabricated claim, a duplicate or an impossible
+    production. The strongest repairable mechanisms are rewritten once, with the
+    exact fixes the deterministic critic named, then reassessed. Nothing is
+    regenerated in bulk and no concept is approved without a fresh assessment.
+    """
+    pool = [c for c in candidates if not calibration.hard_blockers(c)["gates"]
+            and not calibration.hard_blockers(c)["defects"]]
+    pool.sort(key=_rank_key, reverse=True)
+    chosen = pool[:max(1, int(limit))]
+    stats = {"considered": len(candidates), "promising": len(pool),
+             "refined": 0, "selectable": 0, "fallback": True}
+    if not chosen:
+        return {"candidates": [], "stats": stats}
+    labelled = ideation_evidence(records, CREATIVE_EVIDENCE_LIMIT)
+    briefs = []
+    for candidate in chosen:
+        concept = candidate.get("concept") or {}
+        briefs.append({
+            "title": candidate.get("title") or "",
+            "mechanism": concept.get("mechanism") or candidate.get("mechanism") or "",
+            "premise": concept.get("premise") or "",
+            "demonstration": concept.get("demonstration") or "",
+            "humor_mechanism": concept.get("humor_mechanism") or "",
+            "weaknesses": improvement_plan(candidate, records),
+        })
+    prompt = (
+        f"{creator_brief(creator, topic)}"
+        f"Topic: {topic.get('name')}\n\n"
+        + _EVIDENCE_PREAMBLE + "\n"
+        + json.dumps(_ideation_shown(labelled), ensure_ascii=False)
+        + "\n\nDevelop these concepts. For each, KEEP the underlying mechanism "
+          "and repair every listed weakness. Add a surprising constraint, a clear "
+          "competition or challenge, a funny escalation, a visible result and a "
+          "satisfying conclusion. State the experiment as a proposal "
+          "(experiment_status PROPOSED_EXPERIMENT); never claim a result.\n\n"
+        + json.dumps(briefs, ensure_ascii=False)
+        + "\n\nReturn the same number of concepts, in the same order."
+    )
+    model = settings.creative_model or settings.script_model or None
+    result, fallback = run_ai(
+        user, "topics", "concept_refine", REFINE_SYSTEM, prompt,
+        REFINE_SCHEMA, model=model, durable=True,
+        max_tokens=REFINE_MAX_TOKENS, think=False,
+    )
+    stats["fallback"] = bool(fallback)
+    raw_concepts = (result or {}).get("concepts") or []
+    if fallback or not raw_concepts:
+        return {"candidates": [], "stats": stats}
+    refined = []
+    for original, raw in zip(chosen, raw_concepts):
+        if not isinstance(raw, dict) or not (raw.get("title") or "").strip():
+            continue
+        plan = improvement_plan(original, records)
+        refined.append(_refined_candidate(original, raw, plan))
+    stats["refined"] = len(refined)
+    assessed = assess_candidates(
+        refined, records, [], creator, list(existing_titles or []),
+        record_rules=False, topic=topic,
+    )
+    selectable = [c for c in assessed if calibration.selectable(c)]
+    stats["selectable"] = len(selectable)
+    return {"candidates": assessed, "stats": stats}
 
 
 def _rank_key(candidate: dict):
@@ -5218,6 +5390,22 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
             # A clock that bought a fifth spends one more develop call, and
             # only one: the schema still cannot hold five in a single reply.
             break
+    # One bounded creative pass over the strongest repairable concepts. This is
+    # improvement, not another regeneration: the mechanism is kept, the exact
+    # weaknesses are repaired, and the result is reassessed before it can lead.
+    if len(qualified) < limit and assessed_pool:
+        try:
+            refined = refine_candidates(
+                user, topic, assessed_pool, records, creator=creator, limit=3,
+                steer=steer, existing_titles=prior_titles)
+        except (RemotePending, RunBudgetSpent, RunCancelled):
+            raise
+        except Exception:  # noqa: BLE001 - a failed refinement is not a failed run
+            refined = {"candidates": [], "stats": {}}
+        if refined.get("candidates"):
+            passed, _late = split_qualified(refined["candidates"])
+            qualified += passed
+            stats["refined"] = int(refined["stats"].get("refined") or 0)
     if not qualified and assessed_pool:
         # Evidence was gathered and the model proposed angles; soft-gated ones
         # still become ideas so the Ideas tab is never empty after research.

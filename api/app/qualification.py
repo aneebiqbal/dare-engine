@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime
 import re
 
+from . import calibration
 from . import demand
 from .scripts import _tokens
 from editorial import DIMENSIONS, score_opportunity
@@ -110,9 +111,14 @@ def _items(value) -> list[str]:
     return [_text(v).lower() for v in (value or []) if _text(v).strip()]
 
 
-def hard_gates(candidate: dict, creator: dict | None,
-               records: list[dict], *, steer: dict | None = None) -> list[str]:
-    """Gates that reject a candidate outright. Each is a documented reason."""
+def gates(candidate: dict, creator: dict | None,
+          records: list[dict], *, steer: dict | None = None) -> list[str]:
+    """Every gate a candidate triggers, before three-tier calibration.
+
+    ``hard_gates`` is this filtered to the hard tier; ``score`` partitions the
+    raw list so uncertainty and repairable weaknesses are recorded rather than
+    dropped.
+    """
     gates: list[str] = []
     title = candidate.get("title") or ""
     angle = candidate.get("angle") or ""
@@ -172,7 +178,17 @@ def hard_gates(candidate: dict, creator: dict | None,
             }
             if boring:
                 gates.append("boring_tech_entertainment")
-    return gates
+    # Three-tier calibration: only a hard gate rejects. Uncertainty and
+    # repairable weaknesses are recorded so a bounded creative pass can address
+    # them; they are not hidden and they are not refused outright.
+    return list(dict.fromkeys(gates))
+
+
+def hard_gates(candidate: dict, creator: dict | None,
+               records: list[dict], *, steer: dict | None = None) -> list[str]:
+    """The hard-rejection gates only. Each is a documented integrity reason."""
+    return calibration.partition(gates(candidate, creator, records, steer=steer),
+                                 candidate)["gates"]
 
 
 def classify_opportunity(candidate: dict, records: list[dict],
@@ -433,7 +449,7 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
                                "concept": {"premise": snippet[:320]}})
 
     editorial = score_opportunity(ratings, evidence)
-    gates = hard_gates(candidate, creator, records, steer=steer)
+    all_gates = gates(candidate, creator, records, steer=steer)
     unsupported = [
         c for c in (candidate.get("claims") or [])
         if c.get("status") in ("UNSUPPORTED", "DISPUTED")
@@ -444,26 +460,30 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
     if creative_quality["near_duplicates"]:
         # "Research again" must bring a different premise, not a rewording of
         # an idea the channel already has or rejected.
-        gates.append("near_duplicate_premise")
+        all_gates.append("near_duplicate_premise")
     lenses = creative_quality.get("lenses") or []
     if not _demand_evidenced(observed, indirect, demand_match, lenses,
                             candidate, records):
-        gates.append("no_evidenced_demand")
+        all_gates.append("no_evidenced_demand")
     originality = ratings.get("originality_differentiation") or 0
     if not _differentiation_evidenced(candidate, originality, lenses, prior_pool):
-        gates.append("weak_differentiation")
+        all_gates.append("weak_differentiation")
     # Curiosity is the product (owner direction, 2026-12-05: "it could be any
     # idea but we need to make it like a curious video"). A candidate whose
     # premise holds no tension, names no open question and is not anchored in a
-    # real audience problem is a topic, not a video — so it does not lead. It is
-    # still preserved with the reason; a later round can rescue or refine it.
+    # real audience problem is a topic, not a video. It is a repairable
+    # weakness, not an integrity blocker: the refinement pass rewrites the hook
+    # before the concept can lead.
     curiosity = (creative_quality.get("scores") or {}).get("curiosity") or {}
     if int(curiosity.get("score") or 0) < CURIOSITY_FLOOR:
-        gates.append("low_curiosity")
+        all_gates.append("low_curiosity")
+    tiers = calibration.partition(all_gates, candidate)
     qualification = {
         "algorithm_version": QUALIFICATION_VERSION,
         "classification": classification,
-        "gates": gates,
+        "gates": tiers["gates"],
+        "uncertainty": tiers["uncertainty"],
+        "repairable": tiers["repairable"],
         "deferred_reasons": ["unsupported_claims"] if unsupported else [],
         "demand": {
             "observed": len(observed),

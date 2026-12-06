@@ -112,6 +112,10 @@ export type IdeaSummary = {
   script_state: "none" | "generating" | "ready" | "failed" | string | null;
   /** Narration saved but thumbnail/titles/description still filling. */
   package_state: "none" | "pending" | "complete" | string | null;
+  /** Recovered from the pre-reset archive: readable history, never auto-featured. */
+  recovery: boolean;
+  /** The creator approved the current stored version. */
+  approved: boolean;
   score: number | null;
   verdict: string | null;
   is_new: boolean;
@@ -434,6 +438,8 @@ function normIdea(r: Raw): IdeaSummary {
     has_script: bool(r.has_script) ?? scriptState === "ready",
     script_state: scriptState,
     package_state: str(r.package_state),
+    recovery: bool(r.recovery) ?? false,
+    approved: bool(r.approved) ?? false,
     score: num(r.score),
     verdict: str(r.verdict),
     is_new: bool(r.is_new) ?? false,

@@ -48,6 +48,8 @@ export async function loadIdeas(filter: FeedFilter = "all"): Promise<Feed> {
         has_script: i.has_script === true,
         script_state: s(i.script_state),
         package_state: s(i.package_state),
+        recovery: i.recovery === true,
+        approved: i.approved === true,
         score: typeof i.score === "number" ? i.score : null,
         verdict: s(i.verdict),
         is_new: i.is_new === true,
@@ -63,8 +65,14 @@ export async function loadIdeas(filter: FeedFilter = "all"): Promise<Feed> {
   return { items, more: !!r.next_before && items.length >= FEED_PAGE };
 }
 
-/** A finished video: the body is a recordable script and the marker agrees. */
-const isReady = (i: IdeaSummary) => i.has_script && i.script_state === "ready";
+/**
+ * The four states, kept distinct: a saved body is only *narration* ready, and
+ * only narration plus a filled package is ready to record. Approval is the
+ * creator's own assertion and never inferred from the mechanical gates.
+ */
+const narrationReady = (i: IdeaSummary) => i.has_script && i.script_state === "ready";
+const packageReady = (i: IdeaSummary) => narrationReady(i) && i.package_state === "complete";
+const readyToRecord = (i: IdeaSummary) => packageReady(i);
 const isWriting = (i: IdeaSummary) => i.script_state === "generating";
 const isFailed = (i: IdeaSummary) => i.script_state === "failed";
 
@@ -100,11 +108,28 @@ function Storyboard({ idea }: { idea: VideoIdea | null }) {
 }
 
 function Readiness({ i }: { i: IdeaSummary }) {
-  const ready = isReady(i);
+  const narration = narrationReady(i);
+  const pkg = packageReady(i);
+  if (!narration) {
+    return (
+      <span className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-muted">
+        <Status kind={isWriting(i) ? "running" : isFailed(i) ? "failed" : "planned"}>
+          {isWriting(i) ? "Writing" : isFailed(i) ? "Stopped" : "No script"}
+        </Status>
+      </span>
+    );
+  }
   return (
     <span className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-muted">
-      <Status kind={ready ? "done" : "running"}>{ready ? "Narration ready" : "Packaging"}</Status>
-      {ready ? <span>Package {i.package_state === "pending" ? "filling" : "ready"}</span> : null}
+      <Status kind="done">Narration ready</Status>
+      <Status kind={pkg ? "done" : "queued"}>{pkg ? "Package ready" : "Package filling"}</Status>
+      {pkg ? (
+        i.approved ? (
+          <Status kind="success">Approved · ready to record</Status>
+        ) : (
+          <span className="text-text">Ready to record</span>
+        )
+      ) : null}
     </span>
   );
 }
@@ -195,12 +220,21 @@ function FeaturedVideo({ i }: { i: IdeaSummary }) {
 }
 
 function VideoCard({ i }: { i: IdeaSummary }) {
+  const lead = !narrationReady(i) ? (
+    <Status kind={isWriting(i) ? "running" : isFailed(i) ? "failed" : "planned"}>
+      {isWriting(i) ? "Writing" : isFailed(i) ? "Stopped" : "No script"}
+    </Status>
+  ) : packageReady(i) ? (
+    <Status kind="success">Ready to record</Status>
+  ) : (
+    <Status kind="queued">Narration ready</Status>
+  );
   return (
     <LedgerRow
       href={`/research/ideas/${i.id}?tab=script`}
-      lead={<Status kind={isReady(i) ? "done" : "running"}>{isReady(i) ? "Ready" : "Writing"}</Status>}
+      lead={lead}
       title={i.title}
-      detail={when(i)}
+      detail={i.recovery ? `Recovered archive · ${when(i)}` : when(i)}
       actions={
         <>
           <Go href={`/research/ideas/${i.id}?tab=script`} variant="secondary">
@@ -257,16 +291,24 @@ export function ScriptsWorkspace() {
   };
 
   const items = useMemo(() => (feed?.items ?? []).filter((i) => i.status !== "rejected"), [feed]);
-  const ready = useMemo(
-    () => items.filter(isReady).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)),
-    [items],
-  );
+  const finished = useMemo(() => items.filter(narrationReady), [items]);
   const writing = items.filter(isWriting);
   const failed = items.filter(isFailed);
-  const none = feed !== null && ready.length + writing.length + failed.length === 0;
-  const featured = ready[0] ?? null;
-  const recommendations = ready.slice(1, 3);
-  const library = ready.filter((i) =>
+  const none = feed !== null && finished.length + writing.length + failed.length === 0;
+  // The curated slots are earned: a fresh video whose package is filled. A
+  // recovered archive script stays in the library and is never promoted merely
+  // because it exists.
+  const curated = useMemo(
+    () => finished.filter((i) => !i.recovery && readyToRecord(i)),
+    [finished],
+  );
+  const ranked = useMemo(
+    () => [...curated].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)),
+    [curated],
+  );
+  const featured = ranked[0] ?? null;
+  const recommendations = ranked.slice(1, 3);
+  const library = finished.filter((i) =>
     query.trim() ? i.title.toLowerCase().includes(query.trim().toLowerCase()) : true,
   );
 
@@ -351,7 +393,7 @@ export function ScriptsWorkspace() {
         </Block>
       ) : null}
 
-      <Block index="Library" title="Every finished script" aside={<span>{ready.length}</span>}>
+      <Block index="Library" title="Every finished script" aside={<span>{finished.length}</span>}>
         <input
           type="search"
           value={query}

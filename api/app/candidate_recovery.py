@@ -32,6 +32,7 @@ import re
 from fastapi import APIRouter, HTTPException, Request
 
 from . import db
+from . import intelligence
 from .users import current_user, require_admin
 
 router = APIRouter()
@@ -551,6 +552,174 @@ def pending_counts(channel_id: str | None = None) -> dict:
             "rejected": int(rows[0][2] or 0)}
 
 
+def _load_candidate_ideas(channel_id: str | None = None,
+                          topic_id: str | None = None,
+                          limit: int = 25) -> list[dict]:
+    """Stored candidate ideas with their concept and qualification, newest first."""
+    sql = ("SELECT " + _REASSESS_COLUMNS + " FROM video_ideas i "
+           "JOIN topics t ON t.id = i.topic_id WHERE i.status = 'candidate'")
+    params: list = []
+    if topic_id:
+        sql += " AND i.topic_id = %s"
+        params.append(topic_id)
+    elif channel_id:
+        sql += " AND i.channel_id = %s"
+        params.append(channel_id)
+    sql += " ORDER BY i.created_at DESC LIMIT %s"
+    params.append(max(1, int(limit)))
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute(sql, tuple(params))
+            names = [d.name for d in cur.description]
+            return [dict(zip(names, r)) for r in cur.fetchall()]
+
+
+def _similarity(a: dict, b: dict) -> float:
+    from . import creative
+
+    sim = creative.concept_similarity(a, b)
+    return float(sim.get("similarity") or 0) if isinstance(sim, dict) else float(sim or 0)
+
+
+def pick_mechanisms(assessed: list[dict], limit: int = 3) -> list[dict]:
+    """The strongest concept from each distinct creative mechanism.
+
+    Duplicates are clustered by ``creative.concept_similarity`` so three near-
+    copies of one idea cannot fill the whole development slot.
+    """
+    from . import creative
+
+    picked: list[dict] = []
+    for candidate in sorted(
+        assessed,
+        key=lambda c: (c.get("editorial") or {}).get("score") or 0,
+        reverse=True,
+    ):
+        if any(_similarity(candidate, other) >= creative.SAME_DIRECTION
+               for other in picked):
+            continue
+        picked.append(candidate)
+        if len(picked) >= max(1, int(limit)):
+            break
+    return picked
+
+
+def develop_ideas(*, channel_id: str | None = None, topic_id: str | None = None,
+                  limit: int = 3, dry_run: bool = False) -> dict:
+    """Develop the strongest stored concepts: cluster, refine once, reassess.
+
+    This is the recovery path for concepts that were stored before the three-tier
+    calibration. It never regenerates a batch: the strongest distinct mechanisms
+    are rewritten once with the exact fixes the deterministic critic named, then
+    reassessed. Only a concept that clears every hard gate and every repairable
+    weakness is selected, and a selected concept is queued for a script write at
+    once. Creator decisions (status, review) are never changed.
+    """
+    from . import calibration, ideas, intelligence
+
+    rows = _load_candidate_ideas(channel_id, topic_id)
+    out = {"examined": 0, "hard_blocked": 0, "promising": 0, "refined": 0,
+           "selected": 0, "queued": 0, "ideas": [], "dry_run": dry_run}
+    by_topic: dict[str, list[dict]] = {}
+    for row in rows:
+        by_topic.setdefault(str(row["topic_id"]), []).append(row)
+    for topic_id, group in by_topic.items():
+        topic = _topic_row(topic_id)
+        if topic is None:
+            continue
+        first = group[0] or {}
+        context = _context_for(topic_id, first.get("channel_id"), first.get("owner_id"))
+        assessed: list[tuple[dict, dict]] = []
+        for row in group:
+            out["examined"] += 1
+            candidate = _candidate_from_idea(row)
+            candidate["evidence_refs"] = _refs_from_sources(
+                candidate["sources"], context[0])
+            canonical = _verdict(candidate, context)
+            if not canonical:
+                continue
+            hard = calibration.hard_blockers(canonical)
+            if hard["gates"] or hard["defects"]:
+                out["hard_blocked"] += 1
+                continue
+            assessed.append((row, canonical))
+        out["promising"] += len(assessed)
+        if not assessed:
+            continue
+        picked = pick_mechanisms([c for _r, c in assessed], limit)
+        owner = str((assessed[0][0] or {}).get("owner_id") or "")
+        result = intelligence.refine_candidates(
+            {"id": owner}, topic, picked, context[0],
+            creator=intelligence._creator_context({"id": owner}, topic.get("channel_id")),
+            limit=limit, existing_titles=[r.get("title") or "" for r, _c in assessed],
+        )
+        out["refined"] += int(result["stats"].get("refined") or 0)
+        by_source = {c.get("title"): r for r, c in assessed}
+        for refined in result["candidates"]:
+            row = by_source.get(refined.get("_source_title"))
+            if row is None:
+                continue
+            selectable = calibration.selectable(refined)
+            if selectable:
+                out["selected"] += 1
+            if dry_run:
+                out["ideas"].append({
+                    "id": str(row["id"]), "title": refined.get("title"),
+                    "selectable": selectable,
+                    "plan": refined.get("refinement_plan") or [],
+                })
+                continue
+            qualification = _with_canonical(
+                row.get("qualification") or {}, refined)
+            qualification["refined"] = True
+            qualification["refinement_plan"] = refined.get("refinement_plan") or []
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "UPDATE video_ideas SET title=%s, angle=%s, hook=%s, "
+                        "promise=%s, concept=%s, editorial=%s, qualification=%s, "
+                        "updated_at=now() WHERE id=%s",
+                        (refined.get("title"), refined.get("angle"),
+                         refined.get("hook"), refined.get("promise"),
+                         json.dumps(refined.get("concept") or {}),
+                         json.dumps(refined.get("editorial") or {}),
+                         json.dumps(qualification), str(row["id"])),
+                    )
+                    if selectable:
+                        _set_generating(cur, str(row["id"]), str(row["owner_id"]))
+            if selectable:
+                out["queued"] += 1
+            out["ideas"].append({
+                "id": str(row["id"]), "title": refined.get("title"),
+                "selectable": selectable,
+                "plan": refined.get("refinement_plan") or [],
+            })
+    return out
+
+
+def _set_generating(cur, idea_id: str, owner_id: str) -> None:
+    """Mark a selected idea generating and queue its durable script write."""
+    from . import ideas
+
+    if not owner_id:
+        return
+    try:
+        ideas._set_script_state(cur, idea_id, "generating")
+        cur.execute(
+            "SELECT count(*) FROM jobs WHERE payload->>'idea_id' = %s AND kind = %s",
+            (idea_id, research_worker_kind()))
+        generation = int(cur.fetchone()[0])
+        ideas.enqueue_script_job(cur, idea_id, owner_id, generation, "new")
+    except Exception:  # noqa: BLE001 - a queue failure must not lose the refinement
+        pass
+
+
+def research_worker_kind() -> str:
+    from . import research_worker
+
+    return research_worker.KIND_SCRIPT
+
+
 @router.get("/me/channels/{channel_id}/candidates/recovery")
 def channel_recovery_status(channel_id: str, request: Request):
     from .creators import _owned_channel_id
@@ -593,3 +762,19 @@ def admin_recover(request: Request, payload: dict | None = None):
         raise HTTPException(422, "limit must be a number")
     return recover(limit=body.get("limit") or DEFAULT_LIMIT, dry_run=bool(body.get("dry_run")),
                    more=bool(body.get("more")))
+
+
+@router.post("/admin/ideas/develop")
+def admin_develop_ideas(request: Request, payload: dict | None = None):
+    """Develop the strongest stored concepts: cluster, refine once, reassess.
+
+    Admin only, and deliberately not part of the minute sweep: it spends one
+    bounded model pass per concept, so it runs in a dedicated inference window.
+    """
+    require_admin(request)
+    body = payload or {}
+    if body.get("limit") is not None and not isinstance(body.get("limit"), int):
+        raise HTTPException(422, "limit must be a number")
+    return develop_ideas(limit=body.get("limit") or 3,
+                         topic_id=body.get("topic_id"),
+                         dry_run=bool(body.get("dry_run")))

@@ -51,14 +51,18 @@ def test_extract_dedupes_and_skips_insufficient():
 
 # --- hard gates -----------------------------------------------------------
 
-def test_missing_audience_and_payoff_are_gates():
+def test_missing_audience_and_payoff_are_repairable_not_hard():
+    """A missing audience is a weakness a rewrite can fix, not an integrity block."""
     candidate = {"title": "Python", "angle": "a", "audience": "", "promise": ""}
     gates = qualification.hard_gates(candidate, None, [])
-    assert "missing_audience" in gates
-    assert "missing_audience_value" in gates
+    assert "missing_audience" not in gates
+    assert "missing_audience_value" not in gates
+    _ed, block = qualification.score(candidate, [], [], None, [])
+    assert "missing_audience" in block["repairable"]
+    assert "missing_audience_value" in block["repairable"]
 
 
-def test_generic_premise_is_a_gate():
+def test_generic_premise_is_repairable_not_hard():
     candidate = {
         "title": "The future of Python",
         "angle": "a look ahead at what is coming next in the language",
@@ -66,7 +70,9 @@ def test_generic_premise_is_a_gate():
         "promise": "you will know what to expect",
         "sources": ["https://x.test/1"],
     }
-    assert "generic_premise" in qualification.hard_gates(candidate, None, [])
+    assert "generic_premise" not in qualification.hard_gates(candidate, None, [])
+    _ed, block = qualification.score(candidate, [], [], None, [])
+    assert "generic_premise" in block["repairable"]
 
 
 def test_creator_exclusions_are_a_gate():

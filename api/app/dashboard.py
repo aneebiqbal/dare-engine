@@ -406,6 +406,10 @@ def _summary(row: dict, now: datetime.datetime | None = None) -> dict:
         ),
         "score": row.get("score"),
         "verdict": row.get("verdict"),
+        # Recovered history and creator approval are separate signals from the
+        # mechanical narration/package gates above.
+        "recovery": bool(row.get("recovery")),
+        "approved": bool(row.get("approved")),
         "is_new": is_new(not row.get("unseen"), row.get("created_at"), now),
         "run_id": row.get("run_id"),
         "recommended": bool(row.get("recommended")),
@@ -831,7 +835,12 @@ _RECOMMENDED = (
     "(i.status = 'candidate' AND i.editorial->>'verdict' = 'VIABLE' "
     "AND COALESCE(i.editorial->>'rejected', 'false') <> 'true' "
     "AND COALESCE(jsonb_array_length(CASE WHEN jsonb_typeof(i.qualification->'gates') "
-    "= 'array' THEN i.qualification->'gates' END), 0) = 0)"
+    "= 'array' THEN i.qualification->'gates' END), 0) = 0 "
+    # A repairable weakness must be resolved before the Ideas tab recommends a
+    # concept; uncertainty alone does not block it.
+    "AND COALESCE(jsonb_array_length(CASE WHEN jsonb_typeof("
+    "i.qualification->'repairable') = 'array' THEN i.qualification->'repairable' "
+    "END), 0) = 0)"
 )
 _IN_PRODUCTION = (
     "(COALESCE(i.production_status, 'idea') NOT IN ('idea', 'archived') "
@@ -844,6 +853,7 @@ _IDEA_COLS = (
     "evidence_count", "claims_total", "open_claims", "claim_free", "score",
     "verdict", "recommended", "run_status", "deepening", "unseen",
     "script_marker", "script_complete", "package_pending", "updated_at",
+    "recovery", "approved",
 )
 _RECENT_COLS = ("id", "kind", "title", "channel_id", "status", "at", "ref",
                 "channel_name")
@@ -900,6 +910,12 @@ _IDEA_SELECT = (
     "CASE WHEN jsonb_typeof(i.script->'package_pending') = 'array' "
     "THEN jsonb_array_length(i.script->'package_pending') ELSE 0 END "
     "AS package_pending, "
+    # A script recovered from the pre-reset archive is history, not a fresh
+    # recommendation: the page keeps it out of the flagship slots.
+    "(i.qualification->>'recovery') IS NOT NULL AS recovery, "
+    # Approval is a creator assertion, kept distinct from narration readiness.
+    "(i.approved_version IS NOT NULL AND i.approved_version = i.current_version) "
+    "AS approved, "
     "i.updated_at "
     "FROM video_ideas i "
     "LEFT JOIN creator_channels cc ON cc.id = i.channel_id "
