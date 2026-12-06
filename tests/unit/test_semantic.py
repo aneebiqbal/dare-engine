@@ -56,7 +56,7 @@ def test_dedupe_uses_embeddings_when_available(monkeypatch):
 
 
 def test_dedupe_falls_back_to_tokens(monkeypatch):
-    monkeypatch.setattr(semantic, "embed", lambda texts, model=None: None)
+    monkeypatch.setattr(semantic, "embed", lambda texts, model=None, **kwargs: None)
     items = [{"text": "how to edit a video timeline quickly"},
              {"text": "how to edit a video timeline quickly"},
              {"text": "best sourdough starter feeding schedule"}]
@@ -66,7 +66,7 @@ def test_dedupe_falls_back_to_tokens(monkeypatch):
 
 
 def test_dedupe_keeps_genuinely_different_items(monkeypatch):
-    monkeypatch.setattr(semantic, "embed", lambda texts, model=None: None)
+    monkeypatch.setattr(semantic, "embed", lambda texts, model=None, **kwargs: None)
     items = [{"text": "video editing timeline"},
              {"text": "sourdough starter feeding"}]
     kept, dupes = semantic.dedupe(items, threshold=0.92)
