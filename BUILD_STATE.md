@@ -421,3 +421,18 @@ concept-rule test now whitespace-normalises and checks stable fragments, and the
 `attach_script` test answers the new read and asserts the version written and
 the no-overwrite path. The ten packages remain `approved`/`ready` with ten real
 model treatments.
+
+### Acceptance job result on `c96296e` (CI)
+
+19 failures, down from 27. Fixed by the CI/accept repairs and the media fix:
+`test_pipeline.py::test_timestamps_are_added_without_removing_ai_suggestions`,
+all of `test_production_lifecycle.py`, `test_contract.py`,
+`test_cross_creator_isolation.py`, and the ffmpeg-dependent caption tests.
+
+Remaining 19, all in the concurrent workstream's area or external services:
+`test_durable_research` (1), `test_games_research` (2), `test_m0_health` (2),
+`test_m4_relay` (1), `test_sprint1_foundation` (2, docker-exec/storage),
+`test_m2_missions`, `test_sprint2_interface` (7), `test_sprint6_tour` and
+`test_studio_page` (browser). The `unit` job is green on the same commit; the
+only later unit failure is `test_dashboard.py::test_script_marker_drives_progressive_status`
+from the concurrent `script_state` refactor.
