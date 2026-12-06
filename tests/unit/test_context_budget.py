@@ -33,7 +33,7 @@ def _sources():
 
 def test_a_kind_gets_the_smallest_window_that_holds_the_work():
     assert llm_shared.task_num_ctx("warmup") == 4096
-    assert llm_shared.task_num_ctx("ideate") == 12288
+    assert llm_shared.task_num_ctx("ideate") == 8192
     assert llm_shared.task_num_ctx("script") == 16384
 
 
