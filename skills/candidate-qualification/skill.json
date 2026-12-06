@@ -1,0 +1,172 @@
+{
+  "name": "candidate-qualification",
+  "version": "1.0.0",
+  "description": "The ideation tournament: bounded model rounds that propose concepts, then deterministic quality, coverage, duplicate and editorial gates. Returns only qualified (or honestly rescued) concepts.",
+  "implementation": "app.skills.builtin:candidate_qualification",
+  "call_sites": [
+    "api/app/intelligence.py execute_topic_run, ideate stage"
+  ],
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "user",
+      "topic",
+      "records"
+    ],
+    "properties": {
+      "user": {
+        "type": "object",
+        "required": [
+          "id"
+        ]
+      },
+      "topic": {
+        "type": "object",
+        "required": [
+          "name"
+        ]
+      },
+      "records": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "prior": {
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "steer": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "creator": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "signals": {
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "preferences": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "evidence_limit": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "tournament": {
+        "type": [
+          "boolean",
+          "null"
+        ]
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "candidates",
+      "rejected",
+      "stats",
+      "fallback"
+    ],
+    "properties": {
+      "candidates": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            }
+          }
+        },
+        "maxItems": 5
+      },
+      "rejected": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "stats": {
+        "type": "object",
+        "required": [
+          "generated",
+          "rounds"
+        ]
+      },
+      "fallback": {
+        "type": "boolean"
+      }
+    }
+  },
+  "allowed_tools": [
+    "model",
+    "evidence_store"
+  ],
+  "evidence": {
+    "required": true,
+    "field": "records",
+    "min_items": 1,
+    "on_missing": "run"
+  },
+  "model": {
+    "required": true,
+    "capability": "CREATIVE_INFERENCE",
+    "settings": [
+      "creative_model",
+      "script_model"
+    ],
+    "hint": "creative specialist when configured; else the default local model"
+  },
+  "budget": {
+    "max_seconds": 600,
+    "max_tokens": 60000,
+    "max_provider_calls": 4,
+    "enforce": "observed",
+    "note": "ideate() calls run_ai itself; calls are counted from its stats after the fact (MAX_IDEATION_ROUNDS=3 + premise tournament)"
+  },
+  "failure": {
+    "on_error": "raise",
+    "on_invalid_output": "record",
+    "fallback": "a model failure returns fallback=true with zero candidates; never padded"
+  },
+  "params": {
+    "defaults": {},
+    "bounds": {}
+  },
+  "validation": {
+    "fixtures": null,
+    "metric": null,
+    "existing_tests": [
+      "tests/unit/test_intelligence.py",
+      "tests/unit/test_intelligence_research.py"
+    ],
+    "note": "needs a model: no offline benchmark; covered by unit tests with stubbed model output"
+  },
+  "metrics": [
+    "generated",
+    "rounds",
+    "qualified",
+    "rejected",
+    "rescued",
+    "fallback",
+    "weak"
+  ],
+  "runtime": "api"
+}

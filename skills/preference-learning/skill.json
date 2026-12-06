@@ -1,0 +1,147 @@
+{
+  "name": "preference-learning",
+  "version": "1.0.0",
+  "description": "What one explicit feedback signal teaches: clamped feature-weight deltas and memory items with the reason and the idea's mechanism, format, humour and effort. Never learns from silence.",
+  "implementation": "app.skills.builtin:preference_learning",
+  "call_sites": [
+    "api/app/creative_memory.py record_signal (POST /ideas/{id}/feedback, idea edits)"
+  ],
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "signal"
+    ],
+    "properties": {
+      "signal": {
+        "enum": [
+          "more_like_this",
+          "less_technical",
+          "funnier",
+          "more_surprising",
+          "easier_to_record",
+          "too_generic",
+          "too_difficult",
+          "different_direction",
+          "not_my_audience",
+          "liked",
+          "rejected",
+          "archived",
+          "selected_title",
+          "selected_thumbnail",
+          "script_edited",
+          "recorded",
+          "published"
+        ]
+      },
+      "idea": {
+        "type": "object"
+      },
+      "note": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "deltas",
+      "items",
+      "learned"
+    ],
+    "properties": {
+      "deltas": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        }
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "kind",
+            "text",
+            "weight"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "liked_pattern",
+                "rejected_pattern",
+                "preference",
+                "audience_question",
+                "production_note",
+                "open_opportunity",
+                "useful_research"
+              ]
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      },
+      "learned": {
+        "type": "boolean"
+      }
+    }
+  },
+  "allowed_tools": [
+    "memory_write"
+  ],
+  "evidence": {
+    "required": false
+  },
+  "model": {
+    "required": false,
+    "capability": null,
+    "settings": [],
+    "hint": "deterministic; no model"
+  },
+  "budget": {
+    "max_seconds": 1,
+    "max_tokens": 0,
+    "max_provider_calls": 0,
+    "enforce": "pre_call"
+  },
+  "failure": {
+    "on_error": "raise",
+    "on_invalid_output": "raise",
+    "fallback": "the signal is still logged; nothing is learned"
+  },
+  "params": {
+    "defaults": {
+      "step": 0.2
+    },
+    "bounds": {
+      "step": {
+        "type": "number",
+        "min": 0.05,
+        "max": 0.3
+      }
+    }
+  },
+  "validation": {
+    "fixtures": "eval/cases.jsonl",
+    "metric": "accuracy"
+  },
+  "metrics": [
+    "signal",
+    "deltas",
+    "items",
+    "learned"
+  ],
+  "runtime": "api"
+}

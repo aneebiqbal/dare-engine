@@ -1,0 +1,131 @@
+{
+  "name": "claim-validation",
+  "version": "1.0.0",
+  "description": "Claim-level review of the current script: every factual sentence is checked against stored evidence; questions, opinions and planned tests are not claims; figures no source states are UNSUPPORTED.",
+  "implementation": "app.skills.builtin:claim_validation",
+  "call_sites": [
+    "api/app/intelligence.py write_script (script stage)"
+  ],
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "script",
+      "records"
+    ],
+    "properties": {
+      "script": {
+        "type": "object"
+      },
+      "records": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "topic_name": {
+        "type": "string"
+      },
+      "concept": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "plan": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "previous": {
+        "type": [
+          "array",
+          "null"
+        ]
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "claims",
+      "excluded",
+      "version"
+    ],
+    "properties": {
+      "claims": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "SUPPORTED",
+                "PARTIALLY_SUPPORTED",
+                "DISPUTED",
+                "UNSUPPORTED",
+                "CREATOR_VERIFICATION_REQUIRED",
+                "NOT_YET_CHECKED"
+              ]
+            }
+          }
+        }
+      },
+      "excluded": {
+        "type": "object"
+      },
+      "version": {
+        "type": "string"
+      }
+    }
+  },
+  "allowed_tools": [
+    "evidence_store"
+  ],
+  "evidence": {
+    "required": true,
+    "field": "records",
+    "min_items": 1,
+    "on_missing": "run"
+  },
+  "model": {
+    "required": false,
+    "capability": null,
+    "settings": [],
+    "hint": "deterministic; no model"
+  },
+  "budget": {
+    "max_seconds": 10,
+    "max_tokens": 0,
+    "max_provider_calls": 0,
+    "enforce": "pre_call"
+  },
+  "failure": {
+    "on_error": "raise",
+    "on_invalid_output": "raise",
+    "fallback": "no evidence -> claims are UNSUPPORTED, never SUPPORTED"
+  },
+  "params": {
+    "defaults": {},
+    "bounds": {}
+  },
+  "integrity_critical": true,
+  "validation": {
+    "fixtures": "../../fixtures/claim_eval/real_labelled_v1.json",
+    "adapter": "claim_eval",
+    "metric": "accuracy",
+    "existing_tests": [
+      "tests/unit/test_claim_eval.py",
+      "tests/unit/test_claim_resolution.py"
+    ]
+  },
+  "metrics": [
+    "claims",
+    "by_status",
+    "blocking"
+  ],
+  "runtime": "api"
+}

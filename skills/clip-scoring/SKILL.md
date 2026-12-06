@@ -1,3 +1,8 @@
+---
+name: clip-scoring
+description: Scores transcript windows against the clip rubric (prompt_score.md + rubric.md) with hard kill criteria; runs in the media worker, which records each execution.
+---
+
 # Clip scoring skill
 
 Editable tuning surface for the moment picker. **No code change is needed** to
@@ -22,3 +27,12 @@ Rules the code enforces regardless of these files:
   validated before anything is accepted.
 
 See `docs/decisions.md` for where this design came from.
+
+## Executable skill (round 4)
+
+This skill is registered in `app.skills` and executes through
+`app.skills.run("clip-scoring", inputs, ctx)` — input/output JSON-schema validation,
+declared budget and tools, and one `skill_executions` row per call (version,
+outcome, duration, model, usage). Manifest: [`skill.json`](skill.json)
+(implementation pointer `worker/clip/local_scoring.py:score_window`). Benchmark: none offline — needs a model.
+Statistics: `GET /skills` and the Pipeline Center.

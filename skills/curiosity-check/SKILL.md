@@ -1,3 +1,8 @@
+---
+name: curiosity-check
+description: Rejects curiosity manufactured by sensational phrasing alone (and invented 'I tried' experiences) before candidates consume script budget.
+---
+
 # Curiosity-check skill
 
 `curiosity-check` · v1 · deterministic, no model call.
@@ -34,3 +39,18 @@ Not yet built: a model-assisted curiosity *score* (does the premise honestly
 sustain interest through a full narrative) — today this is a hard reject
 filter only, not a 0–10 rubric like `clip-scoring`'s. Extend here, don't add
 a second curiosity checker elsewhere.
+
+## Executable skill (round 4)
+
+This skill is registered in `app.skills` and executes through
+`app.skills.run("curiosity-check", inputs, ctx)` — input/output JSON-schema validation,
+declared budget and tools, and one `skill_executions` row per call (version,
+outcome, duration, model, usage). Manifest: [`skill.json`](skill.json)
+(implementation pointer `app.skills.builtin:curiosity_check`). Benchmark: `eval/cases.jsonl` (train/eval split).
+Statistics: `GET /skills` and the Pipeline Center.
+
+Known limitation (kept as a failing benchmark case, `curiosity-train-03`): a
+Title-Cased remainder after an opener ("The truth about Premiere Pro's Auto
+Reframe") is not recognised as a named subject by `creative.names_subject`,
+so an honest, specific title is rejected. Tunable parameter
+`extra_sensational_openers` (bounded list) can only add rejections.

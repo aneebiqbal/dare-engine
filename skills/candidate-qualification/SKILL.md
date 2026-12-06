@@ -1,3 +1,8 @@
+---
+name: candidate-qualification
+description: The ideation tournament: bounded model rounds that propose concepts, then deterministic quality, coverage, duplicate and editorial gates. Returns only qualified (or honestly rescued) concepts.
+---
+
 # Candidate-qualification skill
 
 `candidate-qualification` · v1 · one model call per ideation round + deterministic gates.
@@ -31,3 +36,12 @@ Not yet built: semantic/embedding-based duplicate detection — every check
 above is token-set Jaccard overlap on title/angle text, not meaning. A title
 reworded with synonyms can still slip through; this is the known limitation
 "research more" is most likely to hit.
+
+## Executable skill (round 4)
+
+This skill is registered in `app.skills` and executes through
+`app.skills.run("candidate-qualification", inputs, ctx)` — input/output JSON-schema validation,
+declared budget and tools, and one `skill_executions` row per call (version,
+outcome, duration, model, usage). Manifest: [`skill.json`](skill.json)
+(implementation pointer `app.skills.builtin:candidate_qualification`). Benchmark: none offline — needs a model: no offline benchmark; covered by unit tests with stubbed model output.
+Statistics: `GET /skills` and the Pipeline Center.

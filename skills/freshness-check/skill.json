@@ -1,0 +1,96 @@
+{
+  "name": "freshness-check",
+  "version": "1.0.0",
+  "description": "Version-drift signal for software/tool evidence: flags records naming an older version than the newest seen in the same run.",
+  "implementation": "app.skills.builtin:freshness_check",
+  "call_sites": [
+    "api/app/intelligence.py execute_topic_run, gap stage"
+  ],
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "records"
+    ],
+    "properties": {
+      "records": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "freshness",
+      "note"
+    ],
+    "properties": {
+      "freshness": {
+        "type": "object",
+        "required": [
+          "label",
+          "outdated_records",
+          "versioned_records"
+        ],
+        "properties": {
+          "label": {
+            "enum": [
+              "STILL_VALID",
+              "OUTDATED_IN_PART",
+              "OUTDATED_IN_CRITICAL_SECTIONS",
+              "INSUFFICIENT_EVIDENCE"
+            ]
+          }
+        }
+      },
+      "note": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "allowed_tools": [],
+  "evidence": {
+    "required": true,
+    "field": "records",
+    "min_items": 1,
+    "on_missing": "run"
+  },
+  "model": {
+    "required": false,
+    "capability": null,
+    "settings": [],
+    "hint": "deterministic; no model"
+  },
+  "budget": {
+    "max_seconds": 2,
+    "max_tokens": 0,
+    "max_provider_calls": 0,
+    "enforce": "pre_call"
+  },
+  "failure": {
+    "on_error": "raise",
+    "on_invalid_output": "raise",
+    "fallback": "fewer than 2 version mentions -> INSUFFICIENT_EVIDENCE, never a guessed label"
+  },
+  "params": {
+    "defaults": {},
+    "bounds": {}
+  },
+  "validation": {
+    "fixtures": "eval/cases.jsonl",
+    "metric": "accuracy",
+    "existing_tests": [
+      "tests/unit/test_agent_control.py::test_freshness_*"
+    ]
+  },
+  "metrics": [
+    "records",
+    "label"
+  ],
+  "runtime": "api"
+}

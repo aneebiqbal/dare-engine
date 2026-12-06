@@ -1,0 +1,105 @@
+{
+  "name": "title-validation",
+  "version": "1.0.0",
+  "description": "Deterministic title gate: generic packaging, sensational openers without substance, length and specificity — one reusable check for concept titles and packaging options.",
+  "implementation": "app.skills.builtin:title_validation",
+  "call_sites": [
+    "api/app/intelligence.py execute_topic_run, post-ideation annotation (does not change candidates)"
+  ],
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "titles"
+    ],
+    "properties": {
+      "titles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 50
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "results"
+    ],
+    "properties": {
+      "results": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "title",
+            "passed",
+            "defects",
+            "specificity"
+          ]
+        }
+      }
+    }
+  },
+  "allowed_tools": [],
+  "evidence": {
+    "required": false
+  },
+  "model": {
+    "required": false,
+    "capability": null,
+    "settings": [],
+    "hint": "deterministic; no model"
+  },
+  "budget": {
+    "max_seconds": 1,
+    "max_tokens": 0,
+    "max_provider_calls": 0,
+    "enforce": "pre_call"
+  },
+  "failure": {
+    "on_error": "raise",
+    "on_invalid_output": "raise",
+    "fallback": "none needed: deterministic"
+  },
+  "params": {
+    "defaults": {
+      "min_specificity": 2,
+      "max_length": 90,
+      "extra_banned_phrases": []
+    },
+    "bounds": {
+      "min_specificity": {
+        "type": "integer",
+        "min": 1,
+        "max": 4
+      },
+      "max_length": {
+        "type": "integer",
+        "min": 50,
+        "max": 100
+      },
+      "extra_banned_phrases": {
+        "type": "string_list",
+        "max_items": 20,
+        "max_length": 40
+      }
+    }
+  },
+  "validation": {
+    "fixtures": "eval/cases.jsonl",
+    "metric": "accuracy"
+  },
+  "metrics": [
+    "checked",
+    "passed"
+  ],
+  "improvement": {
+    "feedback_signals": [
+      "too_generic"
+    ],
+    "min_failures": 3,
+    "window_days": 30
+  },
+  "runtime": "api"
+}

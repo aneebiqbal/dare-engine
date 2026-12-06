@@ -1,0 +1,116 @@
+{
+  "name": "originality-check",
+  "version": "1.0.0",
+  "description": "Premise-level near-duplicate check of concepts against the channel's own ideas (including rejected and archived ones) and within the batch.",
+  "implementation": "app.skills.builtin:originality_check",
+  "call_sites": [
+    "api/app/intelligence.py execute_topic_run, post-ideation annotation (does not change candidates)"
+  ],
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "candidates"
+    ],
+    "properties": {
+      "candidates": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "prior": {
+        "type": "array",
+        "items": {
+          "type": [
+            "object",
+            "string"
+          ]
+        }
+      },
+      "topic": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "results",
+      "threshold"
+    ],
+    "properties": {
+      "results": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "title",
+            "duplicate",
+            "similar_to"
+          ]
+        }
+      },
+      "threshold": {
+        "type": "number"
+      }
+    }
+  },
+  "allowed_tools": [],
+  "evidence": {
+    "required": false
+  },
+  "model": {
+    "required": false,
+    "capability": null,
+    "settings": [],
+    "hint": "deterministic; no model"
+  },
+  "budget": {
+    "max_seconds": 3,
+    "max_tokens": 0,
+    "max_provider_calls": 0,
+    "enforce": "pre_call"
+  },
+  "failure": {
+    "on_error": "raise",
+    "on_invalid_output": "raise",
+    "fallback": "token/field overlap heuristic; not semantic similarity"
+  },
+  "params": {
+    "defaults": {
+      "threshold": 0.6
+    },
+    "bounds": {
+      "threshold": {
+        "type": "number",
+        "min": 0.4,
+        "max": 0.85,
+        "step": 0.05
+      }
+    }
+  },
+  "validation": {
+    "fixtures": "eval/cases.jsonl",
+    "metric": "accuracy"
+  },
+  "metrics": [
+    "checked",
+    "duplicates"
+  ],
+  "improvement": {
+    "feedback_signals": [
+      "different_direction"
+    ],
+    "min_failures": 3,
+    "window_days": 30
+  },
+  "runtime": "api"
+}

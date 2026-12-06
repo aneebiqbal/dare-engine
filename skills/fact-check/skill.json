@@ -1,0 +1,96 @@
+{
+  "name": "fact-check",
+  "version": "1.0.0",
+  "description": "Optional local-model second opinion on script claims. A deterministic UNSUPPORTED/DISPUTED/CREATOR_VERIFICATION_REQUIRED status is never changed by the model (enforced by the skill).",
+  "implementation": "app.skills.builtin:fact_check",
+  "call_sites": [
+    "api/app/intelligence.py write_script when settings.claim_llm_verification is on"
+  ],
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "claims",
+      "records"
+    ],
+    "properties": {
+      "user": {
+        "type": "object"
+      },
+      "claims": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "records": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "claims"
+    ],
+    "properties": {
+      "claims": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  "allowed_tools": [
+    "model",
+    "evidence_store"
+  ],
+  "evidence": {
+    "required": true,
+    "field": "records",
+    "min_items": 1,
+    "on_missing": "run"
+  },
+  "model": {
+    "required": false,
+    "capability": "TEXT_INFERENCE",
+    "settings": [
+      "verify_model",
+      "script_model"
+    ],
+    "hint": "verification model when configured"
+  },
+  "budget": {
+    "max_seconds": 240,
+    "max_tokens": 8000,
+    "max_provider_calls": 1,
+    "enforce": "pre_call"
+  },
+  "failure": {
+    "on_error": "raise",
+    "on_invalid_output": "raise",
+    "fallback": "model unavailable -> claims returned unchanged (deterministic statuses stand)"
+  },
+  "params": {
+    "defaults": {},
+    "bounds": {}
+  },
+  "integrity_critical": true,
+  "validation": {
+    "fixtures": null,
+    "metric": null,
+    "existing_tests": [
+      "tests/unit/test_claim_resolution.py"
+    ],
+    "note": "needs a model: no offline benchmark"
+  },
+  "metrics": [
+    "claims",
+    "model_verdicts",
+    "changed"
+  ],
+  "runtime": "api"
+}

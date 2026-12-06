@@ -16,6 +16,15 @@ from .worker_protocol import CAPABILITIES
 
 router = APIRouter(tags=["pipelines"])
 
+# Round 4 (agent F): the executable-skill catalog/improvement routes and the
+# creative-memory routes ride on this already-registered router, so main.py
+# needs no change. The integrator may register them directly instead.
+from .skills.routes import router as _skills_router  # noqa: E402
+from .creative_memory import router as _memory_router  # noqa: E402
+
+router.include_router(_skills_router)
+router.include_router(_memory_router)
+
 # Logical workflows requested by Channel Intelligence Studio V2.
 # status reflects implementation truth, not aspiration.
 CATALOG = (
@@ -171,14 +180,15 @@ CATALOG = (
         "id": "PREFERENCE_LEARNING",
         "label": "Preference learning",
         "status": "AVAILABLE",
-        "trigger": "POST /ideas/{id}/feedback",
-        "input": "Rejection reason / signals",
-        "output": "Bounded creator_profiles.preferences + ranking_boost",
+        "trigger": "POST /ideas/{id}/feedback (reason or lightweight signal), idea edits",
+        "input": "Explicit feedback signals (never silence) + the idea's features",
+        "output": "Bounded creator_profiles.preferences + versioned creative memory "
+                  "(creative_memory_items/state/versions) read back by ideation",
         "required_worker": "None",
         "required_model": "None",
-        "stages": ["apply_feedback", "ranking_boost"],
+        "stages": ["apply_feedback", "preference-learning skill", "retrieve", "ranking_boost"],
         "job_kinds": [],
-        "dependencies": ["personalization", "creator_profiles"],
+        "dependencies": ["personalization", "creative_memory", "creator_profiles"],
         "notes": "Strategy evolution proposals from learning are not implemented yet.",
     },
     {
@@ -301,8 +311,15 @@ def list_pipelines(request: Request):
                 "execution": counts,
             }
         )
+    try:
+        from .skills import stats as skill_stats
+
+        skills = skill_stats.catalog()
+    except Exception as exc:  # noqa: BLE001 - the pipeline list never fails on it
+        skills = {"items": [], "error": f"{type(exc).__name__}"[:120]}
     return {
         "items": items,
+        "skills": skills,
         "contract_version": JOB_CONTRACT_VERSION,
         "capabilities": list(CAPABILITIES),
         "research_stages": list(STAGES),

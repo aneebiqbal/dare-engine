@@ -1,3 +1,8 @@
+---
+name: freshness-check
+description: Version-drift signal for software/tool evidence: flags records naming an older version than the newest seen in the same run.
+---
+
 # Freshness-check skill
 
 `freshness-check` · v1 · deterministic, no model call.
@@ -39,3 +44,17 @@ language are not distinguished from `OUTDATED_IN_PART` yet — that needs
 either a curated per-topic changelog or a model call against release notes,
 neither of which exists today). Extend this function, don't add a second
 freshness checker.
+
+## Executable skill (round 4)
+
+This skill is registered in `app.skills` and executes through
+`app.skills.run("freshness-check", inputs, ctx)` — input/output JSON-schema validation,
+declared budget and tools, and one `skill_executions` row per call (version,
+outcome, duration, model, usage). Manifest: [`skill.json`](skill.json)
+(implementation pointer `app.skills.builtin:freshness_check`). Benchmark: `eval/cases.jsonl` (train/eval split).
+Statistics: `GET /skills` and the Pipeline Center.
+
+Known limitation found while building the benchmark (round 4): the version
+regex only recognises a `v`/`version` prefix (`v3.6`, `version 4.2`), not a
+bare `3.6` after a product name ("Blender 3.6"); such evidence counts as
+unversioned. The benchmark cases use the recognised forms.
