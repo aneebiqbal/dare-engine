@@ -1,6 +1,7 @@
 """Script generation contract and deterministic claim validation."""
 import datetime
 import pathlib
+import re
 import sys
 
 import jsonschema
@@ -260,3 +261,42 @@ def test_generate_script_returns_fallback_without_records(monkeypatch):
     monkeypatch.setattr(scripts, "run_ai", fake_run_ai)
     out, fallback = scripts.generate_script({"id": "u"}, {"name": "t"}, {}, [])
     assert out is None and fallback is True and not called
+
+
+def test_each_finished_stage_is_handed_over_as_it_lands(monkeypatch):
+    """A script interrupted after the outline keeps the outline, not nothing.
+
+    The durable job used to persist its progress only when it parked or failed,
+    so a process that died mid-script restarted the plan and the narration.
+    """
+    outline = {"beats": [{"beat": f"B{i}", "point": "p", "visual": "v",
+                          "duration_seconds": 10, "fact_ids": []} for i in range(4)],
+               "estimated_minutes": 1, "used_fact_ids": []}
+
+    def fake_run_ai(user, page, kind, system, prompt, schema, model=None,
+                    durable=False, **kwargs):
+        if kind == "video_script":
+            return dict(outline), False
+        if kind == "video_script_part":
+            asked = [int(n) - 1 for n in
+                     re.search(r"WRITE NOW beats ([0-9, ]+)\.", prompt).group(1).split(",")]
+            return {"beats": [{"beat": f"B{i}",
+                               "sentences": [" ".join(["word"] * 12)] * 3}
+                              for i in asked]}, False
+        if kind == "production_package_fill":
+            return None, True
+        raise AssertionError(kind)
+
+    monkeypatch.setattr(scripts, "run_ai", fake_run_ai)
+    monkeypatch.setattr(scripts, "single_pass_script", lambda *a, **k: None)
+    seen = []
+    script, error = scripts.generate_full_script(
+        {"id": "u"}, {"name": "t", "region": None, "language": None},
+        {"title": "A real specific title", "concept": {}},
+        [{"source_url": "https://x/1"}], None, {"facts": []},
+        on_progress=seen.append)
+    assert error is None
+    assert seen and seen[0]["outline"]["beats"], "the outline lands first"
+    narrated = [b for stage in seen for b in (stage.get("beats") or [])
+                if b.get("narration")]
+    assert narrated, "the narrated beats are persisted too"

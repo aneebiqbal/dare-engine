@@ -784,6 +784,13 @@ def generate_script(user: dict, topic: dict, candidate: dict, records: list[dict
 # 6 beats x 3 lines x ~11 words clears the floor. A paragraph beat does not.
 SCRIPT_TARGET_WORDS = 180
 SCRIPT_MIN_WORDS = 140
+# Narration length is judged against the runtime the script's own scenes plan,
+# not one word count for every video: a one-minute script legitimately speaks
+# fewer words than a five-minute one. The floor scales down for a short plan and
+# never rises above SCRIPT_MIN_WORDS, so a script that is already long enough is
+# never rejected for being short.
+NARRATION_WPM = 150           # spoken narration rate
+MIN_SPOKEN_SECONDS = 45       # a recordable video is at least this long
 SCRIPT_MIN_BEATS = 4
 OUTLINE_BEATS = 6             # beats the outline is asked for (and capped at)
 BEATS_PER_CALL = 3            # beats narrated in one call
@@ -1109,15 +1116,47 @@ def scene_direction(beat: dict, index: int, total: int, role: str | None = None)
     }
 
 
+def declared_seconds(script: dict | None) -> float:
+    """The runtime the script's own scenes plan for, in seconds.
+
+    The scene durations are the real commitment; an `estimated_minutes` far
+    longer than the scenes is the model over-promising, not a reason to demand
+    more narration. Whichever is shorter is the plan.
+    """
+    beats = [b for b in (script or {}).get("narrative") or [] if isinstance(b, dict)]
+    beat_total = sum(float(b.get("duration_seconds") or 0) for b in beats)
+    try:
+        planned = float((script or {}).get("estimated_minutes") or 0) * 60
+    except (TypeError, ValueError):
+        planned = 0.0
+    if planned > 0 and beat_total > 0:
+        return min(planned, beat_total)
+    return planned or beat_total
+
+
+def narration_floor(script: dict | None) -> int:
+    """Spoken words a script needs for the runtime it plans."""
+    seconds = declared_seconds(script)
+    if seconds <= 0:
+        return SCRIPT_MIN_WORDS
+    return min(SCRIPT_MIN_WORDS,
+               max(MIN_SPOKEN_SECONDS, int(seconds * NARRATION_WPM * 3 / 4 / 60)))
+
+
 def completeness(script: dict | None) -> tuple[bool, str | None]:
     """(complete, reason). A script the creator cannot record is not complete."""
     beats = (script or {}).get("narrative") or []
     if len(beats) < SCRIPT_MIN_BEATS:
         return False, f"only {len(beats)} beat(s); a script needs {SCRIPT_MIN_BEATS}"
+    thin = [b.get("beat") or str(i + 1) for i, b in enumerate(beats)
+            if isinstance(b, dict) and _beat_words(b) < MIN_BEAT_WORDS]
+    if thin:
+        return False, f"beat(s) without full narration: {', '.join(map(str, thin[:4]))}"
     words = word_count(script)
-    if words < SCRIPT_MIN_WORDS:
-        return False, (f"the script has {words} spoken words; a long-form script "
-                       f"needs at least {SCRIPT_MIN_WORDS}")
+    floor = narration_floor(script)
+    if words < floor:
+        return False, (f"the script has {words} spoken words; a "
+                       f"{int(declared_seconds(script))} second script needs at least {floor}")
     problem = narration_problem(script)
     if problem:
         return False, problem
@@ -1794,7 +1833,8 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
                          instructions: list[str] | None = None,
                          defer_package: bool | None = None,
                          progress: dict | None = None,
-                         resume: dict | None = None) -> tuple[dict | None, str | None]:
+                         resume: dict | None = None,
+                         on_progress=None) -> tuple[dict | None, str | None]:
     """Return (script, error). A complete long-form script, or a real reason.
 
     Bounded calls: one outline, the narration three beats at a time (two calls
@@ -1820,6 +1860,18 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         progress = _progress_sink.get()
     progress = progress if progress is not None else {}
     resume = resume or {}
+
+    def _persist() -> None:
+        # Persist every finished stage as it lands: a process that dies or a
+        # device that disappears mid-script must not throw away the outline and
+        # the beats already narrated.
+        if on_progress is None:
+            return
+        try:
+            on_progress(progress)
+        except Exception:  # noqa: BLE001 - persistence never fails the write
+            pass
+
     slim = {k: candidate.get(k) for k in (
         "title", "angle", "audience", "why_now", "hook", "promise", "platform")}
     slim["concept"] = candidate.get("concept") or {}
@@ -1849,6 +1901,7 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
                 raise_if_deadline_spent("video_script")
                 return None, "the model returned no valid script outline"
     progress["outline"] = outline
+    _persist()
     shared = context if settings.script_shared_prefix else None
     beats = [dict(b) for b in (outline.get("beats") or [])[:OUTLINE_BEATS]]
     if len(beats) < SCRIPT_MIN_BEATS:
@@ -1858,6 +1911,7 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         if i < len(beats) and isinstance(done, dict) and _beat_words(done) >= MIN_BEAT_WORDS:
             beats[i]["narration"] = done.get("narration")
     progress["beats"] = beats
+    _persist()
     facts = [
         {"id": f"f{i + 1}", "text": fact.get("text")}
         for i, fact in enumerate((plan or {}).get("facts") or [])
@@ -1873,6 +1927,7 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         _narrate(user, topic, candidate, outline, beats, todo, per_beat,
                  facts, creator, shared)
         calls += 1
+        _persist()
     extra = 0
     repaired: list[int] = []
     # Repair only what is broken: the beats with no (or almost no) narration,
@@ -1896,9 +1951,10 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     # failed 15 times on "a spoken line is 30 words").
     body = {**outline, "hook": hook, "narrative": finish_narrative(beats)}
     topped_up = False
-    # A top-up only when the script is below the word floor. A script of short
-    # beats is already recordable, and the extra call used to run for every one.
-    if word_count(body) < SCRIPT_MIN_WORDS and extra < MAX_EXTRA_NARRATION_CALLS:
+    # A top-up only when the script is below the floor for the runtime it plans.
+    # A short declared script is already recordable, and the extra call used to
+    # run for every one.
+    if word_count(body) < narration_floor(body) and extra < MAX_EXTRA_NARRATION_CALLS:
         shortest = min(chunks, key=lambda c: sum(_beat_words(beats[i]) for i in c))
         extra += 1
         calls += 1

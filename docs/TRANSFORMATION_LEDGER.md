@@ -140,3 +140,24 @@ resolved: guided pairing in onboarding, or a shared platform device.
 |---|---|---|
 | Snapshot inventory + backend recovery (13 branches) | isolated agent worktree | running |
 | Onboarding (Phase 3.1) | isolated agent worktree | running |
+
+## Creative delivery closure — 2026-12-07 (branch `delivery/creative-closure`)
+
+Four defects closed at the root, each with a regression test. Full unit +
+security suite on the branch: **1,936 passed, 3 skipped, 0 failed**.
+
+| Defect | Root cause | Fix |
+|---|---|---|
+| A finished mission kept producing ideas | the background sweep (`autonomous_recovery`) read every stored concept, including ones whose run was `done`; 15 such concepts were waiting on 2026-12-07 | `candidate_recovery.recover(auto=True)` only reads concepts whose run is still active. A finished run keeps its one delivery pass; the rest stay held until the creator asks |
+| "Waiting concepts" never drained | `pending_counts` counted concepts whose topic has no channel, which can never reach a creator | it now inner-joins the channel and its owner, so only deliverable concepts count |
+| A whole script was thrown away on a hard kill | `script_progress` was written only when the job parked or failed, never as stages landed | `generate_full_script` takes `on_progress`; the durable job, the retry path and the continuation persist the outline and narrated beats the moment each lands |
+| A complete one-minute script was refused and rewritten | one fixed 140-word floor for every script, so 107- and 123-word scripts were rejected and the durable job wrote the whole thing again | `scripts.completeness` uses `narration_floor`: the floor follows the runtime the scenes plan (150 wpm, 45 s minimum) and never rises above 140. A thin beat (under 12 words) is now a quality failure too. `dashboard._HAS_SCRIPT` mirrors it in SQL, pinned by the corpus test |
+
+A finished run now carries `recovery_pending` (the concepts it stored but did
+not deliver) in its `result` and `counters`, so "finished" cannot hide work still
+waiting. The creator-facing "N concepts the Brain already wrote" card on the
+desk reads the corrected count.
+
+Verified by the authenticated browser journey on the local stack (Admin):
+desk → idea → Script tab (6 beats, teleprompter, PDF) → teleprompter → PDF
+`200 application/pdf`, no console errors. Screenshots: teleprompter and studio.

@@ -2142,6 +2142,20 @@ def enqueue_script_job(cur, idea_id: str, user_id: str, generation: int,
     )
 
 
+def _persist_script_progress(idea_id: str, progress: dict) -> None:
+    """Write each finished script stage as it lands, so a script interrupted by
+    a dead process or a disappeared device resumes from what already exists
+    instead of planning and narrating the whole thing again. Never raises."""
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                save_script_progress(cur, idea_id, {
+                    "outline": progress.get("outline"),
+                    "beats": progress.get("beats")})
+    except Exception:  # noqa: BLE001 - a later attempt rewrites it
+        pass
+
+
 def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
     """Write one script as a durable research job (worker-dispatched).
 
@@ -2205,7 +2219,9 @@ def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
     _set_resume_job(payload.get("resume_inference_job") or None)
     try:
         written = intelligence.write_script(user, topic, candidate, records, None,
-                                            progress=progress, resume=resume)
+                                            progress=progress, resume=resume,
+                                            on_progress=lambda p: _persist_script_progress(
+                                                idea_id, p))
     except (intelligence.RemotePending, intelligence.RunBudgetSpent) as exc:
         # Waiting for the device is not a failure: the worker's park handler
         # re-queues this job and it resumes from script_progress. Catching it
@@ -2614,7 +2630,9 @@ def _retry_research_script(user: dict, idea: dict, topic: dict, candidate: dict)
     progress: dict = {}
     try:
         written = intelligence.write_script(user, topic, candidate, records, None,
-                                            progress=progress, resume=resume)
+                                            progress=progress, resume=resume,
+                                            on_progress=lambda p: _persist_script_progress(
+                                                idea_id, p))
     except Exception as exc:  # noqa: BLE001 - the state must not stay "generating"
         written = {"error": f"{type(exc).__name__}: {str(exc)[:200]}"}
     if written.get("error"):

@@ -2984,7 +2984,6 @@ def completeness(idea: dict) -> dict:
         missing.append({"item": item, "reason": reason})
 
     min_beats = getattr(_scripts, "SCRIPT_MIN_BEATS", 4)
-    min_words = getattr(_scripts, "SCRIPT_MIN_WORDS", 520)
     min_beat_words = getattr(_scripts, "MIN_BEAT_WORDS", 25)
     pending = set(script.get("package_pending") or []) | set(script.get("package_missing") or [])
 
@@ -2999,8 +2998,11 @@ def completeness(idea: dict) -> dict:
         if thin:
             miss("narration", f"beat(s) without full narration: {', '.join(map(str, thin[:4]))}")
         words = _scripts.word_count(script)
-        if words < min_words:
-            miss("narration", f"{words} spoken words; at least {min_words} needed")
+        floor = _scripts.narration_floor(script)
+        if words < floor:
+            miss("narration", f"{words} spoken words; a "
+                              f"{int(_scripts.declared_seconds(script))} second script needs "
+                              f"at least {floor}")
         if not str(script.get("hook") or idea.get("hook") or "").strip():
             miss("narration", "no hook")
 

@@ -673,3 +673,25 @@ Two stale guards followed the in-flight script work: the package fill is now
 deferred until save (the test drives `fill_package` + `package_patch`), and the
 premise tournament has a `THIN_EVIDENCE` floor (the fixture gained a third
 record). Full suite **1,872 passed, 3 skipped, 0 failed**.
+
+## 2026-12-07 — creative delivery closure (branch `delivery/creative-closure`)
+
+Four root-cause fixes, each with a regression test; full unit + security suite
+**1,936 passed, 3 skipped, 0 failed**.
+
+1. **No silent artifacts after a finished mission.** The background sweep read
+   every stored concept, including ones whose run was `done` (15 were waiting).
+   `recover(auto=True)` now only reads concepts whose run is still active.
+2. **Honest "waiting" count.** `pending_counts` inner-joins the channel and its
+   owner, so a concept that can never reach a creator no longer drains the
+   number forever.
+3. **Every stage persisted as it lands.** `generate_full_script(on_progress=…)`;
+   the durable job, the retry path and the continuation write the outline and
+   narrated beats immediately, so a hard kill no longer restarts the script.
+4. **Duration-aware narration.** `scripts.narration_floor` scales the spoken-word
+   floor with the runtime the scenes plan (150 wpm, 45 s floor, never above 140)
+   and a beat under 12 words is a quality failure. `dashboard._HAS_SCRIPT`
+   mirrors it in SQL; the corpus test pins the two together.
+
+A finished run carries `recovery_pending` in `result`/`counters`. Browser
+journey verified on the local stack with no console errors.

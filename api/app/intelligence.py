@@ -5325,7 +5325,8 @@ def write_script(user: dict, topic: dict, candidate: dict, records: list[dict],
                  creator: dict | None = None, plan: dict | None = None,
                  instructions: list[str] | None = None,
                  progress: dict | None = None,
-                 resume: dict | None = None) -> dict:
+                 resume: dict | None = None,
+                 on_progress=None) -> dict:
     """Evidence plan -> complete script -> production package -> claim review.
 
     Returns ``{"script", "claims", "plan", "plan_fallback", "error", "words",
@@ -5344,6 +5345,7 @@ def write_script(user: dict, topic: dict, candidate: dict, records: list[dict],
     script, error = scripts.generate_full_script(
         user, topic, candidate, records, creator, plan, instructions,
         progress=progress, resume=resume, defer_package=True,
+        on_progress=on_progress,
     )
     if error or not script:
         return {"script": None, "claims": [], "plan": plan,
@@ -5506,7 +5508,9 @@ def _continue_one(user: dict, topic: dict, item: dict, records: list[dict],
                 ideas.restamp_generating(cur, idea_id)
         written = write_script(user, topic, item["candidate"], records, creator,
                                item.get("plan"), instructions, progress=progress,
-                               resume=resume)
+                               resume=resume,
+                               on_progress=lambda p: ideas._persist_script_progress(
+                                   idea_id, p))
     except (RemotePending, RunBudgetSpent, BudgetExhausted) as exc:
         written = {"error": (
             "the background continuation ran out of its "
@@ -7226,6 +7230,16 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 counters.setdefault("first_idea_seconds", landed)
                 counters.setdefault("first_visible_idea_seconds", landed)
                 counters["batch_complete_seconds"] = landed
+        # Concepts the run stored but did not deliver stay held for the creator.
+        # Say so on the run: "finished" must not hide work still waiting.
+        try:
+            from . import candidate_recovery as _cr
+
+            pending_recovery = _cr.pending_for_run(run_id)
+        except Exception:  # noqa: BLE001 - the count never blocks the save
+            pending_recovery = 0
+        result["recovery_pending"] = pending_recovery
+        counters["recovery_pending"] = pending_recovery
         reason = no_new_reason_for(
             ideas_count=ideas_count,
             records=len(records) if records is not None else int(counters.get("evidence") or 0),
@@ -7344,13 +7358,16 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             from . import candidate_recovery
 
             delivered = candidate_recovery.deliver_for_run(run_id) or {}
+            pending_recovery = int(delivered.get("pending") or 0)
+            result["recovery_pending"] = pending_recovery
             if delivered.get("created"):
                 db.write_one(
                     "UPDATE research_runs SET ideas_count = %s, "
                     "counters = counters || %s::jsonb WHERE id = %s",
                     (int(delivered["created"]),
                      json.dumps({"rescued": int(delivered["created"]),
-                                 "ideas": int(delivered["created"])}), run_id))
+                                 "ideas": int(delivered["created"]),
+                                 "recovery_pending": pending_recovery}), run_id))
         try:
             from . import research_events
 
@@ -7489,6 +7506,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     counters["wall_seconds"] = round(
                         time.time() - run["created_at"].timestamp(), 2)
         status = "partially_completed" if made else "failed"
+        try:
+            from . import candidate_recovery as _cr
+
+            pending_recovery = _cr.pending_for_run(run_id)
+        except Exception:  # noqa: BLE001
+            pending_recovery = 0
         detail = (
             f"No source could be reached. {made} exploratory idea(s) from your "
             f"channel context ({mode}); none is evidence-backed."
@@ -7502,11 +7525,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             (status, made, detail,
              None if made else "no evidence: every source failed or returned nothing",
              json.dumps({"ideas": made, "rescued": made, "context_only": bool(made),
-                         "fallback_mode": mode}),
+                         "fallback_mode": mode, "recovery_pending": pending_recovery}),
              json.dumps({"no_new_reason": ("no_evidence_context_only" if made
                                            else "no_evidence"),
                          "outcome": OUTCOME_EXPLORATORY if made else None,
-                         "fallback_mode": mode}),
+                         "fallback_mode": mode,
+                         "recovery_pending": pending_recovery}),
              run_id))
         ideas.fail_pending_scripts(run_id, reason)
         try:

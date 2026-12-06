@@ -75,6 +75,39 @@ def test_a_recordable_body_is_ready():
     assert dashboard.script_state(True, None, None) == "ready"
 
 
+def _planned(minutes: int, durations: list[int], words: int) -> dict:
+    beats = [_beat(words // 4) for _ in range(4)]
+    for beat, seconds in zip(beats, durations):
+        beat["duration_seconds"] = seconds
+    return {"hook": "A hook", "narrative": beats, "estimated_minutes": minutes}
+
+
+def test_the_word_floor_follows_the_runtime_the_scenes_plan():
+    """A one-minute script is not rejected for not being a five-minute one.
+
+    The old gate demanded 140 spoken words of every script, so a genuinely
+    complete 123-word one-minute script was refused and the durable job wrote
+    the whole thing again (measured 2026-12-06).
+    """
+    ok, reason = scripts.completeness(_planned(1, [15, 15, 15, 15], 123))
+    assert ok is True, reason
+    # The same narration in a five-minute plan is too thin.
+    ok, reason = scripts.completeness(_planned(5, [75, 75, 75, 75], 123))
+    assert ok is False and "spoken words" in reason
+    # No plan at all keeps the absolute floor rather than allowing anything.
+    assert scripts.narration_floor({}) == scripts.SCRIPT_MIN_WORDS
+    assert scripts.declared_seconds({}) == 0
+
+
+def test_a_thin_beat_is_not_a_complete_script_even_at_the_right_length():
+    body = _script([_beat(60), _beat(60), _beat(60),
+                    {"beat": "The twist", "narration": "too short",
+                     "visual": "v", "duration_seconds": 10}])
+    ok, reason = scripts.completeness(body)
+    assert ok is False
+    assert "without full narration" in reason and "The twist" in reason
+
+
 def test_summary_never_reports_ready_for_a_placeholder():
     row = dict(zip(dashboard._IDEA_COLS, [
         "i1", "T", "c1", "Channel", None, "candidate", "idea", "r1", False,
@@ -105,6 +138,10 @@ def test_sql_gate_matches_the_python_gate():
          "narrative": [_beat(20), _beat(20), _beat(20),
                        {"beat": "b", "narration": " ".join(["word"] * 30),
                         "visual": "v"}]},
+        # A one-minute plan: 123 spoken words is complete, and the SQL gate must
+        # agree (the old fixed floor would call it incomplete).
+        _planned(1, [15, 15, 15, 15], 123),
+        _planned(5, [75, 75, 75, 75], 123),
     ]
     from app import db
 

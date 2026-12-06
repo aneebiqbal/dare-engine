@@ -18,6 +18,11 @@ It never marks an idea as a qualified recommendation: that stays with the
 pipeline's own evaluation. It never invents evidence: an idea keeps only the
 sources its concept cited. It is idempotent: the idea fingerprint is unique, a
 delivered candidate is flagged ``selected`` and a second pass creates nothing.
+
+The background sweep (``auto=True``) only reads concepts whose run is still
+active. Once a run is finished it has already had its one delivery pass; the
+concepts it left stay held for the creator to ask for, so a finished mission
+cannot keep producing new ideas behind the creator's back.
 """
 from __future__ import annotations
 
@@ -36,6 +41,12 @@ DEFAULT_LIMIT = 6        # exploratory ideas delivered per topic in one pass
 # recovered ideas the creator has not decided on.
 MAX_UNDECIDED_PER_TOPIC = 9
 MAX_LIMIT = 25
+# A run in one of these states has been presented to the creator as finished.
+# The background sweep must not keep adding ideas from it afterwards: whatever
+# it stored is either delivered as the run ends or held for the creator to ask
+# for. Same set the dashboard treats as terminal.
+TERMINAL_RUN_STATUSES = ("done", "partially_completed", "budget_exhausted",
+                         "failed", "cancelled", "interrupted")
 MIN_TITLE = 12
 MIN_BODY = 40            # characters of premise + hook a concept needs to be usable
 ORIGIN = "recovered_candidate"
@@ -147,23 +158,27 @@ def idea_fields(candidate: dict, verdict: dict, row: dict) -> tuple[dict, dict, 
     return for_save, script, qualification
 
 
-def _rows(cur, where: str, params: tuple, include_held: bool = False) -> list[dict]:
+def _rows(cur, where: str, params: tuple, include_held: bool = False,
+          active_runs_only: bool = False) -> list[dict]:
     cur.execute(
-        f"SELECT {_COLUMNS}, t.channel_id, p.user_id "
+        f"SELECT {_COLUMNS}, t.channel_id, p.user_id, r.status "
         "FROM creative_candidates c "
         "JOIN topics t ON t.id = c.topic_id "
         "LEFT JOIN creator_channels ch ON ch.id = t.channel_id "
         "LEFT JOIN creator_profiles p ON p.id = ch.profile_id "
+        "LEFT JOIN research_runs r ON r.id = c.run_id "
         "WHERE c.stage = 'concept' AND NOT c.selected "
         + ("AND c.validation IN ('unvalidated', 'valid') " if include_held
            else "AND c.validation = 'unvalidated' ")
+        + ("AND (r.status IS NULL OR r.status NOT IN "
+           f"{TERMINAL_RUN_STATUSES}) " if active_runs_only else "")
         + f"AND {where} "
         "ORDER BY c.topic_id, c.rank NULLS LAST, c.created_at",
         params,
     )
     names = ("id", "topic_id", "run_id", "stage", "title", "premise", "archetype", "effort",
              "angle", "hook", "source_ids", "raw", "validation", "selected", "created_at",
-             "channel_id", "owner_id")
+             "channel_id", "owner_id", "run_status")
     return [dict(zip(names, r)) for r in cur.fetchall()]
 
 
@@ -213,7 +228,8 @@ def recover(*, channel_id: str | None = None, topic_id: str | None = None,
            "near_duplicates": 0, "no_channel": 0, "ideas": [], "dry_run": dry_run}
     with db.session() as conn:
         with conn.cursor() as cur:
-            rows = _rows(cur, where, params, include_held=more)
+            rows = _rows(cur, where, params, include_held=more,
+                         active_runs_only=auto)
             by_topic: dict[str, list[tuple[dict, dict, dict]]] = {}
             for row in rows:
                 out["examined"] += 1
@@ -312,20 +328,34 @@ def recover(*, channel_id: str | None = None, topic_id: str | None = None,
 
 
 def deliver_for_run(run_id: str | None) -> dict | None:
-    """Called when a run ends: whatever it wrote reaches the creator. Never raises."""
+    """Called when a run ends: whatever it wrote reaches the creator. Never raises.
+
+    The result carries ``pending``: concepts the run stored that were not
+    delivered, so the run can say recovery is still waiting rather than reading
+    as the whole delivery.
+    """
     if not run_id:
         return None
     try:
-        return recover(run_id=str(run_id))
+        out = recover(run_id=str(run_id)) or {}
+        out["pending"] = pending_for_run(run_id)
+        return out
     except Exception:  # noqa: BLE001 - delivery must never fail the run that called it
         return None
 
 
 def pending_counts(channel_id: str | None = None) -> dict:
-    """Stored concepts that have not been delivered, for the dashboards."""
+    """Stored concepts that have not been delivered, for the dashboards.
+
+    Only concepts with a channel *and* an owner count: a stored concept whose
+    topic has no channel can never reach a creator, and counting it kept the
+    "waiting" number permanently inflated.
+    """
     sql = ("SELECT count(*) FILTER (WHERE NOT c.selected AND c.validation <> 'rejected'), "
            "count(*) FILTER (WHERE c.selected), count(*) FILTER (WHERE c.validation = 'rejected') "
            "FROM creative_candidates c JOIN topics t ON t.id = c.topic_id "
+           "JOIN creator_channels ch ON ch.id = t.channel_id "
+           "JOIN creator_profiles p ON p.id = ch.profile_id "
            "WHERE c.stage = 'concept'")
     params: tuple = ()
     if channel_id:
@@ -334,6 +364,18 @@ def pending_counts(channel_id: str | None = None) -> dict:
     rows = db.read(sql, params) or [(0, 0, 0)]
     return {"waiting": int(rows[0][0] or 0), "delivered": int(rows[0][1] or 0),
             "rejected": int(rows[0][2] or 0)}
+
+
+def pending_for_run(run_id: str | None) -> int:
+    """Concepts a run stored that were never delivered, so a finished run can say
+    honestly that recovery is still pending instead of reading as the whole
+    delivery."""
+    if not run_id:
+        return 0
+    rows = db.read(
+        "SELECT count(*) FROM creative_candidates WHERE run_id = %s AND stage = 'concept' "
+        "AND NOT selected AND validation <> 'rejected'", (str(run_id),))
+    return int((rows or [(0,)])[0][0] or 0)
 
 
 @router.get("/me/channels/{channel_id}/candidates/recovery")

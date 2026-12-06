@@ -1,14 +1,108 @@
 """Stored concepts reach the creator: validated one by one, never regenerated."""
 from __future__ import annotations
 
+import json
+import os
 import pathlib
 import sys
+import uuid
+
+import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
 sys.path.insert(0, str(ROOT / "shared"))
 
 from app import candidate_recovery as rec  # noqa: E402
+
+
+def _seed(cur, run_status: str = "running", with_channel: bool = True) -> dict:
+    """One stored concept with its topic, run and (optionally) owner."""
+    user, profile = str(uuid.uuid4()), str(uuid.uuid4())
+    channel = str(uuid.uuid4()) if with_channel else None
+    topic, run = str(uuid.uuid4()), str(uuid.uuid4())
+    cur.execute("INSERT INTO users (id) VALUES (%s)", (user,))
+    cur.execute("INSERT INTO creator_profiles (id,user_id) VALUES (%s,%s)", (profile, user))
+    if channel:
+        cur.execute("INSERT INTO creator_channels (id,profile_id,channel_ref) "
+                    "VALUES (%s,%s,'seed')", (channel, profile))
+    cur.execute("INSERT INTO topics (id,slug,name,channel_id) VALUES (%s,%s,'Seed topic',%s)",
+                (topic, "t-" + topic[:8], channel))
+    cur.execute("INSERT INTO research_runs (id,status,topic_id) VALUES (%s,%s,%s)",
+                (run, run_status, topic))
+    cur.execute("INSERT INTO creative_candidates (topic_id,run_id,stage,fingerprint,title,raw) "
+                "VALUES (%s,%s,'concept',%s,%s,%s)",
+                (topic, run, uuid.uuid4().hex,
+                 "A real video idea title about bread",
+                 json.dumps({"concept": {"premise": "x" * 60}, "sources": []})))
+    return {"user": user, "profile": profile, "channel": channel,
+            "topic": topic, "run": run}
+
+
+def _cleanup(cur, seed: dict) -> None:
+    cur.execute("DELETE FROM creative_candidates WHERE topic_id=%s", (seed["topic"],))
+    cur.execute("DELETE FROM research_runs WHERE id=%s", (seed["run"],))
+    cur.execute("DELETE FROM topics WHERE id=%s", (seed["topic"],))
+    if seed["channel"]:
+        cur.execute("DELETE FROM creator_channels WHERE id=%s", (seed["channel"],))
+    cur.execute("DELETE FROM creator_profiles WHERE id=%s", (seed["profile"],))
+    cur.execute("DELETE FROM users WHERE id=%s", (seed["user"],))
+
+
+@pytest.mark.skipif(os.environ.get("CLIPDESK_TEST_ISOLATE") != "1",
+                    reason="needs the isolated database")
+def test_auto_recovery_never_adds_to_a_finished_run():
+    """A run the creator has already seen as finished must not keep producing.
+
+    The background sweep used to read every stored concept, including one whose
+    run was `done`, so new ideas appeared long after the mission was presented
+    as complete (15 such concepts on 2026-12-07).
+    """
+    from app import db
+
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            seed = _seed(cur, run_status="done")
+            conn.commit()
+    try:
+        auto = rec.recover(topic_id=seed["topic"], auto=True)
+        assert auto["examined"] == 0 and auto["created"] == 0
+        # The creator asking is still honoured.
+        asked = rec.recover(topic_id=seed["topic"])
+        assert asked["created"] == 1
+        assert rec.pending_for_run(seed["run"]) == 0
+    finally:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM video_ideas WHERE topic_id=%s", (seed["topic"],))
+                _cleanup(cur, seed)
+                conn.commit()
+
+
+@pytest.mark.skipif(os.environ.get("CLIPDESK_TEST_ISOLATE") != "1",
+                    reason="needs the isolated database")
+def test_pending_counts_only_counts_what_can_reach_a_creator():
+    """A concept whose topic has no channel can never be delivered, so it must
+    not sit in the "waiting" number forever."""
+    from app import db
+
+    before = rec.pending_counts()["waiting"]
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            orphan = _seed(cur, with_channel=False)
+            deliverable = _seed(cur, with_channel=True)
+            conn.commit()
+    try:
+        # The orphan's topic has no channel: it is not waiting, it is stuck.
+        assert rec.pending_counts()["waiting"] == before + 1
+        assert rec.pending_counts(channel_id=deliverable["channel"])["waiting"] == 1
+    finally:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                _cleanup(cur, deliverable)
+                _cleanup(cur, orphan)
+                conn.commit()
+
 
 ROW = {
     "id": "c1", "topic_id": "t1", "run_id": "r1", "stage": "concept",

@@ -219,11 +219,15 @@ def test_continuation_writes_each_script_under_its_own_deadline(monkeypatch):
     deadlines, seen = [], []
 
     def fake_write(user, topic, candidate, records, creator, plan, instructions,
-                   progress=None, resume=None):
+                   progress=None, resume=None, on_progress=None):
         from app.ai import current_research_deadline
         deadlines.append(current_research_deadline() - time.time())
         seen.append((candidate["title"], resume))
         assert set(ideas.continuing_ids()) == {"i1", "i2"}, "protected from fail_pending"
+        # The real writer hands each finished stage to the callback; exercise it
+        # so a broken wiring (a missing helper, a bad import) fails here.
+        if on_progress:
+            on_progress({"outline": {"beats": [1, 2, 3, 4]}, "beats": []})
         if candidate["title"] == "B":
             return {"error": "the model returned no valid script outline"}
         return {"script": {"hook": "h"}, "claims": [], "error": None, "words": 600}
