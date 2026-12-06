@@ -38,9 +38,6 @@ RESEARCH_WINDOW_DAYS = 14
 # tokens on the local 14B model, well inside its context.
 CREATIVE_EVIDENCE_LIMIT = 14
 MAX_IDEATION_ROUNDS = 3      # at most three model calls
-# Below this much evidence a model comparison or critique has nothing to judge
-# against; thin-evidence runs use one generation and skip the extra passes.
-THIN_EVIDENCE = 3
 # Rounds after the opening proposal. Two is the ceiling, and it already sits
 # inside MAX_IDEATION_ROUNDS (one opening call + two recoveries). When those
 # passes and rescue still have nothing to keep, one of the two — never a
@@ -4894,7 +4891,7 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     # Thin evidence: one generation, no recovery passes. A retry without
     # anything to judge against just rewords the same premise (measured:
     # three rounds, one candidate, 11 calls).
-    max_rounds = 2 if len(records) < THIN_EVIDENCE else MAX_IDEATION_ROUNDS
+    max_rounds = 1 if not records else MAX_IDEATION_ROUNDS
     for round_no in range(1, max_rounds + 1):
         if round_no > 1:
             if compact:
@@ -4962,7 +4959,7 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
         # generate still runs.
         # None and False skip the extra model call. The research run passes
         # True only when the clock still covers the pass and a script.
-        run_tournament = bool(tournament) and len(records) >= THIN_EVIDENCE
+        run_tournament = bool(tournament) and bool(records)
         if (run_tournament and round_no == 1 and not tournament_winners
                 and not (round_steer.get("opportunity") or (steer or {}).get("opportunity"))):
             try:
@@ -6500,7 +6497,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         if "critique" not in checkpoints:
             critique_fallback = True
             stage_started = time.monotonic()
-            if settings.creative_critique and candidates and len(records) >= THIN_EVIDENCE:
+            if settings.creative_critique and candidates and records:
                 progress("critique", "Checking each concept is filmable…",
                          counters=counters)
                 criticisms, critique_fallback = creative.critique(
@@ -7212,6 +7209,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                                  "sources_skipped": counters.get("sources_skipped") or []}),
                      run_id),
                 )
+        # TEMP AUDIT (remove after diagnosing): prove which branch a real run
+        # takes when every provider fails.
+        import sys
+        print("NOEVIDENCE-HANDLER run=%s cancelled=%s creator_bound=%s"
+              % (run_id, _cancelled(run_id), "creator" in locals()),
+              file=sys.stderr, flush=True)
         # No source answered. Rather than end with nothing, write a few ideas
         # from the creator's own context: uncited, so they are delivered only
         # as exploratory and labelled not evidence-backed. Never for a cancel.
@@ -7222,6 +7225,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             # fallbacks must not depend on it being bound.
             ctx = creator if "creator" in locals() else None
             made = context_only_ideas(user, topic, ctx, run_id=str(run_id))
+            print("NOEVIDENCE-FALLBACK model_made=%s" % made,
+                  file=sys.stderr, flush=True)
             mode = "model"
             if not made:
                 # No device, no quota or a failed call: still deliver something
@@ -7229,6 +7234,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 made = deterministic_context_ideas(user, topic, ctx,
                                                    run_id=str(run_id))
                 mode = "deterministic"
+                print("NOEVIDENCE-FALLBACK deterministic_made=%s" % made,
+                      file=sys.stderr, flush=True)
             if made:
                 delivered = candidate_recovery.deliver_for_run(run_id) or {}
                 made = int(delivered.get("created") or made)
