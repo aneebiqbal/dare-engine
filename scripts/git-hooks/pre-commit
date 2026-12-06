@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Clipdesk commit guard (installed by scripts/install-git-hooks.sh).
+#
+# Several agent sessions share one checkout. A commit made there sweeps every
+# other session's unfinished edits into one commit (Cursor's smart commit did
+# exactly that). Work happens in a per-agent worktree on a branch; the shared
+# checkout only receives work through `git pull`.
+#
+# Override (integration owner only, for a deliberate commit):
+#   CLIPDESK_ALLOW_SHARED_COMMIT=1 git commit ...
+set -euo pipefail
+top="$(git rev-parse --show-toplevel)"
+common="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
+if [ "$top/.git" = "$common" ] && [ "${CLIPDESK_ALLOW_SHARED_COMMIT:-}" != "1" ]; then
+  cat >&2 <<MSG
+REFUSED: this is the shared Clipdesk checkout ($top).
+Commit from your own worktree instead, staging only the files you changed:
+  git worktree add ../clipdesk-<you> -b <you>/<topic> origin/main
+  cd ../clipdesk-<you> && git add <your files> && git commit
+See docs/DEVELOPMENT_WORKFLOW.md.
+MSG
+  exit 1
+fi
+# A commit must name its files: refuse a commit that stages more than 40
+# files at once unless it says so, the usual sign of a swept working tree.
+count="$(git diff --cached --name-only | wc -l | tr -d ' ')"
+if [ "$count" -gt 40 ] && [ "${CLIPDESK_LARGE_COMMIT:-}" != "1" ]; then
+  echo "REFUSED: $count staged files. Stage only your change, or set CLIPDESK_LARGE_COMMIT=1 if this is intended." >&2
+  exit 1
+fi

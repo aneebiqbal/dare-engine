@@ -61,8 +61,34 @@ if [ "$ALLOW_DIRTY" != "1" ]; then
     exit 1
   fi
 fi
+# Production only receives certified code. Six manual releases on 2026-12-06
+# shipped commits CI never passed; the gated workflow (deploy-vps.yml ->
+# deploy-pm2.sh) is the normal path. This manual path now requires the same
+# proof: a successful CI run for this exact commit. An emergency override is
+# allowed but must be named, and is recorded on the release.
+UNCERTIFIED_REASON="${DEPLOY_UNCERTIFIED_REASON:-}"
+if [ "$DRY" != "1" ]; then
+  if command -v gh >/dev/null 2>&1; then
+    CI_STATE="$(gh run list -w CI --commit "$LOCAL_COMMIT" --json conclusion \
+      --jq '[.[].conclusion] | if index("success") then "success" elif length == 0 then "no CI run" else (.[0] | if . == "" then "in_progress" else . end) end' 2>/dev/null || echo unknown)"
+  else
+    CI_STATE="unknown (gh not installed)"
+  fi
+  if [ "$CI_STATE" != "success" ]; then
+    if [ -z "$UNCERTIFIED_REASON" ]; then
+      echo "refusing: CI has not passed for $SHORT (state: $CI_STATE)." >&2
+      echo "Push to main and let 'Deploy to VPS' ship it, or set" >&2
+      echo "DEPLOY_UNCERTIFIED_REASON='<why this cannot wait>' for an emergency." >&2
+      exit 6
+    fi
+    echo "WARNING: deploying uncertified $SHORT: $UNCERTIFIED_REASON" >&2
+  fi
+fi
 ssh "${SSH_OPTS[@]}" "$HOST" true || { echo "cannot reach $HOST" >&2; exit 4; }
 ssh "${SSH_OPTS[@]}" "$HOST" "mkdir -p '$RELEASES' '$STAGE'"
+if [ -n "$UNCERTIFIED_REASON" ]; then
+  printf '%s\n' "$UNCERTIFIED_REASON" | ssh "${SSH_OPTS[@]}" "$HOST" "cat > '$STAGE/UNCERTIFIED'"
+fi
 
 echo "commit $LOCAL_COMMIT  release $ID"
 
