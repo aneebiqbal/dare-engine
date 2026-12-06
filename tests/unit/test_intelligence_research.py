@@ -907,9 +907,17 @@ def test_complete_script_carries_the_whole_production_package(monkeypatch):
                        "The Committee sets the target range for the federal funds rate.")]
     candidate = _candidate("The 12 Votes That Set the Price of Your Mortgage", "a" * 30)
     written = intelligence.write_script({"id": "u"}, _topic(), candidate, records)
-    assert written["error"] is None and calls[-1] == "production_package_fill"
-    assert "production_package" not in calls, "the large package call is gone"
+    assert written["error"] is None
     script = written["script"]
+    # The judgement fill is deferred until the script is saved: the deterministic
+    # package fields are already present and the four judgement fields are named
+    # pending, then one bounded call completes them.
+    assert script["package_pending"], "the judgement fields wait for the fill call"
+    fields, fill_error = scripts.fill_package({"id": "u"}, _topic(), candidate, script)
+    assert fill_error is None
+    script = {**script, **scripts.package_patch(script, fields)}
+    assert calls[-1] == "production_package_fill"
+    assert "production_package" not in calls, "the large package call is gone"
     assert written["words"] == scripts.word_count(script) >= scripts.SCRIPT_TARGET_WORDS
     for field in ("hook", "narrative", "structure", "payoff", "shot_list",
                   "broll_requirements", "recording_prep", "thumbnail_concept",
@@ -1355,6 +1363,11 @@ def test_premise_tournament_shapes_and_ranks_before_develop(monkeypatch):
          "url": "https://example.com/node-release",
          "source_url": "https://example.com/node-release",
          "provider": "rss"},
+        {"id": "e3", "authority": "community", "title": "Field notes after upgrading",
+         "summary": "A real deployment log", "published_at": "2026-11-03T00:00:00+00:00",
+         "url": "https://example.com/node-notes",
+         "source_url": "https://example.com/node-notes",
+         "provider": "github_issues"},
     ]
     raw = [
         {"title": f"Premise {i}: what broke after the patch",
