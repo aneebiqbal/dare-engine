@@ -44,6 +44,10 @@ jobs:
           # the runner's ambient docker-compose project is.
           CLIPDESK_WEB_URL: http://localhost:13100
           COMPOSE_PROJECT_NAME: clipdesk-test
+          # Deterministic retrieval: a recorded pack replaces every live provider
+          # for acceptance. Live-provider behaviour is certified separately
+          # (make certify-sources), never through this path.
+          CLIPDESK_RESEARCH_FIXTURES: ${{ github.workspace }}/tests/fixtures/acceptance/research.json
         run: python -m pytest tests/acceptance --ignore=tests/acceptance/test_web_pages.py -q
 
       - name: Tear down acceptance stack

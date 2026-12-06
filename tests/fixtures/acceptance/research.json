@@ -1,0 +1,45 @@
+{
+  "topics": {
+    "*": {
+      "records": [
+        {
+          "provider": "rss",
+          "method": "feed_items",
+          "source_url": "https://lwn.net/headlines/rss",
+          "external_id": "lwn-2026-12-05",
+          "title": "A small Linux kernel change with a surprising measurable effect",
+          "summary": "A one-line scheduler tweak measurably changed tail latency on a real workstation; the post explains how the author isolated the variable.",
+          "published_at": "2026-12-05T09:00:00+00:00",
+          "retrieved_at": "2026-12-05T09:05:00+00:00",
+          "fingerprint": "fixture-accept-1"
+        },
+        {
+          "provider": "rss",
+          "method": "feed_items",
+          "source_url": "https://www.kernel.org/feeds/kdist.xml",
+          "external_id": "kdist-6-14-1",
+          "title": "Kernel 6.14.1 fixes a filesystem regression",
+          "summary": "The point release documents the regression, the failing workload and the fix, with a reproduction command.",
+          "published_at": "2026-12-04T12:00:00+00:00",
+          "retrieved_at": "2026-12-05T09:05:00+00:00",
+          "fingerprint": "fixture-accept-2"
+        },
+        {
+          "provider": "github_issues",
+          "method": "search issues",
+          "source_url": "https://api.github.com/search/issues?q=terminal+latency",
+          "external_id": "gh-1",
+          "title": "Measuring terminal input latency on Apple Silicon",
+          "summary": "An issue thread compares measurement methods and agrees on a reproducible micro-benchmark with numbers.",
+          "published_at": "2026-12-03T08:00:00+00:00",
+          "retrieved_at": "2026-12-05T09:05:00+00:00",
+          "fingerprint": "fixture-accept-3"
+        }
+      ],
+      "failures": {
+        "gdelt": "rate_limited",
+        "youtube": "outage"
+      }
+    }
+  }
+}

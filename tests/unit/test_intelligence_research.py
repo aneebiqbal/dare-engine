@@ -1741,3 +1741,31 @@ def test_fill_treatment_parks_when_the_device_is_away(monkeypatch):
     out = intelligence.fill_treatment({"id": "u1"}, _topic(), {"title": "T"},
                                       "i1", {}, [], None)
     assert out["state"] == "pending" and "deadline" in out["error"]
+
+
+def test_a_fixture_replays_retrieval_without_any_live_provider(monkeypatch, tmp_path):
+    """Deterministic acceptance: a recorded pack replaces every live provider,
+    so CI needs no network and no commercial key."""
+    fixture = tmp_path / "research.json"
+    fixture.write_text(json.dumps({"topics": {"*": {
+        "records": [{"provider": "rss", "method": "feed",
+                     "source_url": "https://example/1", "external_id": "x1",
+                     "title": "A recorded result", "summary": "s",
+                     "published_at": "2026-12-05T00:00:00+00:00",
+                     "fingerprint": "fp-1"}],
+        "failures": {"gdelt": "rate_limited", "youtube": "outage"}}}}))
+    monkeypatch.setenv("CLIPDESK_RESEARCH_FIXTURES", str(fixture))
+    called = []
+    monkeypatch.setattr(connectors, "feed_items", lambda *a, **k: called.append(1) or [])
+    records, counters = intelligence.collect_evidence(
+        {"name": "Anything", "keywords": [], "categories": []})
+    assert [r["title"] for r in records] == ["A recorded result"]
+    assert called == [], "no live provider may be called under fixtures"
+    assert counters["requests"] == 0
+    assert counters["providers"]["gdelt"] == "rate_limited"
+    assert counters["providers"]["youtube"] == "outage"
+
+
+def test_without_a_fixture_the_live_path_is_unchanged(monkeypatch):
+    monkeypatch.delenv("CLIPDESK_RESEARCH_FIXTURES", raising=False)
+    assert intelligence.research_fixture("Anything") is None

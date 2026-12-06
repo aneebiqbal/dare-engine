@@ -38,6 +38,9 @@ RESEARCH_WINDOW_DAYS = 14
 # tokens on the local 14B model, well inside its context.
 CREATIVE_EVIDENCE_LIMIT = 14
 MAX_IDEATION_ROUNDS = 3      # at most three model calls
+# Below this much evidence a model comparison or critique has nothing to judge
+# against; thin-evidence runs use one generation and skip the extra passes.
+THIN_EVIDENCE = 3
 # Rounds after the opening proposal. Two is the ceiling, and it already sits
 # inside MAX_IDEATION_ROUNDS (one opening call + two recoveries). When those
 # passes and rescue still have nothing to keep, one of the two — never a
@@ -1366,6 +1369,33 @@ def _fallback_evidence(topic: dict, timeout: int) -> list[dict]:
     return out
 
 
+def research_fixture(topic_name: str) -> dict | None:
+    """Recorded retrieval for deterministic acceptance runs.
+
+    ``CLIPDESK_RESEARCH_FIXTURES`` points at a JSON file::
+
+        {"topics": {"<topic name or *>": {
+            "records":  [{...already-curated evidence...}],
+            "failures": {"gdelt": "rate_limited", "youtube": "outage"}
+        }}}
+
+    When present, ``collect_evidence`` serves this instead of any live provider,
+    so CI never needs a network or a commercial key. Live-provider behaviour is
+    certified separately (``make certify-sources``), never through this path.
+    """
+    import os
+
+    path = (os.environ.get("CLIPDESK_RESEARCH_FIXTURES") or "").strip()
+    if not path:
+        return None
+    cache = globals().setdefault("_RESEARCH_FIXTURE_CACHE", {})
+    if path not in cache:
+        with open(path, encoding="utf-8") as handle:
+            cache[path] = json.load(handle)
+    topics = (cache[path] or {}).get("topics") or {}
+    return topics.get(topic_name) or topics.get("*")
+
+
 def collect_evidence(topic: dict, plan: dict | None = None,
                      *, deadline: float | None = None,
                      user_id: str | None = None) -> tuple[list[dict], dict]:
@@ -1379,6 +1409,21 @@ def collect_evidence(topic: dict, plan: dict | None = None,
     """
     plan = plan or source_plan(topic)
     planned = {entry["source"] for entry in plan["sources"]}
+    fixture = research_fixture(topic.get("name") or "")
+    if fixture is not None:
+        # Deterministic replay: no lane runs, so no network and no key. The
+        # recorded pack is still de-duplicated through the normal rule.
+        records, duplicates = connectors.dedupe(
+            [dict(r) for r in (fixture.get("records") or [])])
+        counters = {
+            "requests": 0, "providers": {}, "stored": len(records),
+            "evidence": len(records), "duplicates_removed": duplicates,
+        }
+        for provider, status in (fixture.get("failures") or {}).items():
+            counters["providers"][provider] = status
+            key = "provider_" + re.sub(r"[^a-z0-9]+", "_", str(status).lower())
+            counters[key] = counters.get(key, 0) + 1
+        return records, counters
     phrases, tokens = _topic_terms(topic)
     concepts = connectors.concept_terms(topic.get("name") or "",
                                         *(topic.get("keywords") or []))
@@ -4846,7 +4891,11 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     recovery_calls = 0
     recovery_steer_sent = False
     tournament_winners: list[dict] = []
-    for round_no in range(1, MAX_IDEATION_ROUNDS + 1):
+    # Thin evidence: one generation, no recovery passes. A retry without
+    # anything to judge against just rewords the same premise (measured:
+    # three rounds, one candidate, 11 calls).
+    max_rounds = 2 if len(records) < THIN_EVIDENCE else MAX_IDEATION_ROUNDS
+    for round_no in range(1, max_rounds + 1):
         if round_no > 1:
             if compact:
                 # Quick is one call. What it wrote is already stored and is
@@ -4913,7 +4962,7 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
         # generate still runs.
         # None and False skip the extra model call. The research run passes
         # True only when the clock still covers the pass and a script.
-        run_tournament = bool(tournament)
+        run_tournament = bool(tournament) and len(records) >= THIN_EVIDENCE
         if (run_tournament and round_no == 1 and not tournament_winners
                 and not (round_steer.get("opportunity") or (steer or {}).get("opportunity"))):
             try:
@@ -5124,7 +5173,7 @@ def write_script(user: dict, topic: dict, candidate: dict, records: list[dict],
         progress["plan"] = plan
     script, error = scripts.generate_full_script(
         user, topic, candidate, records, creator, plan, instructions,
-        progress=progress, resume=resume,
+        progress=progress, resume=resume, defer_package=True,
     )
     if error or not script:
         return {"script": None, "claims": [], "plan": plan,
@@ -6451,7 +6500,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         if "critique" not in checkpoints:
             critique_fallback = True
             stage_started = time.monotonic()
-            if settings.creative_critique and candidates:
+            if settings.creative_critique and candidates and len(records) >= THIN_EVIDENCE:
                 progress("critique", "Checking each concept is filmable…",
                          counters=counters)
                 criticisms, critique_fallback = creative.critique(
