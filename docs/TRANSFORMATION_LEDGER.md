@@ -64,3 +64,32 @@ record).
 - Memory pressure on the Mac: swap 21 of 22.5 GB used; the 23 GB model, the
   8 GB Docker VM and three IDE/agent stacks share 36 GB.
 - One deployment owner: manual deploys by other sessions continue.
+
+## Script delivery — one continuous, readable writing session (2026-12-07)
+
+The creator writes a script once and follows it through every model call. A
+regeneration is a durable `script_write` mission; each stage (outline,
+narration, treatment, production package) is a device job whose `run_id` is the
+mission id, and only the device job streams text.
+
+| Pattern | Where | Evidence |
+|---|---|---|
+| Session key + active child | `api/app/script_studio.py` (`script_parent`, `script_job`) | production idea `c157bca7`: studio returns child `b1c616b9`, `task=video_script`, `inference=true` |
+| Readable session, never raw JSON | `web/components/script-session.tsx` | hook / scenes / spoken narration / direction / shots; raw reply + telemetry in an expandable diagnostics block |
+| Accumulate across child changes | the same | a child change keeps finished sections; `script_progress` restores them after a reload |
+| Parent completion, not a child's | the same | the session ends on `script_state`, never on one child finishing |
+| One production-plan source | `api/app/production.py` (`production_plan`) | teleprompter + PDF read it; `script_state` / `package_state` / `production_status` are server-derived |
+| Package distinction | Studio ledger | `package_state` → Package ready / Packaging |
+
+Running identity (verified on the host, not from file timestamps): web
+`releases/20261206T210913Z-803fdd3` (includes the session; `ba0be4c` is an
+ancestor) and the PM2 API serving `script_parent_id` / `script_progress`.
+
+Verified production journey: fresh C# idea `0ca74c00` — `ready`, 6 scenes,
+6 shots, 6 b-roll, 4 prep; title + 2 alternatives, chapters, 13 tags, thumbnail,
+2 shorts; a 12-page PDF; teleprompter scenes carry the spoken narration.
+
+Still open: the 12 (now 6) research unit regressions block a green CI run, and
+the authenticated production browser journey needs the owner's session (the
+session cookie is HttpOnly); the journey above was certified through the
+production API.
