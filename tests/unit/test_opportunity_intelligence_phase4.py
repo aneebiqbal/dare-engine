@@ -43,7 +43,9 @@ def test_semantic_near_duplicate_catches_paraphrase():
         contrib=prior["concept"]["unique_contribution"],
     )
     score, basis = semantic.near_duplicate_score(paraphrase, prior)
-    assert basis == "tokens" and score >= semantic.SEMANTIC_NEAR_THRESHOLD
+    # With the embedder reachable the paraphrase is caught by embedding; without
+    # it the deterministic token overlap still catches it.
+    assert basis in ("tokens", "embedding") and score >= semantic.SEMANTIC_NEAR_THRESHOLD
     dupes = creative.near_duplicates(paraphrase, [prior])
     # Concept overlap is preferred when both sides carry full premises;
     # semantic_* is the fallback for paraphrases without shared concept fields.

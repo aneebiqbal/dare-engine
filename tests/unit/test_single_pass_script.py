@@ -44,6 +44,40 @@ def test_a_model_failure_falls_back(monkeypatch):
     assert scripts.single_pass_script({"id": "u"}, {}, {}, "ctx") is None
 
 
+def test_a_long_single_pass_line_is_accepted_and_stored_wrapped(monkeypatch):
+    """The stored script is shaped, so the check must be on the shaped text.
+
+    The single-pass reply is used verbatim; validating the raw beats rejected a
+    whole script over one 30-word line that the stored script wraps at 22
+    (the GitHub Free Tier idea failed 15 times this way on 2026-12-06).
+    """
+    long_line = " ".join([f"w{i}" for i in range(30)])
+    reply = {
+        "hook": "Hook",
+        "why_now": "why", "audience": "devs", "angle": "a",
+        "beats": [
+            {"beat": f"B{i}", "point": "p", "visual": "v",
+             "narration": f"{long_line} " + " ".join(["word"] * 20),
+             "duration_seconds": 30}
+            for i in range(4)
+        ],
+        "payoff": "Payoff", "estimated_minutes": 4,
+        "production_effort": "medium", "used_fact_ids": ["f1"],
+    }
+    monkeypatch.setattr(scripts, "run_ai", lambda *a, **k: (reply, False))
+    script, error = scripts.generate_full_script(
+        {"id": "u"}, {"name": "t", "slug": "s", "region": None, "language": "en"},
+        {"title": "T", "angle": "a", "hook": "h"},
+        [{"id": "e1", "title": "Source", "summary": "summary"}],
+        plan={"facts": [{"id": "f1", "text": "a fact", "source_ids": ["e1"]}]})
+    assert error is None, error
+    assert script is not None
+    for beat in script["narrative"]:
+        for line in beat["narration"].splitlines():
+            assert len(line.split()) <= scripts.MAX_LINE_WORDS
+    assert scripts.completeness(script)[0] is True
+
+
 def test_too_few_beats_falls_back(monkeypatch):
     reply = {"beats": [_beat(f"B{i}") for i in range(2)]}
     monkeypatch.setattr(scripts, "run_ai", lambda *a, **k: (reply, False))

@@ -58,12 +58,17 @@ export ACCEPT_DB="$DB" ACCEPT_DB_PORT="$DB_PORT"
 export ACCEPT_API_PORT="$API_PORT" ACCEPT_WEB_PORT="$WEB_PORT"
 export ACCEPT_WORKER_PORT="$WORKER_PORT"
 export ACCEPT_DEPLOYMENT_ID="$DEPLOYMENT_ID"
+# The acceptance tests call plain `docker compose ps`/`exec`; without the project
+# name they would inspect the developer's ambient stack instead of this one.
+export COMPOSE_PROJECT_NAME="$PROJECT"
 
 COMPOSE=(docker compose -p "$PROJECT" -f docker-compose.yml -f docker-compose.test.yml)
 
 echo "acceptance '$NAME': project=$PROJECT db=$DB ports api=$API_PORT web=$WEB_PORT worker=$WORKER_PORT db=$DB_PORT"
 
-"${COMPOSE[@]}" up -d --build api worker web 2>&1 | tail -5
+# The relay is in the `manual` profile so a local stack's RTMP/RTSP ports do
+# not collide; the acceptance suites exercise it, so enable the profile.
+"${COMPOSE[@]}" --profile manual up -d --build api worker web relay 2>&1 | tail -5
 
 trap 'echo; echo "api log tail:"; '"${COMPOSE[*]}"' logs --tail 15 api 2>/dev/null | tail -15' ERR
 

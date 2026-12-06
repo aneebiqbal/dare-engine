@@ -1889,7 +1889,12 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
             repaired += part
     hook, hook_repair = repair_hook(outline, candidate, beats)
     hook = shape_spoken(hook) or hook
-    body = {**outline, "hook": hook, "narrative": beats}
+    # Validate what is actually stored: finish_narrative shapes each narration
+    # into teleprompter lines. The single-pass reply is used verbatim, so
+    # checking the raw beats rejected a whole script over one 30-word line that
+    # the stored script would have wrapped (measured: the GitHub Free Tier idea
+    # failed 15 times on "a spoken line is 30 words").
+    body = {**outline, "hook": hook, "narrative": finish_narrative(beats)}
     topped_up = False
     # A top-up only when the script is below the word floor. A script of short
     # beats is already recordable, and the extra call used to run for every one.

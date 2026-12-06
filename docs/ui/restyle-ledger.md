@@ -228,3 +228,11 @@ branch adds two routes and re-captured them:
 
 `components/right-rail.tsx` was fixed for an axe `link-in-text-block`
 violation (a link inside a sentence is now underlined, not colour-only).
+
+---
+
+## Added by the Brain control-room rebuild (2026-12-06)
+
+| # | Page | Files | Screenshots | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| — | `/admin/brain` | `app/admin/brain/page.tsx`, `components/admin/brain-room.tsx`, `brain-core.tsx`, `brain-visuals.tsx`, `brain-feature.css`; `components/landing/brain-canvas.tsx` (real `energy` prop + paused still frame) | `docs/ui/screenshots/brain-feature/` (1440×900 + 390×844, light + dark) | done | six sections (Overview, Live, Missions, Agents, Golden time, Output); the organism is driven by the canonical `brainStateFor` projection shared with Activity Remote, with `BRAIN_META` as the single label source; real streaming through `LiveOutput`; server-listed actions only; validated script counts via `dashboard._HAS_SCRIPT` in `/admin/command`; Lighthouse accessibility / best-practices / SEO all 1.0; `tsc` + `next build` green |

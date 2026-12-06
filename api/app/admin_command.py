@@ -16,6 +16,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 
 from . import db
+from .dashboard import _HAS_SCRIPT
 from .users import require_admin
 
 router = APIRouter(dependencies=[Depends(require_admin)])
@@ -49,15 +50,15 @@ SELECT
     'ideas_today', count(*) FILTER (WHERE created_at::date = current_date),
     'ideas_24h', count(*) FILTER (WHERE created_at > now() - interval '24 hours'),
     'ideas_7d', count(*) FILTER (WHERE created_at > now() - interval '7 days'),
-    'scripts_today', count(*) FILTER (WHERE script_state = 'ready'
+    'scripts_today', count(*) FILTER (WHERE __HAS_SCRIPT__
                                       AND script_updated_at::date = current_date),
-    'scripts_24h', count(*) FILTER (WHERE script_state = 'ready'
+    'scripts_24h', count(*) FILTER (WHERE __HAS_SCRIPT__
                                     AND script_updated_at > now() - interval '24 hours'),
-    'scripts_7d', count(*) FILTER (WHERE script_state = 'ready'
+    'scripts_7d', count(*) FILTER (WHERE __HAS_SCRIPT__
                                    AND script_updated_at > now() - interval '7 days'),
     'scripts_failed_7d', count(*) FILTER (WHERE script_state = 'failed'
                                           AND script_updated_at > now() - interval '7 days'))
-  FROM video_ideas WHERE channel_id IS NOT NULL),
+  FROM video_ideas i WHERE i.channel_id IS NOT NULL),
  (SELECT COALESCE(json_object_agg(status, n), '{}') FROM
     (SELECT status, count(*) AS n FROM runs GROUP BY status) s),
  (SELECT json_build_object(
@@ -147,7 +148,7 @@ def throughput(rows: list) -> list[dict]:
 def build() -> dict:
     with db.session() as conn:
         with conn.cursor() as cur:
-            cur.execute(_SQL, {"days": WINDOW_DAYS, "bad": list(TERMINAL_BAD)})
+            cur.execute(_SQL.replace("__HAS_SCRIPT__", _HAS_SCRIPT), {"days": WINDOW_DAYS, "bad": list(TERMINAL_BAD)})
             (users, channels, output, by_status, first_idea, recovery, job_times,
              models, errors, audit) = cur.fetchone()
     by_status = by_status or {}

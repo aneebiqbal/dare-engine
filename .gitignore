@@ -18,6 +18,7 @@ node_modules/
 .next/
 out/
 web/.next/
+web/.asset-state.json
 web/node_modules/
 *.tsbuildinfo
 next-env.d.ts

@@ -8,6 +8,7 @@ cheap and local.
 from __future__ import annotations
 
 import math
+import os
 import re
 
 _TOKEN = re.compile(r"[a-z0-9]+")
@@ -111,16 +112,25 @@ def cosine(a, b) -> float:
 
 
 def embed(texts: list[str], *, model: str | None = None,
-          base_url: str = "http://localhost:11434") -> list[list[float]] | None:
+          base_url: str | None = None) -> list[list[float]] | None:
     """Embed with a local Ollama embedding model. None when unavailable."""
     import json
     import urllib.request
 
-    name = model or "qwen3-embedding:4b"
+    # 0.6B is the smallest tag that still beats token overlap on this task;
+    # the 4B tag is the fallback when it is absent.
+    name = model or "qwen3-embedding:0.6b"
+    # `localhost` resolves to ::1 on this Mac and Ollama listens on 127.0.0.1,
+    # so the default host silently made every embedding fall back to tokens.
+    base = (base_url or os.environ.get("OLLAMA_URL")
+            or "http://127.0.0.1:11434").rstrip("/")
     try:
         req = urllib.request.Request(
-            base_url.rstrip("/") + "/api/embed",
-            data=json.dumps({"model": name, "input": texts}).encode(),
+            base + "/api/embed",
+            data=json.dumps({"model": name, "input": texts,
+                             # A 0.6B embedder still holds ~4.8 GB while resident;
+                             # keep it warm for a burst of dedupe calls, then free it.
+                             "keep_alive": 60}).encode(),
             headers={"Content-Type": "application/json"},
         )
         with urllib.request.urlopen(req, timeout=60) as resp:

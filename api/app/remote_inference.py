@@ -368,6 +368,15 @@ def _parse_output(raw: str) -> dict:
     return obj
 
 
+def _late_grace(kind: str | None) -> float:
+    """Extra seconds a device may spend finishing a reply nobody is waiting for."""
+    from .ai import LATE_REPLY_KINDS
+
+    if kind not in LATE_REPLY_KINDS:
+        return 0.0
+    return float(getattr(settings, "ideation_grace_seconds", 0) or 0)
+
+
 def complete_json(user_id: str, kind: str, system: str, prompt: str,
                   schema: dict | None = None, model: str | None = None,
                   wait_seconds: int | None = None,
@@ -411,13 +420,15 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
         # Wall-clock end of this caller's wait. The device stops generating at
         # it (and refuses to start past it), so an abandoned call cannot hold
         # the Mac's single heavy slot after the cloud has stopped listening.
-        "deadline_epoch": round(time.time() + max(0, wait), 3),
+        # An ideation call may finish a bounded grace past the caller's wait:
+        # the run stops listening, the reply is read back by response_recovery.
+        "deadline_epoch": round(time.time() + max(0, wait) + _late_grace(kind), 3),
         # The generation window the device gets once it actually starts. Kept
         # in the payload so a claim can restart it: time spent queued behind
         # other work is waiting, not writing, and must not consume the model's
         # budget (that mismatch is what failed whole runs with "its deadline
         # passed before a device could start it").
-        "budget_seconds": round(float(max(0, wait)), 3),
+        "budget_seconds": round(float(max(0, wait)) + _late_grace(kind), 3),
         "enqueued_epoch": round(time.time(), 3),
     }
     if run_id:

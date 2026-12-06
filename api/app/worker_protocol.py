@@ -174,6 +174,14 @@ def sanitize_runtime(raw) -> dict | None:
             "default_model": _text(client.get("default_model"), 160),
             "heartbeat_seconds": _count(client.get("heartbeat_seconds"), 3600),
         }
+    maintenance = raw.get("maintenance")
+    if isinstance(maintenance, dict):
+        out["maintenance"] = {
+            "mode": _text(maintenance.get("mode"), 16),
+            "ran_at": _text(maintenance.get("ran_at"), 40),
+            "reclaimed_bytes": _count(maintenance.get("reclaimed_bytes"), 1e12),
+            "removed": _count(len(maintenance.get("removed") or []), 100000),
+        }
     return out or None
 
 

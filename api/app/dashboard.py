@@ -20,7 +20,7 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, Request
 
-from . import db
+from . import db, scripts
 from .users import audit, current_user
 from .worker_protocol import ONLINE_WINDOW_SECONDS as ONLINE_SECONDS
 
@@ -134,25 +134,8 @@ def is_new(seen: bool, created_at, now: datetime.datetime | None = None,
 
 def script_state(has_script: bool, run_status: str | None,
                  marker: str | None = None) -> str:
-    """none | generating | ready | failed.
-
-    `marker` is the script state the pipeline stored on the idea itself
-    (`generating` when the concept is saved before its script, then `ready` or
-    `failed`). When there is none the state is derived as before, from the
-    script body and the source run.
-    """
-    marker = (marker or "").strip().lower()
-    if marker in SCRIPT_PENDING:
-        return "generating"
-    if marker in SCRIPT_FAILED:
-        return "failed"
-    if has_script:
-        return "ready"
-    if run_status in ("running", "waiting"):
-        return "generating"
-    if run_status == "failed":
-        return "failed"
-    return "none"
+    """Deprecated shim: the canonical derivations live in `scripts`."""
+    return scripts.script_state(bool(has_script), run_status, marker)
 
 
 def needs_fact_check(has_script: bool, open_claims: int, claims_total: int,
