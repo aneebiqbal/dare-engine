@@ -1,9 +1,34 @@
 # Build state
 
-Updated 2026-12-06. This is the **current-state** document: what is true now,
-with evidence, and what is not done. The chronological record of how it got
-here is archived in `docs/archive/build-state-history-2026-12-05.md`; the
-change-by-change log is `docs/EXECUTION_LEDGER.md`.
+Updated 2026-12-06 (intelligent scheduling: durable credit + automatic reconciliation).
+
+## A busy computer no longer fails a valid mission
+
+Measured on the 42-run production batch, then repaired:
+
+| Fact measured | Value |
+| --- | --- |
+| Runs that ended `budget_exhausted` having generated nothing | 15 |
+| Where the time went | queued behind the one paired Mac; `deadline_epoch` was only persisted at stage boundaries |
+| What died on re-admission | a run resumed from its **stored** deadline, found it spent, and stopped with `active_seconds = 0` |
+| Device-side queue credit cap that turned "busy" into "exhausted" | 900 s while a 20-topic batch queued 10-25 min |
+
+| Change | Evidence |
+| --- | --- |
+| `intelligence._persist_credit` writes the accrued queue credit onto the run; the model-wait heartbeat calls it every 15 s, so a lease loss or re-queued job re-admits with the time it waited | `tests/unit/test_auto_resume.py` (7) |
+| `progress` records `counters.time_breakdown` = admission / queue / parked / retrieval / inference, so waiting is never reported as a spent generation budget | same |
+| `auto_resume_device_stops` now reconciles **every** `budget_exhausted` and `interrupted` run from its last checkpoint (fresh bounded budget, no repeated stages). `failed` stays out — that is the honest every-source-failed answer | same |
+| `QUEUE_CREDIT_CAP_SECONDS` 900 → 3600; `RESEARCH_CONCURRENCY` 4 → 8 | `api/app/ai.py`, `ecosystem.config.cjs` |
+
+Result after deploy: `budget_exhausted` 15 → **0**, `interrupted` 3 → **0**; 28 of 42 runs active (20 running, 8 waiting on the device), 7 done, 4 partially completed, 3 failed (external). 20 runs carry the new breakdown.
+
+Gate: `tests/unit` **1715 passed, 2 skipped, 0 failed**; targeted 157 + 67 passed. Site `scripts/verify_site.py` **PASS, 0 failing routes**.
+
+Not done: throughput is still bounded by one device (one heavy call at a time); the 3 `failed` runs need a provider to recover; ideas are still all `candidate` (none qualified); single-pass-vs-multi-pass and model-affinity optimisation not yet measured.
+
+---
+
+Updated 2026-12-05 (context benchmark, Activity model-memory exposure).
 
 ## 2026-12-06 — the device context cap that never reached the device
 
