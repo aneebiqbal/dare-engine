@@ -87,3 +87,19 @@ def test_detect_moments_are_sorted_and_labelled():
     moments = detect_moments(sentences)
     assert [m.start for m in moments] == sorted(m.start for m in moments)
     assert {m.generator for m in moments} >= {"semantic"}
+
+
+def test_a_span_a_hair_under_the_floor_survives():
+    """The last sentence can end 40 ms before the floor; that is still a
+    complete thought, not a reason to drop the moment. Measured 2026-12-06: a
+    real 45 s run expanded to 13.96 s against a 14 s floor and every AI
+    candidate was discarded, leaving only the user's window."""
+    sentences = [s(0, 5.5, "First part of the explanation."),
+                 s(5.7, 9.0, "Second part continues it."),
+                 s(9.2, 13.9, "The result is clear now.")]
+    short = type("M", (), {"start": 1.0, "end": 2.0, "generator": "semantic",
+                           "label": "insight", "prior": 1.0})()
+    repaired = repair_boundaries(short, sentences, duration=45,
+                                 min_seconds=14, max_seconds=60)
+    assert repaired is not None
+    assert repaired.end - repaired.start >= 14

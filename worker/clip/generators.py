@@ -164,6 +164,12 @@ def repair_boundaries(moment: Moment, sentences: list[Sentence], duration: float
             start = preceding[-1].start
             continue
         break
+    # A span that lands a hair under the floor is still a complete thought: the
+    # last sentence can end 40 ms early. Extend to the floor instead of dropping
+    # the moment (measured 2026-12-06: 13.96 s against a 14 s floor threw away
+    # every AI candidate for a real 45 s run, leaving only the user's window).
+    if end - start < min_seconds and min_seconds - (end - start) <= 0.5:
+        end = min(start + min_seconds, duration)
     span = _clamp_span(start, end, 0.0, duration, min_seconds, max_seconds)
     if span is None:
         return None
