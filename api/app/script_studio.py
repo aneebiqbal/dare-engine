@@ -987,7 +987,8 @@ def studio_status(idea_id: str, request: Request):
         "current_version": idea.get("current_version"),
         "deadline_seconds": STUDIO_DEADLINE_SECONDS,
         "studio": _public(studio),
-        "script_state": script_state or ("ready" if script.get("narrative") else "none"),
+        "script_state": scripts.script_state(
+            scripts.completeness(script)[0], None, script_state),
         "script_error": script_error,
         "script_job_id": active_script_job,
         # The session key and the sections already persisted across a park or a

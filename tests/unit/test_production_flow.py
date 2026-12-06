@@ -348,6 +348,81 @@ def test_plan_reports_the_stored_script_marker_not_the_absent_idea_key():
                     cur.execute("DELETE FROM users WHERE id = %s", (ids["user"],))
 
 
+def test_studio_script_state_is_the_canonical_derivation():
+    """A complete body is ready even if a stale marker still says generating.
+
+    The research run can save a complete script body while the marker is still
+    `generating`; the studio used the raw marker and disagreed with the plan.
+    Both must use `scripts.script_state`.
+    """
+    from types import SimpleNamespace
+
+    from app import db, script_studio, users
+    from app.config import settings
+
+    def beat(words):
+        lines, remaining = [], words
+        while remaining > 0:
+            take = min(20, remaining)
+            lines.append(" ".join(["word"] * take))
+            remaining -= take
+        return {"beat": "b", "visual": "v", "duration_seconds": 10,
+                "narration": "\n".join(lines)}
+
+    body = {"hook": "A hook", "narrative": [beat(40)] * 4}
+    token = "test-studio-state"
+    ids: dict[str, str] = {}
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("INSERT INTO users (role) VALUES ('creator') RETURNING id")
+                ids["user"] = str(cur.fetchone()[0])
+                cur.execute("INSERT INTO creator_profiles (user_id) VALUES (%s) RETURNING id",
+                            (ids["user"],))
+                profile_id = str(cur.fetchone()[0])
+                cur.execute(
+                    "INSERT INTO creator_channels (profile_id, platform, channel_ref, "
+                    "connection_method, verified_ownership, scopes, persona, strategy, "
+                    "persona_version, strategy_version) VALUES "
+                    "(%s,'youtube','ref','public_reference',false,%s,'{}'::jsonb,"
+                    "'{}'::jsonb,1,1) RETURNING id",
+                    (profile_id, []),
+                )
+                ids["channel"] = str(cur.fetchone()[0])
+                cur.execute(
+                    "INSERT INTO video_ideas (fingerprint, title, angle, audience, why_now, "
+                    "hook, promise, status, current_version, script, script_state, "
+                    "channel_id, owner_id, qualification) VALUES "
+                    "(%s,'T','a','developers','why','h','p','approved',1,%s::jsonb,"
+                    "'generating',%s,%s,%s::jsonb) RETURNING id",
+                    (f"test-studio-state-{uuid.uuid4().hex[:8]}", json.dumps(body),
+                     ids["channel"], ids["user"], json.dumps({"origin": "test"})),
+                )
+                ids["idea"] = str(cur.fetchone()[0])
+                cur.execute(
+                    "INSERT INTO sessions (token, user_id, user_agent, ip, last_seen_at) "
+                    "VALUES (%s, %s, '', '', now())",
+                    (users.hash_token(token), ids["user"]),
+                )
+        request = SimpleNamespace(cookies={settings.session_cookie: token})
+        status = script_studio.studio_status(ids["idea"], request)
+        assert status["script_state"] == "ready"
+        assert status["script_parent_id"] is None
+    finally:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                if ids.get("idea"):
+                    cur.execute("DELETE FROM video_ideas WHERE id = %s", (ids["idea"],))
+                if ids.get("channel"):
+                    cur.execute("DELETE FROM creator_channels WHERE id = %s",
+                                (ids["channel"],))
+                if ids.get("user"):
+                    cur.execute("DELETE FROM sessions WHERE user_id = %s", (ids["user"],))
+                    cur.execute("DELETE FROM creator_profiles WHERE user_id = %s",
+                                (ids["user"],))
+                    cur.execute("DELETE FROM users WHERE id = %s", (ids["user"],))
+
+
 def test_checklist_patch_validation():
     plan = production.recording_plan(_idea())
     key = plan["scenes"][1]["key"]
