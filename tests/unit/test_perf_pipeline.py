@@ -616,7 +616,8 @@ def _wire(monkeypatch, retrieval_counters=None, fill_raises=None):
     monkeypatch.setattr(intel, "generate_angles", lambda *a, **k: pytest.fail("model angles"))
     monkeypatch.setattr(intel.claim_plan, "plan_evidence", lambda *a, **k: ({"facts": []}, False))
 
-    def write(user, topic, candidate, recs, creator, plan, instructions=None):
+    def write(user, topic, candidate, recs, creator, plan, instructions=None,
+              on_progress=None):
         events.append(("write_script", scripts._package_deferred.get()))
         return {"script": {"hook": "h", "package_pending": ["thumbnail_concept"]},
                 "claims": [], "plan": {}, "plan_fallback": False, "error": None,

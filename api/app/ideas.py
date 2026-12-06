@@ -2146,6 +2146,8 @@ def _persist_script_progress(idea_id: str, progress: dict) -> None:
     """Write each finished script stage as it lands, so a script interrupted by
     a dead process or a disappeared device resumes from what already exists
     instead of planning and narrating the whole thing again. Never raises."""
+    if not idea_id:
+        return
     try:
         with db.session() as conn:
             with conn.cursor() as cur:

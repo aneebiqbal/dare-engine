@@ -6967,7 +6967,9 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 sink = scripts.set_progress_sink(script_progress)
                 try:
                     written = write_script(user, topic, candidate, records, creator,
-                                          plan, script_instructions)
+                                          plan, script_instructions,
+                                          on_progress=lambda p: ideas._persist_script_progress(
+                                              idea_id, p))
                 finally:
                     scripts.reset_progress_sink(sink)
             except (BudgetExhausted, RunBudgetSpent):

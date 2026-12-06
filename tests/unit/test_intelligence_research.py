@@ -1151,7 +1151,8 @@ def _wire_run(monkeypatch, mode, script_results):
                         lambda *a, **k: ({"facts": []}, False))
     queue = list(script_results)
 
-    def write(user, topic, candidate, recs, creator, plan, instructions=None):
+    def write(user, topic, candidate, recs, creator, plan, instructions=None,
+              on_progress=None):
         events.append(("write_script", candidate["title"]))
         return queue.pop(0)
 
