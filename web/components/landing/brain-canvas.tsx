@@ -40,6 +40,7 @@ export function BrainCanvas({ variant, tone = "light", hub = -1, paused = false,
   const hubRef = useRef(hub);
   const energyRef = useRef(energy);
   const pausedRef = useRef(paused);
+  const reduceRef = useRef(false);
   hubRef.current = hub;
   energyRef.current = energy;
 
@@ -47,6 +48,7 @@ export function BrainCanvas({ variant, tone = "light", hub = -1, paused = false,
     const canvas = ref.current;
     if (!canvas) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    reduceRef.current = reduce;
     const small = window.innerWidth < 720;
     const brain = createBrain(canvas, {
       count: count ?? (small ? 110 : 180),
@@ -143,7 +145,7 @@ export function BrainCanvas({ variant, tone = "light", hub = -1, paused = false,
     // never competes with first paint or first input.
     let ready = false;
     const sync = () => {
-      if (ready && onScreen && !document.hidden && !pausedRef.current) brain.start();
+      if (ready && onScreen && !document.hidden && !pausedRef.current && !reduceRef.current) brain.start();
       else brain.stop();
     };
     const arm = () => {
@@ -153,7 +155,8 @@ export function BrainCanvas({ variant, tone = "light", hub = -1, paused = false,
     // Safari has no requestIdleCallback; a short timer does the same job there.
     const hasIdle = "requestIdleCallback" in window;
     const armTimer = hasIdle ? 0 : window.setTimeout(arm, 600);
-    if (hasIdle) window.requestIdleCallback(arm, { timeout: 1500 });
+    let idleHandle = 0;
+    if (hasIdle) idleHandle = window.requestIdleCallback(arm, { timeout: 1500 });
     brain.still();
     const io = new IntersectionObserver(
       ([e]) => {
@@ -181,6 +184,7 @@ export function BrainCanvas({ variant, tone = "light", hub = -1, paused = false,
 
     return () => {
       if (armTimer) window.clearTimeout(armTimer);
+      if (idleHandle) window.cancelIdleCallback?.(idleHandle);
       io.disconnect();
       document.removeEventListener("visibilitychange", sync);
       host.removeEventListener("pointermove", move);
@@ -193,9 +197,39 @@ export function BrainCanvas({ variant, tone = "light", hub = -1, paused = false,
   }, [variant, tone]);
 
   useEffect(() => {
+    const b = brainRef.current as (Brain & { sync?: () => void }) | null;
+    if (!b) return;
     pausedRef.current = paused;
-    (brainRef.current as (Brain & { sync?: () => void }) | null)?.sync?.();
+    if (paused) {
+      // Hold an explicit resolved frame rather than the last animated one.
+      b.state.from = "scatter";
+      b.state.to = "brain";
+      b.state.mix = 1;
+      b.state.energy = 0;
+      b.state.hub = -1;
+      b.still();
+    }
+    b.sync?.();
   }, [paused]);
+
+  // A live change to the reduced-motion preference re-resolves the frame.
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = () => {
+      const b = brainRef.current as (Brain & { sync?: () => void }) | null;
+      if (!b) return;
+      reduceRef.current = mq.matches;
+      if (mq.matches) {
+        b.state.mix = 1;
+        b.state.energy = 0;
+        b.state.hub = variant === "network" && !pausedRef.current ? hubRef.current : -1;
+        b.still();
+      }
+      b.sync?.();
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [variant]);
 
   useEffect(() => {
     // With reduced motion there is no loop, so a hub change redraws the still.
