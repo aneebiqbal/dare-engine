@@ -130,10 +130,10 @@ def normalise_mode(mode: str | None) -> str:
     """The deliverable-named modes, with the old `daily` kept as an alias.
 
     `quick`        compact ideas from existing context, bounded research, no script
-    `standard`     fresh research and qualified original concepts, no script
+    `standard`     research, invent, select the cream of the crop, write scripts
     `complete`     research, concepts, scripts and production packages
     `deep`         wider evidence and more creative rounds
-    `autonomous`   the recurring background edition (concepts, no forced script)
+    `autonomous`   background edition that still finishes one selected video
     """
     text = (mode or "standard").strip().lower()
     return "standard" if text == "daily" else text
@@ -7594,12 +7594,20 @@ RESEARCH_MODES = ("quick", "standard", "complete", "deep", "autonomous")
 
 
 def mode_script_limit(mode: str, default: int) -> int:
-    """Ideas-only modes never generate scripts; complete/deep use the budget.
+    """How many ranked qualified concepts auto-proceed to script writing.
 
-    "Standard" is the creator asking for ideas, and the mission is explicit that
-    script generation must not be forced on that request.
+    Quick stays ideas-only (a fast glance). Every other creative mission must
+    finish videos, not stockpile concepts: standard and autonomous develop the
+    cream of the crop (one flagship, at most two more). Complete/deep keep the
+    configured budget. Passing a score threshold still cannot override the
+    hard rejection gates that run before this budget is applied.
     """
-    return 0 if normalise_mode(mode) in ("quick", "standard", "autonomous") else default
+    mode = normalise_mode(mode)
+    if mode == "quick":
+        return 0
+    if mode in ("standard", "autonomous"):
+        return min(3, max(1, int(default or 1)))
+    return max(0, int(default or 0))
 
 
 def _mode_evidence_limit(mode: str, base: int) -> int:

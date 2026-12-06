@@ -126,13 +126,14 @@ export function StudioHub() {
       ) : null}
 
       {none ? (
-        <Block index="Scripts" title="No scripts yet">
+        <Block index="Scripts" title="No finished videos yet">
           <p className="max-w-[52ch] text-[0.9375rem] leading-[1.55] text-muted">
-            A script starts from an idea you like. Pick one and the Brain writes it scene by scene.
+            The Brain selects the strongest concepts and writes complete scripts automatically.
+            When a video is ready, it appears here first — not buried in ideas.
           </p>
           <div>
-            <Go href="/ideas" variant="primary" size="lg">
-              Choose an idea
+            <Go href="/" variant="primary" size="lg">
+              Back to Today
             </Go>
           </div>
         </Block>
@@ -244,14 +245,14 @@ export function StudioHub() {
   return (
     <div className="flex flex-col gap-12">
       <PageHead
-        index="Studio"
+        index="Scripts"
         title={
           <>
-            Scripts, ready to <Mark>record</Mark>
+            Finished videos, ready to <Mark>record</Mark>
           </>
         }
-        lede="Every idea with a script, and where that script stands. Open one to edit scenes, check claims and read it from the teleprompter."
-        actions={<Go href="/ideas">Browse ideas</Go>}
+        lede="Open a complete script, read the narration, start the teleprompter, or download the production PDF. Weak ideas stay in Research — this page is only for videos worth making."
+        actions={<Go href="/ideas">Idea archive</Go>}
       />
       <Split main={main} side={side} />
     </div>

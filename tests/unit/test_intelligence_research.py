@@ -948,10 +948,11 @@ def test_package_failure_keeps_the_script_and_names_what_is_pending(monkeypatch)
 
 def test_daily_writes_scripts_quick_stays_concept_level_and_budgets_are_bounded():
     # `complete` is the mode that writes scripts; `standard` (the old
-    # `daily`) and `quick` are ideas-only by design.
+    # Quick stays ideas-only; standard/autonomous finish a small slate.
     assert intelligence.mode_script_limit("complete", 5) > 0
-    assert intelligence.mode_script_limit("standard", 5) == 0
-    assert intelligence.mode_script_limit("daily", 5) == 0
+    assert intelligence.mode_script_limit("standard", 5) == 3
+    assert intelligence.mode_script_limit("daily", 5) == 3
+    assert intelligence.mode_script_limit("autonomous", 5) == 3
     assert intelligence.mode_script_limit("quick", 5) == 0
     assert intelligence.TARGET_CANDIDATES == 4
     assert intelligence.DEVELOPED_CEILING == 6

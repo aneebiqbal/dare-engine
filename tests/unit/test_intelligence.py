@@ -258,10 +258,10 @@ def test_repeated_provider_failure_opens_a_circuit(monkeypatch):
 
 def test_research_mode_budgets_share_one_pipeline():
     assert intelligence.mode_script_limit("quick", 3) == 0
-    # `daily` is the old name for `standard`, which is ideas-only:
-    # script generation must not be forced on a request for ideas.
-    assert intelligence.mode_script_limit("daily", 3) == 0
-    assert intelligence.mode_script_limit("standard", 3) == 0
+    # `daily` is the old name for `standard`; cream-of-crop auto-scripts.
+    assert intelligence.mode_script_limit("daily", 5) == 3
+    assert intelligence.mode_script_limit("standard", 5) == 3
+    assert intelligence.mode_script_limit("autonomous", 5) == 3
     assert intelligence.mode_script_limit("complete", 3) == 3
     assert intelligence.mode_script_limit("deep", 3) == 3
     assert intelligence._mode_evidence_limit("quick", 14) == 14

@@ -20,6 +20,7 @@ export function useChromeStats() {
     working: running > 0,
     waiting,
     readyIdeas: (snap?.ideas ?? []).filter((i) => i.display_status === "ready_to_review").length,
+    readyScripts: (snap?.ideas ?? []).filter((i) => i.has_script && i.script_state === "ready").length,
     blockers,
     warnings,
     needsYou: blockers + warnings,
@@ -36,6 +37,12 @@ export function useChromeStats() {
     next = { label: "Start your worker", href: "/settings/devices", tone: "needs" };
   } else if (stats.needsYou > 0) {
     next = { label: `Handle ${stats.needsYou}`, href: "/", tone: "needs" };
+  } else if (stats.readyScripts > 0) {
+    next = {
+      label: `${stats.readyScripts} script${stats.readyScripts === 1 ? "" : "s"} ready to record`,
+      href: "/scripts",
+      tone: "accent",
+    };
   } else if (stats.readyIdeas > 0) {
     next = {
       label: `Review ${stats.readyIdeas} idea${stats.readyIdeas === 1 ? "" : "s"}`,
