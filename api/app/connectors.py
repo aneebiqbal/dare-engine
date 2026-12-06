@@ -957,16 +957,26 @@ def logical_fingerprint(value) -> str:
 
 
 def dedupe(records: list[dict]) -> tuple[list[dict], int]:
-    """Drop repeat fingerprints, keeping the first occurrence."""
+    """Drop repeat fingerprints, keeping the first occurrence.
+
+    A record with no usable fingerprint cannot be stored or de-duplicated, so it
+    is dropped rather than allowed to crash retrieval (a malformed provider
+    reply must degrade, not fail the run).
+    """
     seen = set()
     out = []
+    dropped = 0
     for record in records:
-        fp = record["fingerprint"]
+        fp = record.get("fingerprint")
+        if not isinstance(fp, str) or not fp:
+            dropped += 1
+            continue
         if fp in seen:
+            dropped += 1
             continue
         seen.add(fp)
         out.append(record)
-    return out, len(records) - len(out)
+    return out, dropped
 
 
 # --- YouTube Data API -----------------------------------------------------

@@ -1379,14 +1379,14 @@ def research_fixture(topic_name: str) -> dict | None:
 
     ``CLIPDESK_RESEARCH_FIXTURES`` points at a JSON file::
 
-        {"topics": {"<topic name or *>": {
-            "records":  [{...already-curated evidence...}],
-            "failures": {"gdelt": "rate_limited", "youtube": "outage"}
-        }}}
+        {"topics": {"<topic name or *>": {...}},
+         "scenarios": {"relevant": {...}, "empty": {...}}}
 
-    When present, ``collect_evidence`` serves this instead of any live provider,
-    so CI never needs a network or a commercial key. Live-provider behaviour is
-    certified separately (``make certify-sources``), never through this path.
+    A topic named ``fixture:<scenario> …`` selects that scenario; otherwise the
+    exact topic name, then ``*``, is used. When present, ``collect_evidence``
+    serves this instead of any live provider, so CI never needs a network or a
+    commercial key. Live-provider behaviour is certified separately
+    (``make certify-sources``), never through this path.
     """
     import os
 
@@ -1401,8 +1401,28 @@ def research_fixture(topic_name: str) -> dict | None:
     if path not in cache:
         with open(path, encoding="utf-8") as handle:
             cache[path] = json.load(handle)
-    topics = (cache[path] or {}).get("topics") or {}
-    return topics.get(topic_name) or topics.get("*")
+    data = cache[path] or {}
+    scenarios = data.get("scenarios") or {}
+    topics = data.get("topics") or {}
+    scenario = None
+    name = (topic_name or "").strip()
+    if name.startswith("fixture:"):
+        rest = name[len("fixture:"):].strip()
+        scenario = rest.split(None, 1)[0] if rest else ""
+        name = ""
+    if scenario is not None:
+        # An explicitly requested scenario must exist: a typo would otherwise
+        # silently serve the general pack.
+        entry = scenarios.get(scenario)
+        if not isinstance(entry, dict):
+            raise ValueError(
+                f"unknown fixture scenario {scenario!r} (known: "
+                f"{sorted(scenarios)})")
+        return entry
+    entry = topics.get(name) or topics.get("*")
+    if not isinstance(entry, dict):
+        raise ValueError(f"no fixture for topic {topic_name!r}")
+    return entry
 
 
 def collect_evidence(topic: dict, plan: dict | None = None,

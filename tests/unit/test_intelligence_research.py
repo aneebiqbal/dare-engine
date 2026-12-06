@@ -1774,3 +1774,51 @@ def test_recorded_fixtures_never_activate_in_production(monkeypatch, tmp_path):
     monkeypatch.setattr(intelligence.settings, "app_env", "production")
     monkeypatch.setenv("CLIPDESK_RESEARCH_FIXTURES", str(tmp_path / "research.json"))
     assert intelligence.research_fixture("Anything") is None
+
+
+_RECORDED = pathlib.Path(ROOT) / "tests" / "fixtures" / "acceptance" / "research.json"
+
+
+@pytest.mark.parametrize("scenario,expected,dups", [
+    ("relevant", 3, 0),
+    ("irrelevant", 2, 0),
+    ("empty", 0, 0),
+    ("partial_outage", 1, 0),
+    ("full_outage", 0, 0),
+    ("duplicates", 2, 1),   # the repeated fingerprint is dropped
+    ("malformed", 1, 2),    # records without a fingerprint are dropped, not fatal
+])
+def test_recorded_scenarios_cover_the_retrieval_matrix(monkeypatch, tmp_path,
+                                                       scenario, expected, dups):
+    """Every retrieval outcome is reproducible from the recorded pack: relevant,
+    irrelevant, empty, partial outage, full outage, duplicates, malformed."""
+    fixture = tmp_path / "research.json"
+    fixture.write_text(_RECORDED.read_text())
+    monkeypatch.setenv("CLIPDESK_RESEARCH_FIXTURES", str(fixture))
+    monkeypatch.setattr(intelligence, "_RESEARCH_FIXTURE_CACHE", {}, raising=False)
+    records, counters = intelligence.collect_evidence(
+        {"name": f"fixture:{scenario}", "keywords": [], "categories": []})
+    assert len(records) == expected
+    assert counters["requests"] == 0, "a replay never calls a provider"
+    assert counters["duplicates_removed"] == dups
+
+
+def test_a_partial_outage_is_reported_not_hidden(monkeypatch, tmp_path):
+    fixture = tmp_path / "research.json"
+    fixture.write_text(_RECORDED.read_text())
+    monkeypatch.setenv("CLIPDESK_RESEARCH_FIXTURES", str(fixture))
+    monkeypatch.setattr(intelligence, "_RESEARCH_FIXTURE_CACHE", {}, raising=False)
+    _, counters = intelligence.collect_evidence(
+        {"name": "fixture:partial_outage", "keywords": [], "categories": []})
+    assert counters["providers"]["gdelt"] == "rate_limited"
+    assert counters["providers"]["youtube"] == "outage"
+    assert counters["provider_rate_limited"] == 1 and counters["provider_outage"] == 1
+
+
+def test_an_unknown_scenario_is_loud_not_a_silent_wildcard(monkeypatch, tmp_path):
+    fixture = tmp_path / "research.json"
+    fixture.write_text(_RECORDED.read_text())
+    monkeypatch.setenv("CLIPDESK_RESEARCH_FIXTURES", str(fixture))
+    monkeypatch.setattr(intelligence, "_RESEARCH_FIXTURE_CACHE", {}, raising=False)
+    with pytest.raises(ValueError, match="unknown fixture scenario"):
+        intelligence.collect_evidence({"name": "fixture:nope"})
