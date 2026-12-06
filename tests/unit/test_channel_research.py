@@ -363,3 +363,15 @@ def test_suggested_topics_are_unique_mined_and_never_existing(monkeypatch):
     assert len(labels) == len(set(labels)), "duplicates removed"
     assert all(l.lower().strip() != "davinci resolve" for l in labels), "not an existing topic"
     assert all(o["source"] for o in out), "every suggestion names its source"
+
+
+def test_a_compact_run_row_keeps_the_pending_recovery_count():
+    """The feed shows a finished run honestly: concepts it stored but did not
+    deliver are still waiting, and the row must say so."""
+    row = channel_research._compact_result({
+        "no_new_opportunities": False, "recovery_pending": 4,
+        "candidates": [{"title": "T", "angle": "a"}],
+    })
+    assert row["recovery_pending"] == 4
+    assert row["no_new_opportunities"] is False
+    assert channel_research._compact_result({}).get("recovery_pending") is None

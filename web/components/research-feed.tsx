@@ -516,6 +516,9 @@ export function ResearchFeed({ initialChannel = "" }: { initialChannel?: string 
                                   !isActiveRun(run.status) && run.result?.no_new_opportunities === true
                                     ? "no new qualified ideas"
                                     : null,
+                                  !isActiveRun(run.status) && (run.result?.recovery_pending ?? 0) > 0
+                                    ? `${run.result?.recovery_pending} held for recovery`
+                                    : null,
                                   ago(run.created_at),
                                 ]
                                   .filter(Boolean)

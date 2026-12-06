@@ -147,6 +147,8 @@ export type ChannelResearchRun = {
     no_new_opportunities?: boolean | null;
     no_new_reason?: string | null;
     idea_ids?: string[] | null;
+    /** Stored concepts the run did not deliver; the creator can still ask for them. */
+    recovery_pending?: number | null;
   } | null;
 };
 
