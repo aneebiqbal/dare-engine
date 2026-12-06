@@ -1340,7 +1340,8 @@ def test_early_gates_are_the_finished_replys_gates(monkeypatch):
     monkeypatch.setattr(platform_rules, "applicable_versions", lambda **k: [])
     records = _evidence()
     labelled = intelligence.ideation_evidence(records)
-    generic = {"title": "A Guide to Money", "hook": "Money matters a lot to everyone.",
+    generic = {"title": "A Guide to DaVinci Resolve",
+               "hook": "Resolve matters a lot to everyone.",
                "angle": "general overview", "source_ids": [labelled[0]["id"]]}
     shaped = intelligence.shape_candidates([generic], labelled)
     assert shaped and shaped[0]["evidence_refs"][0]["id"] == labelled[0]["id"]
