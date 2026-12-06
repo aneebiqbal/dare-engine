@@ -2173,6 +2173,7 @@ def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
                             (json.dumps({"resume_inference_job": str(parked_job)}),
                              job_id),
                         )
+                        conn.commit()
             except Exception:  # noqa: BLE001 - the marker is an optimisation
                 pass
         raise
