@@ -1,0 +1,66 @@
+# Consumer product transformation — ledger
+
+One ledger for the 204-hour transformation brief (2026-12-07). Every entry
+names the phase, what was done, the evidence and what is still open. Nothing
+here is a claim without a command, record or screenshot behind it.
+
+Integration and deployment owner: the session that maintains this file. Other
+sessions land work on branches; production is changed only through the
+CI-gated `Deploy to VPS` workflow or by the owner.
+
+## Phase 0 — single source of truth
+
+### Running identity (2026-12-06 ~21:00Z, verified on the host)
+
+| Part | What actually runs | How it was verified |
+|---|---|---|
+| Web | `releases/20261206T205516Z-6a87d25` (manual `deploy-release.sh`) | `current-web` symlink on the VPS |
+| API | PM2 `clipdesk-api`, deployment `production-6d20f83f`, `commit: null` | `GET /healthz/runtime` |
+| Worker | LaunchAgent `com.clipdesk.worker` on the Mac, creative model `qwen3.6:35b-mlx` (`--model qwen3:4b` is the text model) | `worker.log` |
+| Gated workflow | last success `07b0550` (2026-12-05); every run since skipped because CI never passed | `gh run list -w "Deploy to VPS"` |
+
+Finding: the GitHub deploy history is not the running release. Other sessions
+deploy by hand outside CI (five releases on 2026-12-06). Open: the API reports
+no commit, so frontend/API identity cannot yet be proven equal.
+
+### CI made able to pass
+
+| Commit | Change | Evidence |
+|---|---|---|
+| d63deb8 | acceptance overlay sets `EXECUTION_MODE_DEFAULT=UNAVAILABLE`; before, every AI call waited 180 s for a device that never exists in CI | the 9 previously timing-out tests: 8 pass, 1 skip in 2½ min (was 37 timeouts per run) |
+| b46f81e | weakly sourced research keeps one bounded refinement pass (cc75f51 had removed all) | 5 ideation unit tests green |
+| 7038431 | Hacker News tests follow the owner's restore; unit suite never calls the live API | 122 research unit tests green |
+| fe3e967 | main CI runs are never cancelled (the earlier cancel-in-progress starved main) | workflow YAML |
+
+Unit + security on main after these: 1887 passed, 2 failed —
+`test_slow_news_index_cannot_starve_the_feeds` (broken by c7f8c0b, fails on
+main without these commits) and `test_patch_saved_script…` (fix sits
+uncommitted in another session's checkout). Full acceptance: not yet green
+(local run stopped at 60% with 5 failures to reduce memory pressure; CI is the
+record).
+
+### Golden reset (production, 2026-12-06 20:58Z)
+
+- Backup `backups/pre-golden-reset-20261206T205752Z.dump`, SHA-256
+  `121607329186e15b…`; an earlier dump of the same data restored on the Mac
+  reproduced 137 ideas / 127 runs / 2075 jobs / 6 users / 669 evidence exactly.
+- Rehearsed reset + configure on that restored copy first.
+- Applied `scripts/golden_reset.py` to channel `6ca779bb…` (Breakthrough
+  Pulse): archived 137 ideas, 128 runs, 2081 jobs, 19 027 execution events,
+  379 ai_usage rows, 30 interests and the channel's generated state into
+  schema `archive_20261206_golden`. Kept: 6 users, 678 evidence items,
+  13 devices, references, profile answers, audit log.
+- Applied `scripts/golden_configure.py`: one active persona (brief 1995 of
+  2048 bytes, every field kept), one creator-brief strategy, four interests.
+- Golden Time: was `overnight`; paused for the reset, now `interactive`
+  (creator work only) until one real journey is complete.
+
+### Open in Phase 0
+
+- Another session started a live "Extraction check" research run in the fresh
+  channel two minutes after the reset; it must be archived as a benchmark run.
+- One real creative journey (research → 4–5 ideas → script → package) on
+  production: in progress.
+- Memory pressure on the Mac: swap 21 of 22.5 GB used; the 23 GB model, the
+  8 GB Docker VM and three IDE/agent stacks share 36 GB.
+- One deployment owner: manual deploys by other sessions continue.
