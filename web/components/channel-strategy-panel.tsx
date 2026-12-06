@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { profileApi } from "@/lib/channel-profile-api";
 import { ChannelProfileQuestionnaire } from "./channel-profile-questionnaire";
 import { ChannelStrategyReview } from "./channel-strategy-review";
+import { PersonaWorkspace } from "./persona";
 import { Skeleton } from "./ui";
 
 export function ChannelStrategyPanel({ channelId, onChanged }: { channelId: string; onChanged?: () => void }) {
@@ -49,11 +50,15 @@ export function ChannelStrategyPanel({ channelId, onChanged }: { channelId: stri
       </div>
     );
   return (
-    <ChannelStrategyReview
-      channelId={channelId}
-      refreshKey={bump}
-      onOpenQuestionnaire={() => setMode("questions")}
-      onChanged={onChanged}
-    />
+    <div className="flex flex-col gap-8">
+      <ChannelStrategyReview
+        channelId={channelId}
+        refreshKey={bump}
+        onOpenQuestionnaire={() => setMode("questions")}
+        onChanged={onChanged}
+      />
+      {/* Round 4 (agent B): the creator persona, playbook and reference creators. */}
+      <PersonaWorkspace channelId={channelId} allowFixtures={process.env.NEXT_PUBLIC_ALLOW_FIXTURES === "1"} />
+    </div>
   );
 }

@@ -510,3 +510,262 @@ def as_dict() -> dict:
                         for k, v in SOURCES.items()],
             "principles": [principle(p[0]) for p in PRINCIPLES],
             "archetypes": ARCHETYPES, "mix_classes": MIX_LABEL}
+
+
+# --- the per-channel Creative Playbook (round 4) ------------------------------------
+#
+# An ORIGINAL playbook for one channel: recurring signature formats, the
+# creative mechanisms behind them, storytelling and presentation, derived from
+# the creator's persona (persona.py) and from principles learned from public
+# reference creators (competitor_intel.py). Each format is a generic mechanism
+# instantiated with this creator's subjects and traits; it says why it fits
+# (persona evidence), which principle it borrows (competitor evidence, as a
+# paraphrased principle) and why it is not a copy. Nothing in it is a title,
+# script or persona taken from another channel.
+
+CHANNEL_PLAYBOOK_SCHEMA = 1
+
+# Generic mechanisms. ``fits`` are persona traits that make one suit a creator;
+# ``needs`` recording modes (any one); ``effort`` the usual effort.
+MECHANISMS = (
+    {"id": "wrong_tool", "name": "The Wrong Tool for the Job", "archetype": "USEFUL_EXPERIMENT",
+     "fits": ("humorous", "inventive", "surprising", "playful"),
+     "needs": ("screen", "camera", "hands"), "effort": "moderate",
+     "mechanism": "Give {subject} a job it was never meant to do, try it for real, and let the "
+                  "honest result be the punchline",
+     "shape": "One-line absurd brief -> set-up on screen -> three escalating attempts -> the real "
+              "result (filmed, never assumed) -> the one useful thing it taught"},
+    {"id": "myth_court", "name": "Myth Court", "archetype": "COUNTERINTUITIVE_EXPLANATION",
+     "fits": ("intelligent but accessible", "curious", "humorous", "analytical"),
+     "needs": ("screen", "voice", "camera", "animation"), "effort": "quick",
+     "mechanism": "Put a belief people hold about {subject} on trial: evidence for, evidence "
+                  "against, a verdict shown on screen",
+     "shape": "The accused belief -> the case for it -> the demonstration that tests it -> "
+              "verdict -> what to do instead"},
+    {"id": "explain_with_wrong_thing", "name": "Explained With the Wrong Thing",
+     "archetype": "ACCESSIBLE_DEMONSTRATION",
+     "fits": ("playful", "visual", "humorous", "intelligent but accessible"),
+     "needs": ("hands", "camera", "animation", "screen"), "effort": "quick",
+     "mechanism": "Explain one {subject} idea using an everyday object that has no business "
+                  "explaining it, until the analogy clicks",
+     "shape": "The intimidating idea -> the unlikely object appears -> each part mapped, one gag "
+              "per step -> the real thing shown with the analogy overlaid"},
+    {"id": "rescue_clock", "name": "The Rescue Clock", "archetype": "PRACTICAL_SOLUTION",
+     "fits": ("energetic", "visual", "human", "calm"), "needs": ("screen", "hands", "camera"),
+     "effort": "quick",
+     "mechanism": "A real, named {subject} problem fixed against a visible clock; the fix that "
+                  "works is the payoff",
+     "shape": "The broken thing -> the clock starts -> the usual fix fails -> the real fix -> "
+              "before and after side by side"},
+    {"id": "hidden_button", "name": "Hidden Button Hunt", "archetype": "HIDDEN_DISCOVERY",
+     "fits": ("curious", "surprising", "visual"), "needs": ("screen",), "effort": "quick",
+     "mechanism": "Hunt for a feature of {subject} most people never notice, then put it to "
+                  "an unexpected use",
+     "shape": "The everyday task -> 'there is a button for that' -> the hunt -> the reveal -> "
+              "one surprising use nobody expects"},
+    {"id": "crossover", "name": "Crossover Episode", "archetype": "UNEXPECTED_CONNECTION",
+     "fits": ("inventive", "curious", "surprising"), "needs": ("screen", "voice", "camera"),
+     "effort": "moderate",
+     "mechanism": "Borrow a trick from {other} and use it in {subject}; the connection is the "
+                  "discovery",
+     "shape": "Two worlds that never meet -> the shared idea -> the borrowed trick applied -> "
+              "does it hold up?"},
+    {"id": "fail_forensics", "name": "Fail Forensics", "archetype": "FAILURE_INVESTIGATION",
+     "fits": ("curious", "analytical", "humorous", "human"), "needs": ("screen", "voice"),
+     "effort": "moderate",
+     "mechanism": "Take a {subject} failure (your own first) and investigate it like a crime "
+                  "scene until the cause is found",
+     "shape": "The crime scene -> suspects listed -> each ruled out on screen -> the culprit -> "
+              "how to never meet it again"},
+    {"id": "what_if_small", "name": "What If, But Small", "archetype": "TECHNICAL_BREAKTHROUGH",
+     "fits": ("inventive", "playful", "surprising"), "needs": ("screen", "hands", "camera"),
+     "effort": "moderate",
+     "mechanism": "Imagine a ridiculous {subject} future, then build the smallest real version "
+                  "you can in one session",
+     "shape": "The silly 'what if' -> what would actually be needed -> the tiny real build -> "
+              "it works / it doesn't -> what that says about the real future"},
+)
+EFFORT_RANK = {"quick": 0, "moderate": 1, "heavy": 2}
+_DIFFICULTY_CAP = {"easy": 0, "moderate": 1, "ambitious": 2}
+
+
+def _pval(fields: dict, key: str):
+    f = (fields or {}).get(key) or {}
+    if f.get("status") == "rejected":
+        return None
+    return f.get("value")
+
+
+def _plist(fields: dict, key: str) -> list:
+    v = _pval(fields, key)
+    return v if isinstance(v, list) else [v] if v else []
+
+
+def _recording_modes(fields: dict) -> set[str]:
+    text = " ".join(str(x) for x in _plist(fields, "production_capabilities")).lower()
+    modes = set()
+    for mode, words in (("screen", ("screen",)), ("camera", ("on camera", "camera (my face)")),
+                        ("voice", ("voice",)), ("hands", ("hands", "overhead")),
+                        ("animation", ("animation", "motion")), ("field", ("out and about",))):
+        if any(w in text for w in words):
+            modes.add(mode)
+    return modes
+
+
+def _borrowed(m: dict, principles: list[dict]) -> list[dict]:
+    """Competitor principles that a mechanism applies (paraphrased, cited)."""
+    out = []
+    for p in principles:
+        text = str(p.get("principle") or "")
+        if p.get("archetype") == m["archetype"] \
+                or (m["id"] in ("wrong_tool", "what_if_small", "fail_forensics")
+                    and "go wrong" in text) \
+                or (m["id"] == "rescue_clock" and "constraint" in text) \
+                or (m["id"] == "myth_court" and "question" in text) \
+                or (m["id"] == "wrong_tool" and "inside the premise" in text):
+            out.append(p)
+    return out
+
+
+def channel_playbook(fields: dict, competitor_principles: list[dict] | None = None,
+                     persona_version: int | None = None) -> dict:
+    """Pure: the channel's original playbook from persona fields and the
+    principles learned from reference creators."""
+    competitor_principles = competitor_principles or []
+    traits = [str(t).lower() for t in _plist(fields, "personality")]
+    interests = [str(i) for i in _plist(fields, "interests")]
+    modes = _recording_modes(fields)
+    boundaries = " ".join(str(b) for b in _plist(fields, "boundaries")).lower()
+    if "no on-camera" in boundaries:
+        modes.discard("camera")
+    diff = str(_pval(fields, "production_difficulty") or "").lower()
+    cap = next((v for k, v in _DIFFICULTY_CAP.items() if diff.startswith(k)), 1)
+    chosen = {str(x).lower() for x in _plist(fields, "signature_formats")}
+    exploratory = not interests or not traits
+    other = interests[1] if len(interests) > 1 else "a completely different field"
+    scored = []
+    for m in MECHANISMS:
+        fit = [t for t in m["fits"] if t in traits]
+        feasible = not modes or bool(set(m["needs"]) & modes)
+        within = EFFORT_RANK[m["effort"]] <= cap
+        borrowed = _borrowed(m, competitor_principles)
+        score = (2 * len(fit) + (3 if m["name"].lower() in chosen else 0)
+                 + (1 if borrowed else 0) - (0 if feasible else 5) - (0 if within else 2))
+        scored.append((score, m, fit, feasible, within, borrowed))
+    scored.sort(key=lambda s: (-s[0], MECHANISMS.index(s[1])))
+    formats = []
+    for score, m, fit, feasible, within, borrowed in scored:
+        if not feasible or len(formats) >= 4:
+            continue
+        subj = interests[len(formats) % len(interests)] if interests else "your subject"
+        why = []
+        if fit:
+            why.append({"kind": "persona", "text": "Fits your " + ", ".join(fit) + " side",
+                        "ref": "personality"})
+        if m["name"].lower() in chosen:
+            why.append({"kind": "persona", "text": "You picked this format",
+                        "ref": "signature_formats"})
+        if modes:
+            why.append({"kind": "persona", "text": "Recordable with "
+                        + ", ".join(sorted(set(m["needs"]) & modes)),
+                        "ref": "production_capabilities"})
+        if not within:
+            why.append({"kind": "persona", "text": f"Usually {m['effort']} effort: above your "
+                                                   "preferred difficulty", "ref": "production_difficulty"})
+        learned = [{"principle": b["principle"], "creator": b.get("creator"),
+                    "origin": b.get("origin"),
+                    "evidence": [e.get("url") or e.get("id") for e in b.get("evidence") or []][:2]}
+                   for b in borrowed[:2]]
+        formats.append({
+            "id": m["id"], "name": m["name"], "archetype": m["archetype"],
+            "mechanism": m["mechanism"].format(subject=subj, other=other),
+            "example_shape": m["shape"], "effort": m["effort"],
+            "within_preferred_effort": within, "why": why, "learned_from": learned,
+            "originality": "A generic mechanism applied to your subjects and personality; it "
+                           "borrows a principle, never a title, script or persona.",
+            "score": score})
+    humor = _pval(fields, "humor_style")
+    storytelling = [{"pattern": s, "basis": "your persona (storytelling)"}
+                    for s in _plist(fields, "storytelling")[:3]]
+    if humor:
+        storytelling.append({"pattern": f"Humour lands as: {humor}",
+                             "basis": "your persona (humour style)"})
+    storytelling.append({"pattern": "Open on the question the video answers; end on a result "
+                                    "filmed for real, never an assumed outcome",
+                         "basis": "Creative Playbook P10, P11, P18"})
+    presentation = []
+    if "visual" in traits or "screen" in modes:
+        presentation.append({"pattern": "Show, don't narrate: the screen carries the proof; "
+                                        "the voice carries the joke", "basis": "persona: visual"})
+    if "no on-camera" in boundaries or (modes and "camera" not in modes):
+        presentation.append({"pattern": "No face needed: hands, cursor and on-screen text are "
+                                        "the presenter", "basis": "persona: boundaries"})
+    narr = _pval(fields, "narration_style")
+    if narr:
+        presentation.append({"pattern": f"Narration: {narr}", "basis": "persona: narration style"})
+    for p in competitor_principles[:3]:
+        presentation.append({"pattern": p["principle"],
+                             "basis": f"principle seen at {p.get('creator')} "
+                                      f"({p.get('origin')}); paraphrased, not copied",
+                             "evidence": [e.get("url") or e.get("id")
+                                          for e in p.get("evidence") or []][:2]})
+    return {"schema": CHANNEL_PLAYBOOK_SCHEMA, "persona_version": persona_version,
+            "identity": _pval(fields, "identity"),
+            "signature_formats": formats,
+            "creative_mechanisms": [{"name": f["name"], "how": f["mechanism"]} for f in formats],
+            "storytelling": storytelling, "presentation": presentation,
+            "learned_principles": [{k: p.get(k) for k in ("principle", "creator", "origin", "from")}
+                                   for p in competitor_principles[:6]],
+            "exploratory": exploratory,
+            "notes": ["Original by construction: generic mechanisms, your subjects, your "
+                      "personality. Principles from other creators are paraphrased and cited; "
+                      "their titles, scripts and personas are never reused."]
+            + (["Exploratory: the persona has no subjects or personality yet."]
+               if exploratory else [])}
+
+
+def latest_channel_playbook(channel_id: str) -> dict | None:
+    from . import db
+
+    try:
+        rows = db.read("SELECT version, playbook, created_at FROM channel_playbooks WHERE "
+                       "channel_id = %s ORDER BY version DESC LIMIT 1", (channel_id,))
+    except Exception:  # noqa: BLE001 - before migration 0088
+        return None
+    if not rows:
+        return None
+    pb = rows[0][1] if isinstance(rows[0][1], dict) else {}
+    return {**pb, "version": int(rows[0][0]),
+            "created_at": rows[0][2].isoformat() if hasattr(rows[0][2], "isoformat") else None}
+
+
+def build_and_store(channel_id: str, user_id: str | None = None) -> dict:
+    """Rebuild from the current persona and reference creators; store a new
+    version only when the content changed."""
+    import hashlib
+    import json
+
+    from . import competitor_intel, db, persona
+
+    p = persona.current(channel_id) or persona.rebuild(channel_id, user_id, "initial")
+    principles = competitor_intel.summary_for_playbook(competitor_intel.list_profiles(channel_id))
+    pb = channel_playbook(p.get("fields") or {}, principles, p.get("version"))
+    prev = latest_channel_playbook(channel_id)
+
+    def digest(x):
+        body = {k: v for k, v in (x or {}).items()
+                if k not in ("version", "created_at", "persona_version")}
+        return hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
+
+    if prev and digest(prev) == digest(pb):
+        return prev
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"playbook:{channel_id}",))
+            cur.execute("SELECT coalesce(max(version), 0) FROM channel_playbooks WHERE "
+                        "channel_id = %s", (channel_id,))
+            version = int(cur.fetchone()[0]) + 1
+            cur.execute("INSERT INTO channel_playbooks (channel_id, version, playbook, "
+                        "persona_version, created_by) VALUES (%s, %s, %s, %s, %s)",
+                        (channel_id, version, json.dumps(pb), p.get("version"), user_id))
+    return {**pb, "version": version}

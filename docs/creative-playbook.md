@@ -155,6 +155,31 @@ technical breakthrough, unexpected connection and real-world story.
   - The verbatim title list is dropped when the avoid list already names the concepts. Run
     c4c72f1c resubmitted four of those listed titles word for word.
 
+## Per-channel playbooks (round 4)
+
+The principles above are the same for every channel. Each channel also gets its **own**
+playbook (`playbook.channel_playbook`, stored in `channel_playbooks`, migration 0088):
+
+- **Signature formats.** Eight generic creative mechanisms (`playbook.MECHANISMS`: *The Wrong
+  Tool for the Job*, *Myth Court*, *Explained With the Wrong Thing*, *The Rescue Clock*,
+  *Hidden Button Hunt*, *Crossover Episode*, *Fail Forensics*, *What If, But Small*), each tied
+  to one premise archetype. They are scored against the creator's persona
+  (`api/app/persona.py`): personality traits, recording modes, boundaries, effort preference,
+  and formats the creator picked. Up to four that the creator can record become the
+  signature formats, instantiated with the creator's own subjects.
+- **Why each fits** cites persona fields. **What it borrows** cites a *principle* from a
+  reference creator profile (`api/app/competitor_intel.py`) with the public videos behind it.
+- **Originality.** Mechanisms are generic and ours; principles are paraphrased; no title,
+  script, thumbnail or persona of another channel is reused.
+- `persona.creative_brief(channel_id)["formats"]` carries the top three as
+  `{name, mechanism, example_shape}`. This is round-4 contract #1.
+
+Reference-creator profiles describe topic selection, premise patterns, humour, formats,
+title patterns, title-framed hooks and production complexity from public metadata only.
+Thumbnails are listed, not analysed. Every profile carries these caveats: public view counts
+do not prove causation, and CTR, retention, revenue, audience overlap and psychology are
+never stated.
+
 ## Prompt cost (measured on the build machine, characters ÷ 4 ≈ tokens)
 
 | Prompt | Before | After |
