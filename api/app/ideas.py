@@ -2196,6 +2196,17 @@ def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
                         conn.commit()
             except Exception:  # noqa: BLE001 - the marker is an optimisation
                 pass
+        # Persist what was already generated: without this a park restarted the
+        # whole script and an intermittently-available device never converged.
+        if progress.get("outline"):
+            try:
+                with db.session() as conn:
+                    with conn.cursor() as cur:
+                        save_script_progress(cur, idea_id,
+                                             {"outline": progress["outline"],
+                                              "beats": progress.get("beats")})
+            except Exception:  # noqa: BLE001 - a later attempt rewrites it
+                pass
         raise
     except Exception as exc:  # noqa: BLE001 - recorded, never left generating
         written = {"error": f"{type(exc).__name__}: {str(exc)[:200]}"}
