@@ -32,13 +32,18 @@ jobs:
       # use; in CI the fixed project keeps the host psql helper path simple.
       - name: Acceptance stack
         run: |
-          docker compose -p clipdesk-test -f docker-compose.yml -f docker-compose.test.yml up -d --wait --build
+          docker compose -p clipdesk-test --profile manual -f docker-compose.yml -f docker-compose.test.yml up -d --wait --build
           echo "STACK_UP=1" >> "$GITHUB_ENV"
 
       - name: Acceptance tests
         env:
           DATABASE_URL_DIRECT: postgresql://clipdesk:clipdesk@localhost:15432/clipdesk_test
           CLIPDESK_API_URL: http://localhost:18000
+          # The browser tests must target this job's web, and the tests' plain
+          # `docker compose ps`/`exec` must target this project, not whatever
+          # the runner's ambient docker-compose project is.
+          CLIPDESK_WEB_URL: http://localhost:13100
+          COMPOSE_PROJECT_NAME: clipdesk-test
         run: python -m pytest tests/acceptance --ignore=tests/acceptance/test_web_pages.py -q
 
       - name: Tear down acceptance stack
