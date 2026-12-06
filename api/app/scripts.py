@@ -807,7 +807,7 @@ OUTLINE_SCHEMA = {
     "required": ["beats"],
 }
 
-OUTLINE_INSTRUCTION = (
+LEGACY_OUTLINE_INSTRUCTION = (
     "\n\nPLAN THE SCRIPT FIRST. Do not write the narration yet.\n"
     f"- Plan exactly {OUTLINE_BEATS} beats: a cold-open hook, the question and "
     "why it matters to this viewer, three body beats that each establish one "
@@ -1431,6 +1431,520 @@ def repair_hook(outline: dict, candidate: dict, beats: list[dict]) -> tuple[str,
     return "", None
 
 
+# --- scene-based scripts (round 4, contract #5) --------------------------------
+#
+# The same bounded call pattern as above (one plan call, then the spoken
+# words a few units per call, bounded repairs), but the unit is a SCENE: the
+# plan call writes every production direction (show, action, camera, b-roll,
+# edit, sound, humor, transition) and the line calls write only what the
+# creator says, as short spoken lines. Narration and production stay
+# separate. ``narrative`` beats are still produced (one per scene) for the
+# code in production that reads them. ``SCRIPT_SCENES=0`` restores the
+# beat-narration path; an outline that comes back as ``beats`` (a resumed
+# pre-scene continuation) also takes that path.
+
+from . import script_scenes  # noqa: E402
+
+SCENES_PER_CALL = 3
+SCENE_COUNT = 6               # asked for; 4-8 accepted
+
+
+def scenes_enabled() -> bool:
+    return os.environ.get("SCRIPT_SCENES", "1") != "0"
+
+
+SCENE_OUTLINE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "why_now": {"type": "string"},
+        "audience": {"type": "string"},
+        "angle": {"type": "string"},
+        "hook": {"type": "string"},
+        "payoff": {"type": "string"},
+        "scenes": {
+            "type": "array", "minItems": SCRIPT_MIN_BEATS, "maxItems": 9,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "purpose": {"type": "string"},
+                    "point": {"type": "string"},
+                    "show": {"type": "string"},
+                    "action": {"type": "string"},
+                    "camera": {"type": "string"},
+                    "broll": {"type": "array", "items": {"type": "string"}},
+                    "edit": {"type": "string"},
+                    "sound_cue": {"type": "string"},
+                    "humor_cue": {"type": "string"},
+                    "transition": {"type": "string"},
+                    "duration_s": {"type": "number"},
+                    "fact_ids": {"type": "array", "items": {"type": "string"}},
+                    "depends_on_real_result": {"type": "boolean"},
+                    "result_placeholder": {"type": "string"},
+                },
+                "required": ["purpose", "point", "show"],
+            },
+        },
+        "used_fact_ids": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["hook", "scenes"],
+}
+
+OUTLINE_INSTRUCTION = (
+    "\n\nPLAN THE VIDEO AS SCENES. Do not write the spoken lines yet.\n"
+    f"- Plan {SCENE_COUNT} scenes (4 to 8 if this video needs it), adapting this "
+    "progression: hook (immediate curiosity; delivers the title/thumbnail promise "
+    "in the first seconds) -> setup (only what the viewer needs, no lecture) -> "
+    "first_discovery -> escalation -> surprise (a humor or surprise moment) -> "
+    "twist -> payoff (satisfying, answers the title). Merge or skip stages this "
+    "video does not need; never explain what the viewer already sees.\n"
+    "- Per scene: `purpose` (one of hook, setup, first_discovery, escalation, "
+    "surprise, twist, payoff), `point` (one sentence: what changes for the "
+    "viewer), `show` (exactly what is on screen), `action` (what the creator "
+    "physically does), `camera` (framing or screen capture), `broll` (0-3 "
+    "items), `edit` (cut, zoom, caption or speed instruction), `sound_cue`, "
+    "`humor_cue` (a specific joke beat, or \"\"), `transition` (how it hands to "
+    "the next scene), `duration_s` (all scenes together about "
+    f"{script_scenes.TARGET_SECONDS}), `fact_ids`.\n"
+    "- `depends_on_real_result`: true when the scene shows the outcome of a test "
+    "the creator has not run yet; then `result_placeholder` says what the creator "
+    "fills in after recording (e.g. \"[export time of version B]\").\n"
+    "- Every direction field is concrete and at most 14 words.\n"
+    "- `hook` is the first line the creator says: at most 15 words, specific to "
+    "this video, never 'Have you ever', 'Did you know' or 'In this video'. "
+    "`payoff` is what the viewer walks away with.\n"
+    "- Use only the validated facts; list every id you relied on in used_fact_ids.\n"
+)
+
+SCENE_LINES_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "scenes": {
+            "type": "array", "minItems": 1, "maxItems": SCENES_PER_CALL + 1,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "n": {"type": "integer"},
+                    "say": {"type": "array", "minItems": 1, "maxItems": 20,
+                            "items": {"type": "string", "minLength": 1}},
+                },
+                "required": ["say"],
+            },
+        },
+    },
+    "required": ["scenes"],
+}
+
+SCENE_LINES_SYSTEM = (
+    "You write the exact words a creator says on camera, scene by scene. Sound "
+    "like a real, curious, funny person talking to one friend: not an essay, "
+    "not a report, not a lecture. One thought per line; lines of 4 to 14 "
+    "words; contractions; plain words; react to what is on screen instead of "
+    "describing it; questions and asides are welcome. No greeting after the "
+    "first scene; never repeat the title. Never write: 'in this video', "
+    "'let's dive in', 'game-changer', 'revolutionize', 'furthermore', "
+    "'moreover', 'in conclusion', 'it's essential', 'it's crucial', "
+    "'seamless', 'unlock', 'delve', 'whether you're a beginner'. Factual "
+    "statements ONLY from the validated facts. Never invent a result, a "
+    "number, a reaction ('I was shocked'), a viewer comment, an interview or a "
+    "personal story. In a scene marked RESULT PENDING write only the setup and "
+    "the moment right before the reveal, then stop: the creator records the "
+    "real result. Return JSON only."
+)
+
+
+def _artifact(candidate: dict) -> dict:
+    """The idea artifact fields (contract #4), wherever the idea keeps them."""
+    concept = candidate.get("concept") or {}
+    out = {}
+    for key in ("premise_sentence", "reason_to_watch", "original_contribution",
+                "mechanism", "humor_mechanism", "twist", "visual_direction",
+                "viewer_payoff", "target_audience"):
+        value = candidate.get(key) or concept.get(key)
+        if isinstance(value, str) and value.strip():
+            out[key] = " ".join(value.split())[:240]
+    packaging = candidate.get("packaging") or concept.get("packaging") or []
+    if isinstance(packaging, list) and packaging:
+        title = str(candidate.get("title") or "").strip().lower()
+        chosen = next((p for p in packaging if isinstance(p, dict)
+                       and str(p.get("title") or "").strip().lower() == title), None)
+        index = candidate.get("selected_packaging")
+        if chosen is None and isinstance(index, int) and 0 <= index < len(packaging):
+            chosen = packaging[index]
+        chosen = chosen or packaging[0]
+        if isinstance(chosen, dict):
+            out["packaging"] = chosen
+            out["packaging_all"] = [p for p in packaging if isinstance(p, dict)][:3]
+    return out
+
+
+def thumbnail_text(packaging: dict | None) -> str:
+    thumb = (packaging or {}).get("thumbnail") or {}
+    if isinstance(thumb, str):
+        return thumb
+    return " ".join(str(thumb.get(k) or "") for k in
+                    ("composition", "focal_point", "text", "curiosity")).strip()
+
+
+def persona_brief(channel_id: str | None) -> dict:
+    """Contract #1 (owner B). Missing module or channel: no brief."""
+    if not channel_id:
+        return {}
+    try:
+        from . import channel_profile
+
+        brief = channel_profile.creative_brief(str(channel_id))
+        return brief if isinstance(brief, dict) else {}
+    except (ImportError, AttributeError, KeyError):
+        return {}
+    except Exception:  # noqa: BLE001 - a persona read never blocks a script
+        return {}
+
+
+def recent_openings(channel_id: str | None, limit: int = 8) -> list[str]:
+    """The channel's most recent script openings (read-only), so a new script
+    does not open the same way."""
+    if not channel_id:
+        return []
+    try:
+        from . import db
+
+        rows = db.read(
+            "SELECT COALESCE(script->'scenes'->0->'say'->>0, script->>'hook') "
+            "FROM video_ideas WHERE channel_id = %s AND script ? 'hook' "
+            "ORDER BY created_at DESC LIMIT %s",
+            (str(channel_id), int(limit)),
+        )
+    except Exception:  # noqa: BLE001 - no history is not an error
+        return []
+    return [str(r[0]) for r in rows or [] if r and r[0]]
+
+
+def _brief_value(brief: dict, key: str):
+    value = brief.get(key)
+    if isinstance(value, list):
+        value = ", ".join(str(v.get("name") if isinstance(v, dict) else v) for v in value[:5])
+    return " ".join(str(value or "").split())[:200]
+
+
+def scene_language(topic: dict, creator: dict | None, brief: dict) -> str:
+    return (brief.get("language") or (creator or {}).get("language")
+            or topic.get("language") or "en")
+
+
+def scene_brief_block(topic: dict, candidate: dict, creator: dict | None,
+                      brief: dict, openings: list[str]) -> str:
+    """Voice, idea artifact, packaging promise and openings to avoid, in a few
+    labelled lines appended to the shared context."""
+    lines = []
+    provenance = brief.get("provenance") or {}
+    for key, label in (("narration_style", "Narration style"),
+                       ("humor_style", "Humor style"), ("personality", "Personality"),
+                       ("storytelling", "Storytelling"), ("boundaries", "Never"),
+                       ("dislikes", "Avoid")):
+        value = _brief_value(brief, key)
+        if value:
+            hint = " (inferred, a hint)" if provenance.get(key) == "inferred" else ""
+            lines.append(f"{label}{hint}: {value}")
+    art = _artifact(candidate)
+    for key, label in (("premise_sentence", "Premise"), ("reason_to_watch", "Why watch"),
+                       ("humor_mechanism", "Humor mechanism"), ("twist", "Twist"),
+                       ("visual_direction", "Visual direction"),
+                       ("viewer_payoff", "Viewer payoff")):
+        if art.get(key):
+            lines.append(f"{label}: {art[key]}")
+    packaging = art.get("packaging")
+    thumb = thumbnail_text(packaging)
+    lines.append(f"Selected title: {candidate.get('title') or ''}"
+                 + (f" | thumbnail: {thumb[:200]}" if thumb else "")
+                 + " — the first scene must deliver exactly this promise.")
+    lines.append(script_scenes.language_instruction(scene_language(topic, creator, brief)))
+    if openings:
+        lines.append("Recent openings on this channel (open differently): "
+                     + " | ".join(o[:90] for o in openings[:5]))
+    return "\n" + "\n".join(lines)
+
+
+def scene_lines_request(topic: dict, candidate: dict, outline: dict,
+                        scenes: list[dict], chunk: list[int], counts: dict[int, int],
+                        facts: list[dict], language: str, voice: str = "") -> tuple[str, str]:
+    """(system, prompt) for the spoken lines of ``chunk`` (scene indexes)."""
+    plan = [{"n": s["n"], "purpose": s["purpose"], "point": s.get("point"),
+             "show": s.get("show"),
+             **({"humor": s["humor_cue"]} if s.get("humor_cue") else {}),
+             **({"RESULT_PENDING": True} if s.get("depends_on_real_result") else {})}
+            for s in scenes]
+    cited = {str(f) for i in chunk for f in (scenes[i].get("fact_ids") or [])}
+    chunk_facts = [f for f in facts if f.get("id") in cited]
+    previous = ""
+    if chunk[0] > 0:
+        previous = " / ".join((scenes[chunk[0] - 1].get("say") or [])[-2:])
+    asks = []
+    for i in chunk:
+        scene = scenes[i]
+        ask = f"scene {scene['n']}: exactly {counts[i]} lines"
+        if i == 0:
+            ask += f", the first line is the hook word for word"
+        if scene.get("depends_on_real_result"):
+            ask += ", RESULT PENDING: stop right before the reveal"
+        asks.append(ask)
+    prompt = (
+        f"Title: {candidate.get('title')}\n"
+        f"Audience: {outline.get('audience') or candidate.get('audience')}\n"
+        + script_scenes.language_instruction(language) + "\n"
+        + (voice + "\n" if voice else "")
+        + f"Hook (first line of scene 1): {outline.get('hook')}\n"
+        f"Payoff the video ends on: {outline.get('payoff') or candidate.get('promise') or ''}\n"
+        + (UNRUN_TEST_RULE + "\n" if unrun_test(candidate) else "")
+        + ("Validated facts for these scenes:\n"
+           + "\n".join(f"{f['id']}: {f['text']}" for f in chunk_facts) + "\n"
+           if chunk_facts else "No validated facts for these scenes: state no specific facts.\n")
+        + f"\nScene plan: {json.dumps(plan, ensure_ascii=False)}\n"
+        + (f"The previous scene ended: “…{previous}”\n" if previous else "")
+        + "\nWRITE NOW the `say` lines for " + "; ".join(asks)
+        + ". Return them as `scenes` with their `n`."
+    )
+    return SCENE_LINES_SYSTEM, prompt
+
+
+def _voice_line(brief: dict) -> str:
+    parts = [_brief_value(brief, k) for k in ("narration_style", "humor_style")]
+    parts = [p for p in parts if p]
+    return ("Creator voice: " + " | ".join(parts)) if parts else ""
+
+
+def _write_scene_lines(user: dict, topic: dict, candidate: dict, outline: dict,
+                       scenes: list[dict], chunk: list[int], counts: dict[int, int],
+                       facts: list[dict], language: str, voice: str) -> bool:
+    """One call: the spoken lines of ``chunk``. In place; a retry only ever
+    replaces a scene with a longer one."""
+    system, prompt = scene_lines_request(topic, candidate, outline, scenes, chunk,
+                                         counts, facts, language, voice)
+    result, fallback = run_ai(
+        user, "research", "video_script_part", system, prompt,
+        SCENE_LINES_SCHEMA, model=settings.script_model or None, durable=True,
+    )
+    if fallback or not result:
+        raise_if_deadline_spent("video_script_part")
+        return False
+    written = [w for w in result.get("scenes") or [] if isinstance(w, dict)]
+    by_n = {}
+    for w in written:
+        try:
+            by_n[int(w.get("n"))] = w
+        except (TypeError, ValueError):
+            continue
+    for position, index in enumerate(chunk):
+        reply = by_n.get(scenes[index]["n"])
+        if reply is None and position < len(written) and not by_n:
+            reply = written[position]
+        if reply is None:
+            continue
+        lines = script_scenes.to_lines(reply.get("say") or [], language)
+        if script_scenes.spoken_words([{"say": lines}]) > script_scenes.spoken_words(
+                [scenes[index]]):
+            scenes[index]["say"] = lines
+    return True
+
+
+def _scene_short(scene: dict) -> bool:
+    lines = scene.get("say") or []
+    need = 2 if scene.get("depends_on_real_result") else script_scenes.MIN_SCENE_LINES
+    return len(lines) < need
+
+
+def scene_package(body: dict, candidate: dict, scenes: list[dict]) -> dict:
+    """The deterministic package, sharpened by what the scenes direct, and
+    the selected packaging (contract #4) used as given instead of guessed."""
+    package = deterministic_package(body, candidate)
+    package["shot_list"] = [
+        f"{s['n']}. {script_scenes.stage_label(s['purpose'])}: {s.get('show') or s.get('point')}"
+        + (f" ({s['camera']})" if s.get("camera") else "")
+        for s in scenes if (s.get("show") or s.get("point"))
+    ]
+    broll = [b for s in scenes for b in s.get("broll") or []]
+    if broll:
+        package["broll_requirements"] = list(dict.fromkeys(broll))[:10]
+    actions = [f"Scene {s['n']}: {s['action']}" for s in scenes if s.get("action")]
+    if actions:
+        package["demo_requirements"] = list(dict.fromkeys(
+            (package.get("demo_requirements") or []) + actions))[:8]
+    pending = [s for s in scenes if s.get("depends_on_real_result")]
+    if pending:
+        package["recording_prep"] = [
+            "Run the test before recording scenes "
+            + ", ".join(str(s["n"]) for s in pending)
+            + ": they wait for your real result, not a scripted one"
+        ] + list(package.get("recording_prep") or [])
+    art = _artifact(candidate)
+    if art.get("packaging_all"):
+        titles = [str(p.get("title") or "").strip() for p in art["packaging_all"]]
+        titles = [t for t in dict.fromkeys(titles) if len(t) >= 10]
+        thumb = thumbnail_text(art.get("packaging"))
+        filled = []
+        if len(titles) >= 2:
+            package["alternative_titles"] = titles[:3]
+            filled.append("alternative_titles")
+        if len(thumb) >= 10:
+            package["thumbnail_concept"] = thumb[:240]
+            filled.append("thumbnail_concept")
+        package["package_pending"] = [k for k in package.get("package_pending") or []
+                                      if k not in filled]
+        package["package_missing"] = [k for k in package.get("package_missing") or []
+                                      if k not in filled]
+        package["packaging_source"] = "idea_artifact"
+    for key in ("shot_list", "broll_requirements", "recording_prep"):
+        if package.get(key) and key in (package.get("package_missing") or []):
+            package["package_missing"].remove(key)
+    return package
+
+
+def scene_completeness(scenes: list[dict]) -> tuple[bool, str | None]:
+    if len(scenes) < SCRIPT_MIN_BEATS:
+        return False, f"only {len(scenes)} scene(s); a script needs {SCRIPT_MIN_BEATS}"
+    words_now = script_scenes.spoken_words(scenes)
+    credit = script_scenes.result_credit(scenes)
+    if words_now + credit < SCRIPT_MIN_WORDS:
+        return False, (f"the script has {words_now} spoken words"
+                       + (f" (+{credit} reserved for real results)" if credit else "")
+                       + f"; a long-form script needs at least {SCRIPT_MIN_WORDS}")
+    silent = [s["n"] for s in scenes if not s.get("say") and not s.get("result_placeholder")]
+    if silent:
+        return False, f"scene(s) {silent} have nothing to say"
+    return True, None
+
+
+def _generate_scene_script(user: dict, topic: dict, candidate: dict, outline: dict,
+                           plan: dict | None, creator: dict | None, brief: dict,
+                           openings: list[str], progress: dict, resume: dict,
+                           calls: int, defer_package: bool | None
+                           ) -> tuple[dict | None, str | None]:
+    """The scene path of ``generate_full_script`` after the plan call."""
+    outcome_ok = not unrun_test(candidate)
+    language = scene_language(topic, creator, brief)
+    scenes = script_scenes.normalise_plan(outline.get("scenes") or [],
+                                          outcome_supported=outcome_ok)
+    if len(scenes) < SCRIPT_MIN_BEATS:
+        return None, f"the scene plan has only {len(scenes)} scene(s)"
+    scenes = scenes[:8]
+    for i, done in enumerate(resume.get("beats") or []):
+        if i < len(scenes) and isinstance(done, dict) and done.get("say") \
+                and not _scene_short(done):
+            scenes[i]["say"] = list(done["say"])
+    progress["beats"] = scenes
+    facts = [{"id": f"f{i + 1}", "text": fact.get("text")}
+             for i, fact in enumerate((plan or {}).get("facts") or [])]
+    voice = _voice_line(brief)
+    counts = {i: script_scenes.lines_for(s) for i, s in enumerate(scenes)}
+    chunks = [list(range(i, min(i + SCENES_PER_CALL, len(scenes))))
+              for i in range(0, len(scenes), SCENES_PER_CALL)]
+    for chunk in chunks:
+        todo = [i for i in chunk if _scene_short(scenes[i])]
+        if todo:
+            _write_scene_lines(user, topic, candidate, outline, scenes, todo, counts,
+                               facts, language, voice)
+            calls += 1
+    fixes: list[dict] = []
+
+    def polish() -> None:
+        seen: set[str] = set()
+        for scene in scenes:
+            _, found = script_scenes.polish_scene(
+                scene, language=language, outcome_supported=outcome_ok,
+                topic_name=topic.get("name") or "", seen=seen)
+            fixes.extend(found)
+
+    polish()
+    extra = 0
+    repaired: list[int] = []
+    broken = [i for i, s in enumerate(scenes) if _scene_short(s)]
+    for start in range(0, len(broken), SCENES_PER_CALL):
+        if extra >= MAX_EXTRA_NARRATION_CALLS:
+            break
+        part = broken[start:start + SCENES_PER_CALL]
+        extra += 1
+        calls += 1
+        if _write_scene_lines(user, topic, candidate, outline, scenes, part, counts,
+                              facts, language, voice):
+            repaired += part
+    polish()
+    topped_up = False
+    ok, _reason = scene_completeness(scenes)
+    if not ok and extra < MAX_EXTRA_NARRATION_CALLS:
+        shortest = min(chunks, key=lambda c: script_scenes.spoken_words(
+            [scenes[i] for i in c]))
+        more = {i: min(script_scenes.MAX_SCENE_LINES + 4, counts[i] + 4) for i in counts}
+        extra += 1
+        calls += 1
+        topped_up = _write_scene_lines(user, topic, candidate, outline, scenes, shortest,
+                                       more, facts, language, voice)
+        polish()
+    progress["calls"] = progress.get("calls", 0) + calls
+    hook = " ".join(str(outline.get("hook") or "").split())
+    hook_repair = None
+    if not hook:
+        hook = " ".join(str(candidate.get("hook") or "").split())
+        hook_repair = "concept_hook" if hook else None
+    if not hook:
+        hook = next((s["say"][0] for s in scenes if s.get("say")), "")
+        hook_repair = "first_sentence" if hook else None
+    if hook and scenes and script_scenes._norm(hook) not in {
+            script_scenes._norm(x) for x in scenes[0].get("say") or []}:
+        scenes[0]["say"] = script_scenes.to_lines(hook, language) + list(scenes[0].get("say") or [])
+    ok, reason = scene_completeness(scenes)
+    if not ok:
+        return None, reason
+    narrative = script_scenes.narrative_from_scenes(scenes)
+    body = {**outline, "hook": hook, "narrative": narrative}
+    package = scene_package(body, candidate, scenes)
+    repaired_sections = []
+    if hook_repair:
+        repaired_sections.append(f"hook:{hook_repair}")
+    if resume.get("outline"):
+        repaired_sections.append("resumed")
+    seconds = sum(int(s["duration_s"]) for s in scenes)
+    script = {
+        "title": candidate.get("title") or "",
+        "why_now": outline.get("why_now") or candidate.get("why_now") or "",
+        "audience": outline.get("audience") or candidate.get("audience") or "",
+        "angle": outline.get("angle") or candidate.get("angle") or "",
+        "hook": hook,
+        "narrative": narrative,
+        "structure": script_scenes.structure_from_scenes(scenes),
+        "scenes": [script_scenes.public_scene(s) for s in scenes],
+        "scenes_version": script_scenes.SCENES_VERSION,
+        "language": language,
+        "honesty_fixes": fixes,
+        "payoff": outline.get("payoff") or candidate.get("promise") or "",
+        "estimated_minutes": max(1, round(seconds / 60)),
+        "used_fact_ids": [str(f) for f in outline.get("used_fact_ids") or []],
+        **package,
+        "word_count": script_scenes.spoken_words(scenes),
+        "topped_up": bool(topped_up),
+        "repaired_beats": [narrative[i]["beat"] for i in sorted(set(repaired))],
+        "repaired_sections": repaired_sections,
+        "model_calls": progress["calls"],
+        "persona_brief_version": brief.get("version") if brief else None,
+    }
+    art = _artifact(candidate)
+    script["quality"] = script_scenes.quality(
+        script, recent_openings=openings, language=language,
+        title=candidate.get("title") or "", thumbnail=thumbnail_text(art.get("packaging")))
+    if defer_package is None:
+        defer_package = _package_deferred.get()
+    if not defer_package and script.get("package_pending"):
+        fields, package_error = fill_package(user, topic, candidate, script)
+        if fields:
+            script.update(package_patch(script, fields))
+        else:
+            script["package_error"] = package_error
+    script["plan_bound"] = bool(plan and plan.get("facts"))
+    try:
+        jsonschema.validate(script, SCRIPT_SCHEMA)
+    except jsonschema.ValidationError as exc:
+        return None, f"the script does not match the contract: {exc.message[:200]}"
+    return script, None
+
+
 def generate_full_script(user: dict, topic: dict, candidate: dict,
                          records: list[dict], creator: dict | None = None,
                          plan: dict | None = None,
@@ -1471,20 +1985,32 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     else:
         context = build_prompt(topic, slim, records, creator, plan, instructions)
     calls = 0
+    use_scenes = scenes_enabled()
+    channel_id = topic.get("channel_id") or candidate.get("channel_id")
+    brief = persona_brief(channel_id) if use_scenes else {}
+    openings = recent_openings(channel_id) if use_scenes else []
+    if use_scenes:
+        context += scene_brief_block(topic, candidate, creator, brief, openings)
     outline = resume.get("outline") if isinstance(resume.get("outline"), dict) else None
-    if outline and len(outline.get("beats") or []) >= SCRIPT_MIN_BEATS:
+    if outline and (len(outline.get("beats") or []) >= SCRIPT_MIN_BEATS
+                    or len(outline.get("scenes") or []) >= SCRIPT_MIN_BEATS):
         progress["resumed_outline"] = True
     else:
         outline, fallback = run_ai(
             user, "research", "video_script", SYSTEM,
-            context + OUTLINE_INSTRUCTION,
-            OUTLINE_SCHEMA, model=settings.script_model or None, durable=True,
+            context + (OUTLINE_INSTRUCTION if use_scenes else LEGACY_OUTLINE_INSTRUCTION),
+            SCENE_OUTLINE_SCHEMA if use_scenes else OUTLINE_SCHEMA,
+            model=settings.script_model or None, durable=True,
         )
         calls += 1
         if fallback or not outline:
             raise_if_deadline_spent("video_script")
             return None, "the model returned no valid script outline"
     progress["outline"] = outline
+    if outline.get("scenes") and not outline.get("beats"):
+        return _generate_scene_script(user, topic, candidate, outline, plan, creator,
+                                      brief, openings, progress, resume, calls,
+                                      defer_package)
     shared = context if settings.script_shared_prefix else None
     beats = [dict(b) for b in (outline.get("beats") or [])[:OUTLINE_BEATS]]
     if len(beats) < SCRIPT_MIN_BEATS:

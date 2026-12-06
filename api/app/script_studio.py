@@ -32,7 +32,7 @@ import uuid
 from fastapi import APIRouter, HTTPException, Request
 
 from . import claims as claim_plan
-from . import creative, db, ideas, scripts
+from . import creative, db, ideas, script_scenes, scripts
 from .ai import run_ai, set_research_deadline, set_wait_callback
 from .config import settings
 from .users import audit, current_user
@@ -44,11 +44,15 @@ router = APIRouter()
 STUDIO_DEADLINE_SECONDS = 180
 # After the deadline, a "running" marker with no thread behind it is stale.
 STALE_GRACE_SECONDS = 30
-ACTIONS = ("improve_hook", "rewrite_beat", "verify_claims")
+ACTIONS = ("improve_hook", "rewrite_beat", "verify_claims",
+           "rewrite_scene", "simplify_scene", "critique_script")
 ACTION_LABELS = {
     "improve_hook": "Improve hook",
     "rewrite_beat": "Rewrite beat",
     "verify_claims": "Verify claims",
+    "rewrite_scene": "Rewrite scene",
+    "simplify_scene": "Simplify instructions",
+    "critique_script": "Script critic",
 }
 MAX_HOOKS = 5
 MAX_INSTRUCTION = 300
@@ -659,10 +663,326 @@ def verify_claims(user: dict, idea: dict, params: dict, ctx: dict,
     }
 
 
+# --- scene actions (round 4, contract #5) ------------------------------------
+#
+# rewrite-scene     the spoken lines of ONE scene, rewritten (optionally with a
+#                   creator instruction); its production directions untouched.
+# simplify-scene    the production directions of ONE scene made easier to
+#                   record; its spoken lines untouched.
+# critique-script   the model critic: per-scene naturalness and the
+#                   promise/payoff read, beside the deterministic checks. It
+#                   changes nothing and stores no version.
+#
+# Both edits store a NEW version (old versions are preserved by
+# ideas._store_version, which also re-reviews the claims of the new text).
+
+SCENE_REWRITE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "say": {"type": "array", "minItems": 2, "maxItems": 18,
+                "items": {"type": "string", "minLength": 1}},
+        "fact_ids": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["say"],
+}
+
+SIMPLIFY_SYSTEM = (
+    "You are a producer simplifying the production directions of ONE scene so "
+    "one creator alone can record it with a phone or webcam and a screen "
+    "recorder. Keep what the scene must show; drop anything needing a crew, a "
+    "location, a guest or special gear. One camera setup. At most one b-roll "
+    "item. Plain words, each field at most 12 words; use \"\" for a field the "
+    "scene does not need. Never add a fact, a result or a prop the scene does "
+    "not already have. Return JSON only."
+)
+
+SIMPLIFY_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "show": {"type": "string", "minLength": 3},
+        "action": {"type": "string"},
+        "camera": {"type": "string"},
+        "broll": {"type": "array", "maxItems": 2, "items": {"type": "string"}},
+        "edit": {"type": "string"},
+        "sound_cue": {"type": "string"},
+        "humor_cue": {"type": "string"},
+        "transition": {"type": "string"},
+    },
+    "required": ["show", "action", "camera"],
+}
+
+CRITIC_SYSTEM = (
+    "You are a blunt script editor for a creator who wants to sound like a real, "
+    "entertaining person, not an AI essay. Read the scenes and judge each one: "
+    "does it sound spoken (short lines, contractions, reactions, a question or "
+    "aside), is it entertaining, does it explain what the viewer can already "
+    "see? Then judge whether scene 1 delivers the title's promise and whether "
+    "the last scene pays it off. For each scene give `naturalness` 1-5, the "
+    "single biggest `problem` (or \"\") and a concrete `fix` instruction a "
+    "rewrite could follow. Never suggest inventing a result, reaction, "
+    "interview or personal story. Return JSON only."
+)
+
+CRITIC_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "overall": {"type": "string"},
+        "promise_kept": {"type": "boolean"},
+        "payoff_satisfying": {"type": "boolean"},
+        "scenes": {
+            "type": "array", "maxItems": 10,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "n": {"type": "integer"},
+                    "naturalness": {"type": "integer", "minimum": 1, "maximum": 5},
+                    "problem": {"type": "string"},
+                    "fix": {"type": "string"},
+                },
+                "required": ["n", "naturalness"],
+            },
+        },
+    },
+    "required": ["overall", "scenes"],
+}
+
+_SCENE_FIELD_WORDS = 16
+
+
+def _scene_language(idea: dict, ctx: dict) -> str:
+    script = idea.get("script") or {}
+    return (script.get("language") or idea.get("language")
+            or ctx["topic"].get("language") or "en")
+
+
+def _scene_state(idea: dict, ctx: dict) -> tuple[dict, list[dict], bool, str]:
+    script = dict(idea.get("script") or {})
+    language = _scene_language(idea, ctx)
+    scenes, derived = script_scenes.current_scenes(script, language)
+    return script, scenes, derived, language
+
+
+def _save_scenes(idea: dict, user: dict, script: dict, scenes: list[dict],
+                 index: int, note: str, fixes: list[dict] | None = None,
+                 language: str = "en", derived: bool = False) -> tuple[int, dict]:
+    """Store ``scenes`` as a new version; the edited scene's beat is synced."""
+    beats = [dict(b) for b in script.get("narrative") or []]
+    if len(beats) == len(scenes):
+        beats[index] = {**beats[index],
+                        "narration": " ".join(scenes[index].get("say") or []),
+                        "visual": scenes[index].get("show") or beats[index].get("visual") or ""}
+    else:
+        beats = script_scenes.narrative_from_scenes(scenes)
+    new_script = {
+        **script, "narrative": beats,
+        "scenes": [script_scenes.public_scene(s) for s in scenes],
+        "scenes_version": script.get("scenes_version") or script_scenes.SCENES_VERSION,
+        "honesty_fixes": list(script.get("honesty_fixes") or []) + list(fixes or []),
+    }
+    if derived:
+        new_script["scenes_derived_from_beats"] = True
+    new_script["word_count"] = scripts.word_count(new_script)
+    new_script["quality"] = script_scenes.quality(
+        new_script, recent_openings=scripts.recent_openings(idea.get("channel_id")),
+        language=language, title=idea.get("title") or "",
+        thumbnail=str(new_script.get("thumbnail_concept") or ""))
+    version = _store(idea, _with_claims(idea, new_script), user["id"], note)
+    return version, new_script
+
+
+def _scene_index(params: dict, scenes: list[dict]) -> int:
+    index = int(params["scene_index"])
+    if not 0 <= index < len(scenes):
+        raise StudioFailure("that scene no longer exists in the current version")
+    return index
+
+
+def rewrite_scene(user: dict, idea: dict, params: dict, ctx: dict,
+                  tracker: _JobTracker, deadline: float) -> dict:
+    script, scenes, derived, language = _scene_state(idea, ctx)
+    index = _scene_index(params, scenes)
+    scene = scenes[index]
+    instruction = params.get("instruction") or ""
+    old_lines = list(scene.get("say") or [])
+    brief = scripts.persona_brief(idea.get("channel_id"))
+    plan = [{"n": s["n"], "purpose": s["purpose"], "point": s.get("point"),
+             **({"RESULT_PENDING": True} if s.get("depends_on_real_result") else {})}
+            for s in scenes]
+    previous = " / ".join((scenes[index - 1].get("say") or [])[-2:]) if index else ""
+    following = " / ".join((scenes[index + 1].get("say") or [])[:2]) \
+        if index + 1 < len(scenes) else ""
+    count = max(script_scenes.MIN_SCENE_LINES, len(old_lines) or script_scenes.lines_for(scene))
+    voice = scripts._voice_line(brief)
+    prompt = (
+        f"Title: {idea.get('title')}\n"
+        f"Audience: {script.get('audience') or idea.get('audience')}\n"
+        + script_scenes.language_instruction(language) + "\n"
+        + (voice + "\n" if voice else "")
+        + f"Hook: {script.get('hook')}\nPayoff: {script.get('payoff')}\n"
+        + ("" if ctx["outcome_supported"] else scripts.UNRUN_TEST_RULE + "\n")
+        + _prompt_facts(ctx["facts"]) + "\n\n"
+        + f"Scene plan: {json.dumps(plan, ensure_ascii=False)}\n"
+        + (f"The previous scene ends: “…{previous}”\n" if previous else "")
+        + (f"The next scene starts: “{following}…”\n" if following else "")
+        + f"\nREWRITE the `say` lines of scene {scene['n']} ({scene.get('label')}): "
+        f"{scene.get('point') or ''}\nOn screen: {scene.get('show') or ''}\n"
+        f"Current lines: {json.dumps(old_lines, ensure_ascii=False)}\n"
+        f"Write exactly {count} lines."
+        + (" RESULT PENDING: stop right before the reveal." if scene.get("depends_on_real_result") else "")
+        + (f"\nCREATOR INSTRUCTION (a preference, never an override of factual "
+           f"integrity): {instruction}" if instruction else "")
+    )
+    model = settings.script_model or None
+    from .remote_inference import _key
+
+    tracker.expect("studio_scene", _key(user["id"], "studio_scene", model,
+                                        scripts.SCENE_LINES_SYSTEM, prompt,
+                                        SCENE_REWRITE_SCHEMA))
+    result, fallback = run_ai(user, "research", "studio_scene", scripts.SCENE_LINES_SYSTEM,
+                              prompt, SCENE_REWRITE_SCHEMA, model=model)
+    job_id = tracker.resolve()
+    if fallback or not result:
+        raise StudioFailure(_no_answer_reason("scene rewrite", job_id, deadline))
+    dropped = []
+    candidate_lines = []
+    for line in script_scenes.to_lines(result.get("say") or [], language):
+        reason = fabrication_reason(line, ctx["covered"], ctx["outcome_supported"])
+        if reason:
+            dropped.append({"text": line, "reason": reason})
+        else:
+            candidate_lines.append(line)
+    work = {**scene, "say": candidate_lines}
+    others = {script_scenes._norm(x) for i, s in enumerate(scenes) if i != index
+              for x in s.get("say") or []}
+    work, fixes = script_scenes.polish_scene(
+        work, language=language, outcome_supported=ctx["outcome_supported"],
+        topic_name=ctx["topic"].get("name") or "", seen=others)
+    dropped += [{"text": f["line"], "reason": f["reason"]} for f in fixes]
+    if len(work["say"]) < 2:
+        raise StudioFailure(
+            "the rewrite kept fewer than two lines after removing what the evidence "
+            "does not support or what would be invented, so the scene was left unchanged")
+    if [script_scenes._norm(x) for x in work["say"]] == [script_scenes._norm(x) for x in old_lines]:
+        raise StudioFailure("the model returned the same lines; nothing changed")
+    if time.time() > deadline + STALE_GRACE_SECONDS:
+        raise StudioFailure("the rewrite arrived after the deadline; nothing was saved")
+    scenes[index] = work
+    version, new_script = _save_scenes(
+        idea, user, script, scenes, index, f"studio: rewrote scene {scene['n']}",
+        fixes, language, derived)
+    complete, why = scripts.completeness(new_script)
+    return {"version": version, "scene_index": index, "scene": scene["n"],
+            "instruction": instruction or None, "before": old_lines,
+            "after": work["say"], "dropped": dropped,
+            "depends_on_real_result": bool(work.get("depends_on_real_result")),
+            "script_complete": complete, "incomplete_reason": why,
+            "quality_score": new_script["quality"]["score"]}
+
+
+def _clip_words(text, limit: int = _SCENE_FIELD_WORDS) -> str:
+    parts = str(text or "").split()
+    return " ".join(parts[:limit])
+
+
+def simplify_scene(user: dict, idea: dict, params: dict, ctx: dict,
+                   tracker: _JobTracker, deadline: float) -> dict:
+    script, scenes, derived, language = _scene_state(idea, ctx)
+    index = _scene_index(params, scenes)
+    scene = scenes[index]
+    before = {k: scene.get(k) for k in (*script_scenes.PRODUCTION_FIELDS, "broll")}
+    prompt = (
+        f"Title: {idea.get('title')}\n"
+        f"Scene {scene['n']} ({scene.get('label')}): {scene.get('point') or ''}\n"
+        f"What the creator says: {json.dumps(scene.get('say') or [], ensure_ascii=False)}\n"
+        f"Current directions: {json.dumps(before, ensure_ascii=False)}\n"
+        + (f"Creator note: {params['instruction']}\n" if params.get("instruction") else "")
+        + "Rewrite the directions, simpler."
+    )
+    model = settings.script_model or None
+    from .remote_inference import _key
+
+    tracker.expect("studio_simplify", _key(user["id"], "studio_simplify", model,
+                                           SIMPLIFY_SYSTEM, prompt, SIMPLIFY_SCHEMA))
+    result, fallback = run_ai(user, "research", "studio_simplify", SIMPLIFY_SYSTEM,
+                              prompt, SIMPLIFY_SCHEMA, model=model)
+    job_id = tracker.resolve()
+    if fallback or not result:
+        raise StudioFailure(_no_answer_reason("simplification", job_id, deadline))
+    after = {k: _clip_words(result.get(k)) for k in script_scenes.PRODUCTION_FIELDS}
+    after["broll"] = [_clip_words(b, 12) for b in (result.get("broll") or [])[:1] if str(b).strip()]
+    if not after["show"]:
+        after["show"] = before.get("show") or ""
+    dropped = []
+    for key, value in list(after.items()):
+        text = " ".join(value) if isinstance(value, list) else value
+        reason = fabrication_reason(text, ctx["covered"] + [json.dumps(before)],
+                                    ctx["outcome_supported"]) if text else None
+        if reason:
+            dropped.append({"text": f"{key}: {text}", "reason": reason})
+            after[key] = before.get(key) or ([] if key == "broll" else "")
+    if {k: after[k] for k in after} == {k: before.get(k) or ([] if k == "broll" else "")
+                                       for k in after}:
+        raise StudioFailure("the model returned the same directions; nothing changed")
+    if time.time() > deadline + STALE_GRACE_SECONDS:
+        raise StudioFailure("the simplification arrived after the deadline; nothing was saved")
+    scenes[index] = {**scene, **after, "simplified": True}
+    version, new_script = _save_scenes(
+        idea, user, script, scenes, index, f"studio: simplified scene {scene['n']}",
+        None, language, derived)
+    return {"version": version, "scene_index": index, "scene": scene["n"],
+            "before": before, "after": after, "dropped": dropped,
+            "quality_score": new_script["quality"]["score"]}
+
+
+def critique_script(user: dict, idea: dict, params: dict, ctx: dict,
+                    tracker: _JobTracker, deadline: float) -> dict:
+    script, scenes, _derived, language = _scene_state(idea, ctx)
+    deterministic = script_scenes.quality(
+        script, recent_openings=scripts.recent_openings(idea.get("channel_id")),
+        language=language, title=idea.get("title") or "",
+        thumbnail=str(script.get("thumbnail_concept") or ""))
+    compact = [{"n": s["n"], "purpose": s["purpose"], "say": (s.get("say") or [])[:14],
+                "show": s.get("show"),
+                **({"RESULT_PENDING": True} if s.get("depends_on_real_result") else {})}
+               for s in scenes]
+    prompt = (f"Title: {idea.get('title')}\n"
+              f"Thumbnail: {script.get('thumbnail_concept') or ''}\n"
+              f"Language: {language}\n"
+              f"Scenes: {json.dumps(compact, ensure_ascii=False)}")
+    model = settings.script_model or None
+    from .remote_inference import _key
+
+    tracker.expect("script_critic", _key(user["id"], "script_critic", model,
+                                         CRITIC_SYSTEM, prompt, CRITIC_SCHEMA))
+    result, fallback = run_ai(user, "research", "script_critic", CRITIC_SYSTEM,
+                              prompt, CRITIC_SCHEMA, model=model)
+    job_id = tracker.resolve()
+    if fallback or not result:
+        raise StudioFailure(_no_answer_reason("script critic", job_id, deadline)
+                            + " (the deterministic checks still apply)")
+    known = {s["n"] for s in scenes}
+    per_scene = [
+        {"n": int(c.get("n")), "naturalness": int(c.get("naturalness") or 0),
+         "problem": " ".join(str(c.get("problem") or "").split())[:240],
+         "fix": " ".join(str(c.get("fix") or "").split())[:240]}
+        for c in result.get("scenes") or [] if isinstance(c, dict)
+        and isinstance(c.get("n"), int) and c.get("n") in known
+    ]
+    return {"version": int(idea.get("current_version") or 0),
+            "overall": " ".join(str(result.get("overall") or "").split())[:600],
+            "promise_kept": result.get("promise_kept"),
+            "payoff_satisfying": result.get("payoff_satisfying"),
+            "scenes": per_scene, "deterministic": deterministic,
+            "source": "model critic (advisory) + deterministic checks"}
+
+
 HANDLERS = {
     "improve_hook": improve_hook,
     "rewrite_beat": rewrite_beat,
     "verify_claims": verify_claims,
+    "rewrite_scene": rewrite_scene,
+    "simplify_scene": simplify_scene,
+    "critique_script": critique_script,
 }
 
 
@@ -797,6 +1117,86 @@ def studio_rewrite_beat(idea_id: str, request: Request, payload: dict):
                   {"beat_index": raw, "instruction": instruction})
 
 
+def _scene_params(idea: dict, payload: dict) -> dict:
+    script = idea.get("script") or {}
+    count = len(script.get("scenes") or []) or len(script.get("narrative") or [])
+    raw = payload.get("scene_index")
+    if isinstance(raw, bool) or not isinstance(raw, int):
+        raise HTTPException(422, "scene_index must be an integer")
+    if not 0 <= raw < count:
+        raise HTTPException(422, f"scene_index must be between 0 and {max(0, count - 1)}")
+    instruction = " ".join(str(payload.get("instruction") or "").split())
+    if len(instruction) > MAX_INSTRUCTION:
+        raise HTTPException(422, f"instruction is limited to {MAX_INSTRUCTION} characters")
+    return {"scene_index": raw, "instruction": instruction}
+
+
+@router.post("/ideas/{idea_id}/studio/rewrite-scene")
+def studio_rewrite_scene(idea_id: str, request: Request, payload: dict):
+    """Rewrite ONE scene's spoken lines (new version; old versions kept)."""
+    _, idea = _load_owned(request, idea_id)
+    return _start(request, idea_id, "rewrite_scene", _scene_params(idea, payload))
+
+
+@router.post("/ideas/{idea_id}/studio/simplify-scene")
+def studio_simplify_scene(idea_id: str, request: Request, payload: dict):
+    """Simplify ONE scene's production directions (new version; old kept)."""
+    _, idea = _load_owned(request, idea_id)
+    return _start(request, idea_id, "simplify_scene", _scene_params(idea, payload))
+
+
+@router.post("/ideas/{idea_id}/studio/critique-script")
+def studio_critique_script(idea_id: str, request: Request):
+    """The model critic over the current version (advisory, stores no version)."""
+    return _start(request, idea_id, "critique_script", {})
+
+
+@router.get("/ideas/{idea_id}/script/scenes")
+def script_scene_view(idea_id: str, request: Request):
+    """The current version as scenes (contract #5), read from the SAVED script:
+    never regenerated on read. A pre-scene script is shown as derived scenes
+    (``derived: true``). Includes the deterministic quality report, the
+    honesty fixes and the claim rows per scene."""
+    _user, idea = ideas.load_for_viewer(request, idea_id)
+    script = idea.get("script") or {}
+    if not script.get("narrative"):
+        raise HTTPException(409, "this idea has no script yet")
+    language = script.get("language") or idea.get("language") or "en"
+    scenes, derived = script_scenes.current_scenes(script, language)
+    try:
+        openings = [o for o in scripts.recent_openings(idea.get("channel_id"), 9)
+                    if script_scenes._norm(o) != script_scenes._norm(
+                        (scenes[0]["say"] or [script.get("hook") or ""])[0] if scenes else "")]
+    except Exception:  # noqa: BLE001
+        openings = []
+    report = script_scenes.quality(script, recent_openings=openings, language=language,
+                                   title=idea.get("title") or "",
+                                   thumbnail=str(script.get("thumbnail_concept") or ""))
+    grouped = script_scenes.claims_by_scene(idea.get("claims") or [])
+    last = scenes[-1]["n"] if scenes else None
+    per_scene = {}
+    for n, rows in grouped.items():
+        key = last if n == -1 else n
+        per_scene.setdefault(str(key), []).extend(
+            {"id": c.get("id"), "status": c.get("status"),
+             "sentence": c.get("sentence") or c.get("text"),
+             "blocking": c.get("status") in ("UNSUPPORTED", "DISPUTED"),
+             "correction": c.get("correction"), "explanation": c.get("explanation")}
+            for c in rows)
+    studio, _state, _err, _upd = _studio_row(idea_id)
+    return {
+        "idea_id": idea_id, "version": idea.get("current_version"),
+        "title": idea.get("title"), "hook": script.get("hook"),
+        "payoff": script.get("payoff"), "language": language,
+        "thumbnail_concept": script.get("thumbnail_concept"),
+        "derived": derived, "scenes_version": script.get("scenes_version"),
+        "scenes": scenes, "quality": report,
+        "honesty_fixes": script.get("honesty_fixes") or [],
+        "claims_by_scene": per_scene,
+        "studio": _public(studio),
+    }
+
+
 @router.post("/ideas/{idea_id}/studio/verify-claims")
 def studio_verify_claims(idea_id: str, request: Request):
     return _start(request, idea_id, "verify_claims", {})
@@ -903,6 +1303,24 @@ def checklist(idea: dict) -> list[dict]:
     except Exception:  # noqa: BLE001 - the four items above still stand
         whole = None
     extra = []
+    if script.get("scenes"):
+        # Scene scripts (contract #5): the deterministic quality report.
+        try:
+            report = script_scenes.quality(
+                script, language=script.get("language") or "en",
+                title=idea.get("title") or "",
+                thumbnail=str(script.get("thumbnail_concept") or ""))
+            bad = [c for c in report["checks"] if not c["ok"]]
+            extra.append({
+                "id": "scenes", "label": "Recordable scenes",
+                "done": report["passed"],
+                "detail": (f"quality {report['score']}; " + "; ".join(
+                    f"{c['label']}: {c['detail']}" for c in bad[:2])) if bad else
+                (f"{report['stats']['scenes']} scenes, "
+                 f"{report['stats']['avg_words_per_line']} words per line, every check passed"),
+            })
+        except Exception:  # noqa: BLE001 - advisory only
+            pass
     if whole is not None:
         gaps = whole.get("missing") or []
         extra.append({

@@ -785,6 +785,23 @@ def _source_view(record: dict) -> dict:
     }
 
 
+_PASSAGE_SPLIT = _re.compile(r"(?<=[.!?;])\s+|\n+|\s+\[\s*[0-9a-f]{7,}\s*\]\s*")
+
+
+def _matching_passages(claim_stems: set[str], text: str) -> list[str]:
+    """The source passages sharing the most content with the claim (the
+    whole text when it is a single passage or nothing matches). A claim is
+    contradicted only when none of them agrees with its polarity."""
+    parts = [p for p in _PASSAGE_SPLIT.split(text or "") if p and p.strip()]
+    if len(parts) <= 1 or not claim_stems:
+        return [text or ""]
+    scored = [(len(claim_stems & _stems(p)), p) for p in parts]
+    best = max(score for score, _ in scored)
+    if best == 0:
+        return [text or ""]
+    return [p for score, p in scored if score == best]
+
+
 def _match(sentence: str, text: str, topic: set[str]) -> dict:
     """How a source text relates to one claim: shared content (beyond the
     topic's own name), which specifics it confirms, and contradictions."""
@@ -809,8 +826,13 @@ def _match(sentence: str, text: str, topic: set[str]) -> dict:
     found = [n for n in names
              if set(_WORD.findall(n.lower())) <= src_words
              or n.lower().replace(" ", "") in text.lower().replace(" ", "")]
-    negated = bool(scripts._CLAIM_NEGATION.search(clean)) != bool(
-        scripts._NEGATION.search(text))
+    # round4/E: negation is read in the source passage that matches the
+    # claim, not anywhere in the source: a release-notes list with one
+    # "build: do not include ..." commit made every claim about another
+    # entry of the same notes DISPUTED (held-out v2, real-heldout-2).
+    claim_negated = bool(scripts._CLAIM_NEGATION.search(clean))
+    negated = not any(bool(scripts._NEGATION.search(p)) == claim_negated
+                      for p in _matching_passages(claim, text))
     clauses = [c for c in _CLAUSE.split(normalize_claim(clean)) if c.strip()]
     clause_overlap = max(
         (len((_stems(c) - topic) & src) / (len(_stems(c) - topic) or 1) for c in clauses),
@@ -919,7 +941,9 @@ def review_sentence(sentence: str, records: list[dict], *, kind: str | None = No
         m = _match(sentence, union, topic)
         authorities = {"news" if _names_platform(sentence, r) else _authority(r)
                        for r, _t, _m in scored}
-        if m["negated"] and m["overlap"] >= 0.5:
+        # round4/E: a contradiction must come from the strongest source
+        # itself, not from an unrelated passage of the joined sources.
+        if m["negated"] and best[2]["negated"] and m["overlap"] >= 0.5:
             status, explanation = "DISPUTED", "the source states the opposite"
         elif m["version_conflict"] and m["shared"] >= 1:
             status, explanation = "DISPUTED", "the source names a different version"

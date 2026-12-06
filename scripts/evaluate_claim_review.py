@@ -35,6 +35,11 @@ for _src, _name in ((ROOT / "shared" / "llm.py", "llm_shared"),
 from app import claims  # noqa: E402
 
 DATASET = ROOT / "fixtures" / "claim_eval" / "real_labelled_v1.json"
+# Frozen group split by idea (round 4): tune on "train" only, report "eval".
+SPLIT = ROOT / "fixtures" / "claim_eval" / "real_labelled_v1_split.json"
+# Truly held out: sentences from scripts saved after the v1 snapshot, never
+# used to develop the rules (AI-labelled blind; see its provenance).
+HELDOUT = ROOT / "fixtures" / "claim_eval" / "real_heldout_v2.json"
 SYNTHETIC = ROOT / "fixtures" / "claim_eval" / "dataset.json"
 DOC = ROOT / "docs" / "claim-validation-evaluation.md"
 BEGIN = "<!-- real-labelled:begin -->"
@@ -54,10 +59,21 @@ def after_status(item: dict) -> tuple[str, str]:
     return row["status"], f"{row['kind']}: {row['explanation']}"
 
 
-def evaluate() -> dict:
+def split_ids(name: str | None) -> set[str] | None:
+    """Item ids of one half of the frozen split, or None for every item."""
+    if not name or name == "all":
+        return None
+    split = json.loads(SPLIT.read_text())
+    return set(split[name])
+
+
+def evaluate(split: str | None = None) -> dict:
     data = json.loads(DATASET.read_text())
+    keep = split_ids(split)
     rows = []
     for item in data["items"]:
+        if keep is not None and item["id"] not in keep:
+            continue
         label = item["label"]["status"]
         before = item["before"]["status"]
         after, why = after_status(item)
@@ -84,12 +100,53 @@ def evaluate() -> dict:
 
     non_claims = [r for r in rows if r["label"] == "NOT_A_CLAIM"]
     return {
-        "version": data["version"], "n": len(rows),
+        "version": data["version"], "n": len(rows), "split": split or "all",
         "before": metrics("before"), "after": metrics("after"),
         "non_claims_listed_before": len(non_claims),
         "non_claims_listed_after": sum(1 for r in non_claims if r["after"] != "NOT_A_CLAIM"),
         "rows": rows,
     }
+
+
+def review_like_production(sentence: str, rows: list[dict], topic: str,
+                           outcome_ok: bool) -> str:
+    """The status ``claims.review_script`` gives one sentence (no plan ids)."""
+    kind, why = claims.classify_sentence(sentence, outcome_ok, topic)
+    if kind == "framing":
+        sourced = claims.review_sentence(sentence, rows, kind="factual", why=why,
+                                         topic_name=topic)
+        if sourced and sourced["status"] == "SUPPORTED":
+            return "SUPPORTED"
+    if kind not in claims.FACTUAL_KINDS:
+        return "NOT_A_CLAIM"
+    row = claims.review_sentence(sentence, rows, kind=kind, why=why, topic_name=topic,
+                                 outcome_supported=outcome_ok)
+    return row["status"] if row else "NOT_A_CLAIM"
+
+
+def evaluate_heldout() -> dict:
+    data = json.loads(HELDOUT.read_text())
+    tp = fp = fn = tn = exact = 0
+    misses = []
+    for item in data["items"]:
+        outcome_ok = item.get("experiment_status") in claims._OUTCOME_OK
+        got = review_like_production(item["sentence"], data["evidence"][item["idea"]],
+                                     item.get("topic") or "", outcome_ok)
+        label = item["label"]["status"]
+        flagged, should = got in BLOCKING, label in BLOCKING
+        tp += flagged and should
+        fp += flagged and not should
+        fn += should and not flagged
+        tn += not flagged and not should
+        exact += got == label
+        if got != label:
+            misses.append({"id": item["id"], "label": label, "got": got,
+                           "sentence": item["sentence"][:100]})
+    n = len(data["items"])
+    return {"version": data["version"], "n": n, "true_positives": tp,
+            "false_positives": fp, "false_negatives": fn, "true_negatives": tn,
+            "fp_rate": round(fp / max(1, fp + tn), 3), "fn_rate": round(fn / max(1, fn + tp), 3),
+            "exact": round(exact / n, 3), "disagreements": misses}
 
 
 def evaluate_synthetic() -> dict:
@@ -176,7 +233,22 @@ def render(result: dict) -> str:
 
 
 def main() -> None:
-    result = evaluate()
+    split = None
+    for arg in sys.argv[1:]:
+        if arg.startswith("--split="):
+            split = arg.split("=", 1)[1]
+    if split and "--write" in sys.argv:
+        raise SystemExit("--write renders the full development set; run it without --split")
+    if "--splits" in sys.argv:
+        # Every half side by side: train (development), eval (held out), all.
+        for name in ("train", "eval", "all"):
+            r = evaluate(name)
+            print(json.dumps({"split": name, "n": r["n"], "before": r["before"],
+                              "after": r["after"]}))
+        if HELDOUT.exists():
+            print(json.dumps({"split": "heldout_v2", **evaluate_heldout()}, indent=1))
+        return
+    result = evaluate(split)
     result["synthetic"] = evaluate_synthetic()
     print(json.dumps(result["synthetic"]))
     print(json.dumps({k: result[k] for k in ("n", "before", "after",

@@ -33,3 +33,20 @@ Not yet built: a Settings page listing this skill's version/last-run status
 next to the new `curiosity-check`/`freshness-check` entries — the Pipeline
 Center catalog (`api/app/pipeline_catalog.py`) is the right place to extend,
 not a new page.
+
+## Round 4: scene scripts and the held-out split
+
+* **Scenes are covered.** A scene script keeps `narrative[i].narration` = the
+  spoken lines of scene `i` joined, so `claims.review_script` reviews every
+  spoken line of every scene; claim rows keep `location: "beat:<i>"` (scene
+  `i+1`), and `GET /ideas/{id}/script/scenes` groups them per scene for the
+  creator. Unsupported claims stay listed and block approval; nothing is
+  dropped. Lines that invent a result, reaction, interview or personal story
+  are removed before review and listed in `script.honesty_fixes` (shown to the
+  creator), the scene becoming `depends_on_real_result` with a placeholder.
+* **Held-out evaluation.** `fixtures/claim_eval/real_labelled_v1_split.json`
+  freezes a group split of the 129 real labelled sentences by idea (train 73 /
+  eval 56). `python scripts/evaluate_claim_review.py --splits` prints both.
+  The review rules were developed against all 129 before the split existed,
+  so the eval numbers for `clipdesk-claim-review-1` are optimistic; future rule
+  changes must be tuned on `train` only and reported on `eval`.

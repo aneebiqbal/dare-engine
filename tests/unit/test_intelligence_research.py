@@ -786,7 +786,7 @@ def _script_ai(words_per_sentence, extra=None, package=True):
                     durable=False):
         calls.append(kind)
         if kind == "video_script":
-            assert "PLAN THE SCRIPT FIRST" in prompt
+            assert "PLAN THE SCRIPT FIRST" in prompt or "PLAN THE VIDEO AS SCENES" in prompt
             return _outline(), False
         if kind == "video_script_part":
             first = "WRITE NOW beats 1" in prompt
