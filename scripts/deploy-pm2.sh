@@ -64,6 +64,17 @@ fi
 git fetch --quiet origin main 2>/dev/null || true
 LOCAL="$(git rev-parse HEAD)"
 REMOTE="$(git rev-parse origin/main 2>/dev/null || echo "")"
+# CI deploys the commit it certified, which may be one or two commits behind a
+# busy main; it must still be on main, and the workflow refuses to move the
+# host backwards (.github/workflows/deploy-vps.yml).
+if [ -n "${CLIPDESK_CERTIFIED_SHA:-}" ]; then
+  if [ "$LOCAL" != "$(git rev-parse "$CLIPDESK_CERTIFIED_SHA")" ] \
+     || ! git merge-base --is-ancestor "$LOCAL" "$REMOTE"; then
+    echo "refusing: $LOCAL is not the certified commit on origin/main" >&2
+    exit 1
+  fi
+  REMOTE="$LOCAL"
+fi
 if [ -n "$REMOTE" ] && [ "$LOCAL" != "$REMOTE" ]; then
   # Opt-in only: the owner may authorize a deploy while GitHub credentials are
   # unavailable. CI never sets this, so the automated path stays gated on a push.
@@ -112,6 +123,8 @@ ssh "${SSH_OPTS[@]}" "$HOST" "set -e; mkdir -p ~/deploy-backups; \
 echo "== upload =="
 for d in "${DIRS[@]}"; do upload "$d"; done
 for f in "${FILES[@]}"; do upload "$f"; done
+# The API reports this as its commit (/healthz/runtime, api/app/build_info.py).
+ssh "${SSH_OPTS[@]}" "$HOST" "printf '%s\\n' '$LOCAL' > '$DIR/api/RELEASE'"
 
 echo "== build + roll out =="
 # PM2 serves `current-web` (a release symlink), not `web/.next/standalone`.

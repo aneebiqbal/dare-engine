@@ -29,3 +29,14 @@ def test_cli_matches_the_running_process():
     out = subprocess.run([sys.executable, str(ROOT / "scripts" / "source_digest.py")],
                          check=True, capture_output=True, text=True).stdout
     assert build_info.source_digest()[0] in out
+
+
+def test_release_label_reads_the_deployed_commit(tmp_path, monkeypatch):
+    pkg = tmp_path / "app"
+    pkg.mkdir()
+    monkeypatch.delenv("CLIPDESK_BUILD_LABEL", raising=False)
+    assert build_info.release_label(str(pkg)) is None, "never deployed: no label"
+    (tmp_path / "RELEASE").write_text("8b229ea0123456789\n")
+    assert build_info.release_label(str(pkg)) == "8b229ea0123456789"
+    monkeypatch.setenv("CLIPDESK_BUILD_LABEL", "override")
+    assert build_info.release_label(str(pkg)) == "override"

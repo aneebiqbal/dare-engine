@@ -59,6 +59,20 @@ def info() -> dict:
         "source_digest": digest,
         "source_files": count,
         "latest_migration": latest_migration(),
-        # Optional label a deploy script may set (e.g. the commit it shipped).
-        "build_label": (os.environ.get("CLIPDESK_BUILD_LABEL") or "").strip()[:80] or None,
+        # The commit a deploy shipped: CLIPDESK_BUILD_LABEL, else the RELEASE
+        # file scripts/deploy-pm2.sh writes next to the package.
+        "build_label": release_label(),
     }
+
+
+def release_label(package_dir: str = PACKAGE_DIR) -> str | None:
+    """The deployed commit, or None on a checkout that was never deployed."""
+    label = (os.environ.get("CLIPDESK_BUILD_LABEL") or "").strip()
+    if not label:
+        try:
+            with open(os.path.join(os.path.dirname(package_dir), "RELEASE"),
+                      encoding="utf-8") as fh:
+                label = fh.readline().strip()
+        except OSError:
+            label = ""
+    return label[:80] or None

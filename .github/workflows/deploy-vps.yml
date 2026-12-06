@@ -40,20 +40,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-
-      # A green CI run for an older commit must never deploy over a newer push:
-      # the run that certified X may finish after main has already moved to Y.
-      - name: Refuse a stale certified run
-        if: github.event_name != 'workflow_dispatch'
-        run: |
-          git fetch --quiet origin main
-          certified="${{ github.event.workflow_run.head_sha }}"
-          current="$(git rev-parse origin/main)"
-          if [ "$certified" != "$current" ]; then
-            echo "stale: CI certified $certified but origin/main is $current; not deploying" >&2
-            exit 1
-          fi
-          echo "certified commit is current: $current"
+          fetch-depth: 0
 
       # Cheap breakage gate before anything touches the server.
       - name: Sanity checks
@@ -76,9 +63,35 @@ jobs:
           ssh -i "$HOME/.ssh/vps_deploy" -o BatchMode=yes \
               -o StrictHostKeyChecking=accept-new "$VPS_SSH_TARGET" 'echo connected; hostname'
 
+      # Several sessions push to main every few minutes, so requiring the
+      # certified commit to still be main's head meant almost no green run ever
+      # deployed (and people deployed by hand). Instead: the certified commit
+      # must be on main and strictly newer than what the host runs; a green run
+      # that finishes late for an older commit never moves the host backwards.
+      - name: Refuse a commit that is not newer than production
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          VPS_SSH_TARGET: ${{ secrets.VPS_SSH_TARGET }}
+          VPS_DIR: ${{ secrets.VPS_DIR }}
+        run: |
+          git fetch --quiet origin main
+          certified="${{ github.event.workflow_run.head_sha }}"
+          git merge-base --is-ancestor "$certified" origin/main || {
+            echo "certified $certified is not on main; not deploying" >&2; exit 1; }
+          running="$(ssh -i "$HOME/.ssh/vps_deploy" -o BatchMode=yes "$VPS_SSH_TARGET" \
+            "cat ${VPS_DIR:-/home/deploy/apps/dare-engine}/api/RELEASE 2>/dev/null" || true)"
+          echo "production runs: ${running:-unknown}; certified: $certified"
+          if [ -n "$running" ] && git cat-file -e "$running^{commit}" 2>/dev/null \
+             && git merge-base --is-ancestor "$certified" "$running"; then
+            echo "production already runs $running, which contains $certified; nothing to do"
+            echo "SKIP_DEPLOY=1" >> "$GITHUB_ENV"
+          fi
+
       - name: Deploy
+        if: env.SKIP_DEPLOY != '1'
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_HOST: ${{ secrets.VPS_SSH_TARGET }}
           VPS_DIR: ${{ secrets.VPS_DIR }}
+          CLIPDESK_CERTIFIED_SHA: ${{ github.event.workflow_run.head_sha }}
         run: scripts/deploy-pm2.sh
