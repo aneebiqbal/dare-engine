@@ -140,7 +140,7 @@ class _Cursor:
             heavy_caps = p[0]
             device_id = p[1]
             owner, share_org, platform = p[4], p[5], p[7]
-            limit = p[10]
+            limit = p[-5]          # round4/G: residency params sit before it
             org_members = self.s.members.get(share_org, {}) if share_org else {}
             busy = any(
                 j["state"] == "running" and j.get("device") == device_id
@@ -158,7 +158,7 @@ class _Cursor:
             claimed = []
             for j in mine[:limit]:
                 j.update(state="running", device=device_id)
-                claimed.append((j["id"], j["capability"], j["capability"], {}, 1, p[14]))
+                claimed.append((j["id"], j["capability"], j["capability"], {}, 1, p[-1]))
             self.rows = claimed
         elif sql.startswith("SELECT 1 FROM jobs j"):
             device_id, caps = p[1], p[0]

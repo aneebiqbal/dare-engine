@@ -50,7 +50,7 @@ TOKEN_FILE = pathlib.Path(os.environ.get("CLIPDESK_WORKER_TOKEN_FILE",
                                          pathlib.Path.home() / ".clipdesk" / "worker-token"))
 KEYCHAIN_SERVICE = "clipdesk-worker-token"
 WHISPER_MODEL = os.environ.get("MLX_WHISPER_MODEL", "mlx-community/whisper-large-v3-mlx")
-CLIENT_VERSION = "3"
+CLIENT_VERSION = "4"
 # Tried in order when neither the job's model nor --model is installed here.
 # Prefix match against the installed inventory; a `:cloud` alias never matches.
 TEXT_MODEL_PREFERENCE = (
@@ -811,9 +811,16 @@ def rotate(api: str, token: str) -> dict:
 
 
 def claim(api: str, token: str, limit: int = 1) -> dict:
-    """Return the claim payload (`items`, optional `deferred` / `reason`)."""
-    return _request("POST", f"{api}/worker/jobs/claim", {"limit": limit},
-                    token=token)
+    """Return the claim payload (`items`, optional `deferred` / `reason`).
+
+    Sends the models Ollama has loaded right now (round4/G), so the cloud
+    hands this device work for a loaded model first instead of making the
+    Mac swap models between calls (an older cloud ignores the field)."""
+    body: dict = {"limit": limit}
+    loaded = _ollama_runtime_loaded()
+    if loaded:
+        body["resident"] = [m["name"] for m in loaded][:8]
+    return _request("POST", f"{api}/worker/jobs/claim", body, token=token)
 
 
 def renew(api: str, token: str, job_id: str, attempt_id: str) -> dict:
@@ -892,9 +899,14 @@ def _ollama_usage(data: dict) -> dict:
     }
 
 
-def _chat_body(model: str, system: str, prompt: str, schema: dict | None) -> dict:
+def _chat_body(model: str, system: str, prompt: str, schema: dict | None,
+               num_ctx: int | None = None) -> dict:
     options: dict = {"temperature": 0}
-    if OLLAMA_NUM_CTX > 0:
+    if num_ctx and num_ctx > 0:
+        # A routed small model brings its own context (round4/G): loaded at
+        # Ollama's 64k default it would take several times the memory it needs.
+        options["num_ctx"] = int(num_ctx)
+    elif OLLAMA_NUM_CTX > 0:
         options["num_ctx"] = OLLAMA_NUM_CTX
     body: dict = {
         "model": model,
@@ -1078,7 +1090,8 @@ def _stream_chat(body: dict, timeout: float, live: LiveOutput) -> dict:
 
 def local_inference(model: str, system: str, prompt: str, schema: dict | None = None,
                     timeout: float = INFERENCE_TIMEOUT,
-                    live: LiveOutput | None = None) -> tuple[str, dict]:
+                    live: LiveOutput | None = None,
+                    num_ctx: int | None = None) -> tuple[str, dict]:
     """Run the job locally. Only ever called for a typed inference contract.
 
     The schema is included in the prompt so the model returns the exact shape on
@@ -1089,7 +1102,7 @@ def local_inference(model: str, system: str, prompt: str, schema: dict | None = 
     """
     if schema:
         prompt = f"{prompt}\n\nReturn JSON only. Schema: {json.dumps(schema)}"
-    body = _chat_body(model, system, prompt, schema)
+    body = _chat_body(model, system, prompt, schema, num_ctx)
     started = time.monotonic()
     while True:
         try:
@@ -1191,6 +1204,85 @@ def _report_now(api: str, token: str, model: str | None) -> None:
     threading.Thread(target=send, daemon=True).start()
 
 
+# --- task routing and residency (round4/G) ------------------------------------
+# A job may carry `route` = {tier, preferred, num_ctx, fallback}: the cloud's
+# routing table chose a small model for it. The device runs `preferred` when it
+# is installed here and loading it keeps everything Ollama holds under
+# MAX_RESIDENT_GB (two heavy models never stay loaded together on 36 GB);
+# otherwise the job's `model` (the 14B), exactly as an older client would.
+MAX_RESIDENT_GB = float(os.environ.get("CLIPDESK_MAX_RESIDENT_GB", "24") or 24)
+# Resident size of a model loaded at a small context, as a multiple of its
+# file size (measured for qwen3:4b at 8k in docs/model-routing-2026-12-04.md;
+# conservative on purpose).
+SMALL_RESIDENT_FACTOR = 1.6
+
+
+def _installed_sizes() -> dict[str, int]:
+    try:
+        tags = _get_json(f"{OLLAMA_API}/api/tags")
+    except Exception:  # noqa: BLE001
+        return {}
+    return {_canon(m.get("name", "")): int(m.get("size", 0) or 0)
+            for m in tags.get("models", []) if m.get("name")}
+
+
+# Free system memory a small-model load must leave behind. Measured
+# 2026-12-04: with ~3 GiB free (swap full, many containers) Ollama decided a
+# 2.7 GiB qwen3:4b load "would exceed available memory" and began evicting the
+# resident 14B instead of loading beside it.
+MIN_FREE_AFTER_LOAD_GB = 2.0
+
+
+def _available_memory() -> int | None:
+    """Bytes the OS could hand a new model now (free + inactive + speculative
+    pages), or None when it cannot be measured."""
+    if sys.platform != "darwin":
+        return None
+    try:
+        stat = subprocess.run(["vm_stat"], capture_output=True, text=True,
+                              timeout=3, check=True).stdout
+        page = int(re.search(r"page size of (\d+) bytes", stat).group(1))
+        pages = {k.strip(): int(v) for k, v in re.findall(r"^(.+?):\s+(\d+)\.?$", stat, re.M)}
+        return page * (pages.get("Pages free", 0) + pages.get("Pages inactive", 0)
+                       + pages.get("Pages speculative", 0))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def choose_route(route: dict | None, installed: dict[str, int],
+                 loaded: list[dict] | None,
+                 available: int | None = None) -> tuple[str | None, int | None, str]:
+    """(model, num_ctx, why) for a routed job; (None, None, why) = use the
+    job's ordinary model. Never loads a second model when that would evict
+    the resident one: both the resident total and the system's free memory
+    must allow it. Pure, so it is unit tested."""
+    if not isinstance(route, dict) or not route.get("preferred"):
+        return None, None, "not routed"
+    want = str(route["preferred"])
+    if _is_cloud(want):
+        return None, None, "cloud models are never used"
+    key = _canon(want)
+    if key not in installed:
+        return None, None, f"{want} is not installed here"
+    try:
+        ctx = int(route.get("num_ctx") or 0) or None
+    except (TypeError, ValueError):
+        ctx = None
+    resident = {_canon(m.get("name", "")): int(m.get("size_bytes", 0) or 0)
+                for m in (loaded or [])}
+    if key in resident:
+        return want, ctx, "already loaded"
+    total = sum(resident.values()) + installed[key] * SMALL_RESIDENT_FACTOR
+    if total > MAX_RESIDENT_GB * 1e9:
+        return None, None, (f"loading {want} would hold {total / 1e9:.1f} GB "
+                            f"(> {MAX_RESIDENT_GB:g} GB)")
+    need = installed[key] * SMALL_RESIDENT_FACTOR + MIN_FREE_AFTER_LOAD_GB * 1e9
+    if resident and available is not None and available < need:
+        return None, None, (f"only {available / 1e9:.1f} GB free: loading {want} "
+                            "would evict the resident model")
+    return want, ctx, "fits beside what is loaded"
+
+
 def _job_timeout(payload: dict, now: float | None = None) -> float | None:
     """Seconds this job may run, or None when its deadline has already passed.
 
@@ -1227,8 +1319,13 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
     if capability not in ("TEXT_INFERENCE", "CREATIVE_INFERENCE"):
         report_failure(f"this client cannot execute {capability}")
         raise RuntimeError(f"this client cannot execute {capability}")
+    has_route = isinstance(payload.get("route"), dict)
+    routed, num_ctx, route_why = choose_route(
+        payload.get("route"), _installed_sizes() if has_route else {},
+        _ollama_runtime_loaded() if has_route else None,
+        _available_memory() if has_route else None)
     try:
-        use_model = resolve_model(payload.get("model"), model)
+        use_model = routed or resolve_model(payload.get("model"), model)
     except NoLocalModel as exc:
         report_failure(str(exc))
         raise RuntimeError(str(exc)) from exc
@@ -1269,7 +1366,12 @@ def _run_job(api: str, token: str, job: dict, model: str | None) -> dict:
             payload.get("schema"),
             timeout=timeout,
             live=live,
+            **({"num_ctx": num_ctx} if num_ctx else {}),
         )
+        if has_route:
+            usage["route"] = {"tier": payload["route"].get("tier"),
+                              "used": "preferred" if routed else "fallback",
+                              "why": route_why}
     except Cancelled as exc:
         # The cloud already failed the job; nothing to report back.
         print(f"job {job_id} stopped: {exc}", flush=True)
@@ -1478,12 +1580,16 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
                 print(exc, flush=True)
                 if not loop:
                     return
+                _release_heavy_lock(lock)
+                lock = None
                 time.sleep(interval)
                 continue
             except Exception as exc:  # noqa: BLE001 - a restart must not kill the loop
                 print(f"{type(exc).__name__}: {exc}", flush=True)
                 if not loop:
                     return
+                _release_heavy_lock(lock)
+                lock = None
                 time.sleep(interval)
                 continue
             # claim() historically returned a list; the API now returns a dict.
@@ -1492,6 +1598,9 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
                     if not loop:
                         print(claimed.get("reason") or "device busy")
                         return
+                    # round4/G: never sleep holding the Mac-wide heavy lock.
+                    _release_heavy_lock(lock)
+                    lock = None
                     time.sleep(interval)
                     continue
                 jobs = claimed.get("items") or []
@@ -1501,6 +1610,14 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
                 if not loop:
                     print("no jobs")
                     return
+                # round4/G: release before the idle sleep. An idle worker used
+                # to hold the lock through its whole poll sleep, letting go for
+                # an instant between iterations, so with several workers on one
+                # Mac (paired to different stacks) an idle one could keep a
+                # worker whose queue had work from ever claiming. The lock
+                # guards inference, not idleness.
+                _release_heavy_lock(lock)
+                lock = None
                 time.sleep(idle_delay(interval, last_job_at))
                 continue
             for job in jobs:

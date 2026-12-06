@@ -67,12 +67,17 @@ services:
       # provider's model id and is never sent to a device.
       WORKER_TEXT_MODEL: ${WORKER_TEXT_MODEL:-}
       WORKER_CREATIVE_MODEL: ${WORKER_CREATIVE_MODEL:-}
+      # round4/G: small local model for routed classification tasks
+      # (remote_inference.ROUTES); empty = everything on the text model.
+      WORKER_SMALL_MODEL: ${WORKER_SMALL_MODEL:-}
       # Queue namespace. Empty = derived from APP_ENV and the database host and
       # name. Set it explicitly when two deployments share one database.
       DEPLOYMENT_ID: ${DEPLOYMENT_ID:-}
       WORKER_TOKEN_DAYS: ${WORKER_TOKEN_DAYS:-30}
       REMOTE_WORKER_WAIT_SECONDS: ${REMOTE_WORKER_WAIT_SECONDS:-600}
-      REMOTE_WORKER_POLL_SECONDS: ${REMOTE_WORKER_POLL_SECONDS:-3}
+      # round4/G: 1 s, the code default (was 3: every model call's start and
+      # finish was noticed up to 3 s late; docs/execution-scheduling-2026-12-03.md).
+      REMOTE_WORKER_POLL_SECONDS: ${REMOTE_WORKER_POLL_SECONDS:-1}
       # Creative concept generation measured materially better on a larger model
       # than on the coding-specialist default; empty falls back to SCRIPT_MODEL.
       CREATIVE_MODEL: ${CREATIVE_MODEL:-}

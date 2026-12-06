@@ -88,6 +88,48 @@ def priority_sql(alias: str = "j") -> str:
     )
 
 
+# --- residency-aware claiming (round4/G) ----------------------------------------
+
+# A job that names a model the device does not have loaded waits at most this
+# long behind jobs that match what is loaded; then it is claimed in plain
+# order, so residency can reorder work but never starve it.
+RESIDENCY_AGING_SECONDS = 45
+MAX_RESIDENT_NAMES = 8
+
+
+def resident_models(payload: dict | None) -> list[str]:
+    """The model names a claiming device reports as loaded (sanitised)."""
+    raw = (payload or {}).get("resident")
+    if not isinstance(raw, list):
+        return []
+    out = []
+    for name in raw[:MAX_RESIDENT_NAMES]:
+        if isinstance(name, str) and 0 < len(name.strip()) <= 120:
+            out.append(name.strip())
+    return out
+
+
+def residency_sql(alias: str = "j") -> str:
+    """0 = the job can run on what the device already has loaded (or names no
+    model, or has waited past the aging bound); 1 = it would load a model.
+    Takes THREE parameters, each the device's resident names as a text array
+    (``residency_params``). An empty array, from a client that does not
+    report them, makes every job 0: exactly the order before."""
+    return (
+        f"(CASE WHEN cardinality(%s::text[]) = 0 THEN 0 "
+        f"WHEN COALESCE({alias}.payload->>'model', '') = '' THEN 0 "
+        f"WHEN {alias}.created_at < now() - make_interval(secs => {RESIDENCY_AGING_SECONDS}) "
+        f"THEN 0 "
+        f"WHEN ({alias}.payload->>'model') = ANY(%s::text[]) "
+        f"OR ({alias}.payload->'route'->>'preferred') = ANY(%s::text[]) THEN 0 "
+        f"ELSE 1 END)"
+    )
+
+
+def residency_params(names: list[str]) -> tuple:
+    return (list(names), list(names), list(names))
+
+
 # --- research runner pools ----------------------------------------------------
 
 def _bounded(env: str, configured: int, low: int = 1, high: int = 8) -> int:
@@ -224,3 +266,130 @@ def wake_run(run_id: str | None) -> None:
         db.write_one(WAKE_SQL, (str(run_id),))
     except Exception:  # noqa: BLE001 - the fallback park delay still resumes it
         pass
+
+
+# --- the ten-minute creative research budget (round4/G) ------------------------
+#
+# A run's active time is split into five phases with CUMULATIVE CEILINGS
+# (seconds of active time from the run's start, for the 600 s budget; other
+# budgets scale proportionally). A ceiling is a bound, never a wait: a phase
+# that finishes early hands its time to the next one at once, and work done
+# is persisted as it completes (each stage checkpoint, each idea, each script)
+# so it renders before the run ends. The parent deadline is never extended in
+# secret: the only extension is the visible, capped queue credit
+# (``counters.queue_credit_seconds``) for time spent waiting behind other work.
+# Scripts not finished inside the budget continue as an explicit, visible
+# background continuation (intelligence.hand_off_from), never on the run's clock.
+PHASES = (
+    ("context", "Context, plan and first evidence", ("plan", "retrieve", "verify")),
+    ("audience", "Audience problems and coverage", ("demand", "cluster", "gap", "qualify")),
+    ("invention", "Inventing concepts", ("ideate", "critique")),
+    ("selection", "Qualifying and selecting", ("gate",)),
+    ("script", "Strongest script and saving", ("script", "angle", "validate", "save")),
+)
+DEFAULT_CEILINGS = {"context": 90, "audience": 210, "invention": 330,
+                    "selection": 420, "script": 600}
+_PHASE_OF = {stage: key for key, _label, stages in PHASES for stage in stages}
+
+
+def phase_of(stage: str | None) -> str | None:
+    return _PHASE_OF.get(str(stage or ""))
+
+
+def stage_ceilings(budget_seconds: float, spec: str | None = None) -> dict[str, float]:
+    """Cumulative phase ceilings for a run budget. ``spec`` (settings
+    ``research_stage_ceilings``) is "context=90,audience=210,..." for the
+    600 s budget; a malformed or non-increasing spec falls back to the
+    defaults. The last phase always ends at the budget itself."""
+    raw = dict(DEFAULT_CEILINGS)
+    if spec:
+        try:
+            parsed = {k.strip(): float(v) for k, v in
+                      (part.split("=", 1) for part in spec.split(",") if part.strip())}
+            ordered = [parsed.get(k) for k, _l, _s in PHASES]
+            if (set(parsed) == set(DEFAULT_CEILINGS) and ordered[0] > 0
+                    and all(b > a for a, b in zip(ordered, ordered[1:]))):
+                raw = parsed
+        except (ValueError, TypeError):
+            pass
+    base = raw["script"]
+    scale = float(budget_seconds) / base if base else 1.0
+    out = {k: round(raw[k] * scale, 1) for k, _l, _s in PHASES}
+    out["script"] = float(budget_seconds)
+    return out
+
+
+def configured_ceilings_spec() -> str | None:
+    return getattr(settings, "research_stage_ceilings", None) or None
+
+
+class StageBudget:
+    """Which phase a run is in, against its ceilings. Pure: the run persists
+    ``snapshot()`` in ``counters['stage_budget']``, which the live dashboard
+    (execution_center) and a resumed segment both read."""
+
+    def __init__(self, budget_seconds: float, prior: dict | None = None,
+                 spec: str | None = None):
+        self.budget = float(budget_seconds)
+        self.ceilings = stage_ceilings(self.budget, spec)
+        prior_phases = {p.get("key"): p for p in (prior or {}).get("phases") or []
+                        if isinstance(p, dict)}
+        self.phases = []
+        start = 0.0
+        for key, label, _stages in PHASES:
+            old = prior_phases.get(key) or {}
+            self.phases.append({
+                "key": key, "label": label, "start_s": start,
+                "ceiling_s": self.ceilings[key],
+                "entered_s": old.get("entered_s"), "left_s": old.get("left_s"),
+                "state": old.get("state") or "pending",
+            })
+            start = self.ceilings[key]
+        self.current = (prior or {}).get("current")
+
+    def enter(self, stage: str | None, active_s: float) -> None:
+        key = phase_of(stage)
+        if key is None or key == self.current:
+            return
+        at = round(max(0.0, float(active_s)), 1)
+        keys = [p["key"] for p in self.phases]
+        target = keys.index(key)
+        for index, p in enumerate(self.phases):
+            if index >= target:
+                break
+            if p["state"] in ("pending", "running"):
+                if p["entered_s"] is None:
+                    p["state"] = "skipped"      # resumed past it, or nothing to do
+                    continue
+                p["left_s"] = p["left_s"] if p["left_s"] is not None else at
+                p["state"] = "over" if p["left_s"] > p["ceiling_s"] else "done"
+        phase = self.phases[target]
+        if phase["entered_s"] is None:
+            phase["entered_s"] = at
+        phase["state"] = "running"
+        self.current = key
+
+    def finish(self, active_s: float) -> None:
+        """Close the running phase (the run ended or parked for good)."""
+        at = round(max(0.0, float(active_s)), 1)
+        for p in self.phases:
+            if p["state"] == "running":
+                p["left_s"] = at
+                p["state"] = "over" if at > p["ceiling_s"] else "done"
+        self.current = None
+
+    def remaining(self, key: str, active_s: float) -> float:
+        """Seconds of active time left before ``key``'s ceiling (may be < 0)."""
+        return round(self.ceilings[key] - float(active_s), 1)
+
+    def over(self, key: str, active_s: float) -> bool:
+        return self.remaining(key, active_s) <= 0
+
+    def snapshot(self, active_s: float | None = None) -> dict:
+        out = {"budget_seconds": self.budget, "current": self.current,
+               "phases": [dict(p) for p in self.phases]}
+        if active_s is not None:
+            out["active_s"] = round(float(active_s), 1)
+            if self.current:
+                out["current_remaining_s"] = self.remaining(self.current, active_s)
+        return out
