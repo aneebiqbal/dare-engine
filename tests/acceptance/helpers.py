@@ -108,10 +108,26 @@ def sql(statement: str) -> str:
         raise RuntimeError(
             f"refusing {verb} against a managed Neon database; use the test DB"
         )
-    return subprocess.run(
-        ["psql", url, "-t", "-A", "-F", ",", "-c", statement],
-        cwd=ROOT, capture_output=True, text=True, check=True,
-    ).stdout
+    cmd = ["psql", url, "-t", "-A", "-F", ",", "-c", statement]
+    try:
+        return subprocess.run(
+            cmd, cwd=ROOT, capture_output=True, text=True, check=True,
+        ).stdout
+    except subprocess.CalledProcessError:
+        # A runner does not always publish the database port to the host; run
+        # the same statement inside the compose db container instead.
+        from urllib.parse import urlparse
+
+        parsed = urlparse(url)
+        db_cmd = [
+            "docker", "compose", "exec", "-T", "db", "psql",
+            "-U", parsed.username or "clipdesk",
+            "-d", (parsed.path or "/clipdesk_test").lstrip("/"),
+            "-t", "-A", "-F", ",", "-c", statement,
+        ]
+        return subprocess.run(
+            db_cmd, cwd=ROOT, capture_output=True, text=True, check=True,
+        ).stdout
 
 
 def truncate(*tables: str) -> None:
