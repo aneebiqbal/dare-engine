@@ -44,6 +44,8 @@ export async function loadIdeas(filter: FeedFilter = "all"): Promise<Feed> {
         has_script: i.has_script === true,
         script_state: s(i.script_state),
         package_state: s(i.package_state),
+        recovery: i.recovery === true,
+        approved: i.approved === true,
         score: typeof i.score === "number" ? i.score : null,
         verdict: s(i.verdict),
         is_new: i.is_new === true,
