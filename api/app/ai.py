@@ -54,8 +54,19 @@ def set_research_run_id(run_id: str | None) -> None:
 
 
 def set_research_deadline(deadline_epoch: float | None) -> None:
-    """Bound every inference call in this run by its remaining wall-clock time."""
+    """Bound every inference call in this run by its remaining wall-clock time.
+
+    Clearing the deadline (``None``) ends the run's time accounting, so its
+    queue-credit box is dropped too. It used to outlive the run on the
+    thread (pooled runner threads, the test process's main thread): every
+    later call on that thread that waited with a ``run_id`` was granted up to
+    ``QUEUE_CREDIT_CAP_SECONDS`` of extra wait, silently extending a wait no
+    run deadline bounded. That is what hung
+    ``test_an_optional_call_never_parks_early`` for ~15 minutes in the full
+    suite (and passed alone)."""
     _research_deadline.set(deadline_epoch)
+    if deadline_epoch is None:
+        _queue_credit.set(None)
 
 
 def current_research_run_id() -> str | None:
@@ -77,9 +88,13 @@ def reset_queue_credit(seconds: float = 0.0) -> None:
 
 
 def add_queue_credit(seconds: float) -> float:
-    """Credit queued seconds to the active run; returns the credit applied."""
+    """Credit queued seconds to the active run; returns the credit applied.
+
+    Only while a run deadline is bound: credit exists to keep a run's own
+    budget from paying for time queued behind other work, so without a run
+    deadline there is nothing to credit and no wait may be extended."""
     box = _queue_credit.get()
-    if box is None or seconds <= 0:
+    if box is None or seconds <= 0 or _research_deadline.get() is None:
         return 0.0
     room = max(0.0, QUEUE_CREDIT_CAP_SECONDS - box[0])
     applied = min(room, float(seconds))

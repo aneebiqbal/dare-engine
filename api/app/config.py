@@ -93,6 +93,14 @@ class Settings(BaseSettings):
     # and is never sent to a device unless LLM_BASE_URL is itself local.
     worker_text_model: str = ""
     worker_creative_model: str = ""
+    # Task routing (remote_inference.ROUTES, docs/model-routing-2026-12-04.md).
+    # A small local model for the tasks whose measured fixture check passed
+    # (classification-style work). Empty = every task goes to the text model,
+    # exactly as before. Jobs keep the text model as `model` (older devices
+    # run that) and carry the small model as `route.preferred`, with its own
+    # context size so a small model never loads at Ollama's 64k default.
+    worker_small_model: str = ""
+    worker_small_num_ctx: int = 8192
     # Queue namespace. Jobs are stamped with it and the research runner claims
     # only its own. Empty = derived from APP_ENV and a hash of the database
     # host and name (never from a credential). Two deployments that share one
@@ -215,6 +223,14 @@ class Settings(BaseSettings):
     # its checkpoint (releasing its slot) when no device is online or another
     # run is waiting for a slot. 0 disables early parking.
     research_park_after_seconds: float = 15.0
+    # round4/G: the ten-minute creative research budget, as CUMULATIVE phase
+    # ceilings of active time for the 600 s run budget (scaled for quick and
+    # deep runs): context/plan/first evidence by 90 s, audience problems and
+    # coverage by 210 s, invention by 330 s, qualification/selection by
+    # 420 s, strongest script + persist by 600 s. Ceilings, not waits: a phase
+    # that ends early starts the next at once (scheduler.StageBudget).
+    research_stage_ceilings: str = (
+        "context=90,audience=210,invention=330,selection=420,script=600")
 
     # After this many consecutive failures a provider is skipped for the rest of
     # the sweep instead of repeating an identical request into a rate limiter.

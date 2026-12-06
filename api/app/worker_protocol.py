@@ -25,6 +25,9 @@ from . import db, user_limits
 from .config import settings
 from .ratelimit import SlidingWindow, client_ip
 from .scheduler import priority_sql as _priority_sql
+from .scheduler import residency_params as _residency_params
+from .scheduler import residency_sql as _residency_sql
+from .scheduler import resident_models as _resident_models
 from .users import audit, current_user, require_admin
 
 def _research_kinds() -> tuple:
@@ -907,6 +910,11 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
         seconds=LEASE_SECONDS
     )
     attempt_id = str(uuid.uuid4())
+    # round4/G: models the device has loaded right now (client v4+). Within a
+    # priority class, jobs that run on a loaded model go first, so the Mac
+    # does not swap models between calls; a job that would load another
+    # model waits at most scheduler.RESIDENCY_AGING_SECONDS for that.
+    resident = _resident_models(payload)
     # Claim order: interactive model calls first (scheduler.priority_sql:
     # a hook rewrite never waits behind queued bulk research), then the
     # device owner's own work, then the oldest run's calls (order_epoch) so
@@ -942,6 +950,7 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
              AND j.capability = ANY(%s)
              AND NOT EXISTS (SELECT 1 FROM busy)
            ORDER BY {_priority_sql('j')},
+                    {_residency_sql('j')},
                     (j.user_id = %s::uuid) DESC,
                     COALESCE((j.payload->>'order_epoch')::float8,
                              extract(epoch from j.created_at)),
@@ -966,7 +975,7 @@ def claim_jobs(device: dict = Depends(current_device), payload: dict | None = No
         (
             heavy_caps, device["id"], fingerprint, fingerprint,
             device["user_id"], share_org, share_org, platform,
-            heavy_caps, device["user_id"], limit,
+            heavy_caps, *_residency_params(resident), device["user_id"], limit,
             device["id"], device["id"], lease, attempt_id,
         ),
     )

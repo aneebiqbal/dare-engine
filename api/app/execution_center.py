@@ -264,7 +264,12 @@ SELECT r.id::text, r.status, r.stage, left(r.detail, 400), left(r.error, 400),
     'requests_by_provider', r.counters->'requests_by_provider',
     'evidence', r.counters->'evidence', 'candidates', r.counters->'candidates',
     'qualified', r.counters->'qualified', 'scripts', r.counters->'scripts',
-    'scripts_failed', r.counters->'scripts_failed') END,
+    'scripts_failed', r.counters->'scripts_failed',
+    'stage_budget', r.counters->'stage_budget',
+    'first_evidence_seconds', r.counters->'first_evidence_seconds',
+    'first_idea_seconds', r.counters->'first_idea_seconds',
+    'first_script_seconds', r.counters->'first_script_seconds',
+    'parks', r.counters->'parks', 'park_reason', r.counters->'park_reason') END,
   rj.id::text, rj.state, rj.kind, rj.attempts, rj.payload->>'deployment_id',
   rj.created_at, rj.updated_at, rj.heartbeat_at, left(rj.error, 400),
   CASE WHEN rj.state = 'queued' THEN (SELECT count(*) FROM jobs q
@@ -449,6 +454,13 @@ def shape_parent(row: tuple, now_dt, now_epoch: float) -> dict:
             "model_calls_done": sum(1 for k in kids if k["state"] == "done"),
             "model_calls_failed": sum(1 for k in kids if k["state"] == "failed"),
         },
+        # round4/G: the ten-minute budget's phases (ceilings, live state) and
+        # the first-artifact times, for the live dashboard.
+        "stage_budget": counters.get("stage_budget") if isinstance(
+            counters.get("stage_budget"), dict) else None,
+        "milestones": {k: _float(counters.get(k)) for k in (
+            "first_evidence_seconds", "first_idea_seconds", "first_script_seconds")},
+        "parks": int(counters["parks"]) if isinstance(counters.get("parks"), (int, float)) else 0,
         "pause_requested": bool(pause_req) and status in ("running", "waiting"),
         "cancel_requested": bool(cancel_req) and live,
         "controls": controls_for(status, bool(pause_req)),

@@ -178,6 +178,93 @@ def worker_model(kind: str, requested: str | None = None) -> str:
     return name
 
 
+# --- task-based model routing (round4/G) --------------------------------------
+#
+# One row per model-call kind: which tier answers it and why. Measured on the
+# owner's Mac (docs/model-routing-2026-12-04.md, benchmarks/models/):
+#
+# * ``small`` — classification, query planning and straightforward
+#   transformations, only where the labelled fixture check showed the small
+#   model good enough. Used only when ``WORKER_SMALL_MODEL`` is set; the job
+#   then carries ``route`` = {tier, preferred, num_ctx, fallback} and keeps
+#   the text model in ``model``, so an older device (which ignores ``route``)
+#   and a device without the small model both run it on the 14B as before.
+# * ``heavy`` — creative invention, storytelling, scripts: the 14B (or the
+#   configured creative model). Also the fallback for every unknown kind.
+# * Deterministic work (validation, dedupe, formatting, claim gates, scoring)
+#   is code and never becomes a model call; see DETERMINISTIC_TASKS.
+TIER_SMALL = "small"
+TIER_HEAVY = "heavy"
+
+ROUTES: dict[str, tuple[str, str]] = {
+    # creative invention and storytelling: always the large model
+    "topic_candidates": (TIER_HEAVY, "creative invention"),
+    "topic_candidates_legacy": (TIER_HEAVY, "creative invention"),
+    "premise_tournament": (TIER_HEAVY, "creative judgement between premises"),
+    "original_angles": (TIER_HEAVY, "creative invention"),
+    "creative_critique": (TIER_HEAVY, "creative judgement"),
+    "video_script": (TIER_HEAVY, "storytelling: outline"),
+    "video_script_part": (TIER_HEAVY, "storytelling: narration"),
+    "production_package": (TIER_HEAVY, "titles and packaging are creative"),
+    "production_package_fill": (TIER_HEAVY, "titles and packaging are creative"),
+    "studio_hooks": (TIER_HEAVY, "creative rewrite"),
+    "studio_beat": (TIER_HEAVY, "creative rewrite"),
+    "channel_context": (TIER_HEAVY, "long-context channel analysis"),
+    "pairwise_rank": (TIER_HEAVY, "taste judgement between concepts"),
+    # evidence-bound extraction: measured below the bar on the small model
+    "evidence_plan": (TIER_HEAVY, "fact extraction must quote evidence exactly"),
+    "claim_verify": (TIER_HEAVY, "measured: small model below the 14B on labelled claims"),
+    "editorial_review": (TIER_HEAVY, "editorial judgement"),
+    # classification / query planning / short transformations
+    "claim_detect": (TIER_SMALL, "classification; measured on labelled claims"),
+    "query_plan": (TIER_SMALL, "query planning: short structured transformation"),
+    "audience_problem_classify": (TIER_SMALL, "classification into a fixed kind list"),
+    "interest_suggestions": (TIER_SMALL, "short list transformation"),
+}
+DETERMINISTIC_TASKS = (
+    "schema validation", "claim gates (numbers, dates, entities vs evidence)",
+    "dedupe and fingerprinting", "originality and quality gates", "formatting",
+    "scoring and ranking arithmetic", "budget and deadline accounting",
+)
+
+
+def _small_model() -> str:
+    name = (getattr(settings, "worker_small_model", "") or "").strip()
+    tag = name.lower().rsplit(":", 1)[-1]
+    if not name or tag == "cloud" or tag.endswith("-cloud"):
+        return ""  # a cloud alias is never a local route
+    return name
+
+
+def route_for(kind: str, requested: str | None = None) -> dict:
+    """The routing decision for one call: {tier, model, preferred, num_ctx,
+    fallback, why}. ``model`` is what every device can run (the text or
+    creative model, "" = the device picks); ``preferred`` is the small model
+    a current device uses when it is installed and fits in memory. An
+    explicit per-stage ``requested`` model always wins (no small route)."""
+    tier, why = ROUTES.get(kind, (TIER_HEAVY, "default: large model"))
+    model = worker_model(kind, requested)
+    small = _small_model()
+    if tier == TIER_SMALL and small and not (requested or "").strip():
+        try:
+            ctx = int(getattr(settings, "worker_small_num_ctx", 8192) or 8192)
+        except (TypeError, ValueError):
+            ctx = 8192
+        return {"tier": TIER_SMALL, "model": model, "preferred": small,
+                "num_ctx": max(2048, min(32768, ctx)), "fallback": model or None,
+                "why": why}
+    if tier == TIER_SMALL:
+        why = f"{why} (no small model configured: large model)"
+    return {"tier": TIER_HEAVY, "model": model, "preferred": None, "num_ctx": None,
+            "fallback": None, "why": why}
+
+
+def routing_table() -> list[dict]:
+    """The live table, for the docs endpoint and the dashboard."""
+    return [{"kind": k, **{x: route_for(k)[x] for x in ("tier", "preferred", "why")}}
+            for k in sorted(ROUTES)]
+
+
 def _key(user_id: str, kind: str, model: str, system: str, prompt: str,
          schema: dict | None = None) -> str:
     # The schema is part of the question: a stored answer that satisfied an
@@ -362,10 +449,11 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     cancelled, run_epoch = _run_state(run_id)
     if cancelled:
         raise RunCancelled(f"the run was cancelled before the '{kind}' call")
+    routed = route_for(kind, model)
     body = {
         "system": system, "prompt": prompt,
         "schema": decode_schema(schema),
-        "kind": kind, "model": worker_model(kind, model) or None,
+        "kind": kind, "model": routed["model"] or None,
         "deployment_id": settings.resolved_deployment_id,
         # Claim class: an interactive call (hook rewrite, Studio beat, claim
         # check, suggestions) is claimed before queued bulk research and
@@ -382,6 +470,10 @@ def complete_json(user_id: str, kind: str, system: str, prompt: str,
     }
     if run_id:
         body["run_id"] = str(run_id)
+    if routed["tier"] == TIER_SMALL:
+        # round4/G: a current device runs `preferred` (installed and fitting in
+        # memory) at `num_ctx`; anything else runs `model`, as before.
+        body["route"] = {k: routed[k] for k in ("tier", "preferred", "num_ctx", "fallback")}
     # Stable request identity (the idempotency key is replaced on completion).
     body["request_key"] = key
     job_id = _resumed_job(user_id, key) if run_id else None

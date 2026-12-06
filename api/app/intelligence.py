@@ -4775,6 +4775,14 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
     clusters: list = []
     lifecycle: dict = {}
 
+    # round4/G: phase ceilings of the ten-minute creative budget (scheduler.
+    # StageBudget). Persisted in counters, so the dashboard shows the phase
+    # and its remaining time live and a resumed segment keeps the history.
+    from .scheduler import StageBudget, configured_ceilings_spec
+
+    stage_budget = StageBudget(budget_seconds, counters.get("stage_budget"),
+                               configured_ceilings_spec())
+
     def progress(stage, detail, **kw):
         # The live countdown shows the credited deadline; persisting it also
         # carries the credit across an automatic park/resume.
@@ -4782,6 +4790,9 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         if credit:
             counters["queue_credit_seconds"] = round(credit, 1)
             counters["deadline_epoch"] = deadline_epoch + credit
+        active_now = time.monotonic() - started  # round4/G
+        stage_budget.enter(stage, active_now)
+        counters["stage_budget"] = stage_budget.snapshot(active_now)
         _progress(run_id, stage=stage, detail=detail, job_id=job_id, **kw)
 
     def timed(name: str, since: float) -> None:
@@ -4868,7 +4879,11 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 _channel_references(run.get("channel_id")),
             )
             records, fetched = collect_evidence(
-                topic, plan, deadline=max(0.0, deadline_epoch - time.time()),
+                topic, plan, deadline=min(
+                    max(0.0, deadline_epoch - time.time()),
+                    # round4/G: and the context phase's ceiling (floor 10 s).
+                    max(10.0, stage_budget.remaining(
+                        "context", time.monotonic() - started))),
                 user_id=user["id"],
             )
             # Merged, not replaced: the persisted deadline and budget must
@@ -4913,6 +4928,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 with conn.cursor() as cur:
                     counters["stored"] = store_evidence(cur, topic_id, records)
             timed("retrieve", stage_started)
+            if records and "first_evidence_seconds" not in counters:  # round4/G
+                counters["first_evidence_seconds"] = round(time.monotonic() - started, 2)
             progress(
                 "verify",
                 f"{counters['evidence']} record(s) from "
@@ -5191,7 +5208,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         if "critique" not in checkpoints:
             critique_fallback = True
             stage_started = time.monotonic()
-            if settings.creative_critique and candidates:
+            # round4/G: the optional model critique never starts past the
+            # invention ceiling (the deterministic critic already ran).
+            critique_late = stage_budget.over("invention", time.monotonic() - started)
+            if critique_late and settings.creative_critique and candidates:
+                counters["critique_skipped"] = "invention phase ceiling reached"
+            if settings.creative_critique and candidates and not critique_late:
                 progress("critique", "Checking each concept is filmable…",
                          counters=counters)
                 criticisms, critique_fallback = creative.critique(
@@ -5574,6 +5596,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         # active (really executing) and wall (user-visible end to end).
         active_seconds = round(time.monotonic() - started, 2)
         counters["active_seconds"] = active_seconds
+        stage_budget.finish(active_seconds)  # round4/G
+        counters["stage_budget"] = stage_budget.snapshot(active_seconds)
         counters["budget_seconds"] = budget_seconds
         counters["budget_remaining_seconds"] = round(
             max(0.0, _effective(deadline_epoch) - time.time()), 2
