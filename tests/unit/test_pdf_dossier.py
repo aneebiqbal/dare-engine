@@ -181,8 +181,11 @@ def test_one_thumbnail_is_not_copied_onto_other_titles():
 
 def test_pdf_section_order_puts_speech_before_cameras():
     assert pdf.SECTIONS.index("Spoken script") < pdf.SECTIONS.index("Scene-by-scene recording")
-    assert "Creative brief" in pdf.SECTIONS
-    assert "Titles, thumbnails and publishing" in pdf.SECTIONS
+    # round4/I: the production book's sections.
+    for name in ("Creative direction", "Titles and thumbnails", "Equipment and preparation",
+                 "Editing plan", "Potential Shorts", "Publishing", "Fact checking",
+                 "Original sources"):
+        assert name in pdf.SECTIONS
 
 
 def test_pdf_marks_a_draft_when_claims_are_unresolved():

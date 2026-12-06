@@ -60,29 +60,73 @@ _STATUS_LABEL = {
     "DISPUTED": "Disputed",
 }
 
+# The complete production book (kind="book"), in page order.
 SECTIONS = (
-    "Creative brief",
+    "Creative direction",
     "Why this video",
+    "Titles and thumbnails",
+    "Equipment and preparation",
     "Spoken script",
     "Scene-by-scene recording",
-    "Shot list and preparation",
-    "Titles, thumbnails and publishing",
+    "Shot list, visual and sound",
+    "Editing plan",
+    "Potential Shorts",
+    "Publishing",
     "Fact checking",
-    "Editing and delivery",
+    "Original sources",
 )
+KINDS = {
+    "book": "Production book",
+    "recording": "Recording script",
+    "editing": "Editing handoff",
+}
 
 
 # ------------------------------------------------------------ text helpers
 
-def is_rtl(text: str | None) -> bool:
-    """True when the first strong character is right-to-left (Urdu/Arabic)."""
+def _strong(text: str | None) -> tuple[str | None, int, int]:
+    """(first strong direction, RTL strong count, LTR strong count)."""
+    first, rtl, ltr = None, 0, 0
     for ch in text or "":
         kind = unicodedata.bidirectional(ch)
         if kind in ("R", "AL"):
-            return True
-        if kind == "L":
-            return False
-    return False
+            rtl += 1
+            first = first or "R"
+        elif kind == "L":
+            ltr += 1
+            first = first or "L"
+    return first, rtl, ltr
+
+
+def is_rtl(text: str | None) -> bool:
+    """True for a right-to-left (Urdu/Arabic) paragraph: its first strong
+    character is RTL, or — for an Urdu sentence that opens with an English
+    term such as "AI کو ایک جملہ ملا" — most of its letters are RTL."""
+    first, rtl, ltr = _strong(text)
+    return first == "R" or rtl > ltr
+
+
+def bidi_text(text: str) -> str:
+    """Text whose bidi base direction matches `is_rtl`.
+
+    The Unicode bidi pass takes a paragraph's direction from its first strong
+    character, so a mostly-Urdu line that opens with "AI" would be laid out
+    left-to-right with its words in the wrong order. A leading RIGHT-TO-LEFT
+    MARK (invisible) fixes the base direction without changing the words.
+    """
+    first, _rtl, _ltr = _strong(text)
+    if first == "L" and is_rtl(text):
+        return "‏" + text
+    return text
+
+
+# Naskh letterforms sit small next to Latin at the same point size; an
+# Urdu paragraph is set a little larger so both read at the same weight.
+URDU_SCALE = 1.14
+
+
+def _script_scale(text: str | None) -> float:
+    return URDU_SCALE if is_rtl(text) and has_arabic_script(text) else 1.0
 
 
 def has_arabic_script(text: str | None) -> bool:
@@ -170,10 +214,11 @@ def match_shot_to_beat(shot: str, beats: list[dict]) -> int | None:
 # -------------------------------------------------------------- the document
 
 class DossierPDF(FPDF):
-    def __init__(self, title: str, version: int | None):
+    def __init__(self, title: str, version: int | None, kind_label: str = "Production book"):
         super().__init__(format="A4", unit="mm")
         self.clipdesk_title = _clean(title) or "Production dossier"
         self.clipdesk_version = version
+        self.clipdesk_kind = kind_label
         self.set_margins(18, 16, 18)
         self.set_auto_page_break(auto=True, margin=20)
         self.set_text_shaping(True)
@@ -186,7 +231,7 @@ class DossierPDF(FPDF):
         self.set_text_color(*MUTED)
         y = 8
         self.set_xy(self.l_margin, y)
-        self.cell(60, 6, "ClipDesk · Production dossier", align="L")
+        self.cell(60, 6, f"ClipDesk · {self.clipdesk_kind}", align="L")
         title = _clip(self.clipdesk_title, 70)
         self.set_xy(self.l_margin + 60, y)
         self.cell(self.epw - 60, 6, f"{title}  ·  v{self.clipdesk_version}", align="R")
@@ -250,13 +295,14 @@ def _mc(pdf: FPDF, text, size: float = 10.5, height: float = 5.6,
         if not para:
             pdf.ln(height * 0.5)
             continue
-        pdf.set_font("noto", size=size)
+        scale = _script_scale(para)
+        pdf.set_font("noto", size=size * scale)
         pdf.set_text_color(*color)
         pdf.set_x(pdf.l_margin if x is None else x)
         chosen = align or ("R" if is_rtl(para) else "L")
         ctx = _bold(pdf, color, size) if bold else contextlib.nullcontext()
         with ctx:
-            pdf.multi_cell(width, height, para, align=chosen,
+            pdf.multi_cell(width, height * scale, bidi_text(para), align=chosen,
                            new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
 
@@ -264,8 +310,9 @@ def _height(pdf: FPDF, text, width: float, size: float, height: float) -> float:
     text = _clean(text)
     if not text:
         return 0.0
-    pdf.set_font("noto", size=size)
-    return float(pdf.multi_cell(width, height, text, dry_run=True,
+    scale = _script_scale(text)
+    pdf.set_font("noto", size=size * scale)
+    return float(pdf.multi_cell(width, height * scale, bidi_text(text), dry_run=True,
                                 output=MethodReturnValue.HEIGHT))
 
 
@@ -380,7 +427,7 @@ def _cover(pdf: DossierPDF, dossier: dict, draft: bool, beats: list[dict],
     pdf.rect(0, 0, 6, pdf.h, style="F")
 
     pdf.set_y(30)
-    _mc(pdf, "CLIPDESK  ·  PRODUCTION DOSSIER", size=9, height=5, color=ACCENT,
+    _mc(pdf, f"CLIPDESK  ·  {pdf.clipdesk_kind.upper()}", size=9, height=5, color=ACCENT,
         align="L")
     pdf.ln(5)
     title = brief.get("title") or "Untitled opportunity"
@@ -402,7 +449,7 @@ def _cover(pdf: DossierPDF, dossier: dict, draft: bool, beats: list[dict],
         _chip(pdf, f"  APPROVED SCRIPT · v{version}  ", OK)
     pdf.ln(9)
     if draft:
-        _mc(pdf, "This dossier contains unresolved factual claims or the script is "
+        _mc(pdf, "This document contains unresolved factual claims or the script is "
                  "not approved against the stored evidence. It is not an approved "
                  "script.", size=9.5, height=5, color=MUTED, align="L")
         pdf.ln(3)
@@ -431,7 +478,7 @@ def _cover(pdf: DossierPDF, dossier: dict, draft: bool, beats: list[dict],
     # At a glance.
     supported = sum(1 for c in claims if c.get("status") in ("SUPPORTED", "PARTIALLY_SUPPORTED"))
     stats = [
-        (str(len(beats)), "beats"),
+        (str(len(beats)), "scenes"),
         (timecode(runtime) if runtime else "—", "planned runtime"),
         (str(len(dossier.get("shot_list") or [])), "shots"),
         (f"{supported}/{len(claims)}" if claims else "0", "claims supported"),
@@ -489,40 +536,91 @@ def _evidence_index(records: list[dict] | None) -> dict[str, dict]:
     return {f"e{i + 1}": r for i, r in enumerate(records or [])}
 
 
-def render(dossier: dict, *, records: list[dict] | None = None,
-           claims: list[dict] | None = None) -> bytes:
-    """Render the dossier to PDF bytes. Raises if the font is unavailable.
-
-    ``records`` (the topic's evidence, newest first) lets each claim show the
-    title and link of the evidence it cites; ``claims`` (the idea's claims)
-    adds the cited ids of unresolved claims. Both are optional.
-    """
-    if FONT_PATH is None:
-        raise RuntimeError("the Urdu-capable font is not installed")
-    brief = dossier.get("executive_brief") or {}
+def _is_draft(dossier: dict) -> bool:
     fact = dossier.get("fact_checking") or {}
-    draft = (
+    return (
         bool(fact.get("unresolved_claims"))
         or not dossier.get("approval_current")
         or bool(fact.get("outcome_pending"))
     )
-    script = dossier.get("recording_script") or {}
-    beats = [b for b in script.get("beats") or [] if isinstance(b, dict)]
+
+
+_STOPS = re.compile(r"(?<=[.!?؟۔])\s+")
+
+
+def scenes_of(dossier: dict) -> list[dict]:
+    """The saved scenes the dossier carries (contract #5, or beats as scenes).
+
+    An older dossier without ``scenes`` is read from its beats, so every
+    export kind works on every stored version.
+    """
+    scenes = [s for s in dossier.get("scenes") or [] if isinstance(s, dict)]
+    if scenes:
+        return scenes
+    directions = direction_scenes(dossier)
+    out, start = [], 0
+    for i, line in enumerate(spoken_lines(dossier), start=1):
+        direction = directions[i - 1] if i <= len(directions) else {}
+        dur = int(line.get("duration_seconds") or 0)
+        say = [p.strip() for p in _STOPS.split(_clean(line.get("narration"))) if p.strip()]
+        out.append({"n": i, "purpose": _clean(line.get("beat")) or f"Scene {i}",
+                    "duration_s": dur, "start_s": start, "say": say,
+                    "show": _clean(direction.get("visual")), "action": "", "camera": "",
+                    "broll": [], "edit": "", "sound_cue": "", "humor_cue": "",
+                    "transition": "", "on_screen": _clean(direction.get("on_screen")),
+                    "depends_on_real_result": False, "result_placeholder": "", "shots": []})
+        start += dur
+    return out
+
+
+def render(dossier: dict, *, records: list[dict] | None = None,
+           claims: list[dict] | None = None, kind: str = "book") -> bytes:
+    """Render a saved dossier to PDF bytes. Raises if the font is unavailable.
+
+    ``kind``: ``book`` (the complete production book), ``recording`` (what to
+    say and record, scene by scene) or ``editing`` (the editor's hand-off).
+    ``records`` (the topic's evidence, newest first) lets each claim show the
+    title and link of the evidence it cites; ``claims`` (the idea's claims)
+    adds the cited ids of unresolved claims. Both are optional.
+
+    Rendering prints what it is given. It never calls a model.
+    """
+    if FONT_PATH is None:
+        raise RuntimeError("the Urdu-capable font is not installed")
+    if kind not in KINDS:
+        raise ValueError(f"unknown PDF kind {kind!r}")
+    brief = dossier.get("executive_brief") or {}
+    fact = dossier.get("fact_checking") or {}
+    draft = _is_draft(dossier)
     all_claims = _claims_for(dossier, claims)
+    scenes = scenes_of(dossier)
 
     pdf = DossierPDF(brief.get("title") or "Production dossier",
-                     dossier.get("script_version"))
+                     dossier.get("script_version"), KINDS[kind])
+    pdf.set_title(_clean(brief.get("title")) or KINDS[kind])
+    pdf.set_creator("ClipDesk")
+    pdf.set_subject(f"{KINDS[kind]} · script v{dossier.get('script_version')}")
     _setup(pdf)
-    _cover(pdf, dossier, draft, beats, all_claims)
-    pdf.add_page()
-    _brief(pdf, dossier)
-    _why(pdf, dossier)
-    _script(pdf, dossier)
-    _directions(pdf, dossier)
-    _shots(pdf, dossier, beats)
-    _packaging(pdf, dossier)
-    _fact_check(pdf, fact, all_claims, _evidence_index(records))
-    _editing(pdf, dossier)
+    if kind == "recording":
+        _recording_doc(pdf, dossier, scenes, draft)
+    elif kind == "editing":
+        _editing_doc(pdf, dossier, scenes, draft, all_claims)
+    else:
+        _cover(pdf, dossier, draft,
+               [{"duration_seconds": s.get("duration_s")} for s in scenes], all_claims)
+        pdf.add_page()
+        _creative(pdf, dossier)
+        _why(pdf, dossier)
+        _titles(pdf, dossier)
+        _equipment(pdf, dossier)
+        _spoken(pdf, dossier, scenes)
+        _scene_cards(pdf, dossier, scenes)
+        _visual_sound(pdf, dossier, scenes)
+        _edit_plan(pdf, dossier, scenes)
+        _shorts_section(pdf, dossier)
+        _publishing(pdf, dossier, scenes)
+        _fact_check(pdf, fact, all_claims, _evidence_index(records))
+        _sources(pdf, dossier)
     return bytes(pdf.output())
 
 
@@ -553,28 +651,6 @@ def _when(value) -> str:
     return _clip(text, 18) if text else "—"
 
 
-def _brief(pdf: DossierPDF, dossier: dict) -> None:
-    _section(pdf, 1, SECTIONS[0])
-    brief = dossier.get("executive_brief") or {}
-    why = dossier.get("why_this_video") or {}
-    creative = dossier.get("creative_direction") or {}
-    _label_value(pdf, "Audience", brief.get("audience"))
-    _label_value(pdf, "Why viewers would click",
-                 brief.get("why_click") or why.get("premise"))
-    _label_value(pdf, "Why viewers would continue", brief.get("why_continue"))
-    _label_value(pdf, "Viewer promise",
-                 brief.get("viewer_promise") or brief.get("objective")
-                 or why.get("expected_viewer_value"))
-    _label_value(pdf, "Opening hook", brief.get("opening_hook") or creative.get("hook"))
-    _label_value(pdf, "On-screen demonstration", creative.get("visual_concept"))
-    status = str(creative.get("experiment_status") or "PROPOSED_EXPERIMENT")
-    _label_value(pdf, "Experiment status",
-                 f"{status} — outcome pending" if creative.get("outcome_pending") else status)
-    _list(pdf, "Alternative hooks", creative.get("alternative_hooks"), size=10)
-    if _clean(why.get("creator_fit")):
-        _label_value(pdf, "Creator fit", why.get("creator_fit"))
-
-
 def _why(pdf: DossierPDF, dossier: dict) -> None:
     _section(pdf, 2, SECTIONS[1])
     why = dossier.get("why_this_video") or {}
@@ -592,10 +668,11 @@ def _why(pdf: DossierPDF, dossier: dict) -> None:
         return "—" if value is None else value
 
     verdict = editorial.get("verdict")
-    _label_value(pdf, "Editorial evidence",
-                 f"score {num('score')} · coverage {num('coverage')} · "
-                 f"uncertainty {num('uncertainty')}"
-                 + (f" · {verdict}" if verdict else ""))
+    if any(editorial.get(k) is not None for k in ("score", "coverage", "uncertainty", "verdict")):
+        _label_value(pdf, "Editorial evidence",
+                     f"score {num('score')} · coverage {num('coverage')} · "
+                     f"uncertainty {num('uncertainty')}"
+                     + (f" · {verdict}" if verdict else ""))
     evidence = [e for e in why.get("evidence") or [] if isinstance(e, dict)]
     if evidence:
         _label(pdf, f"Research summary · {len(evidence)} source"
@@ -610,136 +687,6 @@ def _why(pdf: DossierPDF, dossier: dict) -> None:
     else:
         _mc(pdf, "No sources are stored for this version.", size=10.5, height=5.6,
             color=MUTED, align="L")
-        pdf.ln(2)
-
-
-def _spoken_beat(pdf: DossierPDF, i: int, line: dict, start: int) -> int:
-    """One spoken beat. The visual note is intentionally not read."""
-    dur = int(line.get("duration_seconds") or 0)
-    narration = _clean(line.get("narration"))
-    first_lines = min(_height(pdf, narration, pdf.epw - 10, 12, 6.6), 3 * 6.6)
-    _ensure(pdf, 20 + first_lines)
-    pdf.ln(2)
-    y = pdf.get_y()
-    pdf.set_font("noto", size=8)
-    pdf.set_text_color(*ACCENT)
-    pdf.set_xy(pdf.l_margin, y)
-    pdf.cell(30, 5, f"BEAT {i}", align="L")
-    pdf.set_text_color(*MUTED)
-    span = f"{timecode(start)}–{timecode(start + dur)}  ·  {dur} s" if dur else timecode(start)
-    pdf.set_xy(pdf.l_margin + 30, y)
-    pdf.cell(pdf.epw - 30, 5, span, align="R")
-    pdf.set_xy(pdf.l_margin, y + 5)
-    _mc(pdf, line.get("beat") or f"Beat {i}", size=13, height=7, bold=True)
-    pdf.set_draw_color(*RULE)
-    pdf.line(pdf.l_margin, pdf.get_y() + 0.5, pdf.w - pdf.r_margin, pdf.get_y() + 0.5)
-    pdf.ln(2.5)
-    _note_box(pdf, "Say", narration or "—", fill=(255, 255, 255))
-    return start + dur
-
-
-def _script(pdf: DossierPDF, dossier: dict) -> None:
-    _section(pdf, 3, SECTIONS[2], new_page=True)
-    _mc(pdf, "Words to say. Camera and edit notes are in the next section.",
-        size=10, height=5.2, color=MUTED, align="L")
-    pdf.ln(1)
-    spoken = dossier.get("spoken_script")
-    script = dossier.get("recording_script") or {}
-    hook = spoken.get("hook") if isinstance(spoken, dict) else None
-    if hook is None:
-        hook = script.get("hook")
-    if _clean(hook):
-        _note_box(pdf, "Say — opening", hook, fill=(255, 255, 255))
-    lines = spoken_lines(dossier)
-    if not lines:
-        _mc(pdf, "No spoken beats are stored for this version.", color=MUTED)
-    start = 0
-    for i, line in enumerate(lines, start=1):
-        start = _spoken_beat(pdf, i, line, start)
-    if isinstance(spoken, dict):
-        payoff = spoken.get("payoff")
-    else:
-        payoff = script.get("payoff")
-    if _clean(payoff):
-        _note_box(pdf, "Say — close", payoff, bar=OK, fill=(255, 255, 255))
-
-
-def _directions(pdf: DossierPDF, dossier: dict) -> None:
-    _section(pdf, 4, SECTIONS[3], new_page=True)
-    _mc(pdf, "What to record and put on screen. The words to say are not repeated here.",
-        size=10, height=5.2, color=MUTED, align="L")
-    pdf.ln(2)
-    scenes = direction_scenes(dossier)
-    if not scenes:
-        _mc(pdf, "No scene directions are stored for this version.", color=MUTED)
-        pdf.ln(2)
-        return
-    rows = []
-    start = 0
-    for i, scene in enumerate(scenes, start=1):
-        dur = int(scene.get("duration_seconds") or 0)
-        span = (f"{timecode(start)}–{timecode(start + dur)}" if dur else timecode(start))
-        start += dur
-        rows.append((
-            str(i),
-            span,
-            _clip(_clean(scene.get("beat")) or f"Scene {i}", 60),
-            _clean(scene.get("visual")) or "—",
-            _clean(scene.get("on_screen")) or "—",
-        ))
-    _label(pdf, f"Scenes · {len(rows)}")
-    pdf.ln(1)
-    _table(pdf, ("#", "Time", "Scene", "Record", "On screen"),
-           rows, (8, 24, 36, 70, 36))
-
-
-def _scene_name(shot: str, beats: list[dict]) -> str:
-    idx = match_shot_to_beat(shot, beats)
-    return "any" if idx is None else f"{idx + 1}. {_clean(beats[idx].get('beat'))}"
-
-
-def _shots(pdf: DossierPDF, dossier: dict, beats: list[dict]) -> None:
-    _section(pdf, 5, SECTIONS[4], new_page=True)
-    shots = [s for s in (_clean(x) for x in dossier.get("shot_list") or []) if s]
-    if shots:
-        noun = "shot" if len(shots) == 1 else "shots"
-        _label(pdf, f"Shot list · {len(shots)} {noun}")
-        pdf.ln(1)
-        _table(pdf, ("#", "Shot", "Scene"),
-               [(str(n), shot, _scene_name(shot, beats)) for n, shot in enumerate(shots, start=1)],
-               (10, 120, 44))
-    else:
-        _mc(pdf, "The script lists no separate shots. Follow the scene directions.",
-            color=MUTED)
-        pdf.ln(2)
-    prep = dossier.get("preparation") or {}
-    broll = [b for b in (_clean(x) for x in prep.get("broll_requirements") or []) if b]
-    if broll:
-        _ensure(pdf, 30)
-        noun = "item" if len(broll) == 1 else "items"
-        _label(pdf, f"B-roll · {len(broll)} {noun}")
-        pdf.ln(1)
-        _table(pdf, ("#", "B-roll to capture"),
-               [(str(n), b) for n, b in enumerate(broll, start=1)], (10, 164))
-    _list(pdf, "Demo requirements", prep.get("demo_requirements"))
-    _list(pdf, "Recording preparation", prep.get("recording_prep"))
-    _ensure(pdf, 28)
-    _label(pdf, "Equipment and software")
-    pdf.ln(1)
-    _table(pdf, ("Item", "Needed"), [
-        ("Software", ", ".join(prep.get("software") or []) or "—"),
-        ("Hardware", _clean(prep.get("hardware")) or "—"),
-    ], (36, 138))
-    items = [i for i in (_clean(x) for x in prep.get("setup_checklist") or []) if i]
-    if items:
-        _ensure(pdf, 24)
-        _label(pdf, "Before you press record")
-        for item in items:
-            _ensure(pdf, 8)
-            y = pdf.get_y()
-            pdf.set_draw_color(*MUTED)
-            pdf.rect(pdf.l_margin, y + 1.4, 3.4, 3.4)
-            _mc(pdf, item, size=10.5, height=6, x=pdf.l_margin + 6, width=pdf.epw - 6)
         pdf.ln(2)
 
 
@@ -778,66 +725,9 @@ def _title_rows(packaging: dict) -> list[tuple]:
     return rows
 
 
-def _packaging(pdf: DossierPDF, dossier: dict) -> None:
-    _section(pdf, 6, SECTIONS[5])
-    packaging = dossier.get("packaging") or {}
-    rows = _title_rows(packaging)
-    if rows:
-        _label(pdf, "Title and thumbnail alternatives")
-        pdf.ln(1)
-        _table(pdf, ("#", "Title", "Thumbnail"), rows, (10, 72, 92))
-    else:
-        _label_value(pdf, "Title", None)
-    thumbs = [t for t in packaging.get("thumbnails") or [] if isinstance(t, dict)]
-    detailed = False
-    for i, thumb in enumerate(thumbs, start=1):
-        extra = [
-            ("Composition", thumb.get("composition")),
-            ("Focal point", thumb.get("focal_point")),
-            ("Contrast", thumb.get("contrast")),
-            ("Short text", thumb.get("text")),
-        ]
-        present = [(label, value) for label, value in extra if _clean(value)]
-        if not present:
-            continue
-        detailed = True
-        _ensure(pdf, 40)
-        _label(pdf, f"Thumbnail {i}")
-        if _clean(thumb.get("concept")):
-            _label_value(pdf, "On screen", thumb.get("concept"))
-        for label, value in present:
-            _label_value(pdf, label, value)
-    if thumbs and not detailed:
-        _mc(pdf, "Composition, focal point, contrast and short on-thumbnail text "
-                 "are not stored on this version.",
-            size=9.5, height=5, color=MUTED, align="L")
-        pdf.ln(2)
-    if packaging.get("description_draft"):
-        label = ("Publishing description" if packaging.get("description_saved")
-                 else "Description draft")
-        _note_box(pdf, label, packaging.get("description_draft"),
-                  fill=(255, 255, 255), bar=RULE)
-    shorts = [s for s in packaging.get("shorts") or [] if isinstance(s, dict)]
-    if shorts:
-        _ensure(pdf, 28)
-        _label(pdf, "Potential Shorts — spoken cuts")
-        pdf.ln(1)
-        _table(pdf, ("#", "Title", "From", "Say"), [
-            (str(n),
-             _clean(s.get("title")) or "—",
-             _clean(s.get("from_beat")) or "—",
-             _clean(s.get("script") or s.get("hook")) or "—")
-            for n, s in enumerate(shorts, start=1)
-        ], (10, 42, 32, 90))
-    else:
-        _mc(pdf, "No Short is saved on this script version.", size=10.5, height=5.6,
-            color=MUTED, align="L")
-        pdf.ln(2)
-
-
 def _fact_check(pdf: DossierPDF, fact: dict, all_claims: list[dict],
                 evidence: dict[str, dict]) -> None:
-    _section(pdf, 7, SECTIONS[6], new_page=True)
+    _section(pdf, SECTIONS.index("Fact checking") + 1, "Fact checking", new_page=False)
     unresolved = [c for c in all_claims if c.get("status") in ("UNSUPPORTED", "DISPUTED")]
     supported = [c for c in all_claims if c.get("status") in ("SUPPORTED", "PARTIALLY_SUPPORTED")]
     other = [c for c in all_claims if c not in unresolved and c not in supported]
@@ -863,30 +753,6 @@ def _fact_check(pdf: DossierPDF, fact: dict, all_claims: list[dict],
         pdf.ln(1)
         for claim in items:
             _claim(pdf, claim, evidence)
-
-
-def _editing(pdf: DossierPDF, dossier: dict) -> None:
-    _section(pdf, 8, SECTIONS[7])
-    editing = dossier.get("editing_instructions") or {}
-    _list(pdf, "Cut in this order", editing.get("narrative_structure"), numbered=True)
-    _label_value(pdf, "Visual rhythm", editing.get("visual_rhythm"))
-    _label_value(pdf, "Captions", editing.get("captions"))
-    _label_value(pdf, "Shorts", editing.get("shorts"))
-    pdf.ln(1)
-    _ensure(pdf, 24)
-    _mc(pdf, "Delivery", size=13, height=7, bold=True, align="L")
-    pdf.set_draw_color(*ACCENT)
-    pdf.set_line_width(0.4)
-    y = pdf.get_y() + 0.5
-    pdf.line(pdf.l_margin, y, pdf.l_margin + 14, y)
-    pdf.set_line_width(0.2)
-    pdf.ln(3)
-    delivery = dossier.get("delivery_requirements") or {}
-    _label_value(pdf, "Output", delivery.get("output_format"))
-    _label_value(pdf, "File name", delivery.get("file_naming"))
-    _label_value(pdf, "Submission", delivery.get("submission"))
-    _label_value(pdf, "Assignee", delivery.get("assignee") or "—")
-    _label_value(pdf, "Due date", delivery.get("due_date") or "—")
 
 
 def _claim(pdf: DossierPDF, claim: dict, evidence: dict[str, dict]) -> None:
@@ -941,5 +807,596 @@ def _table(pdf: DossierPDF, headings: tuple, rows: list[tuple], widths: tuple) -
             r = table.row()
             for value in row:
                 value = _clean(value)
-                r.cell(value, align="RIGHT" if is_rtl(value) else "LEFT")
+                if _script_scale(value) != 1.0:
+                    r.cell(bidi_text(value), align="RIGHT",
+                           style=FontFace(size_pt=9.5 * URDU_SCALE))
+                else:
+                    r.cell(bidi_text(value), align="RIGHT" if is_rtl(value) else "LEFT")
     pdf.ln(4)
+
+
+# ======================================================= round4/I: book sections
+
+def _sec(pdf: DossierPDF, name: str, *, new_page: bool | str = False) -> None:
+    """A numbered book section. ``new_page="auto"`` starts a fresh page only
+    when less than about half a page is left."""
+    if new_page == "auto":
+        new_page = _space_left(pdf) < 150
+    _section(pdf, SECTIONS.index(name) + 1, name, new_page=new_page)
+
+
+def _span(scene: dict) -> str:
+    start = int(scene.get("start_s") or 0)
+    dur = int(scene.get("duration_s") or 0)
+    return f"{timecode(start)}–{timecode(start + dur)}" if dur else timecode(start)
+
+
+def _checklist(pdf: DossierPDF, label: str, items, *, note: str | None = None) -> None:
+    """A labelled list of empty tick boxes to fill in by hand."""
+    items = list(dict.fromkeys(i for i in (_clean(x) for x in items or []) if i))
+    if not items:
+        return
+    # A short list stays on one page with its label.
+    total = 6 + sum(_height(pdf, i, pdf.epw - 8, 10.5, 5.8) + 0.6 for i in items)
+    _ensure(pdf, min(total, 70))
+    _label(pdf, label, rtl=is_rtl(items[0]))
+    if note:
+        _mc(pdf, note, size=8.5, height=4.6, color=FAINT, align="L")
+    for item in items:
+        h = _height(pdf, item, pdf.epw - 8, 10.5, 5.8)
+        _ensure(pdf, h + 2)
+        y = pdf.get_y()
+        rtl = is_rtl(item)
+        pdf.set_draw_color(*MUTED)
+        pdf.set_line_width(0.25)
+        box_x = pdf.w - pdf.r_margin - 3.6 if rtl else pdf.l_margin
+        pdf.rect(box_x, y + 1.3, 3.6, 3.6)
+        pdf.set_line_width(0.2)
+        _mc(pdf, item, size=10.5, height=5.8, x=pdf.l_margin + (0 if rtl else 7),
+            width=pdf.epw - 7)
+        pdf.ln(0.6)
+    pdf.ln(2)
+
+
+def _kv_rows(pdf: DossierPDF, rows: list[tuple[str, str]], *, label_w: float = 34) -> None:
+    """Label / value pairs as a compact two-column block (skips blanks)."""
+    rows = [(k, _clean(v)) for k, v in rows if _clean(v)]
+    if not rows:
+        return
+    for key, value in rows:
+        h = _height(pdf, value, pdf.epw - label_w, 10, 5.4)
+        _ensure(pdf, h + 2)
+        y = pdf.get_y()
+        rtl = is_rtl(value)
+        pdf.set_xy(pdf.l_margin, y)
+        _mc(pdf, key.upper(), size=7.5, height=5.4, color=FAINT,
+            x=pdf.w - pdf.r_margin - label_w if rtl else pdf.l_margin, width=label_w,
+            align="R" if rtl else "L")
+        pdf.set_y(y)
+        _mc(pdf, value, size=10, height=5.4,
+            x=pdf.l_margin if rtl else pdf.l_margin + label_w, width=pdf.epw - label_w)
+        pdf.ln(1.2)
+    pdf.ln(1)
+
+
+def _creative(pdf: DossierPDF, dossier: dict) -> None:
+    _sec(pdf, "Creative direction")
+    brief = dossier.get("executive_brief") or {}
+    why = dossier.get("why_this_video") or {}
+    creative = dossier.get("creative_direction") or {}
+    direction = dossier.get("concept_direction") or {}
+    premise = direction.get("premise_sentence") or creative.get("premise") or why.get("premise")
+    if direction.get("exploratory"):
+        _note_box(pdf, "Exploratory", "The evidence behind this concept is thin. Treat it as an "
+                  "experiment, not a validated idea.", bar=WARN)
+    _note_box(pdf, "Premise", premise or "—", fill=(255, 255, 255))
+    _label_value(pdf, "Viewer promise",
+                 brief.get("viewer_promise") or brief.get("objective")
+                 or why.get("expected_viewer_value"))
+    _label_value(pdf, "Why viewers would click",
+                 direction.get("reason_to_watch") or brief.get("why_click"))
+    if _clean(brief.get("why_continue")):
+        _label_value(pdf, "Why viewers would keep watching", brief.get("why_continue"))
+    _label_value(pdf, "Audience", direction.get("target_audience") or brief.get("audience"))
+    effort = direction.get("production_effort") or {}
+    _ensure(pdf, 30)
+    _label(pdf, "How it entertains")
+    pdf.ln(1)
+    rows = [(k, v) for k, v in (
+        ("Mechanism", direction.get("mechanism")),
+        ("Humour", direction.get("humor_mechanism")),
+        ("Twist", direction.get("twist")),
+        ("Visual direction", direction.get("visual_direction") or creative.get("visual_concept")),
+        ("Viewer payoff", direction.get("viewer_payoff") or creative.get("viewer_payoff")),
+        ("Effort", " — ".join(x for x in (_clean(effort.get("level")), _clean(effort.get("why"))) if x)
+         or brief.get("production_effort")),
+    ) if _clean(v)]
+    if rows:
+        _kv_rows(pdf, rows)
+    else:
+        _mc(pdf, "No creative mechanism is stored on this version.", size=10, color=MUTED, align="L")
+        pdf.ln(2)
+    _label_value(pdf, "Opening hook", brief.get("opening_hook") or creative.get("hook"))
+    _list(pdf, "Alternative hooks", creative.get("alternative_hooks"), size=10)
+    status = str(creative.get("experiment_status") or "PROPOSED_EXPERIMENT")
+    if creative.get("outcome_pending"):
+        _note_box(pdf, "Experiment", f"{status} — the outcome has not been recorded yet. Do not "
+                  "present a proposed result as fact.", bar=WARN)
+
+
+def _titles(pdf: DossierPDF, dossier: dict) -> None:
+    _sec(pdf, "Titles and thumbnails")
+    packaging = dossier.get("packaging") or {}
+    alts = [a for a in packaging.get("alternatives") or [] if isinstance(a, dict)]
+    if alts:
+        _label(pdf, f"Packaging alternatives · {len(alts)}")
+        pdf.ln(1)
+        _table(pdf, ("#", "Title", "Thumbnail", "Text"), [
+            (str(n), a.get("title"),
+             " · ".join(x for x in (_clean(a.get("composition")),
+                                    _clean(a.get("focal_point")) and f"focus: {_clean(a.get('focal_point'))}",
+                                    _clean(a.get("contrast")) and f"contrast: {_clean(a.get('contrast'))}")
+                        if x) or "—",
+             _clean(a.get("text")) or "—")
+            for n, a in enumerate(alts, start=1)
+        ], (8, 62, 80, 24))
+        curiosity = [(f"{n}", a.get("curiosity")) for n, a in enumerate(alts, start=1) if _clean(a.get("curiosity"))]
+        if curiosity:
+            _list(pdf, "Curiosity gap per thumbnail", [f"{n}. {c}" for n, c in curiosity], size=9.5)
+        return
+    rows = _title_rows(packaging)
+    if rows:
+        _label(pdf, "Title and thumbnail alternatives")
+        pdf.ln(1)
+        _table(pdf, ("#", "Title", "Thumbnail"), rows, (10, 72, 92))
+    else:
+        _label_value(pdf, "Title", None)
+    for i, thumb in enumerate([t for t in packaging.get("thumbnails") or [] if isinstance(t, dict)], 1):
+        present = [(k, thumb.get(f)) for k, f in (("Composition", "composition"),
+                   ("Focal point", "focal_point"), ("Contrast", "contrast"), ("Short text", "text"))
+                   if _clean(thumb.get(f))]
+        if present:
+            _ensure(pdf, 30)
+            _label(pdf, f"Thumbnail {i}")
+            _kv_rows(pdf, present)
+
+
+def _equipment(pdf: DossierPDF, dossier: dict) -> None:
+    _sec(pdf, "Equipment and preparation")
+    equipment = dossier.get("equipment") or {}
+    prep = dossier.get("preparation") or {}
+    hardware = [h.get("item") if isinstance(h, dict) else h for h in equipment.get("hardware") or []]
+    _checklist(pdf, "Equipment", hardware)
+    software = equipment.get("software") or prep.get("software") or []
+    _checklist(pdf, "Software", software or ["Your usual editor"],
+               note=None if software else "No specific software is named in the script.")
+    _checklist(pdf, "Resources this concept needs", equipment.get("resources"))
+    _checklist(pdf, "Demo requirements", prep.get("demo_requirements"))
+    _checklist(pdf, "Recording preparation", prep.get("recording_prep"))
+    _checklist(pdf, "B-roll to capture", prep.get("broll_requirements"))
+    _checklist(pdf, "Before you press record", prep.get("setup_checklist"))
+
+
+def _say_block(pdf: DossierPDF, scene: dict, *, size: float = 12.5) -> None:
+    """The lines to say for one scene, one short line per paragraph."""
+    lines = [l for l in (_clean(x) for x in scene.get("say") or []) if l]
+    if scene.get("depends_on_real_result"):
+        placeholder = _clean(scene.get("result_placeholder")) or "[record the real result here]"
+        lines = lines + [placeholder]
+    if not lines:
+        _mc(pdf, "No spoken lines in this scene.", size=10, color=FAINT, align="L")
+        return
+    height = size * 0.53
+    for line in lines:
+        h = _height(pdf, line, pdf.epw - 8, size, height)
+        _ensure(pdf, h + 2)
+        y = pdf.get_y()
+        rtl = is_rtl(line)
+        placeholder = scene.get("depends_on_real_result") and line == lines[-1]
+        pdf.set_fill_color(*(WARN if placeholder else ACCENT))
+        pdf.rect(pdf.w - pdf.r_margin - 1 if rtl else pdf.l_margin, y + 0.8, 1, h - 1.2, style="F")
+        _mc(pdf, line, size=size, height=height, color=WARN if placeholder else INK,
+            x=pdf.l_margin + (0 if rtl else 5), width=pdf.epw - 5)
+        pdf.ln(1.4)
+
+
+def _scene_head(pdf: DossierPDF, scene: dict, total: int, *, needed: float = 30) -> None:
+    _ensure(pdf, needed)
+    pdf.ln(2)
+    y = pdf.get_y()
+    pdf.set_fill_color(*TINT)
+    pdf.rect(pdf.l_margin, y, pdf.epw, 7.5, style="F")
+    pdf.set_font("noto", size=8)
+    pdf.set_text_color(*ACCENT)
+    pdf.set_xy(pdf.l_margin + 2, y + 1.2)
+    pdf.cell(34, 5, f"SCENE {scene.get('n')} / {total}", align="L")
+    pdf.set_text_color(*MUTED)
+    dur = int(scene.get("duration_s") or 0)
+    tail = f"{_span(scene)}  ·  {dur} s" if dur else _span(scene)
+    pdf.set_xy(pdf.l_margin + 36, y + 1.2)
+    pdf.cell(pdf.epw - 38, 5, tail, align="R")
+    pdf.set_y(y + 9)
+    _mc(pdf, scene.get("purpose") or f"Scene {scene.get('n')}", size=12.5, height=6.6, bold=True)
+    pdf.ln(1.5)
+
+
+def _spoken(pdf: DossierPDF, dossier: dict, scenes: list[dict]) -> None:
+    _sec(pdf, "Spoken script", new_page=True)
+    _mc(pdf, "The complete narration, scene by scene. Camera and edit notes are in the "
+             "next sections.", size=10, height=5.2, color=MUTED, align="L")
+    pdf.ln(1)
+    spoken = dossier.get("spoken_script") or {}
+    hook = spoken.get("hook") if isinstance(spoken, dict) else None
+    first_say = " ".join(scenes[0].get("say") or []) if scenes else ""
+    # The hook is printed on its own only when scene 1 does not already say it.
+    if _clean(hook) and _norm(hook) not in _norm(first_say):
+        _note_box(pdf, "Say — opening hook", hook, fill=(255, 255, 255))
+    if not scenes:
+        _mc(pdf, "No spoken lines are stored for this version.", color=MUTED)
+    for scene in scenes:
+        block = _scene_height(pdf, scene, say_size=12.5)
+        _keep(pdf, block)
+        _scene_head(pdf, scene, len(scenes), needed=0)
+        _say_block(pdf, scene)
+    payoff = spoken.get("payoff") if isinstance(spoken, dict) else None
+    if _clean(payoff):
+        pdf.ln(2)
+        _note_box(pdf, "Say — close", payoff, bar=OK, fill=(255, 255, 255))
+
+
+def scene_assets(scene: dict) -> list[str]:
+    """B-roll plus matched shots, minus a shot that only repeats the scene's
+    own "show" direction."""
+    show = _norm(scene.get("show"))
+    out: list[str] = []
+    for item in list(scene.get("broll") or []) + list(scene.get("shots") or []):
+        item = _clean(item)
+        if item and _norm(item) != show and item not in out:
+            out.append(item)
+    return out
+
+
+def _detail_rows(scene: dict) -> list[tuple[str, str]]:
+    rows = [
+        ("Show", scene.get("show")),
+        ("Do", scene.get("action")),
+        ("Camera", scene.get("camera")),
+        ("On screen", scene.get("on_screen")),
+        ("Assets", ", ".join(scene_assets(scene))),
+    ]
+    if scene.get("depends_on_real_result"):
+        rows.insert(0, ("Real result", "Run it first and record what actually happens; "
+                                       "the result is never scripted."))
+    return [(k, _clean(v)) for k, v in rows if _clean(v)]
+
+
+_DETAIL_LABEL_W = 26
+
+
+def _scene_detail(pdf: DossierPDF, scene: dict) -> None:
+    _kv_rows(pdf, _detail_rows(scene), label_w=_DETAIL_LABEL_W)
+
+
+def _scene_height(pdf: DossierPDF, scene: dict, *, say_size: float | None = None,
+                  detail: bool = False, ticks: bool = False) -> float:
+    """Height of one scene block, so it can be kept on one page."""
+    h = 11.5 + _height(pdf, scene.get("purpose") or "Scene", pdf.epw, 12.5, 6.6) + 1.5
+    if say_size:
+        lines = [l for l in (_clean(x) for x in scene.get("say") or []) if l]
+        if scene.get("depends_on_real_result"):
+            lines.append(_clean(scene.get("result_placeholder")) or "[result]")
+        h += sum(_height(pdf, l, pdf.epw - 5, say_size, say_size * 0.53) + 1.4 for l in lines) + 1
+    if detail:
+        h += sum(max(_height(pdf, v, pdf.epw - _DETAIL_LABEL_W, 10, 5.4), 5.4) + 1.2
+                 for _k, v in _detail_rows(scene)) + 1
+    if ticks:
+        h += 12
+    return h
+
+
+def _keep(pdf: DossierPDF, height: float) -> None:
+    """Start a new page unless the block fits; a block taller than a page
+    starts at the top of a fresh page and breaks naturally."""
+    usable = pdf.h - pdf.t_margin - pdf.b_margin - 12
+    _ensure(pdf, min(height, usable))
+
+
+def _scene_cards(pdf: DossierPDF, dossier: dict, scenes: list[dict]) -> None:
+    _sec(pdf, "Scene-by-scene recording", new_page="auto")
+    _mc(pdf, "What to show, do and capture in each scene. The words are in the Spoken "
+             "script section.", size=10, height=5.2, color=MUTED, align="L")
+    pdf.ln(1)
+    if not scenes:
+        _mc(pdf, "No scenes are stored for this version.", color=MUTED)
+        return
+    for scene in scenes:
+        _keep(pdf, _scene_height(pdf, scene, detail=True))
+        _scene_head(pdf, scene, len(scenes), needed=0)
+        _scene_detail(pdf, scene)
+
+
+def _visual_sound(pdf: DossierPDF, dossier: dict, scenes: list[dict]) -> None:
+    _sec(pdf, "Shot list, visual and sound")
+    shots = [s for s in (_clean(x) for x in dossier.get("shot_list") or []) if s]
+    if shots:
+        _label(pdf, f"Shot list · {len(shots)} {'shot' if len(shots) == 1 else 'shots'}")
+        pdf.ln(1)
+        rows = []
+        for n, shot in enumerate(shots, start=1):
+            idx = match_shot_to_beat(shot, [{"visual": s.get("show")} for s in scenes])
+            where = f"{scenes[idx]['n']}. {_clip(scenes[idx].get('purpose'), 40)}" if idx is not None else "any"
+            rows.append((str(n), shot, where))
+        _table(pdf, ("#", "Shot", "Scene"), rows, (10, 112, 52))
+    else:
+        _mc(pdf, "The script lists no separate shots. Follow the scene directions.",
+            size=10, color=MUTED, align="L")
+        pdf.ln(2)
+    rows = [(str(s.get("n")), _clip(s.get("purpose"), 40), _clean(s.get("on_screen")) or "—",
+             _clean(s.get("sound_cue")) or "—", _clean(s.get("humor_cue")) or "—",
+             _clean(s.get("transition")) or "—") for s in scenes]
+    _ensure(pdf, 30)
+    _label(pdf, "Visual and sound directions")
+    pdf.ln(1)
+    if not _sparse_table(pdf, ("#", "Scene", "On screen", "Sound", "Humour", "Transition"),
+                         rows, (8, 36, 34, 34, 34, 28), keep=2):
+        _mc(pdf, "No sound cues, transitions or on-screen text are stored on this version.",
+            size=10, color=MUTED, align="L")
+        pdf.ln(2)
+
+
+def _sparse_table(pdf: DossierPDF, headings: tuple, rows: list[tuple], widths: tuple,
+                  *, keep: int = 1) -> bool:
+    """A table without the columns (after the first ``keep``) that are empty
+    in every row; widths are shared out again. False when nothing is left."""
+    cols = [i for i in range(len(headings))
+            if i < keep or any(_clean(r[i]) not in ("", "—") for r in rows)]
+    if len(cols) <= keep:
+        return False
+    fixed = sum(widths[i] for i in cols if i < keep)
+    flex = [widths[i] for i in cols if i >= keep]
+    scale = (sum(widths) - fixed) / sum(flex)
+    new_widths = tuple(widths[i] if i < keep else widths[i] * scale for i in cols)
+    _table(pdf, tuple(headings[i] for i in cols), [tuple(r[i] for i in cols) for r in rows],
+           new_widths)
+    return True
+
+
+def _edit_rows(scenes: list[dict]) -> list[tuple]:
+    return [(str(s.get("n")), _span(s), _clip(s.get("purpose"), 40),
+             _clean(s.get("edit")) or "—",
+             ", ".join(_clean(b) for b in s.get("broll") or [] if _clean(b)) or "—")
+            for s in scenes]
+
+
+def _edit_plan(pdf: DossierPDF, dossier: dict, scenes: list[dict]) -> None:
+    _sec(pdf, "Editing plan", new_page="auto")
+    editing = dossier.get("editing_instructions") or {}
+    if scenes:
+        _label(pdf, "Cut order and timeline")
+        pdf.ln(1)
+        _table(pdf, ("#", "Time", "Scene", "Edit", "B-roll slot"), _edit_rows(scenes),
+               (8, 24, 40, 56, 46))
+    _label_value(pdf, "Visual rhythm", editing.get("visual_rhythm"))
+    _label_value(pdf, "Captions", editing.get("captions"))
+    _recording_status(pdf, dossier)
+    _decisions(pdf, dossier)
+    delivery = dossier.get("delivery_requirements") or {}
+    _ensure(pdf, 30)
+    _label(pdf, "Delivery")
+    _kv_rows(pdf, [("Output", delivery.get("output_format")),
+                   ("File name", delivery.get("file_naming")),
+                   ("Submission", delivery.get("submission")),
+                   ("Assignee", delivery.get("assignee")),
+                   ("Due date", delivery.get("due_date"))])
+
+
+def _recording_status(pdf: DossierPDF, dossier: dict) -> None:
+    progress = [p for p in dossier.get("recording_progress") or [] if isinstance(p, dict)]
+    if not progress:
+        return
+    _ensure(pdf, 30)
+    _label(pdf, "Footage received")
+    pdf.ln(1)
+    rows = []
+    for p in progress:
+        takes = [t for t in p.get("takes") or [] if isinstance(t, dict)]
+        names = "; ".join(
+            f"{_clip(t.get('filename') or 'take', 34)}"
+            + (f" ({float(t['duration_seconds']):.0f} s)" if t.get("duration_seconds") else "")
+            + (" ★" if t.get("selected") else "")
+            for t in takes) or "—"
+        status = str(p.get("status") or "todo") + (" (script changed)" if p.get("stale") else "")
+        rows.append((str(p.get("n")), _clip(p.get("purpose"), 36), status, names,
+                     _clean(p.get("note")) or "—"))
+    _table(pdf, ("#", "Scene", "Status", "Takes (★ chosen)", "Note"), rows, (8, 38, 26, 62, 40))
+
+
+def _decisions(pdf: DossierPDF, dossier: dict) -> None:
+    decisions = dossier.get("edit_decisions") or {}
+    cuts = [c for c in decisions.get("cuts") or [] if isinstance(c, dict)]
+    if not cuts:
+        return
+    _ensure(pdf, 30)
+    _label(pdf, "Assembly decisions · from the editing pipeline")
+    pdf.ln(1)
+    _table(pdf, ("#", "Take", "In", "Out", "Timeline", "Match"), [
+        (str(c.get("scene_n")), _clip(c.get("filename") or c.get("take_id"), 40),
+         f"{float(c.get('in_s') or 0):.2f}", f"{float(c.get('out_s') or 0):.2f}",
+         f"{timecode(c.get('timeline_start_s'))}–{timecode(c.get('timeline_end_s'))}",
+         f"{float(c.get('alignment') or 0):.0%}")
+        for c in cuts], (8, 62, 18, 18, 40, 28))
+
+
+def _shorts_section(pdf: DossierPDF, dossier: dict) -> None:
+    _sec(pdf, "Potential Shorts")
+    shorts = [s for s in (dossier.get("packaging") or {}).get("shorts") or [] if isinstance(s, dict)]
+    if not shorts:
+        _mc(pdf, "No Short is saved on this script version.", size=10.5, color=MUTED, align="L")
+        pdf.ln(2)
+        return
+    _table(pdf, ("#", "Title", "From scene", "Say"), [
+        (str(n), _clean(s.get("title")) or "—", _clean(s.get("from_beat")) or "—",
+         _clean(s.get("script") or s.get("hook")) or "—")
+        for n, s in enumerate(shorts, start=1)
+    ], (8, 44, 36, 86))
+
+
+def _publishing(pdf: DossierPDF, dossier: dict, scenes: list[dict]) -> None:
+    _sec(pdf, "Publishing", new_page="auto")
+    packaging = dossier.get("packaging") or {}
+    label = ("Publishing description" if packaging.get("description_saved")
+             else "Description draft — not saved on the script")
+    _note_box(pdf, label, packaging.get("description_draft") or "—",
+              fill=(255, 255, 255), bar=RULE)
+    if scenes:
+        start, lines = 0, []
+        for s in scenes:
+            lines.append(f"{timecode(start)} {_clean(s.get('purpose'))}")
+            start += int(s.get("duration_s") or 0)
+        _ensure(pdf, 30)
+        _label(pdf, "Chapters · planned timings, re-time against the final cut")
+        for line in lines:
+            _mc(pdf, line, size=10, height=5.4)
+        pdf.ln(2)
+    _list(pdf, "Alternative titles", packaging.get("alternative_titles"), size=10)
+    _mc(pdf, "ClipDesk prepares this package; it does not post anywhere. Publish it yourself "
+             "and record the link on the idea.", size=9, height=5, color=FAINT, align="L")
+
+
+def _sources(pdf: DossierPDF, dossier: dict) -> None:
+    _sec(pdf, "Original sources")
+    evidence = [e for e in (dossier.get("why_this_video") or {}).get("evidence") or []
+                if isinstance(e, dict)]
+    if not evidence:
+        _mc(pdf, "No sources are stored for this version.", size=10.5, color=MUTED, align="L")
+        return
+    for n, e in enumerate(evidence, start=1):
+        url = _clean(e.get("url"))
+        title = _clean(e.get("title"))
+        if not title or title == url:
+            title = "Untitled source"
+        _ensure(pdf, 16)
+        _mc(pdf, f"{n}. {_clip(title, 160)}", size=10.5, height=5.6)
+        when = e.get("published_at") or e.get("retrieved_at")
+        meta = " · ".join(x for x in (_when(when) if when else "", url) if x)
+        _mc(pdf, meta, size=8.5, height=4.6, color=MUTED, align="L")
+        pdf.ln(2)
+
+
+# ============================================== round4/I: recording script
+
+def _doc_head(pdf: DossierPDF, dossier: dict, draft: bool, subtitle: str) -> None:
+    brief = dossier.get("executive_brief") or {}
+    pdf.add_page()
+    pdf.set_fill_color(*ACCENT)
+    pdf.rect(0, 0, 4, pdf.h, style="F")
+    _mc(pdf, f"CLIPDESK  ·  {pdf.clipdesk_kind.upper()}", size=8.5, height=5, color=ACCENT, align="L")
+    pdf.ln(1)
+    _mc(pdf, brief.get("title") or "Untitled", size=18, height=8.6, bold=True)
+    pdf.ln(1)
+    _mc(pdf, subtitle, size=10, height=5.4, color=MUTED, align="L")
+    pdf.ln(2)
+    version = dossier.get("script_version")
+    if draft:
+        _chip(pdf, f"  DRAFT · v{version} · NEEDS FACT CHECK  ", ACCENT)
+    else:
+        _chip(pdf, f"  APPROVED SCRIPT · v{version}  ", OK)
+    pdf.ln(9)
+
+
+def _recording_doc(pdf: DossierPDF, dossier: dict, scenes: list[dict], draft: bool) -> None:
+    runtime = sum(int(s.get("duration_s") or 0) for s in scenes)
+    _doc_head(pdf, dossier, draft,
+              f"{len(scenes)} scenes · {timecode(runtime)} planned · say the lines, "
+              "tick each scene when it is in the can")
+    prep = dossier.get("preparation") or {}
+    equipment = dossier.get("equipment") or {}
+    _checklist(pdf, "Before you start",
+               list(prep.get("recording_prep") or []) + list(prep.get("demo_requirements") or [])
+               + list(equipment.get("resources") or []) + list(prep.get("setup_checklist") or []))
+    hook = (dossier.get("spoken_script") or {}).get("hook")
+    first_say = " ".join(scenes[0].get("say") or []) if scenes else ""
+    if _clean(hook) and _norm(hook) not in _norm(first_say):
+        _note_box(pdf, "Say — opening hook", hook, fill=(255, 255, 255))
+    for scene in scenes:
+        _keep(pdf, _scene_height(pdf, scene, say_size=14, detail=True, ticks=True))
+        _scene_head(pdf, scene, len(scenes), needed=0)
+        _say_block(pdf, scene, size=14)
+        pdf.ln(1)
+        _scene_detail(pdf, scene)
+        _ensure(pdf, 9)
+        y = pdf.get_y()
+        pdf.set_draw_color(*MUTED)
+        for i, label in enumerate(("Recorded", "Skipped", "Take no. ____")):
+            x = pdf.l_margin + i * 34
+            if i < 2:
+                pdf.rect(x, y + 1.2, 3.4, 3.4)
+            pdf.set_xy(x + (5 if i < 2 else 0), y)
+            pdf.set_font("noto", size=9)
+            pdf.set_text_color(*MUTED)
+            pdf.cell(30, 6, label)
+        pdf.set_xy(pdf.l_margin, y + 8)
+        pdf.set_draw_color(*RULE)
+        pdf.line(pdf.l_margin, pdf.get_y(), pdf.w - pdf.r_margin, pdf.get_y())
+        pdf.ln(2)
+    payoff = (dossier.get("spoken_script") or {}).get("payoff")
+    if _clean(payoff):
+        last_say = " ".join(scenes[-1].get("say") or []) if scenes else ""
+        if _norm(payoff) not in _norm(last_say):
+            _note_box(pdf, "Say — close", payoff, bar=OK, fill=(255, 255, 255))
+
+
+# =============================================== round4/I: editing hand-off
+
+def _editing_doc(pdf: DossierPDF, dossier: dict, scenes: list[dict], draft: bool,
+                 claims: list[dict]) -> None:
+    runtime = sum(int(s.get("duration_s") or 0) for s in scenes)
+    _doc_head(pdf, dossier, draft,
+              f"{len(scenes)} scenes · {timecode(runtime)} planned runtime · cut in this order")
+    unresolved = [c for c in claims if c.get("status") in ("UNSUPPORTED", "DISPUTED")]
+    fact = dossier.get("fact_checking") or {}
+    if unresolved or fact.get("outcome_pending"):
+        _note_box(pdf, "Fact check — before export",
+                  "\n".join([f"Unresolved: {_clip(c.get('text'), 140)}" for c in unresolved]
+                            + (["Experiment outcome not recorded yet: keep the real result, "
+                                "never a scripted one."] if fact.get("outcome_pending") else [])),
+                  bar=ACCENT)
+    _recording_status(pdf, dossier)
+    if scenes:
+        _ensure(pdf, 30)
+        _label(pdf, "Timeline")
+        pdf.ln(1)
+        _table(pdf, ("#", "Time", "Scene", "Edit", "B-roll slot"), _edit_rows(scenes),
+               (8, 24, 40, 56, 46))
+        rows = [(str(s.get("n")), _clean(s.get("on_screen")) or "—",
+                 _clean(s.get("sound_cue")) or "—", _clean(s.get("humor_cue")) or "—",
+                 _clean(s.get("transition")) or "—") for s in scenes]
+        if any(r[1:] != ("—",) * 4 for r in rows):
+            _ensure(pdf, 30)
+            _label(pdf, "Graphics, sound and transitions")
+            pdf.ln(1)
+            _sparse_table(pdf, ("#", "On screen", "Sound cue", "Humour beat", "Transition"),
+                          rows, (8, 44, 44, 44, 34), keep=1)
+    real = [s for s in scenes if s.get("depends_on_real_result")]
+    if real:
+        _list(pdf, "Scenes that must show a real, recorded result",
+              [f"Scene {s.get('n')}: {_clean(s.get('purpose'))}" for s in real])
+    _decisions(pdf, dossier)
+    editing = dossier.get("editing_instructions") or {}
+    _label_value(pdf, "Captions", editing.get("captions"))
+    _label_value(pdf, "Visual rhythm", editing.get("visual_rhythm"))
+    shorts = [s for s in (dossier.get("packaging") or {}).get("shorts") or [] if isinstance(s, dict)]
+    if shorts:
+        _ensure(pdf, 28)
+        _label(pdf, "Shorts to cut")
+        pdf.ln(1)
+        _table(pdf, ("#", "Title", "From scene", "Lines"), [
+            (str(n), _clean(s.get("title")) or "—", _clean(s.get("from_beat")) or "—",
+             _clean(s.get("script") or s.get("hook")) or "—")
+            for n, s in enumerate(shorts, start=1)], (8, 44, 36, 86))
+    delivery = dossier.get("delivery_requirements") or {}
+    _ensure(pdf, 30)
+    _label(pdf, "Delivery")
+    _kv_rows(pdf, [("Output", delivery.get("output_format")),
+                   ("File name", delivery.get("file_naming")),
+                   ("Submission", delivery.get("submission"))])
