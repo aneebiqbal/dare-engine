@@ -1,0 +1,498 @@
+/* 01 — Hero. Headline first, stage beside it; nothing waits for the canvas. */
+
+.cd-hero {
+  position: relative;
+  padding-top: clamp(6.25rem, 11vh, 8.5rem);
+  padding-bottom: clamp(2rem, 4vh, 3.5rem);
+}
+.cd-hero__inner {
+  min-height: calc(100svh - clamp(6.25rem, 11vh, 8.5rem) - 1.5rem);
+}
+
+/* Highlights and the install path, directly under the fold. */
+.cd-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 3vw, 3rem);
+  align-items: stretch;
+  margin-top: clamp(2rem, 5vh, 4rem);
+  padding-top: clamp(1.5rem, 3vh, 2.5rem);
+  border-top: 1.5px solid var(--graphite);
+}
+.cd-strip__facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.cd-strip__facts li {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 90;
+  font-weight: 620;
+  font-size: clamp(1.05rem, 1.35vw, 1.3rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.cd-strip__run {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--graphite);
+  color: var(--porcelain);
+  text-decoration: none;
+  transition: box-shadow var(--dur-2) var(--ease-out);
+}
+.cd-strip__run:hover {
+  box-shadow: 5px 5px 0 0 var(--lime);
+}
+.cd-strip__run .cd-label {
+  grid-column: 1 / -1;
+  color: var(--lime);
+}
+.cd-strip__run code {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) {
+  .cd-strip {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .cd-hero__inner {
+    min-height: 0;
+  }
+  .cd-strip__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.cd-hero__inner {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto auto 1fr;
+  column-gap: clamp(1rem, 2vw, 2rem);
+  align-content: start;
+}
+.cd-hero__eyebrow {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 clamp(1rem, 2.2vh, 1.75rem);
+  color: var(--muted);
+}
+.cd-hero__dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 1.5px var(--graphite);
+  animation: cd-blink 2.4s var(--ease-in-out) infinite;
+}
+@keyframes cd-blink {
+  50% {
+    transform: scale(0.6);
+  }
+}
+
+.cd-hero__title {
+  grid-column: 1 / -1;
+  position: relative;
+  z-index: 2;
+  /* The serif word and the tight leading need a little room. */
+  padding-bottom: 0.06em;
+}
+.cd-hero__line {
+  display: block;
+  white-space: nowrap;
+}
+.cd-hero__line > span {
+  display: inline-block;
+  animation: cd-hero-word var(--dur-4) var(--ease-out) both;
+  animation-delay: calc(60ms + var(--w) * 55ms);
+}
+/* No opacity in the entrance: the headline is the LCP element and paints at once. */
+@keyframes cd-hero-word {
+  from {
+    transform: translateY(0.42em) rotate(2.5deg);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    transform: none;
+    clip-path: inset(-0.2em -0.2em -0.2em -0.2em);
+  }
+}
+.cd-hero__ideas {
+  position: relative;
+  z-index: 0;
+}
+.cd-hero__ideas::before {
+  content: "";
+  position: absolute;
+  inset: 16% -0.06em 8% -0.06em;
+  z-index: -1;
+  background: var(--lime);
+  border-radius: 0.1em;
+  transform-origin: left center;
+  transform: rotate(-1.4deg);
+  animation: cd-hero-mark 900ms var(--ease-out) 620ms both;
+}
+@keyframes cd-hero-mark {
+  from {
+    transform: scaleX(0) rotate(-1.4deg);
+  }
+}
+
+.cd-hero__copy {
+  grid-column: 1 / span 4;
+  grid-row: 3;
+  align-self: start;
+  display: grid;
+  gap: clamp(1.1rem, 2.4vh, 1.75rem);
+  justify-items: start;
+  padding-top: clamp(1.5rem, 4vh, 3rem);
+  position: relative;
+  z-index: 2;
+}
+.cd-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+.cd-hero__gh {
+  font-size: 0.95rem;
+}
+
+/* ----------------------------------------------------------------- stage */
+
+.cd-hero__stage {
+  grid-column: 5 / -1;
+  grid-row: 3;
+  position: relative;
+  min-height: clamp(21rem, 50vh, 36rem);
+  margin-top: clamp(-3.5rem, -5vh, -1rem);
+  margin-right: calc(var(--gutter) * -0.5);
+}
+.cd-hero__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Fragments dissolve at the edges instead of being cut by the box. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 92%, transparent),
+    linear-gradient(to bottom, transparent, #000 10%, #000 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 92%, transparent),
+    linear-gradient(to bottom, transparent, #000 10%, #000 86%, transparent);
+  mask-composite: intersect;
+}
+.cd-hero__stagebar {
+  position: absolute;
+  right: calc(var(--gutter) * 0.5);
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.cd-ho {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-size: 0.82rem;
+}
+.cd-ho > * {
+  position: absolute;
+  opacity: 0;
+  transition:
+    opacity 380ms ease,
+    transform 900ms var(--ease-out);
+}
+.cd-ho .cd-label {
+  font-size: 0.58rem;
+  color: var(--muted);
+  display: block;
+}
+
+/* Everything is born at the "Invent" hub (36% / 50%) and travels outward. */
+.cd-ho__card {
+  left: 57%;
+  top: 4%;
+  width: min(19rem, 36%);
+  padding: 0.95rem 1rem 1rem;
+  background: var(--graphite);
+  color: var(--porcelain);
+  border-radius: 1rem;
+  display: grid;
+  gap: 0.5rem;
+  transform: translate(-70%, 130%) scale(0.3) rotate(-8deg);
+  box-shadow: 6px 6px 0 0 var(--lime);
+}
+.cd-ho__card .cd-label {
+  color: var(--lime);
+}
+.cd-ho__card strong {
+  font-family: var(--font-display);
+  font-stretch: 84%;
+  font-weight: 650;
+  font-size: clamp(1.05rem, 1.5vw, 1.35rem);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+.cd-ho__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a9a49b;
+}
+.cd-ho__meta i {
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: var(--lime);
+}
+
+.cd-ho__script {
+  left: 71%;
+  top: 36%;
+  width: min(13rem, 25%);
+  padding: 0.9rem 0.95rem 1.05rem;
+  background: var(--paper);
+  border: 1.5px solid var(--graphite);
+  border-radius: 0.75rem;
+  display: grid;
+  gap: 0.42rem;
+  transform: translate(-120%, 20%) scale(0.3) rotate(10deg);
+}
+.cd-ho__script b {
+  display: block;
+  height: 0.38rem;
+  border-radius: 2px;
+  background: var(--graphite);
+  width: var(--l);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 700ms var(--ease-out);
+}
+.cd-ho__script b.is-hi {
+  background: var(--lime);
+  box-shadow: 0 0 0 1px var(--graphite);
+}
+
+.cd-ho__timeline {
+  left: 49%;
+  bottom: 13%;
+  width: 30%;
+  transform: translate(-30%, -60%) scale(0.4);
+  display: grid;
+  gap: 0.4rem;
+}
+.cd-ho__track {
+  position: relative;
+  height: 1.9rem;
+  border-radius: 0.4rem;
+  background: var(--sand);
+  border: 1.5px solid var(--graphite);
+  overflow: hidden;
+}
+.cd-ho__track i {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: var(--x);
+  width: var(--wd);
+  border-radius: 3px;
+  background: var(--graphite);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 600ms var(--ease-out);
+}
+.cd-ho .is-lime {
+  background: var(--lime) !important;
+  box-shadow: inset 0 0 0 1.5px var(--graphite);
+}
+.cd-ho .is-coral {
+  background: var(--coral) !important;
+  box-shadow: inset 0 0 0 1.5px var(--graphite);
+}
+.cd-ho .is-lav {
+  background: var(--lavender) !important;
+  box-shadow: inset 0 0 0 1.5px var(--graphite);
+}
+
+.cd-ho__shorts {
+  right: 1.5%;
+  bottom: 11%;
+  display: flex;
+  gap: 0.45rem;
+  transform: translate(-40%, -40%) scale(0.4);
+}
+.cd-ho__shorts span {
+  width: clamp(2.1rem, 3.4vw, 3.1rem);
+  aspect-ratio: 9 / 16;
+  border-radius: 0.5rem;
+  transform: translateY(1.5rem) rotate(0deg);
+  opacity: 0;
+  transition:
+    transform 800ms var(--spring),
+    opacity 300ms ease;
+}
+
+/* phase 3: the concept appears */
+[data-phase="3"] .cd-ho__card,
+[data-phase="4"] .cd-ho__card {
+  opacity: 1;
+  transform: rotate(-2.5deg);
+}
+/* phase 4: it unfolds */
+[data-phase="4"] .cd-ho__script {
+  opacity: 1;
+  transform: rotate(3deg);
+  transition-delay: 250ms;
+}
+[data-phase="4"] .cd-ho__script b {
+  transform: none;
+  transition-delay: calc(650ms + var(--n, 0) * 110ms);
+}
+.cd-ho__script b:nth-of-type(2) { --n: 1; }
+.cd-ho__script b:nth-of-type(3) { --n: 2; }
+.cd-ho__script b:nth-of-type(4) { --n: 3; }
+.cd-ho__script b:nth-of-type(5) { --n: 4; }
+[data-phase="4"] .cd-ho__timeline {
+  opacity: 1;
+  transform: none;
+  transition-delay: 1100ms;
+}
+[data-phase="4"] .cd-ho__track i {
+  transform: none;
+  transition-delay: calc(1450ms + var(--n, 0) * 90ms);
+}
+.cd-ho__track i:nth-child(2) { --n: 1; }
+.cd-ho__track i:nth-child(3) { --n: 2; }
+.cd-ho__track i:nth-child(4) { --n: 3; }
+.cd-ho__track i:nth-child(5) { --n: 4; }
+.cd-ho__track i:nth-child(6) { --n: 5; }
+[data-phase="4"] .cd-ho__shorts {
+  opacity: 1;
+  transform: none;
+  transition-delay: 2000ms;
+}
+[data-phase="4"] .cd-ho__shorts span {
+  opacity: 1;
+  transform: translateY(0) rotate(var(--r, 0deg));
+}
+[data-phase="4"] .cd-ho__shorts span:nth-child(1) { --r: -6deg; transition-delay: 2150ms; }
+[data-phase="4"] .cd-ho__shorts span:nth-child(2) { --r: 2deg; transition-delay: 2270ms; }
+[data-phase="4"] .cd-ho__shorts span:nth-child(3) { --r: 8deg; transition-delay: 2390ms; }
+
+/* --------------------------------------------------------------- tablet */
+
+@media (max-width: 1100px) {
+  .cd-hero__copy {
+    grid-column: 1 / span 5;
+  }
+  .cd-hero__copy .cd-lede {
+    max-width: 26ch;
+  }
+  .cd-hero__stage {
+    grid-column: 6 / -1;
+    margin-top: 0;
+  }
+  .cd-ho__card {
+    left: 52%;
+    width: 44%;
+  }
+  .cd-ho__script {
+    left: 70%;
+    width: 28%;
+    top: 40%;
+  }
+}
+
+/* --------------------------------------------------------------- mobile */
+/* The headline breaks into three lines and the stage becomes a tall poster
+   under the actions rather than a shrunken side panel. */
+
+@media (max-width: 760px) {
+  .cd-hero {
+    min-height: 0;
+    padding-top: 6.25rem;
+  }
+  .cd-hero__inner {
+    grid-template-rows: none;
+  }
+  .cd-hero__title {
+    font-size: clamp(3.3rem, 16.4vw, 6rem);
+  }
+  .cd-hero__line {
+    white-space: normal;
+  }
+  .cd-hero__line:first-child > span:nth-child(4) {
+    display: block;
+    float: left;
+    margin-right: 0.22em;
+  }
+  .cd-hero__copy {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    padding-top: 1.5rem;
+  }
+  .cd-hero__actions {
+    width: 100%;
+  }
+  .cd-hero__actions .cd-btn {
+    flex: 1 1 100%;
+  }
+  .cd-hero__stage {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    margin: 1.25rem calc(var(--gutter) * -1) 0;
+    min-height: 31rem;
+  }
+  .cd-hero__stagebar {
+    right: var(--gutter);
+    left: var(--gutter);
+    justify-content: space-between;
+  }
+  .cd-ho__card {
+    left: 6%;
+    top: 55%;
+    width: 60%;
+  }
+  .cd-ho__script {
+    left: 60%;
+    top: 62%;
+    width: 34%;
+  }
+  .cd-ho__timeline {
+    left: 6%;
+    bottom: 11%;
+    width: 50%;
+  }
+  .cd-ho__shorts {
+    right: 6%;
+    bottom: 10.5%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-hero__line > span,
+  .cd-hero__ideas::before,
+  .cd-hero__dot {
+    animation: none;
+  }
+}

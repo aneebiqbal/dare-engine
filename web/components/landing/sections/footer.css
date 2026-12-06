@@ -1,0 +1,162 @@
+/* Footer. Spacious graphite, closed by a cropped giant wordmark. */
+
+.cd-ft {
+  position: relative;
+  padding-top: clamp(4.5rem, 9vw, 9rem);
+  border-top: 1px solid var(--line);
+  overflow: clip;
+}
+.cd-ft__top {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: clamp(2.5rem, 6vw, 6rem);
+}
+.cd-ft__brand {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+  justify-items: start;
+}
+.cd-ft a.cd-ft__logo {
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: var(--porcelain);
+  color: var(--graphite);
+}
+.cd-ft__tag {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 88, "opsz" 48;
+  font-weight: 660;
+  font-size: clamp(1.7rem, 2.8vw, 2.6rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.cd-ft__tag .cd-serif {
+  display: block;
+  color: var(--lime);
+}
+.cd-ft__status {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.cd-ft__nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2rem clamp(1rem, 2vw, 2rem);
+}
+.cd-ft__nav h2 {
+  margin: 0 0 1rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.cd-ft__nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cd-ft__nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  font-size: 1.02rem;
+  text-decoration: none;
+  background: linear-gradient(var(--lime), var(--lime)) 0 calc(100% - 0.55rem) / 0% 1.5px no-repeat;
+  transition: background-size var(--dur-2) var(--ease-out);
+}
+.cd-ft__nav a:hover {
+  background-size: 100% 1.5px;
+}
+.cd-ft__nav a svg {
+  opacity: 0.55;
+}
+
+.cd-ft__word {
+  margin-top: clamp(3rem, 8vw, 7rem);
+  line-height: 0.74;
+  text-align: center;
+  /* Cropped by the footer edge: only the top two thirds of the word shows. */
+  height: 19.5vw;
+  overflow: clip;
+  user-select: none;
+}
+.cd-ft__word span {
+  display: block;
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 88, "opsz" 96;
+  font-weight: 760;
+  font-size: 29.5vw;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgb(245 242 234 / 0.32);
+  background: linear-gradient(to top, var(--lime) calc(var(--p, 1) * 62%), transparent calc(var(--p, 1) * 62%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  transform: translateY(calc((1 - var(--p, 1)) * 18%));
+}
+
+.cd-ft__base {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  padding-block: 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+  background: var(--graphite);
+  border-top: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cd-ft__base p {
+  margin: 0;
+}
+.cd-ft .cd-ft__base a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: none;
+  color: var(--fg);
+}
+
+@media (max-width: 1000px) {
+  .cd-ft__top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .cd-ft__nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.25rem 1rem;
+  }
+  .cd-ft__word {
+    height: 21vw;
+  }
+}
+
+/* `.cd a { color: inherit }` in the foundation outranks the single-class button
+   colours when a button is an anchor. Restated here with enough specificity so
+   link-buttons keep their own ink on every tone. (Belongs in landing.css.) */
+.cd a.cd-btn {
+  color: var(--bg);
+}
+.cd a.cd-btn--lime {
+  color: var(--graphite);
+}
+.cd a.cd-btn--ghost {
+  color: var(--fg);
+}
+.cd a.cd-btn--ghost:hover {
+  color: var(--bg);
+}

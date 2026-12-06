@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<title>Clipdesk social image template</title>
+<style>
+  @font-face { font-family: "Bricolage"; src: url("../../../web/app/landing/fonts/bricolage-grotesque-latin-standard.woff2") format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; }
+  @font-face { font-family: "Instrument"; src: url("../../../web/app/landing/fonts/instrument-serif-latin-italic.woff2") format("woff2"); font-style: italic; }
+  @font-face { font-family: "Geist"; src: url("../../../web/node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "GeistMono"; src: url("../../../web/node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; }
+  :root { --porcelain: #f5f2ea; --graphite: #151515; --lime: #d4ff45; --coral: #ff725e; --lavender: #b9a7ff; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 100%; height: 100%; }
+  body { background: var(--porcelain); color: var(--graphite); font-family: "Geist", sans-serif; overflow: hidden; }
+  .card { position: relative; width: 100vw; height: 100vh; padding: 5.6vmin 6vmin; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; }
+  .top, .bot { display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 2; }
+  .brand { display: flex; align-items: center; gap: 1.6vmin; font: 700 5.2vmin/1 "Bricolage"; font-variation-settings: "wdth" 86; letter-spacing: -0.04em; }
+  .brand svg { width: 5.4vmin; height: 5.4vmin; }
+  .mono { font: 400 2.2vmin/1.3 "GeistMono", monospace; letter-spacing: 0.14em; text-transform: uppercase; }
+  h1 { align-self: center; position: relative; z-index: 2; font: 700 var(--fs, 15.4vmin)/0.9 "Bricolage"; font-variation-settings: "wdth" 88, "opsz" 72; letter-spacing: -0.03em; }
+  h1 em { font: italic 400 1.04em/0.9 "Instrument", serif; letter-spacing: -0.02em; }
+  h1 mark { background: none; color: inherit; position: relative; white-space: nowrap; }
+  h1 mark::before { content: ""; position: absolute; inset: 12% -0.06em 6% -0.06em; background: var(--lime); border-radius: 0.1em; transform: rotate(-1.4deg); z-index: -1; }
+  .pill { padding: 1.5vmin 2.6vmin; border-radius: 99vmin; background: var(--graphite); color: var(--porcelain); font: 500 2.5vmin/1 "GeistMono", monospace; }
+  .brain { position: absolute; right: -6vmin; bottom: -14vmin; width: 78vmin; opacity: 0.95; z-index: 1; }
+  .dark { background: var(--graphite); color: var(--porcelain); }
+  .dark h1 mark { color: var(--graphite); }
+  .dark .pill { background: var(--lime); color: var(--graphite); }
+  .lime { background: var(--lime); }
+  .lime h1 mark::before { background: var(--porcelain); }
+  .play { position: absolute; right: 9vmin; top: 50%; translate: 0 -50%; width: 30vmin; height: 30vmin; border-radius: 50%; background: var(--lime); display: grid; place-items: center; z-index: 1; }
+  .play::after { content: ""; border-left: 11vmin solid var(--graphite); border-top: 7vmin solid transparent; border-bottom: 7vmin solid transparent; translate: 1.4vmin 0; }
+  h1 { --fs: 17vmin; }
+  .tall { grid-template-rows: auto auto 1fr auto; }
+  .tall h1 { --fs: 12.4vmin; align-self: start; margin-top: 9vmin; }
+  .tall #kicker, .tall #sub { display: none; }
+  .tall .bot { justify-content: flex-start; grid-row: 4; }
+  .tall .brain { right: auto; left: 50%; translate: -50% 0; bottom: 16vmin; width: 84vmin; }
+  .tall.sq h1 { margin-top: 5vmin; }
+  .tall.sq .brain { left: auto; right: -16vmin; translate: none; bottom: -20vmin; width: 62vmin; }
+  .banner h1 { --fs: 22vmin; }
+  .banner .brain { width: 120vmin; bottom: -40vmin; right: 2vmin; }
+  .chips { position: absolute; z-index: 1; inset: 0; }
+  .chips i { position: absolute; font: 500 2.4vmin/1 "GeistMono", monospace; font-style: normal; padding: 1.4vmin 2.2vmin; border: 0.3vmin solid var(--graphite); border-radius: 99vmin; background: var(--porcelain); }
+</style>
+<body>
+  <div class="card" id="card">
+    <div class="top">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M10.2 3.2C6 3.2 2.6 7 2.6 12s3.4 8.8 7.6 8.8V3.2Z" fill="currentColor" /><path d="M13.8 3.2c4.2 0 7.6 3.8 7.6 8.8s-3.4 8.8-7.6 8.8V3.2Z" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="12" r="2.3" fill="#D4FF45" stroke="currentColor" stroke-width="1.2" /></svg>
+        clipdesk
+      </div>
+      <div class="mono" id="kicker">Open source · MIT · runs on your machine</div>
+    </div>
+    <h1 id="headline"></h1>
+    <div class="bot">
+      <div class="mono" id="sub">Your creative brain. On autopilot.</div>
+      <div class="pill" id="pill">github.com/aneebiqbal/dare-engine</div>
+    </div>
+    <svg class="brain" id="brain" viewBox="-110 -90 220 180" fill="none"></svg>
+  </div>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const v = q.get("v") || "default";
+    const H = {
+      default: "Never run out of<br><em>great</em> video <mark>ideas.</mark>",
+      film: "Your creative brain.<br><em>On <mark>autopilot.</mark></em>",
+      oss: "Creativity shouldn’t<br>live in a <mark>closed box.</mark>",
+      idea: "Not another list of trends.<br><em>Ideas <mark>worth filming.</mark></em>",
+      local: "Your ideas.<br>Your machine.<br><em>Your <mark>control.</mark></em>",
+    };
+    const card = document.getElementById("card");
+    document.getElementById("headline").innerHTML = H[q.get("h") || v] || H.default;
+    if (q.get("tone")) card.classList.add(q.get("tone"));
+    if (q.get("layout")) card.classList.add(...q.get("layout").split("."));
+    if (v === "film") { const p = document.createElement("div"); p.className = "play"; card.appendChild(p); document.getElementById("brain").remove(); document.getElementById("sub").textContent = "The launch film · 43 seconds"; }
+    if (q.get("repo")) document.getElementById("pill").textContent = q.get("repo");
+    // The Brain mark: the same two-hemisphere network as the site, drawn deterministically.
+    const svg = document.getElementById("brain");
+    if (svg) {
+      let a = 7; const r = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      const L = { cx: 36, rx: 60, cy: 2, ry: 74, inner: 5.2, n: 2.5 };
+      const wob = (g, o) => 1 + o * (0.045 * Math.sin(g * 7 + 1.1) + 0.02 * Math.cos(g * 3 + 0.4));
+      const inside = (x, y) => { const s = x < 0 ? -1 : 1; const dx = ((x - s * L.cx) / L.rx) * s, dy = (y - L.cy) / L.ry; const w = wob(Math.atan2(dy, dx), dx > 0 ? 1 : 0.15); return Math.abs(dx) ** L.n * (dx < 0 ? L.inner : 1) + Math.abs(dy) ** L.n < w ** L.n * 0.86; };
+      const ink = getComputedStyle(card).color; const pts = []; let guard = 0;
+      while (pts.length < 150 && guard++ < 9000) { let best = null, bd = -1; for (let k = 0; k < 12; k++) { const x = r() * 210 - 105, y = r() * 180 - 90; if (!inside(x, y)) continue; let d = 1e9; for (const p of pts) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - y) ** 2); if (d > bd) { bd = d; best = [x, y]; } } if (best) pts.push(best); }
+      let out = "";
+      for (const s of [-1, 1]) { let d = ""; for (let i = 0; i <= 120; i++) { const g = -Math.PI / 2 + (i / 120) * Math.PI * 2, c = Math.cos(g), sn = Math.sin(g), w = wob(g, c > 0 ? 1 : 0.15), inn = c < 0 ? L.inner ** (-1 / L.n) : 1, e = 2 / L.n; d += (i ? "L" : "M") + (s * (L.cx + Math.sign(c) * Math.abs(c) ** e * L.rx * w * inn)).toFixed(1) + " " + (L.cy + Math.sign(sn) * Math.abs(sn) ** e * L.ry * w).toFixed(1); } out += `<path d="${d}Z" stroke="${ink}" stroke-width="1"/>`; }
+      pts.forEach((p, i) => { const near = pts.map((q2, j) => [j, (q2[0] - p[0]) ** 2 + (q2[1] - p[1]) ** 2, Math.sign(q2[0]) === Math.sign(p[0])]).filter((n) => n[0] !== i && n[2]).sort((x, y) => x[1] - y[1]).slice(0, 3); for (const n of near) if (n[1] < 750) out += `<path d="M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${pts[n[0]][0].toFixed(1)} ${pts[n[0]][1].toFixed(1)}" stroke="${ink}" stroke-width="0.35" opacity="0.5"/>`; });
+      pts.forEach((p, i) => { const hub = i % 21 === 0; const c = hub ? "#D4FF45" : i % 13 === 0 ? "#FF725E" : i % 11 === 0 ? "#B9A7FF" : ink; out += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${hub ? 3 : 0.9 + r()}" fill="${c}" ${hub ? `stroke="${ink}" stroke-width="0.7"` : ""}/>`; });
+      svg.innerHTML = out;
+    }
+    document.fonts.ready.then(() => document.body.setAttribute("data-ready", "1"));
+  </script>
+</body>
+</html>

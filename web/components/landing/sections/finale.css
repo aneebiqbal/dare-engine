@@ -1,0 +1,155 @@
+/* 17 — Finale. A tall native-scroll track with a sticky stage; `--p` runs 0 → 1. */
+
+.cd-fin {
+  position: relative;
+  height: 230vh;
+  --p: 0;
+  /* Staged progress. */
+  --frame: clamp(0, calc((var(--p) - 0.5) / 0.22), 1); /* frame has formed */
+  --l1: clamp(0, calc((var(--p) - 0.42) / 0.2), 1);
+  --l2: clamp(0, calc((var(--p) - 0.56) / 0.2), 1);
+  --cta: clamp(0, calc((var(--p) - 0.74) / 0.16), 1);
+}
+.cd-fin__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: clip;
+  display: grid;
+  place-items: center;
+}
+.cd-fin__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* The Brain is alone and large at first, then steps back behind the words. */
+  transform: scale(calc(1.08 - var(--frame) * 0.08));
+  opacity: calc(1 - var(--l2) * 0.62);
+}
+.cd-fin__pre {
+  position: absolute;
+  left: 50%;
+  bottom: 4svh;
+  margin: 0;
+  transform: translateX(-50%);
+  color: var(--muted);
+  white-space: nowrap;
+  opacity: calc(1 - var(--l1) * 3);
+}
+.cd-fin__chrome {
+  position: absolute;
+  inset: clamp(5.5rem, 12svh, 7.5rem) var(--gutter) auto;
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  opacity: var(--frame);
+}
+.cd-fin__chrome span:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--coral);
+}
+
+.cd-fin__copy {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding-inline: var(--gutter);
+  display: grid;
+  justify-items: center;
+  gap: clamp(1.1rem, 2.6svh, 2rem);
+  text-align: center;
+}
+.cd-fin__title {
+  font-size: clamp(3.1rem, 10.4vw, 10.5rem);
+  line-height: 0.86;
+  text-wrap: balance;
+}
+.cd-fin__title > span {
+  display: block;
+}
+.cd-fin__l1 {
+  opacity: var(--l1);
+  transform: translateY(calc((1 - var(--l1)) * 0.5em));
+  clip-path: inset(calc((1 - var(--l1)) * 100%) 0 -0.2em 0);
+}
+.cd-fin__l2 {
+  color: var(--lime);
+  opacity: var(--l2);
+  transform: translateY(calc((1 - var(--l2)) * 0.4em)) rotate(calc((1 - var(--l2)) * -3deg));
+  padding-bottom: 0.12em;
+}
+.cd-fin__sub {
+  margin: 0;
+  font-size: var(--fs-lede);
+  letter-spacing: -0.01em;
+  opacity: var(--cta);
+  transform: translateY(calc((1 - var(--cta)) * 1rem));
+}
+.cd-fin__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.7rem;
+  opacity: var(--cta);
+  translate: 0 calc((1 - var(--cta)) * 1.25rem);
+  /* Not reachable by pointer until it is visible. Keyboard focus scrolls it into its resolved state. */
+  pointer-events: none;
+}
+.cd-fin[style*="--p: 1"] .cd-fin__actions,
+.cd-fin[style*="--p: 0.9"] .cd-fin__actions,
+.cd-fin[style*="--p: 0.8"] .cd-fin__actions {
+  pointer-events: auto;
+}
+.cd-fin__actions:focus-within,
+.cd-fin__stage:focus-within .cd-fin__sub,
+.cd-fin__stage:focus-within .cd-fin__title > span {
+  opacity: 1;
+  transform: none;
+  translate: none;
+  clip-path: none;
+  pointer-events: auto;
+}
+
+@media (max-width: 760px) {
+  .cd-fin {
+    height: 200vh;
+  }
+  .cd-fin__title {
+    font-size: clamp(3rem, 15.5vw, 5.5rem);
+    line-height: 0.9;
+  }
+  .cd-fin__actions {
+    width: 100%;
+  }
+  .cd-fin__actions .cd-btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* Without motion there is no reason for a tall track: show the resolved poster. */
+@media (prefers-reduced-motion: reduce) {
+  .cd-fin {
+    height: auto;
+    --p: 1;
+  }
+  .cd-fin__stage {
+    position: relative;
+  }
+  .cd-fin__actions {
+    pointer-events: auto;
+  }
+}
+/* Before the runtime starts (or if it never does) the section is its resolved state. */
+html:not(.cd-js) .cd-fin {
+  --p: 1;
+}
+html:not(.cd-js) .cd-fin__actions {
+  pointer-events: auto;
+}

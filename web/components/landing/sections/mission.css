@@ -1,0 +1,155 @@
+/* 14 — Mission. A letter on sand paper: narrow columns, one loud serif quote. */
+
+.cd-ms__grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1rem, 2vw, 2rem);
+  row-gap: clamp(3rem, 6vw, 6rem);
+}
+.cd-ms__head {
+  grid-column: 1 / span 9;
+  display: grid;
+  gap: clamp(1.25rem, 2.4vw, 2.25rem);
+}
+
+.cd-ms__quote {
+  grid-column: 3 / -1;
+  margin: 0;
+  position: relative;
+}
+.cd-ms__quote blockquote {
+  margin: 0;
+}
+.cd-ms__quote p {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(2.2rem, 5.6vw, 5.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+/* Each word settles as the quote rises through the viewport. */
+.cd-ms__quote p span {
+  --t: clamp(0, calc((var(--p, 1) * 1.5 - var(--k)) * 3.2), 1);
+  display: inline-block;
+  white-space: pre;
+  opacity: calc(0.14 + var(--t) * 0.86);
+  transform: translateY(calc((1 - var(--t)) * 0.28em)) rotate(calc((1 - var(--t)) * -3deg));
+}
+.cd-ms__underline {
+  display: block;
+  width: min(34rem, 70%);
+  height: 1.6rem;
+  margin-top: 0.75rem;
+}
+.cd-ms__underline path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - clamp(0, calc((var(--p, 1) - 0.72) / 0.28), 1));
+}
+
+.cd-ms__letter {
+  grid-column: 1 / span 8;
+  display: grid;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+}
+.cd-ms__from {
+  margin: 0;
+  color: var(--muted);
+}
+.cd-ms__cols {
+  columns: 2;
+  column-gap: clamp(1.5rem, 3vw, 3rem);
+}
+.cd-ms__cols p {
+  margin: 0 0 1.15em;
+  break-inside: avoid;
+  font-size: clamp(1.02rem, 1.2vw, 1.15rem);
+  line-height: 1.6;
+  color: #33302b;
+  text-wrap: pretty;
+}
+.cd-ms__cols p:first-child::first-letter {
+  float: left;
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 88, "opsz" 72;
+  font-weight: 700;
+  font-size: 3.6em;
+  line-height: 0.8;
+  padding: 0.08em 0.1em 0 0;
+  color: var(--graphite);
+}
+.cd-ms__sign {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  letter-spacing: -0.02em;
+}
+.cd-ms__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 1.75rem;
+}
+
+.cd-ms__desk {
+  grid-column: 10 / -1;
+  align-self: end;
+}
+.cd-ms__desk svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.cd-ms__sheet,
+.cd-ms__cup {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.cd-ms__sheet--a {
+  transform: rotate(calc(-9deg + var(--p, 0.5) * 6deg)) translateY(calc((0.5 - var(--p, 0.5)) * 30px));
+}
+.cd-ms__sheet--b {
+  transform: rotate(calc(5deg - var(--p, 0.5) * 6deg));
+}
+.cd-ms__cup {
+  transform: translateY(calc((0.5 - var(--p, 0.5)) * -50px));
+}
+
+@media (max-width: 1100px) {
+  .cd-ms__head {
+    grid-column: 1 / -1;
+  }
+  .cd-ms__quote {
+    grid-column: 2 / -1;
+  }
+  .cd-ms__letter {
+    grid-column: 1 / span 9;
+  }
+  .cd-ms__desk {
+    grid-column: 10 / -1;
+  }
+}
+@media (max-width: 760px) {
+  .cd-ms__quote,
+  .cd-ms__letter {
+    grid-column: 1 / -1;
+  }
+  .cd-ms__quote p {
+    font-size: clamp(2.1rem, 10.5vw, 3.2rem);
+  }
+  .cd-ms__cols {
+    columns: 1;
+  }
+  .cd-ms__desk {
+    grid-column: 4 / -1;
+    grid-row: 3;
+    margin-block: -1.5rem;
+    max-width: 15rem;
+    justify-self: end;
+  }
+  .cd-ms__actions .cd-btn {
+    width: 100%;
+  }
+}

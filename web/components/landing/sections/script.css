@@ -1,0 +1,630 @@
+/* 08 — From idea to script. Motion concept: a sentence becomes a shooting document. */
+
+.cd-scr {
+  padding-bottom: var(--section);
+}
+.cd-scr-top {
+  padding-bottom: clamp(1rem, 3vw, 3rem);
+}
+.cd-scr-top .cd-lede {
+  max-width: 36ch;
+}
+
+/* ------------------------------------------------------------ pinned scene */
+
+.cd-scr-pin {
+  position: relative;
+  height: 430vh;
+}
+.cd-scr-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: clip;
+}
+.cd-scr-frame {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1rem, 2vw, 2rem);
+  padding-top: clamp(5.5rem, 12vh, 7.5rem);
+  padding-bottom: 1.5rem;
+}
+
+/* The big sentence. Invisible: it only defines where the words start. */
+.cd-scr-ghost {
+  position: absolute;
+  left: calc(33.333% + var(--gutter) * 0.4);
+  right: var(--gutter);
+  top: 30%;
+  margin: 0;
+  visibility: hidden;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 88, "opsz" 72;
+  font-weight: 680;
+  font-size: clamp(2.6rem, 6vw, 6rem);
+  line-height: 0.96;
+  letter-spacing: -0.03em;
+}
+.cd-scr-g {
+  display: inline-block;
+  margin-right: 0.22em;
+}
+
+/* Left rail: what the concept is turning into. */
+.cd-scr-rail {
+  grid-column: 1 / span 3;
+  align-self: center;
+  display: grid;
+  gap: 1.25rem;
+}
+.cd-scr-rail__cap {
+  color: var(--muted);
+}
+.cd-scr-rail ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+.cd-scr-rail li {
+  --a: clamp(0, calc((var(--p, 1) - var(--d)) / 0.05), 1);
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 90, "opsz" 36;
+  font-weight: 620;
+  font-size: clamp(1.05rem, 1.55vw, 1.45rem);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  opacity: calc(0.28 + var(--a) * 0.72);
+}
+.cd-scr-rail li i {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 1.5px var(--graphite);
+  transform: scale(var(--a));
+}
+.cd-scr-bar {
+  display: block;
+  height: 3px;
+  width: 9rem;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.cd-scr-bar i {
+  display: block;
+  height: 100%;
+  background: var(--graphite);
+  transform-origin: left;
+  transform: scaleX(var(--p, 1));
+}
+
+/* The document. */
+.cd-scr-pagewrap {
+  grid-column: 5 / -1;
+  position: relative;
+  min-height: 0;
+  max-width: 50rem;
+  width: 100%;
+  justify-self: end;
+}
+.cd-scr-page {
+  --slide: clamp(0, calc((var(--p, 1) - 0.42) / 0.4), 1);
+  position: relative;
+  padding: clamp(1.25rem, 2.2vw, 2.25rem) clamp(1.1rem, 2.2vw, 2.25rem) clamp(1.5rem, 2.4vw, 2.5rem);
+  display: grid;
+  gap: clamp(0.8rem, 1.5vh, 1.15rem);
+  transform: translateY(calc(var(--over, 0px) * -1 * var(--slide)));
+  font-size: clamp(0.86rem, 1.05vw, 1rem);
+  line-height: 1.35;
+}
+.cd-scr-paper {
+  --a: clamp(0, calc((var(--p, 1) - 0.07) / 0.1), 1);
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--paper);
+  border: 1.5px solid var(--graphite);
+  border-radius: 0.5rem;
+  box-shadow: 8px 8px 0 0 var(--graphite);
+  opacity: var(--a);
+  transform: rotate(-0.5deg) scale(calc(0.94 + var(--a) * 0.06));
+}
+.cd-scr-page > *:not(.cd-scr-paper) {
+  position: relative;
+  z-index: 1;
+}
+
+/* A block of the document, revealed at its own point in the scroll. */
+.cd-scr-b {
+  --a: clamp(0, calc((var(--p, 1) - var(--d)) / 0.06), 1);
+  opacity: var(--a);
+  transform: translateY(calc((1 - var(--a)) * 1.25rem));
+}
+
+.cd-scr-dochead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1.5px solid var(--graphite);
+  color: var(--muted);
+}
+.cd-scr-dochead .cd-status {
+  margin-left: auto;
+}
+
+.cd-scr-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 88, "opsz" 48;
+  font-weight: 680;
+  font-size: clamp(1.45rem, 2.5vw, 2.3rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.08em 0.24em;
+}
+.cd-scr-w {
+  --a: clamp(0, calc((var(--p, 1) - 0.015 - var(--i) * 0.012) / 0.15), 1);
+  display: inline-block;
+  transform-origin: 0 0;
+  transform: translate(calc((1 - var(--a)) * var(--dx, 0px)), calc((1 - var(--a)) * var(--dy, 0px)))
+    scale(calc(1 + (1 - var(--a)) * (var(--s, 1) - 1)));
+  will-change: transform;
+}
+.cd-scr-stage.is-measuring .cd-scr-w,
+.cd-scr-stage.is-measuring .cd-scr-page {
+  transform: none !important;
+}
+
+.cd-scr-row {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+  column-gap: 0.9rem;
+  align-items: start;
+  padding-top: clamp(0.7rem, 1.4vh, 1rem);
+  border-top: 1px solid var(--line);
+}
+.cd-scr-row p {
+  margin: 0.3rem 0 0;
+  max-width: 44ch;
+}
+.cd-scr-row h4,
+.cd-scr-cols h4 {
+  margin: 0;
+  font-weight: 400;
+  color: var(--muted);
+}
+.cd-scr-row h4 em,
+.cd-scr-cols h4 em {
+  font-style: normal;
+  color: var(--fg);
+  margin-left: 0.5em;
+  padding: 0.12em 0.4em;
+  border: 1px solid var(--graphite);
+  border-radius: 3px;
+}
+/* Timing ticks down the margin. */
+.cd-scr-tick {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding-top: 0.1rem;
+  position: relative;
+}
+.cd-scr-tick::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0.2rem;
+  top: 1.25rem;
+  height: 1px;
+  background: var(--graphite);
+}
+
+.cd-scr-hook {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 90, "opsz" 36;
+  font-weight: 600;
+  font-size: 1.22em;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+/* The highlighter pass: per line box, so it follows the wrap. */
+.cd-scr-hook span {
+  --a: clamp(0, calc((var(--p, 1) - 0.25) / 0.07), 1);
+  padding: 0.05em 0.2em;
+  margin: 0 -0.2em;
+  border-radius: 0.15em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: linear-gradient(var(--lime), var(--lime)) no-repeat 0 0 / calc(var(--a) * 100%) 100%;
+}
+
+.cd-scr-beats {
+  list-style: none;
+  margin: 0.45rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.cd-scr-beats li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.65rem 0.3rem 0.3rem;
+  border: 1.5px solid var(--graphite);
+  border-radius: 999px;
+  font-size: 0.92em;
+  font-weight: 520;
+  white-space: nowrap;
+}
+.cd-scr-beats b {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: var(--graphite);
+  color: var(--porcelain);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 500;
+}
+
+.cd-scr-row--split {
+  grid-template-columns: 2.6rem minmax(0, 1fr);
+  border-top: 0;
+  padding-top: 0;
+}
+.cd-scr-row--split .cd-scr-tick {
+  margin-top: clamp(0.7rem, 1.4vh, 1rem);
+}
+.cd-scr-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.cd-scr-cols section {
+  padding: clamp(0.7rem, 1.4vh, 1rem) 1rem 0 0;
+  border-top: 1px solid var(--line);
+}
+.cd-scr-cols section + section {
+  padding-left: 1rem;
+  border-left: 1px solid var(--graphite);
+}
+.cd-scr-cols p {
+  margin: 0.4rem 0 0;
+}
+
+.cd-scr-broll {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+}
+.cd-scr-broll li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.cd-scr-broll li::before {
+  content: "";
+  width: 1.1rem;
+  height: 0.7rem;
+  border: 1.5px solid var(--graphite);
+  border-radius: 2px;
+  background: var(--lavender);
+}
+
+/* Margin annotations: a director's pencil. */
+.cd-scr-note {
+  --a: clamp(0, calc((var(--p, 1) - var(--d) - 0.05) / 0.06), 1);
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.2em;
+  line-height: 1;
+  color: var(--coral-ink);
+  white-space: nowrap;
+  transform: rotate(-4deg);
+  clip-path: inset(-20% calc((1 - var(--a)) * 100%) -20% 0);
+}
+.cd-scr-note svg {
+  width: 3.2rem;
+  height: 1.6rem;
+  margin-right: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* -------------------------------------------------------------- real screens */
+
+.cd-scr-real {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1rem, 2vw, 2rem);
+  align-items: center;
+  padding-top: clamp(4rem, 9vw, 9rem);
+}
+.cd-scr-realcopy {
+  grid-column: 1 / span 4;
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+.cd-scr-realcopy p {
+  margin: 0;
+}
+.cd-scr-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  width: 100%;
+  border-top: 1.5px solid var(--graphite);
+}
+.cd-scr-facts li {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 520;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.cd-scr-facts li::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--graphite);
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+
+.cd-scr-shots {
+  grid-column: 6 / -1;
+  position: relative;
+  aspect-ratio: 10 / 8.6;
+}
+.cd-scr-shot {
+  --y: calc((0.5 - var(--p, 0.5)) * var(--k, 60px));
+  position: absolute;
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+  transform: translateY(var(--y)) rotate(var(--r, 0deg));
+}
+.cd-scr-shot img {
+  width: 100%;
+  height: auto;
+  border-radius: 0.65rem;
+  border: 1.5px solid var(--graphite);
+  box-shadow: 10px 10px 0 0 var(--graphite);
+  background: var(--graphite);
+}
+.cd-scr-shot figcaption {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.cd-scr-shot--a figcaption {
+  order: -1;
+}
+.cd-scr-shot--a {
+  --r: -2.2deg;
+  --k: 40px;
+  left: 0;
+  top: 2%;
+  width: 62%;
+  z-index: 1;
+}
+.cd-scr-shot--b {
+  --r: 2.5deg;
+  --k: 150px;
+  right: 0;
+  bottom: 4%;
+  width: 60%;
+  z-index: 3;
+}
+.cd-scr-shot--b img {
+  box-shadow: 10px 10px 0 0 var(--lime);
+}
+.cd-scr-shot--c {
+  --r: 4deg;
+  --k: -70px;
+  right: 1%;
+  top: 0;
+  width: 40%;
+  z-index: 2;
+}
+
+/* ------------------------------------------------------------------ tablet */
+
+@media (max-width: 1100px) {
+  .cd-scr-rail {
+    grid-column: 1 / span 4;
+  }
+  .cd-scr-note {
+    display: none;
+  }
+  .cd-scr-row {
+    grid-template-columns: 2.6rem minmax(0, 1fr);
+  }
+  /* Real screens stack as a loose pile instead of overlapping. */
+  .cd-scr-real {
+    display: block;
+    padding-top: 4rem;
+  }
+  .cd-scr-realcopy {
+    max-width: 34rem;
+  }
+  .cd-scr-shots {
+    aspect-ratio: auto;
+    display: grid;
+    gap: 2.5rem;
+    margin-top: 3.5rem;
+  }
+  .cd-scr-shot {
+    position: relative;
+    inset: auto;
+    width: 74%;
+    --k: 0px;
+  }
+  .cd-scr-shot--a {
+    --r: -1.5deg;
+  }
+  .cd-scr-shot--b {
+    --r: 1.5deg;
+    justify-self: end;
+    width: 74%;
+    bottom: auto;
+  }
+  .cd-scr-shot--c {
+    --r: -1deg;
+    width: 62%;
+    top: auto;
+    right: auto;
+    margin-left: 8%;
+  }
+}
+
+/* ------------------------------------------------------------------ mobile */
+/* The rail collapses to a progress line; the page takes the full width and
+   slides like paper through a teleprompter. */
+
+@media (max-width: 760px) {
+  .cd-scr-pin {
+    height: 400vh;
+  }
+  .cd-scr-frame {
+    display: block;
+    padding-top: 5.25rem;
+    padding-bottom: 0;
+  }
+  .cd-scr-ghost {
+    left: var(--gutter);
+    right: var(--gutter);
+    top: 22%;
+    font-size: clamp(2.6rem, 13vw, 4.5rem);
+  }
+  .cd-scr-rail {
+    position: absolute;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: 0.9rem;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: 999px;
+    background: var(--graphite);
+    color: var(--porcelain);
+  }
+  .cd-scr-rail ol {
+    display: none;
+  }
+  .cd-scr-rail__cap {
+    color: var(--porcelain);
+    font-size: 0.62rem;
+  }
+  .cd-scr-bar {
+    flex: 1;
+    width: auto;
+    background: rgb(245 242 234 / 0.25);
+  }
+  .cd-scr-bar i {
+    background: var(--lime);
+  }
+  .cd-scr-pagewrap {
+    height: calc(100% - 4.2rem);
+    max-width: none;
+  }
+  .cd-scr-paper {
+    box-shadow: 5px 5px 0 0 var(--graphite);
+  }
+  .cd-scr-row,
+  .cd-scr-row--split {
+    grid-template-columns: 2.2rem minmax(0, 1fr);
+    column-gap: 0.6rem;
+  }
+  .cd-scr-cols section {
+    padding-right: 0.6rem;
+  }
+  .cd-scr-cols section + section {
+    padding-left: 0.6rem;
+  }
+  .cd-scr-cols h4 em {
+    display: table;
+    margin: 0.35rem 0 0;
+  }
+  .cd-scr-dochead .cd-status {
+    margin-left: 0;
+  }
+
+  .cd-scr-shots {
+    gap: 2.25rem;
+    margin-top: 3rem;
+  }
+  .cd-scr-shot,
+  .cd-scr-shot--b {
+    width: 88%;
+  }
+  .cd-scr-shot--c {
+    width: 80%;
+    margin-left: 0;
+  }
+  .cd-scr-shot img {
+    box-shadow: 6px 6px 0 0 var(--graphite);
+  }
+  .cd-scr-shot--b img {
+    box-shadow: 6px 6px 0 0 var(--lime);
+  }
+}
+
+/* Reduced motion: no pin, the finished document simply sits in the page. */
+@media (prefers-reduced-motion: reduce) {
+  .cd-scr-pin {
+    height: auto;
+  }
+  .cd-scr-stage {
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+  .cd-scr-frame {
+    height: auto;
+    padding-top: 2rem;
+  }
+  .cd-scr-page,
+  .cd-scr-w {
+    transform: none !important;
+  }
+  .cd-scr-pagewrap {
+    height: auto;
+  }
+  .cd-scr-rail {
+    position: static;
+  }
+}

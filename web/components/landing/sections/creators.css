@@ -1,0 +1,303 @@
+/* 13 — Creators. A broken editorial grid on desktop, a snap-scroller on phones. */
+
+.cd-cr__head {
+  display: grid;
+  gap: clamp(1.25rem, 2.4vw, 2.25rem);
+  margin-bottom: clamp(3rem, 7vw, 6.5rem);
+}
+.cd-cr__viewport {
+  width: 100%;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.cd-cr__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(1rem, 2vw, 2rem);
+  align-items: start;
+}
+.cd-cr__tile {
+  --tile-bg: var(--paper);
+  --tile-fg: var(--graphite);
+  --tile-muted: #45423c;
+  position: relative;
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 2vw, 2rem);
+  background: var(--tile-bg);
+  color: var(--tile-fg);
+  border: 1.5px solid var(--graphite);
+  border-radius: var(--radius-lg);
+  outline-offset: 4px;
+}
+.cd-cr__art svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  transition: transform var(--dur-3) var(--ease-out);
+}
+.cd-cr__tile:hover .cd-cr__art svg,
+.cd-cr__tile:focus-visible .cd-cr__art svg {
+  transform: scale(1.04) rotate(-2deg);
+}
+.cd-cr__text {
+  display: grid;
+  gap: 0.6rem;
+}
+.cd-cr__n {
+  margin: 0;
+  color: var(--tile-muted);
+}
+.cd-cr__dream {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.35rem, 1.9vw, 1.8rem);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.cd-cr__use {
+  margin: 0;
+  color: var(--tile-muted);
+  font-size: 0.98rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.cd-cr__use .cd-status {
+  --line-strong: currentColor;
+  vertical-align: middle;
+  margin-top: 0.3rem;
+}
+
+/* Placement: every tile has its own footprint, colour and proportion. */
+.cd-cr__tile--youtubers {
+  grid-column: 1 / span 5;
+  --tile-bg: var(--lime);
+  --tile-muted: #2c3608;
+}
+.cd-cr__tile--gamers {
+  grid-column: 6 / span 4;
+  margin-top: 5.5rem;
+  --tile-bg: var(--graphite);
+  --tile-fg: var(--porcelain);
+  --tile-muted: #b5b0a7;
+  border-radius: 999px 999px var(--radius-lg) var(--radius-lg);
+  padding-top: clamp(2.5rem, 4vw, 4rem);
+}
+.cd-cr__tile--filmmakers {
+  grid-column: 10 / span 3;
+  margin-top: 1.5rem;
+  --tile-bg: var(--coral);
+  --tile-muted: #3a120b;
+}
+.cd-cr__tile--educators {
+  grid-column: 1 / span 4;
+  margin-top: -2rem;
+}
+.cd-cr__tile--technology {
+  grid-column: 5 / span 5;
+  margin-top: 2.5rem;
+  --tile-bg: var(--lavender);
+  --tile-muted: #231a55;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  align-items: center;
+}
+.cd-cr__tile--independent {
+  grid-column: 10 / span 3;
+  grid-row: 2 / span 2;
+  margin-top: 1.5rem;
+  --tile-bg: var(--sand);
+}
+.cd-cr__tile--teams {
+  grid-column: 1 / span 9;
+  grid-row: 3;
+  margin-top: 0;
+  --tile-bg: var(--graphite);
+  --tile-fg: var(--porcelain);
+  --tile-muted: #b5b0a7;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+}
+
+/* Where hovering exists the use case is a panel that wipes over the tile from
+   its "+" corner, so nothing reflows. On touch it is simply always printed. */
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+  .cd-cr__tile {
+    overflow: hidden;
+  }
+  .cd-cr__use {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: clamp(1.25rem, 2vw, 2rem);
+    padding-right: 4.5rem;
+    background: var(--tile-fg);
+    color: var(--tile-bg);
+    font-size: clamp(1.05rem, 1.35vw, 1.3rem);
+    line-height: 1.38;
+    letter-spacing: -0.01em;
+    clip-path: circle(0% at calc(100% - 2.4rem) calc(100% - 2.4rem));
+    transition: clip-path var(--dur-4) var(--ease-out);
+  }
+  .cd-cr__use::before {
+    content: "The use case";
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.7;
+    margin-bottom: auto;
+  }
+  .cd-cr__tile:hover .cd-cr__use,
+  .cd-cr__tile:focus .cd-cr__use,
+  .cd-cr__tile:focus-within .cd-cr__use {
+    clip-path: circle(150% at calc(100% - 2.4rem) calc(100% - 2.4rem));
+  }
+  .cd-cr__tile::after {
+    content: "+";
+    position: absolute;
+    right: 1.15rem;
+    bottom: 1.15rem;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: var(--tile-fg);
+    color: var(--tile-bg);
+    font-size: 1.4rem;
+    line-height: 1;
+    transition: transform var(--dur-3) var(--ease-out), background-color var(--dur-2) ease, color var(--dur-2) ease;
+  }
+  .cd-cr__tile:hover::after,
+  .cd-cr__tile:focus::after,
+  .cd-cr__tile:focus-within::after {
+    transform: rotate(135deg);
+    background: var(--tile-bg);
+    color: var(--tile-fg);
+  }
+  .cd-cr__text {
+    padding-right: 3rem;
+  }
+}
+
+/* Distinct entrances. */
+.cd-js .cd .cd-cr__tile[data-reveal] {
+  transition-duration: var(--dur-4);
+}
+.cd-js .cd .cd-cr__tile--youtubers[data-reveal]:not(.is-in) {
+  transform: translateX(-3rem) rotate(-4deg);
+}
+.cd-js .cd .cd-cr__tile--gamers[data-reveal]:not(.is-in) {
+  transform: translateY(5rem) scale(0.9);
+}
+.cd-js .cd .cd-cr__tile--filmmakers[data-reveal]:not(.is-in) {
+  transform: translateX(3rem) rotate(5deg);
+}
+.cd-js .cd .cd-cr__tile--educators[data-reveal]:not(.is-in) {
+  transform: translateY(2rem) rotate(3deg);
+}
+.cd-js .cd .cd-cr__tile--technology[data-reveal]:not(.is-in) {
+  transform: scale(0.85);
+}
+.cd-js .cd .cd-cr__tile--independent[data-reveal]:not(.is-in) {
+  transform: translateY(-3rem) rotate(-5deg);
+}
+.cd-js .cd .cd-cr__tile--teams[data-reveal]:not(.is-in) {
+  transform: translateY(3rem);
+  clip-path: inset(0 40% 0 40% round 2rem);
+}
+.cd-cr__tile--teams {
+  clip-path: inset(0 0 0 0 round var(--radius-lg));
+  transition: clip-path var(--dur-4) var(--ease-out);
+}
+
+.cd-cr__controls {
+  display: none;
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  .cd-cr__tile--youtubers { grid-column: 1 / span 7; }
+  .cd-cr__tile--gamers { grid-column: 8 / span 5; margin-top: 3rem; }
+  .cd-cr__tile--filmmakers { grid-column: 1 / span 4; margin-top: 0; }
+  .cd-cr__tile--educators { grid-column: 5 / span 8; margin-top: 2rem; }
+  .cd-cr__tile--technology { grid-column: 1 / span 8; margin-top: 0; }
+  .cd-cr__tile--independent { grid-column: 9 / span 4; grid-row: auto; margin-top: 2rem; }
+  .cd-cr__tile--teams { grid-column: 1 / -1; grid-row: auto; }
+}
+
+/* ---------------------------------------------------------------- mobile */
+
+@media (max-width: 760px) {
+  .cd-cr__viewport {
+    padding-inline: 0;
+  }
+  .cd-cr__grid {
+    display: flex;
+    gap: 0.9rem;
+    align-items: stretch;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    padding: 0.5rem var(--gutter) 1.25rem;
+    scrollbar-width: none;
+  }
+  .cd-cr__grid::-webkit-scrollbar {
+    display: none;
+  }
+  .cd-cr__tile {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+    margin-top: 0 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-content: space-between;
+    border-radius: var(--radius-lg) !important;
+    padding-top: 1.25rem !important;
+    clip-path: none !important;
+  }
+  .cd-cr__art svg {
+    max-height: 11.5rem;
+  }
+  /* Entrances are neutralised inside the scroller: off-screen tiles must not stay hidden. */
+  .cd-js .cd .cd-cr__tile[data-reveal]:not(.is-in) {
+    transform: translateY(1.5rem);
+    clip-path: none;
+  }
+  .cd-cr__controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.25rem;
+    color: var(--muted);
+  }
+  .cd-cr__controls > div {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .cd-cr__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--graphite);
+    background: transparent;
+    color: var(--graphite);
+    cursor: pointer;
+  }
+  .cd-cr__btn:disabled {
+    opacity: 0.3;
+  }
+}

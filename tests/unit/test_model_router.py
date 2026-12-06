@@ -35,10 +35,14 @@ def test_explicit_model_wins():
 
 
 def test_unavailable_models_are_never_selected():
-    # qwen3.6 / muse-glimmer are registered but not pulled yet.
+    # muse-glimmer and the 27B qwen3.6 are registered but not pulled; the 35B
+    # MoE is installed and benchmarked, so it is a legitimate pick.
+    unavailable = {n for n, m in model_router.models().items()
+                   if not m.get("available", True)}
+    assert {"muse-glimmer:30b-mlx", "qwen3.6:27b-mlx"} <= unavailable
     for _ in range(20):
         picked = model_router.select_for_kind("ideate")
-        assert picked not in ("qwen3.6:35b-mlx", "muse-glimmer:30b-mlx")
+        assert picked not in unavailable
 
 
 def test_fast_profile_picks_the_small_model():
@@ -62,8 +66,9 @@ def test_resident_model_is_reused_over_a_better_cold_one():
 
 def test_automatic_uses_the_strongest_model_that_fits():
     picked = model_router.select("creative", profile="automatic", available_gb=36)
-    # The best *available* creative model in the registry is the installed 27B.
-    assert picked == "qwen3.8:27b-mlx"
+    # The best *available* creative model is the installed, benchmarked 35B MoE
+    # (30/30 schema, 87.7 tok/s median vs the 27B's 27.1).
+    assert picked == "qwen3.6:35b-mlx"
     # Under a tight budget it falls back rather than picking a model that will not fit.
     tight = model_router.select("creative", profile="automatic", available_gb=10)
     assert model_router.models()[tight]["resident_gb"] <= 10
