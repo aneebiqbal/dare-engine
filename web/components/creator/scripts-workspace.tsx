@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Block, Card, Go, Ledger, LedgerRow, PageHead, Split, Unavailable } from "@/components/dash/kit";
+import { Block, Go, Ledger, LedgerRow, PageHead, Split, Unavailable } from "@/components/dash/kit";
 import { InlineError } from "@/components/dashboard-sections";
-import { Button, Mark, Skeleton, Status, useToast } from "@/components/ui";
+import { Button, Card, Mark, Skeleton, Status, useToast } from "@/components/ui";
 import { api, type VideoIdea } from "@/lib/api";
 import { errorText } from "@/lib/channel-api";
 import { dashboardRequest, relativeTime, type IdeaSummary } from "@/lib/dashboard-api";
@@ -85,14 +85,14 @@ function Storyboard({ idea }: { idea: VideoIdea | null }) {
   const beats = (idea?.script?.narrative ?? []).slice(0, 3);
   if (beats.length === 0) return null;
   return (
-    <ol className="grid grid-cols-3 gap-2" aria-label="First three scenes">
+    <ol className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="First three scenes">
       {beats.map((b, i) => (
         <li key={i} className="flex flex-col gap-1.5 rounded-[10px] border border-border bg-surface-2 p-2.5">
           <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
             {String(i + 1).padStart(2, "0")}
           </span>
           <span className="line-clamp-2 text-[0.8125rem] font-medium leading-[1.35]">{b.beat}</span>
-          <span className="line-clamp-2 text-[0.72rem] leading-[1.4] text-muted">{b.visual || b.show}</span>
+          <span className="line-clamp-2 text-[0.72rem] leading-[1.4] text-muted">{b.visual}</span>
         </li>
       ))}
     </ol>
@@ -130,6 +130,7 @@ function CardActions({ id, title, archived }: { id: string; title: string; archi
       <Go href={`/research/ideas/${id}?tab=script`} variant="primary">
         Read complete script
       </Go>
+      <Go href={`/research/ideas/${id}?tab=record`}>Filming guide</Go>
       <Go href={`/production/teleprompter/${id}`}>Teleprompter</Go>
       <a
         href={api.pdfUrl(id)}
@@ -138,6 +139,9 @@ function CardActions({ id, title, archived }: { id: string; title: string; archi
       >
         PDF<span className="sr-only"> of {title}</span>
       </a>
+      <Go href={`/research/ideas/${id}?tab=script`} variant="ghost">
+        Improve
+      </Go>
       {archived ? null : (
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => void archive}>
           {busy ? "Archiving…" : "Archive"}
@@ -163,7 +167,7 @@ function FeaturedVideo({ i }: { i: IdeaSummary }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-3">
           <span className="folio">Flagship</span>
-          <h2 className="app-h1 max-w-[22ch]">{i.title}</h2>
+          <h2 className="app-h1 max-w-[28ch]">{i.title}</h2>
           <p className="max-w-[58ch] text-[0.9375rem] leading-[1.55] text-muted">
             {idea?.angle || "A complete script, ready to record."}
           </p>
