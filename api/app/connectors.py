@@ -1313,7 +1313,7 @@ _DROP_BLOCKS = re.compile(
 
 
 def _optional_trafilatura(markup: str) -> str | None:
-    """Article text when ``trafilatura`` is installed. It is not a dependency."""
+    """Article text via ``trafilatura`` (a core dependency since 2026-12-07)."""
     try:
         import trafilatura
     except ImportError:
@@ -1412,13 +1412,23 @@ def feed_items(url: str, keywords: list[str] | None = None,
 # still passes the SSRF guard in ``feed_items``. Hacker News is deliberately
 # absent (owner decision).
 CURATED_FEEDS: dict[str, list[str]] = {
+    # Every URL in this mapping answered with items when it was added. The
+    # Breakthrough Pulse set (verified live 2026-12-07 from the research host)
+    # favours unusual experiments, forgotten technology and making-of writing
+    # over general news; candidates that refused this client or returned no
+    # items (The Verge AI index 404, Slashdot feed.pl 404, arXiv cs.AI empty)
+    # were left out rather than listed and never read.
     "technology": [
         "https://feeds.bbci.co.uk/news/technology/rss.xml",
         "https://www.theguardian.com/technology/rss",
+        "https://techcrunch.com/category/artificial-intelligence/feed/",
+        "https://feeds.arstechnica.com/arstechnica/index",
+        "https://hackaday.com/feed/",
     ],
     "programming": [
         "https://github.blog/feed/",
         "https://stackoverflow.blog/feed/",
+        "https://lobste.rs/rss",
     ],
     "business": [
         "https://feeds.bbci.co.uk/news/business/rss.xml",
@@ -1465,7 +1475,12 @@ CURATED_FEEDS: dict[str, list[str]] = {
         "https://www.theguardian.com/education/rss",
         "https://feeds.bbci.co.uk/news/education/rss.xml",
     ],
-    "entertainment": ["https://www.theguardian.com/culture/rss"],
+    # Filmmaking and creative engineering: production craft, not celebrity news.
+    "entertainment": [
+        "https://www.theguardian.com/culture/rss",
+        "https://www.premiumbeat.com/blog/feed/",
+        "https://nofilmschool.com/feed",
+    ],
     "lifestyle": ["https://www.theguardian.com/lifeandstyle/rss"],
     "travel": ["https://www.theguardian.com/travel/rss"],
     "food": ["https://www.theguardian.com/food/rss"],
@@ -2283,7 +2298,7 @@ def source_status() -> list[dict]:
             status = "available"
             reason = "public upload feeds of the reference channels you added"
         elif sid == "hackernews":
-            status, reason = "disabled", "owner decision"
+            status, reason = "available", "keyless Algolia search; audience lane only"
         elif sid == "reddit":
             reddit_ok = bool(resolve("reddit_client") and resolve("reddit_secret"))
             if socialcrawl_on:
