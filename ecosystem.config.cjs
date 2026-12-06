@@ -24,12 +24,12 @@ module.exports = {
       env: {
         PYTHONUNBUFFERED: "1",
         NODE_ENV: "production",
-        // Four parallel pipelines were measured as too few for a 20-topic
-        // batch: the rest sat as queued research jobs and were interrupted by
-        // the admission wait limit before they started. Eight is the cap the
-        // scheduler allows; the device still runs one heavy model call at a
-        // time, so this spreads the queue instead of stacking Ollama.
-        RESEARCH_CONCURRENCY: process.env.RESEARCH_CONCURRENCY || "8",
+        // No RESEARCH_CONCURRENCY here on purpose: pm2's env block would set it
+        // for the process and pydantic gives a real env var precedence over
+        // .env, so the tuned value in .env was silently overridden and the
+        // research pool always ran at 8 (measured 2026-12-07: four research
+        // runs queued on one Mac, each burning its 600 s budget waiting).
+        // The app reads .env itself; the scheduler default is the fallback.
         // app.main imports `llm_shared`, `key_crypto` and `platforms` as
         // top-level modules; the images copy them beside the app, bare metal
         // gets shims from scripts/setup-pm2.sh into .pm2/py.
