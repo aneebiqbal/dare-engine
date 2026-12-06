@@ -193,16 +193,45 @@ def stage_tail_reserve(stage: str, budget_seconds: int) -> float:
     return float(base) * scale
 
 
-def stage_fits(stage: str, deadline_epoch: float, budget_seconds: int) -> bool:
+def stage_fits(stage: str, deadline_epoch: float, budget_seconds: int,
+               active_seconds: float | None = None) -> bool:
     """True when starting ``stage`` still leaves its reserved tail.
 
     Quick runs (under 5 minutes) keep the older single-ceiling behaviour; the
     ten-minute daily path is where stage shares matter.
+
+    ``active_seconds`` is this run's accumulated execution time. When it is
+    supplied, the decision uses the generation budget left (ceiling minus work
+    already done) instead of the wall clock, so time spent queued behind an
+    unavailable computer cannot starve a later stage. Measured 2026-12-07: a run
+    parked 310 s behind other work was refused its creative stage as though it
+    had spent its whole 600 s, having done 65 s of work and 0 s of inference.
     """
     if int(budget_seconds or 0) < 300:
         return True
-    remaining = _effective(deadline_epoch) - time.time()
+    if active_seconds is None:
+        remaining = _effective(deadline_epoch) - time.time()
+    else:
+        remaining = float(budget_seconds) - float(active_seconds)
     return remaining >= stage_tail_reserve(stage, budget_seconds)
+
+
+# A run may wait for an unavailable computer, but not forever: this bounds the
+# mission independently of the generation budget above.
+MISSION_LIFETIME_SECONDS = float(
+    getattr(settings, "research_mission_lifetime_seconds", 3600) or 3600)
+
+
+def _remaining_active(counters: dict, budget_seconds: int) -> float:
+    """Generation budget left: the ceiling minus work already done."""
+    return max(0.0, float(budget_seconds or 0)
+               - float((counters or {}).get("active_seconds") or 0.0))
+
+
+def _mission_expired(counters: dict | None) -> bool:
+    """True once the run has been alive past the bounded mission lifetime."""
+    start = float((counters or {}).get("started_epoch") or 0.0)
+    return start > 0 and (time.time() - start) >= MISSION_LIFETIME_SECONDS
 
 SYSTEM = (
     "You are a creator-intelligence editor. From the evidence below you write "
@@ -3882,13 +3911,29 @@ def budget_stop_reason(counters: dict, budget_seconds: int,
     )
 
 
-def _check_stage(stage: str, deadline_epoch: float, budget_seconds: int) -> None:
-    """Refuse to start a stage that would leave too little time for the rest."""
-    _check_budget(deadline_epoch)
-    if not stage_fits(stage, deadline_epoch, budget_seconds):
-        remaining = int(_effective(deadline_epoch) - time.time())
+def _check_stage(stage: str, deadline_epoch: float, budget_seconds: int,
+                 counters: dict | None = None) -> None:
+    """Refuse to start a stage that cannot finish.
+
+    Two independent clocks, deliberately separate: the generation budget counts
+    work done (waiting is credited and never burns it), and the mission lifetime
+    bounds how long the run may sit waiting for an unavailable computer. Using
+    the wall clock for the first is what killed a run with 65 s of work, 0 s of
+    inference and 310 s of queue behind other jobs.
+    """
+    if counters is not None and _mission_expired(counters):
         raise BudgetExhausted(
-            f"only {remaining}s left before {stage}; "
+            f"the run waited more than {MISSION_LIFETIME_SECONDS:.0f}s for the "
+            f"computer; it stopped at '{stage}' with its checkpoints kept"
+        )
+    active = (float(counters.get("active_seconds") or 0.0)
+              if counters is not None else None)
+    if not stage_fits(stage, deadline_epoch, budget_seconds, active):
+        remaining = (_remaining_active(counters, budget_seconds)
+                     if counters is not None
+                     else int(_effective(deadline_epoch) - time.time()))
+        raise BudgetExhausted(
+            f"only {remaining:.0f}s of execution budget left before {stage}; "
             f"need {int(stage_tail_reserve(stage, budget_seconds))}s reserved "
             f"for later stages inside the {budget_seconds}s run"
         )
@@ -6148,6 +6193,9 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
     prior_active = max(0.0, float(counters.get("active_seconds") or 0.0))
     started = time.monotonic() - prior_active
     created_epoch = run["created_at"].timestamp() if run.get("created_at") else None
+    # The bounded mission lifetime is measured from the run's own creation and
+    # persisted, so a restart or an automatic resume cannot extend it.
+    counters.setdefault("started_epoch", created_epoch or admitted_at)
     parked_at = counters.pop("parked_at", None)
     parked_for = max(0.0, admitted_at - float(parked_at)) if parked_at else 0.0
     if parked_for:
@@ -6293,7 +6341,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             prestart["warm"] = prestart_pool.submit(
                 _prewarm_ideation, user, topic, str(run_id), prestart["creator"])
         if "retrieve" not in checkpoints:
-            _check_stage("retrieve", deadline_epoch, budget_seconds)
+            _check_stage("retrieve", deadline_epoch, budget_seconds, counters)
             plan = source_plan(
                 topic, _channel_persona(user, run.get("channel_id")),
                 _channel_references(run.get("channel_id")),
@@ -6501,7 +6549,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
 
         candidates = list(cache.get("candidates") or [])
         if "ideate" not in checkpoints:
-            _check_stage("ideate", deadline_epoch, budget_seconds)
+            _check_stage("ideate", deadline_epoch, budget_seconds, counters)
             progress("ideate", "Asking the model for original angles…", counters=counters)
             stage_started = time.monotonic()
             # Explicit avoid/steer context: what the channel already has, what
