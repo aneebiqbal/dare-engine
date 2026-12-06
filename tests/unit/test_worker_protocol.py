@@ -509,3 +509,47 @@ def test_connect_command_quotes_codes_with_leading_dashes():
     cmd = worker_protocol.connect_command("-Abc_123", api="https://example.test/api")
     assert "--code '-Abc_123'" in cmd
     assert "--api https://example.test/api" in cmd
+
+
+def test_a_stale_connection_does_not_fail_the_heartbeat(monkeypatch):
+    """One dead pooled connection must not mark a healthy device offline: the
+    single-trip auth touches last_seen_at, so a transient OperationalError
+    would fail the heartbeat and age the device out (the historical 500s)."""
+    import datetime
+
+    import psycopg
+
+    calls = {"n": 0}
+    future = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=1)
+
+    def flaky(sql, params=()):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise psycopg.OperationalError("connection is bad")
+        return [("dev1", "u1", "Mac", "fp", [], "paired",
+                 datetime.datetime.now(datetime.timezone.utc),
+                 "tok1", future, None, 0, "v1")]
+
+    monkeypatch.setattr(worker_protocol, "_one_trip", flaky)
+    device = worker_protocol._device_from_token("token")
+    assert device and device["id"] == "dev1"
+    assert calls["n"] == 2
+
+
+def test_a_real_auth_failure_is_not_retried(monkeypatch):
+    import psycopg
+
+    calls = {"n": 0}
+
+    def boom(sql, params=()):
+        calls["n"] += 1
+        raise psycopg.ProgrammingError("bad sql")
+
+    monkeypatch.setattr(worker_protocol, "_one_trip", boom)
+    try:
+        worker_protocol._device_from_token("token")
+    except psycopg.ProgrammingError:
+        pass
+    else:
+        raise AssertionError("a non-operational error must propagate")
+    assert calls["n"] == 1

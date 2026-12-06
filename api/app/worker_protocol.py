@@ -19,6 +19,7 @@ import threading
 import time
 import uuid
 
+import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from . import db, user_limits
@@ -352,7 +353,13 @@ DEVICE_AUTH_SQL = """
 def _device_from_token(token: str) -> dict | None:
     if not token:
         return None
-    rows = _one_trip(DEVICE_AUTH_SQL, (_hash(token),))
+    try:
+        rows = _one_trip(DEVICE_AUTH_SQL, (_hash(token),))
+    except psycopg.OperationalError:
+        # A stale pooled connection after a database/API restart fails the
+        # first touch; one retry on a fresh connection keeps a healthy device
+        # online instead of marking it offline. Any other failure is real.
+        rows = _one_trip(DEVICE_AUTH_SQL, (_hash(token),))
     row = rows[0] if rows else None
     if row is None:
         return None
