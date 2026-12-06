@@ -1,0 +1,2901 @@
+{
+ "version": "real-heldout-2",
+ "provenance": "60 sentences sampled (seed 20261204, 10 per idea) from 6 scripts saved in the managed database AFTER the real-labelled-1 snapshot (ideas created 2026-12-03 18:30-22:56 UTC), so the claim-review rules were never developed against them. Evidence per idea = the rows ideas.review_records() returns (read-only). Labels written blind (classifier output not shown) by round-4 agent E, an AI model, following the real-labelled-1 policy: they are NOT human labels and should be reviewed by the owner.",
+ "policy": "same as real_labelled_v1.json",
+ "evidence": {
+  "9119b213": [
+   {
+    "id": "e1",
+    "provider": "rss",
+    "title": "Chaos, then control: the maturity model most AI rollouts skip over",
+    "url": "https://stackoverflow.blog/2026/11/19/chaos-then-control/",
+    "published_at": "2026-11-19T08:40:00+00:00",
+    "summary": "Every engineering org has rolled out AI coding tools by now, but far fewer have actually seen the outcomes they were hoping for.",
+    "authority": "news"
+   },
+   {
+    "id": "e2",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=5te6eJMpdbA",
+    "url": "https://www.youtube.com/watch?v=5te6eJMpdbA",
+    "published_at": "2026-12-03T17:10:11+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e3",
+    "provider": "rss",
+    "title": "Customer support is the gnarliest AI problem",
+    "url": "https://stackoverflow.blog/2026/11/10/customer-support-is-the-gnarliest-ai-problem/",
+    "published_at": "2026-11-10T08:40:00+00:00",
+    "summary": "Ryan chats with Ahmad Al-Dahle, CTO at Airbnb, about deploying multi-party AI agents to tackle the uniquely gnarly problem of customer support, how a moving target of rigorous evaluations helps engineers balance latency against accuracy, and the ways in which AI coding tools demand an even higher level of judgment from software engineering teams.",
+    "authority": "news"
+   },
+   {
+    "id": "e4",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=jdpHIp1M5vs",
+    "url": "https://www.youtube.com/watch?v=jdpHIp1M5vs",
+    "published_at": "2026-12-03T14:20:45+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e5",
+    "provider": "rss",
+    "title": "Oh, your agents need OAuth2, too",
+    "url": "https://stackoverflow.blog/2026/11/03/oh-your-agents-need-oauth2-too/",
+    "published_at": "2026-11-03T08:40:00+00:00",
+    "summary": "Recorded at LDX3 by LeadDev, Ryan chats with Dan Moore, Senior Director of CIAM Strategy and Identity Standards at FusionAuth, about adapting established OAuth2 protocols for the agentic era, the security necessity of giving autonomous AI agents their own distinct identities, and how AI coding tools are shifting developers' focus toward solving core business problems.",
+    "authority": "news"
+   },
+   {
+    "id": "e6",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=GYJkORc0VfQ",
+    "url": "https://www.youtube.com/watch?v=GYJkORc0VfQ",
+    "published_at": "2026-12-02T18:03:42+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e7",
+    "provider": "socialcrawl",
+    "title": "https://x.com/IntimacyLabX/status/2128508676801806746",
+    "url": "https://x.com/IntimacyLabX/status/2128508676801806746",
+    "published_at": "2026-12-03T15:16:28+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e8",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=dEWw7zOqS1c",
+    "url": "https://www.youtube.com/watch?v=dEWw7zOqS1c",
+    "published_at": "2026-12-02T11:41:06+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e9",
+    "provider": "socialcrawl",
+    "title": "https://x.com/_junaidkhalid1/status/2128468619478860148",
+    "url": "https://x.com/_junaidkhalid1/status/2128468619478860148",
+    "published_at": "2026-12-03T12:37:18+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e10",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=XWdke2qQs6A",
+    "url": "https://www.youtube.com/watch?v=XWdke2qQs6A",
+    "published_at": "2026-12-01T13:51:50+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e11",
+    "provider": "socialcrawl",
+    "title": "https://x.com/venthewise/status/2128432915675742488",
+    "url": "https://x.com/venthewise/status/2128432915675742488",
+    "published_at": "2026-12-03T10:15:26+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e12",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=cQEkBvzaB_U",
+    "url": "https://www.youtube.com/watch?v=cQEkBvzaB_U",
+    "published_at": "2026-11-23T16:00:07+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e13",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/ClaudeCode/comments/1yb48mo/are_there_any_real_alternatives_to_opus_for_coding/",
+    "url": "https://www.reddit.com/r/ClaudeCode/comments/1yb48mo/are_there_any_real_alternatives_to_opus_for_coding/",
+    "published_at": "2026-12-02T17:08:45+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e14",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=0deJfht-NJM",
+    "url": "https://www.youtube.com/watch?v=0deJfht-NJM",
+    "published_at": "2026-11-23T13:30:29+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e15",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/cursor/comments/1yas3u6/been_a_loyal_cursor_user_for_over_a_year_heres/",
+    "url": "https://www.reddit.com/r/cursor/comments/1yas3u6/been_a_loyal_cursor_user_for_over_a_year_heres/",
+    "published_at": "2026-12-02T07:13:26+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e16",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=h4tHDFCPmQE",
+    "url": "https://www.youtube.com/watch?v=h4tHDFCPmQE",
+    "published_at": "2026-11-23T12:00:09+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e17",
+    "provider": "rss",
+    "title": "Trying to get our Arms around AI efficiency",
+    "url": "https://stackoverflow.blog/2026/11/20/trying-to-get-our-arms-around-ai-efficiency/",
+    "published_at": "2026-11-20T08:40:00+00:00",
+    "summary": "Ryan sits down with Alex Spinelli, Senior Vice President of AI and Developer Platforms at Arm, for a conversation about bringing ML capabilities to edge devices, adapting software tools to meet the unique demands of autonomous agents, and the critical importance of prioritizing functional safety as artificial intelligence transitions into the physical world of robotics.",
+    "authority": "news"
+   },
+   {
+    "id": "e18",
+    "provider": "rss",
+    "title": "MCP standardized tools. Now we need the infrastructure around them.",
+    "url": "https://stackoverflow.blog/2026/10/15/mcp-standardized-tools-now-we-need-the-infrastructure-around-them/",
+    "published_at": "2026-10-15T20:39:29+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e19",
+    "provider": "rss",
+    "title": "Keep calm and call clone with Rust",
+    "url": "https://stackoverflow.blog/2026/10/13/keep-calm-and-call-clone-with-rust/",
+    "published_at": "2026-10-13T07:40:00+00:00",
+    "summary": "Ryan sits down with Josh Triplett, member of the Rust Leadership Team at the Rust Project, to chat about how the borrow checker delivers compile-time memory safety without garbage collection overhead, why Rust consistently ranks as developers' most loved language by providing psychological safety for complex systems, and how strict compiler constraints make Rust an ideal target for AI coding agents.",
+    "authority": "news"
+   },
+   {
+    "id": "e20",
+    "provider": "socialcrawl",
+    "title": "https://x.com/Ownerthoughts/status/2128406556773433704",
+    "url": "https://x.com/Ownerthoughts/status/2128406556773433704",
+    "published_at": "2026-12-03T08:30:41+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e21",
+    "provider": "socialcrawl",
+    "title": "https://x.com/Oluwaphilemon1/status/2128342791973442006",
+    "url": "https://x.com/Oluwaphilemon1/status/2128342791973442006",
+    "published_at": "2026-12-03T04:17:18+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e22",
+    "provider": "socialcrawl",
+    "title": "https://x.com/LearnInvest2026/status/2128330707118207132",
+    "url": "https://x.com/LearnInvest2026/status/2128330707118207132",
+    "published_at": "2026-12-03T03:29:17+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e23",
+    "provider": "socialcrawl",
+    "title": "https://x.com/samsom32450/status/2128299284433186900",
+    "url": "https://x.com/samsom32450/status/2128299284433186900",
+    "published_at": "2026-12-03T01:24:25+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e24",
+    "provider": "socialcrawl",
+    "title": "https://x.com/Finsee_main/status/2128238864833675700",
+    "url": "https://x.com/Finsee_main/status/2128238864833675700",
+    "published_at": "2026-12-02T21:24:20+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e25",
+    "provider": "socialcrawl",
+    "title": "https://x.com/asad0801/status/2128228593880969388",
+    "url": "https://x.com/asad0801/status/2128228593880969388",
+    "published_at": "2026-12-02T20:43:32+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e26",
+    "provider": "socialcrawl",
+    "title": "https://x.com/themuscleai/status/2128188202561286182",
+    "url": "https://x.com/themuscleai/status/2128188202561286182",
+    "published_at": "2026-12-02T18:03:01+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e27",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/ClaudeCoding/comments/1yajh1j/tldr_be_honest_how_many_of_you_are_actually_using/",
+    "url": "https://www.reddit.com/r/ClaudeCoding/comments/1yajh1j/tldr_be_honest_how_many_of_you_are_actually_using/",
+    "published_at": "2026-12-02T00:03:20+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e28",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/vibecoding/comments/1y9v8a4/how_do_you_decide_which_ai_tools_are_actually/",
+    "url": "https://www.reddit.com/r/vibecoding/comments/1y9v8a4/how_do_you_decide_which_ai_tools_are_actually/",
+    "published_at": "2026-12-01T05:43:24+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e29",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/developersIndia/comments/1y94in8/tried_codex_after_using_claude_for_3_months_my/",
+    "url": "https://www.reddit.com/r/developersIndia/comments/1y94in8/tried_codex_after_using_claude_for_3_months_my/",
+    "published_at": "2026-11-30T10:07:42+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e30",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/GoogleGeminiAI/comments/1y90zs1/gemini_4_argon_vs_claude_opus_55/",
+    "url": "https://www.reddit.com/r/GoogleGeminiAI/comments/1y90zs1/gemini_4_argon_vs_claude_opus_55/",
+    "published_at": "2026-11-30T06:27:20+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e31",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/AI_India/comments/1y8kw0j/gemini_4_argon_vs_claude_opus_55/",
+    "url": "https://www.reddit.com/r/AI_India/comments/1y8kw0j/gemini_4_argon_vs_claude_opus_55/",
+    "published_at": "2026-11-29T17:56:30+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e32",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/GoogleGemini/comments/1y84i1d/im_a_noob_eli5_why_neon_is_better_than_claude/",
+    "url": "https://www.reddit.com/r/GoogleGemini/comments/1y84i1d/im_a_noob_eli5_why_neon_is_better_than_claude/",
+    "published_at": "2026-11-29T03:31:12+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e33",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=WZVY7wE4z5E",
+    "url": "https://www.youtube.com/watch?v=WZVY7wE4z5E",
+    "published_at": "2026-11-23T01:07:31+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e34",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=NWNF-YnKvww",
+    "url": "https://www.youtube.com/watch?v=NWNF-YnKvww",
+    "published_at": "2026-11-13T13:00:34+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e35",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=DN-lR9R6KmI",
+    "url": "https://www.youtube.com/watch?v=DN-lR9R6KmI",
+    "published_at": "2026-11-11T20:12:38+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e36",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=gT4QiTr2hss",
+    "url": "https://www.youtube.com/watch?v=gT4QiTr2hss",
+    "published_at": "2026-11-05T12:10:13+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e37",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=tZCFxGK4bn4",
+    "url": "https://www.youtube.com/watch?v=tZCFxGK4bn4",
+    "published_at": "2026-11-05T02:30:14+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e38",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/webdev/comments/1xhrisy/which_ai_coding_tool_actually_stuck_in_your_daily/",
+    "url": "https://www.reddit.com/r/webdev/comments/1xhrisy/which_ai_coding_tool_actually_stuck_in_your_daily/",
+    "published_at": "2026-10-28T15:39:51+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e39",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=3Whw3a7DlPQ",
+    "url": "https://www.youtube.com/watch?v=3Whw3a7DlPQ",
+    "published_at": "2026-10-25T17:00:22+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e40",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=C0mwlj5DPdI",
+    "url": "https://www.youtube.com/watch?v=C0mwlj5DPdI",
+    "published_at": "2026-10-19T21:39:21+00:00",
+    "summary": "",
+    "authority": "video"
+   }
+  ],
+  "2e93f53a": [
+   {
+    "id": "e1",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/automation/comments/1yajgjh/building_ai_automations_with_make_n8n_zapier_but/",
+    "url": "https://www.reddit.com/r/automation/comments/1yajgjh/building_ai_automations_with_make_n8n_zapier_but/",
+    "published_at": "2026-12-02T00:02:45+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e2",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=aHOgRtsazgY",
+    "url": "https://www.youtube.com/watch?v=aHOgRtsazgY",
+    "published_at": "2026-12-03T13:30:37+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e3",
+    "provider": "socialcrawl",
+    "title": "https://x.com/itsanchitd/status/2128557698073698802",
+    "url": "https://x.com/itsanchitd/status/2128557698073698802",
+    "published_at": "2026-12-03T18:31:16+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e4",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=3VMOZK0uzzg",
+    "url": "https://www.youtube.com/watch?v=3VMOZK0uzzg",
+    "published_at": "2026-12-02T07:50:44+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e5",
+    "provider": "socialcrawl",
+    "title": "https://x.com/shedntcare_/status/2128555796221067436",
+    "url": "https://x.com/shedntcare_/status/2128555796221067436",
+    "published_at": "2026-12-03T18:23:43+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e6",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=OQ8X6011cD0",
+    "url": "https://www.youtube.com/watch?v=OQ8X6011cD0",
+    "published_at": "2026-11-29T15:42:57+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e7",
+    "provider": "socialcrawl",
+    "title": "https://x.com/wxaxlxixdx/status/2128555723420532920",
+    "url": "https://x.com/wxaxlxixdx/status/2128555723420532920",
+    "published_at": "2026-12-03T18:23:25+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e8",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=YD8uRumP8cM",
+    "url": "https://www.youtube.com/watch?v=YD8uRumP8cM",
+    "published_at": "2026-11-18T14:00:15+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e9",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/AI_Agents/comments/1ybrgnz/i_stopped_using_ai_for_7_days_didnt_expect_this/",
+    "url": "https://www.reddit.com/r/AI_Agents/comments/1ybrgnz/i_stopped_using_ai_for_7_days_didnt_expect_this/",
+    "published_at": "2026-12-03T11:09:33+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e10",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=z0BHjqFYwWg",
+    "url": "https://www.youtube.com/watch?v=z0BHjqFYwWg",
+    "published_at": "2026-11-14T04:59:19+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e11",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/AI_Agents/comments/1ybo9g2/are_most_ai_agent_teams_just_expensive_automation/",
+    "url": "https://www.reddit.com/r/AI_Agents/comments/1ybo9g2/are_most_ai_agent_teams_just_expensive_automation/",
+    "published_at": "2026-12-03T07:49:34+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e12",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=SJywU4UQryQ",
+    "url": "https://www.youtube.com/watch?v=SJywU4UQryQ",
+    "published_at": "2026-10-28T13:00:28+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e13",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=JWdvTUZoN0s",
+    "url": "https://www.youtube.com/watch?v=JWdvTUZoN0s",
+    "published_at": "2026-10-16T13:00:04+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e14",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=638GQZ9UZ4w",
+    "url": "https://www.youtube.com/watch?v=638GQZ9UZ4w",
+    "published_at": "2026-10-05T14:00:07+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e15",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=c6Hxnu4JoOw",
+    "url": "https://www.youtube.com/watch?v=c6Hxnu4JoOw",
+    "published_at": "2026-10-03T18:01:17+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e16",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=xJhBVW6CXFU",
+    "url": "https://www.youtube.com/watch?v=xJhBVW6CXFU",
+    "published_at": "2026-09-24T20:32:35+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e17",
+    "provider": "socialcrawl",
+    "title": "https://x.com/mmisbbahh/status/2128553836965212231",
+    "url": "https://x.com/mmisbbahh/status/2128553836965212231",
+    "published_at": "2026-12-03T18:15:56+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e18",
+    "provider": "socialcrawl",
+    "title": "https://x.com/jayanthraajesh/status/2128552746341290066",
+    "url": "https://x.com/jayanthraajesh/status/2128552746341290066",
+    "published_at": "2026-12-03T18:11:35+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e19",
+    "provider": "socialcrawl",
+    "title": "https://x.com/virals_by_pw/status/2128551887481839620",
+    "url": "https://x.com/virals_by_pw/status/2128551887481839620",
+    "published_at": "2026-12-03T18:08:11+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e20",
+    "provider": "socialcrawl",
+    "title": "https://x.com/thisisaxon/status/2128550740415410320",
+    "url": "https://x.com/thisisaxon/status/2128550740415410320",
+    "published_at": "2026-12-03T18:03:37+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e21",
+    "provider": "socialcrawl",
+    "title": "https://x.com/mergenewsapp/status/2128550608974106956",
+    "url": "https://x.com/mergenewsapp/status/2128550608974106956",
+    "published_at": "2026-12-03T18:03:06+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e22",
+    "provider": "socialcrawl",
+    "title": "https://x.com/rohanrvc45/status/2128550450421211456",
+    "url": "https://x.com/rohanrvc45/status/2128550450421211456",
+    "published_at": "2026-12-03T18:02:28+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e23",
+    "provider": "socialcrawl",
+    "title": "https://x.com/mayank_twts/status/2128549877307072669",
+    "url": "https://x.com/mayank_twts/status/2128549877307072669",
+    "published_at": "2026-12-03T18:00:11+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e24",
+    "provider": "socialcrawl",
+    "title": "https://x.com/0x_zozo/status/2128548621364933096",
+    "url": "https://x.com/0x_zozo/status/2128548621364933096",
+    "published_at": "2026-12-03T17:55:12+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e25",
+    "provider": "socialcrawl",
+    "title": "https://x.com/braunprinz/status/2128548486542995959",
+    "url": "https://x.com/braunprinz/status/2128548486542995959",
+    "published_at": "2026-12-03T17:54:40+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e26",
+    "provider": "socialcrawl",
+    "title": "https://x.com/dailytechonx/status/2128548212499792317",
+    "url": "https://x.com/dailytechonx/status/2128548212499792317",
+    "published_at": "2026-12-03T17:53:35+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e27",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/AI_Agents/comments/1yb3lhe/2026_is_almost_done_what_ai_has_improved_your/",
+    "url": "https://www.reddit.com/r/AI_Agents/comments/1yb3lhe/2026_is_almost_done_what_ai_has_improved_your/",
+    "published_at": "2026-12-02T16:45:47+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e28",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/learnprogramming/comments/1yazq0i/im_the_only_it_person_at_a_small_company_and/",
+    "url": "https://www.reddit.com/r/learnprogramming/comments/1yazq0i/im_the_only_it_person_at_a_small_company_and/",
+    "published_at": "2026-12-02T14:17:25+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e29",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/rep/comments/1yaj71a/which_agent_should_we_use_in_2027_i_need_a_new/",
+    "url": "https://www.reddit.com/r/rep/comments/1yaj71a/which_agent_should_we_use_in_2027_i_need_a_new/",
+    "published_at": "2026-12-01T23:53:17+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e30",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/AIDiscussion/comments/1ya92vg/do_people_who_work_on_ai_think_they_will_still/",
+    "url": "https://www.reddit.com/r/AIDiscussion/comments/1ya92vg/do_people_who_work_on_ai_think_they_will_still/",
+    "published_at": "2026-12-01T17:16:46+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e31",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/AiAutomations/comments/1y99aeh/selling_automations_workflows_or_ai_agents_as_a/",
+    "url": "https://www.reddit.com/r/AiAutomations/comments/1y99aeh/selling_automations_workflows_or_ai_agents_as_a/",
+    "published_at": "2026-11-30T14:20:36+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e32",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/AgentsOfAI/comments/1y8jc4x/the_evolution_of_programming_since_i_started/",
+    "url": "https://www.reddit.com/r/AgentsOfAI/comments/1y8jc4x/the_evolution_of_programming_since_i_started/",
+    "published_at": "2026-11-29T16:53:32+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e33",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/ClaudeGameDev/comments/1y8ftyn/what_ive_learned_making_games_with_ai_coding/",
+    "url": "https://www.reddit.com/r/ClaudeGameDev/comments/1y8ftyn/what_ive_learned_making_games_with_ai_coding/",
+    "published_at": "2026-11-29T14:22:46+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e34",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/antiai/comments/1y7yyix/our_company_owner_has_decided_to_flex_his_ai/",
+    "url": "https://www.reddit.com/r/antiai/comments/1y7yyix/our_company_owner_has_decided_to_flex_his_ai/",
+    "published_at": "2026-11-28T22:54:45+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e35",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/AI_Agents/comments/1y4x1bo/guys_i_wanna_learn_more_about_ai_agents_and_how_i/",
+    "url": "https://www.reddit.com/r/AI_Agents/comments/1y4x1bo/guys_i_wanna_learn_more_about_ai_agents_and_how_i/",
+    "published_at": "2026-11-25T03:25:44+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e36",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/AISEOInsider/comments/1y4obwq/which_ai_agents_are_actually_worth_using_for/",
+    "url": "https://www.reddit.com/r/AISEOInsider/comments/1y4obwq/which_ai_agents_are_actually_worth_using_for/",
+    "published_at": "2026-11-24T20:45:58+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e37",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/AIAssisted/comments/1y4ny73/whats_one_workflow_youve_automated_with_ai_agents/",
+    "url": "https://www.reddit.com/r/AIAssisted/comments/1y4ny73/whats_one_workflow_youve_automated_with_ai_agents/",
+    "published_at": "2026-11-24T20:30:35+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e38",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/n8n/comments/1y138u3/what_is_actual_difference_between_ai_agents_and/",
+    "url": "https://www.reddit.com/r/n8n/comments/1y138u3/what_is_actual_difference_between_ai_agents_and/",
+    "published_at": "2026-11-20T13:18:04+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e39",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/AI_Agents/comments/1y0yro7/what_all_kind_of_agentic_automation_working_well/",
+    "url": "https://www.reddit.com/r/AI_Agents/comments/1y0yro7/what_all_kind_of_agentic_automation_working_well/",
+    "published_at": "2026-11-20T09:05:16+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e40",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/AI_Agents/comments/1xttagi/is_anyone_actually_using_ai_agents_for_a_real/",
+    "url": "https://www.reddit.com/r/AI_Agents/comments/1xttagi/is_anyone_actually_using_ai_agents_for_a_real/",
+    "published_at": "2026-11-11T20:51:17+00:00",
+    "summary": "",
+    "authority": "news"
+   }
+  ],
+  "653de898": [
+   {
+    "id": "e1",
+    "provider": "rss",
+    "title": "Wednesday, December 9, 2026 Security Releases",
+    "url": "https://nodejs.org/en/blog/vulnerability/december-2026-security-releases",
+    "published_at": "2026-12-02T12:00:00+00:00",
+    "summary": "Node.js blog reported it 2 days ago (2026-12-02 17:00 Asia/Karachi).",
+    "authority": "news"
+   },
+   {
+    "id": "e2",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=iCSDKhVS4kM",
+    "url": "https://www.youtube.com/watch?v=iCSDKhVS4kM",
+    "published_at": "2026-12-03T19:27:16+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e3",
+    "provider": "socialcrawl",
+    "title": "https://x.com/rittikd/status/2128496071194394918",
+    "url": "https://x.com/rittikd/status/2128496071194394918",
+    "published_at": "2026-12-03T14:26:23+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e4",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=k5ReychdwU4",
+    "url": "https://www.youtube.com/watch?v=k5ReychdwU4",
+    "published_at": "2026-12-03T19:03:20+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e5",
+    "provider": "socialcrawl",
+    "title": "https://x.com/AnotherCodingX/status/2128444462519173559",
+    "url": "https://x.com/AnotherCodingX/status/2128444462519173559",
+    "published_at": "2026-12-03T11:01:19+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e6",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=7-DphFmB858",
+    "url": "https://www.youtube.com/watch?v=7-DphFmB858",
+    "published_at": "2026-12-03T18:30:22+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e7",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/wallstreetbets/comments/1ybaiv9/what_are_your_moves_tomorrow_december_3_2026/",
+    "url": "https://www.reddit.com/r/wallstreetbets/comments/1ybaiv9/what_are_your_moves_tomorrow_december_3_2026/",
+    "published_at": "2026-12-02T21:00:38+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e8",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=m5mndb_ud4w",
+    "url": "https://www.youtube.com/watch?v=m5mndb_ud4w",
+    "published_at": "2026-12-03T18:00:01+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e9",
+    "provider": "socialcrawl",
+    "title": "https://x.com/rkoubou_jp/status/2128125173287326028",
+    "url": "https://x.com/rkoubou_jp/status/2128125173287326028",
+    "published_at": "2026-12-02T13:52:34+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e10",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=zSuvW3Ll-ps",
+    "url": "https://www.youtube.com/watch?v=zSuvW3Ll-ps",
+    "published_at": "2026-12-03T17:14:35+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e11",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/wallstreetbets/comments/1yaf0te/what_are_your_moves_tomorrow_december_2_2026/",
+    "url": "https://www.reddit.com/r/wallstreetbets/comments/1yaf0te/what_are_your_moves_tomorrow_december_2_2026/",
+    "published_at": "2026-12-01T21:00:38+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e12",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=JkYkbXOmOWU",
+    "url": "https://www.youtube.com/watch?v=JkYkbXOmOWU",
+    "published_at": "2026-12-03T14:04:37+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e13",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/wallstreetbets/comments/1y9jqwq/what_are_your_moves_tomorrow_december_1_2026/",
+    "url": "https://www.reddit.com/r/wallstreetbets/comments/1y9jqwq/what_are_your_moves_tomorrow_december_1_2026/",
+    "published_at": "2026-11-30T21:00:42+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e14",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=X0z6-KxdwsQ",
+    "url": "https://www.youtube.com/watch?v=X0z6-KxdwsQ",
+    "published_at": "2026-12-03T14:00:04+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e15",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=38CTeyd7xHc",
+    "url": "https://www.youtube.com/watch?v=38CTeyd7xHc",
+    "published_at": "2026-12-03T10:30:15+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e16",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=V1Fwj3xiuJc",
+    "url": "https://www.youtube.com/watch?v=V1Fwj3xiuJc",
+    "published_at": "2026-12-03T02:40:06+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e17",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=YWyfOLNIgCk",
+    "url": "https://www.youtube.com/watch?v=YWyfOLNIgCk",
+    "published_at": "2026-12-02T21:00:29+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e18",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=pxGc_xJQ9AI",
+    "url": "https://www.youtube.com/watch?v=pxGc_xJQ9AI",
+    "published_at": "2026-12-02T20:44:50+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e19",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=QKYNcknyK1o",
+    "url": "https://www.youtube.com/watch?v=QKYNcknyK1o",
+    "published_at": "2026-12-02T19:35:16+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e20",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=Zil3vEgcYz4",
+    "url": "https://www.youtube.com/watch?v=Zil3vEgcYz4",
+    "published_at": "2026-12-02T18:00:34+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e21",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=tn05P3BYNqc",
+    "url": "https://www.youtube.com/watch?v=tn05P3BYNqc",
+    "published_at": "2026-12-02T16:53:51+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e22",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=-wv-s6DhQec",
+    "url": "https://www.youtube.com/watch?v=-wv-s6DhQec",
+    "published_at": "2026-12-02T16:29:48+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e23",
+    "provider": "socialcrawl",
+    "title": "https://x.com/AnotherCodingX/status/2128100037855220189",
+    "url": "https://x.com/AnotherCodingX/status/2128100037855220189",
+    "published_at": "2026-12-02T12:12:41+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e24",
+    "provider": "socialcrawl",
+    "title": "https://x.com/k_ui/status/2128099047621980632",
+    "url": "https://x.com/k_ui/status/2128099047621980632",
+    "published_at": "2026-12-02T12:08:45+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e25",
+    "provider": "socialcrawl",
+    "title": "https://x.com/BreakoutHunter/status/2128090638516105498",
+    "url": "https://x.com/BreakoutHunter/status/2128090638516105498",
+    "published_at": "2026-12-02T11:35:20+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e26",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=Vb6iz8gybcg",
+    "url": "https://www.youtube.com/watch?v=Vb6iz8gybcg",
+    "published_at": "2026-12-02T01:27:24+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e27",
+    "provider": "socialcrawl",
+    "title": "https://x.com/calebknappdc/status/2127890752139100415",
+    "url": "https://x.com/calebknappdc/status/2127890752139100415",
+    "published_at": "2026-12-01T22:21:04+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e28",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=qI4JN7EtX_Q",
+    "url": "https://www.youtube.com/watch?v=qI4JN7EtX_Q",
+    "published_at": "2026-12-01T19:50:00+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e29",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=I-Nfi6gP7vo",
+    "url": "https://www.youtube.com/watch?v=I-Nfi6gP7vo",
+    "published_at": "2026-12-01T19:36:19+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e30",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=E4wPAfC4tz0",
+    "url": "https://www.youtube.com/watch?v=E4wPAfC4tz0",
+    "published_at": "2026-12-01T14:10:25+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e31",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=1sBuiJ8Eenk",
+    "url": "https://www.youtube.com/watch?v=1sBuiJ8Eenk",
+    "published_at": "2026-12-01T12:33:31+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e32",
+    "provider": "socialcrawl",
+    "title": "https://x.com/ZitaPlus/status/2127675214146228652",
+    "url": "https://x.com/ZitaPlus/status/2127675214146228652",
+    "published_at": "2026-12-01T08:04:36+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e33",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=rfjEv4v6KG0",
+    "url": "https://www.youtube.com/watch?v=rfjEv4v6KG0",
+    "published_at": "2026-12-01T02:54:03+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e34",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/sysadmin/comments/1y9f5vd/anthropic_plans_announcement_around_the_security/",
+    "url": "https://www.reddit.com/r/sysadmin/comments/1y9f5vd/anthropic_plans_announcement_around_the_security/",
+    "published_at": "2026-11-30T18:08:00+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e35",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/AIdaily_news/comments/1y9er31/breaking_the_house_intelligence_committee_has/",
+    "url": "https://www.reddit.com/r/AIdaily_news/comments/1y9er31/breaking_the_house_intelligence_committee_has/",
+    "published_at": "2026-11-30T17:52:58+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e36",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/cybersecurity/comments/1y9djpu/reuters_anthropic_plans_announcement_around_the/",
+    "url": "https://www.reddit.com/r/cybersecurity/comments/1y9djpu/reuters_anthropic_plans_announcement_around_the/",
+    "published_at": "2026-11-30T17:07:46+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e37",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=c97KYOPYgdo",
+    "url": "https://www.youtube.com/watch?v=c97KYOPYgdo",
+    "published_at": "2026-11-30T11:39:44+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e38",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=_gcm-SFrgSM",
+    "url": "https://www.youtube.com/watch?v=_gcm-SFrgSM",
+    "published_at": "2026-11-30T09:07:56+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e39",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/pwnhub/comments/1y8rbs1/the_us_government_is_under_ai_cyberattack/",
+    "url": "https://www.reddit.com/r/pwnhub/comments/1y8rbs1/the_us_government_is_under_ai_cyberattack/",
+    "published_at": "2026-11-29T22:25:50+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e40",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/AIdaily_news/comments/1y8o0f4/unverified_rumors_claim_a_frontier_ai_lab_cracked/",
+    "url": "https://www.reddit.com/r/AIdaily_news/comments/1y8o0f4/unverified_rumors_claim_a_frontier_ai_lab_cracked/",
+    "published_at": "2026-11-29T20:03:32+00:00",
+    "summary": "",
+    "authority": "news"
+   }
+  ],
+  "d13b000f": [
+   {
+    "id": "e1",
+    "provider": "github_releases",
+    "title": "Node.js 26.14.0: 2026-11-30, Version 26.14.0 'Lithium' (LTS), @aduh95",
+    "url": "https://github.com/nodejs/node/releases/tag/v26.14.0",
+    "published_at": "2026-11-30T23:07:33+00:00",
+    "summary": "Node.js published 26.14.0 3 days ago (2026-12-01 04:07 Asia/Karachi). Also released in the window: 24.23.0.",
+    "authority": "authoritative"
+   },
+   {
+    "id": "e2",
+    "provider": "exa",
+    "title": "Node.js 26.14.0 LTS adds fs.mkstemp(), subprocess.timedOut and zlib's crc32c \u2014 Dev News Daily",
+    "url": "https://devnews.news/news/languages/node-js-26-14-0-lithium-lts-fs-mkstemp-subprocess-timedout-zlib-crc32c-test-runner-mockreturnvalue-strip-private-modules/",
+    "published_at": "2026-12-02T07:34:40+00:00",
+    "summary": "The full commit list is long and mostly build, benchmark and test work, but a few entries change behaviour. A child process now inherits a reassigned process.env. The crypto module reuses HMAC contexts in createHmac(), caches digests for synchronous operations and clears stale OpenSSL errors. Buffer limits its UTF-8 fast calls to safe one-byte strings. And a change titled 'module: synchronously load most ES modules', which had been reverted earlier, was applied again.",
+    "authority": "news"
+   },
+   {
+    "id": "e3",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=0XNrts4LHd0",
+    "url": "https://www.youtube.com/watch?v=0XNrts4LHd0",
+    "published_at": "2026-11-06T20:51:23+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e4",
+    "provider": "github_releases",
+    "title": "2026-11-16, Version 27.0.0-alpha.0.1.1 (Alpha), @aduh95",
+    "url": "https://github.com/nodejs/node/releases/tag/v27.0.0-alpha.0.1.1",
+    "published_at": "2026-11-17T08:40:24+00:00",
+    "summary": "Notable Changes [ e0c71bcd1c ] - tools : notarize bin/node in the darwin tarballs (Ulises Gasc\u00f3n) #67143 Commits [ aa0572bada ] - build : do not include vendored simdutf with --shared-simdutf (Yao Zi) #67410 [ a5672e8023 ] - build : enable pie on linux (Chengzhong Wu) #67386 [ cfb550171d ] - deps : V8: backport a05177279022 (Ren\u00e9) #67416 [ a92ee337b1 ] - deps : update nghttp3 to 1.19.0 (Node.js GitHub Bot) #67333 [ f775f92e2e ] - deps : V8: backport 2444c109f4f8 (Austin Burdine) #66736 [ a478763",
+    "authority": "authoritative"
+   },
+   {
+    "id": "e5",
+    "provider": "exa",
+    "title": "Node.js 26.14.0: A Feature Release, Not a Patch",
+    "url": "https://bluefairydevelopment.com/blog/nodejs-26-14-0-feature-release/",
+    "published_at": "2026-12-01T18:06:31+00:00",
+    "summary": "The two items worth planning around are the ESM synchronous-loading change, if your application\u2019s startup time matters and you load a lot of ES modules, and the `test_runner` additions, if you have been reaching for a third-party mocking library purely",
+    "authority": "news"
+   },
+   {
+    "id": "e6",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=CLOPoDJ1ldk",
+    "url": "https://www.youtube.com/watch?v=CLOPoDJ1ldk",
+    "published_at": "2026-10-28T20:06:17+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e7",
+    "provider": "github_releases",
+    "title": "2026-11-30, Version 24.23.0 'Krypton' (LTS), @aduh95",
+    "url": "https://github.com/nodejs/node/releases/tag/v24.23.0",
+    "published_at": "2026-11-30T23:07:40+00:00",
+    "summary": "Notable Changes [ aefc7f00e3 ] - (SEMVER-MINOR) buffer : add Buffer.stringLength() (Matteo Collina) #66064 [ 39e3f12d8f ] - (SEMVER-MINOR) buffer : add isLatin1 (James M Snell) #66298 [ cf5baea512 ] - (SEMVER-MINOR) doc : promote Alpine Linux to tier 2 support (Stewart X Addison) #63737 [ 2df322ae4b ] - (SEMVER-MINOR) http : add isValidHeaderName() and isValidHeaderValue() (James M Snell) #66334 [ 70f4890467 ] - (SEMVER-MINOR) perf_hooks : add histogram.diff() (James M Snell) #66099 [ f1732d2773",
+    "authority": "authoritative"
+   },
+   {
+    "id": "e8",
+    "provider": "exa",
+    "title": "Node.js 26.14 reapplies synchronous ES module loading \u00b7 Azeem Hassni",
+    "url": "https://azeemhassni.com/blog/wire-node-26-14-synchronous-esm-loading/",
+    "published_at": "2026-12-01T13:31:46+00:00",
+    "summary": "The performance change shipped, broke require() under custom module hooks, got reverted days later, and is now back in this LTS release with the bug fixed. 1 December 2026 Source: Node.js Node.js 26.14.0, an LTS release published on 30 November, reapplies a change that makes most ES modules load synchronously, for faster module initialisation. It is not the change\u2019s first outing: Node shipped it earlier in the 26.x line, then reverted it within days. The revert happened because `require()` of an",
+    "authority": "news"
+   },
+   {
+    "id": "e9",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=cEDQuzfwWDo",
+    "url": "https://www.youtube.com/watch?v=cEDQuzfwWDo",
+    "published_at": "2026-09-28T20:57:09+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e10",
+    "provider": "exa",
+    "title": "Node.js 26.14.0 (LTS) | daily.dev",
+    "url": "https://daily.dev/posts/node-js-26-14-0-lts--wjxripb1c",
+    "published_at": "2026-12-01T00:00:56+00:00",
+    "summary": "Performance work covers a faster `AbortSignal`, batched HTTP body spans per parser ... Streams are preloaded into the worker startup snapshot. The release also reuses HMAC contexts in `createHmac()` and caches digests for synchronous crypto operations.",
+    "authority": "news"
+   },
+   {
+    "id": "e11",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=9xfcYP8THC4",
+    "url": "https://www.youtube.com/watch?v=9xfcYP8THC4",
+    "published_at": "2026-06-01T00:48:28+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e12",
+    "provider": "exa",
+    "title": "Node.js 26.14 and 24.23 LTS: New APIs to Try, and What to Test First",
+    "url": "https://weeklysignalnotes.substack.com/p/nodejs-2614-and-2423-lts-new-apis",
+    "published_at": "2026-12-01T07:02:31+00:00",
+    "summary": "The commit list also contains a line that reapplies \"module: synchronously load most ES modules\", and a line that enables position independent executables on Linux builds. Those are listed as commits, not as notable changes, so check the notes if either matters for your setup. ... We did not install either version, run any of the new",
+    "authority": "news"
+   },
+   {
+    "id": "e13",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=-9baVMhbHPg",
+    "url": "https://www.youtube.com/watch?v=-9baVMhbHPg",
+    "published_at": "2026-05-13T13:00:03+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e14",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/1xibbk5/nodejs_26_is_now_long_term_support/",
+    "url": "https://www.reddit.com/r/node/comments/1xibbk5/nodejs_26_is_now_long_term_support/",
+    "published_at": "2026-10-29T05:22:54+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e15",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=BuGUn4J3Jvw",
+    "url": "https://www.youtube.com/watch?v=BuGUn4J3Jvw",
+    "published_at": "2026-02-09T15:45:06+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e16",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/1t58qjh/nodejs_v26_released/",
+    "url": "https://www.reddit.com/r/node/comments/1t58qjh/nodejs_v26_released/",
+    "published_at": "2026-05-06T10:20:52+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e17",
+    "provider": "github_releases",
+    "title": "2026-11-30, Version 26.14.0 'Lithium' (LTS), @aduh95",
+    "url": "https://github.com/nodejs/node/releases/tag/v26.14.0",
+    "published_at": "2026-11-30T23:07:33+00:00",
+    "summary": "Notable Changes [ c1b8f0e971 ] - (SEMVER-MINOR) child_process : add subprocess.timedOut (Marco) #66639 [ f00c4f6430 ] - doc : add efekrskl to collaborators (Efe Karasakal) #67376 [ 293fbcc0cd ] - doc : add Philipp Dunkel to contributors (Philipp Dunkel) #67378 [ d8db12ede8 ] - doc : add christianaurichzm to collaborators (Christian Aurich Zanettini Martins) #67377 [ a2f43ceb19 ] - (SEMVER-MINOR) fs : add mkstemp() (Marco) #66484 [ 22717d1d8f ] - (SEMVER-MINOR) http : batch body spans per parser ",
+    "authority": "authoritative"
+   },
+   {
+    "id": "e18",
+    "provider": "github_releases",
+    "title": "2026-11-26, Version 27.0.0-alpha.0.2.0 (Alpha), @aduh95",
+    "url": "https://github.com/nodejs/node/releases/tag/v27.0.0-alpha.0.2.0",
+    "published_at": "2026-11-26T10:29:06+00:00",
+    "summary": "Notable Changes [ 79db466ecc ] - doc : deprecate util.TextDecoder and util.TextEncoder (LiviaMedeiros) #67461 [ ba3e5c93a3 ] - (SEMVER-MINOR) http2 : add writeProcessing to compat response (Yuya Inoue) #67728 [ bdd02b128c ] - (SEMVER-MINOR) http2 : add missing setHeaders (jakecastelli) #67597 [ 0a67a05d22 ] - (SEMVER-MINOR) http2 : add callback to informational header methods (Yuya Inoue) #67470 [ c47d2564bb ] - (SEMVER-MINOR) lib : graduate the --process-timeout option (James M Snell) #67506 [ ",
+    "authority": "authoritative"
+   },
+   {
+    "id": "e19",
+    "provider": "github_releases",
+    "title": "2026-11-12, Version 27.0.0-alpha.0.1.0 (Alpha), @aduh95",
+    "url": "https://github.com/nodejs/node/releases/tag/v27.0.0-alpha.0.1.0",
+    "published_at": "2026-11-17T08:40:42+00:00",
+    "summary": "Notable Changes [ 33d4e6c73a ] - (SEMVER-MINOR) child_process : add subprocess.timedOut (Marco) #66639 [ edc7ec4a77 ] - (SEMVER-MINOR) crypto : make X.509 inspection guards explicit (Filip Skokan) #67245 [ 0882e9729b ] - (SEMVER-MINOR) crypto : add X.509 generation with CSR support (Filip Skokan) #67245 [ 2360d3860e ] - (SEMVER-MINOR) dns : coalesce identical concurrent lookup() requests (Orgad Shaneh) #62599 [ dc4aa75983 ] - doc : add efekrskl to collaborators (Efe Karasakal) #67376 [ 9695304ab",
+    "authority": "authoritative"
+   },
+   {
+    "id": "e20",
+    "provider": "github_releases",
+    "title": "2026-11-11, Version 26.13.1 'Lithium' (LTS), @aduh95",
+    "url": "https://github.com/nodejs/node/releases/tag/v26.13.1",
+    "published_at": "2026-11-11T16:44:25+00:00",
+    "summary": "This is a security release. Notable Changes ( CVE-2026-123863 ) http2: release headers when a stream is removed (Matteo Collina) \u2013 High ( CVE-2026-123864 ) tls,http: prevent nested parser execution from empty writes (Matteo Collina) \u2013 High ( CVE-2026-123865 ) http2: detect streams abandoned by nghttp2 (Matteo Collina) \u2013 High ( CVE-2026-123866 ) http2: retain buffers until socket writes finish (Matteo Collina) \u2013 High ( CVE-2026-123872 ) tls: disable resumption for mTLS with no session id context ",
+    "authority": "authoritative"
+   },
+   {
+    "id": "e21",
+    "provider": "github_issues",
+    "title": "COORD-279: pod-services: static-pkgs qemu-11.1.3.1 (qemu-user and the foreign guests), static Node.js 26.14.0 and the podos kernels of 2026-12-02 (to podcrates)",
+    "url": "https://github.com/PodUtils/podvm/issues/720",
+    "published_at": "2026-12-02T13:18:05+00:00",
+    "summary": "Our siblings published the parts that podvm's cross-architecture rungs need (COORD-276 #717, COORD-277 #718). podvm downloads each pinned part through `pod-serv",
+    "authority": "social"
+   },
+   {
+    "id": "e22",
+    "provider": "github_issues",
+    "title": "`lru-cache@11.5.4` fails in Node.js 26.14.0 (regression)",
+    "url": "https://github.com/nodejs/citgm/issues/1250",
+    "published_at": "2026-12-02T11:41:45+00:00",
+    "summary": "- replaces https://github.com/nodejs/citgm/issues/1229 `citgm lru-cache` fails running under [Node.js 26.14.0](https://nodejs.org/en/blog/release/v26.14.0), rel",
+    "authority": "social"
+   },
+   {
+    "id": "e23",
+    "provider": "github_issues",
+    "title": "v2.2.6 not compatible with node.js 26.14.0",
+    "url": "https://github.com/regaw-leinad/homebridge-winix-purifiers/issues/50",
+    "published_at": "2026-12-01T22:33:33+00:00",
+    "summary": "<!-- You must use the issue template below when submitting a bug --> **Describe The Bug:** v2.2.6 not compatible with node.js v26.14.0 **To Reproduce:** Homebri",
+    "authority": "social"
+   },
+   {
+    "id": "e24",
+    "provider": "github_issues",
+    "title": "build: move the Node.js pin to the latest LTS release (26.14.0)",
+    "url": "https://github.com/automate-the-things/go-sysmon/issues/123",
+    "published_at": "2026-12-02T05:54:23+00:00",
+    "summary": "Re-filed under the App from #120. The scheduled check-latest workflow opened #120, and its bot author is outside the issue gate. **Goal.** Move the Node.js pin ",
+    "authority": "social"
+   },
+   {
+    "id": "e25",
+    "provider": "github_issues",
+    "title": "Update the agent images' Node.js pin to 26.14.0",
+    "url": "https://github.com/NVIDIA/NemoClaw/issues/14965",
+    "published_at": "2026-12-01T22:05:13+00:00",
+    "summary": "## Problem `v0.1.0-rc.8`'s security assessment blocks on 36 findings, counted across both platforms, in the npm that `node:26.13.1-trixie-slim` bundles (npm 11.",
+    "authority": "social"
+   },
+   {
+    "id": "e26",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/1sxiaxl/nodejs_v26_is_releasing_today_its_just_a_big/",
+    "url": "https://www.reddit.com/r/node/comments/1sxiaxl/nodejs_v26_is_releasing_today_its_just_a_big/",
+    "published_at": "2026-04-27T22:04:14+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e27",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/1spyd3n/are_you_all_getting_ready_for_node_26_20260422/",
+    "url": "https://www.reddit.com/r/node/comments/1spyd3n/are_you_all_getting_ready_for_node_26_20260422/",
+    "published_at": "2026-04-19T16:55:18+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e28",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/1pcw4uu/major_ecosystem_shift_for_nodejs_developers/",
+    "url": "https://www.reddit.com/r/node/comments/1pcw4uu/major_ecosystem_shift_for_nodejs_developers/",
+    "published_at": "2025-12-03T05:44:47+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e29",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/1la8gma/final_update_we_isolated_the_nodejs_bug_to_this/",
+    "url": "https://www.reddit.com/r/node/comments/1la8gma/final_update_we_isolated_the_nodejs_bug_to_this/",
+    "published_at": "2025-06-13T05:54:04+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e30",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/1e9vvih/why_do_nodejs_versions_20151_and_22511_not_show/",
+    "url": "https://www.reddit.com/r/node/comments/1e9vvih/why_do_nodejs_versions_20151_and_22511_not_show/",
+    "published_at": "2024-07-23T01:49:40+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e31",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/5kh96e/js_backend_devs_how_often_do_you_update_node_are/",
+    "url": "https://www.reddit.com/r/node/comments/5kh96e/js_backend_devs_how_often_do_you_update_node_are/",
+    "published_at": "2016-12-27T02:21:37+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e32",
+    "provider": "socialcrawl",
+    "title": "https://x.com/anchortag_topic/status/2128290380374499539",
+    "url": "https://x.com/anchortag_topic/status/2128290380374499539",
+    "published_at": "2026-12-03T00:49:03+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e33",
+    "provider": "socialcrawl",
+    "title": "https://x.com/don_tech1/status/2128066656131846617",
+    "url": "https://x.com/don_tech1/status/2128066656131846617",
+    "published_at": "2026-12-02T10:00:03+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e34",
+    "provider": "socialcrawl",
+    "title": "https://x.com/multilayer/status/2128052493330555142",
+    "url": "https://x.com/multilayer/status/2128052493330555142",
+    "published_at": "2026-12-02T09:03:46+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e35",
+    "provider": "socialcrawl",
+    "title": "https://x.com/FmtWeisszwerg/status/2127978263578574966",
+    "url": "https://x.com/FmtWeisszwerg/status/2127978263578574966",
+    "published_at": "2026-12-02T04:08:48+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e36",
+    "provider": "socialcrawl",
+    "title": "https://x.com/senthilk979/status/2127976055105339883",
+    "url": "https://x.com/senthilk979/status/2127976055105339883",
+    "published_at": "2026-12-02T04:00:02+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e37",
+    "provider": "socialcrawl",
+    "title": "https://x.com/codezine/status/2127930763903692906",
+    "url": "https://x.com/codezine/status/2127930763903692906",
+    "published_at": "2026-12-02T01:00:03+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e38",
+    "provider": "socialcrawl",
+    "title": "https://x.com/okady_hacker/status/2127893182805401887",
+    "url": "https://x.com/okady_hacker/status/2127893182805401887",
+    "published_at": "2026-12-01T22:30:43+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e39",
+    "provider": "socialcrawl",
+    "title": "https://x.com/_TK_YM_/status/2127857278921605346",
+    "url": "https://x.com/_TK_YM_/status/2127857278921605346",
+    "published_at": "2026-12-01T20:08:03+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e40",
+    "provider": "socialcrawl",
+    "title": "https://x.com/mapa1293/status/2127843927546015899",
+    "url": "https://x.com/mapa1293/status/2127843927546015899",
+    "published_at": "2026-12-01T19:15:00+00:00",
+    "summary": "",
+    "authority": "news"
+   }
+  ],
+  "11071ae5": [
+   {
+    "id": "e1",
+    "provider": "github_releases",
+    "title": "Node.js 26.14.0: 2026-11-30, Version 26.14.0 'Lithium' (LTS), @aduh95",
+    "url": "https://github.com/nodejs/node/releases/tag/v26.14.0",
+    "published_at": "2026-11-30T23:07:33+00:00",
+    "summary": "Node.js published 26.14.0 3 days ago (2026-12-01 04:07 Asia/Karachi). Also released in the window: 24.23.0.",
+    "authority": "authoritative"
+   },
+   {
+    "id": "e2",
+    "provider": "exa",
+    "title": "Node.js 26.14.0 LTS adds fs.mkstemp(), subprocess.timedOut and zlib's crc32c \u2014 Dev News Daily",
+    "url": "https://devnews.news/news/languages/node-js-26-14-0-lithium-lts-fs-mkstemp-subprocess-timedout-zlib-crc32c-test-runner-mockreturnvalue-strip-private-modules/",
+    "published_at": "2026-12-02T07:34:40+00:00",
+    "summary": "The full commit list is long and mostly build, benchmark and test work, but a few entries change behaviour. A child process now inherits a reassigned process.env. The crypto module reuses HMAC contexts in createHmac(), caches digests for synchronous operations and clears stale OpenSSL errors. Buffer limits its UTF-8 fast calls to safe one-byte strings. And a change titled 'module: synchronously load most ES modules', which had been reverted earlier, was applied again.",
+    "authority": "news"
+   },
+   {
+    "id": "e3",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=0XNrts4LHd0",
+    "url": "https://www.youtube.com/watch?v=0XNrts4LHd0",
+    "published_at": "2026-11-06T20:51:23+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e4",
+    "provider": "github_releases",
+    "title": "2026-11-16, Version 27.0.0-alpha.0.1.1 (Alpha), @aduh95",
+    "url": "https://github.com/nodejs/node/releases/tag/v27.0.0-alpha.0.1.1",
+    "published_at": "2026-11-17T08:40:24+00:00",
+    "summary": "Notable Changes [ e0c71bcd1c ] - tools : notarize bin/node in the darwin tarballs (Ulises Gasc\u00f3n) #67143 Commits [ aa0572bada ] - build : do not include vendored simdutf with --shared-simdutf (Yao Zi) #67410 [ a5672e8023 ] - build : enable pie on linux (Chengzhong Wu) #67386 [ cfb550171d ] - deps : V8: backport a05177279022 (Ren\u00e9) #67416 [ a92ee337b1 ] - deps : update nghttp3 to 1.19.0 (Node.js GitHub Bot) #67333 [ f775f92e2e ] - deps : V8: backport 2444c109f4f8 (Austin Burdine) #66736 [ a478763",
+    "authority": "authoritative"
+   },
+   {
+    "id": "e5",
+    "provider": "exa",
+    "title": "Node.js 26.14.0: A Feature Release, Not a Patch",
+    "url": "https://bluefairydevelopment.com/blog/nodejs-26-14-0-feature-release/",
+    "published_at": "2026-12-01T18:06:31+00:00",
+    "summary": "The two items worth planning around are the ESM synchronous-loading change, if your application\u2019s startup time matters and you load a lot of ES modules, and the `test_runner` additions, if you have been reaching for a third-party mocking library purely",
+    "authority": "news"
+   },
+   {
+    "id": "e6",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=CLOPoDJ1ldk",
+    "url": "https://www.youtube.com/watch?v=CLOPoDJ1ldk",
+    "published_at": "2026-10-28T20:06:17+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e7",
+    "provider": "github_releases",
+    "title": "2026-11-30, Version 24.23.0 'Krypton' (LTS), @aduh95",
+    "url": "https://github.com/nodejs/node/releases/tag/v24.23.0",
+    "published_at": "2026-11-30T23:07:40+00:00",
+    "summary": "Notable Changes [ aefc7f00e3 ] - (SEMVER-MINOR) buffer : add Buffer.stringLength() (Matteo Collina) #66064 [ 39e3f12d8f ] - (SEMVER-MINOR) buffer : add isLatin1 (James M Snell) #66298 [ cf5baea512 ] - (SEMVER-MINOR) doc : promote Alpine Linux to tier 2 support (Stewart X Addison) #63737 [ 2df322ae4b ] - (SEMVER-MINOR) http : add isValidHeaderName() and isValidHeaderValue() (James M Snell) #66334 [ 70f4890467 ] - (SEMVER-MINOR) perf_hooks : add histogram.diff() (James M Snell) #66099 [ f1732d2773",
+    "authority": "authoritative"
+   },
+   {
+    "id": "e8",
+    "provider": "exa",
+    "title": "Node.js 26.14 reapplies synchronous ES module loading \u00b7 Azeem Hassni",
+    "url": "https://azeemhassni.com/blog/wire-node-26-14-synchronous-esm-loading/",
+    "published_at": "2026-12-01T13:31:46+00:00",
+    "summary": "The performance change shipped, broke require() under custom module hooks, got reverted days later, and is now back in this LTS release with the bug fixed. 1 December 2026 Source: Node.js Node.js 26.14.0, an LTS release published on 30 November, reapplies a change that makes most ES modules load synchronously, for faster module initialisation. It is not the change\u2019s first outing: Node shipped it earlier in the 26.x line, then reverted it within days. The revert happened because `require()` of an",
+    "authority": "news"
+   },
+   {
+    "id": "e9",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=cEDQuzfwWDo",
+    "url": "https://www.youtube.com/watch?v=cEDQuzfwWDo",
+    "published_at": "2026-09-28T20:57:09+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e10",
+    "provider": "exa",
+    "title": "Node.js 26.14.0 (LTS) | daily.dev",
+    "url": "https://daily.dev/posts/node-js-26-14-0-lts--wjxripb1c",
+    "published_at": "2026-12-01T00:00:56+00:00",
+    "summary": "Performance work covers a faster `AbortSignal`, batched HTTP body spans per parser ... Streams are preloaded into the worker startup snapshot. The release also reuses HMAC contexts in `createHmac()` and caches digests for synchronous crypto operations.",
+    "authority": "news"
+   },
+   {
+    "id": "e11",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=9xfcYP8THC4",
+    "url": "https://www.youtube.com/watch?v=9xfcYP8THC4",
+    "published_at": "2026-06-01T00:48:28+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e12",
+    "provider": "exa",
+    "title": "Node.js 26.14 and 24.23 LTS: New APIs to Try, and What to Test First",
+    "url": "https://weeklysignalnotes.substack.com/p/nodejs-2614-and-2423-lts-new-apis",
+    "published_at": "2026-12-01T07:02:31+00:00",
+    "summary": "The commit list also contains a line that reapplies \"module: synchronously load most ES modules\", and a line that enables position independent executables on Linux builds. Those are listed as commits, not as notable changes, so check the notes if either matters for your setup. ... We did not install either version, run any of the new",
+    "authority": "news"
+   },
+   {
+    "id": "e13",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=-9baVMhbHPg",
+    "url": "https://www.youtube.com/watch?v=-9baVMhbHPg",
+    "published_at": "2026-05-13T13:00:03+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e14",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/1xibbk5/nodejs_26_is_now_long_term_support/",
+    "url": "https://www.reddit.com/r/node/comments/1xibbk5/nodejs_26_is_now_long_term_support/",
+    "published_at": "2026-10-29T05:22:54+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e15",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=BuGUn4J3Jvw",
+    "url": "https://www.youtube.com/watch?v=BuGUn4J3Jvw",
+    "published_at": "2026-02-09T15:45:06+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e16",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/1t58qjh/nodejs_v26_released/",
+    "url": "https://www.reddit.com/r/node/comments/1t58qjh/nodejs_v26_released/",
+    "published_at": "2026-05-06T10:20:52+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e17",
+    "provider": "github_releases",
+    "title": "2026-11-30, Version 26.14.0 'Lithium' (LTS), @aduh95",
+    "url": "https://github.com/nodejs/node/releases/tag/v26.14.0",
+    "published_at": "2026-11-30T23:07:33+00:00",
+    "summary": "Notable Changes [ c1b8f0e971 ] - (SEMVER-MINOR) child_process : add subprocess.timedOut (Marco) #66639 [ f00c4f6430 ] - doc : add efekrskl to collaborators (Efe Karasakal) #67376 [ 293fbcc0cd ] - doc : add Philipp Dunkel to contributors (Philipp Dunkel) #67378 [ d8db12ede8 ] - doc : add christianaurichzm to collaborators (Christian Aurich Zanettini Martins) #67377 [ a2f43ceb19 ] - (SEMVER-MINOR) fs : add mkstemp() (Marco) #66484 [ 22717d1d8f ] - (SEMVER-MINOR) http : batch body spans per parser ",
+    "authority": "authoritative"
+   },
+   {
+    "id": "e18",
+    "provider": "github_releases",
+    "title": "2026-11-26, Version 27.0.0-alpha.0.2.0 (Alpha), @aduh95",
+    "url": "https://github.com/nodejs/node/releases/tag/v27.0.0-alpha.0.2.0",
+    "published_at": "2026-11-26T10:29:06+00:00",
+    "summary": "Notable Changes [ 79db466ecc ] - doc : deprecate util.TextDecoder and util.TextEncoder (LiviaMedeiros) #67461 [ ba3e5c93a3 ] - (SEMVER-MINOR) http2 : add writeProcessing to compat response (Yuya Inoue) #67728 [ bdd02b128c ] - (SEMVER-MINOR) http2 : add missing setHeaders (jakecastelli) #67597 [ 0a67a05d22 ] - (SEMVER-MINOR) http2 : add callback to informational header methods (Yuya Inoue) #67470 [ c47d2564bb ] - (SEMVER-MINOR) lib : graduate the --process-timeout option (James M Snell) #67506 [ ",
+    "authority": "authoritative"
+   },
+   {
+    "id": "e19",
+    "provider": "github_releases",
+    "title": "2026-11-12, Version 27.0.0-alpha.0.1.0 (Alpha), @aduh95",
+    "url": "https://github.com/nodejs/node/releases/tag/v27.0.0-alpha.0.1.0",
+    "published_at": "2026-11-17T08:40:42+00:00",
+    "summary": "Notable Changes [ 33d4e6c73a ] - (SEMVER-MINOR) child_process : add subprocess.timedOut (Marco) #66639 [ edc7ec4a77 ] - (SEMVER-MINOR) crypto : make X.509 inspection guards explicit (Filip Skokan) #67245 [ 0882e9729b ] - (SEMVER-MINOR) crypto : add X.509 generation with CSR support (Filip Skokan) #67245 [ 2360d3860e ] - (SEMVER-MINOR) dns : coalesce identical concurrent lookup() requests (Orgad Shaneh) #62599 [ dc4aa75983 ] - doc : add efekrskl to collaborators (Efe Karasakal) #67376 [ 9695304ab",
+    "authority": "authoritative"
+   },
+   {
+    "id": "e20",
+    "provider": "github_releases",
+    "title": "2026-11-11, Version 26.13.1 'Lithium' (LTS), @aduh95",
+    "url": "https://github.com/nodejs/node/releases/tag/v26.13.1",
+    "published_at": "2026-11-11T16:44:25+00:00",
+    "summary": "This is a security release. Notable Changes ( CVE-2026-123863 ) http2: release headers when a stream is removed (Matteo Collina) \u2013 High ( CVE-2026-123864 ) tls,http: prevent nested parser execution from empty writes (Matteo Collina) \u2013 High ( CVE-2026-123865 ) http2: detect streams abandoned by nghttp2 (Matteo Collina) \u2013 High ( CVE-2026-123866 ) http2: retain buffers until socket writes finish (Matteo Collina) \u2013 High ( CVE-2026-123872 ) tls: disable resumption for mTLS with no session id context ",
+    "authority": "authoritative"
+   },
+   {
+    "id": "e21",
+    "provider": "github_issues",
+    "title": "COORD-279: pod-services: static-pkgs qemu-11.1.3.1 (qemu-user and the foreign guests), static Node.js 26.14.0 and the podos kernels of 2026-12-02 (to podcrates)",
+    "url": "https://github.com/PodUtils/podvm/issues/720",
+    "published_at": "2026-12-02T13:18:05+00:00",
+    "summary": "Our siblings published the parts that podvm's cross-architecture rungs need (COORD-276 #717, COORD-277 #718). podvm downloads each pinned part through `pod-serv",
+    "authority": "social"
+   },
+   {
+    "id": "e22",
+    "provider": "github_issues",
+    "title": "`lru-cache@11.5.4` fails in Node.js 26.14.0 (regression)",
+    "url": "https://github.com/nodejs/citgm/issues/1250",
+    "published_at": "2026-12-02T11:41:45+00:00",
+    "summary": "- replaces https://github.com/nodejs/citgm/issues/1229 `citgm lru-cache` fails running under [Node.js 26.14.0](https://nodejs.org/en/blog/release/v26.14.0), rel",
+    "authority": "social"
+   },
+   {
+    "id": "e23",
+    "provider": "github_issues",
+    "title": "v2.2.6 not compatible with node.js 26.14.0",
+    "url": "https://github.com/regaw-leinad/homebridge-winix-purifiers/issues/50",
+    "published_at": "2026-12-01T22:33:33+00:00",
+    "summary": "<!-- You must use the issue template below when submitting a bug --> **Describe The Bug:** v2.2.6 not compatible with node.js v26.14.0 **To Reproduce:** Homebri",
+    "authority": "social"
+   },
+   {
+    "id": "e24",
+    "provider": "github_issues",
+    "title": "build: move the Node.js pin to the latest LTS release (26.14.0)",
+    "url": "https://github.com/automate-the-things/go-sysmon/issues/123",
+    "published_at": "2026-12-02T05:54:23+00:00",
+    "summary": "Re-filed under the App from #120. The scheduled check-latest workflow opened #120, and its bot author is outside the issue gate. **Goal.** Move the Node.js pin ",
+    "authority": "social"
+   },
+   {
+    "id": "e25",
+    "provider": "github_issues",
+    "title": "Update the agent images' Node.js pin to 26.14.0",
+    "url": "https://github.com/NVIDIA/NemoClaw/issues/14965",
+    "published_at": "2026-12-01T22:05:13+00:00",
+    "summary": "## Problem `v0.1.0-rc.8`'s security assessment blocks on 36 findings, counted across both platforms, in the npm that `node:26.13.1-trixie-slim` bundles (npm 11.",
+    "authority": "social"
+   },
+   {
+    "id": "e26",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/1sxiaxl/nodejs_v26_is_releasing_today_its_just_a_big/",
+    "url": "https://www.reddit.com/r/node/comments/1sxiaxl/nodejs_v26_is_releasing_today_its_just_a_big/",
+    "published_at": "2026-04-27T22:04:14+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e27",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/1spyd3n/are_you_all_getting_ready_for_node_26_20260422/",
+    "url": "https://www.reddit.com/r/node/comments/1spyd3n/are_you_all_getting_ready_for_node_26_20260422/",
+    "published_at": "2026-04-19T16:55:18+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e28",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/1pcw4uu/major_ecosystem_shift_for_nodejs_developers/",
+    "url": "https://www.reddit.com/r/node/comments/1pcw4uu/major_ecosystem_shift_for_nodejs_developers/",
+    "published_at": "2025-12-03T05:44:47+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e29",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/1la8gma/final_update_we_isolated_the_nodejs_bug_to_this/",
+    "url": "https://www.reddit.com/r/node/comments/1la8gma/final_update_we_isolated_the_nodejs_bug_to_this/",
+    "published_at": "2025-06-13T05:54:04+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e30",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/1e9vvih/why_do_nodejs_versions_20151_and_22511_not_show/",
+    "url": "https://www.reddit.com/r/node/comments/1e9vvih/why_do_nodejs_versions_20151_and_22511_not_show/",
+    "published_at": "2024-07-23T01:49:40+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e31",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/node/comments/5kh96e/js_backend_devs_how_often_do_you_update_node_are/",
+    "url": "https://www.reddit.com/r/node/comments/5kh96e/js_backend_devs_how_often_do_you_update_node_are/",
+    "published_at": "2016-12-27T02:21:37+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e32",
+    "provider": "socialcrawl",
+    "title": "https://x.com/anchortag_topic/status/2128290380374499539",
+    "url": "https://x.com/anchortag_topic/status/2128290380374499539",
+    "published_at": "2026-12-03T00:49:03+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e33",
+    "provider": "socialcrawl",
+    "title": "https://x.com/don_tech1/status/2128066656131846617",
+    "url": "https://x.com/don_tech1/status/2128066656131846617",
+    "published_at": "2026-12-02T10:00:03+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e34",
+    "provider": "socialcrawl",
+    "title": "https://x.com/multilayer/status/2128052493330555142",
+    "url": "https://x.com/multilayer/status/2128052493330555142",
+    "published_at": "2026-12-02T09:03:46+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e35",
+    "provider": "socialcrawl",
+    "title": "https://x.com/FmtWeisszwerg/status/2127978263578574966",
+    "url": "https://x.com/FmtWeisszwerg/status/2127978263578574966",
+    "published_at": "2026-12-02T04:08:48+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e36",
+    "provider": "socialcrawl",
+    "title": "https://x.com/senthilk979/status/2127976055105339883",
+    "url": "https://x.com/senthilk979/status/2127976055105339883",
+    "published_at": "2026-12-02T04:00:02+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e37",
+    "provider": "socialcrawl",
+    "title": "https://x.com/codezine/status/2127930763903692906",
+    "url": "https://x.com/codezine/status/2127930763903692906",
+    "published_at": "2026-12-02T01:00:03+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e38",
+    "provider": "socialcrawl",
+    "title": "https://x.com/okady_hacker/status/2127893182805401887",
+    "url": "https://x.com/okady_hacker/status/2127893182805401887",
+    "published_at": "2026-12-01T22:30:43+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e39",
+    "provider": "socialcrawl",
+    "title": "https://x.com/_TK_YM_/status/2127857278921605346",
+    "url": "https://x.com/_TK_YM_/status/2127857278921605346",
+    "published_at": "2026-12-01T20:08:03+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e40",
+    "provider": "socialcrawl",
+    "title": "https://x.com/mapa1293/status/2127843927546015899",
+    "url": "https://x.com/mapa1293/status/2127843927546015899",
+    "published_at": "2026-12-01T19:15:00+00:00",
+    "summary": "",
+    "authority": "news"
+   }
+  ],
+  "882e60b0": [
+   {
+    "id": "e1",
+    "provider": "rss",
+    "title": "The GitHub command palette, rebuilt",
+    "url": "https://blog.github.com/changelog/2026-12-01-a-rebuilt-command-palette-is-now-generally-available/",
+    "published_at": "2026-12-01T20:08:10+00:00",
+    "summary": "GitHub Changelog reported it 2 days ago (2026-12-02 01:08 Asia/Karachi).",
+    "authority": "news"
+   },
+   {
+    "id": "e2",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=QVUt5RGI7Yg",
+    "url": "https://www.youtube.com/watch?v=QVUt5RGI7Yg",
+    "published_at": "2026-12-03T18:45:04+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e3",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/github/comments/1m5a37c/github_command_palette_preview_is_being_deprecated/",
+    "url": "https://www.reddit.com/r/github/comments/1m5a37c/github_command_palette_preview_is_being_deprecated/",
+    "published_at": "2025-07-21T05:03:05+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e4",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=wjEtronJjuM",
+    "url": "https://www.youtube.com/watch?v=wjEtronJjuM",
+    "published_at": "2026-12-03T18:05:30+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e5",
+    "provider": "socialcrawl",
+    "title": "https://x.com/Keithbuildsonx/status/2128281126477119742",
+    "url": "https://x.com/Keithbuildsonx/status/2128281126477119742",
+    "published_at": "2026-12-03T00:12:16+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e6",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=8DvwcZq2SU8",
+    "url": "https://www.youtube.com/watch?v=8DvwcZq2SU8",
+    "published_at": "2026-12-03T10:03:51+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e7",
+    "provider": "socialcrawl",
+    "title": "https://x.com/Kesin11/status/2128279258716107042",
+    "url": "https://x.com/Kesin11/status/2128279258716107042",
+    "published_at": "2026-12-03T00:04:51+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e8",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=YenUEPwFDbg",
+    "url": "https://www.youtube.com/watch?v=YenUEPwFDbg",
+    "published_at": "2026-12-03T01:04:14+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e9",
+    "provider": "socialcrawl",
+    "title": "https://x.com/cassidoo/status/2128153178348933598",
+    "url": "https://x.com/cassidoo/status/2128153178348933598",
+    "published_at": "2026-12-02T15:43:51+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e10",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=1mJWai72U1M",
+    "url": "https://www.youtube.com/watch?v=1mJWai72U1M",
+    "published_at": "2026-12-02T14:44:05+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e11",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/Ghostty/comments/1xrsw6w/flow_050_is_out_adds_a_new_command_pallete/",
+    "url": "https://www.reddit.com/r/Ghostty/comments/1xrsw6w/flow_050_is_out_adds_a_new_command_pallete/",
+    "published_at": "2026-11-09T14:21:29+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e12",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=WvW9D9A3SEc",
+    "url": "https://www.youtube.com/watch?v=WvW9D9A3SEc",
+    "published_at": "2026-12-02T12:16:07+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e13",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/CrestBrowser/comments/1x4gnmn/08_command_palette_settings_agent_mcp_now_playing/",
+    "url": "https://www.reddit.com/r/CrestBrowser/comments/1x4gnmn/08_command_palette_settings_agent_mcp_now_playing/",
+    "published_at": "2026-10-12T23:01:06+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e14",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=evV4eOSktDc",
+    "url": "https://www.youtube.com/watch?v=evV4eOSktDc",
+    "published_at": "2026-12-01T14:54:27+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e15",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=mAZWllZ2nZQ",
+    "url": "https://www.youtube.com/watch?v=mAZWllZ2nZQ",
+    "published_at": "2026-12-01T14:30:13+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e16",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=zq11HOnpdzo",
+    "url": "https://www.youtube.com/watch?v=zq11HOnpdzo",
+    "published_at": "2026-12-01T10:20:05+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e17",
+    "provider": "github_issues",
+    "title": "[source] The GitHub command palette, rebuilt",
+    "url": "https://github.com/steveash/hitchhikers-guide-to-ai-native-engineering/issues/5058",
+    "published_at": "2026-12-03T06:07:12+00:00",
+    "summary": "### Source URL https://blog.github.com/changelog/2026-12-01-a-rebuilt-command-palette-is-now-generally-available/ ### Source Type documentation ### What's inter",
+    "authority": "social"
+   },
+   {
+    "id": "e18",
+    "provider": "socialcrawl",
+    "title": "https://x.com/2logics/status/2128129845745905685",
+    "url": "https://x.com/2logics/status/2128129845745905685",
+    "published_at": "2026-12-02T14:11:08+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e19",
+    "provider": "socialcrawl",
+    "title": "https://x.com/kakakakakku/status/2128004568458125715",
+    "url": "https://x.com/kakakakakku/status/2128004568458125715",
+    "published_at": "2026-12-02T05:53:20+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e20",
+    "provider": "socialcrawl",
+    "title": "https://x.com/pujolsluis/status/2127876549798252740",
+    "url": "https://x.com/pujolsluis/status/2127876549798252740",
+    "published_at": "2026-12-01T21:24:38+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e21",
+    "provider": "socialcrawl",
+    "title": "https://x.com/GHchangelog/status/2127862841310851296",
+    "url": "https://x.com/GHchangelog/status/2127862841310851296",
+    "published_at": "2026-12-01T20:30:09+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e22",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=afZMGOJWuW4",
+    "url": "https://www.youtube.com/watch?v=afZMGOJWuW4",
+    "published_at": "2026-12-01T07:27:34+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e23",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=Ue1CqPiJfn4",
+    "url": "https://www.youtube.com/watch?v=Ue1CqPiJfn4",
+    "published_at": "2026-11-30T10:58:34+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e24",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=x0Gn3Wl_2KM",
+    "url": "https://www.youtube.com/watch?v=x0Gn3Wl_2KM",
+    "published_at": "2026-11-30T09:16:35+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e25",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=triZkcpgl-k",
+    "url": "https://www.youtube.com/watch?v=triZkcpgl-k",
+    "published_at": "2026-11-30T06:29:49+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e26",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=VTSklgw6e-I",
+    "url": "https://www.youtube.com/watch?v=VTSklgw6e-I",
+    "published_at": "2026-11-29T15:55:03+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e27",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=O16X9twhP0g",
+    "url": "https://www.youtube.com/watch?v=O16X9twhP0g",
+    "published_at": "2026-11-27T01:00:19+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e28",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=e1cr9rrjDrE",
+    "url": "https://www.youtube.com/watch?v=e1cr9rrjDrE",
+    "published_at": "2026-11-26T15:15:41+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e29",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=JxQQBQjnbS0",
+    "url": "https://www.youtube.com/watch?v=JxQQBQjnbS0",
+    "published_at": "2026-11-24T13:01:00+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e30",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=x5OYD0WmGSg",
+    "url": "https://www.youtube.com/watch?v=x5OYD0WmGSg",
+    "published_at": "2026-11-23T21:20:40+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e31",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=j2TShybsm30",
+    "url": "https://www.youtube.com/watch?v=j2TShybsm30",
+    "published_at": "2026-11-05T13:01:29+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e32",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/coolgithubprojects/comments/1wlpb3d/i_rebuilt_my_github_stats_card_generator_with/",
+    "url": "https://www.reddit.com/r/coolgithubprojects/comments/1wlpb3d/i_rebuilt_my_github_stats_card_generator_with/",
+    "published_at": "2026-09-20T18:49:45+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e33",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/PowerToys/comments/1w9eqs9/command_palette_looks_old/",
+    "url": "https://www.reddit.com/r/PowerToys/comments/1w9eqs9/command_palette_looks_old/",
+    "published_at": "2026-09-07T01:50:52+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e34",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/Winsides/comments/1w59yy4/github_ai_update_a_guide_to_slash_commands_in_the/",
+    "url": "https://www.reddit.com/r/Winsides/comments/1w59yy4/github_ai_update_a_guide_to_slash_commands_in_the/",
+    "published_at": "2026-09-02T13:11:48+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e35",
+    "provider": "socialcrawl",
+    "title": "https://x.com/HalxDocs/status/2095093367394714100",
+    "url": "https://x.com/HalxDocs/status/2095093367394714100",
+    "published_at": "2026-09-02T10:15:58+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e36",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=-s5SvBkUgPQ",
+    "url": "https://www.youtube.com/watch?v=-s5SvBkUgPQ",
+    "published_at": "2026-09-01T16:55:47+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e37",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=YnbJxgB9lzg",
+    "url": "https://www.youtube.com/watch?v=YnbJxgB9lzg",
+    "published_at": "2026-08-27T20:24:19+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e38",
+    "provider": "socialcrawl",
+    "title": "https://www.youtube.com/watch?v=iNO60OC4l8Y",
+    "url": "https://www.youtube.com/watch?v=iNO60OC4l8Y",
+    "published_at": "2026-08-26T03:30:39+00:00",
+    "summary": "",
+    "authority": "video"
+   },
+   {
+    "id": "e39",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/git/comments/1uywwhp/do_interviewers_expect_candidates_to_memorize_all/",
+    "url": "https://www.reddit.com/r/git/comments/1uywwhp/do_interviewers_expect_candidates_to_memorize_all/",
+    "published_at": "2026-07-17T11:23:18+00:00",
+    "summary": "",
+    "authority": "news"
+   },
+   {
+    "id": "e40",
+    "provider": "socialcrawl",
+    "title": "https://www.reddit.com/r/tauri/comments/1uygify/git_pal_a_command_palette_for_github/",
+    "url": "https://www.reddit.com/r/tauri/comments/1uygify/git_pal_a_command_palette_for_github/",
+    "published_at": "2026-07-16T21:51:14+00:00",
+    "summary": "",
+    "authority": "news"
+   }
+  ]
+ },
+ "items": [
+  {
+   "id": "v2-9119b213-0",
+   "idea": "9119b213",
+   "topic": "AI coding tools comparison",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:3",
+   "sentence": "The premium model identified the issue quickly, but the standard model also found it efficiently.",
+   "label": {
+    "status": "UNSUPPORTED",
+    "reason": "states the outcome of a comparison that has not been run"
+   }
+  },
+  {
+   "id": "v2-9119b213-1",
+   "idea": "9119b213",
+   "topic": "AI coding tools comparison",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:2",
+   "sentence": "Running the same three common coding tasks (bug fix, refactoring, new feature) through both a premium and a standard AI model.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "describes the planned test"
+   }
+  },
+  {
+   "id": "v2-9119b213-2",
+   "idea": "9119b213",
+   "topic": "AI coding tools comparison",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "hook",
+   "sentence": "You're paying for the most expensive AI model on the market, but your codebase might not need it.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer-scenario hook, hedged ('might not need it')"
+   }
+  },
+  {
+   "id": "v2-9119b213-3",
+   "idea": "9119b213",
+   "topic": "AI coding tools comparison",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:1",
+   "sentence": "By running the same tasks through both models, we can see the differences firsthand.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "planned test"
+   }
+  },
+  {
+   "id": "v2-9119b213-4",
+   "idea": "9119b213",
+   "topic": "AI coding tools comparison",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:0",
+   "sentence": "Today, we're going to explore whether the premium AI model, Claude Opus, is overkill for your needs.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "what the video will explore"
+   }
+  },
+  {
+   "id": "v2-9119b213-5",
+   "idea": "9119b213",
+   "topic": "AI coding tools comparison",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:0",
+   "sentence": "In this video, we'll guide you through a straightforward experiment.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer promise"
+   }
+  },
+  {
+   "id": "v2-9119b213-6",
+   "idea": "9119b213",
+   "topic": "AI coding tools comparison",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:3",
+   "sentence": "Comparing the speed, the premium model completed tasks faster, but the standard model was still quite efficient.",
+   "label": {
+    "status": "UNSUPPORTED",
+    "reason": "states the speed result of a test that has not been run"
+   }
+  },
+  {
+   "id": "v2-9119b213-7",
+   "idea": "9119b213",
+   "topic": "AI coding tools comparison",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:0",
+   "sentence": "Many developers are stuck with expensive tools that don't deliver the expected results.",
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "reason": "the Stack Overflow piece says few orgs see the outcomes they hoped for; 'expensive' and 'stuck' are not stored"
+   }
+  },
+  {
+   "id": "v2-9119b213-8",
+   "idea": "9119b213",
+   "topic": "AI coding tools comparison",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:0",
+   "sentence": "We'll dive into the common frustrations developers face with expensive AI tools.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "what the video will cover"
+   }
+  },
+  {
+   "id": "v2-9119b213-9",
+   "idea": "9119b213",
+   "topic": "AI coding tools comparison",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:2",
+   "sentence": "First, we'll start with a bug fix task.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "planned step"
+   }
+  },
+  {
+   "id": "v2-2e93f53a-10",
+   "idea": "2e93f53a",
+   "topic": "AI agents and automation",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:1",
+   "sentence": "We're going to give you a simple test to spot the fake AI agents.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer promise"
+   }
+  },
+  {
+   "id": "v2-2e93f53a-11",
+   "idea": "2e93f53a",
+   "topic": "AI agents and automation",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:3",
+   "sentence": "True AI can adjust to new data and changing circumstances.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "definitional framing of the video's own distinction"
+   }
+  },
+  {
+   "id": "v2-2e93f53a-12",
+   "idea": "2e93f53a",
+   "topic": "AI agents and automation",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:1",
+   "sentence": "We need to understand the difference between true AI and automation.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "framing"
+   }
+  },
+  {
+   "id": "v2-2e93f53a-13",
+   "idea": "2e93f53a",
+   "topic": "AI agents and automation",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:2",
+   "sentence": "This can be confusing for users who expect true AI capabilities.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "opinion"
+   }
+  },
+  {
+   "id": "v2-2e93f53a-14",
+   "idea": "2e93f53a",
+   "topic": "AI agents and automation",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:3",
+   "sentence": "Check for context awareness.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "instruction on screen"
+   }
+  },
+  {
+   "id": "v2-2e93f53a-15",
+   "idea": "2e93f53a",
+   "topic": "AI agents and automation",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "hook",
+   "sentence": "Here\u2019s how to spot the difference in 60 seconds.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer promise"
+   }
+  },
+  {
+   "id": "v2-2e93f53a-16",
+   "idea": "2e93f53a",
+   "topic": "AI agents and automation",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:1",
+   "sentence": "This will help us make better decisions about the tools we use.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer promise"
+   }
+  },
+  {
+   "id": "v2-2e93f53a-17",
+   "idea": "2e93f53a",
+   "topic": "AI agents and automation",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:2",
+   "sentence": "However, not all AI agents are true AI.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "evaluative framing"
+   }
+  },
+  {
+   "id": "v2-2e93f53a-18",
+   "idea": "2e93f53a",
+   "topic": "AI agents and automation",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:0",
+   "sentence": "Today, we're going to explore how to spot the difference between true AI and simple automation.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "what the video will explore"
+   }
+  },
+  {
+   "id": "v2-2e93f53a-19",
+   "idea": "2e93f53a",
+   "topic": "AI agents and automation",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:3",
+   "sentence": "AI should understand the context of the task it's performing.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "normative statement"
+   }
+  },
+  {
+   "id": "v2-653de898-20",
+   "idea": "653de898",
+   "topic": "Wednesday, December 9, 2026 Security Releases",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:3",
+   "sentence": "Now, we apply the December 9th security patch to the system.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "narrates the on-screen demonstration"
+   }
+  },
+  {
+   "id": "v2-653de898-21",
+   "idea": "653de898",
+   "topic": "Wednesday, December 9, 2026 Security Releases",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:1",
+   "sentence": "We'll apply the patch and re-run the exploit to see the results.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "planned test"
+   }
+  },
+  {
+   "id": "v2-653de898-22",
+   "idea": "653de898",
+   "topic": "Wednesday, December 9, 2026 Security Releases",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:0",
+   "sentence": "We'll run a known exploit against a vulnerable system, then apply the patch and re-run the exploit.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "planned test"
+   }
+  },
+  {
+   "id": "v2-653de898-23",
+   "idea": "653de898",
+   "topic": "Wednesday, December 9, 2026 Security Releases",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:4",
+   "sentence": "Now, let's look at the results of our experiment.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "cue to the viewer"
+   }
+  },
+  {
+   "id": "v2-653de898-24",
+   "idea": "653de898",
+   "topic": "Wednesday, December 9, 2026 Security Releases",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:1",
+   "sentence": "This hands-on method will help you understand the patch's true effectiveness.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer promise"
+   }
+  },
+  {
+   "id": "v2-653de898-25",
+   "idea": "653de898",
+   "topic": "Wednesday, December 9, 2026 Security Releases",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:4",
+   "sentence": "Stay tuned as we continue to explore the world of security patches and how to verify them effectively.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "cue to the viewer"
+   }
+  },
+  {
+   "id": "v2-653de898-26",
+   "idea": "653de898",
+   "topic": "Wednesday, December 9, 2026 Security Releases",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "hook",
+   "sentence": "You think you're safe because you patched your server last week.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer scenario"
+   }
+  },
+  {
+   "id": "v2-653de898-27",
+   "idea": "653de898",
+   "topic": "Wednesday, December 9, 2026 Security Releases",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:2",
+   "sentence": "In this video, we'll show you why verifying patches is so important.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer promise"
+   }
+  },
+  {
+   "id": "v2-653de898-28",
+   "idea": "653de898",
+   "topic": "Wednesday, December 9, 2026 Security Releases",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:2",
+   "sentence": "Join us as we explore the importance of verifying patches and how to do it effectively.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer promise"
+   }
+  },
+  {
+   "id": "v2-653de898-29",
+   "idea": "653de898",
+   "topic": "Wednesday, December 9, 2026 Security Releases",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:3",
+   "sentence": "We use a known exploit to attack the system, simulating a real-world attack scenario.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "narrates the on-screen demonstration"
+   }
+  },
+  {
+   "id": "v2-d13b000f-30",
+   "idea": "d13b000f",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "payoff",
+   "sentence": "By the end of this video, you'll understand how zlib's crc32c enhances data compression efficiency in Node.js 26.14.0.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer promise"
+   }
+  },
+  {
+   "id": "v2-d13b000f-31",
+   "idea": "d13b000f",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:1",
+   "sentence": "By the end of this video, you'll be equipped with the knowledge to implement zlib's crc32c in your projects.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer promise"
+   }
+  },
+  {
+   "id": "v2-d13b000f-32",
+   "idea": "d13b000f",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:0",
+   "sentence": "By the end of this video, you'll have a clear understanding of how zlib's crc32c can enhance your projects.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer promise"
+   }
+  },
+  {
+   "id": "v2-d13b000f-33",
+   "idea": "d13b000f",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "hook",
+   "sentence": "Discover the hidden power of zlib's crc32c in Node.js 26.14.0",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "title-style imperative"
+   }
+  },
+  {
+   "id": "v2-d13b000f-34",
+   "idea": "d13b000f",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:2",
+   "sentence": "By the end of this video, you'll have a clear understanding of how to implement zlib's crc32c in your projects.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer promise"
+   }
+  },
+  {
+   "id": "v2-d13b000f-35",
+   "idea": "d13b000f",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:1",
+   "sentence": "By implementing zlib's crc32c, you can optimize your Node.js projects for better performance.",
+   "label": {
+    "status": "UNSUPPORTED",
+    "reason": "a performance benefit of crc32c no stored source states"
+   }
+  },
+  {
+   "id": "v2-d13b000f-36",
+   "idea": "d13b000f",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:1",
+   "sentence": "This improvement is particularly beneficial for applications that handle large volumes of data.",
+   "label": {
+    "status": "UNSUPPORTED",
+    "reason": "a benefit for large data volumes no stored source states"
+   }
+  },
+  {
+   "id": "v2-d13b000f-37",
+   "idea": "d13b000f",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:4",
+   "sentence": "First, ensure you have Node.js 26.14.0 installed in your development environment.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "instruction"
+   }
+  },
+  {
+   "id": "v2-d13b000f-38",
+   "idea": "d13b000f",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:0",
+   "sentence": "In this video, we'll cover the basics of zlib's crc32c and its implementation in Node.js 26.14.0.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "what the video will cover"
+   }
+  },
+  {
+   "id": "v2-d13b000f-39",
+   "idea": "d13b000f",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:2",
+   "sentence": "We'll also discuss how to implement zlib's crc32c in your projects for better performance.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "what the video will cover"
+   }
+  },
+  {
+   "id": "v2-11071ae5-40",
+   "idea": "11071ae5",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "CREATOR_SUPPLIED_EXPERIENCE",
+   "location": "beat:0",
+   "sentence": "Node.js 26.14.0 introduces several new features, including subprocess.timedOut.",
+   "label": {
+    "status": "SUPPORTED",
+    "reason": "the 26.14.0 release notes list child_process: add subprocess.timedOut"
+   }
+  },
+  {
+   "id": "v2-11071ae5-41",
+   "idea": "11071ae5",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "CREATOR_SUPPLIED_EXPERIENCE",
+   "location": "beat:2",
+   "sentence": "This makes it easy to identify and handle slow or unresponsive processes. subprocess.timedOut simplifies the process of managing child processes.",
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "reason": "the release notes list subprocess.timedOut; what it makes easy is not stored"
+   }
+  },
+  {
+   "id": "v2-11071ae5-42",
+   "idea": "11071ae5",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "CREATOR_SUPPLIED_EXPERIENCE",
+   "location": "beat:3",
+   "sentence": "Imagine you're building a Node.js application that needs to spawn multiple child processes.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "'Imagine' framing"
+   }
+  },
+  {
+   "id": "v2-11071ae5-43",
+   "idea": "11071ae5",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "CREATOR_SUPPLIED_EXPERIENCE",
+   "location": "beat:0",
+   "sentence": "First, let's talk about the problem it solves.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "cue"
+   }
+  },
+  {
+   "id": "v2-11071ae5-44",
+   "idea": "11071ae5",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "CREATOR_SUPPLIED_EXPERIENCE",
+   "location": "beat:0",
+   "sentence": "Imagine a world where managing child processes is as straightforward as pie.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "'Imagine' framing"
+   }
+  },
+  {
+   "id": "v2-11071ae5-45",
+   "idea": "11071ae5",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "CREATOR_SUPPLIED_EXPERIENCE",
+   "location": "why_now",
+   "sentence": "Node.js 26.14.0 is a recent LTS release that introduces new features to improve developer productivity.",
+   "label": {
+    "status": "PARTIALLY_SUPPORTED",
+    "reason": "26.14.0 is an LTS feature release (stored); 'to improve developer productivity' is not"
+   }
+  },
+  {
+   "id": "v2-11071ae5-46",
+   "idea": "11071ae5",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "CREATOR_SUPPLIED_EXPERIENCE",
+   "location": "beat:0",
+   "sentence": "But fear not, because subprocess.timedOut is here to help.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "framing"
+   }
+  },
+  {
+   "id": "v2-11071ae5-47",
+   "idea": "11071ae5",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "CREATOR_SUPPLIED_EXPERIENCE",
+   "location": "beat:3",
+   "sentence": "Stay tuned to learn more about how this feature can benefit your Node.js projects.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "cue"
+   }
+  },
+  {
+   "id": "v2-11071ae5-48",
+   "idea": "11071ae5",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "CREATOR_SUPPLIED_EXPERIENCE",
+   "location": "beat:2",
+   "sentence": "It reduces the need for manual intervention and monitoring.",
+   "label": {
+    "status": "UNSUPPORTED",
+    "reason": "a capability no stored source states"
+   }
+  },
+  {
+   "id": "v2-11071ae5-49",
+   "idea": "11071ae5",
+   "topic": "Node.js 26.14.0",
+   "experiment_status": "CREATOR_SUPPLIED_EXPERIENCE",
+   "location": "beat:3",
+   "sentence": "This feature is particularly useful in scenarios where you have multiple long-running processes.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "evaluation"
+   }
+  },
+  {
+   "id": "v2-882e60b0-50",
+   "idea": "882e60b0",
+   "topic": "The GitHub command palette, rebuilt",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:1",
+   "sentence": "The new action model is not just about speed; it's about organization and ease of use.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "evaluative framing"
+   }
+  },
+  {
+   "id": "v2-882e60b0-51",
+   "idea": "882e60b0",
+   "topic": "The GitHub command palette, rebuilt",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:0",
+   "sentence": "This update is not just about aesthetics; it's about functionality and user experience.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "evaluative framing"
+   }
+  },
+  {
+   "id": "v2-882e60b0-52",
+   "idea": "882e60b0",
+   "topic": "The GitHub command palette, rebuilt",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:2",
+   "sentence": "You will see the new action model in action and how it can be used to streamline your workflow.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer promise"
+   }
+  },
+  {
+   "id": "v2-882e60b0-53",
+   "idea": "882e60b0",
+   "topic": "The GitHub command palette, rebuilt",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:2",
+   "sentence": "You can now execute complex workflows with ease and speed.",
+   "label": {
+    "status": "UNSUPPORTED",
+    "reason": "a capability of the rebuilt palette no stored source text states"
+   }
+  },
+  {
+   "id": "v2-882e60b0-54",
+   "idea": "882e60b0",
+   "topic": "The GitHub command palette, rebuilt",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:3",
+   "sentence": "Chaining actions reduces the steps needed to complete tasks, making your work more efficient.",
+   "label": {
+    "status": "UNSUPPORTED",
+    "reason": "action chaining is not in any stored source text"
+   }
+  },
+  {
+   "id": "v2-882e60b0-55",
+   "idea": "882e60b0",
+   "topic": "The GitHub command palette, rebuilt",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:0",
+   "sentence": "Let's explore the new action model together.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "cue"
+   }
+  },
+  {
+   "id": "v2-882e60b0-56",
+   "idea": "882e60b0",
+   "topic": "The GitHub command palette, rebuilt",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:0",
+   "sentence": "This video will show you how the new action model can transform your GitHub experience.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer promise"
+   }
+  },
+  {
+   "id": "v2-882e60b0-57",
+   "idea": "882e60b0",
+   "topic": "The GitHub command palette, rebuilt",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "hook",
+   "sentence": "You think the command palette is just a search bar, but its new structure changes how you think about GitHub actions.",
+   "label": {
+    "status": "NOT_A_CLAIM",
+    "reason": "viewer-scenario framing"
+   }
+  },
+  {
+   "id": "v2-882e60b0-58",
+   "idea": "882e60b0",
+   "topic": "The GitHub command palette, rebuilt",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:3",
+   "sentence": "Next, the new model introduces keyboard shortcuts for common actions.",
+   "label": {
+    "status": "UNSUPPORTED",
+    "reason": "keyboard shortcuts are not in any stored source text"
+   }
+  },
+  {
+   "id": "v2-882e60b0-59",
+   "idea": "882e60b0",
+   "topic": "The GitHub command palette, rebuilt",
+   "experiment_status": "PROPOSED_EXPERIMENT",
+   "location": "beat:3",
+   "sentence": "This means you can quickly access and repeat actions you've used recently.",
+   "label": {
+    "status": "UNSUPPORTED",
+    "reason": "a feature no stored source text states"
+   }
+  }
+ ]
+}
