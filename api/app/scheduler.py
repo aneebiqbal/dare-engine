@@ -148,13 +148,13 @@ class ParkPolicy:
         try:
             rows = db.read(_VERDICT_SQL, (
                 list(self.kinds), self.deployment_id, self.contract, self.job_id,
-                ONLINE_SECONDS, user_id, user_id,
+                ONLINE_SECONDS, DEVICE_JOB_ONLINE_SECONDS, user_id, user_id,
             ))
         except Exception:  # noqa: BLE001 - e.g. sharing columns not migrated
             try:
                 rows = db.read(_VERDICT_SQL_PRIVATE, (
                     list(self.kinds), self.deployment_id, self.contract, self.job_id,
-                    ONLINE_SECONDS, user_id,
+                    ONLINE_SECONDS, DEVICE_JOB_ONLINE_SECONDS, user_id,
                 ))
             except Exception:  # noqa: BLE001
                 return None
@@ -170,6 +170,10 @@ class ParkPolicy:
 
 # Mirrors worker_protocol.ONLINE_WINDOW_SECONDS (3 heartbeats + grace).
 ONLINE_SECONDS = 45
+# A running inference job proves its device is alive even when the between-jobs
+# heartbeat is older than ONLINE_SECONDS. The worker renews it during a call;
+# the lease is 90 s, so 180 s is one full missed renewal cycle plus margin.
+DEVICE_JOB_ONLINE_SECONDS = 180
 
 _CONTENDED = (
     "EXISTS (SELECT 1 FROM jobs q WHERE q.kind = ANY(%s) AND q.state = 'queued' "
@@ -179,14 +183,24 @@ _CONTENDED = (
 _VERDICT_SQL = (
     f"SELECT {_CONTENDED}, EXISTS (SELECT 1 FROM worker_devices d "
     "WHERE d.status = 'paired' "
-    "AND d.last_seen_at > now() - make_interval(secs => %s) "
+    # A device heartbeats between jobs; a long generation (up to the call
+    # deadline) legitimately goes quiet, so a device holding a live running
+    # job is online even when its last_seen is older than the poll window.
+    "AND (d.last_seen_at > now() - make_interval(secs => %s) "
+    "     OR EXISTS (SELECT 1 FROM jobs b WHERE b.worker_device_id = d.id "
+    "                 AND b.state = 'running' "
+    "                 AND b.heartbeat_at > now() - make_interval(secs => %s))) "
     "AND (d.user_id = %s::uuid OR (d.shared AND d.organization_id IN ("
     "SELECT m.organization_id FROM organization_members m WHERE m.user_id = %s::uuid))))"
 )
 _VERDICT_SQL_PRIVATE = (
     f"SELECT {_CONTENDED}, EXISTS (SELECT 1 FROM worker_devices d "
     "WHERE d.status = 'paired' "
-    "AND d.last_seen_at > now() - make_interval(secs => %s) AND d.user_id = %s::uuid)"
+    "AND (d.last_seen_at > now() - make_interval(secs => %s) "
+    "     OR EXISTS (SELECT 1 FROM jobs b WHERE b.worker_device_id = d.id "
+    "                 AND b.state = 'running' "
+    "                 AND b.heartbeat_at > now() - make_interval(secs => %s))) "
+    "AND d.user_id = %s::uuid)"
 )
 
 _park_policy: contextvars.ContextVar = contextvars.ContextVar(
