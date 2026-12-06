@@ -234,3 +234,20 @@ def test_slate_under_cap_allows_research(monkeypatch):
     monkeypatch.setattr(golden_time, "resource_blockers", lambda sample=None: [])
     monkeypatch.setattr(golden_time, "unreviewed_ready_scripts", lambda: 2)
     assert golden_time.admit("research_topic.v2", {"priority": 2}) == (True, None)
+
+
+def test_balanced_mode_admits_lightweight_knowledge_upkeep(monkeypatch):
+    """Retrieval-only refresh of extracted pages may run in balanced mode when
+    the machine can take it; it is still below any creator request."""
+    monkeypatch.setattr(golden_time, "mode", lambda: "balanced")
+    monkeypatch.setattr(golden_time, "resource_blockers", lambda sample=None: [])
+    ok, reason = golden_time.admit("knowledge.refresh", {"priority": 2})
+    assert ok, reason
+
+
+def test_a_busy_machine_still_defers_it(monkeypatch):
+    monkeypatch.setattr(golden_time, "mode", lambda: "balanced")
+    monkeypatch.setattr(golden_time, "resource_blockers",
+                        lambda sample=None: ["Only 1.0 GB free"])
+    ok, reason = golden_time.admit("knowledge.refresh", {"priority": 2})
+    assert not ok and "1.0 GB" in (reason or "")
