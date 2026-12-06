@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pathlib
 import sys
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
@@ -153,3 +154,24 @@ def test_an_unreadable_page_does_not_stop_the_rest(monkeypatch):
     ]
 
     assert knowledge.enrich_records(records) == 1
+
+
+def test_extraction_never_outlives_its_budget(monkeypatch):
+    """The budget is for the whole sweep: a slow page uses it up and the rest
+    are not started, and no fetch is granted more time than is left."""
+    granted = []
+
+    def slow(url, timeout=None):
+        granted.append(timeout)
+        time.sleep(0.4)
+        raise TimeoutError("slow host")
+
+    monkeypatch.setattr(connectors, "_fetch", slow)
+    monkeypatch.setattr(knowledge, "_fresh", lambda *a, **k: False)
+    records = [{"source_url": f"https://site{i}.test/a", "title": "t", "provider": "rss"}
+               for i in range(5)]
+    started = time.monotonic()
+    knowledge.enrich_records(records, limit=5, timeout=1.0)
+    assert time.monotonic() - started < 1.2
+    assert granted and all(t <= 1.0 for t in granted)
+    assert len(granted) < 5

@@ -123,6 +123,26 @@ def _chunked_script_path(monkeypatch):
 
 
 @_pytest.fixture(autouse=True)
+def _no_page_extraction(request, monkeypatch):
+    """Research reads its top pages with Trafilatura over the network. Unit
+    tests must not fetch the live web; only the extraction module's own tests
+    (which stub the fetch) run the real function."""
+    if request.module.__name__.endswith("test_knowledge_extraction"):
+        yield
+        return
+    api = str(ROOT / "api")
+    if api not in sys.path:
+        sys.path.insert(0, api)
+    try:
+        from app import knowledge
+    except Exception:  # noqa: BLE001 - a test that never imports the API
+        yield
+        return
+    monkeypatch.setattr(knowledge, "enrich_records", lambda *a, **k: 0)
+    yield
+
+
+@_pytest.fixture(autouse=True)
 def _no_shared_key_reads(request, monkeypatch):
     """`keys.resolve` reads encrypted keys from the database first. Pointed at
     a shared database, every unit test that asked "is a key configured?" made

@@ -12,6 +12,8 @@ from __future__ import annotations
 import datetime
 import hashlib
 
+import time
+
 import trafilatura
 
 from . import connectors, db
@@ -24,6 +26,8 @@ DEFAULT_TIMEOUT = 8.0
 # Academic sources are often PDFs; reading the first few pages is enough for a
 # finding and keeps extraction cheap on a small host.
 MAX_PDF_PAGES = 5
+# Below this much time a page fetch cannot finish; stop instead of overrunning.
+MIN_FETCH_SECONDS = 0.5
 
 # How long an extracted page is reused without another fetch. Conditional
 # revalidation by ETag/Last-Modified needs a cache table we do not have, so the
@@ -160,15 +164,21 @@ def enrich_records(records: list[dict], *, topic_id=None, channel_id=None,
     """Fetch and extract up to ``limit`` pages, storing them as evidence.
 
     Returns how many were stored. Never raises: extraction is an enrichment,
-    and a run must finish on the evidence it already has.
+    and a run must finish on the evidence it already has. ``timeout`` is the
+    whole budget, not a per-page one: every fetch gets only what is left, so
+    extraction never outlives the caller's deadline.
     """
     stored = 0
+    deadline = time.monotonic() + max(0.0, float(timeout or 0))
     for record in candidates(records, limit):
+        remaining = deadline - time.monotonic()
+        if remaining < MIN_FETCH_SECONDS:
+            break
         url = record["source_url"]
         if _fresh(None, url):
             continue
         try:
-            body = connectors._fetch(url, timeout=max(2.0, min(timeout, DEFAULT_TIMEOUT)))
+            body = connectors._fetch(url, timeout=min(remaining, DEFAULT_TIMEOUT))
         except Exception:  # noqa: BLE001 - one unreadable page must not stop the rest
             continue
         if not body or len(body) > MAX_PAGE_BYTES:
