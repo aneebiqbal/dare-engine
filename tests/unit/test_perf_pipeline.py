@@ -384,7 +384,7 @@ def test_ideation_instructions_are_compact_and_keep_every_rule():
                  "you'll learn", "last 7 days", "source of a fact",
                  "PRACTICAL_SOLUTION", "never do a long task twice",
                  "never states the conclusion", "Never pad",
-                 "Curiosity first", "million viewers", "never a promise",
+                 "Curiosity first", "a scale anyone can feel", "never a promise",
                  "never claim, predict or imply"):
         assert rule in flat, rule
 
