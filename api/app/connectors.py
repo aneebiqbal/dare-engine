@@ -1352,11 +1352,11 @@ def feed_items(url: str, keywords: list[str] | None = None,
     if not text:
         _status("rss", False, "no response")
         return []
+    needles = [k.lower() for k in (keywords or []) if k]
     try:
         root = ET.fromstring(text)
     except ET.ParseError:
-        return []
-    needles = [k.lower() for k in (keywords or []) if k]
+        return _feed_records_feedparser(text, needles, max_items)
     out = []
     for node in root.iter():
         if not node.tag.lower().endswith(("item", "entry")):
@@ -1372,37 +1372,69 @@ def feed_items(url: str, keywords: list[str] | None = None,
                 if fields.get("link"):
                     continue
             fields[name] = value
-        title = plain_text(fields.get("title") or "")
-        link = fields.get("link") or fields.get("id") or ""
-        summary = plain_text(
-            fields.get("description") or fields.get("summary")
-            or fields.get("encoded") or fields.get("content") or ""
-        )
-        haystack = f"{title} {summary}".lower()
-        if needles and not any(n in haystack for n in needles):
-            continue
-        published = fields.get("pubdate") or fields.get("published") or fields.get("updated")
-        parsed = None
-        if published:
-            try:
-                dt = email.utils.parsedate_to_datetime(published)
-                parsed = (dt if dt.tzinfo else dt.replace(tzinfo=datetime.timezone.utc)).isoformat()
-            except (TypeError, ValueError):
-                parsed = None
-            if parsed is None:
-                # Atom feeds publish ISO-8601 rather than RFC 2822.
-                try:
-                    dt = datetime.datetime.fromisoformat(published.replace("Z", "+00:00"))
-                    parsed = (dt if dt.tzinfo else dt.replace(
-                        tzinfo=datetime.timezone.utc)).isoformat()
-                except ValueError:
-                    parsed = None
-        if not link or not title:
-            continue
-        out.append(_record("rss", "feed.entry", link, title, summary=summary,
-                           published_at=parsed))
+        record = _feed_record(fields, needles)
+        if record:
+            out.append(record)
         if len(out) >= max_items:
             break
+    _status("rss", True, f"{len(out)} items")
+    return out
+
+
+def _feed_record(fields: dict, needles: list[str]) -> dict | None:
+    """One normalised feed entry as an evidence record, or None if it is not
+    relevant or not readable."""
+    title = plain_text(fields.get("title") or "")
+    link = fields.get("link") or fields.get("id") or ""
+    summary = plain_text(
+        fields.get("description") or fields.get("summary")
+        or fields.get("encoded") or fields.get("content") or ""
+    )
+    haystack = f"{title} {summary}".lower()
+    if needles and not any(n in haystack for n in needles):
+        return None
+    published = fields.get("pubdate") or fields.get("published") or fields.get("updated")
+    parsed = None
+    if published:
+        try:
+            dt = email.utils.parsedate_to_datetime(published)
+            parsed = (dt if dt.tzinfo else dt.replace(tzinfo=datetime.timezone.utc)).isoformat()
+        except (TypeError, ValueError):
+            parsed = None
+        if parsed is None:
+            # Atom feeds publish ISO-8601 rather than RFC 2822.
+            try:
+                dt = datetime.datetime.fromisoformat(published.replace("Z", "+00:00"))
+                parsed = (dt if dt.tzinfo else dt.replace(
+                    tzinfo=datetime.timezone.utc)).isoformat()
+            except ValueError:
+                parsed = None
+    if not link or not title:
+        return None
+    return _record("rss", "feed.entry", link, title, summary=summary,
+                   published_at=parsed)
+
+
+def _feed_records_feedparser(text: str, needles: list[str],
+                             max_items: int) -> list[dict]:
+    """Fallback parser for markup ElementTree refuses. Real feeds in the wild
+    ship unescaped entities and truncated XML; dropping them silently would
+    lose the publisher entirely (mandate §2)."""
+    out: list[dict] = []
+    try:
+        import feedparser
+
+        for entry in feedparser.parse(text).entries[:max_items]:
+            record = _feed_record({
+                "title": entry.get("title", ""),
+                "link": entry.get("link", ""),
+                "description": entry.get("summary", ""),
+                "pubdate": entry.get("published", "") or entry.get("updated", ""),
+            }, needles)
+            if record:
+                out.append(record)
+    except Exception:  # noqa: BLE001 - a broken feed yields no items, never a crash
+        pass
     _status("rss", True, f"{len(out)} items")
     return out
 
