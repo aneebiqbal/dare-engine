@@ -228,6 +228,9 @@ def build(idea: dict, *, channel: dict | None = None,
             "scenes": directions,
         },
         "recording_script": {
+            # The stored body, so a consumer can validate completeness instead
+            # of trusting the presence of a hook or a version number.
+            "body": script,
             "hook": script.get("hook"),
             "beats": [
                 {

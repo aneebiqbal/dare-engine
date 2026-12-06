@@ -240,7 +240,9 @@ def test_script_marker_drives_progressive_status():
     # The pipeline saves the concept first, then the script: the same idea
     # moves generating -> ready (or failed) without changing id.
     assert dashboard.script_state(False, "running", "generating") == "generating"
-    assert dashboard.script_state(True, "running", "GENERATING") == "generating"
+    # A stored recordable script wins over a stale marker: the creator can read
+    # it now, and no page may hide it behind "writing".
+    assert dashboard.script_state(True, "running", "GENERATING") == "ready"
     assert dashboard.script_state(True, "done", "ready") == "ready"
     assert dashboard.script_state(False, "done", "failed") == "failed"
     row = dict(zip(dashboard._IDEA_COLS, [

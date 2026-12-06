@@ -1126,6 +1126,29 @@ def completeness(script: dict | None) -> tuple[bool, str | None]:
     return True, None
 
 
+def script_state(complete: bool, run_status: str | None = None,
+                 marker: str | None = None) -> str:
+    """none | generating | ready | failed — the one canonical derivation.
+
+    `complete` is `scripts.completeness(script)[0]`; a marker or a run status
+    can only *lower* a complete script to "ready", never raise an incomplete
+    body to it. Every surface (dashboard SQL, idea detail, teleprompter, PDF)
+    calls this, so they cannot disagree.
+    """
+    marker = (marker or "").strip().lower()
+    if complete:
+        return "ready"
+    if marker in ("generating", "pending", "queued", "running"):
+        return "generating"
+    if marker in ("failed", "error"):
+        return "failed"
+    if run_status in ("running", "waiting"):
+        return "generating"
+    if run_status == "failed":
+        return "failed"
+    return "none"
+
+
 def _beats_outline(script: dict, limit: int = 260) -> str:
     return json.dumps(
         [

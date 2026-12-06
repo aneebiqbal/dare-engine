@@ -501,12 +501,17 @@ def render(dossier: dict, *, records: list[dict] | None = None,
         raise RuntimeError("the Urdu-capable font is not installed")
     brief = dossier.get("executive_brief") or {}
     fact = dossier.get("fact_checking") or {}
+    from . import scripts
+
+    script = dossier.get("recording_script") or {}
+    # A body that is not a recordable script is a partial draft, whatever the
+    # claim state says: without this a placeholder exported as a clean package.
     draft = (
-        bool(fact.get("unresolved_claims"))
+        not scripts.completeness(script.get("body") or {})[0]
+        or bool(fact.get("unresolved_claims"))
         or not dossier.get("approval_current")
         or bool(fact.get("outcome_pending"))
     )
-    script = dossier.get("recording_script") or {}
     beats = [b for b in script.get("beats") or [] if isinstance(b, dict)]
     all_claims = _claims_for(dossier, claims)
 

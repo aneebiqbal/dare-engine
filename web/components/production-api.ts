@@ -73,6 +73,10 @@ export type RecordingPlan = {
   status: string | null;
   production_status: string;
   script_version: number | null;
+  /** Canonical script state (none | generating | ready | failed), derived from
+   *  the stored body. Never inferred from `script_version`. */
+  script_state?: string;
+  script_complete?: boolean;
   channel_name?: string | null;
   hook: string;
   payoff: string;

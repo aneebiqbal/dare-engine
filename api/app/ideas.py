@@ -590,34 +590,54 @@ def set_idea_angles(cur, idea_id: str, angles: list) -> None:
 
 def attach_script(cur, idea_id: str, script: dict, claims: list,
                   creator: dict | None = None) -> bool:
-    """Write the finished script onto the concept row as version 1.
+    """Write a finished generated script, as version 1 or the next version.
 
-    Returns False when the idea already has a script (a resumed run, or a
+    Returns False when a complete script is already stored (a resumed run, or a
     creator who regenerated in the meantime): nothing is overwritten.
+
+    A recovered concept is saved at version 1 with an empty body (see
+    candidate_recovery). That is not a script, so the first real script becomes
+    version 2. Before 2026-12-06 the write required `current_version = 0`, so
+    every regeneration of a recovered idea returned 409 and the script never
+    landed: the idea stayed "generating" forever.
     """
+    from . import scripts
+
+    cur.execute("SELECT current_version, script FROM video_ideas WHERE id = %s",
+                (idea_id,))
+    row = cur.fetchone()
+    if row is None:
+        return False
+    current_version = int(row[0] or 0)
+    existing = row[1] if isinstance(row[1], dict) else {}
+    if scripts.completeness(existing)[0]:
+        return False
+    version = current_version + 1 if current_version >= 1 else 1
     validation_fingerprint = script_fingerprint(script)
     for claim in claims:
-        claim["script_version"] = 1
+        claim["script_version"] = version
         claim["script_fingerprint"] = validation_fingerprint
     cur.execute(
-        "UPDATE video_ideas SET script = %s, claims = %s, current_version = 1, "
+        "UPDATE video_ideas SET script = %s, claims = %s, current_version = %s, "
         "hook = COALESCE(%s, hook), duration_seconds = %s, production_effort = %s, "
-        "thumbnail_concept = %s, alternative_titles = %s, updated_at = now() "
-        "WHERE id = %s AND current_version = 0 "
-        "AND (script IS NULL OR script = '{}'::jsonb) RETURNING id",
+        "thumbnail_concept = %s, alternative_titles = %s, "
+        "approved_version = NULL, approval_fingerprint = NULL, updated_at = now() "
+        "WHERE id = %s AND current_version = %s RETURNING id",
         (
-            json.dumps(script), json.dumps(claims), script.get("hook"),
+            json.dumps(script), json.dumps(claims), version,
+            script.get("hook"),
             script.get("estimated_minutes"), script.get("production_effort"),
             script.get("thumbnail_concept"),
             json.dumps(script.get("alternative_titles") or []), idea_id,
+            current_version,
         ),
     )
     if cur.fetchone() is None:
         return False
     cur.execute(
         "INSERT INTO video_idea_versions (idea_id, version, script, claims, edit_note) "
-        "VALUES (%s, 1, %s, %s, %s) ON CONFLICT DO NOTHING",
-        (idea_id, json.dumps(script), json.dumps(claims), "generated"),
+        "VALUES (%s, %s, %s, %s, %s) ON CONFLICT DO NOTHING",
+        (idea_id, version, json.dumps(script), json.dumps(claims), "generated"),
     )
     _set_script_state(cur, idea_id, "ready")
     save_script_progress(cur, idea_id, None)

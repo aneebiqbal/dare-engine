@@ -798,6 +798,13 @@ def production_plan(idea_id: str, request: Request):
     _user, idea = idea_store.load_for_viewer(request, idea_id)
     plan = recording_plan(idea)
     plan["channel_name"] = idea.get("channel_name")
+    # The canonical state, so the teleprompter and the PDF say the same thing
+    # as every other page instead of inferring it from the presence of a body.
+    from . import scripts
+
+    plan["script_complete"] = scripts.completeness(idea.get("script"))[0]
+    plan["script_state"] = scripts.script_state(
+        plan["script_complete"], None, idea.get("script_state"))
     return plan
 
 

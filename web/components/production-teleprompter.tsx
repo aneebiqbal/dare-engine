@@ -481,18 +481,26 @@ export function Teleprompter({ ideaId, initialScene }: { ideaId: string; initial
     );
   }
   if (!scenes.length) {
+    const writing = plan.script_state === "generating";
+    const failed = plan.script_state === "failed";
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-bg p-8 text-center text-text">
         <span className="cd-index">Teleprompter</span>
-        <h1 className="app-h2 max-w-[18ch]">Nothing to read yet</h1>
+        <h1 className="app-h2 max-w-[18ch]">
+          {writing ? "Writing the script…" : failed ? "The script could not be written" : "Nothing to read yet"}
+        </h1>
         <p className="max-w-[46ch] text-[0.9375rem] leading-[1.55] text-muted">
-          This idea has no script. Write it first, and it will be here scene by scene, ready to record.
+          {writing
+            ? "Your Mac is writing this script now. Each scene appears here as soon as it lands — refresh to see progress."
+            : failed
+              ? "The last write did not produce a complete script. Retry it from the script studio."
+              : "This idea has no script. Write it first, and it will be here scene by scene, ready to record."}
         </p>
         <Link
           href={`/research/ideas/${ideaId}?tab=script`}
           className="inline-flex min-h-[3.5rem] items-center rounded-full border-[1.5px] border-text bg-hi px-6 font-[560] text-hi-ink transition-shadow duration-1 ease-out hover:shadow-[4px_4px_0_0_var(--text)]"
         >
-          Write the script
+          {writing || failed ? "Open the script studio" : "Write the script"}
         </Link>
       </main>
     );
