@@ -76,5 +76,6 @@ def test_a_park_persists_sections_and_the_inference_job(monkeypatch):
     except RemotePending:
         pass
 
-    marker = [p for sql, p in writes if "resume_inference_job" in sql]
-    assert marker and marker[0][0] == {"resume_inference_job": child}
+    # The marker's name is in the bound parameter (JSON), not the SQL text.
+    marker = [p for _sql, p in writes if "resume_inference_job" in str(p)]
+    assert marker and json.loads(marker[0][0]) == {"resume_inference_job": child}
