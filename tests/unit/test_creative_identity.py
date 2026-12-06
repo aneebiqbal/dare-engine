@@ -23,7 +23,8 @@ def test_breakthrough_pulse_proposal_is_inferred_and_other_channels_get_none():
     assert brief["provenance"]["personality"] == "inferred"
     assert "playful" in brief["personality"]
     assert "intelligent but accessible" in brief["personality"]
-    assert "Gaming technology" in brief["interests"]
+    assert "Gaming technology and digital discoveries" in brief["interests"]
+    assert len(brief["interests"]) == 4
     assert brief["humor_style"]
     assert brief["positioning"]
     assert "identity" not in _brief("Cooking Lab")
@@ -120,7 +121,7 @@ def test_confirmed_interests_keep_the_proposal_as_open_topics():
     persona = {"interests": {"value": ["compilers"], "provenance": "USER_SELECTED"}}
     brief = _brief("Breakthrough Pulse", persona)
     assert brief["provenance"]["interests"] == "confirmed"
-    assert "AI experiments and challenges" in brief["open_topics"]
+    assert "AI and unusual experiments" in brief["open_topics"]
     merged = channel_profile.attach_creative_dna(
         {"interests": ["compilers"]}, name="Breakthrough Pulse", persona=persona, strategy={})
     text = intelligence.creator_brief(merged, {"name": "technology"})

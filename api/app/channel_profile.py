@@ -2555,23 +2555,21 @@ _PROPOSALS = {
             "Technology. Tested Differently. Entertainment-first, multi-topic "
             "technology: people watch for curiosity, discovery and a useful change."
         ),
+        # The creator's definitive four (2026-12-07 reset). A proposal that
+        # lists more leaks the extras back into ideation as ``open_topics``.
         "interests": [
-            "AI experiments and challenges",
-            "Technology comparisons and myth testing",
-            "Building ridiculous and interesting products",
-            "Free versus paid software",
-            "Creative technology, filmmaking and editing",
-            "Internet curiosities and forgotten technology",
-            "Gadgets",
-            "Gaming technology",
-            "Real-world engineering challenges",
+            "AI and unusual experiments",
+            "Forgotten technology and internet curiosities",
+            "Gaming technology and digital discoveries",
+            "Software, filmmaking and creative engineering",
         ],
         # ``dislikes`` is the brief field that already collects avoid_topics /
         # avoid_subjects / exclusions; the proposal key must match it or
         # ``stamp_proposal`` raises KeyError on the named channel.
         "dislikes": [
-            "generic AI news", "dense technical tutorials",
-            "repetitive listicles", "corporate promotional content",
+            "generic tutorials", "AI news summaries",
+            "repetitive software comparisons", "dark technical explanations",
+            "recycled competitor titles",
         ],
     },
 }
