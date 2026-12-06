@@ -1847,6 +1847,19 @@ def collect_evidence(topic: dict, plan: dict | None = None,
                 unique, duplicates = connectors.dedupe(raw)
                 fallback_used = len(unique)
     unique = rank_evidence(topic, unique)
+    # Keyless deep reading: the top-ranked pages get their text extracted into
+    # the knowledge index. Bounded by count and by whatever time the sweep has
+    # left, so extraction can never push a run past its deadline.
+    extracted_pages = 0
+    try:
+        from . import knowledge
+
+        extracted_pages = knowledge.enrich_records(
+            unique, topic_id=topic.get("id"), channel_id=topic.get("channel_id"),
+            limit=int(getattr(settings, "extract_pages_per_run", 3) or 3),
+            timeout=max(1.0, min(timeout, deadline_at - time.monotonic())))
+    except Exception:  # noqa: BLE001 - enrichment must never fail a run
+        extracted_pages = 0
     enriched = 0
     if web_research and "firecrawl" in planned and unique:
         # Inside the same sweep deadline: whatever time the lanes left.
@@ -1908,6 +1921,8 @@ def collect_evidence(topic: dict, plan: dict | None = None,
         "sources_queried": queried,
         "evidence_by_source": {k: v for k, v in by_key.items() if v},
         "enriched_by_firecrawl": enriched,
+        # Pages read with Trafilatura into the knowledge index (keyless).
+        "extracted_pages": extracted_pages,
         "coverage": connectors.coverage(unique),
         "missing_credentials": [
             entry for entry in plan["skipped"]
@@ -5496,7 +5511,7 @@ def fill_saved_package(user: dict, topic: dict, candidate: dict,
             patch_saved_script(idea_id, script, {"package_error": error})
         except Exception:  # noqa: BLE001 - the reason is already in the return
             pass
-    if enqueue and out["state"] == "pending":
+    if enqueue and out["state"] == "pending" and user.get("id"):
         try:
             from . import ideas
 
@@ -7299,6 +7314,15 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             if made:
                 delivered = candidate_recovery.deliver_for_run(run_id) or {}
                 made = int(delivered.get("created") or made)
+                # The exploratory path is a delivery too: measure it, so the
+                # first idea is not inferred from the run's total wall time.
+                landed = round(time.monotonic() - started, 2)
+                counters.setdefault("first_idea_seconds", landed)
+                counters.setdefault("first_visible_idea_seconds", landed)
+                counters["batch_complete_seconds"] = landed
+                if run.get("created_at"):
+                    counters["wall_seconds"] = round(
+                        time.time() - run["created_at"].timestamp(), 2)
         status = "partially_completed" if made else "failed"
         detail = (
             f"No source could be reached. {made} exploratory idea(s) from your "

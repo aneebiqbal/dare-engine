@@ -30,6 +30,8 @@ PYTHON_LICENCES = {
     "av": "BSD-3-Clause",
     "onnxruntime": "MIT",
     "piper-tts": "GPL-3.0-or-later",
+    "trafilatura": "Apache-2.0",
+    "feedparser": "BSD-2-Clause",
 }
 
 NODE_LICENCES = {

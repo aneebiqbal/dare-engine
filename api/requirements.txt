@@ -13,3 +13,6 @@ simpleobsws==1.4.3
 # Production dossier PDF: embedded font, HarfBuzz shaping for Urdu RTL.
 fpdf2==2.9.0
 uharfbuzz==0.57.0
+# Keyless deep reading: page text extraction and feed parsing.
+trafilatura==2.0.0
+feedparser==6.0.11

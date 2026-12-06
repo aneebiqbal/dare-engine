@@ -1,0 +1,109 @@
+"""Keyless extraction turns search hits into readable evidence.
+
+Hermetic: no network, no database. The fetch and the writer are recorders.
+"""
+from __future__ import annotations
+
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "api"))
+sys.path.insert(0, str(ROOT / "shared"))
+
+from app import connectors, knowledge  # noqa: E402
+
+PAGE = ("<html><body><article><h1>Forgotten protocols</h1>"
+        + "".join("<p>Gopher still serves pages.</p>" for _ in range(20))
+        + "</article></body></html>")
+
+
+class _Writer:
+    def __init__(self):
+        self.rows = []
+
+    def __call__(self, sql, params=None):
+        self.rows.append((sql, params or ()))
+        return None
+
+
+def _wire(monkeypatch, pages: dict):
+    writer = _Writer()
+    monkeypatch.setattr(knowledge.db, "write_one", writer)
+    monkeypatch.setattr(knowledge.db, "read", lambda *a, **k: [])
+    monkeypatch.setattr(connectors, "_fetch",
+                        lambda url, timeout=None: pages.get(url, b""))
+    return writer
+
+
+def test_a_page_is_read_hashed_and_stored(monkeypatch):
+    writer = _wire(monkeypatch, {"https://example.test/gopher": PAGE.encode()})
+    records = [{"provider": "searxng", "method": "search", "title": "Gopher",
+                "source_url": "https://example.test/gopher"}]
+
+    stored = knowledge.enrich_records(records, topic_id="t1")
+
+    assert stored == 1
+    sql, params = writer.rows[0]
+    assert "INSERT INTO evidence_items" in sql
+    assert "ON CONFLICT (content_hash)" in sql, "the same words must not duplicate"
+    assert "content_hash" in sql
+    assert params[3] == "extract.trafilatura"
+    assert params[9] and len(params[9]) == 64            # sha256 hex
+    assert params[10] == "article"
+    assert records[0]["has_content"] is True
+
+
+def test_video_hosts_are_not_fetched_as_articles(monkeypatch):
+    calls = []
+
+    def boom(url, timeout=None):
+        calls.append(url)
+        raise AssertionError("must not fetch a video host")
+
+    monkeypatch.setattr(connectors, "_fetch", boom)
+    records = [{"provider": "youtube", "title": "v",
+                "source_url": "https://www.youtube.com/watch?v=abc"}]
+
+    assert knowledge.enrich_records(records) == 0
+    assert calls == []
+
+
+def test_chrome_and_oversized_pages_are_skipped(monkeypatch):
+    writer = _wire(monkeypatch, {
+        "https://example.test/short": b"<html><body>menu</body></html>",
+        "https://example.test/big": b"x" * (knowledge.MAX_PAGE_BYTES + 1),
+    })
+    records = [
+        {"provider": "rss", "title": "s", "source_url": "https://example.test/short"},
+        {"provider": "rss", "title": "b", "source_url": "https://example.test/big"},
+    ]
+
+    assert knowledge.enrich_records(records) == 0
+    assert writer.rows == []
+
+
+def test_extraction_is_bounded_to_the_limit(monkeypatch):
+    writer = _wire(monkeypatch, {
+        f"https://example.test/{i}": PAGE.encode() for i in range(6)})
+    records = [{"provider": "searxng", "title": f"p{i}",
+                "source_url": f"https://example.test/{i}"} for i in range(6)]
+
+    assert knowledge.enrich_records(records, limit=2) == 2
+    assert len(writer.rows) == 2
+
+
+def test_an_unreadable_page_does_not_stop_the_rest(monkeypatch):
+    def flaky(url, timeout=None):
+        if "bad" in url:
+            raise OSError("blocked")
+        return PAGE.encode()
+
+    writer = _wire(monkeypatch, {})
+    monkeypatch.setattr(connectors, "_fetch", flaky)
+    records = [
+        {"provider": "searxng", "title": "bad", "source_url": "https://example.test/bad"},
+        {"provider": "searxng", "title": "good", "source_url": "https://example.test/good"},
+    ]
+
+    assert knowledge.enrich_records(records) == 1
