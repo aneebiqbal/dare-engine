@@ -140,8 +140,65 @@ def build(idea: dict, *, channel: dict | None = None,
                   if isinstance(p, str) and p.strip()]
     shorts = _shorts(script)
 
+    # round4/I: contract-#5 scenes (or the beats read as scenes), the
+    # contract-#4 creative fields and the equipment checklist, all verbatim.
+    from .recording import normalize_scenes
+
+    scene_source, scenes = normalize_scenes(script)
+    production_effort = concept.get("production_effort")
+    if not isinstance(production_effort, dict):
+        production_effort = {"level": production_effort or script.get("production_effort"),
+                             "why": None}
+    packaging_alternatives = []
+    for item in concept.get("packaging") or []:
+        if isinstance(item, dict) and _text(item.get("title")):
+            thumb = item.get("thumbnail") if isinstance(item.get("thumbnail"), dict) else {}
+            packaging_alternatives.append({
+                "title": _text(item.get("title")),
+                "composition": _text(thumb.get("composition")),
+                "focal_point": _text(thumb.get("focal_point")),
+                "contrast": _text(thumb.get("contrast")),
+                "text": _text(thumb.get("text")),
+                "curiosity": _text(thumb.get("curiosity")),
+            })
+    software = _software(concept, narrative)
+    equipment = [
+        {"item": "Camera or screen recorder", "detail": None},
+        {"item": "Microphone", "detail": None},
+    ]
+    hardware = (creator or {}).get("equipment")
+    if isinstance(hardware, list):
+        equipment = [{"item": _text(h) if isinstance(h, str) else str(h), "detail": "from your profile"}
+                     for h in hardware if h] or equipment
+    elif _text(hardware):
+        equipment = [{"item": _text(hardware), "detail": "from your profile"}]
+    resources = [r.strip() for r in concept.get("required_resources") or []
+                 if isinstance(r, str) and r.strip()]
+
     return {
         "version": idea.get("current_version"),
+        "language": idea.get("language"),
+        "scene_source": scene_source,
+        "scenes": scenes,
+        "concept_direction": {
+            "premise_sentence": _text(concept.get("premise_sentence")),
+            "target_audience": _text(concept.get("target_audience")),
+            "reason_to_watch": _text(concept.get("reason_to_watch")),
+            "original_contribution": _text(concept.get("original_contribution")
+                                           or concept.get("unique_contribution")),
+            "mechanism": _text(concept.get("mechanism")),
+            "humor_mechanism": _text(concept.get("humor_mechanism")),
+            "twist": _text(concept.get("twist")),
+            "visual_direction": _text(concept.get("visual_direction")),
+            "viewer_payoff": _text(concept.get("viewer_payoff")),
+            "production_effort": production_effort,
+            "exploratory": bool(concept.get("exploratory")),
+        },
+        "equipment": {
+            "hardware": equipment,
+            "software": software,
+            "resources": resources,
+        },
         "script_version": idea.get("current_version"),
         "approval_current": idea_store.approval_is_current(idea),
         "readiness": idea_store.readiness(idea),
@@ -246,6 +303,7 @@ def build(idea: dict, *, channel: dict | None = None,
             "description_draft": saved_description or _description(idea, script),
             "description_saved": bool(saved_description),
             "shorts": shorts,
+            "alternatives": packaging_alternatives,
         },
         "fact_checking": {
             "verified_claims": [

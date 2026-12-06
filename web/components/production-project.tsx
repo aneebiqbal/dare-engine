@@ -159,12 +159,20 @@ export function ProductionProject({ projectId }: { projectId: string }) {
         <div className="flex shrink-0 items-center gap-2">
           <StatusBadge status={stageStatus(project.stage)} label={STAGE_LABEL[project.stage] ?? project.stage} />
           {ideaId && project.stage === "planned" ? (
-            <Link
-              href={`/production/teleprompter/${ideaId}`}
-              className="rounded-md px-3 py-2 text-sm ring-surface hover:bg-surface-2"
-            >
-              Teleprompter
-            </Link>
+            <>
+              <Link
+                href={`/production/record/${ideaId}`}
+                className="rounded-md px-3 py-2 text-sm ring-surface hover:bg-surface-2"
+              >
+                Record scene by scene
+              </Link>
+              <Link
+                href={`/production/teleprompter/${ideaId}`}
+                className="rounded-md px-3 py-2 text-sm ring-surface hover:bg-surface-2"
+              >
+                Teleprompter
+              </Link>
+            </>
           ) : null}
           <Button size="sm" onClick={() => setTab(ideaId && project.stage === "planned" ? "Plan" : next.action)}>
             {ideaId && project.stage === "planned" ? "Open the recording plan" : next.label}

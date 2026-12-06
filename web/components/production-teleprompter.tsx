@@ -236,6 +236,14 @@ export function Teleprompter({ ideaId }: { ideaId: string }) {
       .then((p) => {
         if (!live) return;
         setPlan(p);
+        // ?scene=N (from the recording workspace) opens that scene in scene mode.
+        const asked = Number(new URLSearchParams(window.location.search).get("scene"));
+        const askedIdx = asked ? p.scenes.findIndex((s) => s.index === asked) : -1;
+        if (askedIdx >= 0) {
+          setSceneIdx(askedIdx);
+          setSettings((s) => ({ ...s, mode: "scenes" }));
+          return;
+        }
         const firstOpen = p.scenes.findIndex((s) => !s.recorded);
         setSceneIdx(firstOpen >= 0 ? firstOpen : 0);
       })
