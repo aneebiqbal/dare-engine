@@ -487,6 +487,25 @@ def deliver_for_run(run_id: str | None) -> dict | None:
         return None
 
 
+def pending_for_run(run_id: str | None) -> int:
+    """Stored concepts a run never delivered, so a finished run can say honestly
+    that recovery is still pending instead of reading as the whole delivery."""
+    if not run_id:
+        return 0
+    import uuid
+
+    try:
+        uuid.UUID(str(run_id))
+    except (ValueError, TypeError, AttributeError):
+        # Callers in tests and older rows use a non-uuid label; there is nothing
+        # to count rather than an error to raise.
+        return 0
+    rows = db.read(
+        "SELECT count(*) FROM creative_candidates WHERE run_id = %s AND stage = 'concept' "
+        "AND NOT selected AND validation <> 'rejected'", (str(run_id),))
+    return int((rows or [(0,)])[0][0] or 0)
+
+
 def pending_counts(channel_id: str | None = None) -> dict:
     """Stored concepts that have not been delivered, for the dashboards."""
     sql = ("SELECT count(*) FILTER (WHERE NOT c.selected AND c.validation <> 'rejected'), "

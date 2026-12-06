@@ -100,3 +100,33 @@ def test_routes_are_owner_or_admin_scoped():
     assert "_owned_channel_id" in inspect.getsource(rec.channel_recovery_status)
     assert "require_admin" in inspect.getsource(rec.admin_recover)
     assert "require_admin" in inspect.getsource(rec.admin_recovery_status)
+
+
+def test_pending_for_run_counts_only_undelivered_concepts():
+    """A finished run reports the concepts it never delivered, so a research
+    mission cannot read as complete while recovery is still outstanding."""
+    import uuid
+    from app import db
+
+    run_id = uuid.uuid4()
+    topic_id = uuid.uuid4()
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            cur.execute("INSERT INTO topics (id, slug, name) VALUES (%s,%s,%s)",
+                        (topic_id, f"s-{topic_id.hex[:8]}", "Bread"))
+            for i, (selected, validation) in enumerate(
+                    [(False, "valid"), (True, "valid"), (False, "rejected")]):
+                cur.execute(
+                    "INSERT INTO creative_candidates (topic_id, run_id, stage, title, "
+                    "fingerprint, selected, validation, raw) "
+                    "VALUES (%s,%s,'concept',%s,%s,%s,%s,'{}'::jsonb)",
+                    (topic_id, run_id, f"Concept {i}", f"fp-{run_id}-{i}",
+                     selected, validation))
+    try:
+        assert rec.pending_for_run(str(run_id)) == 1
+        assert rec.pending_for_run(None) == 0
+    finally:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM creative_candidates WHERE run_id = %s", (run_id,))
+                cur.execute("DELETE FROM topics WHERE id = %s", (topic_id,))

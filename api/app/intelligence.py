@@ -7217,6 +7217,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             from . import candidate_recovery
 
             delivered = candidate_recovery.deliver_for_run(run_id) or {}
+            counters["concepts_pending"] = candidate_recovery.pending_for_run(run_id)
             if delivered.get("created"):
                 ideas_count = int(delivered["created"])
                 counters["rescued"] = int(counters.get("rescued") or 0) + ideas_count
@@ -7345,6 +7346,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             from . import candidate_recovery
 
             delivered = candidate_recovery.deliver_for_run(run_id) or {}
+            counters["concepts_pending"] = candidate_recovery.pending_for_run(run_id)
             if delivered.get("created"):
                 db.write_one(
                     "UPDATE research_runs SET ideas_count = %s, "
@@ -7479,6 +7481,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 mode = "deterministic"
             if made:
                 delivered = candidate_recovery.deliver_for_run(run_id) or {}
+                counters["concepts_pending"] = candidate_recovery.pending_for_run(run_id)
                 made = int(delivered.get("created") or made)
                 # The exploratory path is a delivery too: measure it, so the
                 # first idea is not inferred from the run's total wall time.
