@@ -115,6 +115,13 @@ def audit_concurrency() -> int:
                     high=4)
 
 
+def script_concurrency() -> int:
+    """Scripts run one at a time: the paired computer runs one heavy call at a
+    time, so a second concurrent script only parks on the device and dies."""
+    return _bounded("SCRIPT_CONCURRENCY", getattr(settings, "script_concurrency", 1),
+                    high=2)
+
+
 # --- cooperative parking --------------------------------------------------------
 
 # Seconds before a parked research job is offered to the runner again. A park

@@ -89,6 +89,22 @@ def test_research_and_audits_have_separate_bounded_pools(monkeypatch):
     assert scheduler.research_concurrency() == 4          # the configured default
 
 
+def test_scripts_run_one_at_a_time(monkeypatch):
+    """A script is a sequence of calls on one computer that runs one at a time.
+
+    Sharing the research pool let eight scripts park on the device, hit
+    MAX_PARKS and fail (41 failed, 0 completed on 2026-12-06).
+    """
+    assert research_worker.SCRIPT_POOL_KINDS == (research_worker.KIND_SCRIPT,)
+    assert research_worker.KIND_SCRIPT not in research_worker.RESEARCH_POOL_KINDS
+    assert research_worker.POOLS["script"][1] == 1
+    assert research_worker.POOLS["script"][2] != research_worker.POOLS["research"][2]
+    monkeypatch.setenv("SCRIPT_CONCURRENCY", "9")
+    assert scheduler.script_concurrency() == 2           # bounded
+    monkeypatch.setenv("SCRIPT_CONCURRENCY", "0")
+    assert scheduler.script_concurrency() == 1
+
+
 def test_claim_uses_the_pool_kinds_cap_and_lock(monkeypatch):
     calls = []
 

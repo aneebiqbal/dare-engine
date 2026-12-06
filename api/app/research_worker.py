@@ -95,14 +95,21 @@ MAX_PARKS = 24
 # device itself still runs one model call at a time (one heavy slot per
 # device), so concurrent runs share it in claim order without ever stacking
 # requests inside Ollama. Each pool's cap is exact (claim under a lock).
-RESEARCH_POOL_KINDS = (KIND_TOPIC, KIND_DEEPEN, KIND_SCRIPT, KIND_DAILY)
+RESEARCH_POOL_KINDS = (KIND_TOPIC, KIND_DEEPEN, KIND_DAILY)
+# A script is a sequence of model calls on one paired computer, which runs one
+# heavy call at a time. Letting eight scripts run at once made every one of them
+# park on the device, hit MAX_PARKS and fail (measured 2026-12-06: 41 failed
+# script jobs, zero completed). One script at a time finishes; the queue drains.
+SCRIPT_POOL_KINDS = (KIND_SCRIPT,)
 AUDIT_POOL_KINDS = (KIND_AUDIT,)
 CONCURRENCY = _scheduler.research_concurrency()
 AUDIT_CONCURRENCY = _scheduler.audit_concurrency()
+SCRIPT_CONCURRENCY = _scheduler.script_concurrency()
 # Serialises claims across threads and replicas so the live-lease count below
 # is read after the previous claim committed: the cap is exact, not racy.
 CLAIM_LOCK_KEY = 0x52455345  # "RESE"
 AUDIT_CLAIM_LOCK_KEY = 0x52455341  # "RESA"
+SCRIPT_CLAIM_LOCK_KEY = 0x52455343  # "RESC"
 POLL_SECONDS = max(0.05, float(os.environ.get("RESEARCH_POLL_SECONDS", "1")))
 # A lease is considered stale after WORKER_STALE_SECONDS, so the beat must be
 # clearly faster than that or a healthy long job looks dead.
@@ -110,6 +117,7 @@ HEARTBEAT_SECONDS = max(5.0, float(os.environ.get("RESEARCH_HEARTBEAT_SECONDS", 
 POOLS = {
     "research": (RESEARCH_POOL_KINDS, CONCURRENCY, CLAIM_LOCK_KEY),
     "audit": (AUDIT_POOL_KINDS, AUDIT_CONCURRENCY, AUDIT_CLAIM_LOCK_KEY),
+    "script": (SCRIPT_POOL_KINDS, SCRIPT_CONCURRENCY, SCRIPT_CLAIM_LOCK_KEY),
 }
 _started = False
 # One direct connection per runner thread, reused: a fresh TLS connection to
@@ -583,7 +591,8 @@ def _execute_claimed(job_id: str, kind: str, payload: dict) -> bool:
     if kind == KIND_TOPIC and _scheduler.park_after_seconds() > 0:
         _, deployment, contract = _scope()
         policy_token = _scheduler.set_park_policy(_scheduler.ParkPolicy(
-            job_id=job_id, kinds=RESEARCH_POOL_KINDS, deployment_id=deployment,
+            job_id=job_id, kinds=RESEARCH_POOL_KINDS + SCRIPT_POOL_KINDS,
+            deployment_id=deployment,
             contract=contract, after_seconds=_scheduler.park_after_seconds(),
         ))
     try:
