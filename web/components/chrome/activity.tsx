@@ -125,6 +125,7 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
   const control = useActivityControl();
   const snap = feed?.snap ?? null;
   const [view, setView] = useState<View>("now");
+  const [pageOpen, setPageOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [golden, setGolden] = useState<GoldenTimeState | null>(null);
   const [confirm, setConfirm] = useState<{
@@ -323,18 +324,27 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
       {/* sticky header: views + live connection state */}
-      <div className="sticky top-0 z-10 flex flex-col gap-2 border-b border-border bg-bg px-4 pb-3 pt-3">
+      <div className="sticky top-0 z-10 flex min-w-0 flex-col gap-2 border-b border-border bg-bg px-4 pb-3 pt-3">
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-2 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
             <LiveDot tone={executing.length ? "accent" : needsYou ? "danger" : "muted"} label={executing.length ? "working" : needsYou ? "needs you" : "idle"} />
             Activity
           </span>
-          <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+          <span className="flex min-w-0 flex-1 items-center justify-end gap-2">
             <span className="truncate font-mono text-[10px] text-muted" role="status">
               {feed?.stale ? "Reconnecting…" : feed?.updatedAt ? `Updated ${relativeTime(new Date(feed.updatedAt).toISOString())}` : "Loading…"}
             </span>
+            <button
+              type="button"
+              onClick={() => go("/brain")}
+              aria-label="Open the Brain"
+              title="Open the Brain"
+              className="shrink-0 rounded-full border border-border p-1.5 text-muted transition hover:bg-surface-2 hover:text-text"
+            >
+              <Icon name="spark" size={12} />
+            </button>
             {onCollapse ? (
               <button
                 type="button"
@@ -360,7 +370,7 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
       </p>
 
       {/* one scroll container */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+      <div className="min-h-0 w-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4">
         {!snap ? (
           <p className="rounded-md bg-surface-2/60 px-3 py-2.5 text-xs text-muted">
             {feed?.error ?? "Connecting to your Brain…"}
@@ -379,15 +389,23 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
                   onStop={(a) => stopOne(a)}
                   onGuide={(a, text) => void guideMission(a, text)}
                 />
-                <details className="group rounded-md border border-border bg-surface">
-                  <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-xs font-medium [&::-webkit-details-marker]:hidden">
+                <div className="rounded-md border border-border bg-surface">
+                  <button
+                    type="button"
+                    onClick={() => setPageOpen((v) => !v)}
+                    aria-expanded={pageOpen}
+                    className="flex w-full items-center justify-between px-3 py-2.5 text-xs font-medium"
+                  >
                     This page
-                    <Icon name="arrow" size={12} className="rotate-90 transition-transform group-open:-rotate-90" />
-                  </summary>
-                  <div className="border-t border-border px-1 py-1">
-                    <RailPageContext />
-                  </div>
-                </details>
+                    <Icon name="arrow" size={12} className={`rotate-90 transition-transform duration-2 ease-out ${pageOpen ? "-rotate-90" : ""}`} />
+                  </button>
+                  {pageOpen ? (
+                    <div className="border-t border-border px-1 py-1">
+                      {/* Mounted only when opened: the hardware monitor polls telemetry. */}
+                      <RailPageContext />
+                    </div>
+                  ) : null}
+                </div>
               </div>
             ) : null}
             {view === "queue" ? (
@@ -401,7 +419,7 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
               />
             ) : null}
             {view === "delivered" ? <DeliveredView snap={snap} /> : null}
-            {view === "computer" ? <ComputerView active={active} /> : null}
+            {view === "computer" ? <ComputerView active={active} onTest={() => void testInference()} /> : null}
             {view === "control" ? (
               <div className="flex flex-col gap-5">
                 <AttentionCenter actions={actions} onRetry={retryRuns} busy={busy !== null} />
@@ -424,9 +442,7 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
                     void loadGolden();
                     toast("Refreshing connection.");
                   }}
-                  onPrioritize={() => setView("control")}
                   onReconnect={() => go("/settings/devices")}
-                  onTest={() => void testInference()}
                 />
               </div>
             ) : null}
@@ -435,7 +451,7 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
       </div>
 
       {/* persistent transport dock */}
-      <div className="border-t border-border bg-bg px-4 py-3">
+      <div className="min-w-0 border-t border-border bg-bg px-4 py-3">
         <div className="flex items-center gap-2">
           <TransportButton
             label={resumable ? "Resume" : "Play"}
@@ -469,9 +485,6 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
             tone="danger"
           >
             <Icon name="stop" size={16} />
-          </TransportButton>
-          <TransportButton label="Brain" title="Open the Brain" onClick={() => go("/brain")}>
-            <Icon name="spark" size={16} />
           </TransportButton>
         </div>
         <p className="mt-2 flex items-center justify-between font-mono text-[10px] text-muted">
@@ -561,8 +574,8 @@ export function ContextRail() {
       style={widthStyle}
       className={`sticky top-0 hidden h-[100dvh] shrink-0 self-start border-l border-border bg-bg motion-safe:transition-[width] motion-safe:duration-2 motion-safe:ease-out lg:block ${widthCls}`}
     >
-      <div className={`h-full min-h-0 ${bodyDisplay}`}>
-        <div className="relative flex h-full min-h-0 flex-col">
+      <div className={`h-full min-h-0 w-full min-w-0 ${bodyDisplay}`}>
+        <div className="relative flex h-full min-h-0 w-full min-w-0 flex-col">
           <RemoteBody onCollapse={() => set("closed")} />
           <div
             role="separator"

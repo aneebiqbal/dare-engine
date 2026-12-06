@@ -104,8 +104,52 @@ export function ActionRow({
   );
 }
 
-/** A circular transport control with its meaning spelled out beneath. */
-export function TransportButton({
+/** A compact square icon action: meaning in the tooltip, not a label. */
+export function IconButton({
+  label,
+  onClick,
+  disabled,
+  danger = false,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={label}
+      aria-label={label}
+      className={`flex h-9 w-9 items-center justify-center rounded-full border transition duration-1 ease-out active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40 ${
+        danger ? "border-danger text-danger hover:bg-danger-soft" : "border-border text-muted hover:border-text hover:text-text"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** A tiny status chip: one word, one colour, no noise. */
+export function Chip({ tone = "muted", children }: { tone?: "hi" | "muted" | "danger" | "success"; children: ReactNode }) {
+  const tones = {
+    hi: "border-text bg-hi text-hi-ink",
+    muted: "border-border text-muted",
+    danger: "border-danger/60 text-danger",
+    success: "border-success/50 text-success",
+  }[tone];
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] ${tones}`}>
+      {children}
+    </span>
+  );
+}
+
+/** A circular transport control with its meaning spelled out beneath. */export function TransportButton({
   label,
   title,
   onClick,

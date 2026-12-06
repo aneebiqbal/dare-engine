@@ -23,7 +23,7 @@ export function Topbar({
   const next = stats.next;
 
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-bg px-[clamp(1.25rem,4vw,3rem)] py-3">
+    <header className="sticky top-0 z-30 flex items-center gap-3 overflow-hidden border-b border-border bg-bg px-[clamp(1.25rem,4vw,3rem)] py-3">
       <button
         type="button"
         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-muted transition hover:text-text md:hidden"
@@ -41,7 +41,7 @@ export function Topbar({
       {/* The one next thing worth doing, from live state. */}
       <Link
         href={next.href}
-        className={`group ml-1 inline-flex max-w-[46vw] items-center gap-2.5 rounded-full border-[1.5px] px-3.5 py-2 text-sm font-medium transition duration-200 ease-out sm:max-w-none ${
+        className={`group ml-1 inline-flex min-w-0 max-w-[46vw] items-center gap-2.5 rounded-full border-[1.5px] px-3.5 py-2 text-sm font-medium transition duration-200 ease-out sm:max-w-none ${
           next.tone === "needs"
             ? "border-text bg-text text-bg hover:shadow-[3px_3px_0_0_var(--hi)]"
             : "border-text bg-transparent text-text hover:bg-text hover:text-bg"

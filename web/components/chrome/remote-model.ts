@@ -261,8 +261,8 @@ export type Delivered = {
   tone: "script" | "research" | "idea" | "production" | "claim";
 };
 
-const DONE = new Set(["completed", "finished", "succeeded", "success", "ready", "approved", "recorded"]);
-const BAD = new Set(["failed", "error", "cancelled", "canceled", "interrupted", "budget_exhausted"]);
+const DONE = new Set(["done", "completed", "finished", "succeeded", "success", "ready", "approved", "recorded"]);
+const BAD = new Set(["failed", "error", "cancelled", "canceled", "interrupted", "budget_exhausted", "partially_completed"]);
 
 /**
  * What the Brain actually delivered: finished runs and ideas whose script is
@@ -272,8 +272,7 @@ export function deliveredItems(recent: RecentItem[], ideas: IdeaSummary[], limit
   const out: Delivered[] = [];
   for (const r of recent) {
     const status = (r.status ?? "").toLowerCase();
-    if (BAD.has(status)) continue;
-    if (!DONE.has(status) && !r.href) continue;
+    if (!DONE.has(status)) continue;
     out.push({
       id: `recent:${r.id}`,
       title: r.title ?? "Finished work",

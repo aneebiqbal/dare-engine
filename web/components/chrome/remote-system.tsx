@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { dashboardRequest, humanize, relativeTime } from "@/lib/dashboard-api";
 import type { ActionItem, ActivityItem, RuntimeStatus } from "@/lib/dashboard-api";
+import { Icon } from "@/components/icons";
 import { LiveDot } from "@/components/work";
 import { Dialog } from "@/components/ui";
 import { ActionRow, BigNumber, Empty, Eyebrow, KeyValue } from "./remote-ui";
@@ -219,7 +220,7 @@ function DeviceCutaway({
       <circle cx="32" cy="31" r="2" fill="var(--needs)" />
       <circle cx="40" cy="31" r="2" fill="var(--success)" />
       <text x="52" y="34" fill="var(--muted)" fontSize="8" fontFamily="var(--font-geist-mono), monospace" letterSpacing="0.08em">
-        {name} · local
+        {name}
       </text>
       <text x="200" y="34" textAnchor="end" fill={online ? "var(--success)" : "var(--danger)"} fontSize="8" fontFamily="var(--font-geist-mono), monospace" letterSpacing="0.08em">
         {online ? (stale ? "STALE" : "ONLINE") : "OFFLINE"}
@@ -319,7 +320,7 @@ function DeviceCutaway({
   );
 }
 
-export function ComputerView({ active }: { active: ActivityItem[] }) {
+export function ComputerView({ active, onTest }: { active: ActivityItem[]; onTest: () => void }) {
   const [runtime, setRuntime] = useState<RuntimeStatus | null>(null);
   const [tele, setTele] = useState<Telemetry | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -476,43 +477,48 @@ export function ComputerView({ active }: { active: ActivityItem[] }) {
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-2">
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
           <Eyebrow>Diagnostics</Eyebrow>
           <span className="flex-1 border-t border-border" />
-        </div>
-        <MeterBar label="CPU" frac={(num(sys.cpu_pct) ?? 0) / 100} value={num(sys.cpu_pct) != null ? `${Math.round(num(sys.cpu_pct)!)}%` : "—"} />
-        <MeterBar label="GPU" frac={(num(sys.gpu_pct) ?? 0) / 100} value={num(sys.gpu_pct) != null ? `${Math.round(num(sys.gpu_pct)!)}%` : "—"} />
-        <MeterBar
-          label="Unified memory"
-          frac={memPct != null ? memPct / 100 : null}
-          value={memUsedGB != null && memTotalGB ? `${memUsedGB.toFixed(1)} of ${memTotalGB.toFixed(1)} GB` : "—"}
-          tone={memPct != null && memPct > 90 ? "danger" : "hi"}
-        />
-        <MeterBar
-          label="Swap"
-          frac={swapGB != null ? Math.min(1, swapGB / 32) : null}
-          value={swapGB != null ? `${swapGB.toFixed(1)} GB` : "—"}
-          tone={swapGB != null && swapGB > 24 ? "needs" : "hi"}
-        />
-        <div className="grid grid-cols-2 gap-x-3 pt-1">
-          <KeyValue label="Free disk" value={diskFreeGB != null ? `${diskFreeGB.toFixed(0)} GB` : "—"} />
-          <KeyValue
-            label="Temp"
-            value={tempC != null ? `${Math.round(tempC)} °C` : thermal ? humanize(thermal) : "—"}
-            tone={tempC != null && tempC > 85 ? "needs" : undefined}
+          <Icon name="arrow" size={12} className="rotate-90 transition-transform duration-2 ease-out group-open:-rotate-90" />
+        </summary>
+        <div className="flex flex-col gap-2.5 pt-3">
+          <MeterBar label="CPU" frac={(num(sys.cpu_pct) ?? 0) / 100} value={num(sys.cpu_pct) != null ? `${Math.round(num(sys.cpu_pct)!)}%` : "—"} />
+          <MeterBar label="GPU" frac={(num(sys.gpu_pct) ?? 0) / 100} value={num(sys.gpu_pct) != null ? `${Math.round(num(sys.gpu_pct)!)}%` : "—"} />
+          <MeterBar
+            label="Unified memory"
+            frac={memPct != null ? memPct / 100 : null}
+            value={memUsedGB != null && memTotalGB ? `${memUsedGB.toFixed(1)} of ${memTotalGB.toFixed(1)} GB` : "—"}
+            tone={memPct != null && memPct > 90 ? "danger" : "hi"}
           />
-          <KeyValue label="Network" value={netRx != null ? `↓ ${(netRx / 1e6).toFixed(1)} MB/s` : "—"} />
-          <KeyValue label="Upload" value={netTx != null ? `↑ ${(netTx / 1e6).toFixed(1)} MB/s` : "—"} />
-          <KeyValue label="Worker" value={num(own.worker_rss_bytes) != null ? `${Math.round((num(own.worker_rss_bytes) as number) / 1e6)} MB` : "—"} />
-          <KeyValue label="Resident" value={modelMemGB != null ? `${modelMemGB.toFixed(1)} GB` : "—"} />
+          <MeterBar
+            label="Swap"
+            frac={swapGB != null ? Math.min(1, swapGB / 32) : null}
+            value={swapGB != null ? `${swapGB.toFixed(1)} GB` : "—"}
+            tone={swapGB != null && swapGB > 24 ? "needs" : "hi"}
+          />
+          <div className="grid grid-cols-2 gap-x-3 pt-1">
+            <KeyValue label="Free disk" value={diskFreeGB != null ? `${diskFreeGB.toFixed(0)} GB` : "—"} />
+            <KeyValue
+              label="Temp"
+              value={tempC != null ? `${Math.round(tempC)} °C` : thermal ? humanize(thermal) : "—"}
+              tone={tempC != null && tempC > 85 ? "needs" : undefined}
+            />
+            <KeyValue label="Network" value={netRx != null ? `↓ ${(netRx / 1e6).toFixed(1)} MB/s` : "—"} />
+            <KeyValue label="Upload" value={netTx != null ? `↑ ${(netTx / 1e6).toFixed(1)} MB/s` : "—"} />
+            <KeyValue label="Worker" value={num(own.worker_rss_bytes) != null ? `${Math.round((num(own.worker_rss_bytes) as number) / 1e6)} MB` : "—"} />
+            <KeyValue label="Resident" value={modelMemGB != null ? `${modelMemGB.toFixed(1)} GB` : "—"} />
+          </div>
+          {runtime?.setup.steps?.length ? (
+            <p className="text-[10px] text-muted">
+              Setup {runtime.setup.steps.filter(Boolean).length} of {runtime.setup.steps.length} steps complete
+            </p>
+          ) : null}
         </div>
-        {runtime?.setup.steps?.length ? (
-          <p className="text-[10px] text-muted">
-            Setup {runtime.setup.steps.filter(Boolean).length} of {runtime.setup.steps.length} steps complete
-          </p>
-        ) : null}
-      </section>
+      </details>
+
+      <ActionRow label="Test inference on this computer" hint="One tiny real call to your worker" onClick={onTest} />
     </div>
   );
 }
@@ -525,18 +531,14 @@ export function ControlView({
   onChooseMode,
   onRecover,
   onRefresh,
-  onPrioritize,
   onReconnect,
-  onTest,
 }: {
   golden: GoldenTimeState | null;
   busy: boolean;
   onChooseMode: (mode: string) => void;
   onRecover: () => void;
   onRefresh: () => void;
-  onPrioritize: () => void;
   onReconnect: () => void;
-  onTest: () => void;
 }) {
   const paused = golden?.mode === "paused";
   const queuedTotal = golden?.queued.reduce((n, r) => n + r.queued, 0) ?? 0;
@@ -569,11 +571,24 @@ export function ControlView({
             </p>
           </section>
 
-          <section className="grid grid-cols-2 gap-x-4 gap-y-5 border-y border-border py-4">
-            <BigNumber value={golden.resources.available_gb != null ? `${golden.resources.available_gb}` : "—"} label="Free GB" />
-            <BigNumber value={golden.resources.swap_used_gb != null ? `${golden.resources.swap_used_gb}` : "—"} label="Swap GB" />
-            <BigNumber value={golden.resources.load != null ? golden.resources.load.toFixed(1) : "—"} label="Load" />
-            <BigNumber value={paused ? "Paused" : "On"} label="Autonomy" tone={paused ? "danger" : "hi"} />
+          <section className="flex flex-col gap-2.5 border-y border-border py-3">
+            <MeterBar
+              label="Free memory"
+              frac={golden.resources.available_gb != null ? Math.max(0, Math.min(1, golden.resources.available_gb / 32)) : null}
+              value={golden.resources.available_gb != null ? `${golden.resources.available_gb} GB` : "—"}
+            />
+            <MeterBar
+              label="Swap in use"
+              frac={golden.resources.swap_used_gb != null ? Math.max(0, Math.min(1, golden.resources.swap_used_gb / 32)) : null}
+              value={golden.resources.swap_used_gb != null ? `${golden.resources.swap_used_gb} GB` : "—"}
+              tone={golden.resources.swap_used_gb != null && golden.resources.swap_used_gb > 24 ? "needs" : "hi"}
+            />
+            <MeterBar
+              label="Load"
+              frac={golden.resources.load != null ? Math.max(0, Math.min(1, golden.resources.load / 24)) : null}
+              value={golden.resources.load != null ? golden.resources.load.toFixed(1) : "—"}
+              tone={paused ? "needs" : "hi"}
+            />
           </section>
 
           {golden.blockers.length > 0 ? (
@@ -612,11 +627,8 @@ export function ControlView({
               </span>
             </div>
             <ActionRow label="Refresh connection" onClick={onRefresh} />
-            <ActionRow label="Reprioritize waiting work" onClick={onPrioritize} />
             <ActionRow label="Recover resources" onClick={onRecover} />
-            <ActionRow label="Test inference on this computer" onClick={onTest} />
             <ActionRow label="Reconnect computer" onClick={onReconnect} />
-            <ActionRow label="Open the Brain" href="/brain" tone="primary" />
           </section>
         </>
       )}

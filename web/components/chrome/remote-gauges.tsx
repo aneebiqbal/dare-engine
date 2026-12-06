@@ -1,42 +1,23 @@
 "use client";
 
-/** Instrument primitives for the remote: radial stage, meters, slot pips. */
+/** Instrument primitives for the remote: stage ticks, meters, equaliser. */
 
-export function StageRing({
-  done,
-  total,
-  label,
-  live = true,
-}: {
-  done: number;
-  total: number;
-  label: string;
-  live?: boolean;
-}) {
-  const r = 24;
-  const c = 2 * Math.PI * r;
-  const frac = total > 0 ? Math.max(0, Math.min(1, done / total)) : 0;
+/**
+ * The server reports a stage position, never a percentage. Twelve ticks make
+ * the position legible at a glance without inventing progress.
+ */
+export function StageTrack({ done, total, live = true }: { done: number; total: number; live?: boolean }) {
+  const clamped = Math.max(0, Math.min(total, done));
   return (
-    <div className="relative h-14 w-14 shrink-0">
-      <svg viewBox="0 0 56 56" className="h-full w-full -rotate-90">
-        <circle cx="28" cy="28" r={r} fill="none" stroke="var(--surface-3)" strokeWidth="3.5" />
-        <circle
-          cx="28"
-          cy="28"
-          r={r}
-          fill="none"
-          stroke={live ? "var(--hi)" : "var(--muted)"}
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          strokeDasharray={`${(c * frac).toFixed(1)} ${c.toFixed(1)}`}
-          style={{ transition: "stroke-dasharray var(--dur-3) var(--ease-out)" }}
+    <div className="flex items-center gap-[3px]" role="img" aria-label={`Stage ${clamped + 1} of ${total}`}>
+      {Array.from({ length: total }).map((_, i) => (
+        <span
+          key={i}
+          className={`h-1 flex-1 rounded-full ${
+            i < clamped ? "bg-hi" : i === clamped ? `${live ? "animate-live" : ""} bg-text` : "bg-surface-3"
+          }`}
         />
-      </svg>
-      <span className="absolute inset-0 flex flex-col items-center justify-center font-mono text-[10px] leading-none">
-        <span className="text-sm font-semibold tabular-nums">{done + 1}</span>
-        <span className="text-muted">/{total}</span>
-      </span>
-      <span className="sr-only">{label}</span>
+      ))}
     </div>
   );
 }
@@ -74,7 +55,6 @@ export function MeterBar({
   );
 }
 
-/** A column of ticks used as a decorative-but-real activity equaliser. */
 export function Equalizer({ active }: { active: boolean }) {
   return (
     <span aria-hidden className="flex h-4 items-end gap-[3px]">
