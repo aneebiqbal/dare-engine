@@ -373,6 +373,22 @@ function Brief({ idea, onGo }: { idea: VideoIdea; onGo: (tab: TabId) => void }) 
   );
 }
 
+/** The per-scene filming fields worth showing, in reading order. */
+function directionFields(b: Record<string, unknown>): [string, string][] {
+  const fields: [string, string][] = [];
+  const add = (label: string, value: unknown) => {
+    const text = typeof value === "string" ? value.trim() : "";
+    if (text) fields.push([label, text]);
+  };
+  add("Camera", b.camera);
+  add("On screen", b.on_screen);
+  add("B-roll", b.broll);
+  add("Editing", b.editing);
+  add("Sound", b.sound);
+  add("Transition", b.transition);
+  return fields;
+}
+
 /** The current script as something you can read, not a form. */
 function ScriptReading({ idea, onEdit }: { idea: VideoIdea; onEdit: () => void }) {
   const beats = idea.script?.narrative ?? [];
@@ -413,6 +429,16 @@ function ScriptReading({ idea, onEdit }: { idea: VideoIdea; onEdit: () => void }
                   <span className="folio mr-2">Show</span>
                   {b.visual}
                 </p>
+              ) : null}
+              {directionFields(b).length ? (
+                <dl className="mt-1 grid gap-x-8 gap-y-1 border-t border-border pt-2 sm:grid-cols-2">
+                  {directionFields(b).map(([label, value]) => (
+                    <div key={label} className="flex gap-2 text-[0.8125rem] leading-[1.5]">
+                      <dt className="folio shrink-0">{label}</dt>
+                      <dd className="min-w-0 text-muted">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
               ) : null}
             </div>
           </li>
