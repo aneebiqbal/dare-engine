@@ -84,11 +84,12 @@ export function StudioHub() {
     void load();
   }, [load]);
 
-  // While a script is being written, look again every 15 s. Nothing loops otherwise.
+  // While a script is being written, look again every 2 s: a completed script
+  // must appear without a manual refresh (acceptance target: visible < 2 s).
   const writingNow = (feed?.items ?? []).some((i) => i.status !== "rejected" && isWriting(i));
   useEffect(() => {
     if (!writingNow) return;
-    const id = setInterval(() => void load(), 15_000);
+    const id = setInterval(() => void load(), 2_000);
     return () => clearInterval(id);
   }, [writingNow, load]);
 
