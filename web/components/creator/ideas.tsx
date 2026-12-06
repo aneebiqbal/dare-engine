@@ -313,7 +313,7 @@ function IdeaPanel({
   const facts = detail ? ideaFacts(detail) : [];
   const closed = idea.status === "rejected" || idea.status === "archived";
   const approved = idea.status === "approved";
-  const scriptReady = idea.script_state === "ready" || (idea.has_script && idea.script_state == null);
+  const scriptReady = idea.script_state === "ready";
   const writing = idea.script_state === "generating";
   const href = `/research/ideas/${idea.id}`;
   const idle = actions.busy === null;

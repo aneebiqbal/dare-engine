@@ -58,7 +58,7 @@ export async function loadIdeas(filter: FeedFilter = "all"): Promise<Feed> {
 }
 
 export const isWriting = (i: IdeaSummary) => i.script_state === "generating";
-export const isReady = (i: IdeaSummary) => i.script_state === "ready" || (i.has_script && i.script_state !== "failed" && !isWriting(i));
+export const isReady = (i: IdeaSummary) => i.script_state === "ready";
 export const isFailed = (i: IdeaSummary) => i.script_state === "failed";
 
 function where(i: IdeaSummary): string {

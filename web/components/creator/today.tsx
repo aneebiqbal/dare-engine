@@ -633,7 +633,7 @@ function Hero({
   const facts = detail ? ideaFacts(detail) : [];
   const lead = facts.filter((f) => f.key === "why" || f.key === "angle" || f.key === "premise");
   const rest = facts.filter((f) => !lead.includes(f));
-  const scriptReady = idea.script_state === "ready" || (idea.has_script && idea.script_state == null);
+  const scriptReady = idea.script_state === "ready";
   const writing = idea.script_state === "generating";
   const href = `/research/ideas/${idea.id}`;
 

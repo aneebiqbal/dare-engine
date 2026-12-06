@@ -979,16 +979,22 @@ def test_daily_writes_scripts_quick_stays_concept_level_and_budgets_are_bounded(
 class _Cursor:
     """Records statements; answers the few reads the write path makes."""
 
-    def __init__(self, missing_column=False):
+    def __init__(self, missing_column=False, existing=None):
         self.statements: list[tuple[str, tuple]] = []
         self.missing_column = missing_column
+        # The version/script row `attach_script` reads before it writes.
+        self.existing = existing
         self._row = None
 
     def execute(self, sql, params=()):
         self.statements.append((" ".join(sql.split()), params))
         if self.missing_column and "script_state =" in sql and "UPDATE" in sql:
             raise RuntimeError('column "script_state" does not exist')
-        if sql.lstrip().startswith(("INSERT INTO video_ideas", "UPDATE video_ideas SET script =")):
+        text = sql.lstrip()
+        if text.startswith("SELECT current_version, script FROM video_ideas"):
+            self._row = self.existing
+        elif text.startswith(("INSERT INTO video_ideas",
+                              "UPDATE video_ideas SET script =")):
             self._row = ("11111111-1111-1111-1111-111111111111",)
         else:
             self._row = None
@@ -1016,16 +1022,23 @@ def test_concept_is_saved_before_its_script_then_the_same_row_is_updated():
     state = [(s, p) for s, p in cur.statements if "SET script_state" in s][0]
     assert state[1][0] == "generating"
 
-    cur = _Cursor()
+    cur = _Cursor(existing=(0, {}))
     script = {"hook": "h", "narrative": [], "estimated_minutes": 6,
               "production_effort": "medium", "thumbnail_concept": "t",
               "alternative_titles": ["a", "b"]}
     assert ideas.attach_script(cur, idea_id, script, [{"text": "c"}]) is True
-    update = cur.sql()[0]
-    assert update.startswith("UPDATE video_ideas SET script =")
-    assert "current_version = 0" in update, "never overwrites an existing script"
+    update = [s for s in cur.sql()
+              if s.startswith("UPDATE video_ideas SET script =")][0]
+    assert "current_version = %s" in update, "writes the version it read"
     assert any("INSERT INTO video_idea_versions" in s for s in cur.sql())
     assert [p[0] for s, p in cur.statements if "SET script_state" in s] == ["ready"]
+    # a stored complete script is never overwritten
+    complete = {"hook": "h", "narrative": [
+        {"beat": f"B{i}",
+         "narration": "\n".join([" ".join(["word"] * 20)] * 2), "visual": "v"}
+        for i in range(4)]}
+    assert ideas.attach_script(_Cursor(existing=(2, complete)), idea_id,
+                               {"hook": "other"}, []) is False
 
     cur = _Cursor()
     ideas.fail_script(cur, idea_id, "the script has 210 spoken words")

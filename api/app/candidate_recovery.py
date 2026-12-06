@@ -125,8 +125,11 @@ def idea_fields(candidate: dict, verdict: dict, row: dict) -> tuple[dict, dict, 
         "sources": candidate.get("sources") or [],
         "concept": concept,
     }
-    script = {"hook": candidate.get("hook") or "", "narrative": [],
-              "production_effort": concept.get("effort")}
+    # A recovered concept has no script. Storing a placeholder body here made
+    # 64 ideas look "script ready" with an empty narrative (2026-12-06); the
+    # idea carries the hook, and `attach_script` writes version 1 once a real
+    # script is generated.
+    script = {}
     qualification = {
         "state": "exploratory",
         "origin": ORIGIN,

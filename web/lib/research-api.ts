@@ -25,6 +25,9 @@ export type IdeaSummary = {
   display_status: IdeaDisplayStatus | string;
   evidence_count: number | null;
   has_script: boolean;
+  /** True only when the stored body is a recordable script (the same gate as
+   *  `has_script`; the server derives it, a page must never re-derive it). */
+  script_complete?: boolean;
   script_state: "none" | "generating" | "ready" | "failed" | string;
   score: number | null;
   verdict: string | null;

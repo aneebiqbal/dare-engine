@@ -61,7 +61,9 @@ def test_idea_fields_carry_provenance_and_invent_no_evidence():
     assert q["state"] == "exploratory" and q["origin"] == rec.ORIGIN
     assert q["candidate_id"] == "c1" and q["source_run_id"] == "r1"
     assert for_save["sources"] == c["sources"]
-    assert script["narrative"] == []
+    # A recovered concept has no script; a placeholder body here is what made
+    # 64 ideas read as "ready" with nothing to record.
+    assert script == {}
     assert for_save["why_now"] == "Cited source: Oven spring study"
     bare = rec.rebuild({**ROW, "raw": {"concept": ROW["raw"]["concept"]}})
     assert rec.idea_fields(bare, rec.evaluate(bare), ROW)[0]["why_now"] == ""

@@ -6,8 +6,10 @@ JSON sub-selects; `/dashboard/activity` is a second, smaller one. Both are
 projections of rows that already exist (research runs, jobs, deep-research
 runs, ideas); nothing is written for display.
 
-Script bodies, transcripts and evidence blobs are never selected: the summaries
-use `IS NOT NULL` and `jsonb_array_length` only.
+Script bodies are never selected: a summary says whether a recordable script
+exists by validating the stored body in SQL (`_HAS_SCRIPT`, which mirrors
+`scripts.completeness`), never by trusting a version number, a generated hook or
+a status flag. A hook-only placeholder is not a script.
 """
 from __future__ import annotations
 
@@ -407,6 +409,9 @@ def _summary(row: dict, now: datetime.datetime | None = None) -> dict:
         ),
         "evidence_count": int(row.get("evidence_count") or 0),
         "has_script": has_script,
+        # The same gate under its own name, so a page can say "partial" without
+        # re-deriving it from `has_script`.
+        "script_complete": has_script,
         "script_state": state,
         "score": row.get("score"),
         "verdict": row.get("verdict"),
@@ -789,10 +794,26 @@ _SCRIPT_MARKER = (
     "CASE WHEN jsonb_typeof(i.script) = 'object' THEN "
     "COALESCE(i.script->>'_state', i.script->>'state') END))"
 )
+# A script counts only when its body is a recordable script: at least four
+# spoken beats, a hook, >=140 spoken words, no beat over 80 words and no
+# spoken line over 22. This mirrors `scripts.completeness` exactly; a unit test
+# asserts the two agree on a corpus. Before 2026-12-06 this only required a
+# non-empty JSON object, so the placeholder `{"hook": ..., "narrative": []}`
+# that candidate_recovery writes for a recovered concept was counted as a ready
+# script: 64 of 75 ideas showed "ready" with nothing to record.
 _HAS_SCRIPT = (
     "(i.script IS NOT NULL AND jsonb_typeof(i.script) = 'object' "
-    "AND i.script <> '{}'::jsonb "
-    f"AND COALESCE({_SCRIPT_MARKER}, '') <> ALL(%(script_not_ready)s))"
+    "AND jsonb_array_length(COALESCE(i.script->'narrative', '[]'::jsonb)) >= 4 "
+    "AND length(btrim(COALESCE(i.script->>'hook', ''))) > 0 "
+    "AND COALESCE((SELECT sum(COALESCE(array_length(regexp_split_to_array("
+    "nullif(btrim(b->>'narration'), ''), '\\s+'), 1), 0)) "
+    "FROM jsonb_array_elements(i.script->'narrative') b), 0) >= 140 "
+    "AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(i.script->'narrative') b "
+    "WHERE COALESCE(array_length(regexp_split_to_array("
+    "nullif(btrim(b->>'narration'), ''), '\\s+'), 1), 0) > 80 "
+    "OR EXISTS (SELECT 1 FROM regexp_split_to_table(b->>'narration', '\\n') ln "
+    "WHERE COALESCE(array_length(regexp_split_to_array("
+    "nullif(btrim(ln), ''), '\\s+'), 1), 0) > 22)))"
 )
 _RECOMMENDED = (
     "(i.status = 'candidate' AND i.editorial->>'verdict' = 'VIABLE' "
@@ -810,7 +831,7 @@ _IDEA_COLS = (
     "production_status", "run_id", "assigned", "has_recording", "has_script",
     "evidence_count", "claims_total", "open_claims", "claim_free", "score",
     "verdict", "recommended", "run_status", "deepening", "unseen",
-    "script_marker", "updated_at",
+    "script_marker", "script_complete", "updated_at",
 )
 _RECENT_COLS = ("id", "kind", "title", "channel_id", "status", "at", "ref",
                 "channel_name")
@@ -862,7 +883,8 @@ _IDEA_SELECT = (
     "EXISTS (SELECT 1 FROM deep_research_runs d WHERE d.idea_id = i.id "
     "AND d.status IN ('queued', 'running')) AS deepening, "
     "(s.idea_id IS NULL) AS unseen, "
-    f"{_SCRIPT_MARKER} AS script_marker, i.updated_at "
+    f"{_SCRIPT_MARKER} AS script_marker, "
+    f"{_HAS_SCRIPT} AS script_complete, i.updated_at "
     "FROM video_ideas i "
     "LEFT JOIN creator_channels cc ON cc.id = i.channel_id "
     "LEFT JOIN research_runs rr ON rr.id = i.run_id "
