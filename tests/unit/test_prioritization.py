@@ -79,6 +79,22 @@ def test_deferring_marks_the_run_and_requests_a_pause(monkeypatch):
     assert db.cursors, "the defer sweep writes"
 
 
+def test_an_explicit_request_defers_only_scheduled_research(monkeypatch):
+    """The creator's own brief gets the computer; daily runs wait.
+
+    Deferring *everything* would also checkpoint another person's request, so
+    the explicit-request path scopes to scheduled (`mode = 'daily'`) runs.
+    """
+    db, _ = _wire(monkeypatch)
+    intelligence.defer_active_research(autonomous_only=True)
+    sql, _params = db.cursors[-1].updates[-1][0], db.cursors[-1].updates[-1][1]
+    assert "mode = 'daily'" in sql
+    db2, _ = _wire(monkeypatch)
+    intelligence.defer_active_research()
+    sql2 = db2.cursors[-1].updates[-1][0]
+    assert "mode = 'daily'" not in sql2
+
+
 def test_high_priority_work_defers_and_does_not_resume(monkeypatch):
     db, calls = _wire(monkeypatch, reads=[(3,)])
     out = intelligence.prioritize_high_value_work()

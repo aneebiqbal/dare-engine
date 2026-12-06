@@ -177,6 +177,22 @@ def test_narration_and_production_instructions_are_separate():
         production_book.BOOK_SECTIONS.index("Scene-by-scene recording")
 
 
+# ------------------------------------------------------------ narration reuse
+
+def test_treatment_reuses_the_script_narration_instead_of_rewriting_it():
+    """The spoken lines already exist in the script.
+
+    Asking the treatment model to write them again made the call ~99 s p50 for
+    text the script writer had already produced.
+    """
+    idea = _idea(narration="The script's own spoken line, already recorded.")
+    payload = storytelling.assemble_treatment(
+        _model_payload("a completely different rewrite of the same beat"), idea, [])
+    assert payload["scenes"][0]["narration"].startswith("The script's own spoken line")
+    scene_schema = storytelling.TREATMENT_SCHEMA["properties"]["scenes"]["items"]
+    assert "narration" not in scene_schema["required"]
+
+
 # ------------------------------------------------------------ invented results
 
 def test_invented_results_are_flagged_and_marked():

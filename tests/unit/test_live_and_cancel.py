@@ -245,6 +245,58 @@ def test_live_serves_a_durable_script_writer(monkeypatch):
                     cur.execute("DELETE FROM jobs WHERE id = %s", (job_id,))
 
 
+def test_live_refuses_another_creators_job(monkeypatch):
+    """A job's live text is its owner's: another creator gets 404, not the text.
+
+    Both ownership forms must be checked — the `user_id` column for device jobs
+    and `payload->>'user_id'` for a durable research writer.
+    """
+    from fastapi import HTTPException
+
+    from app import db
+
+    owner = {"id": "11111111-1111-4111-8111-111111111111", "role": "creator"}
+    stranger = {"id": "22222222-2222-4222-8222-222222222222", "role": "creator"}
+    job_id = None
+    try:
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO jobs (kind, capability, payload, user_id, state, result) "
+                    "VALUES ('CREATIVE_INFERENCE','CREATIVE_INFERENCE',%s,%s,'running',%s) "
+                    "RETURNING id",
+                    (json.dumps({"kind": "video_script"}), owner["id"],
+                     json.dumps({"live": {"text": "private narration",
+                                          "phase": "writing"}})),
+                )
+                job_id = str(cur.fetchone()[0])
+        monkeypatch.setattr(worker_protocol, "current_user", lambda request: owner)
+        assert worker_protocol.job_live(job_id, None)["live"]["text"] == "private narration"
+        monkeypatch.setattr(worker_protocol, "current_user", lambda request: stranger)
+        with pytest.raises(HTTPException) as exc:
+            worker_protocol.job_live(job_id, None)
+        assert exc.value.status_code == 404
+        # A durable writer owned through its payload is equally isolated.
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO jobs (kind, capability, payload, state, result) "
+                    "VALUES ('script_write.v2','API_RESEARCH',%s,'running',%s) RETURNING id",
+                    (json.dumps({"idea_id": "i-priv", "user_id": owner["id"]}),
+                     json.dumps({"live": {"text": "private draft", "phase": "writing"}})),
+                )
+                job_id = str(cur.fetchone()[0])
+        monkeypatch.setattr(worker_protocol, "current_user", lambda request: stranger)
+        with pytest.raises(HTTPException) as exc:
+            worker_protocol.job_live(job_id, None)
+        assert exc.value.status_code == 404
+    finally:
+        if job_id:
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    cur.execute("DELETE FROM jobs WHERE id = %s", (job_id,))
+
+
 def test_a_409_from_the_cloud_stops_generation():
     posts = []
 

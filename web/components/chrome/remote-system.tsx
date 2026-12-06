@@ -665,13 +665,18 @@ export function AttentionCenter({
   actions,
   onRetry,
   busy,
+  collapsible = false,
 }: {
   actions: ActionItem[];
   onRetry: (runIds: string[]) => void;
   busy: boolean;
+  /** Rail mode: one compact notice row, expanded on demand. Clear means absent. */
+  collapsible?: boolean;
 }) {
+  const [open, setOpen] = useState(false);
   const issues = actions.filter((a) => a.severity === "blocker" || a.severity === "warning");
   if (issues.length === 0) {
+    if (collapsible) return null;
     return (
       <section className="flex flex-col gap-2">
         <Eyebrow>Attention</Eyebrow>
@@ -681,13 +686,32 @@ export function AttentionCenter({
       </section>
     );
   }
+
+  const header = collapsible ? (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={() => setOpen((v) => !v)}
+      className="flex items-center gap-2 text-left"
+    >
+      <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-danger" />
+      <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">Attention</span>
+      <span className="flex-1 border-t border-border" />
+      <span className="font-mono text-[10px] text-danger">{issues.length}</span>
+      <Icon name="arrow" size={12} className={`text-muted transition-transform duration-2 ease-out ${open ? "-rotate-90" : ""}`} />
+    </button>
+  ) : (
+    <div className="flex items-center gap-2 pb-1">
+      <Eyebrow>Attention</Eyebrow>
+      <span className="flex-1 border-t border-border" />
+      <span className="font-mono text-[10px] text-danger">{issues.length}</span>
+    </div>
+  );
+
   return (
-    <section className="flex flex-col gap-1">
-      <div className="flex items-center gap-2 pb-1">
-        <Eyebrow>Attention</Eyebrow>
-        <span className="flex-1 border-t border-border" />
-        <span className="font-mono text-[10px] text-danger">{issues.length}</span>
-      </div>
+    <section className={`flex flex-col gap-1 ${collapsible ? "border-y border-border py-3" : ""}`}>
+      {header}
+      {(!collapsible || open) ? (
       <ul>
         {issues.map((a) => {
           const runIds = a.fix?.run_ids ?? [];
@@ -724,6 +748,7 @@ export function AttentionCenter({
           );
         })}
       </ul>
+      ) : null}
     </section>
   );
 }

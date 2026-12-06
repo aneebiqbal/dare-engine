@@ -69,8 +69,8 @@ TREATMENT_SCHEMA = {
                     "number": {"type": "integer", "minimum": 1, "maximum": 12},
                     "purpose": {"type": "string", "minLength": 4},
                     "duration_seconds": {"type": "number", "minimum": 3, "maximum": 300},
-                    # Spoken words only. A paragraph here is a defect: the
-                    # creator cannot read it off the screen.
+                    # Optional fallback only: normally the stored script's
+                    # spoken lines are used (see assemble_treatment).
                     "narration": {"type": "string", "minLength": 10},
                     "show": {"type": "string", "minLength": 4},
                     "camera": {"type": "string", "minLength": 1},
@@ -80,7 +80,12 @@ TREATMENT_SCHEMA = {
                     "transition": {"type": "string", "minLength": 1},
                     "depends_on_result": {"type": "boolean"},
                 },
-                "required": ["number", "purpose", "duration_seconds", "narration",
+                # No `narration` here: the script already holds the spoken
+                # lines, and asking for them again made the treatment rewrite
+                # them (measured ~99 s p50, ~1,900 completion tokens, on top of
+                # the narration the script writer had already produced).
+                # assemble_treatment takes them from the stored script.
+                "required": ["number", "purpose", "duration_seconds",
                              "show", "camera", "broll", "editing", "sound",
                              "transition"],
             },
@@ -161,9 +166,10 @@ _FIELD_INSTRUCTION = (
     "with). The three must differ in direction.\n"
     "- humor_beats: up to 6 short beats; empty only if the idea has no humour.\n"
     "- twist_beat: the turn that reframes what the viewer just saw.\n"
-    "- scenes: 4 to 12. `narration` is the spoken line(s) only. `show` is the "
-    "action on screen. `camera`, `broll`, `editing`, `sound` and `transition` "
-    "are production instructions and must never contain spoken words.\n"
+    "- scenes: 4 to 12. Do NOT write `narration` — the spoken lines already "
+    "exist in the script and are reused verbatim. Write `purpose`, `show` "
+    "(the action on screen), `camera`, `broll`, `editing`, `sound` and "
+    "`transition`: the production instructions only.\n"
     "- publishing_description: two or three plain sentences, no hashtags.\n"
     "- shorts: up to 3, each reusing only what the scenes already say.\n"
     "- production: equipment, software, preparation, editing_plan and shot_list. "
@@ -374,12 +380,19 @@ def assemble_treatment(raw: dict, idea: dict, records: list[dict]) -> dict:
     script = idea.get("script") or {}
     scenes: list[dict] = []
     scene_flags: list[list[dict]] = []
+    narrative = [b for b in (script.get("narrative") or []) if isinstance(b, dict)]
     for i, item in enumerate(raw.get("scenes") or [], start=1):
+        # The spoken lines already exist in the stored script; reuse them
+        # instead of having the treatment model rewrite the whole script.
+        spoken = scripts.shape_spoken(narrative[i - 1].get("narration")) \
+            if i <= len(narrative) else ""
+        if not spoken:
+            spoken = scripts.shape_spoken(_s(item.get("narration")))
         scene = {
             "number": i,
             "purpose": _s(item.get("purpose")),
             "duration_seconds": item.get("duration_seconds") or 30,
-            "narration": scripts.shape_spoken(_s(item.get("narration"))),
+            "narration": spoken,
             "show": _s(item.get("show")),
             "camera": _s(item.get("camera")),
             "broll": _s(item.get("broll")),

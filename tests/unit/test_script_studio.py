@@ -537,11 +537,12 @@ def test_checklist_adds_the_full_completeness_item():
 
 
 def test_script_job_finds_the_idea_s_own_running_writer():
-    """The live view must find the durable regeneration job.
+    """The live view must stream the job that is actually writing.
 
-    `jobs.user_id` is set only for device jobs and the job kind lives in a
-    column, not the payload, so the previous lookup matched nothing and neither
-    the Studio nor the teleprompter ever streamed the narration being written.
+    A `script_write` job runs in the API and writes nothing itself; each model
+    call is a device job carrying that job's id as its `run_id`, and only the
+    device job carries live text. `jobs.user_id` is set only for device jobs,
+    so ownership is matched in the payload too.
     """
     idea_id = "55555555-5555-4555-8555-555555555555"
     user_id = "66666666-6666-4666-8666-666666666666"
@@ -556,7 +557,8 @@ def test_script_job_finds_the_idea_s_own_running_writer():
                     (json.dumps({"idea_id": idea_id, "user_id": user_id,
                                  "mode": "rewrite", "generation": 1}),),
                 )
-                ids.append(str(cur.fetchone()[0]))
+                writer = str(cur.fetchone()[0])
+                ids.append(writer)
                 # A deepen job for the same idea is not the script writer.
                 cur.execute(
                     "INSERT INTO jobs (kind, capability, payload, state) VALUES "
@@ -565,7 +567,21 @@ def test_script_job_finds_the_idea_s_own_running_writer():
                                  "run_id": "77777777-7777-4777-8777-777777777777"}),),
                 )
                 ids.append(str(cur.fetchone()[0]))
-        assert studio.script_job(user_id, idea_id) == ids[0]
+        # No device call yet: the durable job is the honest answer.
+        assert studio.script_job(user_id, idea_id) == writer
+        with db.session() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO jobs (kind, capability, payload, user_id, state) "
+                    "VALUES ('CREATIVE_INFERENCE','CREATIVE_INFERENCE',%s,%s,'running') "
+                    "RETURNING id",
+                    (json.dumps({"run_id": writer, "kind": "video_script"}),
+                     user_id),
+                )
+                child = str(cur.fetchone()[0])
+                ids.append(child)
+        # The writing call is the one whose live text the page can stream.
+        assert studio.script_job(user_id, idea_id) == child
         assert studio.script_job(other, idea_id) is None
     finally:
         with db.session() as conn:

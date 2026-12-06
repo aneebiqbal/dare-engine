@@ -1,0 +1,42 @@
+[
+  {
+    "route": "/brain",
+    "slug": "brain",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/brain-rebuild/brain-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/brain?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/brain",
+    "slug": "brain",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/brain-rebuild/brain-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3000/brain?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/brain",
+    "slug": "brain",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/brain-rebuild/brain-light-390x844.png",
+    "final_url": "http://127.0.0.1:3000/brain?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/brain",
+    "slug": "brain",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/Desktop/products/clipdesk/docs/ui/screenshots/brain-rebuild/brain-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3000/brain?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  }
+]

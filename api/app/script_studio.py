@@ -845,23 +845,41 @@ def studio_apply_hook(idea_id: str, request: Request, payload: dict):
 
 
 def script_job(user_id: str, idea_id: str) -> str | None:
-    """The durable job writing this idea's complete script right now, if any.
+    """The job whose live output the Studio and teleprompter should stream.
 
-    Matches the same key as ``ideas.enqueue_script_job``: idea id + script
-    kind on the jobs row. Owner lives in the payload (`jobs.user_id` is only
-    set for device inference jobs), so the live view filters on payload too."""
+    A regeneration's durable ``script_write`` job carries the idea id, but it
+    runs in the API and writes nothing itself: each model call is a device job
+    carrying that job's id as its ``run_id``, and only the device job streams
+    text (measured 2026-12-06: ``script_write`` live is always null while its
+    ``video_script`` child carries the narration). Prefer the newest queued or
+    running child; fall back to the durable job so the page can still say it is
+    waiting before the first call is claimed. Owner lives in the payload
+    (``jobs.user_id`` is set only for device jobs)."""
+    from . import research_worker
+
     try:
-        from . import research_worker
         rows = db.read(
-            "SELECT id FROM jobs WHERE kind = %s "
-            "AND payload->>'idea_id' = %s AND payload->>'user_id' = %s "
+            "SELECT id FROM jobs WHERE payload->>'user_id' = %s "
+            "AND payload->>'idea_id' = %s AND kind = %s "
             "AND state IN ('queued', 'running') "
             "ORDER BY updated_at DESC LIMIT 1",
-            (research_worker.KIND_SCRIPT, str(idea_id), str(user_id)),
+            (str(user_id), str(idea_id), research_worker.KIND_SCRIPT),
         )
     except Exception:  # noqa: BLE001
         return None
-    return str(rows[0][0]) if rows else None
+    if not rows:
+        return None
+    writer = str(rows[0][0])
+    try:
+        live = db.read(
+            "SELECT id FROM jobs WHERE payload->>'run_id' = %s "
+            "AND state IN ('queued', 'running') "
+            "ORDER BY updated_at DESC LIMIT 1",
+            (writer,),
+        )
+    except Exception:  # noqa: BLE001
+        live = []
+    return str(live[0][0]) if live else writer
 
 
 def checklist(idea: dict) -> list[dict]:

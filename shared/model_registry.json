@@ -389,5 +389,19 @@
       "reasoning",
       "coding"
     ]
+  },
+  "policy": {
+    "updated": "2026-12-06",
+    "primary_creative": "qwen3.6:35b-mlx",
+    "light_mechanical": "qwen3:4b",
+    "removed_candidate": "qwen3.8:27b-mlx",
+    "benchmark": {
+      "method": "identical creative prompt (one JSON idea: title, hook, visual_demo, payoff), think=false, num_ctx default, local Ollama, paired Mac",
+      "qwen3:4b": {"wall_s": 69.3, "output_tokens": 2846, "tok_s": 42.7, "result": "echoed the prompt; no usable JSON idea"},
+      "qwen3.8:27b-mlx": {"wall_s": 30.8, "output_tokens": 185, "tok_s": 10.4, "result": "valid JSON, surprising specific idea"},
+      "qwen3.6:35b-mlx": {"wall_s": 27.3, "output_tokens": 177, "tok_s": 54.7, "result": "valid JSON, fastest and most concrete"}
+    },
+    "decision": "35B-A3B is primary for concepts, storytelling and narration (fastest measured, highest concrete quality); 4B stays for claims, editorial and other mechanical checks. 27B dense is the removal candidate: same quality band as 35B at a fraction of the speed. No model downloads.",
+    "note": "Residency is policy, not a hard gate: the device still defers heavy work under real memory pressure."
   }
 }

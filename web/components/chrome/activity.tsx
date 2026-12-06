@@ -366,7 +366,8 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
           <div role="tabpanel" id={`rmpanel-${view}`} aria-labelledby={`rmtab-${view}`}>
             {view === "now" ? (
               <div className="flex flex-col gap-5">
-                <AttentionCenter actions={actions} onRetry={retryRuns} busy={busy !== null} />
+                {/* Current work first: a warning must never precede what the
+                    Brain is actually doing. Notices are compact and expandable. */}
                 <NowView
                   snap={snap}
                   active={active}
@@ -376,6 +377,7 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
                   onStop={(a) => stopOne(a)}
                   onGuide={(a, text) => void guideMission(a, text)}
                 />
+                <AttentionCenter actions={actions} onRetry={retryRuns} busy={busy !== null} collapsible />
                 <div>
                   <button
                     type="button"
@@ -440,15 +442,19 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
       {/* persistent transport dock */}
       <div className="min-w-0 border-t border-border bg-bg px-4 py-3">
         <div className="flex items-center gap-2">
-          <TransportButton
-            label={resumable ? "Resume" : "Play"}
-            title={resumable ? "Resume eligible work" : "Nothing to resume right now"}
-            onClick={() => void resumeOne(resumable ?? undefined)}
-            disabled={busy !== null || !resumable}
-            tone={resumable ? "primary" : "idle"}
-          >
-            <Icon name="play" size={16} />
-          </TransportButton>
+          {/* While healthy work runs, the dock offers no Resume/Play: the
+              primary control is the individual mission's own. */}
+          {executing.length === 0 ? (
+            <TransportButton
+              label={resumable ? "Resume" : "Play"}
+              title={resumable ? "Resume eligible work" : "Nothing to resume right now"}
+              onClick={() => void resumeOne(resumable ?? undefined)}
+              disabled={busy !== null || !resumable}
+              tone={resumable ? "primary" : "idle"}
+            >
+              <Icon name="play" size={16} />
+            </TransportButton>
+          ) : null}
           <TransportButton
             label={paused ? "Paused" : "Pause"}
             title={paused ? "Autonomy paused — choose a mode to resume" : "Pause autonomous work (missions finish and checkpoint)"}

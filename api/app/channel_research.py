@@ -899,6 +899,16 @@ def start_research(channel_id: str, request: Request, payload: dict | None = Non
                         "UPDATE channel_interests SET last_researched_at = now() "
                         "WHERE id = %s", (interest["id"],),
                     )
+            # The creator just asked for this brief, so it gets the computer:
+            # checkpoint the scheduled (daily) runs and let them resume when
+            # this drains. Nothing is lost — they stop at their next checkpoint.
+            try:
+                intelligence.defer_active_research(
+                    autonomous_only=True,
+                    reason=("Deferred: your research is using the computer. "
+                            "Resumes automatically when it is done."))
+            except Exception:  # noqa: BLE001 - deferral is an optimisation
+                pass
         runs.append({
             "run_id": started.get("run_id"), "job_id": started.get("job_id"),
             "interest_id": interest["id"], "topic_id": topic_id,
