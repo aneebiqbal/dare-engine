@@ -48,7 +48,7 @@ def test_embed_targets_the_ollama_host_not_localhost(monkeypatch):
 
 def test_dedupe_uses_embeddings_when_available(monkeypatch):
     vectors = [[1.0, 0.0], [1.0, 0.0], [0.0, 1.0]]
-    monkeypatch.setattr(semantic, "embed", lambda texts, model=None: vectors)
+    monkeypatch.setattr(semantic, "embed", lambda texts, model=None, **kwargs: vectors)
     items = [{"text": "a"}, {"text": "b"}, {"text": "c"}]
     kept, dupes = semantic.dedupe(items, threshold=0.9)
     assert len(kept) == 2 and len(dupes) == 1
@@ -76,7 +76,7 @@ def test_dedupe_keeps_genuinely_different_items(monkeypatch):
 def test_rerank_orders_by_similarity(monkeypatch):
     # query + three items
     vectors = [[1.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 0.0]]
-    monkeypatch.setattr(semantic, "embed", lambda texts, model=None: vectors)
+    monkeypatch.setattr(semantic, "embed", lambda texts, model=None, **kwargs: vectors)
     items = [{"text": "editing"}, {"text": "bread"}, {"text": "timeline"}]
     out = semantic.rerank("editing", items, limit=2)
     assert out[0]["text"] == "editing"

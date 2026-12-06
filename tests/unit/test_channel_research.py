@@ -80,8 +80,9 @@ def test_demand_questions_use_youtube_only(monkeypatch):
 def test_sources_endpoint_reports_honest_states(monkeypatch):
     monkeypatch.setattr(connectors, "resolve", lambda name: "")
     by_id = {s["id"]: s for s in connectors.source_status()}
-    assert by_id["hackernews"]["status"] == "disabled"
-    assert by_id["hackernews"]["reason"] == "owner decision"
+    # Hacker News was restored as a keyless audience lane (2026-12-07): it is
+    # available with no credentials, not gated off.
+    assert by_id["hackernews"]["status"] == "available"
     assert by_id["youtube"]["status"] == "unavailable"
     for sid in ("reddit", "x", "instagram", "tiktok", "google_trends"):
         assert by_id[sid]["status"] == "unavailable" and by_id[sid]["reason"]
