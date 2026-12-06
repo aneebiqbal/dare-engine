@@ -387,3 +387,12 @@ Still open in the same area (concurrent workstream's): the acceptance test
 transcript, which varied between runs (62 words vs 11 words) through the MLX
 bridge, and on `non_max_suppress` not dropping an AI window that overlaps the
 user's exact window. Not changed here.
+
+### Unit suite green again (2026-12-06)
+
+`tests/unit tests/security`: **1,834 passed, 3 skipped, 0 failed**. Two stale
+guards were following the concurrent workstream's deliberate changes: the
+concept-rule test now whitespace-normalises and checks stable fragments, and the
+`attach_script` test answers the new read and asserts the version written and
+the no-overwrite path. The ten packages remain `approved`/`ready` with ten real
+model treatments.
