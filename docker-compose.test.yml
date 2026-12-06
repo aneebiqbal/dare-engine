@@ -31,6 +31,13 @@ services:
       RATE_LIMIT_REQUESTS: "100000"
       RATE_LIMIT_AUTH: "100000"
       LLM_PROVIDER: recorded
+      # docker-compose.yml defaults this to REMOTE_WORKER so a plain `make up`
+      # routes AI to a paired device. Acceptance has no paired device: under
+      # that default every AI request waited for a worker that never came and
+      # the client gave up at 180 s, which failed most of the CI suite. The
+      # recorded provider only answers outside REMOTE_WORKER, as `make accept`
+      # already arranges through TEST_ENV.
+      EXECUTION_MODE_DEFAULT: UNAVAILABLE
       STORAGE_DRIVER: local
     ports: !override
       - "${ACCEPT_API_PORT:-18000}:8000"

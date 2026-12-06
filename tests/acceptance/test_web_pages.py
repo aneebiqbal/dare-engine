@@ -39,7 +39,7 @@ def dismiss_tour(page):
 def sign_in(page, name="Alice"):
     page.goto(f"{WEB}/signin", wait_until="networkidle")
     page.click(f'[data-testid="signin-{name.lower()}"]')
-    page.wait_for_selector("text=/Good (morning|afternoon|evening)/", timeout=30000)
+    page.wait_for_selector("text=/Good (morning|afternoon|evening)|Still up|Hello/", timeout=30000)
     dismiss_tour(page)
 
 

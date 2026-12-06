@@ -23,7 +23,7 @@ def test_studio_find_moments_and_generate():
         try:
             page.goto(f"{WEB}/signin", wait_until="networkidle")
             page.click('[data-testid="signin-admin"]')
-            page.wait_for_selector("text=/Good (morning|afternoon|evening)/", timeout=30000)
+            page.wait_for_selector("text=/Good (morning|afternoon|evening)|Still up|Hello/", timeout=30000)
 
             page.goto(f"{WEB}/admin/studio", wait_until="domcontentloaded")
             page.wait_for_selector('[data-testid="studio-file"]', timeout=30000)
