@@ -161,7 +161,8 @@ export type StatusKind =
   | "accent"
   | "success"
   | "experimental"
-  | "planned";
+  | "planned"
+  | "muted";
 
 const STATUS_TEXT: Record<StatusKind, string> = {
   running: "Running",
@@ -175,6 +176,7 @@ const STATUS_TEXT: Record<StatusKind, string> = {
   success: "Complete",
   experimental: "Experimental",
   planned: "Planned",
+  muted: "Exploratory",
 };
 
 /** The status label from SKILL §5: mono pill, 1px border, a 0.42rem dot. */
