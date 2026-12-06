@@ -241,6 +241,26 @@ Blocker: the Mac is shared and under memory pressure. The worker log is
 30–35 tok/s instead of 55. A five-for-five sweep now would measure the
 contention, not the product, so it is deliberately not run until the principal
 agent grants a dedicated window.
+
+### Integration status — branch `delivery/creative-closure` (2026-12-07)
+
+The branch is merged with `origin/main` through `b654e4b` (three merges). The
+conflicts were `candidate_recovery.py`, `intelligence.py`,
+`docs/TRANSFORMATION_LEDGER.md` and `tests/unit/test_scripts.py`; each was
+resolved by keeping main's newer mechanisms (canonical verdicts, cream-of-crop
+development threshold, Scripts workspace, honesty gate) and re-applying the
+delivery fixes on top. Branch `fd79903`:
+
+- unit + security: **1,967 passed, 3 skipped, 0 failed**; `tsc --noEmit` clean.
+- CI run `47715885989`: `unit` green in 2m58s, `accept` running.
+- `candidate_recovery.recover(auto=True)` still gates the sweep on active runs;
+  `scripts.completeness` checks honesty before the duration-aware floor; the
+  perf fixtures now give candidates a score above the development threshold.
+
+Handoff: `clipdesk-21` (`../clipdesk-owner`) integrates and deploys. The one-real-
+video certification still needs a dedicated inference window with the memory
+safeguard intact.
+
 ## Scheduler & editorial reliability (2026-12-07, evidence/drain-and-integrity)
 
 | Change | Evidence |
