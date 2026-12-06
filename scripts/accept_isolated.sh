@@ -32,6 +32,11 @@ API_PORT="$BASE"
 WEB_PORT="$((BASE + 1))"
 WORKER_PORT="$((BASE + 2))"
 DB_PORT="$((BASE + 3))"
+# The relay's RTMP/RTSP/control ports are name-derived too: 1935 is Colima's on
+# this machine, so a fixed host port made the isolated harness unable to start.
+RELAY_RTMP_PORT="$((BASE + 4))"
+RELAY_RTSP_PORT="$((BASE + 5))"
+RELAY_CONTROL_PORT="$((BASE + 6))"
 
 PROJECT="clipdesk-iso-$NAME"
 DB="clipdesk_iso_$NAME"
@@ -47,7 +52,8 @@ s.settimeout(0.4)
 raise SystemExit(0 if s.connect_ex(("127.0.0.1", int(sys.argv[1]))) == 0 else 1)
 PY
 }
-for p in "$API_PORT" "$WEB_PORT" "$WORKER_PORT" "$DB_PORT"; do
+for p in "$API_PORT" "$WEB_PORT" "$WORKER_PORT" "$DB_PORT" \
+         "$RELAY_RTMP_PORT" "$RELAY_RTSP_PORT" "$RELAY_CONTROL_PORT"; do
   if port_busy "$p"; then
     echo "port $p is already in use; pick another ACCEPT name" >&2
     exit 4
@@ -57,6 +63,8 @@ done
 export ACCEPT_DB="$DB" ACCEPT_DB_PORT="$DB_PORT"
 export ACCEPT_API_PORT="$API_PORT" ACCEPT_WEB_PORT="$WEB_PORT"
 export ACCEPT_WORKER_PORT="$WORKER_PORT"
+export RELAY_RTMP_PORT="$RELAY_RTMP_PORT" RELAY_RTSP_PORT="$RELAY_RTSP_PORT"
+export RELAY_CONTROL_PORT="$RELAY_CONTROL_PORT"
 export ACCEPT_DEPLOYMENT_ID="$DEPLOYMENT_ID"
 # The acceptance tests call plain `docker compose ps`/`exec`; without the project
 # name they would inspect the developer's ambient stack instead of this one.
