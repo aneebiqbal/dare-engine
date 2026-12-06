@@ -51,7 +51,8 @@ def _attach_recording(admin) -> str:
 
 def _complete_script():
     """A script that passes both scripts.completeness and SCRIPT_SCHEMA:
-    >=4 beats, >=140 spoken words, short lines, a hook, and every required key."""
+    >=4 beats, enough spoken words for the runtime its scenes plan, short lines,
+    a hook, and every required key."""
 
     def beat(name, words):
         lines = [words[i:i + 18] for i in range(0, len(words), 18)]
