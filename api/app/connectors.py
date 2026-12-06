@@ -813,6 +813,11 @@ def _raw_fetch(url: str, headers: dict, timeout: float,
                 k: v for k, v in headers.items()
                 if k.lower() not in _SENSITIVE_HEADERS
             }
+        # round4/C: HTTPConnection on 443 would send "Host: name:443"; some
+        # servers (forum.shotcut.org) redirect that to itself forever.
+        default_port = 443 if parsed.scheme == "https" else 80
+        hop_headers = {**hop_headers, "Host": parsed.hostname if port == default_port
+                       else f"{parsed.hostname}:{port}"}
         connection.request("GET", path, headers=hop_headers)
         response = connection.getresponse()
         body = response.read(MAX_BYTES + 1)

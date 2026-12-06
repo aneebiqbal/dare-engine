@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Will a small Core i3 mini PC handle 1080p editing in Shotcut?</title>
+    <link>https://forum.shotcut.org/t/will-a-small-core-i3-mini-pc-handle-1080p-editing-in-shotcut/52336</link>
+    <description>I edit short 1080p clips at home for family projects and want to move off my aging laptop. I&#39;m looking at the GMKtec G3 Pro Core i3 mini PC and trying to figure out whether it makes sense. Most of my work is trimming, a few filters, titles, and exporting to H.264, with clips from a phone and an older camcorder. The small size appeals to me since desk space is limited. I read through the [GMKtec G3 Pro Core i3 Mini PC Review](https://pickranked.com/product/gmktec-g3-pro-core-i3-mini-pc-review) and it covers the specs, but it doesn&#39;t say much about how video editing software actually behaves on it. I&#39;m unsure whether an i3 with integrated graphics will struggle with playback and export times compared to what I use now. Has anyone edited 1080p footage in Shotcut on a mini PC like this, and did it hold up?</description>
+    
+    <lastBuildDate>Thu, 03 Dec 2026 13:24:03 +0000</lastBuildDate>
+    <category>Uncategorized</category>
+    <atom:link href="https://forum.shotcut.org/t/will-a-small-core-i3-mini-pc-handle-1080p-editing-in-shotcut/52336.rss" rel="self" type="application/rss+xml" />
+      <item>
+        <title>Will a small Core i3 mini PC handle 1080p editing in Shotcut?</title>
+        <dc:creator>(removed)</dc:creator>
+        <description><![CDATA[
+            <p>I’ve edited 4K projects on an i5-1235U mini PC with 32 GB RAM. Proxies and preview scaling were required for a good editing experience. But with 360p proxies, it was plenty snappy and usable to edit moderately complex projects. Export times were surprisingly good because most modern mini PC processors support the latest SSE/AVX extensions that video encoders love to use for efficiency. The thing that scared me the most though is the thermals in a mini PC. The case felt like it was going to cook itself. Mini PCs are not really designed for a sustained workload like video exporting. So I used the mini PC to edit while traveling, then export the final on my big desktop back home. Same workflow I use for editing on low-spec laptops.</p>
+          <p><a href="https://forum.shotcut.org/t/will-a-small-core-i3-mini-pc-handle-1080p-editing-in-shotcut/52336/3">Read full topic</a></p>
+        ]]></description>
+        <link>https://forum.shotcut.org/t/will-a-small-core-i3-mini-pc-handle-1080p-editing-in-shotcut/52336/3</link>
+        <pubDate>Thu, 03 Dec 2026 13:24:03 +0000</pubDate>
+        <guid isPermaLink="false">forum.shotcut.org-post-52336-3</guid>
+        <source url="https://forum.shotcut.org/t/will-a-small-core-i3-mini-pc-handle-1080p-editing-in-shotcut/52336.rss">Will a small Core i3 mini PC handle 1080p editing in Shotcut?</source>
+      </item>
+      <item>
+        <title>Will a small Core i3 mini PC handle 1080p editing in Shotcut?</title>
+        <dc:creator>(removed)</dc:creator>
+        <description><![CDATA[
+            <p>Provided that you use proxies and Preview Scaling, you shouldn’t encounter any major issues when working on projects with multiple tracks and a limited number of effects. Exporting a project might take longer than you’d like, but that also depends on the source video files, the number of effects used, and your chosen export settings.</p>
+          <p><a href="https://forum.shotcut.org/t/will-a-small-core-i3-mini-pc-handle-1080p-editing-in-shotcut/52336/2">Read full topic</a></p>
+        ]]></description>
+        <link>https://forum.shotcut.org/t/will-a-small-core-i3-mini-pc-handle-1080p-editing-in-shotcut/52336/2</link>
+        <pubDate>Thu, 03 Dec 2026 11:13:14 +0000</pubDate>
+        <guid isPermaLink="false">forum.shotcut.org-post-52336-2</guid>
+        <source url="https://forum.shotcut.org/t/will-a-small-core-i3-mini-pc-handle-1080p-editing-in-shotcut/52336.rss">Will a small Core i3 mini PC handle 1080p editing in Shotcut?</source>
+      </item>
+      <item>
+        <title>Will a small Core i3 mini PC handle 1080p editing in Shotcut?</title>
+        <dc:creator>(removed)</dc:creator>
+        <description><![CDATA[
+            <p>I edit short 1080p clips at home for family projects and want to move off my aging laptop. I’m looking at the GMKtec G3 Pro Core i3 mini PC and trying to figure out whether it makes sense. Most of my work is trimming, a few filters, titles, and exporting to H.264, with clips from a phone and an older camcorder. The small size appeals to me since desk space is limited. I read through the <a href="https://pickranked.com/product/gmktec-g3-pro-core-i3-mini-pc-review" rel="noopener nofollow ugc">GMKtec G3 Pro Core i3 Mini PC Review</a> and it covers the specs, but it doesn’t say much about how video editing software actually behaves on it. I’m unsure whether an i3 with integrated graphics will struggle with playback and export times compared to what I use now. Has anyone edited 1080p footage in Shotcut on a mini PC like this, and did it hold up?</p>
+          <p><a href="https://forum.shotcut.org/t/will-a-small-core-i3-mini-pc-handle-1080p-editing-in-shotcut/52336/1">Read full topic</a></p>
+        ]]></description>
+        <link>https://forum.shotcut.org/t/will-a-small-core-i3-mini-pc-handle-1080p-editing-in-shotcut/52336/1</link>
+        <pubDate>Thu, 03 Dec 2026 10:32:34 +0000</pubDate>
+        <guid isPermaLink="false">forum.shotcut.org-post-52336-1</guid>
+        <source url="https://forum.shotcut.org/t/will-a-small-core-i3-mini-pc-handle-1080p-editing-in-shotcut/52336.rss">Will a small Core i3 mini PC handle 1080p editing in Shotcut?</source>
+      </item>
+  </channel>
+</rss>

@@ -1389,6 +1389,97 @@ def collect_evidence(topic: dict, plan: dict | None = None,
     return unique, counters
 
 
+def _audience_sweep(topic: dict, user: dict, mode: str | None,
+                    deadline_epoch: float | None) -> dict:
+    """round4/C: start the audience problem sweep (background, at retrieval)."""
+    from . import audience_problems
+
+    remaining = (float(deadline_epoch) - time.time()) if deadline_epoch else None
+    return audience_problems.start_sweep(topic, user, mode=mode, remaining=remaining)
+
+
+AUDIENCE_FALLBACK_RECORDS = 30
+
+
+def _audience_fallback(pending, topic: dict) -> list[dict]:
+    """round4/C: the swept audience posts that state a problem, most engaged
+    first, as run evidence (only used when retrieval found nothing). Waits for
+    the sweep (bounded by its own deadline); [] when there is none."""
+    if pending is None:
+        return []
+    try:
+        from . import audience_problems
+
+        swept = pending.result(timeout=audience_problems.SWEEP_SECONDS
+                               + audience_problems.MODEL_WAIT_SECONDS + 2)
+        posts = [r for r in (swept.get("records") or []) if audience_problems.is_problem(r)]
+        posts.sort(key=lambda r: -audience_problems.engagement(r))
+        return [{k: v for k, v in r.items() if not k.startswith("_")}
+                for r in posts[:AUDIENCE_FALLBACK_RECORDS]]
+    except Exception:  # noqa: BLE001 - no fallback, the run reports the real cause
+        return []
+
+
+def _audience_stage(run_id, topic, user, run, records, prestart, mode, deadline_epoch,
+                    started, counters, cache, progress) -> None:
+    """round4/C: the "audience" stage. Fills ``cache["audience_problems"]``
+    (contract #3), ``cache["audience_evidence"]`` and the plan, persists the
+    map (``audience_problems.for_run``) and stores the cited posts as topic
+    evidence. Never fatal: a failure leaves an empty map with its reason.
+    Progress is reported under the dashboard's "demand" stage (its stage
+    list is pinned); the checkpoint is "audience"."""
+    progress("demand", "Mapping audience problems from Stack Exchange, GitHub and "
+             "forum discussions…", counters=counters)
+    try:
+        from . import audience_problems
+
+        youtube_failed = followup_skip_reason(counters, ["youtube"])
+        result = audience_problems.run_stage(
+            run_id, topic, user, records=records,
+            pending=prestart.pop("audience", None),
+            channel_id=run.get("channel_id"), mode=mode,
+            deadline_epoch=deadline_epoch, run_started=started,
+            coverage_search=not youtube_failed and mode != "quick")
+    except Exception as exc:  # noqa: BLE001 - additive stage, never fatal
+        result = {"problems": [], "evidence": [], "plan": None,
+                  "reason": f"audience mapping failed: {type(exc).__name__}",
+                  "stats": {}, "timing": {}, "store": []}
+    problems = list(result.get("problems") or [])
+    stats = result.get("stats") or {}
+    sweep = stats.get("sweep") or {}
+    cache["audience_problems"] = problems
+    cache["audience_evidence"] = list(result.get("evidence") or [])
+    cache["audience_problems_reason"] = result.get("reason")
+    cache["audience_plan"] = result.get("plan")
+    counters["audience"] = {
+        "problems": len(problems),
+        "evidence": len(cache["audience_evidence"]),
+        "reason": result.get("reason"),
+        "records": sweep.get("records"),
+        "sources": {k: {f: v.get(f) for f in ("requests", "ok", "failed", "items")}
+                    for k, v in (sweep.get("sources") or {}).items()},
+        "unavailable": sweep.get("unavailable") or [],
+        "model_terms": sweep.get("model_terms") or [],
+        "model_used": sweep.get("model_used"),
+        "youtube_coverage_searches": stats.get("youtube_coverage_searches"),
+        "youtube_coverage_skipped": stats.get("youtube_coverage_skipped"),
+        "persisted": stats.get("persisted"),
+        **(result.get("timing") or {}),
+    }
+    stored = result.get("store") or []
+    if stored and topic.get("id"):
+        try:
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    counters["audience"]["stored"] = store_evidence(cur, topic["id"], stored)
+        except Exception:  # noqa: BLE001 - the map is persisted separately
+            pass
+    detail = (f"{len(problems)} audience problem(s) mapped from "
+              f"{len(cache['audience_evidence'])} post(s)" if problems else
+              f"No audience problem map: {result.get('reason') or 'no evidence'}")
+    progress("demand", detail, counters=counters, checkpoint="audience", result=cache)
+
+
 # Status names a lane's connector records under (`connectors._status`).
 _SCOPE_NAME = {"web_search": "brave", "quora": "brave"}
 MIN_POOL, MAX_POOL = 4, 8
@@ -4817,7 +4908,8 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
     # it (measured 2026-12-03, run e8fe7bf2: demand searches 5.5 s and the
     # ideation context reads 2.9 s ran after a 16 s retrieval, and the
     # device loaded the ideation model for 7.7 s inside the ideation call).
-    prestart_pool = ThreadPoolExecutor(max_workers=7, thread_name_prefix="run-prestart")
+    # round4/C: one more worker for the audience sweep (started with retrieval).
+    prestart_pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="run-prestart")
     prestart: dict = {}
 
     try:
@@ -4852,6 +4944,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 # Audience questions need only the topic name. The result is
                 # discarded below when retrieval shows YouTube failing.
                 prestart["demand"] = prestart_pool.submit(_demand_signals, topic)
+            if "audience" not in checkpoints:
+                # round4/C: the audience problem sweep (Stack Exchange, GitHub
+                # issues, forum feeds ...) runs beside retrieval under its own
+                # deadline; the "audience" stage below waits for it.
+                prestart["audience"] = prestart_pool.submit(
+                    _audience_sweep, topic, user, mode, deadline_epoch)
         if "ideate" not in checkpoints:
             channel_now = run.get("channel_id")
             prestart["prior"] = prestart_pool.submit(_existing_concepts, user, channel_now)
@@ -4895,20 +4993,35 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 reason = no_evidence_reason(plan, counters)
                 # (Agent C) topic= so reuse keeps only records relevant to the
                 # topic's name AND keywords; each is marked reused and dated.
-                reused = recent_evidence(topic_id, topic["name"], user["id"], topic=topic)
-                if not reused:
+                # round4/C: the audience sweep (started with retrieval) is live
+                # evidence too: questions and reports people posted. When it
+                # found problem posts, the run continues on them instead of
+                # failing with "no evidence".
+                audience_pack = _audience_fallback(prestart.get("audience"), topic)
+                reused = [] if audience_pack else recent_evidence(
+                    topic_id, topic["name"], user["id"], topic=topic)
+                if audience_pack:
+                    records = audience_pack
+                    counters.update(_counts(records))
+                    counters["evidence_from_audience"] = len(records)
+                    progress("retrieve",
+                             f"News and feeds returned nothing for this topic; continuing "
+                             f"on {len(records)} audience post(s) (questions and reports)",
+                             counters=counters)
+                elif not reused:
                     # Nothing to write from. Stop now with the real cause per
                     # source instead of running eight empty stages for ~100 s
                     # and reporting "partially completed, 0 ideas".
                     raise NoEvidence(reason)
-                records = restore_pack(topic, reused, None)
-                counters.update(_counts(records))
-                counters["evidence_reused"] = len(records)
-                counters["evidence_reused_days"] = EVIDENCE_REUSE_DAYS
-                progress("retrieve",
-                         f"Live sources returned nothing today; using {len(records)} "
-                         f"record(s) gathered in the last {EVIDENCE_REUSE_DAYS} days",
-                         counters=counters)
+                else:
+                    records = restore_pack(topic, reused, None)
+                    counters.update(_counts(records))
+                    counters["evidence_reused"] = len(records)
+                    counters["evidence_reused_days"] = EVIDENCE_REUSE_DAYS
+                    progress("retrieve",
+                             f"Live sources returned nothing today; using {len(records)} "
+                             f"record(s) gathered in the last {EVIDENCE_REUSE_DAYS} days",
+                             counters=counters)
             with db.session() as conn:
                 with conn.cursor() as cur:
                     counters["stored"] = store_evidence(cur, topic_id, records)
@@ -5046,6 +5159,15 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             _check_control(run_id, deadline_epoch)
         else:
             gap_trace = cache.get("gap_trace") or []
+
+        # round4/C: audience problem map (contract #3), filled before ideation.
+        if "audience" not in checkpoints:
+            stage_started = time.monotonic()
+            _audience_stage(run_id, topic, user, run, records, prestart, mode,
+                            deadline_epoch, started, counters, cache, progress)
+            timed("audience", stage_started)
+            checkpoints.append("audience")
+            _check_control(run_id, deadline_epoch)
 
         if "qualify" not in checkpoints:
             progress("qualify", "Qualifying opportunities…", counters=counters)
