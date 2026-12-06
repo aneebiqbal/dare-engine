@@ -2,6 +2,7 @@
 usage logging and a visible non-AI fallback."""
 from __future__ import annotations
 
+import contextlib
 import contextvars
 import json
 import pathlib
@@ -352,10 +353,21 @@ def run_ai(user: dict, page: str, kind: str, system: str, prompt: str,
     try:
         if deadline and time.time() >= deadline:
             raise LLMError("the run's execution budget was spent before this call")
-        result = llm.complete_json(
-            system, prompt, schema or _schema(kind), kind=kind, model=model,
-            max_tokens=max_tokens, think=think, timeout=call_timeout,
-        )
+        from .execution import LOCAL_DIRECT, mode as _execution_mode
+
+        # A direct call takes the computer's model lock, the same one the
+        # paired worker holds, so it never runs beside another model call.
+        lock = contextlib.nullcontext()
+        if _execution_mode() == LOCAL_DIRECT:
+            from . import machine_lock
+
+            lock = machine_lock.held(
+                call_timeout or int(getattr(llm, "timeout", None) or settings.llm_timeout))
+        with lock:
+            result = llm.complete_json(
+                system, prompt, schema or _schema(kind), kind=kind, model=model,
+                max_tokens=max_tokens, think=think, timeout=call_timeout,
+            )
         fallback = False
     except LLMError as exc:
         result, fallback = None, True
