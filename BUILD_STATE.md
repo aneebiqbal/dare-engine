@@ -519,3 +519,19 @@ second `LLMError` and broke the duplication guard). Full suite: **1,857 passed,
 **Credential blocker:** the `.env` VPS password is rejected through the tunnel
 (`password authentication failed`), so the 506 historical failures cannot be
 reconciled from here and the production DB cannot be read directly.
+
+### Accept job environment (CI)
+
+The CI `accept` job brings up the fixed `clipdesk-test` compose project, but
+the tests were still inspecting the runner's ambient project (`db is not
+running`, `service "api" is not running`) and the browser tests still defaulted
+to `:3100`. The job now sets `COMPOSE_PROJECT_NAME=clipdesk-test` and
+`CLIPDESK_WEB_URL=http://localhost:13100`, and enables the `manual` profile so
+the relay starts for its health/stream tests.
+
+### Worker history (reconciliation, not retry)
+
+The paired worker log: 393 jobs done, ~40 failed — 34 "Ollama is not reachable"
+(a transient Mac outage, now resolved), 5 HTTP 500 from the API, 1 cancelled,
+1 expired worker token — and 463 heartbeat HTTP 500s. No blind retry: the
+failures are recorded and the successful work stands.
