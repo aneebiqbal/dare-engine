@@ -394,15 +394,32 @@ def shape_parent(row: tuple, now_dt, now_epoch: float) -> dict:
     live = status in LIVE_STATUSES
     budget = _float(counters.get("budget_seconds"))
     deadline = _float(counters.get("deadline_epoch"))
+    active = _float(counters.get("active_seconds")) or 0.0
     remaining = None
-    if live and deadline:
-        credit = _float(counters.get("queue_credit_seconds")) or 0.0
-        remaining = round(max(0.0, deadline + credit - now_epoch), 1)
-        # The budget is the generation ceiling; queue credit may extend the
-        # wall-clock deadline but must never make the budget look bigger than it
-        # is (a 10-minute run must not show 14 minutes left).
-        if budget:
-            remaining = min(remaining, float(budget))
+    if live:
+        # One canonical deadline. `deadline_epoch` is already the run's base
+        # deadline plus every second of queue credit it accrued (written by
+        # intelligence._persist_credit and progress()), so it is the only
+        # wall-clock value needed here. Adding queue_credit_seconds on top
+        # counted the credit twice and overstated the budget.
+        #
+        # A paused run is different: it is not spending anything, so its
+        # remaining budget is the generation time it has actually used. Using
+        # the wall clock there would let a long pause drain the countdown.
+        if pause_req:
+            remaining = budget - active if budget else None
+        elif deadline:
+            remaining = deadline - now_epoch
+        elif budget:
+            # Legacy record from before the deadline was persisted: the
+            # active-time ledger is the only budget truth available.
+            remaining = budget - active
+        if remaining is not None:
+            remaining = round(max(0.0, remaining), 1)
+            if budget:
+                # The budget is the generation ceiling; credit may extend the
+                # wall-clock deadline but must never make it look bigger.
+                remaining = min(remaining, float(budget))
     kids = [shape_child(dict(zip(_CHILD_KEYS, (c.get(k) for k in _CHILD_KEYS))), now_dt, now_epoch, rid)
             for c in (children or [])]
     server_child = None
