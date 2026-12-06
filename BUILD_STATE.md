@@ -1,6 +1,21 @@
 # Build state
 
-Updated 2026-12-06 (intelligent scheduling: durable credit + automatic reconciliation).
+Updated 2026-12-06 (Brain control room, safe script reconciliation, canonical readiness).
+
+## Brain control room — feature page, verified 2026-12-06
+
+| Change | Evidence | Kind |
+| --- | --- | --- |
+| `/admin/brain` rebuilt as a six-section feature page (Overview, Live, Missions, Agents, Golden time, Output) on the clipdesk-ui app system — porcelain/graphite + one lime highlighter, `.cd-index` headers, `Figures`/`Status`/`Button`, landing motion runtime | `docs/ui/screenshots/brain-feature/` (1440×900 + 390×844, light + dark); `tsc` clean; `next build` `/admin/brain` 17.4 kB / 220 kB | browser |
+| `BrainCore` — a new organism (measuring ring, tilted orbits, filaments, travelling signal pulses, brain-mark core) driven by the canonical `brainStateFor` projection and `BRAIN_META`, so Brain, Activity Remote and Today read one state | hero and right rail both read `BRAIN · OFFLINE / No computer connected.` from the same model | browser |
+| Real streaming through `LiveOutput`; `titleFor` replaces internal job ids; `deliveredItems()` feeds a “Recently delivered” ledger whose rows link to real artifacts | Live panel + delivered ledger | browser |
+| Script counts are validated: `/admin/command` counts through `dashboard._HAS_SCRIPT` (≥4 spoken beats, hook, ≥140 words, no over-long beat/line), never a `script_state` marker | dev DB: 17 placeholder bodies, **0 recordable scripts**, 0 false markers | live data |
+| `scripts/reconcile_script_readiness.py` hardened: compare-and-swap on the row as read (`script_state`, `current_version`, `updated_at`) plus the gate re-evaluated at write time; skips any row with an active script lease; preserves an existing `script_error`; `--expect-database` guard, scoped `--scope`, JSON backup + audit | `tests/unit/test_reconcile_readiness_concurrency.py` (6) + `test_script_readiness_gate.py` (13) — **19 passed**; CLI dry-run, wrong-fingerprint refusal and apply all exercised | unit + live CLI |
+| `BrainCanvas` lifecycle: `requestIdleCallback` cancelled on cleanup, explicit resolved still frame on pause/offline, resume restores the loop, live `prefers-reduced-motion` changes re-resolve the frame | landing hero organism renders and animates after a clean restart; no console errors | browser |
+
+Gate: `tsc` clean, `next build` green, targeted backend **122 passed**, Lighthouse accessibility / best-practices / SEO **1.0 (0 failures)**, renderer trace **0 long tasks >50 ms**.
+
+Not certified here (no production access from this environment): the production reconciler `--apply` against the real 55-row incident, the production worker/DB outage, an end-to-end script generation with a paired device and a real model, and the acceptance failures owned by concurrent workstreams. `BUILD_STATE.md` is the single current truth; superseded findings below are history.
 
 ## Durable AI replies, a real Quick mode and no-evidence fallback, verified 2026-12-05
 
@@ -458,3 +473,49 @@ Remaining 19, all in the concurrent workstream's area or external services:
 `test_studio_page` (browser). The `unit` job is green on the same commit; the
 only later unit failure is `test_dashboard.py::test_script_marker_drives_progressive_status`
 from the concurrent `script_state` refactor.
+
+## 2026-12-06 — Production worker restored; release gates
+
+### P0 worker
+
+`clipdesk-worker-1` was crash-looping (105 restarts). `.env`'s `DATABASE_URL`
+is the host's SSH tunnel (`127.0.0.1:15432`); inside the container `127.0.0.1` is
+the container itself, so every start failed with "connection refused". The
+worker runs in the same compose network as the API, so `docker-compose.yml` now
+defaults it to `db:5432/clipdesk` (overridable with `WORKER_DATABASE_URL`).
+Recreated: **Up (healthy), 0 restarts**, DB reachable from inside
+(`video_ideas` 1, `worker_devices` 3). Automatic reconnection verified: an
+orphaned `running` media job was reset to `queued` on restart.
+
+The paired Mac worker (`com.clipdesk.worker`, pid 59329) is live against
+`clipdesk.bpulse.dev` and completing real inference: 168 jobs done at 80–100
+tok/s on `qwen3.6:35b-mlx`; 38 job failures and 461 heartbeat HTTP 500s in its
+log (a production API defect to report).
+
+### P0 acceptance environment
+
+* `accept_isolated.sh` exports `COMPOSE_PROJECT_NAME`: the tests call plain
+  `docker compose ps`/`exec`, which were inspecting the developer's ambient
+  stack instead of the session ("service api is not running", "db is not
+  running").
+* It enables the `manual` profile so the relay actually starts; the relay
+  control test was hitting a connection-refused.
+* Stale fixtures: `text=Your day` → the current greeting; the two legacy game
+  research tests are obsolete (the route answers "legacy game research is
+  disabled") and are skipped with that reason.
+
+### P0 truthful script readiness
+
+`scripts/reconcile_script_readiness.py` dry-run on `clipdesk_ctx`: 31 ideas —
+10 recordable scripts, 19 placeholder bodies, 2 with no body, and **no marker
+disagrees with its body**. Fixed three SQL defects (text/uuid compare, untyped
+scope param, bytea cast) and stopped it reloading `shared/llm.py` (which made a
+second `LLMError` and broke the duplication guard). Full suite: **1,857 passed,
+3 skipped, 0 failed**.
+
+### Gates
+
+`tsc` clean; isolated `next build` succeeds; unit+security green; CI running.
+**Credential blocker:** the `.env` VPS password is rejected through the tunnel
+(`password authentication failed`), so the 506 historical failures cannot be
+reconciled from here and the production DB cannot be read directly.
