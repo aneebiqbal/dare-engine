@@ -107,7 +107,7 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`flex min-w-0 flex-col gap-3 rounded-md bg-surface p-4 ring-surface sm:p-5 ${className}`}>
+    <section className={`card flex min-w-0 flex-col gap-3 p-4 sm:p-5 ${className}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           {eyebrow ? <span className="folio">{eyebrow}</span> : null}
@@ -540,6 +540,7 @@ type WorkItem = {
   progress: number | null;
   runId?: string;
   status?: string;
+  pauseRequested?: boolean;
   /** Set when the daily pipeline is live and has no research run to pause yet. */
   dailyId?: string;
 };
@@ -552,6 +553,7 @@ function runWork(r: WorkspaceRun): WorkItem {
     progress: stagePct(r.stage, RESEARCH_STAGES),
     runId: r.id,
     status: r.status,
+    pauseRequested: !!r.pause_requested,
   };
 }
 
@@ -653,7 +655,7 @@ function WorkCard({ item, channelId, onChanged }: { item: WorkItem; channelId: s
           {item.stage ? <p className="mt-0.5 text-xs text-muted">{item.stage}</p> : null}
         </div>
         {item.runId && item.status ? (
-          <RunControls appearance="icons" runId={item.runId} status={item.status} label={item.title} onChanged={onChanged} />
+          <RunControls appearance="icons" runId={item.runId} status={item.status} label={item.title} onChanged={onChanged} pauseRequested={item.pauseRequested} />
         ) : item.dailyId ? (
           <StopDaily channelId={channelId} reportId={item.dailyId} onChanged={onChanged} />
         ) : null}
@@ -743,7 +745,7 @@ export function ChannelOverview({
             </span>
             Today
           </p>
-          <h1 className="mt-1 text-[1.75rem] font-semibold leading-tight tracking-[-0.02em] sm:text-[2rem]">Your next great video.</h1>
+          <h2 className="title-page mt-1">Your next great video.</h2>
         </div>
         <Button size="sm" className="shrink-0 self-start sm:self-auto" disabled={!!fixes.busy} onClick={() => void fixes.runDaily("discover")}>
           {fixes.busy === "discover" ? "Discovering…" : "Discover ideas"}

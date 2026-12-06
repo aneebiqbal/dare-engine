@@ -26,6 +26,7 @@ import {
 } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme";
 import { Metric, Pipeline, ProgressCard, StatusBadge, WorkQueue } from "@/components/work";
+import { TokenSections } from "@/components/styleguide-tokens";
 
 export default function Styleguide() {
   const [tab, setTab] = useState("one");
@@ -33,14 +34,20 @@ export default function Styleguide() {
   const toast = useToast();
 
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-4xl flex-col gap-12 px-6 py-12">
-      <header className="flex items-center justify-between">
+    <main className="mx-auto flex min-h-[100dvh] max-w-4xl flex-col gap-12 px-4 py-12 sm:px-6">
+      <header className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-3">
           <Eyebrow>Styleguide</Eyebrow>
-          <h1 className="text-4xl font-semibold tracking-tight">Clipdesk design system</h1>
+          <h1 className="display">Editorial Graphite and Burnt Coral</h1>
+          <p className="lede">
+            ClipDesk&apos;s design system: graphite neutrals carry the page, burnt coral marks the one primary action and
+            anything live. Tokens live in <code className="font-mono">app/globals.css</code>; components read tokens only.
+          </p>
         </div>
         <ThemeToggle />
       </header>
+
+      <TokenSections />
 
       <section className="flex flex-col gap-4">
         <h2 className="folio">Buttons</h2>

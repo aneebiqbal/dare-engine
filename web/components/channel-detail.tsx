@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   CONNECTION_LABEL,
   FEEDBACK,
@@ -28,6 +28,7 @@ import {
   type TrendingTopic,
 } from "@/lib/channel-api";
 import { mergeIdeas } from "@/lib/dashboard-api";
+import { workspaceApi } from "@/lib/workspace-api";
 import {
   ACTIVE_RUN,
   DONE_RUN,
@@ -48,10 +49,38 @@ import { RunControls } from "./run-controls";
 import { WatchAI } from "./live-output";
 import { ChannelOverview, liveRunCount, useWorkspace } from "./channel-overview";
 import { ChannelResearchTab } from "./channel-research-tab";
-import { ChannelIdeasTab, ChannelScriptsTab } from "./channel-ideas-tab";
+import { ChannelIdeasTab, ChannelScriptsTab, ResearchMore } from "./channel-ideas-tab";
 import { ChannelOperationsTab } from "./channel-operations";
 import { ChannelHealthSlot, ChannelStrategySlot, TopicSuggestionsSlot } from "./integration-slots";
 import { useRailContext } from "./right-rail";
+import { Disclosure, JourneyBar, ViewIntro } from "./studio-kit";
+import { IdeaShortlist } from "./idea-artifacts";
+import { ChannelHistoryView } from "./channel-history";
+import {
+  AudienceFromIdeas,
+  ChannelViewNav,
+  EditingQueue,
+  PublishingQueue,
+  RecordingQueue,
+  SkillsOverview,
+  VIEWS,
+  stageOf,
+  viewOf,
+  type ViewId,
+} from "./channel-views";
+import {
+  AudienceProblemsMount,
+  CompetitorsMount,
+  CreativeLabMount,
+  ExecutionMount,
+  EditingMount,
+  LearningMount,
+  PersonaMount,
+  RecordingMount,
+  ScriptStudioMount,
+  SkillsMount,
+  TopicIntelMount,
+} from "./channel-mounts";
 
 const FILTERS: { id: IdeaFilter; label: string }[] = [
   { id: "latest", label: "Latest" },
@@ -245,6 +274,8 @@ function Interests({
   onResearch,
   runs,
   reloadKey = 0,
+  archived,
+  onArchived,
 }: {
   channelId: string;
   channelName: string | null;
@@ -252,6 +283,9 @@ function Interests({
   runs: ChannelRun[] | null;
   /** Bumped when topics were saved elsewhere on the page (suggestions). */
   reloadKey?: number;
+  /** Archived topic ids (workspace.archived.topic_ids): listed under History, not here. */
+  archived?: string[];
+  onArchived?: () => void;
 }) {
   const toast = useToast();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -274,18 +308,40 @@ function Interests({
     };
   }, []);
 
+  const archivedKey = (archived ?? []).join(",");
   const load = useCallback(async () => {
     try {
-      setItems((await channelApi.interests(channelId)).items || []);
+      const hidden = new Set(archivedKey ? archivedKey.split(",") : []);
+      setItems(((await channelApi.interests(channelId)).items || []).filter((i) => !hidden.has(i.id)));
       setError(null);
     } catch (e) {
       setError(errorText(e, "Could not load interests"));
     }
-  }, [channelId]);
+  }, [channelId, archivedKey]);
 
   useEffect(() => {
     void load();
   }, [load, reloadKey]);
+
+  /** Archive topics: paused and moved to History, their research kept. */
+  async function archiveTopics(ids: string[]) {
+    if (!ids.length) return;
+    const one = (items || []).find((x) => x.id === ids[0]);
+    const what = ids.length === 1 ? `“${one?.label ?? "this topic"}”` : `${ids.length} topics`;
+    if (!window.confirm(`Archive ${what}? It is paused and moves to History; its research and ideas are kept. Restore it any time.`)) return;
+    setBusy(`archive:${ids.length === 1 ? ids[0] : "bulk"}`);
+    try {
+      const res = await workspaceApi.archive(channelId, "topic", ids);
+      setSelected(new Set());
+      toast(res.skipped.length ? `Archived ${res.done.length}; ${res.skipped[0].reason}` : `Archived ${what}`, res.skipped.length ? undefined : "success");
+      setItems((prev) => (prev ? prev.filter((x) => !res.done.includes(x.id)) : prev));
+      onArchived?.();
+    } catch (e) {
+      setNotice(errorText(e, "Could not archive"));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function run(key: string, fn: () => Promise<unknown>, fallback: string,
                      reload = true, rollback?: () => void) {
@@ -442,6 +498,11 @@ function Interests({
           >
             {busy === "again" ? "Starting…" : chosen.length ? `Research again (${chosen.length})` : "Research all again"}
           </Button>
+          {selected.size ? (
+            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void archiveTopics([...selected])}>
+              {busy === "archive:bulk" ? "Archiving…" : `Archive selected (${selected.size})`}
+            </Button>
+          ) : null}
         </div>
       }
     >
@@ -512,7 +573,6 @@ function Interests({
                   className="h-4 w-4 shrink-0 accent-[var(--accent)]"
                   aria-label={`Select ${it.label}`}
                   checked={selected.has(it.id)}
-                  disabled={it.status === "paused"}
                   onChange={() => toggle(it.id)}
                 />
                 <div className={`min-w-0 flex-1 ${it.status === "paused" ? "opacity-60" : ""}`}>
@@ -556,6 +616,16 @@ function Interests({
                     className="rounded px-2 py-1 text-muted hover:bg-surface-2 hover:text-text"
                   >
                     {it.status === "paused" ? "Resume" : "Pause"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!!busy}
+                    aria-label={`Archive ${it.label}`}
+                    title="Archive — kept in History, restorable"
+                    onClick={() => void archiveTopics([it.id])}
+                    className="rounded px-2 py-1 text-muted hover:bg-surface-2 hover:text-text"
+                  >
+                    {busy === `archive:${it.id}` ? "Archiving…" : "Archive"}
                   </button>
                   <button
                     type="button"
@@ -1500,30 +1570,6 @@ function ChannelContextPanel({ channelId }: { channelId: string }) {
 
 /* ------------------------------------------------------------------ detail */
 
-// One route per job: Learning lives in Strategy (what the channel has learned
-// is part of its strategy), and old links keep working through TAB_ALIAS.
-const TABS = [
-  { id: "overview", label: "Overview" },
-  { id: "health", label: "Health" },
-  { id: "strategy", label: "Strategy" },
-  { id: "topics", label: "Topics" },
-  { id: "research", label: "Research" },
-  { id: "ideas", label: "Ideas" },
-  { id: "scripts", label: "Scripts" },
-  { id: "production", label: "Production" },
-  { id: "operations", label: "Operations" },
-] as const;
-
-type TabId = (typeof TABS)[number]["id"];
-
-const TAB_ALIAS: Record<string, TabId> = { learning: "strategy", context: "strategy", memory: "strategy", ops: "operations" };
-
-function tabFromHash(): TabId {
-  if (typeof window === "undefined") return "overview";
-  const raw = window.location.hash.replace(/^#/, "");
-  return (TABS.find((t) => t.id === raw)?.id ?? TAB_ALIAS[raw] ?? "overview") as TabId;
-}
-
 /** Topic verdicts of the latest daily discovery: which topics it researched, reused or skipped, and why. */
 function DailyDiscoveries({ channelId, bump }: { channelId: string; bump: number }) {
   const [report, setReport] = useState<DailyReport | null | undefined>(undefined);
@@ -1572,7 +1618,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
   const [ideaBump, setIdeaBump] = useState(0);
   const [liveTick, setLiveTick] = useState(0);
   const [runs, setRuns] = useState<ChannelRun[] | null>(null);
-  const [tab, setTab] = useState<TabId>("overview");
+  const [view, setView] = useState<ViewId>("overview");
   const [dailyOpen, setDailyOpen] = useState(false);
   const ws = useWorkspace(channelId, runBump + ideaBump);
 
@@ -1593,17 +1639,19 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
   }, [load]);
 
   useEffect(() => {
-    setTab(tabFromHash());
-    const onHash = () => setTab(tabFromHash());
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    const fromHash = () => setView(viewOf(window.location.hash.replace(/^#/, "")));
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
   }, [channelId]);
 
-  const selectTab = useCallback((id: TabId | string) => {
-    const next = (TABS.find((t) => t.id === id)?.id ?? TAB_ALIAS[id] ?? "overview") as TabId;
-    setTab(next);
+  const selectView = useCallback((id: ViewId | string) => {
+    const next = viewOf(id);
+    setView(next);
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", `#${next}`);
+      // A view switch starts at the view, not halfway down the previous one.
+      document.getElementById("channel-view")?.scrollIntoView({ block: "nearest" });
     }
   }, []);
 
@@ -1619,15 +1667,16 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
     setRunBump((n) => n + 1);
     setIdeaBump((n) => n + 1);
   }, []);
+  const refreshWorkspace = useCallback(() => void ws.reload(true), [ws]);
 
   const data = ws.data;
   const name = channel ? channel.display_name || channel.handle || channel.channel_ref : null;
   const live = liveRunCount(data);
-  const badge: Partial<Record<TabId, { n: number; tone: string }>> = {
-    overview: data?.incidents.length ? { n: data.incidents.length, tone: "text-danger" } : undefined,
-    research: live ? { n: live, tone: "text-accent" } : undefined,
-    ideas: data?.ideas.counts.recommended ? { n: data.ideas.counts.recommended, tone: "text-success" } : undefined,
-    scripts: data?.scripts.counts.failed ? { n: data.scripts.counts.failed, tone: "text-danger" } : undefined,
+  const badges: Partial<Record<ViewId, { n: number; tone: string; sr: string }>> = {
+    overview: data?.incidents.length ? { n: data.incidents.length, tone: "text-danger", sr: "need you" } : undefined,
+    "topic-intel": live ? { n: live, tone: "text-accent", sr: "running" } : undefined,
+    ideas: data?.ideas.counts.recommended ? { n: data.ideas.counts.recommended, tone: "text-success", sr: "ready" } : undefined,
+    script: data?.scripts.counts.failed ? { n: data.scripts.counts.failed, tone: "text-danger", sr: "failed" } : undefined,
   };
   // The rail's "This page" block: the channel's next steps, what just
   // finished and the two controls used most.
@@ -1637,7 +1686,7 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
     channel && data
       ? {
           title: name || "Channel",
-          hardware: tab !== "operations",
+          hardware: view !== "operations",
           controls: [
             {
               id: "discover",
@@ -1655,15 +1704,17 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
                   });
               },
             },
-            { id: "research", label: "Research a topic", onClick: () => selectTab("research") },
+            { id: "research", label: "Research a topic", onClick: () => selectView("topics") },
           ],
-          next: data.next.map((n) => ({
-            id: n.id,
-            label: n.title,
-            detail: n.detail,
-            href: n.href,
-            onClick: n.tab ? () => selectTab(n.tab!) : undefined,
-          })).filter((n) => n.href || n.onClick),
+          next: data.next
+            .map((n) => ({
+              id: n.id,
+              label: n.title,
+              detail: n.detail,
+              href: n.href,
+              onClick: n.tab ? () => selectView(n.tab!) : undefined,
+            }))
+            .filter((n) => n.href || n.onClick),
           completed: data.completed.map((c) => ({
             id: c.id,
             title: c.title,
@@ -1682,10 +1733,218 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
       compact={compact}
       onOpenFull={() => {
         setDailyOpen(true);
-        selectTab("research");
+        selectView("topic-intel");
       }}
     />
   );
+  const meta = VIEWS[view];
+  const stage = stageOf(view);
+  const focusId = data?.journey?.focus?.id ?? null;
+  const wait = <Skeleton className="h-64" />;
+
+  function body(): ReactNode {
+    switch (view) {
+      case "overview":
+        return <ChannelOverview channelId={channelId} data={data} error={ws.error} reload={ws.reload} onTab={selectView} />;
+      case "persona":
+        return (
+          <PersonaMount
+            channelId={channelId}
+            onChanged={() => void load()}
+            fallback={
+              <>
+                <Card className="p-5">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="title-card">Persona</h3>
+                    <span className="font-mono text-[11px] text-muted">version {channel?.persona_version || 0}</span>
+                  </div>
+                  <ChannelPersonaEditor channelId={channelId} embedded onSaved={() => void load()} />
+                </Card>
+                <Disclosure title="What ClipDesk knows about this channel" summary="Every field with where it came from: confirmed, inferred or edited">
+                  <ChannelContextPanel channelId={channelId} />
+                </Disclosure>
+              </>
+            }
+          />
+        );
+      case "strategy":
+        return <ChannelStrategySlot channelId={channelId} onSaved={() => void load()} />;
+      case "skills":
+        return <SkillsMount channelId={channelId} fallback={<SkillsOverview data={data} />} />;
+      case "topics":
+        return (
+          <div className="flex flex-col gap-4">
+            <Interests
+              channelId={channelId}
+              channelName={name}
+              onResearch={onResearch}
+              runs={runs}
+              reloadKey={runBump}
+              archived={data?.archived?.topic_ids}
+              onArchived={refreshWorkspace}
+            />
+            <Disclosure title="Topic ideas from AI" summary="Suggestions for new topics, from this channel's persona and what is trending">
+              <TopicSuggestionsSlot channelId={channelId} onAdded={onResearch} />
+            </Disclosure>
+            <Disclosure title="Daily discoveries" summary="Which topics the last daily discovery researched, reused or skipped, and why">
+              <DailyDiscoveries channelId={channelId} bump={runBump} />
+            </Disclosure>
+            <Disclosure title="Research batches" summary="Each multi-topic research request and how its topics went">
+              <BatchList channelId={channelId} runs={runs} onChanged={onResearch} />
+            </Disclosure>
+          </div>
+        );
+      case "topic-intel":
+        return (
+          <TopicIntelMount
+            channelId={channelId}
+            onChanged={refreshWorkspace}
+            fallback={
+              <ChannelResearchTab
+                channelId={channelId}
+                data={data}
+                reload={ws.reload}
+                daily={dailyPanel(false)}
+                dailyOpen={dailyOpen}
+                onDailyOpen={setDailyOpen}
+              />
+            }
+          />
+        );
+      case "audience":
+        return (
+          <AudienceProblemsMount
+            channelId={channelId}
+            fallback={data ? <AudienceFromIdeas data={data} onView={selectView} /> : wait}
+          />
+        );
+      case "competitors":
+        return (
+          <CompetitorsMount
+            channelId={channelId}
+            fallback={
+              <Card className="p-5">
+                <h3 className="title-card mb-3">Reference channels</h3>
+                <ReferenceChannels channelId={channelId} />
+              </Card>
+            }
+          />
+        );
+      case "creative-lab":
+        return (
+          <CreativeLabMount
+            channelId={channelId}
+            onChanged={refreshWorkspace}
+            fallback={
+              <Card className="flex flex-col gap-3 p-5">
+                <h3 className="title-card">Steer the next ideas</h3>
+                <p className="max-w-measure text-sm text-muted">
+                  Tell the next research run what was off about the ideas so far — too technical, not funny enough, too hard to
+                  record. It starts a new run on this channel&apos;s topics and avoids what you flagged.
+                </p>
+                <ResearchMore channelId={channelId} onStarted={refreshWorkspace} />
+              </Card>
+            }
+          />
+        );
+      case "ideas":
+        return data ? (
+          <div className="flex flex-col gap-4">
+            <IdeaShortlist channelId={channelId} data={data} reload={ws.reload} onView={selectView} />
+            <Disclosure
+              title="All ideas by state"
+              summary={`${data.ideas.counts.recommended} recommended · ${data.ideas.counts.candidates} in progress · ${data.ideas.counts.approved} approved · ${data.ideas.counts.failed} need a fix`}
+            >
+              <ChannelIdeasTab channelId={channelId} data={data} reload={ws.reload} />
+            </Disclosure>
+          </div>
+        ) : (
+          wait
+        );
+      case "script":
+        return (
+          <ScriptStudioMount
+            channelId={channelId}
+            ideaId={focusId}
+            onChanged={refreshWorkspace}
+            fallback={
+              <>
+                {data?.journey?.focus ? (
+                  <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <span className="folio">{data.journey.focus.favorite ? "Your pick" : "Furthest along"}</span>
+                      <p className="title-card truncate">{data.journey.focus.title}</p>
+                    </div>
+                    <Link
+                      href={`/research/ideas/${data.journey.focus.id}`}
+                      className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-md bg-accent px-4 text-sm font-medium text-accent-ink hover:bg-accent-strong"
+                    >
+                      Open the script
+                    </Link>
+                  </Card>
+                ) : null}
+                <Disclosure title="All scripts" summary={data ? `${data.scripts.counts.ready} ready · ${data.scripts.counts.writing} being written · ${data.scripts.counts.failed} failed` : undefined} defaultOpen={!data?.journey?.focus}>
+                  <ChannelScriptsTab channelId={channelId} data={data} reload={ws.reload} />
+                </Disclosure>
+              </>
+            }
+          />
+        );
+      case "recording":
+        return (
+          <RecordingMount channelId={channelId} ideaId={focusId} fallback={data ? <RecordingQueue data={data} onView={selectView} /> : wait} />
+        );
+      case "editing":
+        return <EditingMount channelId={channelId} ideaId={focusId} fallback={data ? <EditingQueue data={data} onView={selectView} /> : wait} />;
+      case "production":
+        return (
+          <div className="flex flex-col gap-4">
+            <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="max-w-measure text-sm text-muted">
+                The production board has every project of every channel: its next step, the teleprompter, footage, review and
+                the publishing record.
+              </p>
+              <Link
+                href="/production"
+                className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-md bg-accent px-4 text-sm font-medium text-accent-ink hover:bg-accent-strong"
+              >
+                Open the production board
+              </Link>
+            </Card>
+            <IdeasFeed
+              channelId={channelId}
+              bump={ideaBump}
+              live={liveTick}
+              onResearch={onResearch}
+              initialFilter="in_production"
+              title="In production"
+            />
+          </div>
+        );
+      case "publishing":
+        return data ? <PublishingQueue data={data} onView={selectView} /> : wait;
+      case "learning":
+        return <LearningMount channelId={channelId} fallback={<ChannelMemoryPanel channelId={channelId} />} />;
+      case "operations":
+        return (
+          <ExecutionMount
+            channelId={channelId}
+            fallback={
+              <>
+                <ChannelOperationsTab channelId={channelId} live={live > 0} />
+                <Disclosure title="Channel health" summary="Counts and ages of what is stored for this channel, with fixes">
+                  <ChannelHealthSlot channelId={channelId} />
+                </Disclosure>
+              </>
+            }
+          />
+        );
+      case "history":
+        return <ChannelHistoryView channelId={channelId} onChanged={refreshWorkspace} />;
+      default:
+        return null;
+    }
+  }
 
   return (
     <PageState
@@ -1701,136 +1960,20 @@ export function ChannelDetail({ channelId }: { channelId: string }) {
       }
     >
       {channel ? (
-        <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-5">
           <Header channel={channel} onChannel={setChannel} />
+          {data?.journey ? <JourneyBar journey={data.journey} onView={selectView} /> : null}
+          <ChannelViewNav view={view} onView={selectView} badges={badges} />
 
-          <nav aria-label="Channel workspace" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <ul className="flex w-max min-w-full gap-0.5 border-b border-border">
-              {TABS.map((t) => {
-                const b = badge[t.id];
-                const on = tab === t.id;
-                return (
-                  <li key={t.id}>
-                    <button
-                      type="button"
-                      aria-current={on ? "page" : undefined}
-                      onClick={() => selectTab(t.id)}
-                      className={`relative -mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13px] transition ${
-                        on ? "border-accent font-medium text-text" : "border-transparent text-muted hover:text-text"
-                      }`}
-                    >
-                      {t.label}
-                      {b ? (
-                        <span className={`font-mono text-[10px] tabular-nums ${b.tone}`}>
-                          {b.n}
-                          <span className="sr-only"> {t.id === "overview" ? "need you" : t.id === "research" ? "running" : t.id === "scripts" ? "failed" : "ready"}</span>
-                        </span>
-                      ) : null}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-
-          {tab === "overview" ? (
-            <ChannelOverview
-              channelId={channelId}
-              data={data}
-              error={ws.error}
-              reload={ws.reload}
-              onTab={selectTab}
-            />
-          ) : null}
-
-          {tab === "health" ? <ChannelHealthSlot channelId={channelId} /> : null}
-
-          {tab === "research" ? (
-            <ChannelResearchTab
-              channelId={channelId}
-              data={data}
-              reload={ws.reload}
-              daily={dailyPanel(false)}
-              dailyOpen={dailyOpen}
-              onDailyOpen={setDailyOpen}
-            />
-          ) : null}
-          {/* Keeps the topic list's "Researching…" lines and the finish toasts live on every tab. */}
+          {/* Keeps the topic list's "Researching…" lines and the finish toasts live on every view. */}
           <div className="hidden" aria-hidden>
             <Runs channelId={channelId} bump={runBump} onSettled={onSettled} onRuns={setRuns} onTick={onTick} />
           </div>
 
-          {tab === "strategy" ? (
-            <div className="flex flex-col gap-6">
-              <ChannelStrategySlot
-                channelId={channelId}
-                onSaved={() => void load()}
-                fallback={
-                  <div className="flex flex-col gap-6">
-                    <ChannelContextPanel channelId={channelId} />
-                    <Card className="p-5">
-                      <div className="mb-4 flex items-center justify-between gap-2">
-                        <h2 className="text-base font-semibold">Persona and strategy</h2>
-                        <span className="font-mono text-[11px] text-muted">
-                          persona v{channel.persona_version || 0} · strategy v{channel.strategy_version || 0}
-                        </span>
-                      </div>
-                      <ChannelPersonaEditor channelId={channelId} embedded onSaved={() => void load()} />
-                    </Card>
-                    <Card className="p-5">
-                      <h2 className="mb-3 text-base font-semibold">Reference channels</h2>
-                      <ReferenceChannels channelId={channelId} />
-                    </Card>
-                  </div>
-                }
-              />
-              <ChannelMemoryPanel channelId={channelId} />
-            </div>
-          ) : null}
-
-          {tab === "topics" ? (
-            <div className="flex flex-col gap-6">
-              <TopicSuggestionsSlot channelId={channelId} onAdded={onResearch} />
-              <Interests channelId={channelId} channelName={name} onResearch={onResearch} runs={runs} reloadKey={runBump} />
-              <section className="flex flex-col gap-3 rounded-md bg-surface p-5 ring-surface" aria-labelledby="daily-topics-title">
-                <h2 id="daily-topics-title" className="text-base font-semibold">
-                  Daily discoveries
-                </h2>
-                <DailyDiscoveries channelId={channelId} bump={runBump} />
-              </section>
-              <BatchList channelId={channelId} runs={runs} onChanged={onResearch} />
-            </div>
-          ) : null}
-
-          {tab === "ideas" ? <ChannelIdeasTab channelId={channelId} data={data} reload={ws.reload} /> : null}
-          {tab === "scripts" ? <ChannelScriptsTab channelId={channelId} data={data} reload={ws.reload} /> : null}
-
-          {tab === "production" ? (
-            <div className="flex flex-col gap-4">
-              <Card className="flex flex-col gap-2 p-5">
-                <h2 className="text-base font-semibold">Production</h2>
-                <p className="text-sm text-muted">
-                  Approved ideas of this channel that are in production. The production board has every project, its
-                  next step, the teleprompter and the publishing record.
-                </p>
-                <div className="flex flex-wrap gap-3 text-sm">
-                  <Link href="/production" className="text-accent hover:underline">
-                    Open the production board
-                  </Link>
-                </div>
-              </Card>
-              <IdeasFeed
-                channelId={channelId}
-                bump={ideaBump}
-                live={liveTick}
-                onResearch={onResearch}
-                initialFilter="in_production"
-                title="In production"
-              />
-            </div>
-          ) : null}
-
-          {tab === "operations" ? <ChannelOperationsTab channelId={channelId} live={live > 0} /> : null}
+          <div id="channel-view" className="flex min-w-0 scroll-mt-4 flex-col gap-5" data-view={view}>
+            {view !== "overview" ? <ViewIntro eyebrow={stage.label} title={meta.title} lede={meta.lede} /> : null}
+            {body()}
+          </div>
         </div>
       ) : null}
     </PageState>

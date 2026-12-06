@@ -28,6 +28,8 @@ export type ActivityStatus = "queued" | "running" | "waiting_for_worker" | "fail
 
 export type ActivityItem = {
   id: string;
+  /** Research run: a pause was requested and lands at the next checkpoint. */
+  pause_requested?: boolean;
   source: "research_run" | "job" | "deepen" | string;
   kind: string;
   label: string;

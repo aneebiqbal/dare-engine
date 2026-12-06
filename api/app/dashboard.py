@@ -466,9 +466,12 @@ def _run_item(row: dict) -> dict:
         # from Recent work instead, once it has left this active list).
         # Agent B (D5): the cancel route now accepts a paused run too.
         "cancel": {"method": "POST", "path": f"/me/research-runs/{row['id']}/cancel"},
+        # round4/H: a pause already requested survives a refresh: no second
+        # Pause button, and the row says it is pausing.
+        "pause_requested": bool(row.get("pause_requested")) and status != "paused",
         "pause": (
             {"method": "POST", "path": f"/me/research-runs/{row['id']}/pause"}
-            if status != "paused" else None
+            if status != "paused" and not row.get("pause_requested") else None
         ),
         "resume": (
             {"method": "POST", "path": f"/me/research-runs/{row['id']}/resume"}
@@ -877,6 +880,7 @@ _ACTIVE_CTES = (
     " r.counters, r.created_at, r.mode, rj.updated_at AS job_updated, "
     " rj.created_at AS job_created, "
     " to_jsonb(r)->'source_plan' AS plan, "
+    " COALESCE((to_jsonb(r)->>'pause_requested')::boolean, false) AS pause_requested, "
     " COALESCE(rj.user_id::text, rj.payload->>'user_id') AS run_user "
     " FROM research_runs r LEFT JOIN jobs rj ON rj.id = r.job_id "
     " WHERE r.status IN ('running', 'waiting', 'paused') AND r.topic_id IS NOT NULL "
@@ -888,7 +892,7 @@ _ACTIVE_CTES = (
     "  CASE WHEN jsonb_typeof(r.counters) = 'object' THEN r.counters "
     "  ELSE '{}'::jsonb END) e(k, v) WHERE e.k = ANY(%(counter_keys)s) "
     "  AND jsonb_typeof(e.v) = 'number') AS counters, "
-    " r.created_at, r.mode, r.job_updated, t.name AS topic_name, "
+    " r.created_at, r.mode, r.job_updated, t.name AS topic_name, r.pause_requested, "
     # Source transparency: small keys only, never the evidence itself.
     " CASE WHEN jsonb_typeof(r.counters) = 'object' THEN jsonb_build_object("
     "  'source_plan', r.counters->'source_plan', "
@@ -1269,19 +1273,35 @@ def _channels(rows: list[dict]) -> list[dict]:
     ]
 
 
+def archived_run_ids(user_id: str) -> set[str]:
+    """Research runs this user archived (ui_marks, migration 0102); empty before it."""
+    try:
+        return {r[0] for r in db.read(
+            "SELECT ref_id::text FROM ui_marks WHERE user_id = %s AND kind = 'run' "
+            "AND mark = 'archived'", (user_id,))}
+    except Exception:  # noqa: BLE001 - before migration 0102
+        return set()
+
+
 def build_dashboard(user: dict) -> dict:
     (now, channels, runs, jobs, deepens, worker_row, ideas, recent, failed,
      aggregates) = _read(_DASHBOARD_SQL, _params(user))[0]
     active, own_waiting = _active({"runs": runs, "jobs": jobs, "deepens": deepens})
     worker = _worker(worker_row)
     stamp = _iso(now)
+    # round4/H: research the creator archived leaves "needs you" and "recent";
+    # it stays stored and is listed under the channel's History.
+    hidden = archived_run_ids(user["id"])
+    if hidden:
+        failed = [f for f in failed or [] if str(f.get("id")) not in hidden]
     return {
         "generated_at": stamp,
         "cursor": stamp,
         "channels": _channels(_rows(_CHANNEL_COLS, channels)),
         "active": active,
         "ideas": [_summary(r, now) for r in _rows(_IDEA_COLS, ideas)],
-        "recent": _recent(_rows(_RECENT_COLS, recent)),
+        "recent": [r for r in _recent(_rows(_RECENT_COLS, recent))
+                   if not (r["kind"] == "research_run" and r["id"].split(":", 1)[-1] in hidden)],
         "actions": build_actions(own_waiting, worker, failed, aggregates or {}),
         "worker": worker,
     }

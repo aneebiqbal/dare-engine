@@ -2,36 +2,47 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Editorial Graphite + Burnt Coral.
-   Dark is the working scene (editing under calibrated light); light is warm
-   paper for reading and planning. Accent means live / primary action only.
-   See docs/design-direction.md — this file is its token contract. */
+/* Editorial Graphite + Burnt Coral — the token contract (round 4).
+   Graphite neutrals carry the page; burnt coral marks the one primary action
+   and anything live. Dark is the editing scene, light is graphite-on-paper for
+   planning. Every text pair below is AA (4.5:1) and every UI edge / focus ring
+   is at least 3:1 against the surfaces it sits on: verified by
+   docs/contracts/round4-H.md (contrast table) and the styleguide page.
+   Components read tokens only (Tailwind maps them in tailwind.config.ts). */
 :root {
-  --bg: #f6f2ea;
-  --surface: #fdfaf3;
-  --surface-2: #efe8dc;
-  --surface-3: #e5dccb;
-  --border: #dcd2c2;
-  --text: #221f1c;
-  --muted: #6e675f;
+  /* graphite neutrals (light) */
+  --bg: #f3f1ed;
+  --surface: #fbfaf7;
+  --surface-2: #ebe8e2;
+  --surface-3: #e1ddd5;
+  --border: #d6d1c8;
+  --border-strong: #8a847b;
+  --text: #1d1c1a;
+  --muted: #5d5852;
 
-  --accent: #ad4b35;
-  --accent-ink: #fff6ef;
-  --accent-soft: #f7ebe2;
+  /* burnt coral */
+  --accent: #a3452f;
+  --accent-strong: #8c3a27;
+  --accent-ink: #fff7f2;
+  --accent-soft: #f6e9e2;
+  --focus: #a3452f;
 
-  --needs: #8a5a1f;
-  --needs-soft: #f0e4cc;
-  --success: #3f6b4f;
-  --success-soft: #e3eae0;
-  --danger: #a83a2c;
-  --danger-soft: #f2ded9;
+  /* status vocabulary: running = accent, needs-you, done, failed, idle = muted */
+  --needs: #7f5219;
+  --needs-soft: #f1e6d0;
+  --success: #3a6449;
+  --success-soft: #e2eadf;
+  --danger: #a23626;
+  --danger-soft: #f3dfda;
 
-  --radius-sm: 2px;
-  --radius: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-sheet: 10px;
+  /* radii: soft corners, never pills except chips */
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-sheet: 16px;
 
+  /* 4-pt spacing scale */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -42,40 +53,57 @@
   --space-16: 4rem;
   --space-24: 6rem;
 
-  /* Display → mono. Tracking tight on display, looser on body. */
-  --step-display: clamp(2.75rem, 6vw, 4.5rem);
-  --step-h1: clamp(2rem, 4vw, 3rem);
+  /* editorial type scale: serif display for titles, Geist for working text,
+     Geist Mono for folios and numbers. */
+  --font-display: "Iowan Old Style", "Charter", "New York", ui-serif, Georgia, "Times New Roman", serif;
+  --step-display: clamp(2.25rem, 5vw, 3.5rem);
+  --step-h1: clamp(1.75rem, 3.2vw, 2.375rem);
   --step-h2: 1.25rem;
+  --step-h3: 1.0625rem;
   --step-body: 0.9375rem;
+  --step-small: 0.8125rem;
   --step-label: 0.6875rem;
   --step-mono: 0.8125rem;
+  --leading-tight: 1.12;
+  --leading-snug: 1.3;
+  --leading-body: 1.6;
+  --measure: 68ch;
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Floating layers only: dialogs, menus, toasts. Panels use surface+hairline. */
-  --shadow-float: 0 1px 0 rgb(0 0 0 / 0.24), 0 12px 32px -16px rgb(0 0 0 / 0.55);
-  --shadow-bar: 0 1px 0 rgb(20 16 12 / 0.16);
+  /* elevation: 0 flat sheet, 1 resting card, 2 hovered / selected card,
+     3 floating layers (dialogs, menus, toasts). */
+  --elev-1: 0 1px 0 rgb(29 28 26 / 0.04), 0 1px 2px rgb(29 28 26 / 0.06);
+  --elev-2: 0 1px 0 rgb(29 28 26 / 0.05), 0 10px 28px -14px rgb(29 28 26 / 0.28);
+  --shadow-float: 0 1px 0 rgb(0 0 0 / 0.08), 0 18px 40px -18px rgb(29 28 26 / 0.45);
+  --shadow-bar: 0 1px 0 rgb(29 28 26 / 0.12);
 }
 
 .dark {
-  --bg: #171717;
-  --surface: #1e1e1c;
-  --surface-2: #292825;
-  --surface-3: #33312d;
-  --border: #36332f;
-  --text: #f2f0eb;
-  --muted: #a49f99;
+  /* graphite neutrals (dark) */
+  --bg: #161616;
+  --surface: #1d1d1c;
+  --surface-2: #262625;
+  --surface-3: #302f2d;
+  --border: #383633;
+  --border-strong: #77726b;
+  --text: #f1efea;
+  --muted: #a8a39c;
 
-  --accent: #e98d72;
-  --accent-ink: #221512;
-  --accent-soft: #2a211d;
+  --accent: #ec9277;
+  --accent-strong: #f3ab95;
+  --accent-ink: #231511;
+  --accent-soft: #2b211d;
+  --focus: #f0a189;
 
-  --needs: #d9a441;
+  --needs: #dba746;
   --needs-soft: #2e2718;
-  --success: #8fb09c;
+  --success: #92b39f;
   --success-soft: #1f2a22;
-  --danger: #d3776a;
+  --danger: #df8577;
   --danger-soft: #2e1e1c;
 
+  --elev-1: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.4);
+  --elev-2: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 14px 32px -16px rgb(0 0 0 / 0.85);
   --shadow-float: 0 1px 0 rgb(0 0 0 / 0.4), 0 16px 40px -20px rgb(0 0 0 / 0.8);
   --shadow-bar: 0 1px 0 rgb(255 255 255 / 0.05);
 }
@@ -87,10 +115,31 @@
     transition: background-color 400ms var(--ease), color 400ms var(--ease);
   }
 
+  body {
+    font-size: var(--step-body);
+    line-height: var(--leading-body);
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* One focus treatment everywhere: a 2 px focus-colour ring, offset from the
+     control so it reads on every surface (≥ 3:1 against bg and surfaces). */
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
     border-radius: var(--radius-sm);
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
   }
 
   ::selection {
@@ -151,6 +200,56 @@
     inset: 0 auto 0 0;
     width: 2px;
     background: var(--accent);
+  }
+
+  /* Editorial titles: serif display, tight leading. */
+  .display {
+    font-family: var(--font-display);
+    font-size: var(--step-display);
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+  .title-page {
+    font-family: var(--font-display);
+    font-size: var(--step-h1);
+    line-height: var(--leading-tight);
+    letter-spacing: -0.015em;
+    font-weight: 600;
+  }
+  .title-section {
+    font-size: var(--step-h2);
+    line-height: var(--leading-snug);
+    letter-spacing: -0.012em;
+    font-weight: 600;
+  }
+  .title-card {
+    font-size: var(--step-h3);
+    line-height: var(--leading-snug);
+    letter-spacing: -0.01em;
+    font-weight: 600;
+  }
+  .lede {
+    font-size: var(--step-body);
+    line-height: var(--leading-body);
+    color: var(--muted);
+    max-width: var(--measure);
+  }
+
+  /* A resting card and its interactive / selected states. */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 0 0 1px var(--border), var(--elev-1);
+  }
+  .card-interactive {
+    transition: box-shadow 200ms var(--ease), transform 200ms var(--ease);
+  }
+  .card-interactive:hover {
+    box-shadow: inset 0 0 0 1px var(--border-strong), var(--elev-2);
+  }
+  .card-selected {
+    box-shadow: inset 0 0 0 2px var(--accent), var(--elev-2);
   }
 
   /* Folio label: tracked mono, muted. No coloured pill. */

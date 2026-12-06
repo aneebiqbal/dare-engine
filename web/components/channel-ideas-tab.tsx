@@ -141,7 +141,7 @@ function Bucket({
 
 /* ------------------------------------------------------- research more */
 
-function ResearchMore({ channelId, onStarted }: { channelId: string; onStarted: () => void }) {
+export function ResearchMore({ channelId, onStarted }: { channelId: string; onStarted: () => void }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState<Feedback[]>([]);
