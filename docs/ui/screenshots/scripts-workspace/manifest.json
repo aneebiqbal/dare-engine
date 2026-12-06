@@ -1,0 +1,82 @@
+[
+  {
+    "route": "/scripts",
+    "slug": "scripts",
+    "theme": "light",
+    "size": "1024x768",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/scripts-workspace/scripts-light-1024x768.png",
+    "final_url": "http://127.0.0.1:3160/scripts?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/scripts",
+    "slug": "scripts",
+    "theme": "dark",
+    "size": "1024x768",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/scripts-workspace/scripts-dark-1024x768.png",
+    "final_url": "http://127.0.0.1:3160/scripts?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/scripts",
+    "slug": "scripts",
+    "theme": "light",
+    "size": "768x1024",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/scripts-workspace/scripts-light-768x1024.png",
+    "final_url": "http://127.0.0.1:3160/scripts?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/scripts",
+    "slug": "scripts",
+    "theme": "dark",
+    "size": "768x1024",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/scripts-workspace/scripts-dark-768x1024.png",
+    "final_url": "http://127.0.0.1:3160/scripts?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/scripts",
+    "slug": "scripts",
+    "theme": "light",
+    "size": "1440x900",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/scripts-workspace/scripts-light-1440x900.png",
+    "final_url": "http://127.0.0.1:3160/scripts?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/scripts",
+    "slug": "scripts",
+    "theme": "dark",
+    "size": "1440x900",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/scripts-workspace/scripts-dark-1440x900.png",
+    "final_url": "http://127.0.0.1:3160/scripts?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/scripts",
+    "slug": "scripts",
+    "theme": "light",
+    "size": "390x844",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/scripts-workspace/scripts-light-390x844.png",
+    "final_url": "http://127.0.0.1:3160/scripts?theme=light",
+    "auth_fail": false,
+    "errors": []
+  },
+  {
+    "route": "/scripts",
+    "slug": "scripts",
+    "theme": "dark",
+    "size": "390x844",
+    "file": "/Users/mac/.local/share/opencode/worktree/201877/premium-ui/docs/ui/screenshots/scripts-workspace/scripts-dark-390x844.png",
+    "final_url": "http://127.0.0.1:3160/scripts?theme=dark",
+    "auth_fail": false,
+    "errors": []
+  }
+]
