@@ -1702,7 +1702,9 @@ def unload_idle_models() -> int:
 
 
 def run(api: str, token: str, model: str | None, loop: bool = False,
-        interval: float = 5.0) -> None:
+        interval: float = 5.0, drain: bool = False) -> None:
+    """Poll and execute jobs. With ``drain``, stop claiming once the current
+    request has finished and its result is persisted, then exit cleanly."""
     awake = keep_awake() if loop else None
     if awake is not None:
         print("keeping this Mac awake while the worker runs "
@@ -1718,6 +1720,11 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
     last_job_at: float | None = None
     last_lock_note = 0.0
     while True:
+        if drain:
+            # Only reached between jobs: a claimed request always runs to
+            # completion (and persists) before the next loop iteration.
+            print("drain complete: no further claims, stopping", flush=True)
+            return
         if beat is not None and beat.unauthorized:
             # Exit 78 (EX_CONFIG): permanent until the owner re-pairs. LaunchAgent
             # KeepAlive must use SuccessfulExit=false so this does not crash-loop.
@@ -1837,6 +1844,9 @@ def main() -> None:
     parser.add_argument("--no-run", action="store_true",
                         help="connect only; do not start the worker loop")
     parser.add_argument("--interval", type=float, default=5.0)
+    parser.add_argument("--drain", action="store_true",
+                        help="finish the request this worker already owns, "
+                             "persist it, then stop claiming and exit")
     parser.add_argument("--once", action="store_true",
                         help="telemetry: print one sample and exit (nothing is sent)")
     args = parser.parse_args()
@@ -1909,7 +1919,8 @@ def _dispatch(args) -> None:
         save_token(out["token"], args.api, args.token_file)
         print(json.dumps(_public(out), indent=2))
     else:
-        run(args.api, token, args.model, loop=args.loop, interval=args.interval)
+        run(args.api, token, args.model, loop=args.loop, interval=args.interval,
+            drain=args.drain)
 
 
 if __name__ == "__main__":

@@ -422,3 +422,13 @@ def test_unload_idle_models_survives_ollama_being_down(monkeypatch):
 
     monkeypatch.setattr(worker_client, "_get_json", boom)
     assert worker_client.unload_idle_models() == 0
+
+
+def test_drain_stops_claiming_without_touching_a_running_request(monkeypatch):
+    """A draining worker must finish what it owns, persist it, then stop. The
+    loop only checks at the top of an iteration, so a claimed job always runs to
+    completion first; with no job owned it exits before claiming another."""
+    claimed = []
+    monkeypatch.setattr(worker_client, "claim", lambda *a, **k: claimed.append(1))
+    worker_client.run("http://api.test", "token", None, loop=False, drain=True)
+    assert claimed == []
