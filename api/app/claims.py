@@ -473,10 +473,13 @@ _EVENT = _re.compile(
     r"confirmed|revealed|leaked|sunset|tried|asked|said|wrote|shared|"
     r"complained|indicates?|suggests?|mentioned|landed|went up|shows?|"
     r"recommended|is recommended)\b", _re.I)
+# Absolute dates only. Relative hosting words ("today", "yesterday", "this
+# week") cannot be checked against evidence, and counting them as a concrete
+# specific pushed first-person intent ("I want to challenge that today") into
+# the factual branch, where it was flagged as an unsupported claim.
 _DATE_WORDS = _re.compile(
-    r"\b(?:yesterday|today|this (?:week|month|year)|last (?:week|month|year)|"
-    r"just (?:dropped|released|launched|announced)|(?:jan|feb|mar|apr|may|jun|"
-    r"jul|aug|sep|sept|oct|nov|dec)[a-z]*\.? \d{1,2}|\d{4}-\d{2}-\d{2})\b", _re.I)
+    r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.? \d{1,2}"
+    r"|\d{4}-\d{2}-\d{2}\b", re.I)
 _VERSION = _re.compile(r"\b(?:v\.?\s?)?\d+(?:\.\d+){1,3}\b")
 _MONEY_PCT = _re.compile(r"[$€£¥₹]\s?(?!0\b)\d|\b\d[\d,.]*\s?(?:%|percent|dollars|usd|euros?)\b",
                          _re.I)
