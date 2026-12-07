@@ -31,7 +31,7 @@ IDEAS_LIMIT = 12
 RECENT_LIMIT = 15
 ACTIVE_LIMIT = 20
 ACTION_SCAN_LIMIT = 200
-FEED_DEFAULT, FEED_MAX = 20, 50
+FEED_DEFAULT, FEED_MAX = 20, 500
 SEEN_MAX = 200
 DASHBOARD_TTL = 3.0
 # A queued job with no parent run is shown for this long, then drops out of
