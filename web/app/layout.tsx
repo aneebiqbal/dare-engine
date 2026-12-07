@@ -10,8 +10,9 @@ import { getMe } from "@/lib/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Clipdesk Missions",
-  description: "The Short is written before the game is played.",
+  title: "Clipdesk — creative intelligence for your channel",
+  description:
+    "Research what your audience wants, rank private premises into one selected video, and write a complete script — with the AI on your own Mac.",
 };
 
 /* Both typefaces are SIL OFL 1.1 and self-hosted (licences sit beside the files).

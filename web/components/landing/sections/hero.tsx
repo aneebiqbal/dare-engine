@@ -42,8 +42,8 @@ export function Hero() {
 
         <div className="cd-hero__copy">
           <p className="cd-lede">
-            Meet Clipdesk. Your autonomous creative brain that researches, invents, writes and helps you turn ideas
-            into videos.
+            Meet Clipdesk. Your creative intelligence that researches what your audience wants, ranks private
+            premises into one selected video, writes the script and prepares it for production.
           </p>
           <div className="cd-hero__actions">
             <a className="cd-btn cd-btn--lime" href="#get" data-magnetic data-track="hero_get">

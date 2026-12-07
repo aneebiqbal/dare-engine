@@ -44,7 +44,7 @@ const CAPS: Cap[] = [
   {
     key: "invent",
     verb: "Invent",
-    line: "Collides evidence with your personality to propose four to six original concepts, each with a twist and a payoff.",
+    line: "Collides evidence with your personality to rank eight to ten private premises and select one winner worth filming.",
     status: [{ kind: "live" }],
   },
   {

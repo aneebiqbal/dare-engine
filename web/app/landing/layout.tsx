@@ -7,7 +7,7 @@ import "./landing.css";
 
 const TITLE = "Clipdesk — your creative brain, on autopilot";
 const DESCRIPTION =
-  "Clipdesk is an open-source, local-first creative brain for your channel. It researches videos, invents original ideas, writes full scripts and helps you turn them into videos and Shorts.";
+  "Clipdesk is an open-source, local-first creative intelligence and video production platform. It researches what your audience wants, ranks private premises into one selected video, writes a complete script and prepares it for production — with the AI on your own Mac.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

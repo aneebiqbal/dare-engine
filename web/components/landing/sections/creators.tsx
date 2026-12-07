@@ -21,7 +21,7 @@ const TILES: Tile[] = [
     key: "youtubers",
     who: "YouTubers",
     dream: "A week that never starts from zero.",
-    use: "Clipdesk reads your channel's public uploads, researches around your pillars and hands you a short list of original concepts with the videos that inspired each one.",
+    use: "Clipdesk reads your channel's public uploads, researches around your pillars and hands you one selected video with the evidence and script behind it.",
     art: (
       <svg viewBox="0 0 320 220" fill="none">
         <rect x="36" y="58" width="190" height="118" rx="12" fill="#FBF9F4" {...S} transform="rotate(-7 131 117)" />

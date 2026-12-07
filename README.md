@@ -9,7 +9,8 @@
 
 <p align="center">
   <b>Clipdesk is an open-source creative brain for your channel.</b><br>
-  It researches videos, invents original ideas and writes complete scripts,<br>
+  It researches what your audience wants, ranks private premises into one<br>
+  selected video, writes a complete script and prepares it for production —<br>
   with the AI running on your own Mac instead of someone else's cloud.
 </p>
 
@@ -46,8 +47,8 @@ things, and hands you one direction you actually want to film.
 flowchart LR
     A([Your channel<br>and a topic]) --> B[Research<br>videos first]
     B --> C[Understand<br>what audiences ask]
-    C --> D[Invent<br>4–6 original concepts]
-    D --> E[Write<br>a complete script]
+    C --> D[Rank 8–10 private<br>premises into one winner]
+    D --> E[Write one<br>complete script]
     E --> F[Produce<br>plan · PDF · teleprompter]
     F --> G[Learn<br>from what you approve]
     G -.-> B
@@ -56,7 +57,7 @@ flowchart LR
 | | |
 | --- | --- |
 | **Research with proof** | Video-first research across public sources. Every idea cites real, dated evidence. Anything that cannot be measured is shown as *unavailable*, never guessed. |
-| **Ideas worth filming** | Four to six differentiated concepts per run, each with a mechanism, a twist and a payoff. A deterministic critic rejects generic angles before a model can keep them. |
+| **One winner, not a flood** | Each mission develops 8–10 genuinely distinct private premises, ranks them against your channel's persona, and selects **one** winner. Only that winner becomes a creator-facing script; the rest stay private. Off-channel subjects are rejected before any expensive generation. |
 | **Scripts you can record** | Scene by scene: what to say, what to show, what to do, where the humor or twist lands, and how to edit it. Factual claims are checked against the stored evidence. |
 | **Production, not an essay** | A version-bound production PDF, a shot list and a teleprompter. |
 | **Channels that learn** | A persona and strategy per channel, versioned and reversible. Your approvals, rejections and reasons steer the next round. |
@@ -67,6 +68,10 @@ flowchart LR
   <img src="web/public/landing/product/teleprompter.webp" alt="The Clipdesk teleprompter showing a script ready to record" width="49%">
 </p>
 <p align="center"><sub>Real screens from the app, captured during certification runs.</sub></p>
+
+**Sample deliverable.** A real production dossier rendered from a stored
+script: [`docs/screens/pdf/dossier-english-stored.pdf`](docs/screens/pdf/dossier-english-stored.pdf).
+More captures live in [`docs/ui/screenshots/`](docs/ui/screenshots/).
 
 ## Quick start
 
@@ -93,6 +98,25 @@ Open <http://localhost:3100> and sign in. Stop everything with `make down`.
    python3 local/worker_client.py run --api http://localhost:8000 --loop
    ```
 
+## Your first video
+
+1. **Add a channel** — name it and describe who it is for. Clipdesk builds a
+   persona and strategy from what you say, and never invents an audience you
+   did not describe.
+2. **Pick an interest** — a subject you want videos about. Research is bounded
+   to it, and anything off-channel is rejected before a script is written.
+3. **Research** — start a run on the channel. Clipdesk retrieves public,
+   keyless sources (RSS, Hacker News, Stack Exchange, SearXNG) and cites what it
+   used. No paid key is required.
+4. **Read the one winner** — the mission ranks 8–10 private premises and writes
+   a complete script for the winner. It appears in **Scripts**; the losers stay
+   private.
+5. **Approve and film** — open the script, clear the fact check, approve it, and
+   the teleprompter, shooting guide and production PDF are ready.
+
+Every experiment is labelled as proposed until you record it, so Clipdesk never
+states a result that has not happened.
+
 ## What works today
 
 Clipdesk is an early engineering beta. This table is the honest version.
@@ -111,10 +135,18 @@ Clipdesk is an early engineering beta. This table is the honest version.
 | macOS desktop app | 🟠 Preview, unsigned and not notarized |
 | Windows, automatic publishing, thumbnail image generation | ⚪ Not built |
 
-**Measured, not promised.** On an M3 Max with a 27B model: about 3.4 minutes to
-a first idea and about 8.5 minutes to a complete script. Smaller models are
-faster and less capable. Clipdesk never predicts or guarantees views, and it
-never invents CTR, retention or revenue.
+**Measured, not promised.** A mission targets a complete, readable script in
+3–5 minutes and a full production package in 5–8 minutes on an idle M3 Max.
+Real numbers depend on the model, the research sources and whether other work
+is sharing the Mac; the app reports its own queue, parked and inference time
+for every run rather than a marketing figure. Clipdesk never predicts or
+guarantees views, and it never invents CTR, retention or revenue.
+
+**Known limitations.** One paired computer runs one heavy model call at a time,
+so autonomous missions queue behind each other and behind anything you ask for.
+Paid research providers are capped per day. A script whose evidence is thin is
+labelled exploratory rather than presented as proven. Shorts rendering and the
+macOS desktop app are previews.
 
 ## Research sources
 
