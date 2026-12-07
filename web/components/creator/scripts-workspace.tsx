@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Block, Go, Ledger, LedgerRow, PageHead, Unavailable } from "@/components/dash/kit";
 import { InlineError } from "@/components/dashboard-sections";
 import { Button, Mark, Skeleton, Status, useToast } from "@/components/ui";
@@ -242,6 +242,57 @@ function FilmStatus({ i, quiet }: { i: IdeaSummary; quiet?: boolean }) {
   );
 }
 
+/** A collapsed-by-default region for work the creator did not ask to see. */
+function Disclosure({
+  label,
+  count,
+  defaultOpen = false,
+  children,
+}: {
+  label: string;
+  count?: number;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section className="flex flex-col gap-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex min-h-[2.75rem] items-center justify-between gap-3 rounded-full border border-border bg-surface-2 px-4 text-left text-[0.8125rem] font-medium text-text transition-colors hover:border-text"
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="folio">{label}</span>
+          {typeof count === "number" ? (
+            <span className="rounded-full border border-border bg-surface px-2 py-0.5 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+              {count}
+            </span>
+          ) : null}
+        </span>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+          className={`shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+        >
+          <path
+            d="M4 6l4 4 4-4"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+      {open ? <div className="flex flex-col gap-4">{children}</div> : null}
+    </section>
+  );
+}
+
 function WritingControls({
   id,
   title,
@@ -296,12 +347,14 @@ function CardActions({
   title,
   archived,
   writing,
+  approved,
   onChanged,
 }: {
   id: string;
   title: string;
   archived?: boolean;
   writing?: boolean;
+  approved?: boolean;
   onChanged?: () => void;
 }) {
   const toast = useToast();
@@ -346,14 +399,14 @@ function CardActions({
               {busy === "pause" ? "…" : "Pause"}
             </Button>
           </>
-        ) : (
+        ) : approved ? null : (
           <Button
             size="sm"
-            variant="ghost"
+            variant="secondary"
             disabled={!!busy}
-            onClick={() => void run("finish", () => api.prioritizeIdea(id), "Queued to polish this script")}
+            onClick={() => void run("finish", () => api.updateIdea(id, { status: "approved" }), "Finished — it is on your production board")}
           >
-            {busy === "finish" ? "…" : "Improve script"}
+            {busy === "finish" ? "…" : "Finish"}
           </Button>
         )}
       </div>
@@ -428,7 +481,7 @@ function FeaturedVideo({ i, onChanged }: { i: IdeaSummary; onChanged?: () => voi
             {duration ? <span>{duration} spoken</span> : null}
             {idea?.production_effort ? <span>· {idea.production_effort} to make</span> : null}
           </div>
-          <CardActions id={i.id} title={i.title} onChanged={onChanged} />
+          <CardActions id={i.id} title={i.title} approved={i.approved} onChanged={onChanged} />
         </div>
         <div className="flex min-w-0 flex-col gap-8 lg:pt-2">
           <ThumbnailConcept ideaId={i.id} title={i.title} direction={thumb} />
@@ -729,44 +782,47 @@ export function ScriptsWorkspace() {
         </Block>
       ) : null}
 
-      {writing.length > 0 ? (
-        <Block index="In progress" title="Currently writing" aside={<span>{writing.length}</span>}>
-          <Ledger label="Videos being written">
-            {writing.map((i) => (
-              <LedgerRow
-                key={i.id}
-                href={`/research/ideas/${i.id}?tab=script`}
-                lead={<Status kind="running">Writing</Status>}
-                title={i.title}
-                detail={when(i)}
-                actions={
-                  <WritingControls id={i.id} title={i.title} onChanged={() => void load()} />
-                }
-              />
-            ))}
-          </Ledger>
-        </Block>
-      ) : null}
-
-      {failed.length > 0 ? (
-        <Block index="Paused" title="Pick up where it stopped" aside={<span>{failed.length}</span>}>
-          <Ledger label="Scripts that stopped">
-            {failed.map((i) => (
-              <LedgerRow
-                key={i.id}
-                href={`/research/ideas/${i.id}?tab=script`}
-                lead={<Status kind="failed">Stopped</Status>}
-                title={i.title}
-                detail={when(i)}
-                actions={
-                  <Button variant="secondary" size="sm" disabled={retrying === i.id} onClick={() => void retry(i)}>
-                    {retrying === i.id ? "Starting…" : "Resume writing"}
-                  </Button>
-                }
-              />
-            ))}
-          </Ledger>
-        </Block>
+      {writing.length > 0 || failed.length > 0 ? (
+        <Disclosure label="Activity" count={writing.length + failed.length}>
+          {writing.length > 0 ? (
+            <Block index="In progress" title="Currently writing" aside={<span>{writing.length}</span>}>
+              <Ledger label="Videos being written">
+                {writing.map((i) => (
+                  <LedgerRow
+                    key={i.id}
+                    href={`/research/ideas/${i.id}?tab=script`}
+                    lead={<Status kind="running">Writing</Status>}
+                    title={i.title}
+                    detail={when(i)}
+                    actions={
+                      <WritingControls id={i.id} title={i.title} onChanged={() => void load()} />
+                    }
+                  />
+                ))}
+              </Ledger>
+            </Block>
+          ) : null}
+          {failed.length > 0 ? (
+            <Block index="Paused" title="Pick up where it stopped" aside={<span>{failed.length}</span>}>
+              <Ledger label="Scripts that stopped">
+                {failed.map((i) => (
+                  <LedgerRow
+                    key={i.id}
+                    href={`/research/ideas/${i.id}?tab=script`}
+                    lead={<Status kind="failed">Stopped</Status>}
+                    title={i.title}
+                    detail={when(i)}
+                    actions={
+                      <Button variant="secondary" size="sm" disabled={retrying === i.id} onClick={() => void retry(i)}>
+                        {retrying === i.id ? "Starting…" : "Resume writing"}
+                      </Button>
+                    }
+                  />
+                ))}
+              </Ledger>
+            </Block>
+          ) : null}
+        </Disclosure>
       ) : null}
 
       <Block
@@ -827,6 +883,24 @@ export function ScriptsWorkspace() {
         )}
         {feed?.more ? <Unavailable>Showing your {FEED_PAGE} most recent videos.</Unavailable> : null}
       </Block>
+
+      <Disclosure label="Research and execution">
+        <Ledger label="Technical record">
+          {library.slice(0, 8).map((i) => (
+            <LedgerRow
+              key={i.id}
+              href={`/research/ideas/${i.id}?tab=script`}
+              lead={
+                <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+                  {i.run_id ? "run" : "—"}
+                </span>
+              }
+              title={i.title}
+              detail={`${i.evidence_count ?? 0} evidence · ${i.verdict ?? "unrated"}${i.score != null ? ` · score ${i.score}` : ""}`}
+            />
+          ))}
+        </Ledger>
+      </Disclosure>
     </div>
   );
 }

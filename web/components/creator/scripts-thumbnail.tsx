@@ -90,9 +90,11 @@ export function ThumbnailConcept({
 }) {
   const h = seedFrom(ideaId, direction ?? title);
   const bg = BG[h % BG.length];
-  const accent = ACCENTS[(h >> 3) % ACCENTS.length];
+  const accent = ACCENTS[(h >>> 3) % ACCENTS.length];
   const ink = bg === "#151515" || bg === "#FF725E" ? "#F5F2EA" : "#151515";
-  const Frame = FRAMES[(h >> 5) % FRAMES.length];
+  // Unsigned shift: a seed above 2^31 made `h >> 5` negative, so FRAMES[-1]
+  // was undefined and the whole thumbnail (and the card) crashed.
+  const Frame = FRAMES[(h >>> 5) % FRAMES.length];
   const caption = (direction || "Frame the payoff in the first second.").trim();
   const short =
     caption.length > 72 ? `${caption.slice(0, 69).trim()}…` : caption;
