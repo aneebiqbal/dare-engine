@@ -7001,19 +7001,33 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             develop_ids = {id(c) for c in developable[:script_budget]}
             counters["development_threshold"] = threshold
             counters["developable"] = len(develop_ids)
-            # Script-first: only the winner (and any other script-budget slot)
-            # becomes a creator-facing video_idea. The rest stay in
-            # creative_candidates as private working material — never an Ideas
-            # inventory the creator has to triage.
-            visible = [
-                (index, candidate) for index, candidate in enumerate(qualified)
-                if id(candidate) in develop_ids and not candidate.get("rescued")
-            ]
-            counters["private_concepts"] = max(0, len(qualified) - len(visible))
+            # Script-first: only the winner (script budget) becomes a
+            # creator-facing video_idea with a script. Quick (budget 0) still
+            # surfaces at most one concept-level idea so the creator can ask
+            # for a script — never the whole private pool. Everything else
+            # stays in creative_candidates.
+            if script_budget > 0:
+                visible_indexes = [
+                    i for i, c in enumerate(qualified)
+                    if id(c) in develop_ids and not c.get("rescued")
+                ]
+            else:
+                visible_indexes = [
+                    i for i, c in enumerate(qualified)
+                    if not c.get("rescued")
+                ][:TARGET_CANDIDATES]
+            visible_ids = {id(qualified[i]) for i in visible_indexes}
+            counters["private_concepts"] = max(0, len(qualified) - len(visible_indexes))
             with db.session() as conn:
                 with conn.cursor() as cur:
-                    for index, candidate in visible:
-                        state = "generating"
+                    for index in visible_indexes:
+                        candidate = qualified[index]
+                        if candidate.get("rescued"):
+                            state = "none"
+                        elif id(candidate) in develop_ids:
+                            state = "generating"
+                        else:
+                            state = "none"
                         idea_id, created = ideas.save_concept(
                             cur, topic_id=topic_id, run_id=run_id,
                             candidate=candidate,
@@ -7048,7 +7062,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                     # candidates so recovery / admin can still inspect them.
                     private = [
                         c for c in qualified
-                        if id(c) not in develop_ids or c.get("rescued")
+                        if id(c) not in visible_ids or c.get("rescued")
                     ]
                     if private:
                         try:

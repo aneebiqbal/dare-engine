@@ -613,6 +613,7 @@ def _wire(monkeypatch, retrieval_counters=None, fill_raises=None):
         "stats": {"generated": 2, "rounds": 1, "rejected_generic": 0,
                   "rejected_duplicate": 0, "rejected_already_covered": 0,
                   "rejected_gates": 0}, "fallback": False})
+    monkeypatch.setattr(intel, "persist_creative", lambda *a, **k: 0)
     monkeypatch.setattr(intel, "generate_angles", lambda *a, **k: pytest.fail("model angles"))
     monkeypatch.setattr(intel.claim_plan, "plan_evidence", lambda *a, **k: ({"facts": []}, False))
 
@@ -671,10 +672,10 @@ def test_the_first_script_is_saved_before_its_package_and_angles_are_determinist
     # the script checkpoint is written between the save and the fill call, so a
     # resumed run never rewrites a saved script because packaging was pending
     assert ("progress", "script", "script:0") in events[first_attach:first_fill]
-    assert [e[1] for e in events if e[0] == "write_script"] == [True, True], \
-        "scripts inside a run defer their packaging"
+    assert [e[1] for e in events if e[0] == "write_script"] == [True], \
+        "the one flagship script inside a run defers its packaging"
     assert scripts._package_deferred.get() is False, "reset after the run"
-    assert kinds.count("set_angles") == 2 and "creator_read" in kinds
+    assert kinds.count("set_angles") == 1 and "creator_read" in kinds
     assert kinds.count("creator_read") == 1, "creator context read once per run"
     counters = result["counters"]
     assert counters["angles_modelled"] == 0 and counters["angles_source"] == "deterministic"
@@ -682,15 +683,15 @@ def test_the_first_script_is_saved_before_its_package_and_angles_are_determinist
     for stage in ("plan", "retrieve", "demand", "cluster", "gap", "qualify", "ideate",
                   "critique", "gate", "script:0", "package:0", "angle", "validate", "save"):
         assert stage in counters["stage_seconds"], stage
-    assert [r["package"] for r in counters["idea_progress"]] == ["ready", "ready"]
+    assert [r["package"] for r in counters["idea_progress"]] == ["ready"]
 
 
 def test_a_packaging_call_that_cannot_run_never_parks_or_fails_the_run(monkeypatch):
     events = _wire(monkeypatch, fill_raises=RemotePending("job-1"))
     result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
-    assert result["counters"]["scripts"] == 2 and not result.get("budget_exhausted")
+    assert result["counters"]["scripts"] == 1 and not result.get("budget_exhausted")
     rows = result["counters"]["idea_progress"]
-    assert [r["package"] for r in rows] == ["pending", "pending"]
+    assert [r["package"] for r in rows] == ["pending"]
     assert "still pending" in rows[0]["package_error"]
     patches = [e for e in events if e[0] == "patch"]
     assert patches and all(p[2] == ("package_error",) for p in patches), \
@@ -1313,7 +1314,7 @@ def test_the_first_qualified_idea_is_saved_before_ideation_ends_and_scripted_fir
     assert counters["first_idea_early"] is True
     assert counters["first_idea_seconds"] <= counters["stage_seconds"]["ideate"] + 1
     writes = [e for e in events if e[0] == "write_script"]
-    assert len(writes) == 2
+    assert len(writes) == 1, "script-first writes one flagship"
     assert result["candidates"][0]["title"] == "Resolve 20 proxy test number 1", \
         "the idea already shown is scripted first"
 

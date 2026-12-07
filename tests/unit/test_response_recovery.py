@@ -102,9 +102,15 @@ def test_background_pass_survives_a_failing_step(monkeypatch):
     monkeypatch.setattr(rr, "sweep", boom)
     from app import candidate_recovery
 
-    monkeypatch.setattr(candidate_recovery, "recover", lambda **k: {"created": 2, "ideas": []})
+    # Script-first: the automatic sweep no longer mints exploratory ideas.
+    # recover must not be required for the pass to succeed.
+    called = []
+    monkeypatch.setattr(candidate_recovery, "recover",
+                        lambda **k: called.append(k) or {"created": 2, "ideas": []})
     out = autonomous_recovery.run_once()
-    assert "db down" in out["replies_error"] and out["concepts"] == {"created": 2}
+    assert "db down" in out["replies_error"]
+    assert out["concepts"] == {"skipped": "script_first", "delivered": 0}
+    assert called == [], "auto exploratory recovery stays off"
 
 
 def test_an_ideation_call_gets_a_bounded_grace_and_other_calls_get_none(monkeypatch):

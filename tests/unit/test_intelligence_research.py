@@ -432,7 +432,8 @@ def test_ideation_retries_only_when_the_first_round_qualifies_nothing(monkeypatc
     assert "The Ultimate Guide to Central Banks" in prompts[1]
     assert "generic packaging" in prompts[1]
     assert "Before you answer, check every candidate" in prompts[0]
-    assert len(out["candidates"]) == 2
+    # Script-first keeps one developed winner even when two qualify.
+    assert len(out["candidates"]) == 1
     assert out["stats"]["generated"] == 3 and out["stats"]["rejected_generic"] == 1
     assert out["rejected"][0]["gates"] == ["generic_packaging"]
 
@@ -458,7 +459,8 @@ def test_one_ideation_pass_is_enough_when_three_qualify(monkeypatch):
     out = intelligence.ideate({"id": "u"}, _topic(), [
         _record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")],
         record_rules=False)
-    assert len(calls) == 1 and len(out["candidates"]) == 3
+    # Three qualify; script-first keeps one developed winner.
+    assert len(calls) == 1 and len(out["candidates"]) == 1
     for candidate in out["candidates"]:
         assert candidate["qualification"]["gates"] == []
         assert candidate["qualification"]["evidence_authority"]["official"] == 1
@@ -1142,6 +1144,9 @@ def _wire_run(monkeypatch, mode, script_results):
                   "rejected_duplicate": 0, "rejected_already_covered": 0,
                   "rejected_gates": 0},
         "fallback": False})
+    # Private-pool persistence must not open a real DB during the unit run.
+    monkeypatch.setattr(intel, "persist_creative",
+                        lambda *a, **k: events.append(("persist_creative", len(a))) or 0)
 
     def angles(user, topic, candidate, recs, creator):
         events.append(("angles", candidate["title"]))
@@ -1190,53 +1195,49 @@ def _bad(reason):
 
 def test_run_saves_each_concept_first_then_updates_it_as_its_script_lands(monkeypatch):
     reason = "the script has 210 spoken words; a long-form script needs at least 520"
-    events, progress = _wire_run(monkeypatch, "daily", [_ok(), _bad(reason), _ok(701)])
+    # Script-first: one flagship idea/script. A failed write still leaves the
+    # idea visible with a recoverable failed state.
+    events, progress = _wire_run(monkeypatch, "daily", [_bad(reason)])
     result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     kinds = [e[0] for e in events]
-    # every concept is saved (script generating) before any script is written
-    assert kinds[:3] == ["save_concept"] * 3
-    assert all(e[2] == "generating" for e in events[:3])
-    # every script is written before any optional competing angle is generated
-    last_script = max(i for i, k in enumerate(kinds) if k == "write_script")
-    assert kinds.index("set_angles") > last_script
-    assert kinds.count("write_script") == 3
-    assert [e for e in events if e[0] == "attach_script"] == [
-        ("attach_script", "idea-0"), ("attach_script", "idea-2")]
+    assert kinds[0] == "save_concept"
+    assert events[0][2] == "generating"
+    assert kinds.count("write_script") == 1
+    assert kinds.count("save_concept") == 1
+    assert [e for e in events if e[0] == "attach_script"] == []
     assert [e for e in events if e[0] == "fail_script"] == [
-        ("fail_script", "idea-1", reason)]
+        ("fail_script", "idea-0", reason)]
     counters = result["counters"]
     assert [(r["idea_id"], r["script_state"]) for r in counters["idea_progress"]] == [
-        ("idea-0", "ready"), ("idea-1", "failed"), ("idea-2", "ready")]
-    assert counters["idea_progress"][1]["error"] == reason
-    assert counters["idea_progress"][2]["words"] == 701
+        ("idea-0", "failed")]
+    assert counters["idea_progress"][0]["error"] == reason
     assert (counters["ideas"], counters["scripts"], counters["scripts_failed"],
-            counters["scripts_generating"]) == (3, 2, 1, 0)
-    assert result["idea_ids"] == ["idea-0", "idea-1", "idea-2"]
+            counters["scripts_generating"]) == (1, 0, 1, 0)
+    assert result["idea_ids"] == ["idea-0"]
     assert result["rejected"][0]["gates"] == ["generic_packaging"]
     assert result["no_new_opportunities"] is False
-    # the activity poll saw the ideas arrive one state at a time
     seen = [
         [r["script_state"] for r in p["counters"]["idea_progress"]]
         for p in progress if p.get("counters") and p["counters"].get("idea_progress")
     ]
-    assert ["generating"] * 3 in seen
-    assert ["ready", "generating", "generating"] in seen
-    assert ["ready", "failed", "generating"] in seen
-    assert seen[-1] == ["ready", "failed", "ready"]
+    assert ["generating"] in seen
+    assert seen[-1] == ["failed"]
     checkpoints = [p["checkpoint"] for p in progress if p.get("checkpoint")]
     assert (checkpoints.index("gate") < checkpoints.index("script:0")
             < checkpoints.index("angle") < checkpoints.index("validate"))
-    assert {"script:0", "script:1", "script:2", "validate", "save"} <= set(checkpoints)
+    assert {"script:0", "validate", "save"} <= set(checkpoints)
 
 
 def test_quick_run_saves_concepts_and_writes_no_script(monkeypatch):
     events, _ = _wire_run(monkeypatch, "quick", [])
     result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="quick")
     kinds = [e[0] for e in events]
-    assert kinds == ["save_concept"] * 3, "concept-level ideas, no angles, no scripts"
-    assert all(e[2] == "none" for e in events)
-    assert result["counters"]["ideas"] == 3 and result["counters"]["scripts"] == 0
-    assert len(result["idea_ids"]) == 3
+    # Quick still surfaces one concept-level idea; the private pool stays private.
+    assert kinds.count("save_concept") == 1, "one concept-level idea, no angles, no scripts"
+    assert "write_script" not in kinds and "set_angles" not in kinds
+    assert all(e[2] == "none" for e in events if e[0] == "save_concept")
+    assert result["counters"]["ideas"] == 1 and result["counters"]["scripts"] == 0
+    assert len(result["idea_ids"]) == 1
 
 
 def test_a_crashing_run_leaves_no_idea_claiming_a_script_is_coming(monkeypatch):
@@ -1249,12 +1250,12 @@ def test_a_crashing_run_leaves_no_idea_claiming_a_script_is_coming(monkeypatch):
     monkeypatch.setattr(intelligence, "write_script", boom)
     with pytest.raises(RuntimeError):
         intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
-    assert [e[0] for e in events][:3] == ["save_concept"] * 3
+    assert [e[0] for e in events][:1] == ["save_concept"]
     assert events[-1][0] == "fail_pending" and "worker vanished" in events[-1][1]
 
 
 def test_angles_that_cannot_fit_never_fail_a_run_whose_scripts_are_done(monkeypatch):
-    events, _ = _wire_run(monkeypatch, "daily", [_ok(), _ok(), _ok()])
+    events, _ = _wire_run(monkeypatch, "daily", [_ok()])
     # The model pass is opt-in; with it on, running out of time still only
     # falls back to deterministic angles.
     monkeypatch.setattr(intelligence.settings, "research_model_angles", True)
@@ -1266,11 +1267,11 @@ def test_angles_that_cannot_fit_never_fail_a_run_whose_scripts_are_done(monkeypa
     result = intelligence.execute_topic_run("run", "topic", {"id": "u"}, mode="complete")
     # a finished run, not a budget failure
     assert not result.get("budget_exhausted")
-    assert result["counters"]["scripts"] == 3
+    assert result["counters"]["scripts"] == 1
     assert result["counters"]["angles_skipped_budget"] is True
     assert result["counters"]["angles_modelled"] == 0
-    # deterministic angles are still attached to every idea
-    assert [e[0] for e in events].count("set_angles") == 3
+    # deterministic angles are still attached to the flagship idea
+    assert [e[0] for e in events].count("set_angles") == 1
 
 
 def test_an_expired_budget_stops_the_run_and_reports_the_real_reason(monkeypatch):
@@ -1461,8 +1462,9 @@ def test_premise_tournament_runs_only_when_the_budget_allows():
 
 
 def test_a_rich_clock_keeps_extra_concepts_in_a_second_call(monkeypatch):
-    """One reply stays at four. Extra concepts are another develop call, and only
-    when the clock can still start a script."""
+    """Script-first: a tight clock keeps one winner. A rich clock may keep a
+    second developed concept for the bounded improvement slot — never a desk of
+    six concepts."""
     titles = [
         "The 12 Votes That Set the Price of Your Mortgage",
         "Why the Dollar Is in 58% of the World's Reserves",
@@ -1489,14 +1491,15 @@ def test_a_rich_clock_keeps_extra_concepts_in_a_second_call(monkeypatch):
     records = [_record("rss", "https://www.federalreserve.gov/p1", "FOMC statement")]
     tight = intelligence.ideate(
         {"id": "u"}, _topic(), records, record_rules=False, remaining_seconds=30)
-    assert len(calls) == 1 and len(tight["candidates"]) == 4
-    assert tight["stats"]["developed_limit"] == 4
+    assert len(calls) == 1 and len(tight["candidates"]) == 1
+    assert tight["stats"]["developed_limit"] == 1
 
     calls.clear()
     rich = intelligence.ideate(
         {"id": "u"}, _topic(), records, record_rules=False, remaining_seconds=10_000)
-    assert len(calls) == 2 and len(rich["candidates"]) == 6
-    assert rich["stats"]["developed_limit"] == 6
+    # First reply already fills the ceiling (2); no second develop call.
+    assert len(calls) == 1 and len(rich["candidates"]) == 2
+    assert rich["stats"]["developed_limit"] == 2
 
 
 def test_ideate_skips_the_premise_tournament_when_the_budget_is_tight(monkeypatch):
@@ -1541,8 +1544,8 @@ def test_an_unknown_archetype_does_not_discard_the_whole_reply():
 
 
 def test_one_extra_candidate_is_kept_to_the_ceiling_not_rejected():
-    """The model returned five concepts when four were asked for; maxItems made
-    that a schema mismatch too."""
+    """Extra items beyond the schema ask are capped at DEVELOPED_CEILING, not
+    rejected as a schema mismatch."""
     labelled = [{"id": "e1", "url": "https://x.test/1",
                  "title": "Rate decision votes",
                  "summary": "The votes behind the rate decision.",
@@ -1552,7 +1555,7 @@ def test_one_extra_candidate_is_kept_to_the_ceiling_not_rejected():
                       f"Follow decision {i}", source_ids=["e1"])
            for i in range(5)]
     shaped = intelligence.shape_candidates(raw, labelled)
-    assert len(shaped) == 5
+    assert len(shaped) == intelligence.DEVELOPED_CEILING
 
     # More than the ceiling is still capped, not rejected.
     shaped = intelligence.shape_candidates(

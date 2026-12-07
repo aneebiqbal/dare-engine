@@ -27,7 +27,7 @@ import worker_client  # noqa: E402
 def test_candidate_schemas_require_at_least_one_candidate():
     gen = intelligence.CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]
     legacy = intelligence.LEGACY_CANDIDATE_SCHEMA["properties"]["candidates"]
-    assert gen["minItems"] == 2 and gen["maxItems"] >= gen["minItems"]
+    assert gen["minItems"] == 1 and gen["maxItems"] >= gen["minItems"]
     assert legacy["minItems"] == 1
 
 
@@ -402,14 +402,14 @@ def test_regenerate_returns_immediately_and_writes_in_the_background(monkeypatch
     monkeypatch.setattr(ideas, "_set_script_state",
                         lambda cur, i, state, error=None: states.append(state) or True)
     monkeypatch.setattr(ideas, "enqueue_script_job",
-                        lambda cur, iid, uid, gen, mode="rewrite": enqueued.append(
-                            (iid, uid, gen, mode)) or "job-1")
+                        lambda cur, iid, uid, gen, mode="rewrite", **kw: enqueued.append(
+                            (iid, uid, gen, mode, kw.get("creator_priority"))) or "job-1")
 
     out = ideas.regenerate_idea(idea["id"], None)
     assert out["script_state"] == "generating" and out["queued"] is True
     assert states == ["generating"]
     # Durable: a job is enqueued, not a thread started inside the API process.
-    assert enqueued == [(idea["id"], "u1", 0, "new")]
+    assert enqueued == [(idea["id"], "u1", 0, "new", True)]
 
 
 def test_a_partial_script_is_rewritten_not_retried(monkeypatch):
@@ -451,12 +451,12 @@ def test_a_partial_script_is_rewritten_not_retried(monkeypatch):
     monkeypatch.setattr(ideas, "_set_script_state",
                         lambda cur, i, state, error=None: True)
     monkeypatch.setattr(ideas, "enqueue_script_job",
-                        lambda cur, iid, uid, gen, mode="rewrite": enqueued.append(
-                            (iid, uid, gen, mode)) or "job-1")
+                        lambda cur, iid, uid, gen, mode="rewrite", **kw: enqueued.append(
+                            (iid, uid, gen, mode, kw.get("creator_priority"))) or "job-1")
 
     ideas.regenerate_idea(idea["id"], None)
     # A stored version with no narrative is a rewrite, not a first write.
-    assert enqueued == [(idea["id"], "u1", 0, "rewrite")]
+    assert enqueued == [(idea["id"], "u1", 0, "rewrite", True)]
 
 
 def test_background_writer_never_leaves_an_idea_generating(monkeypatch):
