@@ -87,6 +87,20 @@ PERSONA_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
     "publishing_cadence": ("Planned cadence", ("publishing_cadence",)),
     "preferred_duration": ("Video length", ("preferred_duration",)),
     "tone": ("Tone", ("tone",)),
+    "humor": ("Humor", ("humor", "humour", "humor_style")),
+    "storytelling_style": ("Storytelling style", ("storytelling_style", "narrative_style")),
+    "technical_depth": ("Technical depth", ("technical_depth", "depth")),
+    "energy": ("Energy", ("energy", "energy_level")),
+    "opening_style": ("Opening style", ("opening_style",)),
+    "preferred_mechanisms": (
+        "Preferred creative mechanisms",
+        ("preferred_mechanisms", "creative_mechanisms"),
+    ),
+    "rejected_mechanisms": (
+        "Rejected creative mechanisms",
+        ("rejected_mechanisms", "avoid_mechanisms"),
+    ),
+    "liked_scripts": ("Example scripts you like", ("liked_scripts", "example_scripts")),
     "goals": ("Goals", ("goals",)),
     "expertise": ("Experience", ("expertise",)),
     "expertise_areas": ("First-hand knowledge", ("expertise_areas",)),
@@ -109,9 +123,12 @@ MODEL_FIELDS = {
 # records, not opinions, so they are not editable.
 EDITABLE = set(PERSONA_FIELDS) | set(STRATEGY_FIELDS) | set(MODEL_FIELDS)
 # Persona fields that, when empty, the interview should still ask about.
-INTERVIEW_FIELDS = ("audience", "audience_level", "formats", "weekly_time",
-                    "publishing_cadence", "preferred_duration", "tone", "expertise",
-                    "differentiation", "avoid", "equipment", "languages", "goals")
+INTERVIEW_FIELDS = (
+    "audience", "audience_level", "formats", "weekly_time",
+    "publishing_cadence", "preferred_duration", "tone", "humor",
+    "storytelling_style", "technical_depth", "energy", "opening_style",
+    "expertise", "differentiation", "avoid", "equipment", "languages", "goals",
+)
 
 # Things the public Data API cannot know; a model may not claim them either.
 _ANALYTICS = re.compile(

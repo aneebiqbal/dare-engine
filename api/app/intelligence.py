@@ -52,39 +52,34 @@ MAX_RECOVERY_ROUNDS = min(2, max(0, MAX_IDEATION_ROUNDS - 1))
 # One local structured reply reliably holds four concepts; a fifth/sixth
 # requires another develop call when the clock still covers a script reserve.
 # Scripts may continue past the run budget via ``continue_scripts``.
-TARGET_CANDIDATES = 4
-DEVELOPED_CEILING = 6
-MAX_SCRIPTS_PER_RUN = 6  # mandate: five-to-six qualified packages per full run
-# Mandate §8: compare many concise premises before writing full scripts.
-# Short fields only. 10–16 is the pool when ``premise_tournament_allowed``
-# says the clock can still start a script; a tight clock skips the pass.
-# Full concepts stay at ``TARGET_CANDIDATES`` after ``rank_premises``.
-# Measured 2026-12-05 on qwen3.6:35b-mlx: 16 premises cost ~8,600 completion
-# tokens (~400 of them hidden reasoning) and ~135 s of generation. Eight premises
-# still leaves a real ranking pool for 4-6 developed concepts and roughly halves
-# that cost, which is the difference between an idea in four minutes and none.
-PREMISE_TOURNAMENT_MIN = 6
-PREMISE_TOURNAMENT_MAX = 8
+# Script-first (Clipdesk 3.0): one creative mission invents many *private*
+# premises, develops one winner, and delivers one creator-facing script.
+# Full concept objects stay small; the ten-premise pool is compact fields only.
+TARGET_CANDIDATES = 1
+DEVELOPED_CEILING = 2  # winner + one bounded improvement pass when needed
+MAX_SCRIPTS_PER_RUN = 1  # a healthy mission ends with one complete script
+# Compact premises before any full concept. Ten distinct creative mechanisms;
+# only the ranked winners steer the single develop call. Measured 2026-12-05:
+# 8 premises ~half the cost of 16; 10 is the mandate pool with think=False.
+PREMISE_TOURNAMENT_MIN = 8
+PREMISE_TOURNAMENT_MAX = 10
 # One short premise call. A script still needs its reserve afterwards, so a
 # tight clock skips the comparison and develops the usual shortlist.
 PREMISE_TOURNAMENT_RESERVE_SECONDS = 70
 # Output ceilings per call, in completion tokens. They bound what one model
 # reply may cost; the schemas already cap item counts, so these catch a model
 # that explains at length inside each item.
-# Measured completion sizes on this model: 7,130-8,583 tokens for 10-16
-# premises and 6,448-8,009 for four concepts. The ceilings are set above those
-# so they bound a runaway reply without truncating a real one — a truncated JSON
-# reply is a total failure, an over-long one is only slow.
-PREMISE_TOURNAMENT_MAX_TOKENS = 9000
-CANDIDATE_MAX_TOKENS = 9000
+# Premises are short fields; the old 9k ceiling was sized for 16 verbose items.
+PREMISE_TOURNAMENT_MAX_TOKENS = 4500
+CANDIDATE_MAX_TOKENS = 4500
 
 
 def developed_limit(remaining_seconds: float | None = None) -> int:
     """How many developed concepts this run may keep.
 
-    Four fit one local reply. Up to six when the remaining clock covers
-    another develop call and still leaves a script reserve. A missing clock
-    stays at four: a caller that did not opt in does not pay for the extra call.
+    Script-first keeps one winner. A second developed concept is only for the
+    bounded improvement pass when the first fails hard gates and the clock still
+    covers a script. A missing clock stays at one.
     """
     if remaining_seconds is None:
         return TARGET_CANDIDATES
@@ -96,20 +91,15 @@ def developed_limit(remaining_seconds: float | None = None) -> int:
 
 def premise_tournament_allowed(mode: str | None,
                                remaining_seconds: float | None = None) -> bool:
-    """Whether this run can compare 10–16 premises and still start a script.
+    """Whether this run can compare ~10 compact premises and still start a script.
 
-    The tournament exists to compare premises *before writing scripts*, and its
-    winners only steer the develop call. Measured 2026-12-05 on this machine:
-    304 s and 6,447 completion tokens for six premises, on top of the 289 s /
-    6,262-token develop call that produces the ideas by itself. An ideas-only
-    run (quick, standard, autonomous) therefore does not pay for it; complete
-    and deep do, because they go on to scripts.
-
-    A missing clock means the caller did not opt out. A clock that cannot cover
-    the pass plus one script develops the usual shortlist instead.
+    Script-first missions (standard, autonomous, complete, deep) always prefer
+    the tournament so ten private mechanisms are ranked before one develops.
+    Quick stays ideas-only and skips it. A clock that cannot cover the pass plus
+    one script develops the shortlist instead.
     """
     current = normalise_mode(mode)
-    if current in ("quick", "standard", "autonomous"):
+    if current == "quick":
         return False
     if remaining_seconds is None:
         return True
@@ -496,14 +486,10 @@ CANDIDATE_GENERATE_SCHEMA = json.loads(json.dumps(CANDIDATE_SCHEMA))
 CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["items"]["properties"].pop(
     "ratings", None
 )
-# Four developed concepts fit the local worker's bounded reply; a fifth in
-# the same reply does not, and a truncated reply loses all of them. The schema
-# caps one reply at TARGET_CANDIDATES. A fifth concept is a later call.
-# A model that returns one more concept than the schema allows used to lose the
-# whole reply ("5 is greater than the maximum of 4", measured 2026-12-05). The
-# contract now allows a little more and the code keeps the first four.
-CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["maxItems"] = TARGET_CANDIDATES + 4
-CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["minItems"] = 2
+# Script-first develops one winner (optional second as a bounded improvement).
+# Allow a spare slot so an extra object does not invalidate the whole reply.
+CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["maxItems"] = max(3, TARGET_CANDIDATES + 2)
+CANDIDATE_GENERATE_SCHEMA["properties"]["candidates"]["minItems"] = 1
 # Schema-constrained decoding writes ONLY required fields (shortest valid
 # path). With just title/angle/source_ids required, the model omitted the hook
 # and every concept field, and all 12 concepts of a 3-round run (8b3251e9)
@@ -2839,6 +2825,16 @@ def creator_brief(creator: dict | None, topic: dict) -> str:
             if x), False),
         ("Time available", creator.get("time_availability"), False),
         ("Content pillars", ", ".join(str(p) for p in pillars), False),
+        ("Tone", _text("tone"), False),
+        ("Humor", creator.get("humor") or creator.get("humor_style"), False),
+        ("Storytelling style", creator.get("storytelling_style"), False),
+        ("Technical depth", creator.get("technical_depth"), False),
+        ("Energy", creator.get("energy"), False),
+        ("Opening style", creator.get("opening_style"), False),
+        ("Preferred video length", creator.get("preferred_duration"), False),
+        ("Preferred creative mechanisms", _text("preferred_mechanisms"), False),
+        ("Rejected creative mechanisms", _text("rejected_mechanisms"), True),
+        ("Example scripts the creator likes", _text("liked_scripts"), False),
         ("Goals", _text("goals"), False),
         ("Strategy", strategy.get("positioning") if isinstance(strategy, dict) else "",
          False),
@@ -2971,15 +2967,24 @@ def run_premise_tournament(user: dict, topic: dict, records: list[dict],
         f"Propose {PREMISE_TOURNAMENT_MIN}–{PREMISE_TOURNAMENT_MAX} concise "
         "video premises. Each is ONE sentence the viewer remembers, a specific "
         "title (not a release announcement), one playbook archetype, and effort "
-        "quick|moderate|heavy. Vary archetypes. Prefer an entertaining premise "
-        "a stranger understands in one sentence. Every premise is a question "
-        "whose answer is not obvious — a curiosity, never a subject overview. "
-        "Use a technical comparison only when the unknown result is the point. "
-        "A software release or changelog is evidence, not a premise.\n"
+        "quick|moderate|heavy. Each premise must use a DIFFERENT creative "
+        "mechanism — interesting constraints, unexpected competitions, "
+        "surprising experiments, escalating challenges, visual transformations, "
+        "funny misunderstandings, counterintuitive discoveries, familiar things "
+        "used in unexpected ways, or compelling questions with visible answers. "
+        "Do NOT write ten rewrites of the same title. Reject generic packaging: "
+        "no top-ten lists, no 'how AI is changing the world', no 'future of X', "
+        "no 'why this technology matters', no ordinary tutorials unless the "
+        "creator asked for one. Prefer an entertaining premise a stranger "
+        "understands in one sentence. Every premise is a question whose answer "
+        "is not obvious — a curiosity, never a subject overview. Use a "
+        "technical comparison only when the unknown result is the point. A "
+        "software release or changelog is evidence, not a premise.\n"
         "Keep each premise to one sentence of at most ~30 words and each title "
         "under 15 words; a premise that explains at length costs the run its "
         "idea budget.\n"
         + pb.archetype_brief()
+        + pb.mechanism_brief()
         + steer_prompt({**(steer or {}), "wanted": PREMISE_TOURNAMENT_MAX})
     )
     model = settings.creative_model or settings.script_model or None
@@ -5279,7 +5284,9 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
         # The reply schema requires at least two candidates. Asking for the
         # one remaining slot still accepts two and the slice below keeps
         # ``limit``.
-        round_steer["wanted"] = min(TARGET_CANDIDATES, max(2, need)) if need else 2
+        # Ask for the remaining develop slots (usually one winner). Schema
+        # minItems is 1 so a single strong concept is a valid reply.
+        round_steer["wanted"] = max(1, min(DEVELOPED_CEILING, need or 1))
         if round_no > 1:
             round_steer["retry"] = [
                 {"title": r.get("title"),
@@ -5326,13 +5333,13 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
                     (topic or {}).get("name") or "")
                 recovery_steer_sent = True
                 stats["recovery_rounds"] = 1
-        # Opening round: rank 10–16 concise premises, then develop the winners
-        # (mandate §8). Skip when the budget cannot cover it, the creator
-        # already chose an opportunity, or the tournament call fails — full
-        # generate still runs.
-        # None and False skip the extra model call. The research run passes
-        # True only when the clock still covers the pass and a script.
-        run_tournament = bool(tournament) and bool(records) and not weak
+        # Opening round: rank ~10 compact premises, then develop the winner
+        # (Clipdesk 3.0). Skip only when there is no evidence, the budget
+        # cannot cover it, the creator already chose an opportunity, or the
+        # tournament call fails — full generate still runs. Weak evidence
+        # still ranks private premises: most web/feed evidence is "weak", and
+        # skipping left every standard mission with one unranked develop call.
+        run_tournament = bool(tournament) and bool(records)
         if (run_tournament and round_no == 1 and not tournament_winners
                 and not (round_steer.get("opportunity") or (steer or {}).get("opportunity"))):
             try:
@@ -6994,19 +7001,19 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             develop_ids = {id(c) for c in developable[:script_budget]}
             counters["development_threshold"] = threshold
             counters["developable"] = len(develop_ids)
+            # Script-first: only the winner (and any other script-budget slot)
+            # becomes a creator-facing video_idea. The rest stay in
+            # creative_candidates as private working material — never an Ideas
+            # inventory the creator has to triage.
+            visible = [
+                (index, candidate) for index, candidate in enumerate(qualified)
+                if id(candidate) in develop_ids and not candidate.get("rescued")
+            ]
+            counters["private_concepts"] = max(0, len(qualified) - len(visible))
             with db.session() as conn:
                 with conn.cursor() as cur:
-                    for index, candidate in enumerate(qualified):
-                        # A concept beyond the script budget is still a real
-                        # idea; it is saved at concept level and says so.
-                        # Rescued concepts are saved immediately but wait for an
-                        # explicit Complete script — polish may still be needed.
-                        if candidate.get("rescued"):
-                            state = "none"
-                        elif id(candidate) in develop_ids:
-                            state = "generating"
-                        else:
-                            state = "none"
+                    for index, candidate in visible:
+                        state = "generating"
                         idea_id, created = ideas.save_concept(
                             cur, topic_id=topic_id, run_id=run_id,
                             candidate=candidate,
@@ -7037,6 +7044,18 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                             }
                             if idea_id not in saved_ids:
                                 saved_ids.append(idea_id)
+                    # Persist non-visible qualified concepts as internal
+                    # candidates so recovery / admin can still inspect them.
+                    private = [
+                        c for c in qualified
+                        if id(c) not in develop_ids or c.get("rescued")
+                    ]
+                    if private:
+                        try:
+                            persist_creative(topic_id, "concept", private,
+                                             run_id=run_id)
+                        except Exception:  # noqa: BLE001 - never fail the gate
+                            pass
             cache["rejected"] = rejected
             cache["candidates"] = qualified
             cache["idea_rows"] = idea_rows
@@ -7870,18 +7889,18 @@ RESEARCH_MODES = ("quick", "standard", "complete", "deep", "autonomous")
 def mode_script_limit(mode: str, default: int) -> int:
     """How many ranked qualified concepts auto-proceed to script writing.
 
-    Quick stays ideas-only (a fast glance). Every other creative mission must
-    finish videos, not stockpile concepts: standard and autonomous develop the
-    cream of the crop (one flagship, at most two more). Complete/deep keep the
-    configured budget. Passing a score threshold still cannot override the
-    hard rejection gates that run before this budget is applied.
+    Quick stays ideas-only (a fast glance). Every other creative mission finishes
+    one video: the ranked winner becomes the only creator-facing script.
+    Complete/deep may still request more via ``default``, but the hard per-run
+    ceiling ``MAX_SCRIPTS_PER_RUN`` keeps the desk from flooding. Passing a
+    score threshold still cannot override the hard rejection gates.
     """
     mode = normalise_mode(mode)
     if mode == "quick":
         return 0
     if mode in ("standard", "autonomous"):
-        return min(3, max(1, int(default or 1)))
-    return max(0, int(default or 0))
+        return 1
+    return min(MAX_SCRIPTS_PER_RUN, max(0, int(default or 0)))
 
 
 def _mode_evidence_limit(mode: str, base: int) -> int:

@@ -505,14 +505,16 @@ function RemoteBody({ onNavigate, onCollapse }: { onNavigate?: () => void; onCol
 /* ------------------------------------------------------------ rail + sheet */
 
 export function ContextRail() {
-  const [pref, setPref] = useState<"auto" | "open" | "closed">("auto");
+  // Script-first: the Activity rail stays collapsed so Scripts / Today keep
+  // maximum width. Creators who open it once keep that preference.
+  const [pref, setPref] = useState<"auto" | "open" | "closed">("closed");
   const [customW, setCustomW] = useState<number | null>(null);
   const drag = useRef<{ startX: number; startW: number } | null>(null);
 
   useEffect(() => {
     try {
       const v = localStorage.getItem("clipdesk.rail");
-      setPref(v === "open" || v === "closed" ? v : "auto");
+      setPref(v === "open" || v === "closed" || v === "auto" ? v : "closed");
       const w = Number(localStorage.getItem("clipdesk.rail.w"));
       if (Number.isFinite(w) && w >= 280 && w <= 520) setCustomW(w);
     } catch {

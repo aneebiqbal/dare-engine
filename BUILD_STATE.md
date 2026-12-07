@@ -1,5 +1,33 @@
 # Build state
 
+## Clipdesk 3.0 script-first transform — 2026-12-07
+
+Canonical creative mission is now **ten private compact premises → rank → one
+developed winner → one creator-facing script**. Non-winners stay in
+`creative_candidates` and are no longer auto-flooded onto Ideas.
+`mode_script_limit(standard|autonomous) = 1`, `MAX_SCRIPTS_PER_RUN = 1`,
+Activity rail defaults collapsed, creator nav is Today → Scripts → Production →
+Shorts (Research/Ideas/Lab under Advanced). Scripts workspace gained channel
+filter, Archive view, and Prioritize / Pause / Finish controls wired to
+`POST /ideas/{id}/prioritize|resume-script|pause-script`.
+
+Production recovery (Breakthrough Pulse): **8** curated archived ready scripts
+restored to the library; active ready count **3 → 10**. Remaining archived ready
+scripts stay discoverable via Scripts → Archived. Buzzing FX / Scout channel
+names are not present; `hasnifx` and Clipdesk are.
+
+Human narration: `scripts.SYSTEM` / `NARRATION_SYSTEM` teach conversational
+spoken voice and name the habitual AI filler to avoid. Persona fields now
+include humor, storytelling style, technical depth, energy, opening style and
+preferred/rejected mechanisms.
+
+Gate: targeted unit `tests/unit/test_script_first_controls.py` + budget/tournament
+assertions **8 passed**; `tsc --noEmit` clean for Scripts workspace. Live
+3–5 minute end-to-end timing is still bounded by the single paired Mac and is
+not claimed as met by this change alone — see earlier measured tables below.
+
+Ledger: `docs/TRANSFORM_LEDGER.md`.
+
 ## Production package delivery — fixed and measured 2026-12-07
 
 A saved script's thumbnail, titles and description could stay `package_pending`

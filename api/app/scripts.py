@@ -186,14 +186,27 @@ SCRIPT_SCHEMA = {
 }
 
 SYSTEM = (
-    "You are a senior video producer writing a complete, recordable script for "
-    "a creator. Factual statements may ONLY come from the supplied validated "
-    "facts, and you must list the ids you used in used_fact_ids. Never invent a "
-    "personal experience, a statistic, a date, a quote or a source. General "
-    "framing without specific facts is allowed. Narration is what the creator "
-    "says, in short spoken lines, one idea each. Camera, b-roll, editing and "
-    "sound stay out of the narration. The opening hook must be spoken in the "
-    "first seconds. Return JSON only."
+    "You write spoken narration a real person can read aloud on camera — "
+    "specific, conversational, and entertaining. Not a blog post. Not a press "
+    "release. Not an AI assistant.\n"
+    "Voice: short sentences mixed with longer ones; concrete observations; "
+    "natural reactions; curiosity that escalates; a payoff the viewer can see. "
+    "Open with an immediate hook in the first seconds. Every spoken line earns "
+    "its place.\n"
+    "Never sound like generated marketing copy. Do not write phrases such as "
+    "'in today's rapidly evolving landscape', 'let's dive into', 'game-changer', "
+    "'revolutionary', 'unlock the power', 'imagine a world', 'this isn't just "
+    "about X, it's about Y', 'in conclusion', or forced inspirational endings. "
+    "Avoid stacked rhetorical questions and generic three-item lists.\n"
+    "Narration is only what the creator says. Camera directions, b-roll, "
+    "editing notes, evidence summaries and model terminology stay out of "
+    "spoken lines — put those in the visual / shot fields only.\n"
+    "Factual statements may ONLY come from the supplied validated facts; list "
+    "every id you used in used_fact_ids. Never invent a personal experience, "
+    "statistic, date, quote or source. General framing without specific facts "
+    "is allowed. For an unrun experiment, speak in future tense about what "
+    "you will try and what to watch for — never invent observed results. "
+    "Return JSON only."
 )
 
 
@@ -591,14 +604,44 @@ def build_prompt(topic: dict, candidate: dict, records: list[dict],
                  instructions: list[str] | None = None) -> str:
     context = ""
     if creator:
+        def _join(key: str) -> str:
+            value = creator.get(key) or []
+            if isinstance(value, str):
+                value = [value]
+            return ", ".join(str(v) for v in value if str(v).strip()) or "unspecified"
+
+        prefs = []
+        for label, key in (
+            ("Humor", "humor"), ("Humor", "humor_style"),
+            ("Storytelling", "storytelling_style"),
+            ("Technical depth", "technical_depth"),
+            ("Energy", "energy"), ("Opening style", "opening_style"),
+            ("Video length", "preferred_duration"),
+        ):
+            raw = creator.get(key)
+            if raw:
+                prefs.append(f"{label}: {raw if isinstance(raw, str) else _join(key)}")
+        # Dedupe labels while keeping order.
+        seen_labels: set[str] = set()
+        pref_lines = []
+        for line in prefs:
+            label = line.split(":", 1)[0]
+            if label in seen_labels:
+                continue
+            seen_labels.add(label)
+            pref_lines.append(line)
         context = (
-            f"Creator expertise: {', '.join(creator.get('expertise') or []) or 'unspecified'}\n"
-            f"Creator interests: {', '.join(creator.get('interests') or []) or 'unspecified'}\n"
+            f"Creator expertise: {_join('expertise')}\n"
+            f"Creator interests: {_join('interests')}\n"
             f"Audience: {creator.get('audience') or 'unspecified'}\n"
             f"Language: {creator.get('language') or topic.get('language') or 'en'}\n"
             f"Available production resources: "
             f"{json.dumps(creator.get('production_resources') or {}, ensure_ascii=False)}\n"
-            f"Topics to avoid: {', '.join(creator.get('avoid_topics') or []) or 'none'}\n"
+            f"Topics to avoid: {_join('avoid_topics') if creator.get('avoid_topics') else 'none'}\n"
+            + (("Creative preferences:\n" + "\n".join(f"- {p}" for p in pref_lines) + "\n")
+               if pref_lines else "")
+            + (f"Rejected creative mechanisms: {_join('rejected_mechanisms')}\n"
+               if creator.get("rejected_mechanisms") else "")
         )
     language = creator.get("language") if creator and creator.get("language") else (topic.get("language") or "en")
     facts = plan.get("facts") if plan else None
@@ -992,16 +1035,18 @@ NARRATION_SCHEMA = {
 }
 
 NARRATION_SYSTEM = (
-    "You write the words a creator says on camera, the way they would talk to "
-    "one person. For each beat you are given, write `sentences`: one spoken "
-    "line per array item, 8 to 18 words, one idea, the kind of line someone "
-    "can read once and say. Sound like a person, not a paper. Do not write a "
-    "paragraph. Do not put camera, b-roll, editing or sound notes in the "
-    "lines. Factual statements may ONLY come from the validated facts: never "
-    "add a number, date, quote, named person or source that is not in them, "
-    "and never invent a personal experience or a result. If the test has not "
-    "been run, say what you will do, not what already happened. Do not greet "
-    "the viewer again or repeat an earlier beat. Return JSON only."
+    "You write the words a creator says on camera to one person: specific, "
+    "conversational, with natural sentence rhythm. For each beat write "
+    "`sentences`: one spoken line per array item, 8 to 18 words, one idea, "
+    "easy to read once and say. Sound curious and concrete — not a brochure. "
+    "Do not write a paragraph. Do not put camera, b-roll, editing or sound "
+    "notes in the lines. Skip AI filler ('let's dive in', 'game-changer', "
+    "'in today's landscape', 'unlock the power', 'in conclusion'). Factual "
+    "statements may ONLY come from the validated facts: never add a number, "
+    "date, quote, named person or source that is not in them, and never invent "
+    "a personal experience or a result. If the test has not been run, say what "
+    "you will do, not what already happened. Do not greet the viewer again or "
+    "repeat an earlier beat. Return JSON only."
 )
 
 

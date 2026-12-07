@@ -653,6 +653,18 @@ export const api = {
       { reason, note },
     ),
   regenerateIdea: (id: string) => post<VideoIdea>(`/ideas/${id}/regenerate`, {}),
+  prioritizeIdea: (id: string) =>
+    post<VideoIdea & { control?: string; job_id?: string; display_status?: string }>(
+      `/ideas/${id}/prioritize`,
+      {},
+    ),
+  resumeScript: (id: string) =>
+    post<VideoIdea & { control?: string; job_id?: string }>(`/ideas/${id}/resume-script`, {}),
+  pauseScript: (id: string) =>
+    post<VideoIdea & { control?: string; cancelled_jobs?: number; display_status?: string }>(
+      `/ideas/${id}/pause-script`,
+      {},
+    ),
   deepenIdea: (id: string) =>
     post<{
       idea_id: string;

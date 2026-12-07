@@ -353,9 +353,9 @@ def test_ideation_prompt_sends_no_urls_and_citations_still_resolve(monkeypatch):
     assert fallback is False
     assert "https://" not in seen["prompt"] and '"provider"' not in seen["prompt"]
     assert out[0]["sources"] == [records[0]["source_url"]], "e99 was never shown"
-    # One extra concept over the asked-for four must not invalidate the reply.
+    # A spare slot over the asked-for winner must not invalidate the reply.
     assert (seen["schema"]["properties"]["candidates"]["maxItems"]
-            == intelligence.TARGET_CANDIDATES + 4)
+            == max(3, intelligence.TARGET_CANDIDATES + 2))
 
 
 def test_ideation_instructions_are_compact_and_keep_every_rule():

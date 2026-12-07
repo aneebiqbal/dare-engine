@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Block, Go, Ledger, LedgerRow, PageHead, Split, Unavailable } from "@/components/dash/kit";
+import { Block, Go, Ledger, LedgerRow, PageHead, Unavailable } from "@/components/dash/kit";
 import { InlineError } from "@/components/dashboard-sections";
-import { Button, Card, Mark, Skeleton, Status, useToast } from "@/components/ui";
+import { Button, Mark, Skeleton, Status, useToast } from "@/components/ui";
 import { api, type VideoIdea } from "@/lib/api";
 import { errorText } from "@/lib/channel-api";
 import { dashboardRequest, relativeTime, type IdeaSummary } from "@/lib/dashboard-api";
@@ -24,15 +24,20 @@ import { dashboardRequest, relativeTime, type IdeaSummary } from "@/lib/dashboar
  * otherwise fall off a 50-row window.
  */
 export const FEED_PAGE = 500;
-export type FeedFilter = "all" | "approved" | "rejected" | "in_production";
+export type FeedFilter = "all" | "approved" | "rejected" | "in_production" | "archived";
 export type Feed = { items: IdeaSummary[]; more: boolean };
 
 const s = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
 
-export async function loadIdeas(filter: FeedFilter = "all"): Promise<Feed> {
+export async function loadIdeas(
+  filter: FeedFilter = "all",
+  channelId: string | null = null,
+): Promise<Feed> {
+  const qs = new URLSearchParams({ filter, limit: String(FEED_PAGE) });
+  if (channelId) qs.set("channel_id", channelId);
   const r = await dashboardRequest<{ items?: unknown[]; next_before?: string | null }>(
     "GET",
-    `/ideas/feed?filter=${filter}&limit=${FEED_PAGE}`,
+    `/ideas/feed?${qs.toString()}`,
   );
   const items = (Array.isArray(r.items) ? r.items : [])
     .map((raw): IdeaSummary | null => {
@@ -218,27 +223,40 @@ function Readiness({ i }: { i: IdeaSummary }) {
   );
 }
 
-function CardActions({ id, title, archived }: { id: string; title: string; archived?: boolean }) {
+function CardActions({
+  id,
+  title,
+  archived,
+  writing,
+  onChanged,
+}: {
+  id: string;
+  title: string;
+  archived?: boolean;
+  writing?: boolean;
+  onChanged?: () => void;
+}) {
   const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const archive = async () => {
+  const [busy, setBusy] = useState<string | null>(null);
+  const run = async (key: string, action: () => Promise<unknown>, ok: string) => {
     if (busy) return;
-    setBusy(true);
+    setBusy(key);
     try {
-      await api.updateIdea(id, { status: "archived" });
-      toast("Archived", "success");
-      window.location.reload();
+      await action();
+      toast(ok, "success");
+      onChanged?.();
     } catch (e) {
-      toast(errorText(e, "Could not archive this video"), "danger");
+      toast(errorText(e, "That action could not finish."), "danger");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Go href={`/research/ideas/${id}?tab=script`} variant="primary">
-        Read complete script
+        Read script
       </Go>
+      <Go href={`/research/ideas/${id}?tab=script`}>Customize</Go>
       <Go href={`/research/ideas/${id}?tab=record`}>Filming guide</Go>
       <Go href={`/production/teleprompter/${id}`}>Teleprompter</Go>
       <a
@@ -248,12 +266,45 @@ function CardActions({ id, title, archived }: { id: string; title: string; archi
       >
         PDF<span className="sr-only"> of {title}</span>
       </a>
-      <Go href={`/research/ideas/${id}?tab=script`} variant="ghost">
-        Improve
-      </Go>
+      {writing ? (
+        <>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!!busy}
+            onClick={() => void run("prio", () => api.prioritizeIdea(id), "Prioritized — writing next")}
+          >
+            {busy === "prio" ? "…" : "Prioritize"}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={!!busy}
+            onClick={() => void run("pause", () => api.pauseScript(id), "Paused — progress kept")}
+          >
+            {busy === "pause" ? "…" : "Pause"}
+          </Button>
+        </>
+      ) : (
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={!!busy}
+          onClick={() => void run("finish", () => api.prioritizeIdea(id), "Finishing this script next")}
+        >
+          {busy === "finish" ? "…" : "Finish / improve"}
+        </Button>
+      )}
       {archived ? null : (
-        <Button size="sm" variant="ghost" disabled={busy} onClick={() => void archive}>
-          {busy ? "Archiving…" : "Archive"}
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={!!busy}
+          onClick={() =>
+            void run("arch", () => api.updateIdea(id, { status: "archived" }), "Archived")
+          }
+        >
+          {busy === "arch" ? "…" : "Archive"}
         </Button>
       )}
     </div>
@@ -261,7 +312,7 @@ function CardActions({ id, title, archived }: { id: string; title: string; archi
 }
 
 /** The flagship: editorial title, why it deserves time, storyboard, narration preview. */
-function FeaturedVideo({ i }: { i: IdeaSummary }) {
+function FeaturedVideo({ i, onChanged }: { i: IdeaSummary; onChanged?: () => void }) {
   const [idea, setIdea] = useState<VideoIdea | null>(null);
   useEffect(() => {
     let live = true;
@@ -290,6 +341,11 @@ function FeaturedVideo({ i }: { i: IdeaSummary }) {
             <span className="inline-flex items-center rounded-[0.12em] bg-hi px-2 py-0.5 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-hi-ink">
               Flagship
             </span>
+            {i.channel_name ? (
+              <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+                {i.channel_name}
+              </span>
+            ) : null}
             <Readiness i={i} />
           </div>
           <h2 className="app-h1 max-w-[22ch] !leading-[1.05]">{i.title}</h2>
@@ -321,7 +377,7 @@ function FeaturedVideo({ i }: { i: IdeaSummary }) {
             <span>· Narration ready to film</span>
           </div>
           <div className="mt-1">
-            <CardActions id={i.id} title={i.title} />
+            <CardActions id={i.id} title={i.title} onChanged={onChanged} />
           </div>
         </div>
         <div className="flex flex-col gap-3">
@@ -411,20 +467,24 @@ function VideoCard({ i }: { i: IdeaSummary }) {
 
 /* --------------------------------------------------------------- workspace */
 
+type ChannelOpt = { id: string; name: string };
+
 export function ScriptsWorkspace() {
   const toast = useToast();
   const [feed, setFeed] = useState<Feed | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [retrying, setRetrying] = useState<string | null>(null);
+  const [channelId, setChannelId] = useState<string>("all");
+  const [channels, setChannels] = useState<ChannelOpt[]>([]);
+  const [view, setView] = useState<"library" | "archived">("library");
 
   const load = useCallback(async () => {
     try {
-      const next = await loadIdeas("all");
+      const filter: FeedFilter = view === "archived" ? "archived" : "all";
+      const next = await loadIdeas(filter, channelId === "all" ? null : channelId);
       setFeed((prev) => {
         if (!prev) return next;
-        // Keep the previous object when the slate is unchanged so cards do not
-        // remount on the writing-now poll.
         const same =
           prev.items.length === next.items.length &&
           prev.items.every((item, idx) => {
@@ -445,11 +505,29 @@ export function ScriptsWorkspace() {
     } catch (e) {
       setError(errorText(e, "Your scripts could not be loaded."));
     }
-  }, []);
+  }, [channelId, view]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    let live = true;
+    api
+      .channels()
+      .then((r) => {
+        if (!live) return;
+        const items = (r.items ?? []).map((c) => ({
+          id: String(c.id),
+          name: String(c.display_name || "Channel"),
+        }));
+        setChannels(items);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const writingNow = (feed?.items ?? []).some((i) => i.status !== "rejected" && isWriting(i));
   useEffect(() => {
@@ -459,11 +537,10 @@ export function ScriptsWorkspace() {
   }, [writingNow, load]);
 
   const retry = async (i: IdeaSummary) => {
-    if (!i.retry) return;
     setRetrying(i.id);
     try {
-      await dashboardRequest<unknown>(i.retry.method, i.retry.path, {});
-      toast("Writing the script again", "success");
+      await api.prioritizeIdea(i.id);
+      toast("Writing the script again — prioritized", "success");
       await load();
     } catch (e) {
       toast(errorText(e, "The script could not be restarted."), "danger");
@@ -476,10 +553,10 @@ export function ScriptsWorkspace() {
   const finished = useMemo(() => items.filter(narrationReady), [items]);
   const writing = items.filter(isWriting);
   const failed = items.filter(isFailed);
-  const none = feed !== null && finished.length + writing.length + failed.length === 0;
-  // Featured slate: open finished videos worth filming. Prefer package-complete;
-  // still surface strong narration-ready scripts so a full package never hides
-  // an exceptional video. Never promote recovered archive filler.
+  const none =
+    feed !== null &&
+    view === "library" &&
+    finished.length + writing.length + failed.length === 0;
   const curated = useMemo(
     () =>
       finished.filter(
@@ -491,17 +568,92 @@ export function ScriptsWorkspace() {
     [finished],
   );
   const ranked = useMemo(
-    () => [...curated].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || (b.approved ? 1 : 0) - (a.approved ? 1 : 0)),
+    () =>
+      [...curated].sort(
+        (a, b) => (b.score ?? 0) - (a.score ?? 0) || (b.approved ? 1 : 0) - (a.approved ? 1 : 0),
+      ),
     [curated],
   );
-  const featured = ranked[0] ?? null;
-  const recommendations = ranked.slice(1, 3);
-  const library = finished.filter((i) =>
-    query.trim() ? i.title.toLowerCase().includes(query.trim().toLowerCase()) : true,
+  const featured = view === "library" ? ranked[0] ?? null : null;
+  const recommendations = view === "library" ? ranked.slice(1, 3) : [];
+  const library = (view === "archived" ? items.filter(narrationReady) : finished).filter((i) =>
+    query.trim()
+      ? i.title.toLowerCase().includes(query.trim().toLowerCase()) ||
+        (i.channel_name || "").toLowerCase().includes(query.trim().toLowerCase())
+      : true,
   );
 
-  const main = (
-    <>
+  const channelBar = (
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Channel">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={channelId === "all"}
+          onClick={() => setChannelId("all")}
+          className={`min-h-[2.5rem] rounded-full border px-3 text-[0.8125rem] font-medium ${
+            channelId === "all" ? "border-text bg-hi text-hi-ink" : "border-border bg-surface-2 text-text"
+          }`}
+        >
+          All channels
+        </button>
+        {channels.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            role="tab"
+            aria-selected={channelId === c.id}
+            onClick={() => setChannelId(c.id)}
+            className={`min-h-[2.5rem] rounded-full border px-3 text-[0.8125rem] font-medium ${
+              channelId === c.id ? "border-text bg-hi text-hi-ink" : "border-border bg-surface-2 text-text"
+            }`}
+          >
+            {c.name}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Library view">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "library"}
+          onClick={() => setView("library")}
+          className={`min-h-[2.5rem] rounded-full border px-3 text-[0.8125rem] font-medium ${
+            view === "library" ? "border-text bg-text text-bg" : "border-border bg-surface-2 text-text"
+          }`}
+        >
+          Library
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "archived"}
+          onClick={() => setView("archived")}
+          className={`min-h-[2.5rem] rounded-full border px-3 text-[0.8125rem] font-medium ${
+            view === "archived" ? "border-text bg-text text-bg" : "border-border bg-surface-2 text-text"
+          }`}
+        >
+          Archived
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-10">
+      <PageHead
+        index="Scripts"
+        title={
+          <>
+            One filmable video. Maybe <Mark>two more</Mark>.
+          </>
+        }
+        lede="The Brain researches privately, ranks ten concepts, and delivers one complete script. Read it, customize it, prioritize it, then record."
+        actions={<Go href="/">Back to Today</Go>}
+      />
+
+      {channelBar}
+
       {error ? <InlineError message={error} onRetry={() => void load()} /> : null}
       {feed === null && !error ? (
         <div className="flex flex-col gap-3" role="status" aria-busy="true" aria-label="Loading scripts">
@@ -514,8 +666,8 @@ export function ScriptsWorkspace() {
       {none ? (
         <Block index="Scripts" title="No finished videos yet">
           <p className="max-w-[52ch] text-[0.9375rem] leading-[1.55] text-muted">
-            The Brain selects the strongest concepts and writes their scripts automatically. When a video is ready it
-            appears here first — never buried in an idea list.
+            The Brain selects one strong concept and writes its script automatically. When a video is ready it
+            appears here — never buried in an idea list.
           </p>
           <div>
             <Go href="/" variant="primary" size="lg">
@@ -525,9 +677,7 @@ export function ScriptsWorkspace() {
         </Block>
       ) : null}
 
-      {featured ? (
-        <FeaturedVideo i={featured} />
-      ) : null}
+      {featured ? <FeaturedVideo i={featured} onChanged={() => void load()} /> : null}
 
       {recommendations.length > 0 ? (
         <Block index="Also exceptional" title="More worth making" aside={<span>{recommendations.length}</span>}>
@@ -549,7 +699,7 @@ export function ScriptsWorkspace() {
                 lead={<Status kind="running">Writing</Status>}
                 title={i.title}
                 detail={when(i)}
-                actions={<Go href={`/research/ideas/${i.id}?tab=script`}>Watch it write</Go>}
+                actions={<CardActions id={i.id} title={i.title} writing onChanged={() => void load()} />}
               />
             ))}
           </Ledger>
@@ -567,13 +717,9 @@ export function ScriptsWorkspace() {
                 title={i.title}
                 detail={when(i)}
                 actions={
-                  i.retry ? (
-                    <Button variant="secondary" size="sm" disabled={retrying === i.id} onClick={() => void retry(i)}>
-                      {retrying === i.id ? "Starting…" : "Write it again"}
-                    </Button>
-                  ) : (
-                    <Go href={`/research/ideas/${i.id}?tab=script`}>Open</Go>
-                  )
+                  <Button variant="secondary" size="sm" disabled={retrying === i.id} onClick={() => void retry(i)}>
+                    {retrying === i.id ? "Starting…" : "Resume writing"}
+                  </Button>
                 }
               />
             ))}
@@ -581,17 +727,27 @@ export function ScriptsWorkspace() {
         </Block>
       ) : null}
 
-      <Block index="Library" title="Every finished script" aside={<span>{finished.length}</span>}>
+      <Block
+        index={view === "archived" ? "Archive" : "Library"}
+        title={view === "archived" ? "Archived scripts" : "Every finished script"}
+        aside={<span>{library.length}</span>}
+      >
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search your scripts…"
+          placeholder="Search by title or channel…"
           aria-label="Search your scripts"
           className="min-h-[2.75rem] w-full rounded-[10px] border border-border bg-surface-2 px-3 text-[0.9375rem] outline-none focus:outline-2 focus:outline-offset-[3px] focus:outline-text"
         />
         {library.length === 0 ? (
-          <p className="text-[0.9375rem] text-muted">No finished script matches “{query}”.</p>
+          <p className="text-[0.9375rem] text-muted">
+            {query.trim()
+              ? `No finished script matches “${query}”.`
+              : view === "archived"
+                ? "Nothing archived yet. Archive is only for scripts you put here on purpose."
+                : "No finished scripts in this channel yet."}
+          </p>
         ) : (
           <Ledger label="Search results">
             {library.map((i) => (
@@ -599,47 +755,8 @@ export function ScriptsWorkspace() {
             ))}
           </Ledger>
         )}
-        {feed?.more ? (
-          <Unavailable>Showing your {FEED_PAGE} most recent videos. Older scripts are in the Library.</Unavailable>
-        ) : null}
+        {feed?.more ? <Unavailable>Showing your {FEED_PAGE} most recent videos.</Unavailable> : null}
       </Block>
-    </>
-  );
-
-  const side = (
-    <>
-      <Block index="After the script" title="Make the video">
-        <Ledger label="What comes next">
-          <LedgerRow title="Plan the shoot" detail="Shot list, checklist and what is still missing." href="/production" />
-          <LedgerRow title="Open the teleprompter" detail="Read the narration on a full-screen prompter." href="/production" />
-          <LedgerRow title="Keep what is finished" detail="Scripts, recordings and Shorts in one place." href="/library" />
-        </Ledger>
-      </Block>
-      <Block index="Invent" title="Creative Lab">
-        <p className="text-[0.9375rem] leading-[1.55] text-muted">
-          No idea worth writing yet? The Lab is the invention workspace: mix a mechanism, a twist and a payoff until
-          one is.
-        </p>
-        <div>
-          <Go href="/lab">Open the Lab</Go>
-        </div>
-      </Block>
-    </>
-  );
-
-  return (
-    <div className="flex flex-col gap-12">
-      <PageHead
-        index="Scripts"
-        title={
-          <>
-            One filmable video. Maybe <Mark>two more</Mark>.
-          </>
-        }
-        lede="The Brain already chose. Read the complete narration, open the teleprompter, or download the filming package. Everything else lives in the library — this desk is only for videos worth your time."
-        actions={<Go href="/">Back to Today</Go>}
-      />
-      <Split main={main} side={side} />
     </div>
   );
 }

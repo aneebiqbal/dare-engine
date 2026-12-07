@@ -258,18 +258,25 @@ def test_repeated_provider_failure_opens_a_circuit(monkeypatch):
 
 def test_research_mode_budgets_share_one_pipeline():
     assert intelligence.mode_script_limit("quick", 3) == 0
-    # `daily` is the old name for `standard`; cream-of-crop auto-scripts.
-    assert intelligence.mode_script_limit("daily", 5) == 3
-    assert intelligence.mode_script_limit("standard", 5) == 3
-    assert intelligence.mode_script_limit("autonomous", 5) == 3
-    assert intelligence.mode_script_limit("complete", 3) == 3
-    assert intelligence.mode_script_limit("deep", 3) == 3
+    # Script-first: one flagship script per creative mission.
+    assert intelligence.mode_script_limit("daily", 5) == 1
+    assert intelligence.mode_script_limit("standard", 5) == 1
+    assert intelligence.mode_script_limit("autonomous", 5) == 1
+    assert intelligence.mode_script_limit("complete", 3) == 1
+    assert intelligence.mode_script_limit("deep", 3) == 1
     assert intelligence._mode_evidence_limit("quick", 14) == 14
     assert intelligence._mode_evidence_limit("deep", 14) == 28
     assert set(intelligence.RESEARCH_MODES) == {
         "quick", "standard", "complete", "deep", "autonomous"}
     # The old name still resolves, so a saved link keeps working.
     assert intelligence.normalise_mode("daily") == "standard"
+    # Compact premise tournament is on for every mission that writes a script.
+    assert intelligence.premise_tournament_allowed("standard") is True
+    assert intelligence.premise_tournament_allowed("autonomous") is True
+    assert intelligence.premise_tournament_allowed("quick") is False
+    assert intelligence.TARGET_CANDIDATES == 1
+    assert intelligence.MAX_SCRIPTS_PER_RUN == 1
+    assert intelligence.PREMISE_TOURNAMENT_MAX == 10
 
 
 

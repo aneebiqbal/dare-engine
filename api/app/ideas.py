@@ -2122,15 +2122,17 @@ def record_publication(idea_id: str, request: Request, payload: dict):
 
 
 def enqueue_script_job(cur, idea_id: str, user_id: str, generation: int,
-                       mode: str = "rewrite") -> str:
+                       mode: str = "rewrite", *, creator_priority: bool = False) -> str:
     """Queue a durable script write. Same queue, lease and fence as a run.
 
     Idempotent while a write is already in flight: a retry, a double click or a
     refresh must not stack a second model sequence on the same idea (measured
     2026-12-06: one idea had six queued script jobs, all waiting for the same
-    computer).
+    computer). ``creator_priority`` stamps interactive claim priority so a
+    creator-requested finish jumps ahead of autonomous discovery.
     """
     from . import research_worker
+    from . import scheduler as _scheduler
 
     cur.execute(
         "SELECT id FROM jobs WHERE payload->>'idea_id' = %s AND kind = %s "
@@ -2139,11 +2141,25 @@ def enqueue_script_job(cur, idea_id: str, user_id: str, generation: int,
     )
     row = cur.fetchone()
     if row:
-        return str(row[0])
+        job_id = str(row[0])
+        if creator_priority:
+            # Boost an already-queued write without recreating it.
+            cur.execute(
+                "UPDATE jobs SET payload = jsonb_set("
+                "COALESCE(payload, '{}'::jsonb), '{priority}', %s::jsonb, true), "
+                "updated_at = now() WHERE id = %s AND state = 'queued'",
+                (json.dumps(_scheduler.PRIORITY_INTERACTIVE), job_id),
+            )
+        return job_id
+    payload = {
+        "idea_id": str(idea_id), "user_id": str(user_id),
+        "mode": mode, "generation": int(generation),
+    }
+    if creator_priority:
+        payload["priority"] = _scheduler.PRIORITY_INTERACTIVE
+        payload["creator_priority"] = True
     return research_worker.enqueue(
-        cur, research_worker.KIND_SCRIPT,
-        {"idea_id": str(idea_id), "user_id": str(user_id),
-         "mode": mode, "generation": int(generation)},
+        cur, research_worker.KIND_SCRIPT, payload,
         f"script:{idea_id}:{int(generation)}",
     )
 
@@ -2377,6 +2393,64 @@ def execute_package_job(job_id: str | None, payload: dict | None = None) -> dict
     return out
 
 
+def _queue_script_for_creator(user: dict, idea: dict, *, mode: str | None = None,
+                              creator_priority: bool = True) -> dict:
+    """Queue or boost a script write the creator asked for. Shared by regenerate,
+    prioritize, resume and finish.
+    """
+    idea_id = idea["id"]
+    if not idea.get("topic_id"):
+        raise HTTPException(422, "this idea has no stored evidence to regenerate from")
+    had_script = bool((idea.get("script") or {}).get("narrative")) \
+        or int(idea.get("current_version") or 0) > 0
+    write_mode = mode or ("rewrite" if had_script else "new")
+    with db.session() as conn:
+        with conn.cursor() as cur:
+            _set_script_state(cur, idea_id, "generating")
+            cur.execute(
+                "UPDATE video_ideas SET priority = %s, updated_at = now() "
+                "WHERE id = %s AND COALESCE(priority, '') <> %s",
+                ("high", idea_id, "high"),
+            )
+            from . import research_worker
+
+            cur.execute(
+                "SELECT count(*) FROM jobs WHERE payload->>'idea_id' = %s "
+                "AND kind = %s", (idea_id, research_worker.KIND_SCRIPT),
+            )
+            generation = int(cur.fetchone()[0])
+            job_id = enqueue_script_job(
+                cur, idea_id, user["id"], generation, write_mode,
+                creator_priority=creator_priority,
+            )
+            if creator_priority:
+                # Stop admitting lower-priority background research for this
+                # user until the script job leaves the queue: cancel queued
+                # background topic runs so the device can take the script next.
+                # Running work is left alone — never kill an in-flight lease.
+                cur.execute(
+                    "UPDATE jobs SET state = 'cancelled', "
+                    "error = %s, updated_at = now() "
+                    "WHERE payload->>'user_id' = %s AND kind = %s "
+                    "AND state = 'queued' "
+                    "AND COALESCE((payload->>'priority')::int, 99) >= %s "
+                    "AND id <> %s "
+                    "AND COALESCE(payload->>'creator_priority', 'false') <> 'true'",
+                    (
+                        "deferred: creator prioritized a script",
+                        user["id"], research_worker.KIND_TOPIC,
+                        research_worker.PRIORITY_BACKGROUND, job_id,
+                    ),
+                )
+    out = get_idea(idea_id) or {}
+    out["script_state"] = "generating"
+    out["queued"] = True
+    out["priority"] = "high"
+    out["job_id"] = str(job_id)
+    out["deadline_seconds"] = SCRIPT_DEADLINE_SECONDS
+    return out
+
+
 @router.post("/ideas/{idea_id}/regenerate")
 def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None):
     """Append a new AI version; creator-edited fields survive the rewrite."""
@@ -2389,55 +2463,94 @@ def regenerate_idea(idea_id: str, request: Request, payload: dict | None = None)
         raise HTTPException(404, "idea not found")
     if not _can_view(user, idea):
         raise HTTPException(404, "idea not found")
-    if not idea.get("topic_id"):
-        raise HTTPException(422, "this idea has no stored evidence to regenerate from")
-    with db.session() as conn:
-        with conn.cursor() as cur:
-            cur.execute("SELECT id, slug, name, region, language FROM topics WHERE id = %s",
-                        (idea["topic_id"],))
-            topic_row = cur.fetchone()
-    if topic_row is None:
-        raise HTTPException(422, "topic no longer exists")
-    topic = {
-        "id": str(topic_row[0]), "slug": topic_row[1], "name": topic_row[2],
-        "region": topic_row[3], "language": topic_row[4],
-    }
-    candidate = {
-        "title": idea["title"], "angle": idea["angle"], "audience": idea["audience"],
-        "why_now": idea["why_now"], "hook": idea["hook"], "promise": idea["promise"],
-        "platform": idea["platform"], "sources": idea.get("sources") or [],
-    }
     # A complete script is 4-5 model calls on the paired computer (minutes,
     # not seconds). It used to run inside this request, so the web proxy
     # timed out and the creator saw an error while the Mac kept writing.
     # It now runs in the background under a hard deadline; the idea shows
     # "Writing script" and every page picks the result up when it lands.
-    # A stored version without a narrative is a partial script from an
-    # interrupted run. It must be rewritten, not retried: `attach_script`
-    # writes version 1 only, so a retry would 409 and leave the idea
-    # "generating" forever (measured 2026-12-06 on four candidates).
-    had_script = bool((idea.get("script") or {}).get("narrative")) \
-        or int(idea.get("current_version") or 0) > 0
+    out = _queue_script_for_creator(user, idea, creator_priority=True)
+    audit(user["id"], "idea.regenerate", "video_idea", idea_id,
+          {"background": True, "durable": True, "job_id": out.get("job_id")})
+    return out
+
+
+@router.post("/ideas/{idea_id}/prioritize")
+def prioritize_idea(idea_id: str, request: Request):
+    """Creator priority: finish this video next.
+
+    Acknowledges immediately, stamps interactive claim priority, boosts any
+    already-queued script job, and defers lower-priority background research
+    for this account. Does not destroy in-flight work on other ideas — only
+    cancels *queued* background topic jobs.
+    """
+    user = current_user(request)
+    from .user_limits import enforce
+
+    enforce(user, "script")
+    idea = get_idea(idea_id)
+    if idea is None or not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    out = _queue_script_for_creator(user, idea, creator_priority=True)
+    out["control"] = "prioritized"
+    out["display_status"] = "up_next" if out.get("queued") else "writing_now"
+    audit(user["id"], "idea.prioritize", "video_idea", idea_id,
+          {"job_id": out.get("job_id")})
+    return out
+
+
+@router.post("/ideas/{idea_id}/resume-script")
+def resume_script(idea_id: str, request: Request):
+    """Resume writing from saved script_progress without destroying work."""
+    user = current_user(request)
+    from .user_limits import enforce
+
+    enforce(user, "script")
+    idea = get_idea(idea_id)
+    if idea is None or not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    out = _queue_script_for_creator(user, idea, mode="resume",
+                                    creator_priority=True)
+    out["control"] = "resumed"
+    audit(user["id"], "idea.resume_script", "video_idea", idea_id,
+          {"job_id": out.get("job_id")})
+    return out
+
+
+@router.post("/ideas/{idea_id}/pause-script")
+def pause_script(idea_id: str, request: Request):
+    """Pause a queued or generating script write; keep saved progress."""
+    user = current_user(request)
+    idea = get_idea(idea_id)
+    if idea is None or not _can_view(user, idea):
+        raise HTTPException(404, "idea not found")
+    from . import research_worker
+
+    cancelled = 0
     with db.session() as conn:
         with conn.cursor() as cur:
-            _set_script_state(cur, idea_id, "generating")
-            # Durable: the write is a research job, so an API restart, a worker
-            # disconnect or an agent terminating re-queues it and the writer
-            # resumes from script_progress. The generation keeps the idempotency
-            # key unique per deliberate rewrite, so a retry never duplicates.
-            from . import research_worker
-
-            cur.execute("SELECT count(*) FROM jobs WHERE payload->>'idea_id' = %s "
-                        "AND kind = %s", (idea_id, research_worker.KIND_SCRIPT))
-            generation = int(cur.fetchone()[0])
-            job_id = enqueue_script_job(cur, idea_id, user["id"], generation,
-                                        "rewrite" if had_script else "new")
-    audit(user["id"], "idea.regenerate", "video_idea", idea_id,
-          {"background": True, "durable": True, "job_id": str(job_id)})
+            cur.execute(
+                "UPDATE jobs SET state = 'cancelled', error = %s, updated_at = now() "
+                "WHERE payload->>'idea_id' = %s AND kind = %s "
+                "AND state IN ('queued', 'running') RETURNING id",
+                ("paused by creator", idea_id, research_worker.KIND_SCRIPT),
+            )
+            cancelled = len(cur.fetchall() or [])
+            # Keep progress; clear the generating marker so the UI shows Ready
+            # to resume rather than Writing now.
+            if (idea.get("script_state") or "") == "generating":
+                state = "none" if not (idea.get("script") or {}).get("narrative") \
+                    else "ready"
+                # A partial body is still progress — never mark ready unless
+                # the completeness gate would. Prefer an honest 'none'.
+                if not (idea.get("script") or {}).get("narrative"):
+                    state = "none"
+                _set_script_state(cur, idea_id, state)
+    audit(user["id"], "idea.pause_script", "video_idea", idea_id,
+          {"cancelled_jobs": cancelled})
     out = get_idea(idea_id) or {}
-    out["script_state"] = "generating"
-    out["queued"] = True
-    out["deadline_seconds"] = SCRIPT_DEADLINE_SECONDS
+    out["control"] = "paused"
+    out["cancelled_jobs"] = cancelled
+    out["display_status"] = "ready_to_resume"
     return out
 
 

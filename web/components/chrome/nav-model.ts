@@ -24,29 +24,29 @@ export type Workspace = "creator" | "admin";
 
 export const CREATOR_NAV: NavGroup[] = [
   {
-    label: "Decide",
+    label: "Create",
     rows: [
       { href: "/", label: "Today", icon: "grid" },
       { href: "/scripts", label: "Scripts", icon: "scroll", also: ["/studio", "/research/ideas"], badge: "readyScripts" },
-      { href: "/brain", label: "My Brain", icon: "radio" },
-      { href: "/discover", label: "Discover", icon: "target" },
-      { href: "/research", label: "Research", icon: "search", not: ["/research/ideas"], badge: "researchLive" },
-      { href: "/ideas", label: "Ideas", icon: "spark" },
+      { href: "/production", label: "Production", icon: "film", badge: "productionLive" },
+      { href: "/clips", label: "Shorts", icon: "play", also: ["/export"] },
     ],
   },
   {
-    label: "Make",
+    label: "Studio",
     rows: [
-      { href: "/lab", label: "Lab", icon: "spark" },
-      { href: "/production", label: "Production", icon: "film", badge: "productionLive" },
-      { href: "/clips", label: "Shorts", icon: "play", also: ["/export"] },
+      { href: "/brain", label: "My Brain", icon: "radio" },
+      { href: "/channels", label: "Channels", icon: "layers" },
+      { href: "/discover", label: "Discover", icon: "target" },
       { href: "/library", label: "Library", icon: "archive" },
     ],
   },
   {
-    label: "Grow",
+    label: "Advanced",
     rows: [
-      { href: "/channels", label: "Channels", icon: "layers" },
+      { href: "/research", label: "Research", icon: "search", not: ["/research/ideas"], badge: "researchLive" },
+      { href: "/ideas", label: "Ideas", icon: "spark" },
+      { href: "/lab", label: "Lab", icon: "spark" },
       { href: "/analytics", label: "Analytics", icon: "chart" },
       { href: "/settings", label: "Settings", icon: "gear", also: ["/help"] },
     ],

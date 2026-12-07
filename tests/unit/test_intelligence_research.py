@@ -950,16 +950,16 @@ def test_daily_writes_scripts_quick_stays_concept_level_and_budgets_are_bounded(
     # `complete` is the mode that writes scripts; `standard` (the old
     # Quick stays ideas-only; standard/autonomous finish a small slate.
     assert intelligence.mode_script_limit("complete", 5) > 0
-    assert intelligence.mode_script_limit("standard", 5) == 3
-    assert intelligence.mode_script_limit("daily", 5) == 3
-    assert intelligence.mode_script_limit("autonomous", 5) == 3
+    assert intelligence.mode_script_limit("standard", 5) == 1
+    assert intelligence.mode_script_limit("daily", 5) == 1
+    assert intelligence.mode_script_limit("autonomous", 5) == 1
     assert intelligence.mode_script_limit("quick", 5) == 0
-    assert intelligence.TARGET_CANDIDATES == 4
-    assert intelligence.DEVELOPED_CEILING == 6
-    assert intelligence.MAX_SCRIPTS_PER_RUN == 6
+    assert intelligence.TARGET_CANDIDATES == 1
+    assert intelligence.DEVELOPED_CEILING == 2
+    assert intelligence.MAX_SCRIPTS_PER_RUN == 1
     assert intelligence.CREATIVE_EVIDENCE_LIMIT >= 12
     assert intelligence.CANDIDATE_GENERATE_SCHEMA[
-        "properties"]["candidates"]["maxItems"] == intelligence.TARGET_CANDIDATES + 4
+        "properties"]["candidates"]["maxItems"] == max(3, intelligence.TARGET_CANDIDATES + 2)
     assert gaps.MAX_ROUNDS * gaps.MAX_QUERIES_PER_ROUND <= 3
 
 
@@ -1369,12 +1369,11 @@ def test_premise_tournament_shapes_and_ranks_before_develop(monkeypatch):
     assert briefs[0]["evidence_refs"][0]["authority"] == "official"
     assert briefs[0]["evidence_refs"][0]["id"] == "e1"
     assert briefs[0]["sources"]
-    # Measured 2026-12-05: 16 premises cost ~8,600 completion tokens
-    # (~135 s). Six to eight keeps a real ranking pool for 4-6 concepts.
-    assert intelligence.PREMISE_TOURNAMENT_MIN == 6
-    assert intelligence.PREMISE_TOURNAMENT_MAX == 8
-    assert intelligence.PREMISE_TOURNAMENT_SCHEMA["properties"]["candidates"]["minItems"] == 6
-    assert intelligence.PREMISE_TOURNAMENT_SCHEMA["properties"]["candidates"]["maxItems"] == 8
+    # Script-first: ten compact premises, one developed winner.
+    assert intelligence.PREMISE_TOURNAMENT_MIN == 8
+    assert intelligence.PREMISE_TOURNAMENT_MAX == 10
+    assert intelligence.PREMISE_TOURNAMENT_SCHEMA["properties"]["candidates"]["minItems"] == 8
+    assert intelligence.PREMISE_TOURNAMENT_SCHEMA["properties"]["candidates"]["maxItems"] == 10
     from app import creative as creative_mod
     order = creative_mod.rank_premises(
         briefs, labelled, [], "Node.js security releases")
@@ -1441,25 +1440,24 @@ def test_premise_tournament_shapes_and_ranks_before_develop(monkeypatch):
 
 
 def test_premise_tournament_runs_only_when_the_budget_allows():
-    # Ideas-only modes do not pay for the comparison pass: measured 2026-12-05,
-    # it cost 304 s / 6,447 completion tokens and only steered the develop call
-    # that produced the ideas anyway. Complete and deep go on to scripts.
+    # Script-first: every mission that writes a script ranks ~10 compact
+    # premises first. Quick stays ideas-only and skips the pass.
     assert intelligence.premise_tournament_allowed("quick", 10_000) is False
-    assert intelligence.premise_tournament_allowed("standard", 10_000) is False
-    assert intelligence.premise_tournament_allowed("daily", None) is False
-    assert intelligence.premise_tournament_allowed("autonomous", 10_000) is False
+    assert intelligence.premise_tournament_allowed("standard", 10_000) is True
+    assert intelligence.premise_tournament_allowed("daily", None) is True
+    assert intelligence.premise_tournament_allowed("autonomous", 10_000) is True
     assert intelligence.premise_tournament_allowed("deep", 10_000) is True
     assert intelligence.premise_tournament_allowed("complete", 10_000) is True
     assert intelligence.premise_tournament_allowed("deep", 30) is False
-    assert intelligence.PREMISE_TOURNAMENT_MIN == 6
-    assert intelligence.PREMISE_TOURNAMENT_MAX == 8
-    # Four fit one reply. Six needs the script reserve plus the premise headroom.
+    assert intelligence.PREMISE_TOURNAMENT_MIN == 8
+    assert intelligence.PREMISE_TOURNAMENT_MAX == 10
+    # One winner by default; a second developed concept needs script reserve.
     floor = intelligence.script_reserve_seconds(None) + intelligence.PREMISE_TOURNAMENT_RESERVE_SECONDS
-    assert intelligence.developed_limit(None) == 4
-    assert intelligence.developed_limit(floor - 1) == 4
-    assert intelligence.developed_limit(floor) == 6
+    assert intelligence.developed_limit(None) == 1
+    assert intelligence.developed_limit(floor - 1) == 1
+    assert intelligence.developed_limit(floor) == 2
     assert intelligence.CANDIDATE_GENERATE_SCHEMA[
-        "properties"]["candidates"]["maxItems"] == intelligence.TARGET_CANDIDATES + 4
+        "properties"]["candidates"]["maxItems"] == max(3, intelligence.TARGET_CANDIDATES + 2)
 
 
 def test_a_rich_clock_keeps_extra_concepts_in_a_second_call(monkeypatch):

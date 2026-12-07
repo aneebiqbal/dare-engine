@@ -80,7 +80,7 @@ COUNTER_KEYS = (
 )
 FEED_FILTERS = (
     "latest", "unread", "recommended", "approved", "rejected", "in_production",
-    "all",
+    "all", "archived",
 )
 
 _INFERENCE_KINDS = {
@@ -1575,6 +1575,8 @@ _FEED_WHERE = {
     "rejected": "i.status = 'rejected'",
     "in_production": f"i.status <> 'archived' AND {_IN_PRODUCTION}",
     "all": "i.status <> 'archived'",
+    # Explicit archive view: only what the creator (or retention) archived.
+    "archived": "i.status = 'archived'",
 }
 
 
