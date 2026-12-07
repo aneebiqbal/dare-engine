@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Block, Go, Ledger, LedgerRow, PageHead, Unavailable } from "@/components/dash/kit";
 import { InlineError } from "@/components/dashboard-sections";
 import { Button, Mark, Skeleton, Status, useToast } from "@/components/ui";
+import { ThumbnailConcept } from "@/components/creator/scripts-thumbnail";
 import { api, type VideoIdea } from "@/lib/api";
+import type { ScriptBeat } from "@/lib/types";
 import { errorText } from "@/lib/channel-api";
 import { dashboardRequest, relativeTime, type IdeaSummary } from "@/lib/dashboard-api";
 
@@ -98,62 +101,88 @@ function minutes(seconds: number | null | undefined): string | null {
 
 /* ------------------------------------------------------------------ cards */
 
-/** Thumbnail as editorial art — the concept text itself, not a stock image. */
-function ThumbnailArt({
-  title,
-  concept,
-  score,
-  compact,
-}: {
-  title: string;
-  concept: string | null;
-  score?: number | null;
-  compact?: boolean;
-}) {
-  const line = (concept || title).trim();
+function thumbDirection(idea: VideoIdea | null): string | null {
+  if (!idea) return null;
   return (
-    <figure
-      className={
-        compact
-          ? "relative flex aspect-[16/10] flex-col justify-between overflow-hidden rounded-[14px] border-[1.5px] border-text bg-[#151515] p-4 text-[#F5F2EA]"
-          : "relative flex aspect-[16/10] flex-col justify-between overflow-hidden rounded-[14px] border-[1.5px] border-text bg-[#151515] p-5 text-[#F5F2EA] sm:p-6"
-      }
-      aria-label="Thumbnail concept"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-[#A9A49B]">Thumbnail</span>
-        {typeof score === "number" ? (
-          <span className="rounded-[0.12em] bg-hi px-1.5 py-0.5 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-hi-ink">
-            {Math.round(score)}
-          </span>
-        ) : null}
-      </div>
-      <blockquote className="max-w-[28ch] font-[family-name:var(--font-bricolage)] text-[clamp(1.05rem,2.1vw,1.45rem)] font-semibold leading-[1.12] tracking-[-0.02em]">
-        {line}
-      </blockquote>
-      <figcaption className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-[#A9A49B]">
-        Film this frame first
-      </figcaption>
-    </figure>
+    (typeof idea.thumbnail_concept === "string" && idea.thumbnail_concept) ||
+    (typeof idea.script?.thumbnail_concept === "string" && idea.script.thumbnail_concept) ||
+    null
   );
 }
 
-/** A three-beat storyboard drawn from the stored script — real content, not art. */
+/** First three beats as a light storyboard — no nested boxes. */
 function Storyboard({ idea }: { idea: VideoIdea | null }) {
   const beats = (idea?.script?.narrative ?? []).slice(0, 3);
   if (beats.length === 0) return null;
   return (
-    <ol className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="First three scenes">
+    <ol className="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="First three scenes">
       {beats.map((b, i) => (
-        <li key={i} className="flex flex-col gap-1.5 rounded-[10px] border border-border bg-surface-2 p-2.5">
-          <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
-            {String(i + 1).padStart(2, "0")}
-          </span>
-          <span className="line-clamp-2 text-[0.8125rem] font-medium leading-[1.35]">{b.beat}</span>
-          <span className="line-clamp-2 text-[0.72rem] leading-[1.4] text-muted">{b.visual}</span>
+        <li key={i} className="flex min-w-0 flex-col gap-2 border-l-[1.5px] border-border pl-3">
+          <span className="folio">Scene {String(i + 1).padStart(2, "0")}</span>
+          <span className="text-[0.9375rem] font-medium leading-[1.35]">{b.beat}</span>
+          {b.visual?.trim() ? (
+            <span className="text-[0.8125rem] leading-[1.45] text-muted">{b.visual}</span>
+          ) : null}
         </li>
       ))}
     </ol>
+  );
+}
+
+function SceneBlock({ beat, index }: { beat: ScriptBeat; index: number }) {
+  return (
+    <li className="flex flex-col gap-2 py-6 first:pt-0">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="folio">Scene {String(index + 1).padStart(2, "0")}</span>
+        <span className="text-[1.0625rem] font-semibold leading-[1.2] tracking-[-0.02em]">{beat.beat}</span>
+      </div>
+      <p className="max-w-[62ch] text-[1.0625rem] leading-[1.55] text-text">{beat.narration}</p>
+      {beat.visual?.trim() ? (
+        <p className="max-w-[62ch] text-[0.8125rem] leading-[1.5] text-muted">{beat.visual}</p>
+      ) : null}
+    </li>
+  );
+}
+
+/** Comfortable in-page reading for the flagship script. */
+function ScriptReader({ idea }: { idea: VideoIdea | null }) {
+  const beats = idea?.script?.narrative ?? [];
+  const hook = idea?.script?.hook?.trim();
+  if (beats.length === 0 && !hook) return null;
+  const [open, setOpen] = useState(false);
+  const preview = beats.slice(0, open ? beats.length : 2);
+  return (
+    <section className="flex flex-col gap-4 border-t border-border pt-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <span className="folio">Read the script</span>
+          <p className="text-[0.8125rem] text-muted">
+            {beats.length} scene{beats.length === 1 ? "" : "s"}
+            {idea?.script?.estimated_minutes ? ` · about ${idea.script.estimated_minutes} min spoken` : ""}
+          </p>
+        </div>
+        {idea ? (
+          <Go href={`/research/ideas/${idea.id}?tab=script`} variant="ghost">
+            Customize
+          </Go>
+        ) : null}
+      </div>
+      {hook ? (
+        <blockquote className="max-w-[62ch] border-l-[3px] border-hi pl-4 text-[1.0625rem] leading-[1.55]">
+          &ldquo;{hook}&rdquo;
+        </blockquote>
+      ) : null}
+      <ol className="flex flex-col divide-y divide-border">
+        {preview.map((b, i) => (
+          <SceneBlock key={`${i}:${b.beat}`} beat={b} index={i} />
+        ))}
+      </ol>
+      {beats.length > 2 ? (
+        <Button variant="ghost" size="sm" className="self-start" onClick={() => setOpen((v) => !v)}>
+          {open ? "Show fewer scenes" : `Read all ${beats.length} scenes`}
+        </Button>
+      ) : null}
+    </section>
   );
 }
 
@@ -168,7 +197,7 @@ function FilmingNotes({ idea }: { idea: VideoIdea | null }) {
     null;
   if (!setup && firstShots.length === 0) return null;
   return (
-    <div className="rounded-[14px] border border-border bg-surface-2 p-4">
+    <div className="flex flex-col gap-2 border-t border-border pt-5">
       <span className="folio">How to film it</span>
       {setup ? <p className="mt-2 text-[0.9375rem] leading-[1.55] text-text">{setup}</p> : null}
       {firstShots.length > 0 ? (
@@ -196,30 +225,69 @@ function FilmingNotes({ idea }: { idea: VideoIdea | null }) {
   );
 }
 
-function Readiness({ i }: { i: IdeaSummary }) {
-  const narration = narrationReady(i);
-  const pkg = packageReady(i);
-  if (!narration) {
-    return (
-      <span className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-muted">
-        <Status kind={isWriting(i) ? "running" : isFailed(i) ? "failed" : "planned"}>
-          {isWriting(i) ? "Writing" : isFailed(i) ? "Stopped" : "No script"}
-        </Status>
-      </span>
-    );
-  }
+/** One plain label — no package jargon on the page. */
+function filmLabel(i: IdeaSummary): { kind: "running" | "failed" | "planned" | "done" | "queued"; text: string } {
+  if (isWriting(i)) return { kind: "running", text: "Writing now" };
+  if (isFailed(i)) return { kind: "failed", text: "Paused — tap resume" };
+  if (!narrationReady(i)) return { kind: "planned", text: "Not written yet" };
+  if (packageReady(i)) return { kind: "done", text: i.approved ? "Saved · ready to film" : "Ready to film" };
+  return { kind: "queued", text: "Script ready · finishing details" };
+}
+
+function FilmStatus({ i, quiet }: { i: IdeaSummary; quiet?: boolean }) {
+  const { kind, text } = filmLabel(i);
+  if (quiet) return <span className="text-[0.8125rem] text-muted">{text}</span>;
   return (
-    <span className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-muted">
-      <Status kind="done">Narration ready</Status>
-      <Status kind={pkg ? "done" : "queued"}>{pkg ? "Package ready" : "Package filling"}</Status>
-      {pkg ? (
-        i.approved ? (
-          <Status kind="success">Approved · ready to record</Status>
-        ) : (
-          <span className="text-text">Ready to record</span>
-        )
-      ) : null}
-    </span>
+    <Status kind={kind === "done" && i.approved ? "success" : kind}>{text}</Status>
+  );
+}
+
+function WritingControls({
+  id,
+  title,
+  onChanged,
+}: {
+  id: string;
+  title: string;
+  onChanged?: () => void;
+}) {
+  const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
+  const run = async (key: string, action: () => Promise<unknown>, ok: string) => {
+    if (busy) return;
+    setBusy(key);
+    try {
+      await action();
+      toast(ok, "success");
+      onChanged?.();
+    } catch (e) {
+      toast(errorText(e, "That could not finish."), "danger");
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={!!busy}
+        onClick={() => void run("prio", () => api.prioritizeIdea(id), "Moved to the front of the queue")}
+      >
+        {busy === "prio" ? "…" : "Write next"}
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={!!busy}
+        onClick={() => void run("pause", () => api.pauseScript(id), "Paused — progress saved")}
+      >
+        {busy === "pause" ? "…" : "Pause"}
+      </Button>
+      <Go href={`/research/ideas/${id}?tab=script`}>
+        Watch it arrive<span className="sr-only"> — {title}</span>
+      </Go>
+    </div>
   );
 }
 
@@ -252,61 +320,63 @@ function CardActions({
     }
   };
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Go href={`/research/ideas/${id}?tab=script`} variant="primary">
-        Read script
-      </Go>
-      <Go href={`/research/ideas/${id}?tab=script`}>Customize</Go>
-      <Go href={`/research/ideas/${id}?tab=record`}>Filming guide</Go>
-      <Go href={`/production/teleprompter/${id}`}>Teleprompter</Go>
-      <a
-        href={api.pdfUrl(id)}
-        download
-        className="inline-flex min-h-[2.75rem] items-center rounded-full px-2 text-[0.8125rem] font-medium text-text underline decoration-border underline-offset-4 hover:decoration-text"
-      >
-        PDF<span className="sr-only"> of {title}</span>
-      </a>
-      {writing ? (
-        <>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!!busy}
-            onClick={() => void run("prio", () => api.prioritizeIdea(id), "Prioritized — writing next")}
-          >
-            {busy === "prio" ? "…" : "Prioritize"}
-          </Button>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Go href={`/research/ideas/${id}?tab=script`} variant="primary">
+          Read script
+        </Go>
+        <Go href={`/production/teleprompter/${id}`}>Teleprompter</Go>
+        <Go href={`/research/ideas/${id}?tab=record`}>Filming guide</Go>
+        {writing ? (
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!!busy}
+              onClick={() => void run("prio", () => api.prioritizeIdea(id), "Moved to the front of the queue")}
+            >
+              {busy === "prio" ? "…" : "Write next"}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={!!busy}
+              onClick={() => void run("pause", () => api.pauseScript(id), "Paused — your progress is saved")}
+            >
+              {busy === "pause" ? "…" : "Pause"}
+            </Button>
+          </>
+        ) : (
           <Button
             size="sm"
             variant="ghost"
             disabled={!!busy}
-            onClick={() => void run("pause", () => api.pauseScript(id), "Paused — progress kept")}
+            onClick={() => void run("finish", () => api.prioritizeIdea(id), "Queued to polish this script")}
           >
-            {busy === "pause" ? "…" : "Pause"}
+            {busy === "finish" ? "…" : "Improve script"}
           </Button>
-        </>
-      ) : (
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={!!busy}
-          onClick={() => void run("finish", () => api.prioritizeIdea(id), "Finishing this script next")}
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem]">
+        <Go href={`/research/ideas/${id}?tab=script`}>Customize</Go>
+        <a
+          href={api.pdfUrl(id)}
+          download
+          className="font-medium text-muted underline decoration-border underline-offset-4 hover:text-text hover:decoration-text"
         >
-          {busy === "finish" ? "…" : "Finish / improve"}
-        </Button>
-      )}
-      {archived ? null : (
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={!!busy}
-          onClick={() =>
-            void run("arch", () => api.updateIdea(id, { status: "archived" }), "Archived")
-          }
-        >
-          {busy === "arch" ? "…" : "Archive"}
-        </Button>
-      )}
+          Download PDF<span className="sr-only"> of {title}</span>
+        </a>
+        {archived ? null : (
+          <button
+            type="button"
+            disabled={!!busy}
+            onClick={() => void run("arch", () => api.updateIdea(id, { status: "archived" }), "Moved to archive")}
+            className="font-medium text-muted underline decoration-border underline-offset-4 hover:text-text hover:decoration-text disabled:opacity-50"
+          >
+            {busy === "arch" ? "Archiving…" : "Archive"}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -324,70 +394,48 @@ function FeaturedVideo({ i, onChanged }: { i: IdeaSummary; onChanged?: () => voi
   const duration = minutes(idea?.duration_seconds ?? null);
   const premise = idea?.angle || idea?.promise || null;
   const why = idea?.why_now || null;
-  const hook = idea?.script?.hook?.trim() || null;
-  const thumb =
-    (typeof idea?.thumbnail_concept === "string" && idea.thumbnail_concept) ||
-    (typeof idea?.script?.thumbnail_concept === "string" && idea.script.thumbnail_concept) ||
-    null;
+  const thumb = thumbDirection(idea);
   const mechanism =
     (idea?.concept as { demonstration?: string; unique_contribution?: string } | undefined)?.demonstration ||
     (idea?.concept as { unique_contribution?: string } | undefined)?.unique_contribution ||
     null;
   return (
-    <article className="overflow-hidden rounded-[20px] border-[1.5px] border-text bg-surface shadow-float animate-pop">
-      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)]">
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-[0.12em] bg-hi px-2 py-0.5 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-hi-ink">
-              Flagship
-            </span>
-            {i.channel_name ? (
-              <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
-                {i.channel_name}
-              </span>
-            ) : null}
-            <Readiness i={i} />
+    <article className="overflow-hidden rounded-[20px] border border-border bg-surface shadow-float animate-pop">
+      <div className="grid gap-10 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.85fr)] lg:gap-12">
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="folio">Start here</span>
+            {i.channel_name ? <span className="text-[0.8125rem] text-muted">{i.channel_name}</span> : null}
+            <FilmStatus i={i} />
           </div>
-          <h2 className="app-h1 max-w-[22ch] !leading-[1.05]">{i.title}</h2>
-          {premise ? (
-            <p className="max-w-[58ch] text-[1.0625rem] leading-[1.5] text-text">{premise}</p>
-          ) : null}
+          <h2 className="app-h2 max-w-[24ch]">{i.title}</h2>
+          {premise ? <p className="max-w-[58ch] text-[0.9375rem] leading-[1.55] text-text">{premise}</p> : null}
           {why ? (
             <div className="max-w-[58ch] border-l-[3px] border-hi pl-4">
-              <span className="folio">Why this deserves your time</span>
+              <span className="folio">Why now</span>
               <p className="mt-1 text-[0.9375rem] leading-[1.55] text-text">{why}</p>
             </div>
           ) : null}
           {mechanism ? (
             <div className="max-w-[58ch]">
-              <span className="folio">The experiment</span>
+              <span className="folio">What you will show</span>
               <p className="mt-1 text-[0.9375rem] leading-[1.55] text-muted">{mechanism}</p>
             </div>
           ) : null}
-          {hook ? (
-            <blockquote className="max-w-[52ch] rounded-[14px] border border-border bg-surface-2 px-4 py-3">
-              <span className="folio">Opening narration</span>
-              <p className="mt-1 text-[0.9375rem] leading-[1.55] text-text">&ldquo;{hook}&rdquo;</p>
-            </blockquote>
-          ) : null}
+          <ScriptReader idea={idea} />
           <FilmingNotes idea={idea} />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-muted">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-muted">
             {duration ? <span>{duration} spoken</span> : null}
-            {idea?.production_effort ? <span>· {idea.production_effort} effort</span> : null}
-            <span>· Narration ready to film</span>
+            {idea?.production_effort ? <span>· {idea.production_effort} to make</span> : null}
           </div>
-          <div className="mt-1">
-            <CardActions id={i.id} title={i.title} onChanged={onChanged} />
-          </div>
+          <CardActions id={i.id} title={i.title} onChanged={onChanged} />
         </div>
-        <div className="flex flex-col gap-3">
-          <ThumbnailArt title={i.title} concept={thumb} score={i.score} />
-          <div className="rounded-[14px] border-[1.5px] border-text bg-surface-2 p-3 shadow-[4px_4px_0_0_var(--text)]">
+        <div className="flex min-w-0 flex-col gap-8 lg:pt-2">
+          <ThumbnailConcept ideaId={i.id} title={i.title} direction={thumb} />
+          <div className="flex flex-col gap-3">
+            <span className="folio">First three scenes</span>
             <Storyboard idea={idea} />
           </div>
-          <p className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
-            Storyboard · first three scenes from the stored script
-          </p>
         </div>
       </div>
     </article>
@@ -406,30 +454,23 @@ function RecommendedVideo({ i }: { i: IdeaSummary }) {
   }, [i.id]);
   const why = idea?.why_now || null;
   const hook = idea?.script?.hook?.trim() || null;
-  const thumb =
-    (typeof idea?.thumbnail_concept === "string" && idea.thumbnail_concept) ||
-    (typeof idea?.script?.thumbnail_concept === "string" && idea.script.thumbnail_concept) ||
-    null;
+  const thumb = thumbDirection(idea);
   return (
-    <article className="grid gap-5 overflow-hidden rounded-[20px] border border-border bg-surface p-5 animate-pop sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:p-6">
-      <ThumbnailArt title={i.title} concept={thumb} score={i.score} compact />
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">Also exceptional</span>
-          <Readiness i={i} />
-        </div>
-        <h3 className="max-w-[28ch] text-[1.125rem] font-semibold leading-[1.15] tracking-[-0.02em]">{i.title}</h3>
+    <article className="grid gap-6 rounded-[20px] border border-border bg-surface p-5 animate-pop sm:grid-cols-[minmax(0,0.42fr)_minmax(0,1fr)] sm:p-6">
+      <ThumbnailConcept ideaId={i.id} title={i.title} direction={thumb} compact />
+      <div className="flex min-w-0 flex-col gap-3">
+        <FilmStatus i={i} />
+        <h3 className="max-w-[32ch] text-[1.125rem] font-semibold leading-[1.15] tracking-[-0.02em]">{i.title}</h3>
         {why ? <p className="max-w-[48ch] text-[0.9375rem] leading-[1.55] text-muted">{why}</p> : null}
         {hook ? (
-          <p className="max-w-[48ch] text-[0.8125rem] leading-[1.5] text-text">
-            <span className="text-muted">Opens: </span>&ldquo;{hook}&rdquo;
+          <p className="max-w-[48ch] text-[0.8125rem] leading-[1.5] text-text line-clamp-3">
+            &ldquo;{hook}&rdquo;
           </p>
         ) : null}
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
           <Go href={`/research/ideas/${i.id}?tab=script`} variant="secondary">
             Read script
           </Go>
-          <Go href={`/research/ideas/${i.id}?tab=record`}>Filming guide</Go>
           <Go href={`/production/teleprompter/${i.id}`}>Teleprompter</Go>
         </div>
       </div>
@@ -437,31 +478,24 @@ function RecommendedVideo({ i }: { i: IdeaSummary }) {
   );
 }
 
-function VideoCard({ i }: { i: IdeaSummary }) {
-  const lead = !narrationReady(i) ? (
-    <Status kind={isWriting(i) ? "running" : isFailed(i) ? "failed" : "planned"}>
-      {isWriting(i) ? "Writing" : isFailed(i) ? "Stopped" : "No script"}
-    </Status>
-  ) : packageReady(i) ? (
-    <Status kind="success">Ready to record</Status>
-  ) : (
-    <Status kind="queued">Narration ready</Status>
-  );
+/** Library tile — thumbnail direction plus title, not a bare ledger row. */
+function LibraryVideoCard({ i }: { i: IdeaSummary }) {
   return (
-    <LedgerRow
-      href={`/research/ideas/${i.id}?tab=script`}
-      lead={lead}
-      title={i.title}
-      detail={i.recovery ? `Recovered archive · ${when(i)}` : when(i)}
-      actions={
-        <>
-          <Go href={`/research/ideas/${i.id}?tab=script`} variant="secondary">
-            Read script
-          </Go>
-          <Go href={`/production/teleprompter/${i.id}`}>Teleprompter</Go>
-        </>
-      }
-    />
+    <li>
+      <Link
+        href={`/research/ideas/${i.id}?tab=script`}
+        className="group flex h-full flex-col gap-3 rounded-[14px] border border-border bg-surface p-4 transition-[box-shadow,transform] duration-1 ease-out hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_var(--text)]"
+      >
+        <ThumbnailConcept ideaId={i.id} title={i.title} direction={null} compact />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <FilmStatus i={i} quiet />
+          <span className="text-[0.9375rem] font-medium leading-snug text-text group-hover:underline">
+            {i.title}
+          </span>
+          <span className="text-[0.8125rem] text-muted">{i.recovery ? `Recovered · ${when(i)}` : when(i)}</span>
+        </div>
+      </Link>
+    </li>
   );
 }
 
@@ -477,11 +511,12 @@ export function ScriptsWorkspace() {
   const [retrying, setRetrying] = useState<string | null>(null);
   const [channelId, setChannelId] = useState<string>("all");
   const [channels, setChannels] = useState<ChannelOpt[]>([]);
-  const [view, setView] = useState<"library" | "archived">("library");
+  const [view, setView] = useState<"library" | "saved" | "archived">("library");
 
   const load = useCallback(async () => {
     try {
-      const filter: FeedFilter = view === "archived" ? "archived" : "all";
+      const filter: FeedFilter =
+        view === "archived" ? "archived" : view === "saved" ? "approved" : "all";
       const next = await loadIdeas(filter, channelId === "all" ? null : channelId);
       setFeed((prev) => {
         if (!prev) return next;
@@ -574,9 +609,16 @@ export function ScriptsWorkspace() {
       ),
     [curated],
   );
-  const featured = view === "library" ? ranked[0] ?? null : null;
-  const recommendations = view === "library" ? ranked.slice(1, 3) : [];
-  const library = (view === "archived" ? items.filter(narrationReady) : finished).filter((i) =>
+  const showCurated = view === "library";
+  const featured = showCurated ? ranked[0] ?? null : null;
+  const recommendations = showCurated ? ranked.slice(1, 3) : [];
+  const libraryBase =
+    view === "archived"
+      ? items.filter(narrationReady)
+      : view === "saved"
+        ? finished.filter((i) => i.approved)
+        : finished;
+  const library = libraryBase.filter((i) =>
     query.trim()
       ? i.title.toLowerCase().includes(query.trim().toLowerCase()) ||
         (i.channel_name || "").toLowerCase().includes(query.trim().toLowerCase())
@@ -613,28 +655,26 @@ export function ScriptsWorkspace() {
         ))}
       </div>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Library view">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "library"}
-          onClick={() => setView("library")}
-          className={`min-h-[2.5rem] rounded-full border px-3 text-[0.8125rem] font-medium ${
-            view === "library" ? "border-text bg-text text-bg" : "border-border bg-surface-2 text-text"
-          }`}
-        >
-          Library
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "archived"}
-          onClick={() => setView("archived")}
-          className={`min-h-[2.5rem] rounded-full border px-3 text-[0.8125rem] font-medium ${
-            view === "archived" ? "border-text bg-text text-bg" : "border-border bg-surface-2 text-text"
-          }`}
-        >
-          Archived
-        </button>
+        {(
+          [
+            ["library", "All scripts"],
+            ["saved", "Saved"],
+            ["archived", "Archived"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={view === id}
+            onClick={() => setView(id)}
+            className={`min-h-[2.5rem] rounded-full border px-3 text-[0.8125rem] font-medium ${
+              view === id ? "border-text bg-text text-bg" : "border-border bg-surface-2 text-text"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -645,10 +685,10 @@ export function ScriptsWorkspace() {
         index="Scripts"
         title={
           <>
-            One filmable video. Maybe <Mark>two more</Mark>.
+            Videos worth filming — starting with <Mark>one</Mark>
           </>
         }
-        lede="The Brain researches privately, ranks ten concepts, and delivers one complete script. Read it, customize it, prioritize it, then record."
+        lede="Finished scripts live here. Read comfortably, tweak a line, send one to the teleprompter, or ask Clipdesk to polish another pass."
         actions={<Go href="/">Back to Today</Go>}
       />
 
@@ -680,7 +720,7 @@ export function ScriptsWorkspace() {
       {featured ? <FeaturedVideo i={featured} onChanged={() => void load()} /> : null}
 
       {recommendations.length > 0 ? (
-        <Block index="Also exceptional" title="More worth making" aside={<span>{recommendations.length}</span>}>
+        <Block index="Next picks" title="Two more worth your afternoon" aside={<span>{recommendations.length}</span>}>
           <div className="flex flex-col gap-4">
             {recommendations.map((i) => (
               <RecommendedVideo key={i.id} i={i} />
@@ -690,7 +730,7 @@ export function ScriptsWorkspace() {
       ) : null}
 
       {writing.length > 0 ? (
-        <Block index="In progress" title="Writing now" aside={<span>{writing.length}</span>}>
+        <Block index="In progress" title="Currently writing" aside={<span>{writing.length}</span>}>
           <Ledger label="Videos being written">
             {writing.map((i) => (
               <LedgerRow
@@ -699,7 +739,9 @@ export function ScriptsWorkspace() {
                 lead={<Status kind="running">Writing</Status>}
                 title={i.title}
                 detail={when(i)}
-                actions={<CardActions id={i.id} title={i.title} writing onChanged={() => void load()} />}
+                actions={
+                  <WritingControls id={i.id} title={i.title} onChanged={() => void load()} />
+                }
               />
             ))}
           </Ledger>
@@ -707,7 +749,7 @@ export function ScriptsWorkspace() {
       ) : null}
 
       {failed.length > 0 ? (
-        <Block index="Stopped" title="Needs a retry" aside={<span>{failed.length}</span>}>
+        <Block index="Paused" title="Pick up where it stopped" aside={<span>{failed.length}</span>}>
           <Ledger label="Scripts that stopped">
             {failed.map((i) => (
               <LedgerRow
@@ -728,8 +770,14 @@ export function ScriptsWorkspace() {
       ) : null}
 
       <Block
-        index={view === "archived" ? "Archive" : "Library"}
-        title={view === "archived" ? "Archived scripts" : "Every finished script"}
+        index={view === "archived" ? "Archive" : view === "saved" ? "Saved" : "Library"}
+        title={
+          view === "archived"
+            ? "Archived scripts"
+            : view === "saved"
+              ? "Scripts you saved for production"
+              : "Complete script library"
+        }
         aside={<span>{library.length}</span>}
       >
         <input
@@ -745,15 +793,37 @@ export function ScriptsWorkspace() {
             {query.trim()
               ? `No finished script matches “${query}”.`
               : view === "archived"
-                ? "Nothing archived yet. Archive is only for scripts you put here on purpose."
-                : "No finished scripts in this channel yet."}
+                ? "Nothing archived yet. Archive is only for scripts you tuck away on purpose."
+                : view === "saved"
+                  ? "Save a script from its page when you are ready to film it — it will show up here."
+                  : "No finished scripts in this channel yet."}
           </p>
-        ) : (
+        ) : query.trim() ? (
           <Ledger label="Search results">
             {library.map((i) => (
-              <VideoCard key={i.id} i={i} />
+              <LedgerRow
+                key={i.id}
+                href={`/research/ideas/${i.id}?tab=script`}
+                lead={<FilmStatus i={i} />}
+                title={i.title}
+                detail={when(i)}
+                actions={
+                  <Go href={`/research/ideas/${i.id}?tab=script`} variant="secondary">
+                    Read script
+                  </Go>
+                }
+              />
             ))}
           </Ledger>
+        ) : (
+          <ul
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+            aria-label="Finished scripts"
+          >
+            {library.map((i) => (
+              <LibraryVideoCard key={i.id} i={i} />
+            ))}
+          </ul>
         )}
         {feed?.more ? <Unavailable>Showing your {FEED_PAGE} most recent videos.</Unavailable> : null}
       </Block>

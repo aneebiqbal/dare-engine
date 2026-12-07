@@ -236,3 +236,9 @@ violation (a link inside a sentence is now underlined, not colour-only).
 | # | Page | Files | Screenshots | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
 | — | `/admin/brain` | `app/admin/brain/page.tsx`, `components/admin/brain-room.tsx`, `brain-core.tsx`, `brain-visuals.tsx`, `brain-feature.css`; `components/landing/brain-canvas.tsx` (real `energy` prop + paused still frame) | `docs/ui/screenshots/brain-feature/` (1440×900 + 390×844, light + dark) | done | six sections (Overview, Live, Missions, Agents, Golden time, Output); the organism is driven by the canonical `brainStateFor` projection shared with Activity Remote, with `BRAIN_META` as the single label source; real streaming through `LiveOutput`; server-listed actions only; validated script counts via `dashboard._HAS_SCRIPT` in `/admin/command`; Lighthouse accessibility / best-practices / SEO all 1.0; `tsc` + `next build` green |
+
+## Clipdesk 3.0 — `/scripts` workspace (2026-12-07)
+
+| # | Page | Files | Screenshots | Status | Notes |
+| --- | --- | --- | --- | --- | --- |
+| — | `/scripts` | `components/creator/scripts-workspace.tsx`, `components/creator/scripts-thumbnail.tsx` | pending | in progress | Editorial flagship + two picks; abstract thumbnail direction art (not text-in-a-box); in-page script reader; library/saved/archived views + channel tabs; grid library cards; plain film labels; Activity rail already defaults closed in `activity.tsx`. Before/after captures not run in this pass — verify at 1440×900 and 390×844, light + dark. |
