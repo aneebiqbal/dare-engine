@@ -420,7 +420,27 @@ export function ScriptsWorkspace() {
 
   const load = useCallback(async () => {
     try {
-      setFeed(await loadIdeas("all"));
+      const next = await loadIdeas("all");
+      setFeed((prev) => {
+        if (!prev) return next;
+        // Keep the previous object when the slate is unchanged so cards do not
+        // remount on the writing-now poll.
+        const same =
+          prev.items.length === next.items.length &&
+          prev.items.every((item, idx) => {
+            const o = next.items[idx];
+            return (
+              o &&
+              item.id === o.id &&
+              item.script_state === o.script_state &&
+              item.package_state === o.package_state &&
+              item.status === o.status &&
+              item.score === o.score &&
+              item.updated_at === o.updated_at
+            );
+          });
+        return same ? prev : next;
+      });
       setError(null);
     } catch (e) {
       setError(errorText(e, "Your scripts could not be loaded."));
