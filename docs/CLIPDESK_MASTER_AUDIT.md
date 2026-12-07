@@ -18,8 +18,8 @@ over.
 
 | Question | Verdict | Evidence |
 | --- | --- | --- |
-| Is Clipdesk production-stable? | **Partially — the P0 is now deployed.** The API and web are up and in sync; the thumbnail crash fix shipped as `3aaed34` during this audit. An authenticated browser re-check is still outstanding. | `/api/health` → `release=3aaed34, in_sync=true`; deploy run `47907476753` green; `current-web -> releases/20261207T200948Z-3aaed34` (§C). |
-| Is the latest code deployed? | **Almost.** Production runs `3aaed34`; `main` is `fa69a1f` (two commits ahead: the queue-credit fix + this audit). Those are CI-running and will deploy next. | §B, §C. |
+| Is Clipdesk production-stable? | **Partially — the P0 is deployed.** The API and web are up and in sync; the thumbnail crash fix shipped as `3aaed34` and production advanced to `fa69a1f` (the integration commit). An authenticated browser re-check is still outstanding. | `/api/health` → `release=fa69a1f, in_sync=true`; deploy run `47912648214` green; `current-web -> releases/20261207T203554Z-fa69a1f` (§C). |
+| Is the latest code deployed? | **Functionally yes.** Production runs `fa69a1f`; `main` is `23870db` (two docs-only commits ahead). Production's API source digest changed to `f21d0ed4…`, proving the new API code is live. | §B, §C. |
 | Is the Scripts page working? | **Fixed in production, pending a browser check.** The crash fix is deployed; no authenticated pass was possible here. | §C, §F. |
 | Is automatic script generation genuinely certified? | **Partially.** The architecture and gates are implemented and unit-certified; a fresh three-channel autonomous mission was **not** completed on this hardware (swap-starved worker). No new automatic script is claimed. | §G, §H. |
 | Ready for ordinary creators? | **Not yet.** Auth, onboarding and the primary Scripts surface are not independently re-verified in this session; the live P0 and the swap-starved worker block it. | §F, §K. |
@@ -157,6 +157,28 @@ current-web -> ***/releases/20261207T200948Z-3aaed34/web/.next/standalone BUILD_
 The API source digest is unchanged because `a7ae331`/`3aaed34` change only
 `web/` and `docs/`, not `api/`.
 
+Final state (20:36Z, integration commit):
+
+```
+$ curl -s https://clipdesk.bpulse.dev/api/health
+{"web":"ok","release":"fa69a1f","api":{"status":"ready"},
+ "api_release":"fa69a1ff394cd0ec81ef413f334ce0bc6127f09c",
+ "in_sync":true,
+ "api_source_digest":"f21d0ed4bfb907a3eaebf541e62c1641012351a4960568230bb7b95c2b69b08f"}
+```
+
+The API source digest **changed** (`8a56fbba…` → `f21d0ed4…`), proving the
+queue-credit fix reached the running API. Deploy log (run `47912648214`, 3m14s):
+
+```
+production runs: ca608458…; certified: fa69a1f…
+commit fa69a1ff394cd0ec81ef413f334ce0bc6127f09c -> ***:***
+standalone build ready: web/.next/standalone
+[PM2] [clipdesk-api](50) ✓   [PM2] [clipdesk-web](19) ✓
+current-web -> ***/releases/20261207T203554Z-fa69a1f/web/.next/standalone BUILD_ID=otcMETyY0GbuHXBePHtKt
+== deployed fa69a1f to ***:*** ==
+```
+
 ### C.2 The live P0: `/scripts` React #130
 
 `a7ae331` fixed `web/components/creator/scripts-thumbnail.tsx`: the old code
@@ -205,7 +227,7 @@ live. No repository-admin action was required.
 | `47903050144` | `3aaed34` | ✅ CI success (20m51s) → **deploy `47907476753` ✅ success (3m30s)** |
 | `47903373575` | `b1860b2` | ✅ CI success → deploy queued/ran |
 | `47905150422` | `ca608458` | ✅ CI success |
-| `47906365616` | `fa69a1f` | 🔄 CI running at audit close |
+| `47906365616` | `fa69a1f` | ✅ CI success (unit 3m11s + accept 31m51s) → **deploy `47912648214` ✅ success (3m14s)** |
 
 The deploy workflow fired automatically on the first green run and shipped
 `3aaed34`. The remaining runs deploy the same code plus the two audit commits.
@@ -394,13 +416,13 @@ than given a generous number.
 | Reliability | 74 | durable jobs/leases, outage recovery, queue credit fixed; the live P0 shipped green and the platform outage cleared |
 | Security | 75 | suites green; **PAT exposed in remote URL** |
 | Media production | 40 | Preview; no real-footage certification; no clips found |
-| Deployment | 78 | identity sync verified; the certified fix shipped green (`3aaed34`) and `/api/health` confirms it; two commits behind `main` |
+| Deployment | 82 | identity sync verified; the fix and integration commit shipped green (`fa69a1f`); `/api/health` confirms it and the API source digest changed |
 | Open-source onboarding | 45 | README quick start works, but claims are stale and no GitHub release is tagged |
 
 **Hard release blockers (score irrespective of the numbers above):**
-1. ~~Production `/scripts` crash (P0) undeployed.~~ **Fixed and deployed** as
-   `3aaed34` during this audit; an authenticated browser re-check is the only
-   remaining confirmation.
+1. ~~Production `/scripts` crash (P0) undeployed.~~ **Fixed and deployed**
+   (`3aaed34`, then `fa69a1f`) during this audit; an authenticated browser
+   re-check is the only remaining confirmation.
 2. GitHub PAT exposed in the remote URL (P0 security) — **still open**.
 3. Public claims contradict the product (launch blocker) — **still open**.
 4. Agent-created approvals on the official channel (integrity) — **still open**.
@@ -411,12 +433,12 @@ than given a generous number.
 
 ### P0 — production blockers
 
-1. ~~**`/scripts` crashes live.**~~ **Resolved 20:10Z.** Production web
-   `7451265` predated the `a7ae331` thumbnail fix; CI `47903050144` went green
-   and deploy `47907476753` shipped `3aaed34`. `/api/health` now reports
-   `release=3aaed34, in_sync=true`; the deploy log shows
-   `current-web -> releases/20261207T200948Z-3aaed34`. **Remaining:** an
-   authenticated browser check on a crashing idea id (`c85c8b6f…`).
+1. ~~**`/scripts` crashes live.**~~ **Resolved.** Production web `7451265`
+   predated the `a7ae331` thumbnail fix; CI `47903050144` went green and deploy
+   `47907476753` shipped `3aaed34`, then `47912648214` advanced production to
+   `fa69a1f`. `/api/health` reports `release=fa69a1f, in_sync=true`; the deploy
+   log shows `current-web -> releases/20261207T203554Z-fa69a1f`. **Remaining:**
+   an authenticated browser check on a crashing idea id (`c85c8b6f…`).
 2. ~~**Deploy blocked by a GitHub Actions outage.**~~ **Resolved.** Actions
    returned to `operational`; the deploy fired automatically. No repo-admin
    action was needed.
@@ -487,23 +509,24 @@ than given a generous number.
 
 **Commits**
 - `origin/main` head at audit start: `b1860b25bc4abebdf43f7db6df649eef86a4b0cb`
-- `origin/main` head at audit close: `fa69a1ff394cd0ec81ef413f334ce0bc6127f09c`
+- `origin/main` head at audit close: `23870dba2a59428b5c268cd43d91c9e65ee243f5`
 - Certified crash fix: `a7ae331450847eb3e553a2a606f74c21b6470c65`
 - Integration commit: `fa69a1f` (queue-credit fix + swap env + thumbnail fallback)
-- Production: web `3aaed34` → `b1860b2` (later deploy), API `b1860b25bc4abebdf43f7db6df649eef86a4b0cb`; both contain the fix
+- Production: web `fa69a1f`, API `fa69a1ff394cd0ec81ef413f334ce0bc6127f09c`
 
 **CI / deploy**
 - CI green for the fix: run `47896783267` (`a7ae331`, success, 19m59s)
 - Failed deploy: run `47900181788` (`startup_failure`, platform annotation)
 - Deploy that shipped the fix: run `47907476753` (`3aaed34`, success, 3m30s)
+- Deploy of the integration commit: run `47912648214` (`fa69a1f`, success, 3m14s)
 - GitHub Actions: `major_outage` 19:29Z → `operational` by 20:00Z
 
 **Production URLs**
 - Web `https://clipdesk.bpulse.dev/` → 200
-- `https://clipdesk.bpulse.dev/api/health` → `release b1860b2, in_sync true`
-- `https://clipdesk.bpulse.dev/healthz/runtime` → commit `b1860b2…`
+- `https://clipdesk.bpulse.dev/api/health` → `release fa69a1f, in_sync true`
+- `https://clipdesk.bpulse.dev/healthz/runtime` → commit `fa69a1f…`
 - `/scripts` → 307 (auth redirect); the crash fix is in the deployed release
-  (`current-web -> releases/20261207T200948Z-3aaed34`, later `b1860b2`)
+  (`current-web -> releases/20261207T203554Z-fa69a1f`)
 
 **Tests (this audit, `integrate/master-audit`)**
 ```
