@@ -316,7 +316,7 @@ These are prior-agent links; this session could not open them unauthenticated.
 | Physical swap | **28.3 / 29.7 GB used (95 %)** | `sysctl vm.swapusage` |
 | Resident model | `qwen3.6:35b-mlx` 23 GB, ctx 16384, 100 % GPU | `ollama ps` |
 | Worker | `com.clipdesk.worker` running (pid 21058) | `launchctl list` |
-| Live inference | 50–78 tok/s on `CREATIVE_INFERENCE` jobs, with repeated `mem_pressure_elevated` deferrals | `~/Library/Logs/clipdesk-worker.log` |
+| Live inference | 77–91 tok/s on `CREATIVE_INFERENCE` jobs (1093 claims), with 2764 `mem_pressure_elevated` deferrals | `~/Library/Logs/clipdesk/worker.log` |
 | Unit + security suite | **2004 passed, 3 skipped** in 70 s | this audit, `integrate/master-audit` |
 | `tsc --noEmit` | clean | this audit |
 | `make check` (mock-leak + licence) | 2 passed | this audit |
