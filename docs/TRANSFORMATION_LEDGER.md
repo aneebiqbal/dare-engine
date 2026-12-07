@@ -352,3 +352,77 @@ parallel generation architecture.
 - Deploy branch to production and certify one excellent auto-script on `/scripts`.
 - Phase 13 archive of weak historical candidates (no destructive reset).
 - Certs A–E on Breakthrough Pulse.
+
+## Scripts recovery and readiness (worktree `clipdesk-readiness`, 2026-12-07)
+
+### Readiness is four states, not one
+
+`has_script` + `script_state = ready` is **narration** readiness only. The Scripts
+page now reports narration, package, ready-to-record and creator approval
+separately, and the flagship slots are earned by a fresh video whose package is
+filled — never by a saved body alone.
+
+| Change | Evidence |
+|---|---|
+| Feed exposes `recovery` and `approved` | `dashboard._IDEA_COLS`, `_summary` |
+| Narration / package / ready-to-record shown as distinct chips | `scripts-workspace.tsx` `Readiness` |
+| Recovered history is never auto-featured | `curated = finished.filter(!recovery && readyToRecord)` |
+| The library loads the whole finished slate | `FEED_MAX` 50 → 500, `FEED_PAGE` 500 |
+
+### Archive recovery (production, 2026-12-07)
+
+Pre-reset backup `backups/pre-golden-reset-20261206T205752Z.dump` verified
+against the manifest SHA-256 (`12160732…dd73e`), valid `PGDMP`.
+
+- **Inventory:** 137 archived ideas; **31** pass `scripts.completeness` (4+ beats,
+  140+ spoken words, short spoken lines, a hook, no invented unrun past). 90 have
+  no beats and 16 fail the narration gate; none of those were restored.
+- **Duplicates:** 5 MMORTS variants, 4 Wi-Fi/phone, 3 GitHub-job, 2 open-source,
+  2 CrewAI and 2 compiler collapsed to one each → **20** distinct scripts
+  recovered. The 11 collapsed duplicates stay in `archive_20261206_golden`.
+- **Recovered rows:** `run_id`/`topic_id` nulled (no archived mission or topic is
+  restarted), `script_state = ready`, `script_progress` cleared, and
+  `qualification->>'recovery' = 'archive_20261206_golden'`.
+- **Associated records:** 33 `video_idea_versions`, 17 `story_treatments`. No jobs,
+  research runs, interests or execution queues were restored.
+- **Ownership preserved:** every recovered idea keeps `owner_id` 80e254a0… and the
+  Breakthrough Pulse channel.
+- **Rehearsed** on an isolated copy (`clipdesk_rehearsal`) before production:
+  20 ideas / 33 versions / 17 treatments, all readable, then rolled back.
+
+## Three-tier gates + one refinement pass (2026-12-07, evidence/drain-and-integrity)
+
+The 40-idea batch read as "40 evaluated, 0 qualified" because every gate was a
+rejection. The owner's calibration separates three different problems.
+
+| Tier | Meaning | Codes |
+|---|---|---|
+| hard | reject outright | unresolved fabricated claim, duplicate, impossible production, misleading premise |
+| uncertainty | record, never block | unproven demand, emerging format |
+| repairable | fix in one bounded pass | missing humor, weak opening, generic packaging, weak demo, poor payoff |
+
+| Change | Evidence |
+|---|---|
+| `qualification.gates` is the hard tier; `uncertainty` and `repairable` carry the rest. `split_qualified` and the Ideas recommendation rule require no hard blocker and no unresolved repairable weakness | `api/app/calibration.py`, `tests/unit/test_calibration_refinement.py` |
+| A declared `PROPOSED_EXPERIMENT` with a named archetype is a proposal, not a factual claim: it needs no historical citation, and its lack of audience evidence is uncertainty | `calibration.fabricated_is_hard`; production reassessment |
+| An original experiment is kept at generation even when it cites nothing | `intelligence.shape_candidates` |
+| `refine_candidates`: ONE bounded model pass over the strongest repairable mechanisms, given the exact fixes, then reassessed. `ideate` calls it once; `develop_ideas` (admin `POST /admin/ideas/develop`) clusters stored ideas by mechanism, develops the strongest three and queues a durable `script_write` for every selectable result | `tests/unit/test_calibration_refinement.py` |
+| A selectable concept proceeds to script at once; the score threshold that stranded a qualified video is gone | `intelligence.execute_topic_run` |
+
+Production reassessment under the new tiers: **0 of 53 candidate ideas are
+hard-blocked**; every one is repairable (mostly `INVENTED_EXPERIENCE`,
+`EMPTY_HUMOR`, `low_curiosity`). One bounded refinement pass over the strongest
+golden-topic mechanisms produced a selectable concept ("The Legal Dispute Photo
+Challenge", no hard gates, no repairable weaknesses, only `no_evidenced_demand`
+uncertainty); its durable `script_write` then produced a complete 6-beat script
+with a filled package, and the Scripts workspace is live in production
+(`/scripts`, release `2cdafe9`). Two stuck `generating` markers whose scripts
+were already complete were cleared, and the duplicate-write path no longer
+loops a finished idea.
+
+Skipped: a second refinement round, batch regeneration, and lowering the
+curiosity/originality bars. Risk: the refinement is one model pass, so a concept
+it cannot repair stays unqualified; the script still has to be reviewed for
+entertainment and payoff before it is called exceptional (it carries a real
+misunderstanding mechanism and a checklist payoff, and two sourced claims still
+await fact-check).

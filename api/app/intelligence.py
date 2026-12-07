@@ -4966,7 +4966,7 @@ def improvement_plan(candidate: dict, records: list[dict] | None = None) -> list
     return plan
 
 
-REFINE_MAX_TOKENS = 4000
+REFINE_MAX_TOKENS = 6000
 REFINE_SCHEMA = {
     "type": "object",
     "properties": {
@@ -4991,14 +4991,27 @@ REFINE_SCHEMA = {
     },
 }
 REFINE_SYSTEM = (
-    "You are a creative developer. You are given one promising video concept and "
-    "the exact weaknesses that stopped it leading. Keep the underlying creative "
-    "mechanism — the thing the viewer would watch happen. Rewrite the concept so "
-    "it becomes an exceptional, recordable video: add a surprising constraint, a "
-    "clear competition or challenge, a funny escalation, a visible result the "
-    "viewer watches happen, and a satisfying conclusion. Never invent a result, a "
-    "measurement, a source or an experience the creator has not had: this is a "
-    "proposal for a video, not a report. Return JSON only."
+    "You are a creative developer. You are given promising video concepts and the "
+    "exact weaknesses that stopped them leading. Keep the underlying creative "
+    "mechanism — the thing the viewer would watch happen.\n"
+    "Rewrite each concept into an exceptional, recordable video:\n"
+    "- Add a surprising constraint, a clear competition or challenge, a funny "
+    "escalation, a visible result the viewer watches happen, and a satisfying "
+    "conclusion.\n"
+    "- Write every first-person line in the FUTURE tense ('I will…', 'We will…', "
+    "'I am going to…'). Never write 'I did', 'I used', 'I made', 'I forced' or "
+    "'I built': the creator has not run this yet, so a past-tense line is a "
+    "fabricated experience.\n"
+    "- Give the humor a concrete comic mechanism (a specific misunderstanding, a "
+    "role reversal, a constraint that backfires), never a label such as "
+    "'absurd_constraint'.\n"
+    "- Keep the promise concrete: what the viewer can do or check at the end, not "
+    "'learn' or 'understand'.\n"
+    "- Keep the original title and hook unless a listed weakness names them; a "
+    "rewrite must be at least as specific as the original. When a listed "
+    "weakness names the title or the hook, you MUST rewrite that field so the "
+    "weakness is gone (a title that only restates a source is not a video).\n"
+    "Return JSON only."
 )
 
 
@@ -5017,6 +5030,19 @@ def _refined_candidate(original: dict, raw: dict, plan: list[str]) -> dict:
         if value:
             concept[field] = value
     entry["concept"] = concept
+    # Deterministic honesty repair: a rewrite that still says "I used…" on a
+    # PROPOSED_EXPERIMENT is a fabricated experience. The same repair the script
+    # gate applies, here on the concept fields, so one model pass is enough.
+    if concept.get("experiment_status") == "PROPOSED_EXPERIMENT":
+        for field in ("title", "hook", "angle", "promise"):
+            if entry.get(field):
+                entry[field] = scripts.future_tense_unrun_text(entry[field])
+        for field in ("premise", "demonstration", "visible_result",
+                      "unique_contribution", "audience_problem",
+                      "why_keep_watching", "viewer_transformation"):
+            if concept.get(field):
+                concept[field] = scripts.future_tense_unrun_text(concept[field])
+        entry["concept"] = concept
     # A citation the evidence does not support is worse than none: the concept is
     # a proposal, so drop it rather than leave a mismatch behind.
     if "EVIDENCE_MISMATCH" in calibration.repairable_findings(original):
@@ -5054,6 +5080,8 @@ def refine_candidates(user: dict, topic: dict, candidates: list[dict],
         concept = candidate.get("concept") or {}
         briefs.append({
             "title": candidate.get("title") or "",
+            "hook": candidate.get("hook") or "",
+            "promise": candidate.get("promise") or "",
             "mechanism": concept.get("mechanism") or candidate.get("mechanism") or "",
             "premise": concept.get("premise") or "",
             "demonstration": concept.get("demonstration") or "",

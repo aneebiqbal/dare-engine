@@ -669,6 +669,16 @@ def develop_ideas(*, channel_id: str | None = None, topic_id: str | None = None,
                     "plan": refined.get("refinement_plan") or [],
                 })
                 continue
+            if not selectable:
+                # Only a genuinely strong developed version replaces the stored
+                # concept; a rewrite that still carries a weakness is reported,
+                # never silently swapped in.
+                out["ideas"].append({
+                    "id": str(row["id"]), "title": refined.get("title"),
+                    "selectable": False,
+                    "plan": refined.get("refinement_plan") or [],
+                })
+                continue
             qualification = _with_canonical(
                 row.get("qualification") or {}, refined)
             qualification["refined"] = True
@@ -685,8 +695,7 @@ def develop_ideas(*, channel_id: str | None = None, topic_id: str | None = None,
                          json.dumps(refined.get("editorial") or {}),
                          json.dumps(qualification), str(row["id"])),
                     )
-                    if selectable:
-                        _set_generating(cur, str(row["id"]), str(row["owner_id"]))
+                    _set_generating(cur, str(row["id"]), str(row["owner_id"]))
             if selectable:
                 out["queued"] += 1
             out["ideas"].append({
