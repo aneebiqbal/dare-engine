@@ -13,7 +13,10 @@ forever. Two causes, both fixed:
 Verified end to end on idea `d5cf63ee` ("The Matrix That Fixes Your Film Camera"):
 the manual fill returned `state: ready`, `package_pending: []`; a queued
 `script_package.v2` job was claimed, ran and finished `done`, filling the same
-fields. Narration, package and recordability are now separate states
+fields. The same resume was then watched on a real pending idea (`e212f0e9`,
+whose durable script job was still queued): the queued `script_package.v2` job
+was claimed once the device freed, finished `done`, and the idea went from 4
+pending fields to `package_pending: []` with a real thumbnail concept. Narration, package and recordability are now separate states
 (`delivery` on the idea, `package_state` in the dashboard/feed, `· packaging` in
 the Activity remote), so a saved script never looks finished while its package is
 still filling.
