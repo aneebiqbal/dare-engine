@@ -18,7 +18,12 @@ import { dashboardRequest, relativeTime, type IdeaSummary } from "@/lib/dashboar
  * never presented as complete.
  */
 
-export const FEED_PAGE = 50;
+/**
+ * The Scripts library is the whole finished slate, not the most recent page:
+ * a script recovered from the archive is older than the fresh ones and would
+ * otherwise fall off a 50-row window.
+ */
+export const FEED_PAGE = 500;
 export type FeedFilter = "all" | "approved" | "rejected" | "in_production";
 export type Feed = { items: IdeaSummary[]; more: boolean };
 
