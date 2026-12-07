@@ -35,7 +35,7 @@ project branch was archived on 2026-12-05; there is no live Neon database.
 | 05c | `05c_title_alternatives.py` | Recorded three human title alternatives per video. |
 | 05d | `05d_notes_cleanup.py` | Replaced placeholder lines and made Video 1’s third thumbnail specific. |
 | 06 | `06_shorts_briefs.py` | Generated timestamped caption groups, emphasis words, edit rhythm and CTA notes from each saved Short. |
-| 07 | `07_approve.py` | Resolved flagged framing/opinion/product claims through `apply_claim_actions` and approved all three with the experiment outcome explicitly pending. |
+| ~~07~~ | ~~`07_approve.py`~~ | **Removed.** It approved the three flagships by direct SQL as the owner, which is not a creator approval. Approvals now happen only through the authenticated product surface; `tests/security/test_approval_write_guard.py` fails if a script writes approval state again. |
 | 08 | `08_chapters.py` | Appended proposed chapters with planned start times and approval status. |
 | 09 | `09_verify.py` | Printed readiness, claims, package state and platform-draft coverage. |
 | 09b | `09b_pdf_smoke_test.py` | Rendered both PDF products in-process to prove they build. |
