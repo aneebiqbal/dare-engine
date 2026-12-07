@@ -45,6 +45,21 @@ stands.
 
 Production at the time of writing: api + web `7451265`, `in_sync: true`.
 
+### Live production defect found while checking this
+
+`https://clipdesk.bpulse.dev/scripts` **crashes** with React error #130
+(`Element type is invalid … got: undefined`) — the exact `scripts-thumbnail.tsx`
+bug fixed in `a7ae331`. The production web release predates that fix, so the
+Scripts workspace is down on any idea whose seed exceeds 2^31. This is a live
+P0, not a hypothetical.
+
+`a7ae331` is on `main`, but the CI-gated deploy has not shipped it: the
+`Deploy to VPS` run for `a7ae331` ended `startup_failure` ("workflow file
+issue"), and pushes after that (`a0cd196`, `3aaed34`) have triggered **no CI run
+at all**. This account (`fizza04`) has push access but not admin, so it cannot
+re-enable Actions or dispatch the deploy. The fix is committed and green; the
+deploy is blocked on repository/Actions administration.
+
 ### What is genuinely verified about the pipeline
 
 - The premise tournament runs 8–10 mechanisms and develops **one** winner
