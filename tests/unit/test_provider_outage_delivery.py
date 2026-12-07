@@ -111,7 +111,8 @@ def _outage(monkeypatch, made=3, online=False):
     rec.model_calls = model_calls
     rec.deterministic_calls = deterministic_calls
     import app.candidate_recovery as cr
-    monkeypatch.setattr(cr, "deliver_for_run", lambda rid: {"created": made})
+    monkeypatch.setattr(cr, "deliver_for_run",
+                        lambda rid, mode=None: {"created": made})
     return rec
 
 

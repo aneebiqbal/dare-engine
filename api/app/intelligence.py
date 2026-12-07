@@ -7778,8 +7778,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                                                    run_id=str(run_id))
                 rescue_kind = "deterministic"
             if made:
-                # Use the research run mode (not rescue_kind) for delivery policy.
-                delivered = candidate_recovery.deliver_for_run(run_id, mode=mode) or {}
+                # Total outage rescue is exploratory by definition: force the
+                # Quick delivery path so context-only concepts become ideas even
+                # on a standard/complete mission (script-first still blocks the
+                # normal end-of-run mint elsewhere).
+                delivered = candidate_recovery.deliver_for_run(
+                    run_id, mode="quick") or {}
                 counters["concepts_pending"] = candidate_recovery.pending_for_run(run_id)
                 made = int(delivered.get("created") or made)
                 # The exploratory path is a delivery too: measure it, so the
