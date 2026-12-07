@@ -386,12 +386,12 @@ than given a generous number.
 | --- | --- | --- |
 | Architecture | 78 | script-first funnel is real and single-path; 78 k-line `api/app` with many legacy modules is a simplicity risk |
 | Code quality | 82 | 2004 unit/security green, tsc clean, licence gate green; no static-analysis gate in CI |
-| UI/UX | 55 | strong design system and prior captures, but the primary surface is **crashing in production** and not re-verified |
+| UI/UX | 62 | strong design system and prior captures; the primary-surface crash fix is deployed, but no authenticated browser re-check was possible |
 | Creative intelligence | 70 | gates implemented and unit-certified; **no live mission trace**, so unproven in production |
 | Personalization | 72 | persona fields + relevance gate implemented and tested against real personas; production channel inventory unverified |
 | Scriptwriting | 74 | format-aware runtime floor, spoken-voice prompts, claim checks; no fresh script read this session |
-| Performance | 45 | 95 % swap, 23 GB resident model, 50–78 tok/s; 3–5 min target unmet/unmeasured |
-| Reliability | 68 | durable jobs/leases, outage recovery, queue credit fixed; one live P0 and a platform outage |
+| Performance | 45 | 95–96 % swap, 23 GB resident model, 77–91 tok/s; 3–5 min target unmet/unmeasured |
+| Reliability | 74 | durable jobs/leases, outage recovery, queue credit fixed; the live P0 shipped green and the platform outage cleared |
 | Security | 75 | suites green; **PAT exposed in remote URL** |
 | Media production | 40 | Preview; no real-footage certification; no clips found |
 | Deployment | 78 | identity sync verified; the certified fix shipped green (`3aaed34`) and `/api/health` confirms it; two commits behind `main` |
@@ -425,18 +425,18 @@ than given a generous number.
 
 ### P1 — important product defects
 
-3. **Exposed GitHub PAT** in `origin` remote URL. Next action: owner revokes
+4. **Exposed GitHub PAT** in `origin` remote URL. Next action: owner revokes
    the token and reconfigures the remote.
-4. **Stale public claims.** README says "4–6 concepts"; repo description and
+5. **Stale public claims.** README says "4–6 concepts"; repo description and
    landing title say gameplay clips. Next action: align README, repo
    description and landing with the script-first creator product.
-5. **Production data/UI not independently verified.** Cause: no production
+6. **Production data/UI not independently verified.** Cause: no production
    credentials. Next action: owner provides a read-only DB connection or a
    test account.
-6. **Worker cannot complete a live mission.** Cause: 95 % swap, 23 GB resident
+7. **Worker cannot complete a live mission.** Cause: 95 % swap, 23 GB resident
    model. Next action: free memory (quit large apps / unload the model) or
    certify on healthier hardware; do not disable the memory safeguard.
-7. **Agent-created approvals on the official Clipdesk channel.** Cause:
+8. **Agent-created approvals on the official Clipdesk channel.** Cause:
    `scripts/campaign/07_approve.py` approved all three flagship ideas by direct
    SQL as the owner and recorded agent-chosen "creator-supplied" / "creator
    opinion" claim resolutions. Next action: owner confirms or revokes each of
@@ -446,16 +446,16 @@ than given a generous number.
 
 ### P2 — improvements
 
-7. Add a defensive `?? FrameA` fallback in `ThumbnailConcept` (one line) so a
+9. Add a defensive `?? FrameA` fallback in `ThumbnailConcept` (one line) so a
    future frame-array change cannot blank the page. **(Applied in this audit's
    commit.)**
-8. Reconcile the two Breakthrough Pulse ready-count inventories.
-9. Tag a GitHub release; link it from the README.
-10. Wire or remove the unfinished `first_run.py` onboarding module.
-11. Wire `tests/unit/test_activity_stability.mjs` into CI. It passes
+10. Reconcile the two Breakthrough Pulse ready-count inventories.
+11. Tag a GitHub release; link it from the README.
+12. Wire or remove the unfinished `first_run.py` onboarding module.
+13. Wire `tests/unit/test_activity_stability.mjs` into CI. It passes
     (`activity_stability_ok`) but nothing in `.github/workflows/ci.yml` or the
     Makefile runs it, so the flicker regressions it pins are not gated.
-12. Polling is bounded (Scripts 2 s while writing, live session 1.5 s, one
+14. Polling is bounded (Scripts 2 s while writing, live session 1.5 s, one
     script at a time), but there are ~20 `setInterval` sites; a single
     `usePolling` helper with visibility gating would reduce the surface.
 
@@ -463,10 +463,10 @@ than given a generous number.
 
 1. **Rotate** the GitHub PAT embedded in `origin` and set
    `git remote set-url origin https://github.com/aneebiqbal/dare-engine.git`.
-2. **After the Actions incident clears**, push/confirm a green commit
-   containing `a7ae331` and allow `Deploy to VPS` to ship; then verify
-   `https://clipdesk.bpulse.dev/api/health` reports the new release and open
-   `/scripts` on a crashing idea id (`c85c8b6f…`).
+2. **Verify the deployed fix in a browser.** The deploy is done; open
+   `https://clipdesk.bpulse.dev/scripts` on a crashing idea id (`c85c8b6f…`)
+   and confirm the card renders. Then confirm the final `main` commit
+   (`599b732`) deploys.
 3. **Provide** a production test account or read-only DB access for the data
    and UI audits.
 4. **Free memory** on the paired Mac (or authorize a model unload) before the
@@ -490,7 +490,7 @@ than given a generous number.
 - `origin/main` head at audit close: `fa69a1ff394cd0ec81ef413f334ce0bc6127f09c`
 - Certified crash fix: `a7ae331450847eb3e553a2a606f74c21b6470c65`
 - Integration commit: `fa69a1f` (queue-credit fix + swap env + thumbnail fallback)
-- Production: web `3aaed34`, API `3aaed348ca5da8da2539d2d32337a3b7a70f4ffc`
+- Production: web `3aaed34` → `b1860b2` (later deploy), API `b1860b25bc4abebdf43f7db6df649eef86a4b0cb`; both contain the fix
 
 **CI / deploy**
 - CI green for the fix: run `47896783267` (`a7ae331`, success, 19m59s)
@@ -500,10 +500,10 @@ than given a generous number.
 
 **Production URLs**
 - Web `https://clipdesk.bpulse.dev/` → 200
-- `https://clipdesk.bpulse.dev/api/health` → `release 3aaed34, in_sync true`
-- `https://clipdesk.bpulse.dev/healthz/runtime` → commit `3aaed34…`
+- `https://clipdesk.bpulse.dev/api/health` → `release b1860b2, in_sync true`
+- `https://clipdesk.bpulse.dev/healthz/runtime` → commit `b1860b2…`
 - `/scripts` → 307 (auth redirect); the crash fix is in the deployed release
-  (`current-web -> releases/20261207T200948Z-3aaed34`)
+  (`current-web -> releases/20261207T200948Z-3aaed34`, later `b1860b2`)
 
 **Tests (this audit, `integrate/master-audit`)**
 ```
