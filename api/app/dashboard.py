@@ -400,8 +400,12 @@ def _summary(row: dict, now: datetime.datetime | None = None) -> dict:
         "script_state": state,
         # Narration and packaging are separate: a saved script can be ready to
         # record while its thumbnail, titles and description are still filling.
+        # A missing treatment is a missing package too, never a silent pass.
         "package_state": (
-            "pending" if int(row.get("package_pending") or 0) > 0
+            "pending" if (
+                int(row.get("package_pending") or 0) > 0
+                or not bool(row.get("has_treatment"))
+            )
             else "complete" if has_script else "none"
         ),
         "score": row.get("score"),
@@ -832,7 +836,7 @@ _IDEA_COLS = (
     "evidence_count", "claims_total", "open_claims", "claim_free", "score",
     "verdict", "recommended", "run_status", "deepening", "unseen",
     "script_marker", "script_complete", "package_pending", "updated_at",
-    "recovery", "approved",
+    "recovery", "approved", "has_treatment",
 )
 _RECENT_COLS = ("id", "kind", "title", "channel_id", "status", "at", "ref",
                 "channel_name")
@@ -895,6 +899,10 @@ _IDEA_SELECT = (
     # Approval is a creator assertion, kept distinct from narration readiness.
     "(i.approved_version IS NOT NULL AND i.approved_version = i.current_version) "
     "AS approved, "
+    # A real (non-fallback) treatment is part of the filming package; without it
+    # the package is not complete even when the script declared nothing pending.
+    "EXISTS (SELECT 1 FROM story_treatments t "
+    "WHERE t.idea_id = i.id AND NOT t.fallback) AS has_treatment, "
     "i.updated_at "
     "FROM video_ideas i "
     "LEFT JOIN creator_channels cc ON cc.id = i.channel_id "

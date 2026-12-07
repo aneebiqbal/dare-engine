@@ -165,7 +165,7 @@ def test_summary_shape_matches_the_contract():
         "i1", "A title", "c1", "Channel", (NOW - datetime.timedelta(days=1)).isoformat(),
         "candidate", "idea", "r1", False, False, True, 3, 2, 1, False, 67.5,
         "VIABLE", True, "done", False, True, None, True, 0,
-        (NOW - datetime.timedelta(days=1)).isoformat(), False, False,
+        (NOW - datetime.timedelta(days=1)).isoformat(), False, False, True,
     ]))
     out = dashboard._summary(row, NOW)
     assert list(out) == [
@@ -181,6 +181,9 @@ def test_summary_shape_matches_the_contract():
     assert dashboard._summary(
         {**row, "has_script": False, "script_complete": False}, NOW)[
         "package_state"] == "none"
+    # A missing treatment is an incomplete package, not a silent pass.
+    assert dashboard._summary({**row, "has_treatment": False}, NOW)[
+        "package_state"] == "pending"
     assert out["retry"] is None and out["updated_at"] == out["created_at"]
     assert out["display_status"] == "needs_fact_check"
     assert out["is_new"] is True and out["recommended"] is True
