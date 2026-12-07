@@ -19,6 +19,26 @@ uncommitted files. Prefer landing changes on `main` through reviewed commits.
 | 9 Recover inventory | done | Restored 8 curated archived ready BP scripts → 10 active ready. Archive view for the rest. |
 | 10 Simplify + certify | done (code) | Nav Create → Studio → Advanced; Activity collapsed by default. Live browser cert of the new Scripts UI awaits deploy of this tree. Production data recovery already verified on the live DB. |
 
+## Stabilization log
+
+### 2026-12-08 — green main restored after the snapshot merge
+
+- The merged working-tree snapshot (`6b67552`) left eight research/perf tests
+  red: they still asserted batch behaviour (three-to-six developed concepts,
+  two scripts per run) while the script-first contract pins
+  `TARGET_CANDIDATES = 1`, `DEVELOPED_CEILING = 2`, `MAX_SCRIPTS_PER_RUN = 1`.
+- Repaired by the integration owner in `c0ca69e` / `c57ae6f` (no assertions
+  deleted; the real invariants — one pass when something qualifies, one funded
+  script, save-before-write, progressive states, reported failures — are kept).
+- Verified on a clean `origin/main` checkout: `tests/unit tests/security`
+  **2002 passed, 3 skipped**; `tsc --noEmit` clean; production web build
+  succeeds.
+- Measurement caveat: the local Docker test database stops when the Mac sleeps.
+  Two apparent regressions (a treatment test, a 13-minute stall) were only
+  connection-refused from that. Start `docker compose -p clipdesk-test
+  -f docker-compose.yml -f docker-compose.test.yml up -d db` before certifying,
+  and never read a pool timeout as a code failure.
+
 ## Production inventory (2026-12-07, live DB)
 
 | Channel | Active ideas | Archived | Ready scripts | Generating |
