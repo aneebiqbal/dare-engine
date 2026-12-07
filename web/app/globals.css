@@ -765,9 +765,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Page enter: the title rises 12px and fades in over 420ms. */
+  /* Page enter: the title rises 12px and fades in over 420ms.
+     `backwards`, not `both`: a retained final transform keeps the wrapper a
+     containing block for position:fixed descendants, which collapsed the
+     full-screen teleprompter to zero height (the wrapper is height:auto). */
   .animate-entry {
-    animation: entry var(--dur-2) var(--ease-out) both;
+    animation: entry var(--dur-2) var(--ease-out) backwards;
   }
   /* Lists and cards appearing from a job pop in. */
   .animate-pop {
