@@ -774,6 +774,51 @@ def admin_recover(request: Request, payload: dict | None = None):
 
 
 @router.post("/admin/ideas/develop")
+def auto_develop(*, limit: int = 1) -> dict:
+    """One flagship per maintenance pass: develop and script the best concept.
+
+    Selection stays with :func:`develop_ideas`, which only queues a script for a
+    concept that clears every gate, so this can never manufacture a video out of
+    a weak idea. Topics with a script queued, running or already generating are
+    skipped, so one creator never gets a second video started while the first is
+    in flight, and a pass stops at the first queue it makes.
+    """
+    from . import ideas as _ideas
+
+    try:
+        rows = _load_candidate_ideas(None, None)
+    except Exception:  # noqa: BLE001 - a read failure is an empty pass
+        return {"examined": 0, "selected": 0, "queued": 0, "busy_topics": 0}
+    busy: set[str] = set()
+    try:
+        busy_rows = db.read(
+            "SELECT DISTINCT i.topic_id::text FROM video_ideas i WHERE "
+            "i.script_state = 'generating' OR EXISTS ("
+            "  SELECT 1 FROM jobs j WHERE j.payload->>'idea_id' = i.id::text "
+            "  AND j.kind = %s AND j.state IN ('queued', 'running'))",
+            (_ideas._script_job_kind(),),
+        ) or []
+        busy = {str(r[0]) for r in busy_rows}
+    except Exception:  # noqa: BLE001 - without the list we simply do not skip
+        busy = set()
+    topics: list[str] = []
+    for row in rows:
+        tid = str(row.get("topic_id"))
+        if tid and tid not in topics:
+            topics.append(tid)
+    out = {"examined": 0, "selected": 0, "queued": 0, "busy_topics": len(busy)}
+    for topic_id in topics:
+        if topic_id in busy:
+            continue
+        result = develop_ideas(topic_id=topic_id, limit=max(1, int(limit)))
+        out["examined"] += int(result.get("examined") or 0)
+        out["selected"] += int(result.get("selected") or 0)
+        out["queued"] += int(result.get("queued") or 0)
+        if result.get("queued"):
+            break                       # one new video per pass
+    return out
+
+
 def admin_develop_ideas(request: Request, payload: dict | None = None):
     """Develop the strongest stored concepts: cluster, refine once, reassess.
 

@@ -43,6 +43,18 @@ def run_once() -> dict:
         out["concepts"] = result
     except Exception as exc:  # noqa: BLE001
         out["concepts_error"] = f"{type(exc).__name__}: {exc}"[:200]
+    # One flagship developed and scripted per pass, only when Golden Time admits
+    # script work: research that produced a strong concept should finish the
+    # video without waiting for a manual request.
+    try:
+        from . import candidate_recovery, golden_time
+
+        if golden_time.admit("script_package.v2", {"priority": 2})[0]:
+            out["developed"] = candidate_recovery.auto_develop(limit=1)
+        else:
+            out["developed_skipped"] = True
+    except Exception as exc:  # noqa: BLE001
+        out["developed_error"] = f"{type(exc).__name__}: {exc}"[:200]
     return out
 
 
