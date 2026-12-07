@@ -729,7 +729,7 @@ _FIRST_PAST = re.compile(
     r"discovered|created|made|used|forced|showed|fed|held|input|typed|"
     r"gave|sent|took|put|set|recorded|filmed|captured|uploaded|downloaded|"
     r"installed|trained|prompted|deleted|erased|swapped|replaced|"
-    r"brought|clicked|bought|ordered)\b",
+    r"brought|clicked|bought|ordered|\w{2,}ed)\b",
     re.I,
 )
 _FIRST_PAST_FUTURE = {
@@ -755,13 +755,46 @@ _FIRST_PAST_FUTURE = {
 }
 
 
+# Infinitives whose past tense is formed with a bare "d" (time -> timed,
+# measure -> measured). Used to restore the silent "e" when repairing.
+_SILENT_E_INFINITIVES = frozenset({
+    "time", "measure", "use", "move", "place", "change", "force", "reduce",
+    "produce", "decide", "divide", "provide", "include", "suppose", "cause",
+    "pause", "release", "increase", "decrease", "close", "lose", "choose",
+    "freeze", "breathe", "seethe", "wreathe", "sheathe", "smile", "dance",
+    "raise", "praise", "gaze", "blaze", "sneeze", "size", "prize", "live",
+    "love", "prove", "come", "become", "drive", "ride", "rise",
+})
+
+
+def _ed_infinitive(word: str) -> str:
+    """Best-effort base form of a regular past-tense verb."""
+    w = word.lower()
+    if w.endswith("ied"):
+        return w[:-3] + "y"
+    if not w.endswith("ed") or len(w) <= 3:
+        return w
+    base = w[:-2]
+    if len(base) >= 2 and base[-1] == base[-2] and base[-1] not in "aeiou":
+        base = base[:-1]  # "stopped" -> "stop"
+    if base + "e" in _SILENT_E_INFINITIVES:
+        return base + "e"
+    return base
+
+
 def future_tense_unrun_text(text: str) -> str:
     """Rewrite first-hand past as planned action for an unrun experiment."""
+    from . import claims
 
     def repl(match: re.Match) -> str:
         who = match.group(1)
-        fut = _FIRST_PAST_FUTURE.get(match.group(2).lower())
-        return f"{who} {fut}" if fut else match.group(0)
+        verb = match.group(2)
+        fut = _FIRST_PAST_FUTURE.get(verb.lower())
+        if fut:
+            return f"{who} {fut}"
+        if verb.lower().endswith("ed") and verb.lower() not in claims._PRESENT_TENSE_ED:
+            return f"{who} will {_ed_infinitive(verb)}"
+        return match.group(0)
 
     return _FIRST_PAST.sub(repl, text or "")
 

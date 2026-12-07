@@ -544,9 +544,29 @@ _PERSONAL_MEASURE = _re.compile(
 # "First, I picked three transitions" (real 14B script, 2026-12-03).
 _NARRATED_ACT = _re.compile(
     r"^(?:i|we)\s+(?:(?:then|also|first|finally|carefully|quickly|just)\s+)?"
-    r"(?:\w{2,}ed|took|made|built|did|spent|ran|played|opened|picked|tried|got|"
+    r"(\w{2,}ed|took|made|built|did|spent|ran|played|opened|picked|tried|got|"
     r"found|saw|went|began|started|tackled|moved|set|put|cut|wrote|drew|chose|"
     r"left|kept|threw|broke|rebuilt|redid|re-?ran)\b", _re.I)
+# Present-tense English words that happen to end in "ed". Without this,
+# "I need a baseline" / "We need a scorecard" were misread as a narrated past
+# action, the honesty gate rejected a perfectly future-tense script, and the
+# writer retried the same job forever (measured 2026-12-07: three queued
+# script_write.v2 jobs for one idea, all 503).
+_PRESENT_TENSE_ED = frozenset({
+    "need", "indeed", "seed", "feed", "heed", "speed", "bleed", "breed",
+    "shed", "shred", "weed", "wed", "deed", "creed", "greed", "tweed",
+    "inbred", "kneed",
+})
+
+
+def _narrated_past_verb(verb: str) -> bool:
+    """True when the captured word is a past-tense narration verb."""
+    w = (verb or "").lower()
+    if w in _PRESENT_TENSE_ED:
+        return False
+    if not w.endswith("ed"):
+        return True  # the explicit irregular list (took, made, built, ...)
+    return len(w) - 2 >= 2
 _PROMISED_RESULT = _re.compile(
     r"\bwhich \d+ [\w-]+(?: [\w-]+)? (?:produced|changed|broke|failed|"
     r"differ\w*|shifted|crashed|passed)\b", _re.I)
@@ -682,8 +702,10 @@ def classify_sentence(sentence: str, outcome_supported: bool = False,
     if planned:
         return "proposed_experiment", "describes what the video will do, not a result"
     if not outcome_supported and firm:
-        if _NARRATED_ACT.search(body) and not _re.match(r"^(?:i|we)\s+(?:hope|think|believe|wanted|"
-                                                         r"decided to show|used to)\b", body, _re.I):
+        narrated = _NARRATED_ACT.search(body)
+        if (narrated and _narrated_past_verb(narrated.group(1))
+                and not _re.match(r"^(?:i|we)\s+(?:hope|think|believe|wanted|"
+                                  r"decided to show|used to)\b", body, _re.I)):
             return "invented_outcome", ("narrates the test as already done; it has "
                                         "not been run")
         if any(_PERSONAL_MEASURE.search(c) for c in firm):

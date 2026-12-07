@@ -322,6 +322,26 @@ def test_repair_unrun_narration_converts_first_hand_past():
     assert scripts.invented_unrun_narration(fixed) is None
 
 
+def test_need_is_not_mistaken_for_a_narrated_past():
+    # "I need a baseline" / "We need a scorecard" are present tense. The
+    # classifier used to read the trailing "ed" as a past-tense verb, the
+    # honesty gate rejected a perfectly future-tense script, and the writer
+    # retried the same job forever (measured 2026-12-07).
+    for line in ("I need a baseline.", "We need a scorecard."):
+        kind, _ = claims.classify_sentence(line, outcome_supported=False)
+        assert kind != "invented_outcome", line
+
+
+def test_repair_converts_regular_past_verbs_the_whitelist_misses():
+    body = _spoken(
+        "I will test whether ignoring most of the data still works.",
+        ["I blindfolded myself with data filters."] * 8,
+    )
+    fixed = scripts.repair_unrun_narration(body)
+    assert "will blindfold" in fixed["narrative"][0]["narration"].lower()
+    assert scripts.invented_unrun_narration(fixed) is None
+
+
 def test_invented_unrun_narration_catches_past_tense_build():
     # Keep each spoken line under the per-beat word cap; pad total words.
     lines = [
