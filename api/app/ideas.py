@@ -832,6 +832,9 @@ def reconcile_stranded_scripts() -> int:
             "JOIN creator_channels c ON c.id = i.channel_id "
             "JOIN creator_profiles p ON p.id = c.profile_id "
             "WHERE i.script_state = 'generating' "
+            # A generating marker with a complete stored script is a stuck
+            # marker, not work to re-queue; the write path now clears it.
+            "AND COALESCE(jsonb_array_length(i.script->'narrative'), 0) = 0 "
             "AND NOT EXISTS (SELECT 1 FROM jobs j "
             "  WHERE j.payload->>'idea_id' = i.id::text AND j.kind = %s "
             "  AND j.state IN ('queued', 'running'))",
@@ -2267,6 +2270,16 @@ def execute_script_job(job_id: str | None, payload: dict | None = None) -> dict:
         with conn.cursor() as cur:
             attached = attach_script(cur, idea_id, written["script"], written["claims"])
     if not attached:
+        # Idempotent: a resumed or duplicate write found a complete script
+        # already stored. Mark it ready instead of failing the job, or the
+        # reconciler re-queues a finished idea forever (measured: one idea
+        # looping 409s for six hours while its script sat complete).
+        live = get_idea(idea_id) or {}
+        if (live.get("script") or {}).get("narrative"):
+            with db.session() as conn:
+                with conn.cursor() as cur:
+                    _set_script_state(cur, idea_id, "ready")
+            return live
         raise HTTPException(409, "this idea already has a script")
     _complete_package(user, topic, candidate, idea_id, written["script"])
     audit(user["id"], "idea.regenerate", "video_idea", idea_id, {"durable": True})

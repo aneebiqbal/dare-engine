@@ -11,6 +11,7 @@ import pathlib
 import re
 import sys
 import time
+import uuid
 
 import pytest
 
@@ -528,3 +529,50 @@ def test_continuation_does_not_package_a_script_that_is_complete(monkeypatch):
                                {"idea_id": "i1", "candidate": {"title": "A"},
                                 "plan": None, "partial": None},
                                RECORDS, None, None, None, 300)
+
+
+def _complete_script():
+    line = ("I will show you what happens here.\n"
+            "You will see the result appear.\n"
+            "This is the real test on camera.")
+    narrative = [
+        {"beat": str(i + 1), "narration": line,
+         "visual": "Screen recording", "duration_seconds": 15}
+        for i in range(7)
+    ]
+    return {"hook": "I will run one test on camera.", "narrative": narrative,
+            "payoff": "You can repeat it.", "title": "T"}
+
+
+def test_a_duplicate_write_marks_a_complete_script_ready_instead_of_409(monkeypatch):
+    """A resumed/duplicate write finds a complete script already stored.
+
+    Failing the job made the reconciler re-queue a finished idea forever
+    (measured: one idea looping 409s for six hours with its script complete).
+    """
+    idea_id, user_id, topic_id = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
+    cur = _Cur()
+    cur._row = (topic_id, "slug", "Name", None, "en")
+    monkeypatch.setattr(ideas.db, "session", lambda *a, **k: _session(cur))
+    monkeypatch.setattr(ideas, "get_idea", lambda _id: {
+        "id": idea_id, "topic_id": topic_id, "title": "T",
+        "script": {"narrative": [{"narration": "already written"}]},
+        "current_version": 3})
+    monkeypatch.setattr(ideas, "_records_for_topic", lambda _t: [])
+    monkeypatch.setattr(intelligence, "rank_evidence", lambda *a: [])
+    monkeypatch.setattr(intelligence, "write_script",
+                        lambda *a, **k: {"script": _complete_script(), "claims": []})
+    monkeypatch.setattr(ideas, "load_script_progress", lambda _id: None)
+    monkeypatch.setattr(ideas, "attach_script", lambda *a, **k: False)
+    monkeypatch.setattr(ideas, "_complete_package", lambda *a, **k: None)
+    out = ideas.execute_script_job("job", {"idea_id": idea_id, "user_id": user_id,
+                                           "mode": "rewrite"})
+    assert out["id"] == idea_id
+    assert any("video_ideas" in s and "'ready'" in str(p) for s, p in cur.sql)
+
+
+def test_the_reconciler_does_not_requeue_a_generating_idea_with_a_script(monkeypatch):
+    seen = []
+    monkeypatch.setattr(ideas.db, "read", lambda sql, params: seen.append(sql) or [])
+    ideas.reconcile_stranded_scripts()
+    assert "jsonb_array_length(i.script->'narrative')" in seen[0]
