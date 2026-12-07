@@ -341,6 +341,8 @@ inference window.
 | Rate limiting, SSRF, upload validation | 🟢 | security suite green |
 | Backup/restore rehearsal | 🟠 | prior agent restored a dump and reproduced counts; not repeated here |
 | Production Secrets | 🟢 | required `VPS_SSH_*` present as repo secrets (a deploy succeeded); values never read |
+| **Agent-created creator approvals** | **P1** | `scripts/campaign/07_approve.py` (on `main`) does direct `UPDATE video_ideas SET status='approved', approved_version=…, approval_fingerprint=…` as `aneeb@bpulse.dev` and writes an `idea.approve` audit row, bypassing the API approval endpoint. The three flagship ideas were approved this way with claim resolutions labelled "Creator-supplied product fact" / "Creator opinion" that an agent chose. This is exactly the "no agent-created creator approvals" condition §19 requires to be false. **Not re-verified in the live DB** (no credentials); documented from the committed script and `docs/campaign/delivery-summary.md`. |
+| Direct-SQL write scripts on production | **P1** | the same campaign pattern writes production rows by SQL rather than through owner-only API/domain functions; §16 requires preventing unauthorized direct-SQL operations |
 
 No credentials are reproduced in this report. The remote URL should be changed
 to `https://github.com/aneebiqbal/dare-engine.git` and the PAT revoked.
@@ -400,14 +402,28 @@ than given a generous number.
 6. **Worker cannot complete a live mission.** Cause: 95 % swap, 23 GB resident
    model. Next action: free memory (quit large apps / unload the model) or
    certify on healthier hardware; do not disable the memory safeguard.
+7. **Agent-created approvals on the official Clipdesk channel.** Cause:
+   `scripts/campaign/07_approve.py` approved all three flagship ideas by direct
+   SQL as the owner and recorded agent-chosen "creator-supplied" / "creator
+   opinion" claim resolutions. Next action: owner confirms or revokes each of
+   the three approvals (`39c3bef4…`, `c8b65bce…`, `c11ea35b…`) through the
+   product UI, and decides whether the claim resolutions stand. Do not reset
+   production data.
 
 ### P2 — improvements
 
 7. Add a defensive `?? FrameA` fallback in `ThumbnailConcept` (one line) so a
-   future frame-array change cannot blank the page.
+   future frame-array change cannot blank the page. **(Applied in this audit's
+   commit.)**
 8. Reconcile the two Breakthrough Pulse ready-count inventories.
 9. Tag a GitHub release; link it from the README.
 10. Wire or remove the unfinished `first_run.py` onboarding module.
+11. Wire `tests/unit/test_activity_stability.mjs` into CI. It passes
+    (`activity_stability_ok`) but nothing in `.github/workflows/ci.yml` or the
+    Makefile runs it, so the flicker regressions it pins are not gated.
+12. Polling is bounded (Scripts 2 s while writing, live session 1.5 s, one
+    script at a time), but there are ~20 `setInterval` sites; a single
+    `usePolling` helper with visibility gating would reduce the surface.
 
 ### Owner-only actions (consolidated)
 
