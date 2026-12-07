@@ -244,15 +244,16 @@ agent grants a dedicated window.
 
 ### Integration status — branch `delivery/creative-closure` (2026-12-07)
 
-The branch is merged with `origin/main` through `b654e4b` (three merges). The
+The branch is merged with `origin/main` through `b204cd8` (four merges). The
 conflicts were `candidate_recovery.py`, `intelligence.py`,
 `docs/TRANSFORMATION_LEDGER.md` and `tests/unit/test_scripts.py`; each was
 resolved by keeping main's newer mechanisms (canonical verdicts, cream-of-crop
-development threshold, Scripts workspace, honesty gate) and re-applying the
-delivery fixes on top. Branch `fd79903`:
+development threshold, Scripts workspace, honesty gate, three-tier gates) and
+re-applying the delivery fixes on top. Branch `7b9c23e`:
 
-- unit + security: **1,967 passed, 3 skipped, 0 failed**; `tsc --noEmit` clean.
-- CI run `47715885989`: `unit` green in 2m58s, `accept` running.
+- unit + security: **1,978 passed, 3 skipped, 0 failed**; `tsc --noEmit` clean.
+- CI run `47715885989` (`fd79903`) and `47718753685` (`7b9c23e`): `unit` +
+  `accept` both green.
 - `candidate_recovery.recover(auto=True)` still gates the sweep on active runs;
   `scripts.completeness` checks honesty before the duration-aware floor; the
   perf fixtures now give candidates a score above the development threshold.
