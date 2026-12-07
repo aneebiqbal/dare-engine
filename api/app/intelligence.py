@@ -5257,11 +5257,12 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     # No evidence: one generation, no recovery passes. A retry without
     # anything to judge against just rewords the same premise (measured:
     # three rounds, one candidate, 11 calls). Weak evidence (no
-    # official/authoritative record) skips the tournament comparison, but
-    # keeps ONE bounded refinement pass: almost all web, feed and community
-    # evidence is "weak", and with zero passes an empty or all-rejected first
-    # reply ended the run with nothing although one stronger steer usually
-    # recovers it. Only authoritative evidence earns the full cap.
+    # official/authoritative record) keeps fewer ideation rounds and still
+    # runs the premise tournament when the budget allows; almost all web, feed
+    # and community evidence is "weak", and with zero recovery passes an empty
+    # or all-rejected first reply ended the run with nothing although one
+    # stronger steer usually recovers it. Only authoritative evidence earns
+    # the full round cap.
     weak = not any((r.get("authority") or "") in ("official", "authoritative")
                    for r in records)
     if not records:

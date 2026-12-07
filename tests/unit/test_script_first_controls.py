@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "api"))
 sys.path.insert(0, str(ROOT / "shared"))
 
-from app import ideas, intelligence, autonomous_recovery  # noqa: E402
+from app import ideas, intelligence, autonomous_recovery, candidate_recovery  # noqa: E402
 
 
 def test_mode_script_limit_is_one_flagship():
@@ -21,6 +21,20 @@ def test_mode_script_limit_is_one_flagship():
 
 def test_auto_recovery_does_not_flood_exploratory_ideas():
     assert autonomous_recovery.PER_TOPIC == 0
+
+
+def test_end_of_run_delivery_skips_script_first_modes(monkeypatch):
+    assert candidate_recovery.auto_deliver_enabled("quick") is True
+    for mode in ("standard", "complete", "deep", "autonomous", "daily"):
+        assert candidate_recovery.auto_deliver_enabled(mode) is False
+    calls = []
+    monkeypatch.setattr(candidate_recovery, "_run_mode", lambda rid: "standard")
+    monkeypatch.setattr(candidate_recovery, "pending_for_run", lambda rid: 4)
+    monkeypatch.setattr(candidate_recovery, "recover",
+                        lambda **k: calls.append(k) or {"created": 9})
+    out = candidate_recovery.deliver_for_run("run-1")
+    assert out == {"created": 0, "skipped": "script_first", "pending": 4}
+    assert calls == []
 
 
 def test_script_system_prompt_rejects_ai_filler():

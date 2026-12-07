@@ -494,6 +494,23 @@ def recover(*, channel_id: str | None = None, topic_id: str | None = None,
     return out
 
 
+def _run_mode(run_id: str) -> str | None:
+    rows = db.read("SELECT mode FROM research_runs WHERE id = %s", (str(run_id),))
+    if not rows or rows[0][0] is None:
+        return None
+    return str(rows[0][0])
+
+
+def auto_deliver_enabled(mode: str | None) -> bool:
+    """Whether a finished run may mint exploratory ideas from stored concepts.
+
+    Script-first missions (standard, complete, deep, autonomous) keep the
+    private premise/concept pool in ``creative_candidates``; only Quick still
+    auto-delivers when nothing qualified for a creator-facing row.
+    """
+    return intelligence.normalise_mode(mode or "standard") == "quick"
+
+
 def deliver_for_run(run_id: str | None) -> dict | None:
     """Called when a run ends: whatever it wrote reaches the creator. Never raises.
 
@@ -503,6 +520,9 @@ def deliver_for_run(run_id: str | None) -> dict | None:
     """
     if not run_id:
         return None
+    pending = pending_for_run(run_id)
+    if not auto_deliver_enabled(_run_mode(str(run_id))):
+        return {"created": 0, "skipped": "script_first", "pending": pending}
     try:
         out = recover(run_id=str(run_id)) or {}
         out["pending"] = pending_for_run(run_id)
