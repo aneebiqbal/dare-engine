@@ -323,3 +323,33 @@ against the manifest SHA-256 (`12160732…dd73e`), valid `PGDMP`.
 - **Rehearsed** on an isolated copy (`clipdesk_rehearsal`) before production:
   20 ideas / 33 versions / 17 treatments, all readable, then rolled back.
 
+## Three-tier gates + one refinement pass (2026-12-07, evidence/drain-and-integrity)
+
+The 40-idea batch read as "40 evaluated, 0 qualified" because every gate was a
+rejection. The owner's calibration separates three different problems.
+
+| Tier | Meaning | Codes |
+|---|---|---|
+| hard | reject outright | unresolved fabricated claim, duplicate, impossible production, misleading premise |
+| uncertainty | record, never block | unproven demand, emerging format |
+| repairable | fix in one bounded pass | missing humor, weak opening, generic packaging, weak demo, poor payoff |
+
+| Change | Evidence |
+|---|---|
+| `qualification.gates` is the hard tier; `uncertainty` and `repairable` carry the rest. `split_qualified` and the Ideas recommendation rule require no hard blocker and no unresolved repairable weakness | `api/app/calibration.py`, `tests/unit/test_calibration_refinement.py` |
+| A declared `PROPOSED_EXPERIMENT` with a named archetype is a proposal, not a factual claim: it needs no historical citation, and its lack of audience evidence is uncertainty | `calibration.fabricated_is_hard`; production reassessment |
+| An original experiment is kept at generation even when it cites nothing | `intelligence.shape_candidates` |
+| `refine_candidates`: ONE bounded model pass over the strongest repairable mechanisms, given the exact fixes, then reassessed. `ideate` calls it once; `develop_ideas` (admin `POST /admin/ideas/develop`) clusters stored ideas by mechanism, develops the strongest three and queues a durable `script_write` for every selectable result | `tests/unit/test_calibration_refinement.py` |
+| A selectable concept proceeds to script at once; the score threshold that stranded a qualified video is gone | `intelligence.execute_topic_run` |
+
+Production reassessment under the new tiers: **0 of 53 candidate ideas are
+hard-blocked**; every one is repairable (mostly `INVENTED_EXPERIENCE`,
+`EMPTY_HUMOR`, `low_curiosity`). One bounded refinement pass over the strongest
+golden-topic mechanism produced a selectable concept (no hard gates, no
+repairable weaknesses, only `no_evidenced_demand` uncertainty) and queued its
+script.
+
+Skipped: a second refinement round, batch regeneration, and lowering the
+curiosity/originality bars. Risk: the refinement is one model pass, so a concept
+it cannot repair stays unqualified; the script still has to be reviewed for
+entertainment and payoff before it is called exceptional.

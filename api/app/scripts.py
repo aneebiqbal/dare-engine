@@ -679,7 +679,10 @@ def unrun_test(candidate: dict) -> bool:
 _FIRST_PAST = re.compile(
     r"\b(I|We)\s+(asked|tried|built|found|added|wrote|coded|ran|tested|"
     r"rebuilt|measured|timed|benchmarked|extracted|directed|caught|"
-    r"discovered|created|made)\b",
+    r"discovered|created|made|used|forced|showed|fed|held|input|typed|"
+    r"gave|sent|took|put|set|recorded|filmed|captured|uploaded|downloaded|"
+    r"installed|trained|prompted|deleted|erased|swapped|replaced|"
+    r"brought|clicked|bought|ordered)\b",
     re.I,
 )
 _FIRST_PAST_FUTURE = {
@@ -690,7 +693,18 @@ _FIRST_PAST_FUTURE = {
     "timed": "will time", "benchmarked": "will benchmark",
     "extracted": "will extract", "directed": "will direct",
     "caught": "will catch", "discovered": "will look for",
-    "created": "will create", "made": "will make",
+    "created": "will create", "made": "will make", "used": "will use",
+    "forced": "will force", "showed": "will show", "fed": "will feed",
+    "held": "will hold", "input": "will input", "typed": "will type",
+    "gave": "will give", "sent": "will send", "took": "will take",
+    "put": "will put", "set": "will set", "recorded": "will record",
+    "filmed": "will film", "captured": "will capture",
+    "uploaded": "will upload", "downloaded": "will download",
+    "installed": "will install", "trained": "will train",
+    "prompted": "will prompt", "deleted": "will delete",
+    "erased": "will erase", "swapped": "will swap",
+    "replaced": "will replace", "brought": "will bring",
+    "clicked": "will click", "bought": "will buy", "ordered": "will order",
 }
 
 
