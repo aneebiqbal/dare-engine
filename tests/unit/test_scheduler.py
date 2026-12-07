@@ -230,6 +230,43 @@ def test_an_optional_call_never_parks_early(monkeypatch):
     assert caught.value.reason is None       # the plain wait budget ended it
 
 
+def test_a_finished_runs_queue_credit_never_extends_a_later_wait(monkeypatch):
+    """Root cause of a full-suite hang: a run's credit box outlived the run on
+    its thread, so a later call's plain wait was extended by its queued time
+    up to the credit cap. Credit now applies only while a deadline is bound."""
+    import contextvars
+    import time as _t
+
+    from app import ai
+
+    def scenario():
+        ai.set_research_deadline(_t.time() + 600)
+        ai.reset_queue_credit(0)          # a run on this thread...
+        ai.set_research_deadline(None)    # ...that finished
+        assert ai.add_queue_credit(30) == 0.0
+        t0 = _t.monotonic()
+        with pytest.raises(remote_inference.RemotePending) as caught:
+            _waiting_call(monkeypatch, [], parkable=False, wait=1)
+        assert caught.value.reason is None
+        assert _t.monotonic() - t0 < 5
+
+    contextvars.copy_context().run(scenario)
+
+
+def test_no_queue_credit_without_a_run_deadline():
+    import contextvars
+
+    from app import ai
+
+    def scenario():
+        ai.reset_queue_credit(0)          # a box, but no run deadline bound
+        assert ai.add_queue_credit(10) == 0.0
+        ai.set_research_deadline(1000.0)
+        assert ai.add_queue_credit(10) == 10.0
+
+    contextvars.copy_context().run(scenario)
+
+
 def test_verdict_reads_contention_and_online_devices(monkeypatch):
     policy = scheduler.ParkPolicy(job_id="11111111-1111-1111-1111-111111111111",
                                   kinds=("k",), deployment_id="d", contract="2",

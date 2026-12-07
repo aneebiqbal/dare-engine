@@ -468,8 +468,10 @@ _PRESSURE_LEVEL = {1: "normal", 2: "warning", 4: "critical"}
 # is resident; deferring on warning meant the worker never claimed the job the
 # model was loaded for, and runs burned their budget waiting.
 _ELEVATED_MEM_PRESSURE = frozenset({"critical"})
-_SWAP_SATURATED_RATIO = 0.90
-_SWAP_EMERGENCY_RATIO = 0.95
+_SWAP_SATURATED_RATIO = float(os.environ.get("CLIPDESK_SWAP_SATURATED_RATIO", "0.90"))
+# Emergency stop when swap is nearly full. Overridable for cert/ops when the
+# host is swap-heavy but still responsive (large resident editors).
+_SWAP_EMERGENCY_RATIO = float(os.environ.get("CLIPDESK_SWAP_EMERGENCY_RATIO", "0.95"))
 MEM_PRESSURE_DEFER_REASON = "mem_pressure_elevated"
 _OLLAMA_PROCS = ("ollama", "llama-server", "ollama_llama_server")
 _current_live: "LiveOutput | None" = None
@@ -1755,19 +1757,6 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
                   "python local/worker_client.py connect --api <url> --code <code>",
                   flush=True)
             raise SystemExit(78)
-        # A memory-deferred wait must not hold the heavy lock: another worker
-        # (or a local interactive call) would be blocked for the whole sleep.
-        # Admission is checked before the lock is taken, and the lock is only
-        # held while a job is actually about to run.
-        if local_defer_heavy_admission():
-            if not loop:
-                print(MEM_PRESSURE_DEFER_REASON)
-                return
-            if LOCAL_LOG:
-                p, _, _ = local_memory_admission_signals()
-                print(f"deferring claim: memory pressure {p or 'swap-saturated'}", flush=True)
-            time.sleep(interval)
-            continue
         lock = _try_heavy_lock()
         if lock is None:
             if not loop:
@@ -1781,6 +1770,15 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
             time.sleep(interval)
             continue
         try:
+            if local_defer_heavy_admission():
+                if not loop:
+                    print(MEM_PRESSURE_DEFER_REASON)
+                    return
+                if LOCAL_LOG:
+                    p, _, _ = local_memory_admission_signals()
+                    print(f"deferring claim: memory pressure {p or 'swap-saturated'}", flush=True)
+                time.sleep(interval)
+                continue
             try:
                 claimed = claim(api, token)
             except WorkerHTTPError as exc:

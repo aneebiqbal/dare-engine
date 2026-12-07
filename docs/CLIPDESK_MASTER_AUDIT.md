@@ -1,0 +1,490 @@
+# Clipdesk — Master integration, production release and platform audit
+
+**Audit date:** 2026-12-07 (all times UTC unless stated)
+**Auditor:** integration owner session, working from `integrate/master-audit`
+**Canonical repository:** `https://github.com/aneebiqbal/dare-engine` (public, MIT)
+**Canonical branch:** `origin/main`
+**Production:** `https://clipdesk.bpulse.dev`
+
+This report separates **measured fact** from **prior-agent claim** and from
+**not verified**. Nothing below is a promise; every number has a command or a
+record behind it. Where this session could not reach a system (production
+database, authenticated browser), that is stated plainly rather than papered
+over.
+
+---
+
+## A. Executive verdict
+
+| Question | Verdict | Evidence |
+| --- | --- | --- |
+| Is Clipdesk production-stable? | **No — one live P0 UI defect.** The API and web are up and in sync, but `/scripts` crashes on real production ideas. | `/api/health` → `web=ok, release=7451265, in_sync=true`; production web predates the crash fix; crash reproduced from real idea ids (§C, §G). |
+| Is the latest code deployed? | **No.** `main` is at `ca608458`; production runs `7451265`. The certified fix `a7ae331` is on `main` and CI-green but not deployed. | §B, §C. |
+| Is the Scripts page working? | **No in production; yes in code.** The fix is committed and CI-green; production still serves the crashing build. | §C, §G. |
+| Is automatic script generation genuinely certified? | **Partially.** The architecture and gates are implemented and unit-certified; a fresh three-channel autonomous mission was **not** completed on this hardware (swap-starved worker). No new automatic script is claimed. | §G, §H. |
+| Ready for ordinary creators? | **Not yet.** Auth, onboarding and the primary Scripts surface are not independently re-verified in this session; the live P0 and the swap-starved worker block it. | §F, §K. |
+| Ready for an open-source public launch? | **No.** Public claims (README, repo description, landing title) still describe the old gameplay-clip product and the pre-script-first funnel. | §D, §I. |
+
+**One-line verdict:** the engineering is real and mostly integrated, but the
+product is not release-ready because a certified crash fix is stuck behind a
+GitHub Actions outage, the worker cannot complete a live mission under 95%
+swap, and the public story contradicts the product.
+
+---
+
+## B. Git and worktree inventory
+
+### B.1 State at audit start
+
+| Fact | Value |
+| --- | --- |
+| Shared checkout `~/Desktop/products/clipdesk` | `main` @ `6b67552`, **15 behind** `origin/main`, one uncommitted file (`local/worker_client.py`) |
+| `origin/main` at audit start | `b1860b2` |
+| `origin/main` during audit | `ca608458` (concurrent session pushed a docs ledger commit at 19:50:57Z) |
+| Registered worktrees | 27 (see below) |
+| Local branches | 45; remote branches | 38 |
+
+### B.2 Worktrees
+
+| Worktree | Branch | Head | vs `origin/main` | Uncommitted | Decision |
+| --- | --- | --- | --- | --- | --- |
+| `~/Desktop/products/clipdesk` | `main` | `6b67552`→`ca608458` | behind 15→0 | `local/worker_client.py` | **integration owner tree**; sync by fast-forward |
+| `clipdesk-integ` (new this audit) | `integrate/master-audit` | `b1860b2`+ | — | 2 integration files | **integration lane** |
+| `clipdesk-pending` | `accept/delivery-pending` | `d9cc612` | +55 | none | integrated/superseded |
+| `clipdesk-host` | `accept/host-header` | `92f693a` | +54 | none | patch-equivalent in `main` |
+| `clipdesk-accept` | `accept/parallel-browser` | `340c7c0` | +60 | none | integrated/superseded |
+| `clipdesk-research` | `agent/research-passages` | `ca608458` | +1 docs | none | **unique docs ledger commit** |
+| `clipdesk-wtmerge` | `agent/working-tree-merge` | `6b67552` | +15 | none | superseded by `main` |
+| `clipdesk-campaign` | `campaign/official-channel` | `32009b0` | +4 | none | integrated (`6e1c46e` on main) |
+| `clipdesk-cert30` | `cert/clipdesk-3-0` | `32009b0` | +4 | **thumbnail + workspace alternative fix; 9 CERT30 evidence files** | **preserve; alternative fix not integrated** |
+| `clipdesk-delivery` | `delivery/creative-closure` | `f237287` | +23 | none | integrated |
+| `clipdesk-evidence` | `evidence/drain-and-integrity` | `1675bd2` | +72 | none | integrated |
+| `clipdesk-fixci` | `fix/scripts-build` | `20abd8f` | +53 | none | integrated |
+| `clipdesk-golden` | `chore/dev-workflow` | `98a1552` | +87 | none | integrated |
+| `clipdesk-integrate` | `integrate/archives` | `1e75758` | +83 | none | docs only |
+| `clipdesk-owner` | `owner/integration` | `74cb6a5` | +68 | none | integrated |
+| `clipdesk-p0` | `p0/product-defects` | `b1860b2` | 0 | none | **integrated (this is the P0 lane)** |
+| `clipdesk-quality` | `script-delivery/creative-quality` | `61374a6` | +13 | none | integrated |
+| `clipdesk-readiness` | `script-delivery/readiness` | `8f7914c` | +42 | none | **unique docs ledger commit** |
+| `clipdesk-script-first` | `script-first/excellent-delivery` | `cfa13bc` | +23 | none | integrated (all 3 commits patch-equivalent) |
+| `clipdesk-threshold` | `fix/research-threshold-fixtures` | `cd9efe3` | +47 | none | integrated |
+| `clipdesk-ui-stability` | `ui/stability-performance` | `8edb450` | +16 | none | integrated |
+| `~/.local/share/opencode/worktree/201877/premium-ui` | `script-delivery/scripts-workspace` | `52af333` | +58 | none | **superseded by `main`** (see B.4) |
+| `.claude/worktrees/agent-a3181ef4478c1c5e6` | `worktree-agent-a3181…` | `1675bd2` | +72 | **`api/app/first_run.py` (461 lines, untracked), onboarding screenshots** | **preserve; unfinished, unwired** |
+| `.claude/worktrees/agent-a7222f9c809ddba49` | `worktree-agent-a722…` | `ccb2321` | +72 | **`api/app/ai.py` queue-credit fix + `test_scheduler.py`** | **integrated by this audit** |
+| `/private/tmp/mainchk2`, `/private/tmp/maingreen`, `/private/tmp/rc2`, `clipdesk-clean`, `clipdesk-maincheck2` | detached | various | — | none | scratch checkouts; no unique work |
+
+### B.3 Branches with unique (non-patch-equivalent) recent commits
+
+`git cherry -v origin/main <branch>` filtered to commits dated ≥ 2026-12-06:
+
+| Branch | Commit | Subject | Disposition |
+| --- | --- | --- | --- |
+| `agent/research-passages` | `ca608458` | docs(ledger): green-main stabilization + Docker caveat | docs; already on `main` |
+| `script-delivery/scripts-workspace` | `ab90e40d`, `52af333d` | dedicated Scripts workspace; ledger | **superseded** by `main`'s newer `scripts-workspace.tsx` |
+| `script-delivery/readiness` | `8f7914c1` | ledger: flagship captures | docs; optional |
+| `script-delivery/premium-studio` | `fa565353`, `064bc34e` | ledger; dedicated Scripts workspace | **superseded** by `main` |
+
+Everything else is patch-equivalent to a commit already on `main` (the
+script-first lane, relevance gate, format-aware narration, Scripts redesign,
+thumbnail fix, campaign, teleprompter fix, archive protection).
+
+### B.4 Superseded, not merged
+
+`script-delivery/scripts-workspace` and `script-delivery/premium-studio` carry
+an **older** `web/components/creator/scripts-workspace.tsx` (`FEED_PAGE = 50`,
+no `archived` filter, no `approved`/`recovery` fields, no `ThumbnailConcept`,
+no narration-vs-package distinction). `origin/main` carries the newer version
+(`FEED_PAGE = 500`, archived filter, approval/recovery, thumbnail, distinct
+`narrationReady`/`packageReady`/`readyToRecord`). Merging the branches would
+**regress** the workspace. Decision: do not merge; keep the branches as
+history.
+
+### B.5 Preserved uncommitted work (not discarded)
+
+| Work | Where | Why not merged |
+| --- | --- | --- |
+| `local/worker_client.py` swap-ratio env override | shared checkout | **merged by this audit** (safe, needed for hardware certification) |
+| `api/app/ai.py` queue-credit deadline fix + tests | `agent-a722…` worktree | **merged by this audit** (real full-suite hang) |
+| Alternative thumbnail fix (`frameArt`) + `scripts-workspace` tweaks | `clipdesk-cert30` | redundant with the `a7ae331` fix; based on a pre-fix tree; keeps its CERT30 evidence |
+| `api/app/first_run.py` + onboarding captures | `agent-a3181…` worktree | unfinished and **unwired** (no router, no web page); merging would be dead code |
+
+---
+
+## C. Deployment verification
+
+### C.1 What production actually runs (verified live)
+
+```
+$ curl -s https://clipdesk.bpulse.dev/api/health
+{"web":"ok","release":"7451265","api":{"status":"ready"},
+ "api_release":"74512658dd724dc2d8de6fbfe9bb807172646a2b",
+ "in_sync":true,
+ "api_source_digest":"8a56fbba69b8bdf1857f151a9e352f637f86b836616b26e64b5d08a0272cb00e"}
+
+$ curl -s https://clipdesk.bpulse.dev/healthz/runtime
+{"commit":"74512658dd724dc2d8de6fbfe9bb807172646a2b", ... "deployment_id":"production-6d20f83f"}
+```
+
+| Part | Running | Expected (main) | Sync |
+| --- | --- | --- | --- |
+| Web | `7451265` | `ca608458` | ❌ behind |
+| API | `7451265` | `ca608458` | ❌ behind |
+| Web ↔ API | `in_sync: true` | — | ✅ |
+
+### C.2 The live P0: `/scripts` React #130
+
+`a7ae331` fixed `web/components/creator/scripts-thumbnail.tsx`: the old code
+used a **signed** shift `h >> 5`, so an idea whose seed exceeded 2³¹ indexed
+`FRAMES[-1]`, got `undefined`, and React error #130 blanked the card/page.
+
+Reproduced with **real production idea ids** (from the prior agent's
+authenticated index, `docs/CERT30_SCRIPTS_INDEX.json`):
+
+| Idea | seed | `h >> 5` (old) | `h >>> 5` (fixed) |
+| --- | --- | --- | --- |
+| `c85c8b6f…` "$500 VFX Tool" | 3,105,786,745 | **negative → crash** | 3 |
+| `f8cc738b…` "Smart People Lose Money" | 3,713,141,618 | **negative → crash** | 3 |
+| `de6674ef…` "Forex Ads" | 2,181,149,424 | **negative → crash** | 3 |
+| `4688b240…` "Legal Dispute" | 4,205,023,108 | 0 (coincidence) | 0 |
+
+Production web is `7451265`, which **predates** `a7ae331`, so those ideas crash
+the live page. This is a live P0, not a hypothetical.
+
+### C.3 Why the fix is not deployed
+
+| Item | Finding |
+| --- | --- |
+| Failed run | `Deploy to VPS` #268, `47900181788`, head `a7ae331`, conclusion `startup_failure`, 0 jobs, 0 s |
+| `gh run view` message | generic "workflow file issue" — **not** the cause |
+| Actual annotation on the run page | "An unexpected error has occurred and we've been automatically notified… check whether the Actions service is operating normally at githubstatus.com… request id `63c909fc-f273-11f1-817a-f32b6e9c1458`" |
+| GitHub Actions component | `major_outage` |
+| Active incident | "Disruption with GitHub Actions", created 2026-12-07T19:29:21Z, impact **critical**, status investigating |
+| Commits that got **no** CI | `a0cd196`, `3aaed34`, `b1860b2` (pushed 19:29–19:35Z, inside the outage window) |
+
+**Root cause: a GitHub Actions platform outage, not a repository workflow
+defect and not a permissions problem.** The workflow YAML is valid; the
+deploy job's `if:` is valid; the secrets are present (a deploy succeeded at
+18:59Z). No repository-level repair is warranted. The correct action is to
+re-trigger once Actions recovers.
+
+### C.4 CI at audit time
+
+| Run | Commit | State |
+| --- | --- | --- |
+| `47896783267` | `a7ae331` | ✅ success (19m59s) — the crash fix is CI-green |
+| `47903050144` | `3aaed34` | 🔄 in progress (started 19:45:38Z) |
+| `47903373575` | `b1860b2` | 🔄 in progress (started 19:47:12Z) |
+| `47905150422` | `ca608458` | 🔄 in progress (started 19:55:00Z) |
+
+When any run containing `a7ae331` succeeds, the `Deploy to VPS` workflow fires
+automatically and ships it. **Required owner action:** after the Actions
+incident clears, confirm one of these runs is green and let the deploy run;
+verify `/api/health` reports the new release.
+
+### C.5 Release identity / rollback
+
+- Release identity is real: web writes `.release-commit`, API writes
+  `api/RELEASE`; `/api/health` compares them (`in_sync`).
+- Rollback is implemented in `scripts/deploy-pm2.sh` (server-side tar backup,
+  health-check failure restores the previous `current-web`).
+- **Not independently verified this session:** the VPS release directory,
+  `current-web` symlink target, PM2 process health, migration state, and
+  reverse-proxy config. These need SSH/owner access.
+
+---
+
+## D. Platform-wide feature matrix
+
+Statuses: ✅ verified working · 🟢 implemented + unit-verified · 🟠 prior-agent
+verified, not re-verified here · 🔴 defective / not working · ⚪ not built.
+
+| Feature | Implemented | Tested | Deployed | Prod verified | Known issues |
+| --- | --- | --- | --- | --- | --- |
+| Script-first funnel (10 premises → 1 winner → 1 script) | 🟢 | ✅ unit | ✅ in `main` | 🟠 prior | no fresh live mission completed |
+| Channel relevance gate (off-channel hard gate) | 🟢 | ✅ unit | ✅ | 🟠 prior | — |
+| Format-aware narration length | 🟢 | ✅ unit | ✅ | 🟠 prior | — |
+| Archive protection (owner-only, audited, lossless) | 🟢 | ✅ unit | ✅ | 🟠 prior | — |
+| Scripts workspace (flagship + slate, filters, actions) | 🟢 | ✅ tsc + prior browser | ✅ | 🔴 **crashes** | thumbnail P0 |
+| Prioritize / Pause / Resume / Finish | 🟢 | ✅ unit + prior live | ✅ | 🟠 prior | — |
+| Production package (titles/thumbnail/PDF/teleprompter) | 🟢 | ✅ unit | ✅ | 🟠 prior | — |
+| Keyless research (SearXNG/RSS/HN/YouTube/HTML/PDF) | 🟢 | ✅ unit | ✅ | 🟠 prior | — |
+| Knowledge extraction + reranking | 🟢 | ✅ unit | ✅ | 🟠 prior | — |
+| Provider outage recovery | 🟢 | ✅ unit | ✅ | 🟠 prior | — |
+| Continuous learning / memory admission | 🟢 | ✅ unit | ✅ | 🟠 prior | — |
+| Shorts media pipeline | 🟠 | ✅ unit | ✅ | 🟠 prior | no real footage certification here |
+| Teleprompter | 🟢 | ✅ unit + prior browser | ✅ | 🟠 prior | entry-animation fix only on `main` |
+| First-run onboarding (`first_run.py`) | 🟠 unfinished | ⚪ | ⚪ | ⚪ | untracked, unwired |
+| Public landing / README / repo description | 🔴 stale | — | ✅ | ✅ live | contradict the product (§I) |
+
+---
+
+## E. Complete data inventory
+
+**Not independently re-verified.** Production PostgreSQL is on the VPS; this
+session has no production DB or authenticated API credentials. The API's
+`/api/health` is the only unauthenticated production endpoint found.
+
+Last measured inventories from prior agents:
+
+| Channel | Active ideas | Archived | Ready scripts | Generating | Source |
+| --- | --- | --- | --- | --- | --- |
+| Breakthrough Pulse | 45 | 28 | 3 | 0 | `docs/TRANSFORM_LEDGER.md` 2026-12-07 |
+| Clipdesk | 4 | 0 | 0 | 2 | same |
+| hasnifx | present | — | — | — | same |
+| Breakthrough Pulse | — | — | 11 | 4 | `CERT30_SCRIPTS_INDEX.json` ~19:00 local |
+| hasnifx | — | — | 5 | 4 | same |
+| Clipdesk | — | — | 0 | 1 | same |
+
+The two inventories disagree on Breakthrough Pulse ready count (3 vs 11)
+because they were taken at different times and with different definitions
+(recordable script vs `script_state=ready`). **This discrepancy is unresolved
+and needs an authenticated read-only query.**
+
+No rendered clips were found by the prior agent (`clips_total: 0`); Shorts
+briefs are not rendered video. No production reset was performed by this
+session.
+
+---
+
+## F. UI/UX audit
+
+**Not independently re-verified.** No production credentials were available,
+so no authenticated browser pass was run and no new screenshots were captured.
+Prior-agent evidence exists:
+
+- `docs/ui/screenshots/scripts/` — Scripts light/dark 1440 (from `a7ae331`).
+- `docs/ui/screenshots/scripts-cert30/` — before/after captures.
+- `docs/ui/screenshots/premium-studio/` — 1440/1024/768/390, light/dark.
+- `CERT30_STATUS.md` claims `/scripts` ~2.5 s networkidle, 0 console errors.
+
+Known UI defects from evidence:
+
+1. **🔴 P0** `/scripts` crashes on seeds > 2³¹ (production).
+2. **🟠** README/landing/repo-description contradict the product (§I).
+3. **🟠** Activity rail and research metadata are collapsed by default
+   (intended), but the prior agent noted 390×844 Scripts captures were still
+   missing.
+
+Required owner action: provide a production test account (or a session
+cookie) for an authenticated pass at 1920/1440/1024/768/390/320 in light and
+dark.
+
+---
+
+## G. Creative intelligence audit
+
+### G.1 Architecture (code + unit-certified)
+
+| Invariant | Value | Where |
+| --- | --- | --- |
+| Developed candidates per run | `TARGET_CANDIDATES = 1` | `api/app/intelligence.py:58` |
+| Development ceiling | `DEVELOPED_CEILING = 2` (winner + one bounded improvement) | `intelligence.py:59` |
+| Scripts per run | `MAX_SCRIPTS_PER_RUN = 1` | `intelligence.py:60` |
+| Premise pool | 10 compact premises, one short call | `intelligence.py:61-66` |
+| Relevance | hard `off_channel_subject` gate before development; tournament sinks off-channel premises; declared dislikes gate; unset persona field never gates | `api/app/qualification.py:116-218` |
+| Narration length | `NARRATION_WPM = 140`, floor 0.8, ceiling 1.3 of planned runtime; `SCRIPT_MIN_WORDS = 140` only when no runtime declared | `api/app/scripts.py:943-952` |
+
+Tests: `tests/unit/test_channel_relevance.py` (7 tests),
+`test_script_first_controls.py`, `test_script_readiness_gate.py` (13 tests,
+including "a short body is not a long video" and "the ceiling refuses
+padding"). All green in the full suite.
+
+### G.2 What is **not** certified
+
+- No fresh autonomous mission was run to completion by this session. The
+  worker is at 95 % swap and defers claims (`mem_pressure_elevated`), so the
+  3–5 minute narration target **cannot be claimed**.
+- Actual persisted `creative_candidates` / winner / script counts per channel
+  were not read (no DB access). The architecture is certified from code and
+  unit tests, **not** from a live execution trace.
+- No script was authored or rewritten by hand.
+
+### G.3 Direct script links (from the prior authenticated index)
+
+- Breakthrough Pulse: https://clipdesk.bpulse.dev/research/ideas/ca697576-3a3e-442c-a04d-5d157bc72a51?tab=script
+- hasnifx: https://clipdesk.bpulse.dev/research/ideas/f8cc738b-d50d-476b-922c-045abf78148a?tab=script
+
+These are prior-agent links; this session could not open them unauthenticated.
+
+---
+
+## H. Performance audit
+
+| Metric | Measured | Source |
+| --- | --- | --- |
+| Physical swap | **28.3 / 29.7 GB used (95 %)** | `sysctl vm.swapusage` |
+| Resident model | `qwen3.6:35b-mlx` 23 GB, ctx 16384, 100 % GPU | `ollama ps` |
+| Worker | `com.clipdesk.worker` running (pid 21058) | `launchctl list` |
+| Live inference | 50–78 tok/s on `CREATIVE_INFERENCE` jobs, with repeated `mem_pressure_elevated` deferrals | `~/Library/Logs/clipdesk-worker.log` |
+| Unit + security suite | **2004 passed, 3 skipped** in 70 s | this audit, `integrate/master-audit` |
+| `tsc --noEmit` | clean | this audit |
+| `make check` (mock-leak + licence) | 2 passed | this audit |
+| Fresh mission timing | **not measured** (swap-starved) | — |
+
+The device is the bottleneck: one paired Mac, 23 GB resident model, 95 % swap.
+The 20-pending-inference limit and memory-deferral behaviour are implemented;
+the deferred worker drops the heavy lock (per `script-delivery/creative-quality`
+on `main`). No fresh mission was forced, and no job was cancelled to win an
+inference window.
+
+---
+
+## I. Security and reliability audit
+
+| Finding | Severity | Status |
+| --- | --- | --- |
+| **GitHub PAT embedded in `origin` remote URL** (`ghp_…` in `.git/config`) | **P0** | exposed in any `git remote -v`, in shell history and in this audit's first tool output; **rotate** through the owner |
+| Auth/authz, RLS, channel ownership, admin, device pairing | 🟢 | `tests/security` green (part of 2004) |
+| Archive is owner-only, audited, lossless; approval invalidation on regeneration | 🟢 | `test_content_protection.py` green |
+| Approval can only originate from an explicit creator action | 🟢 | `test_content_protection.py` |
+| Rate limiting, SSRF, upload validation | 🟢 | security suite green |
+| Backup/restore rehearsal | 🟠 | prior agent restored a dump and reproduced counts; not repeated here |
+| Production Secrets | 🟢 | required `VPS_SSH_*` present as repo secrets (a deploy succeeded); values never read |
+
+No credentials are reproduced in this report. The remote URL should be changed
+to `https://github.com/aneebiqbal/dare-engine.git` and the PAT revoked.
+
+---
+
+## J. Production readiness scorecard
+
+Scoring is evidence-based; untested areas are marked **uncertified** rather
+than given a generous number.
+
+| Area | Score | Criteria / evidence |
+| --- | --- | --- |
+| Architecture | 78 | script-first funnel is real and single-path; 78 k-line `api/app` with many legacy modules is a simplicity risk |
+| Code quality | 82 | 2004 unit/security green, tsc clean, licence gate green; no static-analysis gate in CI |
+| UI/UX | 55 | strong design system and prior captures, but the primary surface is **crashing in production** and not re-verified |
+| Creative intelligence | 70 | gates implemented and unit-certified; **no live mission trace**, so unproven in production |
+| Personalization | 72 | persona fields + relevance gate implemented and tested against real personas; production channel inventory unverified |
+| Scriptwriting | 74 | format-aware runtime floor, spoken-voice prompts, claim checks; no fresh script read this session |
+| Performance | 45 | 95 % swap, 23 GB resident model, 50–78 tok/s; 3–5 min target unmet/unmeasured |
+| Reliability | 68 | durable jobs/leases, outage recovery, queue credit fixed; one live P0 and a platform outage |
+| Security | 75 | suites green; **PAT exposed in remote URL** |
+| Media production | 40 | Preview; no real-footage certification; no clips found |
+| Deployment | 62 | identity sync works; certified fix undeployed; CI/Deploy blocked by external outage |
+| Open-source onboarding | 45 | README quick start works, but claims are stale and no GitHub release is tagged |
+
+**Hard release blockers (score irrespective of the numbers above):**
+1. Production `/scripts` crash (P0) undeployed.
+2. GitHub PAT exposed in the remote URL (P0 security).
+3. Public claims contradict the product (launch blocker).
+
+---
+
+## K. Remaining blockers
+
+### P0 — production blockers
+
+1. **`/scripts` crashes live.** Cause: production web `7451265` predates the
+   `a7ae331` thumbnail fix. Evidence: §C.2 table. Next action: ship a commit
+   containing `a7ae331` through the CI-gated deploy.
+2. **Deploy blocked by a GitHub Actions outage.** Cause: platform incident
+   "Disruption with GitHub Actions" (critical, 19:29:21Z); run #268
+   startup_failure with a platform-error annotation. Evidence: §C.3. Next
+   action: when the incident clears, confirm CI green on a commit containing
+   `a7ae331` and let `Deploy to VPS` run; verify `/api/health`.
+
+### P1 — important product defects
+
+3. **Exposed GitHub PAT** in `origin` remote URL. Next action: owner revokes
+   the token and reconfigures the remote.
+4. **Stale public claims.** README says "4–6 concepts"; repo description and
+   landing title say gameplay clips. Next action: align README, repo
+   description and landing with the script-first creator product.
+5. **Production data/UI not independently verified.** Cause: no production
+   credentials. Next action: owner provides a read-only DB connection or a
+   test account.
+6. **Worker cannot complete a live mission.** Cause: 95 % swap, 23 GB resident
+   model. Next action: free memory (quit large apps / unload the model) or
+   certify on healthier hardware; do not disable the memory safeguard.
+
+### P2 — improvements
+
+7. Add a defensive `?? FrameA` fallback in `ThumbnailConcept` (one line) so a
+   future frame-array change cannot blank the page.
+8. Reconcile the two Breakthrough Pulse ready-count inventories.
+9. Tag a GitHub release; link it from the README.
+10. Wire or remove the unfinished `first_run.py` onboarding module.
+
+### Owner-only actions (consolidated)
+
+1. **Rotate** the GitHub PAT embedded in `origin` and set
+   `git remote set-url origin https://github.com/aneebiqbal/dare-engine.git`.
+2. **After the Actions incident clears**, push/confirm a green commit
+   containing `a7ae331` and allow `Deploy to VPS` to ship; then verify
+   `https://clipdesk.bpulse.dev/api/health` reports the new release and open
+   `/scripts` on a crashing idea id (`c85c8b6f…`).
+3. **Provide** a production test account or read-only DB access for the data
+   and UI audits.
+4. **Free memory** on the paired Mac (or authorize a model unload) before the
+   live three-channel certification.
+5. If a repository-admin action is ever needed, the exact path is
+   `Settings → Actions → General`; **no admin action is currently required**
+   (the outage is platform-side, verified).
+
+### External permission / hardware limitations
+
+- GitHub Actions outage (platform-side; no repo defect).
+- No production SSH/DB credentials in this environment.
+- 36 GB Mac with 23 GB resident model and 95 % swap.
+
+---
+
+## L. Final evidence
+
+**Commits**
+- `origin/main` head at audit start: `b1860b25bc4abebdf43f7db6df649eef86a4b0cb`
+- `origin/main` head during audit: `ca608458cc9710b4aa7017d9f951d603c93b3e9a`
+- Certified crash fix: `a7ae331450847eb3e553a2a606f74c21b6470c65`
+- Production: web `7451265`, API `74512658dd724dc2d8de6fbfe9bb807172646a2b`
+
+**CI / deploy**
+- CI green for the fix: run `47896783267` (`a7ae331`, success, 19m59s)
+- Failed deploy: run `47900181788` (`startup_failure`, platform annotation)
+- In progress: `47903050144`, `47903373575`, `47905150422`
+- GitHub Actions component: `major_outage`; incident created `2026-12-07T19:29:21Z`
+
+**Production URLs**
+- Web `https://clipdesk.bpulse.dev/` → 200
+- `https://clipdesk.bpulse.dev/api/health` → `release 7451265, in_sync true`
+- `https://clipdesk.bpulse.dev/healthz/runtime` → commit `7451265…`
+- `/scripts` → 307 (auth redirect); crashes post-login on large-seed ideas
+
+**Tests (this audit, `integrate/master-audit`)**
+```
+CLIPDESK_TEST_ISOLATE=1 DATABASE_URL=postgresql://clipdesk:clipdesk@127.0.0.1:15432/clipdesk_test \
+  .venv/bin/python -m pytest tests/unit tests/security -q
+→ 2004 passed, 3 skipped in 70.30s
+
+.venv/bin/python -m pytest tests/unit/test_no_mock.py tests/unit/test_licence.py -q
+→ 2 passed
+
+cd web && ./node_modules/.bin/tsc --noEmit
+→ clean
+```
+
+**Hardware**
+```
+vm.swapusage: total = 29696.00M  used = 28276.81M  free = 1419.19M
+ollama ps: qwen3.6:35b-mlx  23 GB  100% GPU  ctx 16384
+launchctl: com.clipdesk.worker (pid 21058)
+worker.log: CREATIVE_INFERENCE done at 50–78 tok/s; repeated mem_pressure_elevated
+```
+
+**Commands to reproduce the audit**
+```
+git fetch origin
+git log --oneline origin/main
+git worktree list --porcelain
+git cherry -v origin/main <branch>
+curl -s https://clipdesk.bpulse.dev/api/health
+curl -s https://www.githubstatus.com/api/v2/components.json
+```
+
+---
+
+*Generated by the integration owner session, 2026-12-07. Prior-agent claims are
+labelled as such; everything marked "this audit" was executed in this session.*

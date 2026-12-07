@@ -86,9 +86,17 @@ def reset_queue_credit(seconds: float = 0.0) -> None:
 
 
 def add_queue_credit(seconds: float) -> float:
-    """Credit queued seconds to the active run; returns the credit applied."""
+    """Credit queued seconds to the active run; returns the credit applied.
+
+    Only while a run deadline is bound. Credit exists so a run's own budget
+    does not pay for time queued behind other work; with no deadline bound
+    there is nothing to credit. Without this check a credit box left on a
+    reused thread (a pooled runner, the test process's main thread) by a run
+    that had already cleared its deadline extended later, unrelated waits by
+    up to ``QUEUE_CREDIT_CAP_SECONDS``: the cause of a ~15 minute hang of
+    ``test_an_optional_call_never_parks_early`` in the full suite."""
     box = _queue_credit.get()
-    if box is None or seconds <= 0:
+    if box is None or seconds <= 0 or _research_deadline.get() is None:
         return 0.0
     room = max(0.0, QUEUE_CREDIT_CAP_SECONDS - box[0])
     applied = min(room, float(seconds))
