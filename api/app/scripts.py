@@ -834,6 +834,40 @@ def repair_unrun_narration(script: dict | None) -> dict:
     return body
 
 
+def condense_overlong_narration(script: dict | None, ceiling: int) -> dict:
+    """Trim spoken words to the runtime's ceiling, whole words, longest first.
+
+    A model that writes 333 words for a 63-second script used to fail the
+    completeness gate and the idea stayed ``failed``. The runtime is the
+    creator's; filler that overruns it is trimmed, never padded.
+    """
+    body = dict(script or {})
+    beats = [b for b in (body.get("narrative") or []) if isinstance(b, dict)]
+    if not beats:
+        return body
+
+    def words(b: dict) -> int:
+        return len(str(b.get("narration") or "").split())
+
+    def total() -> int:
+        return sum(words(b) for b in beats)
+
+    if total() <= ceiling:
+        return body
+    per = max(MIN_BEAT_WORDS, ceiling // len(beats))
+    for b in beats:
+        if words(b) > per:
+            b["narration"] = " ".join(str(b.get("narration") or "").split()[:per])
+    while total() > ceiling:
+        longest = max(beats, key=words)
+        if words(longest) <= MIN_BEAT_WORDS:
+            break
+        kept = str(longest.get("narration") or "").split()[:-5]
+        longest["narration"] = " ".join(kept)
+    body["condensed"] = True
+    return body
+
+
 def invented_unrun_narration(script: dict | None) -> str | None:
     """Why an unrun experiment's spoken words invent a finished result, or None.
 
@@ -2284,6 +2318,7 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
                              per_beat + TOP_UP_EXTRA_LINES, facts, creator, shared)
         body["narrative"] = finish_narrative(beats)
     body = repair_unrun_narration(body)
+    body = condense_overlong_narration(body, narration_ceiling(body))
     hook = str(body.get("hook") or hook)
     progress["calls"] = progress.get("calls", 0) + calls
     missing = [b.get("beat") for b in beats if not (b.get("narration") or "").strip()]

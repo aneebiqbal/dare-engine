@@ -342,6 +342,19 @@ def test_repair_converts_regular_past_verbs_the_whitelist_misses():
     assert scripts.invented_unrun_narration(fixed) is None
 
 
+def test_overlong_narration_is_condensed_to_the_runtime_ceiling():
+    # A 333-word body for a 63-second script used to fail the gate and leave
+    # the idea ``failed``; the runtime is the creator's, so filler is trimmed.
+    line = ("I will test the blindfold method and we will see what happens "
+            "on camera today, so keep watching for the result.")
+    body = _spoken("I will test the blindfold method.", [line] * 8)
+    ceiling = scripts.narration_ceiling(body)
+    fixed = scripts.condense_overlong_narration(body, ceiling)
+    assert scripts.word_count(fixed) <= ceiling
+    assert all(scripts._beat_words(b) >= scripts.MIN_BEAT_WORDS
+               for b in fixed["narrative"])
+
+
 def test_invented_unrun_narration_catches_past_tense_build():
     # Keep each spoken line under the per-beat word cap; pad total words.
     lines = [
