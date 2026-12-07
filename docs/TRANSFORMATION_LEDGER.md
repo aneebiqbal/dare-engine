@@ -345,11 +345,17 @@ rejection. The owner's calibration separates three different problems.
 Production reassessment under the new tiers: **0 of 53 candidate ideas are
 hard-blocked**; every one is repairable (mostly `INVENTED_EXPERIENCE`,
 `EMPTY_HUMOR`, `low_curiosity`). One bounded refinement pass over the strongest
-golden-topic mechanism produced a selectable concept (no hard gates, no
-repairable weaknesses, only `no_evidenced_demand` uncertainty) and queued its
-script.
+golden-topic mechanisms produced a selectable concept ("The Legal Dispute Photo
+Challenge", no hard gates, no repairable weaknesses, only `no_evidenced_demand`
+uncertainty); its durable `script_write` then produced a complete 6-beat script
+with a filled package, and the Scripts workspace is live in production
+(`/scripts`, release `2cdafe9`). Two stuck `generating` markers whose scripts
+were already complete were cleared, and the duplicate-write path no longer
+loops a finished idea.
 
 Skipped: a second refinement round, batch regeneration, and lowering the
 curiosity/originality bars. Risk: the refinement is one model pass, so a concept
 it cannot repair stays unqualified; the script still has to be reviewed for
-entertainment and payoff before it is called exceptional.
+entertainment and payoff before it is called exceptional (it carries a real
+misunderstanding mechanism and a checklist payoff, and two sourced claims still
+await fact-check).
