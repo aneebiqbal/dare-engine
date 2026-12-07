@@ -181,7 +181,7 @@ function CardActions({ id, title, archived }: { id: string; title: string; archi
   );
 }
 
-/** The flagship: a large editorial card with the premise, why it is worth it and a storyboard. */
+/** The flagship: editorial title, why it deserves time, storyboard, narration preview. */
 function FeaturedVideo({ i }: { i: IdeaSummary }) {
   const [idea, setIdea] = useState<VideoIdea | null>(null);
   useEffect(() => {
@@ -192,37 +192,65 @@ function FeaturedVideo({ i }: { i: IdeaSummary }) {
     };
   }, [i.id]);
   const duration = minutes(idea?.duration_seconds ?? null);
+  const premise = idea?.angle || idea?.promise || null;
+  const why = idea?.why_now || null;
+  const hook = idea?.script?.hook?.trim() || null;
+  const mechanism =
+    (idea?.concept as { demonstration?: string; unique_contribution?: string } | undefined)?.demonstration ||
+    (idea?.concept as { unique_contribution?: string } | undefined)?.unique_contribution ||
+    null;
   return (
-    <Card className="overflow-hidden">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-3">
-          <span className="folio">Flagship</span>
-          <h2 className="app-h1 max-w-[28ch]">{i.title}</h2>
-          <p className="max-w-[58ch] text-[0.9375rem] leading-[1.55] text-muted">
-            {idea?.angle || "A complete script, ready to record."}
-          </p>
-          <p className="max-w-[58ch] text-[0.9375rem] leading-[1.55]">
-            <span className="folio mr-2">Why it is worth it</span>
-            {idea?.why_now || "—"}
-          </p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-muted">
+    <article className="overflow-hidden rounded-[20px] border-[1.5px] border-text bg-surface shadow-float">
+      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-[0.12em] bg-hi px-2 py-0.5 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-hi-ink">
+              Flagship
+            </span>
             <Readiness i={i} />
-            {duration ? <span>· {duration}</span> : null}
+          </div>
+          <h2 className="app-h1 max-w-[22ch] !leading-[1.05]">{i.title}</h2>
+          {premise ? (
+            <p className="max-w-[58ch] text-[1.0625rem] leading-[1.5] text-text">{premise}</p>
+          ) : null}
+          {why ? (
+            <div className="max-w-[58ch] border-l-[3px] border-hi pl-4">
+              <span className="folio">Why this deserves your time</span>
+              <p className="mt-1 text-[0.9375rem] leading-[1.55] text-text">{why}</p>
+            </div>
+          ) : null}
+          {mechanism ? (
+            <div className="max-w-[58ch]">
+              <span className="folio">The experiment</span>
+              <p className="mt-1 text-[0.9375rem] leading-[1.55] text-muted">{mechanism}</p>
+            </div>
+          ) : null}
+          {hook ? (
+            <blockquote className="max-w-[52ch] rounded-[14px] border border-border bg-surface-2 px-4 py-3">
+              <span className="folio">Opening narration</span>
+              <p className="mt-1 text-[0.9375rem] leading-[1.55] text-text">&ldquo;{hook}&rdquo;</p>
+            </blockquote>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-muted">
+            {duration ? <span>{duration} spoken</span> : null}
             {idea?.production_effort ? <span>· {idea.production_effort} effort</span> : null}
-            {i.score != null ? <span>· score {i.score}</span> : null}
+            <span>· Narration ready to film</span>
           </div>
           <div className="mt-1">
             <CardActions id={i.id} title={i.title} />
           </div>
         </div>
-        <div className="flex flex-col gap-2">
-          <Storyboard idea={idea} />
-          <p className="text-[0.72rem] uppercase tracking-[0.14em] text-muted">First three scenes · stored script</p>
+        <div className="flex flex-col gap-3">
+          <div className="rounded-[14px] border-[1.5px] border-text bg-surface-2 p-3 shadow-[4px_4px_0_0_var(--text)]">
+            <Storyboard idea={idea} />
+          </div>
+          <p className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
+            Storyboard · first three scenes from the stored script
+          </p>
         </div>
       </div>
-    </Card>
+    </article>
   );
-}
 
 function VideoCard({ i }: { i: IdeaSummary }) {
   const lead = !narrationReady(i) ? (
@@ -300,15 +328,17 @@ export function ScriptsWorkspace() {
   const writing = items.filter(isWriting);
   const failed = items.filter(isFailed);
   const none = feed !== null && finished.length + writing.length + failed.length === 0;
-  // The curated slots are earned: a fresh video whose package is filled. A
-  // recovered archive script stays in the library and is never promoted merely
-  // because it exists.
+  // Featured slate: open, package-complete, never recovered archive filler.
+  // Rank by editorial score (curated certification sets the cream on top).
   const curated = useMemo(
-    () => finished.filter((i) => !i.recovery && readyToRecord(i)),
+    () =>
+      finished.filter(
+        (i) => i.status !== "archived" && !i.recovery && readyToRecord(i),
+      ),
     [finished],
   );
   const ranked = useMemo(
-    () => [...curated].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)),
+    () => [...curated].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || (b.approved ? 1 : 0) - (a.approved ? 1 : 0)),
     [curated],
   );
   const featured = ranked[0] ?? null;
@@ -450,11 +480,11 @@ export function ScriptsWorkspace() {
         index="Scripts"
         title={
           <>
-            A few exceptional videos, <Mark>fully written</Mark>
+            One filmable video. Maybe <Mark>two more</Mark>.
           </>
         }
-        lede="Complete scripts with their filming packages — read the narration, open the teleprompter or download the production PDF. Weak ideas stay in Research; this page is only for videos worth making."
-        actions={<Go href="/ideas">Idea archive</Go>}
+        lede="The Brain already chose. Read the complete narration, open the teleprompter, or download the filming package. Everything else lives in the library — this desk is only for videos worth your time."
+        actions={<Go href="/">Back to Today</Go>}
       />
       <Split main={main} side={side} />
     </div>

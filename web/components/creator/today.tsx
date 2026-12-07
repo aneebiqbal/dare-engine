@@ -589,13 +589,18 @@ export function CreatorToday({ displayName }: { displayName: string | null }) {
             <span className="folio">What to create next</span>
             <h2 className="app-h2">
               {hero && hero.has_script && hero.script_state === "ready"
-                ? "Your next finished video"
+                ? "The video the Brain chose for you"
                 : hero && hero.script_state === "generating"
                   ? "Writing your video"
                   : hero
                     ? "Selected — script coming next"
                     : "No finished video yet"}
             </h2>
+            {hero && hero.has_script && hero.script_state === "ready" ? (
+              <p className="max-w-[52ch] text-[0.9375rem] leading-[1.55] text-muted">
+                Not a feed of ideas — one fully written script you can open, read, and film.
+              </p>
+            ) : null}
           </div>
 
           {channels.length === 0 ? (
