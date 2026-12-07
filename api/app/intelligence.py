@@ -6255,6 +6255,20 @@ def await_early_script(idea_id: str, *, timeout: float = 420.0,
     return state
 
 
+def _visible_indexes(qualified: list[dict], develop_ids: set, script_budget: int) -> list[int]:
+    """Which ranked concepts become creator-facing rows.
+
+    Script-first keeps one: the developed winner (``script_budget > 0``). A
+    rescued concept has already been vetted, so it is eligible like any other;
+    excluding it left a run whose only qualified concept was rescued with zero
+    ideas (measured 2026-12-07). Quick stays concept-level, at most
+    ``TARGET_CANDIDATES``.
+    """
+    if script_budget > 0:
+        return [i for i, c in enumerate(qualified) if id(c) in develop_ids]
+    return list(range(min(TARGET_CANDIDATES, len(qualified))))
+
+
 def _early_idea_reader(run_id, topic_id, user, channel_id, topic, records, signals,
                        creator, prior, preferences, evidence_limit, mode, cache,
                        counters, signal_ids, gap_trace, started, progress,
@@ -6986,17 +7000,19 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             # threshold auto-proceed to script writing. Passing the score
             # cannot override hard gates (those already removed them).
             threshold = int(getattr(settings, "development_score_threshold", 85) or 85)
+            # A rescued concept has already been vetted (no hard blocker, no
+            # blocking defect) and is ranked with the rest; excluding it meant
+            # a run whose only qualified concept was rescued saved nothing
+            # (measured 2026-12-07: one winner, zero ideas).
             developable = [
                 c for c in qualified
-                if not c.get("rescued")
-                and float((c.get("editorial") or {}).get("score") or 0) >= threshold
+                if float((c.get("editorial") or {}).get("score") or 0) >= threshold
             ]
             if not developable and script_budget > 0 and qualified:
                 # Honest fallback: one flagship only when something is at least
                 # PROMISING (70), never a weak fill to hit a quota.
                 top = qualified[0]
-                if (not top.get("rescued")
-                        and float((top.get("editorial") or {}).get("score") or 0) >= 70):
+                if float((top.get("editorial") or {}).get("score") or 0) >= 70:
                     developable = [top]
                     counters["development_threshold_relaxed"] = True
             develop_ids = {id(c) for c in developable[:script_budget]}
@@ -7007,28 +7023,14 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             # surfaces at most one concept-level idea so the creator can ask
             # for a script — never the whole private pool. Everything else
             # stays in creative_candidates.
-            if script_budget > 0:
-                visible_indexes = [
-                    i for i, c in enumerate(qualified)
-                    if id(c) in develop_ids and not c.get("rescued")
-                ]
-            else:
-                visible_indexes = [
-                    i for i, c in enumerate(qualified)
-                    if not c.get("rescued")
-                ][:TARGET_CANDIDATES]
+            visible_indexes = _visible_indexes(qualified, develop_ids, script_budget)
             visible_ids = {id(qualified[i]) for i in visible_indexes}
             counters["private_concepts"] = max(0, len(qualified) - len(visible_indexes))
             with db.session() as conn:
                 with conn.cursor() as cur:
                     for index in visible_indexes:
                         candidate = qualified[index]
-                        if candidate.get("rescued"):
-                            state = "none"
-                        elif id(candidate) in develop_ids:
-                            state = "generating"
-                        else:
-                            state = "none"
+                        state = "generating" if id(candidate) in develop_ids else "none"
                         idea_id, created = ideas.save_concept(
                             cur, topic_id=topic_id, run_id=run_id,
                             candidate=candidate,

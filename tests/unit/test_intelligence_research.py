@@ -535,6 +535,18 @@ def test_rescue_never_ships_integrity_blockers():
     assert len(rescued) == 1 and rescued[0]["rescued"] is True
 
 
+def test_a_rescued_winner_is_the_one_visible_concept():
+    # A rescued concept is vetted (no hard blocker, no blocking defect) and is
+    # ranked with the rest. Excluding it meant a run whose only qualified
+    # concept was rescued saved zero ideas (measured 2026-12-07).
+    rescued = {"title": "Rescued but vetted", "rescued": True,
+               "editorial": {"score": 90}}
+    plain = {"title": "Plain", "rescued": False, "editorial": {"score": 80}}
+    qualified = [rescued, plain]
+    assert intelligence._visible_indexes(qualified, {id(rescued)}, 1) == [0]
+    assert intelligence._visible_indexes(qualified, set(), 0) == [0]
+
+
 def test_broad_topic_names_get_a_narrowing_steer():
     for name in ("AI tools explained", "A guide to color", "Editing tips",
                  "Kubernetes overview"):
