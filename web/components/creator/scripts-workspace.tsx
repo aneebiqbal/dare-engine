@@ -251,6 +251,7 @@ function FeaturedVideo({ i }: { i: IdeaSummary }) {
       </div>
     </article>
   );
+}
 
 function VideoCard({ i }: { i: IdeaSummary }) {
   const lead = !narrationReady(i) ? (
