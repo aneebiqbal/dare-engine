@@ -686,14 +686,44 @@ fix the same path saves the winner. Full unit + security suite: **2009 passed,
 Production identity is verified after each deploy with `/api/health`
 (`release`, `api_release`, `in_sync`) and a changed `api_source_digest`.
 
-## M.8 Second-pass blockers
+## M.8 Live mission measurements (honest — not certified)
+
+Four fresh missions were started on production with the fixed engine. None
+completed end to end. Exact measurements:
+
+| Run | Mode | Evidence | Tournament | Qualified | Rescued | Ideas | Outcome |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `4d13d9ac` | autonomous | 33 | 10 premises | 0 | 0 | 0 | `budget_exhausted` (API restart mid-run + swap deferrals) |
+| `b544f4f8` | autonomous | 33 | 10 premises, 1 winner | 0 | 1 | 0 | `partially_completed` — rescued winner excluded (fixed in `9722697`) |
+| `46dc5419` | autonomous | 4 | – | 0 | 0 | 0 | `budget_exhausted` (weak evidence → ideation loop) |
+| `ffcc2a64` | complete (900 s) | 33 | 10 premises, 1 winner | 0 | 1 | 0 | `partially_completed` — the rescued candidate was re-rejected at the gate |
+
+Device measurements during the attempts: swap **94.8–98.5 %** (29.7–33.6 GB of
+31–36 GB), `time_breakdown.parked` **87–174 s** per run, inference 72–99 tok/s,
+and multiple stale runs competing for the one heavy slot. Golden Time was in
+`overnight` mode with autonomous execution reporting paused.
+
+**Why no script is claimed.** Two real causes, both measured:
+
+1. **Channel saturation.** Breakthrough Pulse already holds 80 ideas. The
+   near-duplicate gate correctly refuses more AI-experiment rewordings, so the
+   ideation rounds keep coming back with the same directions and the run burns
+   its budget. This is the engine being honest, not a crash.
+2. **Hardware.** One shared Mac at ~95 % swap with a 23 GB resident model; the
+   run parks 87–174 s waiting for the device and the 600 s autonomous budget is
+   consumed before a script can start.
+
+**Preserved, resumable work.** Every run's premises and concepts stay in
+`creative_candidates` (20 premises / 12 concepts on the last run). The fixes in
+M.5 are deployed and CI-green. A fresh mission on a healthier device, or on a
+channel with fewer stored ideas, is the remaining path to a certified script.
+
+## M.9 Second-pass blockers
 
 - **P0:** the exposed GitHub PAT is still valid — owner must revoke it.
-- **P0:** a fresh autonomous mission has **not** yet completed end to end; the
-  two attempts (`4d13d9ac`, `b544f4f8`) exposed the three engine defects above,
-  which are now fixed and CI-green. A fresh mission must be re-run on the fixed
-  release and its real narration read before any creative certification.
-- **P1:** authenticated browser pass is dark-only at 1440; light theme and
-  390 px remain to capture.
+- **P0:** a fresh autonomous mission has **not** completed end to end (M.8);
+  no automatic script is claimed and no timing is certified.
+- **P1:** authenticated browser pass is dark + light at 1440; 390 px and a full
+  mobile pass remain.
 - **P1:** media/Shorts certification needs authorised sample footage; `clips`
-  is empty.
+  is empty (nine planned briefs are now visible with an honest "planned" state).
