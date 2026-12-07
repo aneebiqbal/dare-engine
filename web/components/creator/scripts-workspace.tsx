@@ -93,6 +93,46 @@ function minutes(seconds: number | null | undefined): string | null {
 
 /* ------------------------------------------------------------------ cards */
 
+/** Thumbnail as editorial art — the concept text itself, not a stock image. */
+function ThumbnailArt({
+  title,
+  concept,
+  score,
+  compact,
+}: {
+  title: string;
+  concept: string | null;
+  score?: number | null;
+  compact?: boolean;
+}) {
+  const line = (concept || title).trim();
+  return (
+    <figure
+      className={
+        compact
+          ? "relative flex aspect-[16/10] flex-col justify-between overflow-hidden rounded-[14px] border-[1.5px] border-text bg-[#151515] p-4 text-[#F5F2EA]"
+          : "relative flex aspect-[16/10] flex-col justify-between overflow-hidden rounded-[14px] border-[1.5px] border-text bg-[#151515] p-5 text-[#F5F2EA] sm:p-6"
+      }
+      aria-label="Thumbnail concept"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-[#A9A49B]">Thumbnail</span>
+        {typeof score === "number" ? (
+          <span className="rounded-[0.12em] bg-hi px-1.5 py-0.5 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-hi-ink">
+            {Math.round(score)}
+          </span>
+        ) : null}
+      </div>
+      <blockquote className="max-w-[28ch] font-[family-name:var(--font-bricolage)] text-[clamp(1.05rem,2.1vw,1.45rem)] font-semibold leading-[1.12] tracking-[-0.02em]">
+        {line}
+      </blockquote>
+      <figcaption className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-[#A9A49B]">
+        Film this frame first
+      </figcaption>
+    </figure>
+  );
+}
+
 /** A three-beat storyboard drawn from the stored script — real content, not art. */
 function Storyboard({ idea }: { idea: VideoIdea | null }) {
   const beats = (idea?.script?.narrative ?? []).slice(0, 3);
@@ -109,6 +149,45 @@ function Storyboard({ idea }: { idea: VideoIdea | null }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+function FilmingNotes({ idea }: { idea: VideoIdea | null }) {
+  const prep = (idea?.script as { recording_prep?: Record<string, unknown> } | undefined)?.recording_prep;
+  const shots = idea?.script?.shot_list;
+  const firstShots = Array.isArray(shots) ? shots.slice(0, 3) : [];
+  const setup =
+    (typeof prep?.setup === "string" && prep.setup) ||
+    (typeof prep?.location === "string" && prep.location) ||
+    (typeof prep?.gear === "string" && prep.gear) ||
+    null;
+  if (!setup && firstShots.length === 0) return null;
+  return (
+    <div className="rounded-[14px] border border-border bg-surface-2 p-4">
+      <span className="folio">How to film it</span>
+      {setup ? <p className="mt-2 text-[0.9375rem] leading-[1.55] text-text">{setup}</p> : null}
+      {firstShots.length > 0 ? (
+        <ol className="mt-3 flex flex-col gap-1.5">
+          {firstShots.map((shot, i) => {
+            const label =
+              typeof shot === "string"
+                ? shot
+                : typeof shot === "object" && shot && "shot" in shot
+                  ? String((shot as { shot?: unknown }).shot ?? "")
+                  : typeof shot === "object" && shot && "description" in shot
+                    ? String((shot as { description?: unknown }).description ?? "")
+                    : JSON.stringify(shot);
+            if (!label.trim()) return null;
+            return (
+              <li key={i} className="flex gap-2 text-[0.8125rem] leading-[1.45] text-muted">
+                <span className="font-mono text-text">{String(i + 1).padStart(2, "0")}</span>
+                <span>{label}</span>
+              </li>
+            );
+          })}
+        </ol>
+      ) : null}
+    </div>
   );
 }
 
@@ -195,13 +274,17 @@ function FeaturedVideo({ i }: { i: IdeaSummary }) {
   const premise = idea?.angle || idea?.promise || null;
   const why = idea?.why_now || null;
   const hook = idea?.script?.hook?.trim() || null;
+  const thumb =
+    (typeof idea?.thumbnail_concept === "string" && idea.thumbnail_concept) ||
+    (typeof idea?.script?.thumbnail_concept === "string" && idea.script.thumbnail_concept) ||
+    null;
   const mechanism =
     (idea?.concept as { demonstration?: string; unique_contribution?: string } | undefined)?.demonstration ||
     (idea?.concept as { unique_contribution?: string } | undefined)?.unique_contribution ||
     null;
   return (
-    <article className="overflow-hidden rounded-[20px] border-[1.5px] border-text bg-surface shadow-float">
-      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+    <article className="overflow-hidden rounded-[20px] border-[1.5px] border-text bg-surface shadow-float animate-pop">
+      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)]">
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center rounded-[0.12em] bg-hi px-2 py-0.5 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-hi-ink">
@@ -231,6 +314,7 @@ function FeaturedVideo({ i }: { i: IdeaSummary }) {
               <p className="mt-1 text-[0.9375rem] leading-[1.55] text-text">&ldquo;{hook}&rdquo;</p>
             </blockquote>
           ) : null}
+          <FilmingNotes idea={idea} />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-muted">
             {duration ? <span>{duration} spoken</span> : null}
             {idea?.production_effort ? <span>· {idea.production_effort} effort</span> : null}
@@ -241,12 +325,56 @@ function FeaturedVideo({ i }: { i: IdeaSummary }) {
           </div>
         </div>
         <div className="flex flex-col gap-3">
+          <ThumbnailArt title={i.title} concept={thumb} score={i.score} />
           <div className="rounded-[14px] border-[1.5px] border-text bg-surface-2 p-3 shadow-[4px_4px_0_0_var(--text)]">
             <Storyboard idea={idea} />
           </div>
           <p className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">
             Storyboard · first three scenes from the stored script
           </p>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/** Strong alternative: editorial card with thumbnail concept and clear actions. */
+function RecommendedVideo({ i }: { i: IdeaSummary }) {
+  const [idea, setIdea] = useState<VideoIdea | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.idea(i.id).then((d) => live && setIdea(d)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [i.id]);
+  const why = idea?.why_now || null;
+  const hook = idea?.script?.hook?.trim() || null;
+  const thumb =
+    (typeof idea?.thumbnail_concept === "string" && idea.thumbnail_concept) ||
+    (typeof idea?.script?.thumbnail_concept === "string" && idea.script.thumbnail_concept) ||
+    null;
+  return (
+    <article className="grid gap-5 overflow-hidden rounded-[20px] border border-border bg-surface p-5 animate-pop sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:p-6">
+      <ThumbnailArt title={i.title} concept={thumb} score={i.score} compact />
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-muted">Also exceptional</span>
+          <Readiness i={i} />
+        </div>
+        <h3 className="max-w-[28ch] text-[1.125rem] font-semibold leading-[1.15] tracking-[-0.02em]">{i.title}</h3>
+        {why ? <p className="max-w-[48ch] text-[0.9375rem] leading-[1.55] text-muted">{why}</p> : null}
+        {hook ? (
+          <p className="max-w-[48ch] text-[0.8125rem] leading-[1.5] text-text">
+            <span className="text-muted">Opens: </span>&ldquo;{hook}&rdquo;
+          </p>
+        ) : null}
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
+          <Go href={`/research/ideas/${i.id}?tab=script`} variant="secondary">
+            Read script
+          </Go>
+          <Go href={`/research/ideas/${i.id}?tab=record`}>Filming guide</Go>
+          <Go href={`/production/teleprompter/${i.id}`}>Teleprompter</Go>
         </div>
       </div>
     </article>
@@ -329,12 +457,16 @@ export function ScriptsWorkspace() {
   const writing = items.filter(isWriting);
   const failed = items.filter(isFailed);
   const none = feed !== null && finished.length + writing.length + failed.length === 0;
-  // Featured slate: open, package-complete, never recovered archive filler.
-  // Rank by editorial score (curated certification sets the cream on top).
+  // Featured slate: open finished videos worth filming. Prefer package-complete;
+  // still surface strong narration-ready scripts so a full package never hides
+  // an exceptional video. Never promote recovered archive filler.
   const curated = useMemo(
     () =>
       finished.filter(
-        (i) => i.status !== "archived" && !i.recovery && readyToRecord(i),
+        (i) =>
+          i.status !== "archived" &&
+          !i.recovery &&
+          (readyToRecord(i) || ((i.score ?? 0) >= 80 && narrationReady(i))),
       ),
     [finished],
   );
@@ -379,11 +511,11 @@ export function ScriptsWorkspace() {
 
       {recommendations.length > 0 ? (
         <Block index="Also exceptional" title="More worth making" aside={<span>{recommendations.length}</span>}>
-          <Ledger label="Recommended videos">
+          <div className="flex flex-col gap-4">
             {recommendations.map((i) => (
-              <VideoCard key={i.id} i={i} />
+              <RecommendedVideo key={i.id} i={i} />
             ))}
-          </Ledger>
+          </div>
         </Block>
       ) : null}
 

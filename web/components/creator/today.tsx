@@ -798,19 +798,31 @@ function Hero({
           {idea.title}
         </h2>
         {scriptReady ? (
-          <p className="max-w-[62ch] text-[0.8125rem] leading-[1.5] text-muted">
+          <p className="max-w-[62ch] text-[0.9375rem] leading-[1.55] text-muted">
             Complete narration is ready. Open the script, teleprompter, or filming package from Scripts.
           </p>
         ) : writing ? (
-          <p className="max-w-[62ch] text-[0.8125rem] leading-[1.5] text-muted">
+          <p className="max-w-[62ch] text-[0.9375rem] leading-[1.55] text-muted">
             The Brain selected this concept and is writing the full narration now.
           </p>
         ) : !idea.recommended ? (
-          <p className="max-w-[62ch] text-[0.8125rem] leading-[1.5] text-muted">
+          <p className="max-w-[62ch] text-[0.9375rem] leading-[1.55] text-muted">
             This one has not passed the critic yet. Treat it as a lead, not a recommendation.
           </p>
         ) : null}
       </div>
+
+      {scriptReady && typeof detail?.thumbnail_concept === "string" && detail.thumbnail_concept ? (
+        <figure className="relative flex aspect-[16/10] max-w-xl flex-col justify-between overflow-hidden rounded-[14px] border-[1.5px] border-text bg-[#151515] p-5 text-[#F5F2EA]">
+          <span className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-[#A9A49B]">Thumbnail</span>
+          <blockquote className="max-w-[28ch] font-[family-name:var(--font-bricolage)] text-[clamp(1.05rem,2vw,1.35rem)] font-semibold leading-[1.12] tracking-[-0.02em]">
+            {detail.thumbnail_concept}
+          </blockquote>
+          <figcaption className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-[#A9A49B]">
+            Why film this one · {idea.score != null ? `score ${Math.round(idea.score)}` : "chosen for you"}
+          </figcaption>
+        </figure>
+      ) : null}
 
       {loading && !detail ? (
         <div className="flex flex-col gap-3" role="status" aria-label="Loading the idea">
@@ -857,6 +869,9 @@ function Hero({
         )}
         {scriptReady ? (
           <>
+            <Go href={`/research/ideas/${idea.id}?tab=record`} size="sm">
+              Filming guide
+            </Go>
             <Go href={`/production/teleprompter/${idea.id}`} size="sm">
               Teleprompter
             </Go>
