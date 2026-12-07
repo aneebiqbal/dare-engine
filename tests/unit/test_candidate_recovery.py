@@ -176,8 +176,13 @@ def test_deliver_for_run_never_raises(monkeypatch):
         raise RuntimeError("database down")
 
     monkeypatch.setattr(rec, "recover", boom)
-    assert rec.deliver_for_run("r1") is None
+    # Quick still recovers; a recover crash must not escape.
+    assert rec.deliver_for_run("r1", mode="quick") is None
     assert rec.deliver_for_run(None) is None
+    # Script-first modes skip without calling recover.
+    assert rec.deliver_for_run("r1", mode="standard") == {
+        "created": 0, "skipped": "script_first", "pending": 0,
+    }
 
 
 def test_routes_are_owner_or_admin_scoped():

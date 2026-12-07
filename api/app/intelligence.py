@@ -7501,7 +7501,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             # reach the creator as exploratory ideas instead of being orphaned.
             from . import candidate_recovery
 
-            delivered = candidate_recovery.deliver_for_run(run_id) or {}
+            delivered = candidate_recovery.deliver_for_run(run_id, mode=mode) or {}
             counters["concepts_pending"] = candidate_recovery.pending_for_run(run_id)
             if delivered.get("created"):
                 ideas_count = int(delivered["created"])
@@ -7640,7 +7640,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             # Out of time is not a reason to lose what the model already wrote.
             from . import candidate_recovery
 
-            delivered = candidate_recovery.deliver_for_run(run_id) or {}
+            delivered = candidate_recovery.deliver_for_run(run_id, mode=mode) or {}
             pending_recovery = int(delivered.get("pending") or 0)
             result["recovery_pending"] = pending_recovery
             counters["concepts_pending"] = pending_recovery
@@ -7752,7 +7752,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         # is online; deterministic experiment starters are the guaranteed
         # emergency outcome when it is not, or when the model cannot answer.
         # Never for a cancel.
-        made, mode = 0, None
+        made, rescue_kind = 0, None
         if not _cancelled(run_id):
             from . import candidate_recovery
 
@@ -7769,16 +7769,17 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
                 online = bool(_worker_online(user.get("id")))
             except Exception:  # noqa: BLE001 - absence of a device is normal
                 online = False
-            made, mode = 0, None
+            made, rescue_kind = 0, None
             if online:
                 made = context_only_ideas(user, topic, ctx, run_id=str(run_id))
-                mode = "model"
+                rescue_kind = "model"
             if not made:
                 made = deterministic_context_ideas(user, topic, ctx,
                                                    run_id=str(run_id))
-                mode = "deterministic"
+                rescue_kind = "deterministic"
             if made:
-                delivered = candidate_recovery.deliver_for_run(run_id) or {}
+                # Use the research run mode (not rescue_kind) for delivery policy.
+                delivered = candidate_recovery.deliver_for_run(run_id, mode=mode) or {}
                 counters["concepts_pending"] = candidate_recovery.pending_for_run(run_id)
                 made = int(delivered.get("created") or made)
                 # The exploratory path is a delivery too: measure it, so the
@@ -7799,7 +7800,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             pending_recovery = 0
         detail = (
             f"No source could be reached. {made} exploratory idea(s) from your "
-            f"channel context ({mode}); none is evidence-backed."
+            f"channel context ({rescue_kind}); none is evidence-backed."
             if made else reason
         )
         db.write_one(
@@ -7810,11 +7811,12 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
             (status, made, detail,
              None if made else "no evidence: every source failed or returned nothing",
              json.dumps({"ideas": made, "rescued": made, "context_only": bool(made),
-                         "fallback_mode": mode, "recovery_pending": pending_recovery}),
+                         "fallback_mode": rescue_kind,
+                         "recovery_pending": pending_recovery}),
              json.dumps({"no_new_reason": ("no_evidence_context_only" if made
                                            else "no_evidence"),
                          "outcome": OUTCOME_EXPLORATORY if made else None,
-                         "fallback_mode": mode,
+                         "fallback_mode": rescue_kind,
                          "recovery_pending": pending_recovery}),
              run_id))
         ideas.fail_pending_scripts(run_id, reason)
@@ -7829,7 +7831,7 @@ def execute_topic_run(run_id: str, topic_id: str, user: dict,
         except Exception:  # noqa: BLE001
             pass
         audit(user["id"], "research.no_evidence", "research_run", run_id,
-              {"rescued": made, "mode": mode,
+              {"rescued": made, "mode": rescue_kind,
                 "failures": list((counters.get("failures") or {}).keys())})
         return {"topic_id": topic_id, "status": status, "detail": detail,
                 "counters": counters, "idea_ids": saved_ids}
