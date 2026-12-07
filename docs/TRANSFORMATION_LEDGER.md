@@ -252,8 +252,8 @@ development threshold, Scripts workspace, honesty gate, three-tier gates) and
 re-applying the delivery fixes on top. Branch `7b9c23e`:
 
 - unit + security: **1,978 passed, 3 skipped, 0 failed**; `tsc --noEmit` clean.
-- CI run `47715885989` (`fd79903`) and `47718753685` (`7b9c23e`): `unit` +
-  `accept` both green.
+- CI run `47715885989` (`fd79903`), `47718753685` (`7b9c23e`) and
+  `47721743975` (`26f118e`, the head): `unit` + `accept` green.
 - `candidate_recovery.recover(auto=True)` still gates the sweep on active runs;
   `scripts.completeness` checks honesty before the duration-aware floor; the
   perf fixtures now give candidates a score above the development threshold.
