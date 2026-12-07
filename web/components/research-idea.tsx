@@ -527,12 +527,17 @@ export function ResearchIdea({ id }: { id: string }) {
   }, [id]);
 
   // Is the model writing this idea right now? One cheap read; polled only
-  // while a script job exists. The terminal state is kept too, so the session
-  // can announce completion instead of the poll silently clearing it.
+  // while a script job exists. The terminal state is kept for one frame, so
+  // the session can announce a completion that happened while the page was
+  // open. A finished idea reopened (or a finish the poll effect re-reads after
+  // the studio remounts) must not set the session again: that restarted the
+  // poll and refreshed the page forever.
   const checkWriting = useCallback(async () => {
     try {
       const st = await studioApi.status(id);
-      setSession(st);
+      setSession((prev) =>
+        st.script_state === "generating" || prev?.script_state === "generating" ? st : prev,
+      );
       return st.script_state === "generating";
     } catch {
       return false;
