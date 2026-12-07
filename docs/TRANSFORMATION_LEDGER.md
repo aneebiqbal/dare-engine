@@ -285,3 +285,41 @@ parallel generation architecture.
 - Deploy branch to production and certify one excellent auto-script on `/scripts`.
 - Phase 13 archive of weak historical candidates (no destructive reset).
 - Certs A–E on Breakthrough Pulse.
+
+## Scripts recovery and readiness (worktree `clipdesk-readiness`, 2026-12-07)
+
+### Readiness is four states, not one
+
+`has_script` + `script_state = ready` is **narration** readiness only. The Scripts
+page now reports narration, package, ready-to-record and creator approval
+separately, and the flagship slots are earned by a fresh video whose package is
+filled — never by a saved body alone.
+
+| Change | Evidence |
+|---|---|
+| Feed exposes `recovery` and `approved` | `dashboard._IDEA_COLS`, `_summary` |
+| Narration / package / ready-to-record shown as distinct chips | `scripts-workspace.tsx` `Readiness` |
+| Recovered history is never auto-featured | `curated = finished.filter(!recovery && readyToRecord)` |
+| The library loads the whole finished slate | `FEED_MAX` 50 → 500, `FEED_PAGE` 500 |
+
+### Archive recovery (production, 2026-12-07)
+
+Pre-reset backup `backups/pre-golden-reset-20261206T205752Z.dump` verified
+against the manifest SHA-256 (`12160732…dd73e`), valid `PGDMP`.
+
+- **Inventory:** 137 archived ideas; **31** pass `scripts.completeness` (4+ beats,
+  140+ spoken words, short spoken lines, a hook, no invented unrun past). 90 have
+  no beats and 16 fail the narration gate; none of those were restored.
+- **Duplicates:** 5 MMORTS variants, 4 Wi-Fi/phone, 3 GitHub-job, 2 open-source,
+  2 CrewAI and 2 compiler collapsed to one each → **20** distinct scripts
+  recovered. The 11 collapsed duplicates stay in `archive_20261206_golden`.
+- **Recovered rows:** `run_id`/`topic_id` nulled (no archived mission or topic is
+  restarted), `script_state = ready`, `script_progress` cleared, and
+  `qualification->>'recovery' = 'archive_20261206_golden'`.
+- **Associated records:** 33 `video_idea_versions`, 17 `story_treatments`. No jobs,
+  research runs, interests or execution queues were restored.
+- **Ownership preserved:** every recovered idea keeps `owner_id` 80e254a0… and the
+  Breakthrough Pulse channel.
+- **Rehearsed** on an isolated copy (`clipdesk_rehearsal`) before production:
+  20 ideas / 33 versions / 17 treatments, all readable, then rolled back.
+
