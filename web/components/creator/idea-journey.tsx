@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type VideoIdea, type VideoScript } from "@/lib/api";
-import { Button, Input, Select, Status, Textarea, useToast } from "@/components/ui";
+import { Button, Input, Select, Status, Textarea, useToast, type StatusKind } from "@/components/ui";
 import { Block, Go, Ledger, LedgerRow, Split, Unavailable } from "@/components/dash/kit";
 import { DossierPreview, PRODUCTION_NEXT, REJECTION_REASONS } from "@/components/create";
 
@@ -500,6 +500,62 @@ const PLATFORMS: [string, string][] = [
   ["instagram_reels", "Instagram Reels"],
 ];
 
+/** The six honest states of a short-form cut, derived from stored records. */
+function shortState(idea: VideoIdea): { label: string; kind: StatusKind } {
+  const stage = idea.production_status || "idea";
+  if (stage === "published" || stage === "learning") return { label: "Published", kind: "done" };
+  if (stage === "ready_to_publish") return { label: "Rendered", kind: "success" };
+  if (stage === "editing" || stage === "review_required" || stage === "changes_requested") {
+    return { label: "Rendering", kind: "running" };
+  }
+  if (stage === "recorded") return { label: "Footage available", kind: "accent" };
+  if (stage === "ready_to_record" || stage === "approved") return { label: "Ready to record", kind: "live" };
+  return { label: "Planned", kind: "planned" };
+}
+
+/**
+ * The planned short-form cuts of a long-form script, each on its own card.
+ * A brief is a script, not a rendered video: the state says how far the real
+ * production has actually got, so a planned brief is never shown as a clip.
+ */
+export function ShortsBriefs({ idea }: { idea: VideoIdea }) {
+  const briefs = idea.script?.shorts ?? [];
+  if (!briefs.length) {
+    return <Unavailable>No short-form briefs are stored for this script yet.</Unavailable>;
+  }
+  const state = shortState(idea);
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="max-w-[62ch] text-[0.8125rem] leading-[1.5] text-muted">
+        Planned cuts of the long-form script. Each is a script, not a rendered
+        video — the state is the real production state, never a promise.
+      </p>
+      <ol className="flex flex-col gap-3">
+        {briefs.map((b, i) => (
+          <li
+            key={i}
+            className="flex flex-col gap-2 rounded-2xl border border-border bg-surface-2 p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="folio">
+                {String(i + 1).padStart(2, "0")} · {b.title || b.hook}
+              </span>
+              <Status kind={state.kind}>{state.label}</Status>
+            </div>
+            <p className="text-[0.9375rem] leading-[1.55]">{b.script || b.hook}</p>
+            {b.from_beat ? (
+              <p className="text-[0.8125rem] text-muted">
+                From beat {b.from_beat}
+                {b.source ? ` · ${b.source}` : ""}
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export function PublishStep({ idea, onSaved }: { idea: VideoIdea; onSaved: (idea: VideoIdea) => void }) {
   const toast = useToast();
   const { save, busy } = useIdeaSave(idea.id, onSaved);
@@ -551,6 +607,10 @@ export function PublishStep({ idea, onSaved }: { idea: VideoIdea; onSaved: (idea
     <Split
       main={
         <>
+          <Block index="Short-form" title="Shorts briefs">
+            <ShortsBriefs idea={idea} />
+          </Block>
+
           <Block rule={false} index="Per platform" title="Titles and descriptions">
             <div role="tablist" aria-label="Platform" className="flex flex-wrap gap-1 self-start rounded-[28px] bg-surface-2 p-1 ring-1 ring-border">
               {PLATFORMS.map(([id, label]) => {

@@ -922,6 +922,14 @@ export type ScriptBeat = {
   duration_seconds: number;
 };
 
+export type ShortBrief = {
+  hook: string;
+  title: string;
+  script: string;
+  source?: string;
+  from_beat?: string;
+};
+
 export type VideoScript = {
   title: string;
   why_now: string;
@@ -941,6 +949,8 @@ export type VideoScript = {
   claims: Claim[];
   claim_validation?: Claim[];
   sources?: string[];
+  /** Planned short-form cuts derived from the long-form script. */
+  shorts?: ShortBrief[];
   /** Packaging fields still filling after the narration was saved. */
   package_pending?: string[];
   package_missing?: string[];
