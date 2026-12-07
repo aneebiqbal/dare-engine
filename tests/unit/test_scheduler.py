@@ -20,29 +20,37 @@ from app import (intelligence, ratelimit, remote_inference, research_worker,  # 
 
 # --- classes and claim priority -----------------------------------------------
 
-def test_interactive_calls_are_light_inference_and_claimed_first():
-    # Scripts and production packages are interactive on purpose: a creator who
-    # approved an idea is waiting on that artifact, and a finished script is
-    # worth more than starting a new mission (measured policy, 2026-12-06).
+def test_creator_calls_first_then_scripts_then_research():
+    # A creator's own page request wins; then the narration/package of a video
+    # already in flight; fresh research yields to both.
     for kind in ("studio_hooks", "studio_beat", "claim_verify", "interest_suggestions",
-                 "onboarding_persona", "trending_refresh", "video_script",
-                 "video_script_part", "production_package",
-                 "production_package_fill", "story_treatment",
-                 # A brief the creator asked for competes with a script, not
-                 # behind it.
-                 "topic_candidates", "topic_candidates_legacy", "evidence_plan"):
+                 "onboarding_persona", "trending_refresh"):
         assert scheduler.inference_class(kind) == scheduler.LIGHT_INFERENCE
         assert scheduler.job_priority(kind) == scheduler.PRIORITY_INTERACTIVE
+    for kind in ("video_script", "video_script_part", "production_package",
+                 "production_package_fill", "story_treatment", "narration"):
+        assert scheduler.inference_class(kind) == scheduler.LIGHT_INFERENCE
+        assert scheduler.job_priority(kind) == scheduler.PRIORITY_SCRIPT
+    for kind in ("topic_candidates", "topic_candidates_legacy", "evidence_plan",
+                 "ideate", "original_angles", "concept", "concept_refine",
+                 "premise_tournament", "opportunity_slate"):
+        assert scheduler.inference_class(kind) == scheduler.LIGHT_INFERENCE
+        assert scheduler.job_priority(kind) == scheduler.PRIORITY_RESEARCH
     for kind in ("warmup", None):
         assert scheduler.inference_class(kind) == scheduler.HEAVY_INFERENCE
         assert scheduler.job_priority(kind) == scheduler.PRIORITY_NORMAL
-    assert scheduler.PRIORITY_INTERACTIVE < scheduler.PRIORITY_NORMAL
+    assert (scheduler.PRIORITY_INTERACTIVE < scheduler.PRIORITY_SCRIPT
+            < scheduler.PRIORITY_RESEARCH)
 
 
-def test_priority_sql_derives_the_class_for_unstamped_jobs_from_older_code():
+def test_priority_sql_tiers_creator_script_and_research():
     sql = scheduler.priority_sql("j")
     assert "j.payload->>'priority'" in sql          # an explicit stamp wins
     assert "'studio_hooks'" in sql and "'onboarding_%%'" in sql
+    assert "'video_script'" in sql and "'topic_candidates'" in sql
+    # Creator tier is listed before the script tier, which is before research.
+    assert (sql.index("'studio_hooks'") < sql.index("'video_script'")
+            < sql.index("'topic_candidates'"))
     # Passed with parameters: every literal percent is doubled.
     assert "%" not in sql.replace("%%", "")
 
@@ -75,9 +83,9 @@ def test_remote_inference_stamps_priority_and_request_key(monkeypatch):
     assert captured["body"]["priority"] == scheduler.PRIORITY_INTERACTIVE
     assert captured["body"]["request_key"] == captured["key"]
     remote_inference.complete_json("u1", "video_script_part", "s", "p", wait_seconds=30)
-    assert captured["body"]["priority"] == scheduler.PRIORITY_INTERACTIVE
+    assert captured["body"]["priority"] == scheduler.PRIORITY_SCRIPT
     remote_inference.complete_json("u1", "topic_candidates", "s", "p", wait_seconds=30)
-    assert captured["body"]["priority"] == scheduler.PRIORITY_INTERACTIVE
+    assert captured["body"]["priority"] == scheduler.PRIORITY_RESEARCH
 
 
 # --- research pools -------------------------------------------------------------

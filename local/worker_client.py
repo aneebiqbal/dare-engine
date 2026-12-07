@@ -1755,6 +1755,19 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
                   "python local/worker_client.py connect --api <url> --code <code>",
                   flush=True)
             raise SystemExit(78)
+        # A memory-deferred wait must not hold the heavy lock: another worker
+        # (or a local interactive call) would be blocked for the whole sleep.
+        # Admission is checked before the lock is taken, and the lock is only
+        # held while a job is actually about to run.
+        if local_defer_heavy_admission():
+            if not loop:
+                print(MEM_PRESSURE_DEFER_REASON)
+                return
+            if LOCAL_LOG:
+                p, _, _ = local_memory_admission_signals()
+                print(f"deferring claim: memory pressure {p or 'swap-saturated'}", flush=True)
+            time.sleep(interval)
+            continue
         lock = _try_heavy_lock()
         if lock is None:
             if not loop:
@@ -1768,15 +1781,6 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
             time.sleep(interval)
             continue
         try:
-            if local_defer_heavy_admission():
-                if not loop:
-                    print(MEM_PRESSURE_DEFER_REASON)
-                    return
-                if LOCAL_LOG:
-                    p, _, _ = local_memory_admission_signals()
-                    print(f"deferring claim: memory pressure {p or 'swap-saturated'}", flush=True)
-                time.sleep(interval)
-                continue
             try:
                 claimed = claim(api, token)
             except WorkerHTTPError as exc:

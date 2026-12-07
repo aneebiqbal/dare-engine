@@ -44,28 +44,33 @@ MEDIA = "MEDIA"
 # --- device-claim priority ----------------------------------------------------
 
 PRIORITY_INTERACTIVE = 0
+PRIORITY_SCRIPT = 1
+PRIORITY_RESEARCH = 2
 PRIORITY_NORMAL = 1
 
 # Model-call kinds (``payload.kind``) a person waits on in the page. Small,
 # bounded by per-user daily limits, so letting them jump the queue cannot
 # starve research for long; research waits at most one such call each.
-#
-# Scripts and production packages are here on purpose (owner-approved): a
-# creator who approved an idea is waiting on that artifact, and a finished
-# script is worth more than starting a new mission. Research waits, fairly,
-# behind work that is nearly done.
-INTERACTIVE_KINDS = (
+CREATOR_KINDS = (
     "studio_hooks", "studio_beat", "claim_verify", "interest_suggestions",
     "hook_rewrite", "suggest", "help", "editor", "clip_review", "export",
     "results_summary", "pool_review",
-    "video_script", "video_script_part", "production_package",
-    "production_package_fill", "story_treatment",
-    # A research brief the creator asked for is their work too. These ideation
-    # calls used to rank below script jobs, so a requested brief waited behind
-    # them (measured 2026-12-06: 123 s of device queue before the first idea).
-    "topic_candidates", "topic_candidates_legacy", "evidence_plan",
-    "ideate", "original_angles", "concept", "plan", "angle", "narration",
 )
+# Work on a video the creator already selected: its narration, package and
+# treatment. This is the second tier, ahead of any fresh research, so an
+# unfinished selected video is finished before a mission starts a new one.
+SCRIPT_KINDS = (
+    "video_script", "video_script_part", "production_package",
+    "production_package_fill", "story_treatment", "narration",
+)
+# Fresh research and ideation. Background by nature: it must yield to a
+# creator's own requests and to a video that is already in flight.
+RESEARCH_KINDS = (
+    "topic_candidates", "topic_candidates_legacy", "evidence_plan",
+    "ideate", "original_angles", "concept", "concept_refine", "plan", "angle",
+    "premise_tournament", "opportunity_slate",
+)
+INTERACTIVE_KINDS = CREATOR_KINDS + SCRIPT_KINDS + RESEARCH_KINDS
 INTERACTIVE_PREFIXES = ("onboarding_", "trending")
 
 
@@ -77,9 +82,19 @@ def inference_class(kind: str | None) -> str:
 
 
 def job_priority(kind: str | None) -> int:
-    """The claim priority stamped on a new inference job (lower first)."""
-    return PRIORITY_INTERACTIVE if inference_class(kind) == LIGHT_INFERENCE \
-        else PRIORITY_NORMAL
+    """The claim priority stamped on a new inference job (lower first).
+
+    A creator's own request wins, then the script/package of a video already in
+    flight, then fresh research. Anything unlisted keeps the middle tier.
+    """
+    name = str(kind or "")
+    if name in CREATOR_KINDS or name.startswith(INTERACTIVE_PREFIXES):
+        return PRIORITY_INTERACTIVE
+    if name in SCRIPT_KINDS:
+        return PRIORITY_SCRIPT
+    if name in RESEARCH_KINDS:
+        return PRIORITY_RESEARCH
+    return PRIORITY_NORMAL
 
 
 def priority_sql(alias: str = "j") -> str:
@@ -88,15 +103,21 @@ def priority_sql(alias: str = "j") -> str:
     Derived from the payload's ``kind`` as well as an explicit ``priority``,
     because the older production code that shares this database creates
     inference jobs without the stamp; the device claim (served by the newer
-    code) still puts their interactive calls first."""
-    kinds = ", ".join(f"'{k}'" for k in INTERACTIVE_KINDS)
+    code) still puts a creator's own calls first."""
+    def listed(kinds):
+        return ", ".join(f"'{k}'" for k in kinds)
+
     likes = " OR ".join(f"{alias}.payload->>'kind' LIKE '{p}%%'"
                         for p in INTERACTIVE_PREFIXES)
     return (
         f"(CASE WHEN ({alias}.payload->>'priority') ~ '^[0-9]$' "
         f"THEN ({alias}.payload->>'priority')::int "
-        f"WHEN {alias}.payload->>'kind' IN ({kinds}) OR {likes} "
-        f"THEN {PRIORITY_INTERACTIVE} ELSE {PRIORITY_NORMAL} END)"
+        f"WHEN {alias}.payload->>'kind' IN ({listed(CREATOR_KINDS)}) OR {likes} "
+        f"THEN {PRIORITY_INTERACTIVE} "
+        f"WHEN {alias}.payload->>'kind' IN ({listed(SCRIPT_KINDS)}) "
+        f"THEN {PRIORITY_SCRIPT} "
+        f"WHEN {alias}.payload->>'kind' IN ({listed(RESEARCH_KINDS)}) "
+        f"THEN {PRIORITY_RESEARCH} ELSE {PRIORITY_NORMAL} END)"
     )
 
 
