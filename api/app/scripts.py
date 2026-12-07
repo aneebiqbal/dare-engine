@@ -22,13 +22,17 @@ from . import connectors
 from .ai import run_ai
 from .config import settings
 
+# Scene-count bounds used by the stored-script schemas below. The full set of
+# narration constants lives beside the generator; these two are needed early.
+SHORT_MIN_BEATS = 3           # a 30-second idea does not need four scenes
+MAX_SCRIPT_BEATS = 12         # a ten-minute script needs this many scenes
+
 CLAIM_STATUSES = (
     "SUPPORTED",
     "PARTIALLY_SUPPORTED",
     "DISPUTED",
     "UNSUPPORTED",
-    "CREATOR_VERIFICATION_REQUIRED",
-)
+    "CREATOR_VERIFICATION_REQUIRED",)
 
 # Every stored validation names the deterministic validator that produced it.
 CLAIM_VALIDATOR_VERSION = "clipdesk-claim-validator-3"
@@ -43,7 +47,7 @@ COMPACT_SCRIPT_SCHEMA = {
         "angle": {"type": "string"},
         "hook": {"type": "string"},
         "narrative": {
-            "type": "array", "minItems": 4, "maxItems": 12,
+            "type": "array", "minItems": SHORT_MIN_BEATS, "maxItems": MAX_SCRIPT_BEATS,
             "items": {
                 "type": "object",
                 "properties": {
@@ -132,7 +136,7 @@ SCRIPT_SCHEMA = {
             "items": {"type": "string"},
         },
         "narrative": {
-            "type": "array", "minItems": 4, "maxItems": 12,
+            "type": "array", "minItems": SHORT_MIN_BEATS, "maxItems": MAX_SCRIPT_BEATS,
             "items": {
                 "type": "object",
                 "additionalProperties": False,
@@ -935,24 +939,32 @@ def generate_script(user: dict, topic: dict, candidate: dict, records: list[dict
 # "complete" idea.
 
 # A recordable script is several short spoken beats, not one essay.
-# 6 beats x 3 lines x ~11 words clears the floor. A paragraph beat does not.
 SCRIPT_TARGET_WORDS = 180
-SCRIPT_MIN_WORDS = 140
-# Narration length is judged against the runtime the script's own scenes plan,
-# not one word count for every video: a one-minute script legitimately speaks
-# fewer words than a five-minute one. The floor scales down for a short plan and
-# never rises above SCRIPT_MIN_WORDS, so a script that is already long enough is
-# never rejected for being short.
-NARRATION_WPM = 150           # spoken narration rate
-MIN_SPOKEN_SECONDS = 45       # a recordable video is at least this long
+SCRIPT_MIN_WORDS = 140        # floor only when a script declares no runtime
+# Narration length follows the runtime the script's own scenes plan, at a
+# natural spoken rate. There is no universal ceiling: a ten-minute script
+# legitimately speaks four times the words of a two-minute one, and a 174-word
+# body is not a ten-minute video. The floor scales with the plan; the ceiling
+# stops a long plan being padded with filler.
+NARRATION_WPM = 140           # spoken narration rate
+MIN_SPOKEN_SECONDS = 20       # a recordable video is at least this long
+NARRATION_FLOOR_RATIO = 0.8   # natural variation below the target
+NARRATION_CEILING_RATIO = 1.3 # beyond this the runtime is being padded
 SCRIPT_MIN_BEATS = 4
-OUTLINE_BEATS = 6             # beats the outline is asked for (and capped at)
+OUTLINE_BEATS = 6             # beats the outline is asked for by default
 BEATS_PER_CALL = 3            # beats narrated in one call
-LINES_PER_BEAT = 3            # spoken lines written for one beat
+LINES_PER_BEAT = 3            # spoken lines written for one beat by default
 TOP_UP_EXTRA_LINES = 2        # one top-up may ask for a few more lines
 MAX_LINE_WORDS = 22           # one spoken line, readable on a teleprompter
-MAX_BEAT_LINES = 4            # one beat stays one screen
-MAX_BEAT_WORDS = 80
+MAX_BEAT_LINES = 8            # one beat stays one screen
+MAX_BEAT_WORDS = 140
+_DURATION_RANGE = re.compile(
+    r"(\d+)\s*(?:to|\-|–|until)\s*(\d+)\s*(minutes?|mins?|seconds?|secs?|s)\b", re.I)
+_DURATION_ONE = re.compile(r"(\d+)\s*(minutes?|mins?|seconds?|secs?|s)\b", re.I)
+SHORT_PLATFORMS = frozenset({
+    "youtube_shorts", "youtube_short", "shorts", "tiktok", "instagram_reels",
+    "reels", "short",
+})
 SCENE_ROLES = (
     "curiosity", "setup", "discovery", "escalation", "humor", "twist", "payoff",
 )
@@ -969,7 +981,7 @@ OUTLINE_SCHEMA = {
         "beats": {
             # Lenient on the count: the shape is asked for in the prompt and a
             # reply with five beats is still a usable outline.
-            "type": "array", "minItems": SCRIPT_MIN_BEATS, "maxItems": 9,
+            "type": "array", "minItems": SHORT_MIN_BEATS, "maxItems": MAX_SCRIPT_BEATS,
             "items": {
                 "type": "object",
                 "properties": {
@@ -992,10 +1004,10 @@ OUTLINE_SCHEMA = {
 
 OUTLINE_INSTRUCTION = (
     "\n\nPLAN THE SCRIPT FIRST. Do not write the narration yet.\n"
-    f"- Plan exactly {OUTLINE_BEATS} beats. Use this order when the idea supports "
-    "it, and skip a step the idea does not need: curiosity, setup, discovery, "
-    "escalation, twist, payoff. Add a humor beat only when the idea has a real "
-    "joke. Do not force every label onto a short idea.\n"
+    "- Use this order when the idea supports it, and skip a step the idea does "
+    "not need: curiosity, setup, discovery, escalation, twist, payoff. Add a "
+    "humor beat only when the idea has a real joke. Do not force every label "
+    "onto a short idea.\n"
     "- For each beat give `beat` (a short name), `point` (one sentence: the "
     "single thing this beat establishes, using a validated fact where one "
     "applies), `fact_ids` (the validated facts it uses), `visual` (what the "
@@ -1009,6 +1021,70 @@ OUTLINE_INSTRUCTION = (
     "- Use only the validated facts; list every id you relied on in "
     "used_fact_ids.\n"
 )
+
+
+def narration_shape(seconds: float) -> tuple[int, int, int]:
+    """(beats, spoken lines per beat, minimum beats) for a runtime.
+
+    Longer runtimes need more scenes and more lines per scene; a 30-second
+    idea stays a handful of beats. The word target is ``seconds`` at
+    ``NARRATION_WPM``, so the shape and the completeness floor agree."""
+    if seconds <= 60:
+        return 3, 2, SHORT_MIN_BEATS
+    if seconds <= 120:
+        return 4, 3, SHORT_MIN_BEATS
+    if seconds <= 240:
+        return 6, 5, SCRIPT_MIN_BEATS
+    if seconds <= 480:
+        return 9, 7, SCRIPT_MIN_BEATS
+    return MAX_SCRIPT_BEATS, 8, SCRIPT_MIN_BEATS
+
+
+def target_seconds(creator: dict | None = None,
+                   candidate: dict | None = None) -> float:
+    """The runtime the channel's declared format asks for, in seconds.
+
+    The persona's ``preferred_duration`` is the creator's own statement of
+    intent ('6 to 10 minutes'); a short platform overrides it. Nothing is
+    invented: an unstated duration falls back to a six-minute long-form plan."""
+    platform = str((candidate or {}).get("platform") or "").lower()
+    if platform in SHORT_PLATFORMS:
+        return 45.0
+    for key in ("preferred_duration", "format"):
+        seconds = _parse_duration((creator or {}).get(key))
+        if seconds > 0:
+            return seconds
+    return 6 * 60.0
+
+
+def _parse_duration(raw) -> float:
+    text = " ".join(str(raw or "").split())
+    if not text:
+        return 0.0
+    match = _DURATION_RANGE.search(text)
+    if match:
+        low, high = int(match.group(1)), int(match.group(2))
+        unit = match.group(3).lower()
+        return ((low + high) / 2) * (60 if unit.startswith("min") else 1)
+    match = _DURATION_ONE.search(text)
+    if match:
+        unit = match.group(2).lower()
+        return int(match.group(1)) * (60 if unit.startswith("min") else 1)
+    return 0.0
+
+
+def outline_instruction(seconds: float) -> str:
+    """The runtime-specific plan instruction appended to the outline call."""
+    beats, lines, _minimum = narration_shape(seconds)
+    target = max(1, int(round(seconds * NARRATION_WPM / 60)))
+    minutes = round(seconds / 60, 1)
+    return (
+        f"{OUTLINE_INSTRUCTION}"
+        f"- Target runtime: {minutes} minutes ({int(seconds)} seconds). Speak "
+        f"about {target} words across the whole script.\n"
+        f"- Plan exactly {beats} beats and give each about {lines} spoken "
+        "lines. Fill the runtime; do not pad it and do not leave it thin.\n"
+    )
 
 NARRATION_SCHEMA = {
     "type": "object",
@@ -1299,19 +1375,38 @@ def declared_seconds(script: dict | None) -> float:
 
 
 def narration_floor(script: dict | None) -> int:
-    """Spoken words a script needs for the runtime it plans."""
+    """Spoken words a script needs for the runtime it plans.
+
+    A one-minute script legitimately speaks fewer words than a ten-minute one;
+    the floor scales with the plan and only the no-plan case keeps the old
+    absolute minimum."""
     seconds = declared_seconds(script)
     if seconds <= 0:
         return SCRIPT_MIN_WORDS
-    return min(SCRIPT_MIN_WORDS,
-               max(MIN_SPOKEN_SECONDS, int(seconds * NARRATION_WPM * 3 / 4 / 60)))
+    return max(MIN_SPOKEN_SECONDS,
+               int(seconds * NARRATION_WPM * NARRATION_FLOOR_RATIO / 60))
+
+
+def narration_ceiling(script: dict | None) -> int:
+    """Spoken words a script can carry before it is padding for its runtime."""
+    seconds = declared_seconds(script)
+    if seconds <= 0:
+        return SCRIPT_MIN_WORDS * 2
+    return max(MIN_SPOKEN_SECONDS,
+               int(seconds * NARRATION_WPM * NARRATION_CEILING_RATIO / 60))
+
+
+def min_beats(script: dict | None) -> int:
+    """Scenes a script needs: a short idea does not need four."""
+    return SHORT_MIN_BEATS if 0 < declared_seconds(script) <= 60 else SCRIPT_MIN_BEATS
 
 
 def completeness(script: dict | None) -> tuple[bool, str | None]:
     """(complete, reason). A script the creator cannot record is not complete."""
     beats = (script or {}).get("narrative") or []
-    if len(beats) < SCRIPT_MIN_BEATS:
-        return False, f"only {len(beats)} beat(s); a script needs {SCRIPT_MIN_BEATS}"
+    minimum = min_beats(script)
+    if len(beats) < minimum:
+        return False, f"only {len(beats)} beat(s); a script needs {minimum}"
     # Honesty first: a script that narrates an unrun experiment as done is not
     # salvageable by padding, so it must not be reported as a length problem.
     invented = invented_unrun_narration(script)
@@ -1326,6 +1421,11 @@ def completeness(script: dict | None) -> tuple[bool, str | None]:
     if words < floor:
         return False, (f"the script has {words} spoken words; a "
                        f"{int(declared_seconds(script))} second script needs at least {floor}")
+    ceiling = narration_ceiling(script)
+    if words > ceiling:
+        return False, (f"the script has {words} spoken words; a "
+                       f"{int(declared_seconds(script))} second script carries about "
+                       f"{floor} to {ceiling} — this is padding, not narration")
     problem = narration_problem(script)
     if problem:
         return False, problem
@@ -1939,7 +2039,7 @@ FULL_SCRIPT_SCHEMA = {
         "angle": {"type": "string"},
         "hook": {"type": "string"},
         "beats": {
-            "type": "array", "minItems": SCRIPT_MIN_BEATS, "maxItems": 9,
+            "type": "array", "minItems": SHORT_MIN_BEATS, "maxItems": MAX_SCRIPT_BEATS,
             "items": {
                 "type": "object",
                 "properties": {
@@ -1965,15 +2065,25 @@ FULL_SCRIPT_SCHEMA = {
 
 SINGLE_PASS_INSTRUCTION = (
     "\n\nWRITE THE COMPLETE SCRIPT IN THIS ONE REPLY: the hook and every beat's "
-    f"spoken narration together. Plan {OUTLINE_BEATS} beats and speak "
-    f"{LINES_PER_BEAT} short lines of narration for each. The narration is spoken "
-    "aloud — one or two sentences per line, no headings, no commentary. Keep every "
-    "field short: a long field costs the script its budget."
+    "spoken narration together. The narration is spoken aloud — one or two "
+    "sentences per line, no headings, no commentary. Keep every field short: a "
+    "long field costs the script its budget."
 )
 
 
+def single_pass_instruction(seconds: float) -> str:
+    beats, lines, _minimum = narration_shape(seconds)
+    target = max(1, int(round(seconds * NARRATION_WPM / 60)))
+    return (
+        f"{SINGLE_PASS_INSTRUCTION}\n"
+        f"Plan exactly {beats} beats and speak about {lines} short lines of "
+        f"narration for each, about {target} spoken words in total for the "
+        f"{round(seconds / 60, 1)} minute runtime."
+    )
+
+
 def single_pass_script(user: dict, topic: dict, candidate: dict,
-                       context: str) -> dict | None:
+                       context: str, seconds: float) -> dict | None:
     """One heavyweight call for outline + narration. ``None`` means "fall back".
 
     The caller only accepts the result when every beat already carries enough
@@ -1982,13 +2092,14 @@ def single_pass_script(user: dict, topic: dict, candidate: dict,
     """
     result, fallback = run_ai(
         user, "research", "video_script", SYSTEM,
-        context + SINGLE_PASS_INSTRUCTION, FULL_SCRIPT_SCHEMA,
+        context + single_pass_instruction(seconds), FULL_SCRIPT_SCHEMA,
         model=settings.script_model or None, durable=True,
     )
     if fallback or not result:
         return None
     beats = [dict(b) for b in (result.get("beats") or [])]
-    if len(beats) < SCRIPT_MIN_BEATS:
+    if len(beats) < min_beats({"narrative": beats,
+                               "estimated_minutes": seconds / 60}):
         return None
     if any(_beat_words(b) < MIN_BEAT_WORDS for b in beats):
         return None
@@ -2044,17 +2155,21 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     slim = {k: candidate.get(k) for k in (
         "title", "angle", "audience", "why_now", "hook", "promise", "platform")}
     slim["concept"] = candidate.get("concept") or {}
+    seconds = target_seconds(creator, candidate)
+    beats_target, per_beat, _minimum = narration_shape(seconds)
     if compact_narration():
         context = compact_prompt(topic, slim, creator, plan, instructions)
     else:
         context = build_prompt(topic, slim, records, creator, plan, instructions)
     calls = 0
     outline = resume.get("outline") if isinstance(resume.get("outline"), dict) else None
-    if outline and len(outline.get("beats") or []) >= SCRIPT_MIN_BEATS:
+    if outline and len(outline.get("beats") or []) >= min_beats(
+            {"narrative": outline.get("beats") or [],
+             "estimated_minutes": seconds / 60}):
         progress["resumed_outline"] = True
     else:
         if getattr(settings, "script_single_pass", True):
-            one = single_pass_script(user, topic, candidate, context)
+            one = single_pass_script(user, topic, candidate, context, seconds)
             if one is not None:
                 outline = one
                 calls += 1
@@ -2062,7 +2177,7 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         if outline is None:
             outline, fallback = run_ai(
                 user, "research", "video_script", SYSTEM,
-                context + OUTLINE_INSTRUCTION,
+                context + outline_instruction(seconds),
                 OUTLINE_SCHEMA, model=settings.script_model or None, durable=True,
             )
             calls += 1
@@ -2072,8 +2187,9 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
     progress["outline"] = outline
     _persist()
     shared = context if settings.script_shared_prefix else None
-    beats = [dict(b) for b in (outline.get("beats") or [])[:OUTLINE_BEATS]]
-    if len(beats) < SCRIPT_MIN_BEATS:
+    beats = [dict(b) for b in (outline.get("beats") or [])[:beats_target]]
+    if len(beats) < min_beats({"narrative": beats,
+                               "estimated_minutes": seconds / 60}):
         return None, f"the outline has only {len(beats)} beat(s)"
     # Beats a previous attempt already narrated are kept as they are.
     for i, done in enumerate(resume.get("beats") or []):
@@ -2085,7 +2201,6 @@ def generate_full_script(user: dict, topic: dict, candidate: dict,
         {"id": f"f{i + 1}", "text": fact.get("text")}
         for i, fact in enumerate((plan or {}).get("facts") or [])
     ]
-    per_beat = LINES_PER_BEAT
     chunks = [list(range(i, min(i + BEATS_PER_CALL, len(beats))))
               for i in range(0, len(beats), BEATS_PER_CALL)]
     for chunk in chunks:

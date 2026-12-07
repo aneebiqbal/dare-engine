@@ -114,7 +114,7 @@ def test_claim_free_approval_requires_a_complete_script():
         "narrative": [
             {"beat": f"beat {i}",
              "narration": "\n".join(["Spoken words stay short and clear."] * 8),
-             "visual": "screen", "duration_seconds": 10}
+             "visual": "screen", "duration_seconds": 20}
             for i in range(4)
         ],
     }

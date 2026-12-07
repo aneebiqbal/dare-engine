@@ -27,7 +27,7 @@ def test_a_complete_single_pass_reply_is_used(monkeypatch):
 
     monkeypatch.setattr(scripts, "run_ai", fake)
     out = scripts.single_pass_script({"id": "u"}, {"name": "t"}, {"title": "x"},
-                                     "ctx")
+                                     "ctx", 60)
     assert out is not None and len(out["beats"]) == 6
     assert seen["schema"] is scripts.FULL_SCRIPT_SCHEMA
 
@@ -36,12 +36,12 @@ def test_a_short_beat_falls_back(monkeypatch):
     reply = {"beats": [_beat("B1", 20), _beat("B2", 3), _beat("B3", 20),
                         _beat("B4", 20), _beat("B5", 20), _beat("B6", 20)]}
     monkeypatch.setattr(scripts, "run_ai", lambda *a, **k: (reply, False))
-    assert scripts.single_pass_script({"id": "u"}, {}, {}, "ctx") is None
+    assert scripts.single_pass_script({"id": "u"}, {}, {}, "ctx", 180) is None
 
 
 def test_a_model_failure_falls_back(monkeypatch):
     monkeypatch.setattr(scripts, "run_ai", lambda *a, **k: (None, True))
-    assert scripts.single_pass_script({"id": "u"}, {}, {}, "ctx") is None
+    assert scripts.single_pass_script({"id": "u"}, {}, {}, "ctx", 180) is None
 
 
 def test_the_completeness_bar_is_applied_to_the_shaped_narration():
@@ -51,7 +51,7 @@ def test_the_completeness_bar_is_applied_to_the_shaped_narration():
     whole script over one 30-word line that the stored script wraps at 22 (the
     GitHub Free Tier idea failed 15 times this way on 2026-12-06).
     """
-    long_line = " ".join([f"w{i}" for i in range(40)])
+    long_line = " ".join([f"w{i}" for i in range(60)])
     beats = [{"beat": f"B{i}", "point": "a meaningful point", "visual": "v",
               "narration": long_line} for i in range(4)]
     # What the model returned: one unreadable line, so not a recordable script.
@@ -67,4 +67,4 @@ def test_the_completeness_bar_is_applied_to_the_shaped_narration():
 def test_too_few_beats_falls_back(monkeypatch):
     reply = {"beats": [_beat(f"B{i}") for i in range(2)]}
     monkeypatch.setattr(scripts, "run_ai", lambda *a, **k: (reply, False))
-    assert scripts.single_pass_script({"id": "u"}, {}, {}, "ctx") is None
+    assert scripts.single_pass_script({"id": "u"}, {}, {}, "ctx", 180) is None

@@ -842,7 +842,7 @@ def test_short_script_is_topped_up_once_then_failed_not_called_complete(monkeypa
         {"id": "u"}, _topic(), _candidate("The 12 Votes That Set the Price", "a" * 30),
         records, None, {"facts": []})
     assert script is None
-    assert "spoken words" in error and str(scripts.SCRIPT_MIN_WORDS) in error
+    assert "spoken words" in error and "needs at least" in error
     assert calls == ["video_script", "video_script_part", "video_script_part",
                      "video_script_part"], "one top-up, no package for a failed body"
 
@@ -865,7 +865,8 @@ def test_script_is_written_in_bounded_parts_and_no_reply_is_large(monkeypatch):
     assert error is None
     assert calls == ["video_script", "video_script_part", "video_script_part",
                      "production_package_fill"]
-    assert scripts.word_count(script) == 6 * scripts.LINES_PER_BEAT * 11
+    assert scripts.word_count(script) == 6 * scripts.narration_shape(
+        scripts.target_seconds(None, None))[1] * 11
     assert scripts.word_count(script) >= scripts.SCRIPT_TARGET_WORDS
     spoken = script["narrative"][0]["narration"]
     assert "\n" in spoken
@@ -1014,13 +1015,13 @@ def test_concept_is_saved_before_its_script_then_the_same_row_is_updated():
     assert state[1][0] == "generating"
 
     cur = _Cursor(existing=(0, {}))
-    script = {"hook": "h", "estimated_minutes": 6,
+    script = {"hook": "h", "estimated_minutes": 1,
               "production_effort": "medium", "thumbnail_concept": "t",
               "alternative_titles": ["a", "b"],
               "narrative": [
                   {"beat": f"B{i}",
                    "narration": "\n".join([" ".join(["word"] * 20)] * 2),
-                   "visual": "v"}
+                   "visual": "v", "duration_seconds": 15}
                   for i in range(4)]}
     assert ideas.attach_script(cur, idea_id, script, [{"text": "c"}]) is True
     update = [s for s in cur.sql()

@@ -366,7 +366,7 @@ def test_studio_script_state_is_the_canonical_derivation():
             take = min(20, remaining)
             lines.append(" ".join(["word"] * take))
             remaining -= take
-        return {"beat": "b", "visual": "v", "duration_seconds": 10,
+        return {"beat": "b", "visual": "v", "duration_seconds": 20,
                 "narration": "\n".join(lines)}
 
     body = {"hook": "A hook", "narrative": [beat(40)] * 4}

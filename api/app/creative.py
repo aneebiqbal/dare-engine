@@ -2983,7 +2983,6 @@ def completeness(idea: dict) -> dict:
     def miss(item, reason):
         missing.append({"item": item, "reason": reason})
 
-    min_beats = getattr(_scripts, "SCRIPT_MIN_BEATS", 4)
     min_beat_words = getattr(_scripts, "MIN_BEAT_WORDS", 25)
     pending = set(script.get("package_pending") or []) | set(script.get("package_missing") or [])
 
@@ -2991,8 +2990,9 @@ def completeness(idea: dict) -> dict:
     if not beats:
         miss("narration", "no script narration")
     else:
-        if len(beats) < min_beats:
-            miss("narration", f"only {len(beats)} beat(s); a script needs {min_beats}")
+        if len(beats) < _scripts.min_beats(script):
+            miss("narration", f"only {len(beats)} beat(s); a script needs "
+                              f"{_scripts.min_beats(script)}")
         thin = [b.get("beat") or str(i + 1) for i, b in enumerate(beats)
                 if len(str(b.get("narration") or "").split()) < min_beat_words]
         if thin:
@@ -3003,6 +3003,11 @@ def completeness(idea: dict) -> dict:
             miss("narration", f"{words} spoken words; a "
                               f"{int(_scripts.declared_seconds(script))} second script needs "
                               f"at least {floor}")
+        ceiling = _scripts.narration_ceiling(script)
+        if words > ceiling:
+            miss("narration", f"{words} spoken words; a "
+                               f"{int(_scripts.declared_seconds(script))} second script carries "
+                               f"about {floor} to {ceiling} — this is padding")
         if not str(script.get("hook") or idea.get("hook") or "").strip():
             miss("narration", "no hook")
 

@@ -270,7 +270,7 @@ def test_each_finished_stage_is_handed_over_as_it_lands(monkeypatch):
     so a process that died mid-script restarted the plan and the narration.
     """
     outline = {"beats": [{"beat": f"B{i}", "point": "p", "visual": "v",
-                          "duration_seconds": 10, "fact_ids": []} for i in range(4)],
+                          "duration_seconds": 15, "fact_ids": []} for i in range(4)],
                "estimated_minutes": 1, "used_fact_ids": []}
 
     def fake_run_ai(user, page, kind, system, prompt, schema, model=None,

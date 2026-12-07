@@ -793,14 +793,15 @@ _SCRIPT_MARKER = (
     "CASE WHEN jsonb_typeof(i.script) = 'object' THEN "
     "COALESCE(i.script->>'_state', i.script->>'state') END))"
 )
-# A script counts only when its body is a recordable script: at least four
-# spoken beats, a hook, enough spoken words for the runtime its scenes plan
-# (`scripts.narration_floor`), no beat under 12 words, no beat over 80 words and
-# no spoken line over 22. This mirrors `scripts.completeness` exactly; a unit test
-# asserts the two agree on a corpus. Before 2026-12-06 this only required a
-# non-empty JSON object, so the placeholder `{"hook": ..., "narrative": []}`
-# that candidate_recovery writes for a recovered concept was counted as a ready
-# script: 64 of 75 ideas showed "ready" with nothing to record.
+# A script counts only when its body is a recordable script: enough spoken
+# beats, a hook, spoken words for the runtime its scenes plan
+# (`scripts.narration_floor`/`narration_ceiling`), no beat under 12 words, no
+# beat over `MAX_BEAT_WORDS` and no spoken line over 22. This mirrors
+# `scripts.completeness` exactly; a unit test asserts the two agree on a
+# corpus. Before 2026-12-06 this only required a non-empty JSON object, so the
+# placeholder `{"hook": ..., "narrative": []}` that candidate_recovery writes
+# for a recovered concept was counted as a ready script: 64 of 75 ideas showed
+# "ready" with nothing to record.
 # The runtime a script plans, in seconds: the scene durations when the outline
 # declared a longer video than its scenes fill. Mirrors scripts.declared_seconds.
 _DECLARED_SECONDS = (
@@ -817,20 +818,26 @@ _DECLARED_SECONDS = (
 )
 _HAS_SCRIPT = (
     "(i.script IS NOT NULL AND jsonb_typeof(i.script) = 'object' "
-    "AND jsonb_array_length(COALESCE(i.script->'narrative', '[]'::jsonb)) >= 4 "
+    "AND jsonb_array_length(COALESCE(i.script->'narrative', '[]'::jsonb)) >= 3 "
     "AND length(btrim(COALESCE(i.script->>'hook', ''))) > 0 "
     "AND COALESCE((SELECT sum(COALESCE(array_length(regexp_split_to_array("
     "nullif(btrim(b->>'narration'), ''), '\\s+'), 1), 0)) "
     "FROM jsonb_array_elements(i.script->'narrative') b), 0) >= "
     f"CASE WHEN {_DECLARED_SECONDS} > 0 "
-    f"THEN LEAST(140, GREATEST(45, ({_DECLARED_SECONDS} * 15 / 8)::int)) "
+    f"THEN GREATEST(20, ({_DECLARED_SECONDS} * 28 / 15)::int) "
     "ELSE 140 END "
+    "AND COALESCE((SELECT sum(COALESCE(array_length(regexp_split_to_array("
+    "nullif(btrim(b->>'narration'), ''), '\\s+'), 1), 0)) "
+    "FROM jsonb_array_elements(i.script->'narrative') b), 0) <= "
+    f"CASE WHEN {_DECLARED_SECONDS} > 0 "
+    f"THEN GREATEST(20, ({_DECLARED_SECONDS} * 91 / 30)::int) "
+    "ELSE 280 END "
     "AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(i.script->'narrative') b "
     "WHERE COALESCE(array_length(regexp_split_to_array("
     "nullif(btrim(b->>'narration'), ''), '\\s+'), 1), 0) < 12) "
     "AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(i.script->'narrative') b "
     "WHERE COALESCE(array_length(regexp_split_to_array("
-    "nullif(btrim(b->>'narration'), ''), '\\s+'), 1), 0) > 80 "
+    "nullif(btrim(b->>'narration'), ''), '\\s+'), 1), 0) > 140 "
     "OR EXISTS (SELECT 1 FROM regexp_split_to_table(b->>'narration', '\\n') ln "
     "WHERE COALESCE(array_length(regexp_split_to_array("
     "nullif(btrim(ln), ''), '\\s+'), 1), 0) > 22)))"

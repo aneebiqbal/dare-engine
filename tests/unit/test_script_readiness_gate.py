@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "shared"))
 from app import dashboard, ideas, scripts  # noqa: E402
 
 
-def _beat(words: int) -> dict:
+def _beat(words: int, seconds: int = 10) -> dict:
     """A beat whose narration is broken into teleprompter-sized lines."""
     lines, remaining = [], words
     while remaining > 0:
@@ -29,7 +29,7 @@ def _beat(words: int) -> dict:
         lines.append(" ".join(["word"] * take))
         remaining -= take
     return {"beat": "b", "narration": "\n".join(lines), "visual": "v",
-            "duration_seconds": 10}
+            "duration_seconds": seconds}
 
 
 def _script(beats: list[dict], hook: str = "A hook") -> dict:
@@ -47,7 +47,7 @@ PLACEHOLDER = {"hook": "Why does it break?", "narrative": [],
     ({}, "an empty object"),
     (None, "no script at all"),
     ({"hook": "A hook", "narrative": []}, "a hook with no beats"),
-    ({"hook": "A hook", "narrative": [_beat(20)] * 3}, "three beats"),
+    ({"hook": "A hook", "narrative": [_beat(20)] * 2}, "two beats"),
     ({"hook": "A hook", "narrative": [_beat(5)] * 4}, "four beats, too few words"),
     ({"narrative": [_beat(40)] * 4}, "no hook"),
     ({"hook": "A hook",
@@ -69,7 +69,7 @@ def test_a_placeholder_or_partial_body_is_never_a_ready_script(body, why):
 
 
 def test_a_recordable_body_is_ready():
-    body = _script([_beat(40), _beat(40), _beat(40), _beat(40)])
+    body = _script([_beat(88, 45), _beat(88, 45), _beat(88, 45), _beat(88, 45)])
     ok, reason = scripts.completeness(body)
     assert ok is True, reason
     assert dashboard.script_state(True, None, None) == "ready"
@@ -106,6 +106,37 @@ def test_a_thin_beat_is_not_a_complete_script_even_at_the_right_length():
     ok, reason = scripts.completeness(body)
     assert ok is False
     assert "without full narration" in reason and "The twist" in reason
+
+
+def test_a_short_body_is_not_a_long_video():
+    """The format-aware floor: 174 words does not make a ten-minute script.
+
+    The old gate capped the floor at 140 words, so a 174-word body qualified as
+    an ordinary long-form video. The floor now follows the runtime.
+    """
+    ok, reason = scripts.completeness(_planned(10, [150] * 4, 174))
+    assert ok is False and "spoken words" in reason
+    # A body the runtime can actually speak is complete.
+    long_body = {"hook": "A hook", "estimated_minutes": 10,
+                 "narrative": [_beat(110, 50) for _ in range(12)]}
+    ok, reason = scripts.completeness(long_body)
+    assert ok is True, reason
+
+
+def test_the_ceiling_refuses_padding():
+    ok, reason = scripts.completeness(_planned(1, [15, 15, 15, 15], 400))
+    assert ok is False and "padding" in reason
+
+
+def test_the_shape_follows_the_declared_runtime():
+    assert scripts.narration_shape(45) == (3, 2, scripts.SHORT_MIN_BEATS)
+    assert scripts.narration_shape(180) == (6, 5, scripts.SCRIPT_MIN_BEATS)
+    assert scripts.narration_shape(600) == (scripts.MAX_SCRIPT_BEATS, 8,
+                                           scripts.SCRIPT_MIN_BEATS)
+    assert scripts.target_seconds({"preferred_duration": "6 to 10 minutes"}) == 480
+    assert scripts.target_seconds({"preferred_duration": "8 to 14 minutes"}) == 660
+    assert scripts.target_seconds({}, {"platform": "youtube_shorts"}) == 45
+    assert scripts.target_seconds(None, None) == 360
 
 
 def test_summary_never_reports_ready_for_a_placeholder():
@@ -180,7 +211,7 @@ def test_attach_script_writes_the_next_version_for_a_recovered_idea():
                     (json.dumps({"origin": "recovered_candidate"}),),
                 )
                 idea_id = str(cur.fetchone()[0])
-                body = _script([_beat(40), _beat(40), _beat(40), _beat(40)])
+                body = _script([_beat(88, 45), _beat(88, 45), _beat(88, 45), _beat(88, 45)])
                 assert ideas.attach_script(cur, idea_id, body, []) is True
                 cur.execute("SELECT current_version, script FROM video_ideas WHERE id = %s",
                             (idea_id,))
@@ -188,7 +219,7 @@ def test_attach_script_writes_the_next_version_for_a_recovered_idea():
                 assert version == 2
                 assert scripts.completeness(stored)[0] is True
                 # A second write is refused: a complete script is never overwritten.
-                assert ideas.attach_script(cur, idea_id, _script([_beat(40)] * 4), []) is False
+                assert ideas.attach_script(cur, idea_id, _script([_beat(88, 45)] * 4), []) is False
                 cur.execute("SELECT current_version FROM video_ideas WHERE id = %s",
                             (idea_id,))
                 assert cur.fetchone()[0] == 2

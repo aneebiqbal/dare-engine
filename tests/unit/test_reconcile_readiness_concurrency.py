@@ -31,7 +31,7 @@ def _beat(words: int) -> dict:
         lines.append(" ".join(["word"] * take))
         remaining -= take
     return {"beat": "b", "narration": "\n".join(lines), "visual": "v",
-            "duration_seconds": 10}
+            "duration_seconds": 20}
 
 
 def _script(beats: list[dict], hook: str = "A hook") -> dict:

@@ -538,7 +538,8 @@ def test_continuation_does_not_package_a_script_that_is_complete(monkeypatch):
 def _complete_script():
     line = ("I will show you what happens here.\n"
             "You will see the result appear.\n"
-            "This is the real test on camera.")
+            "This is the real test on camera.\n"
+            "You can repeat every single step yourself at home.")
     narrative = [
         {"beat": str(i + 1), "narration": line,
          "visual": "Screen recording", "duration_seconds": 15}
