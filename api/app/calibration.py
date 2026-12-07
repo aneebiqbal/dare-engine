@@ -34,6 +34,7 @@ HARD_GATES = frozenset({
     "near_duplicate_existing_idea",
     "already_covered",
     "incompatible_creator_preferences",
+    "off_channel_subject",       # outside the persona's declared interests
     "too_short",                 # a title/hook with nothing to repair into a video
 })
 

@@ -111,6 +111,117 @@ def _items(value) -> list[str]:
     return [_text(v).lower() for v in (value or []) if _text(v).strip()]
 
 
+# --- channel relevance ---------------------------------------------------
+# A candidate is developed and narrated only when it belongs on this channel.
+# The persona's own answers are the only source: an unset field never gates, so
+# nothing is invented for a channel that has not said what it is about.
+_CHANNEL_SUBJECT_KEYS = ("interests", "identity", "audience_segments",
+                         "positioning", "niche")
+_CHANNEL_FORMAT_KEYS = ("formats", "preferred_formats")
+_CHANNEL_PRODUCTION_KEYS = ("production_capabilities", "equipment",
+                            "production_resources")
+_CHANNEL_DISLIKE_KEYS = ("dislikes", "avoid_topics", "avoid_subjects",
+                         "exclusions", "boundaries")
+_SUBJECT_STOP = frozenset({
+    "with", "from", "that", "this", "into", "your", "yours", "their", "them",
+    "about", "which", "where", "when", "what", "will", "would", "could",
+    "should", "than", "then", "there", "here", "have", "has", "had", "been",
+    "being", "does", "done", "made", "make", "makes", "using", "used", "uses",
+    "people", "person", "thing", "things", "stuff", "ways", "way", "something",
+    "anything", "everything", "really", "very", "much", "more", "most", "some",
+    "many", "into", "onto", "over", "under", "again", "also", "just", "like",
+})
+_CHANNEL_STEM_RE = re.compile(r"(?:ing|ed|es|s)$")
+
+
+def _stem(word: str) -> str:
+    """A light stem so 'gaming'/'gameplay' and 'experiments'/'experiment' meet."""
+    if word.endswith("ies") and len(word) > 4:
+        return word[:-3] + "y"
+    root = word
+    for suffix in ("ing", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            root = word[:-len(suffix)]
+            break
+    # 'gaming' -> 'game', 'making' -> 'make': restore the dropped silent e.
+    if (word.endswith("ing") and len(root) >= 3 and root[-1] not in "aeiou"
+            and root[-2] in "aeiou"):
+        root += "e"
+    if len(root) >= 3 and root[-1] == root[-2] and root[-1] not in "aeiou":
+        root = root[:-1]
+    return root
+
+
+def _token_match(a: str, b: str) -> bool:
+    """Equal stems, or one a prefix of the other ('game' / 'gameplay')."""
+    if a == b:
+        return True
+    short, long = (a, b) if len(a) <= len(b) else (b, a)
+    return len(short) >= 4 and long.startswith(short)
+
+
+def _token_overlap(candidate: set[str], persona: set[str]) -> set[str]:
+    return {p for p in persona if any(_token_match(p, c) for c in candidate)}
+
+
+def _persona_tokens(creator: dict | None, keys: tuple[str, ...]) -> set[str]:
+    """Significant stemmed tokens from a persona's declared list fields."""
+    out: set[str] = set()
+    for key in keys:
+        for item in _items((creator or {}).get(key)):
+            out |= {_stem(w) for w in _tokens(item) if w not in _SUBJECT_STOP}
+    return out
+
+
+def candidate_subject(candidate: dict) -> str:
+    """The text a channel-relevance decision reads: every field that says what
+    the video is actually about, not just the headline."""
+    concept = candidate.get("concept") or {}
+    parts = [
+        candidate.get("title"), candidate.get("angle"), candidate.get("promise"),
+        candidate.get("why_now"), candidate.get("hook"),
+        concept.get("premise"), concept.get("demonstration"),
+        concept.get("visible_result"), concept.get("unique_contribution"),
+        concept.get("audience_problem"),
+    ]
+    return " ".join(str(p) for p in parts if p)
+
+
+def _phrase_hits(phrase: str, haystack_lower: str, haystack_tokens: set[str]) -> bool:
+    """A dislike matches as a phrase or by every significant word it names."""
+    if phrase in haystack_lower:
+        return True
+    words = [_stem(w) for w in _tokens(phrase) if w not in _SUBJECT_STOP]
+    return bool(words) and all(
+        any(_token_match(w, t) for t in haystack_tokens) for w in words)
+
+
+def channel_fit(candidate: dict, creator: dict | None) -> dict:
+    """How a candidate matches the channel's stored persona.
+
+    Returns the matches it found and the gates they raise. Only a declared
+    subject can reject: a channel with no stored interests is never guessed at.
+    """
+    fit: dict = {"gates": [], "matched": [], "production_match": None,
+                 "format_match": None}
+    subject = _persona_tokens(creator, _CHANNEL_SUBJECT_KEYS)
+    if subject:
+        haystack = {_stem(w) for w in _tokens(candidate_subject(candidate))}
+        matched = sorted(_token_overlap(haystack, subject))
+        fit["matched"] = matched
+        if not matched:
+            fit["gates"].append("off_channel_subject")
+    production = _persona_tokens(creator, _CHANNEL_PRODUCTION_KEYS)
+    if production:
+        needed = {_stem(w) for w in _tokens(candidate_subject(candidate))}
+        fit["production_match"] = bool(_token_overlap(needed, production))
+    formats = _persona_tokens(creator, _CHANNEL_FORMAT_KEYS)
+    if formats:
+        fit["format_match"] = bool(_token_overlap(
+            {_stem(w) for w in _tokens(candidate_subject(candidate))}, formats))
+    return fit
+
+
 def gates(candidate: dict, creator: dict | None,
           records: list[dict], *, steer: dict | None = None) -> list[str]:
     """Every gate a candidate triggers, before three-tier calibration.
@@ -152,15 +263,24 @@ def gates(candidate: dict, creator: dict | None,
         if not fresh:
             gates.append("unsupported_urgency")
     if creator:
-        avoid = set(_items(creator.get("avoid_topics")))
-        exclusions = set(_items(creator.get("exclusions")))
+        avoid = set(_items(creator.get("avoid_topics"))) | set(
+            _items(creator.get("dislikes")))
+        exclusions = set(_items(creator.get("exclusions"))) | set(
+            _items(creator.get("avoid_subjects")))
         haystack = f"{title} {angle}".lower()
-        if any(a and a in haystack for a in avoid | exclusions):
+        haystack_tokens = {_stem(w) for w in _tokens(f"{title} {angle}")}
+        if any(_phrase_hits(a, haystack, haystack_tokens)
+               for a in avoid | exclusions if a):
             gates.append("incompatible_creator_preferences")
         existing = creator.get("existing_ideas") or creator.get("prior_ideas") or []
         dup = near_duplicate_gate(candidate, existing)
         if dup:
             gates.append(dup)
+    # Channel relevance: a candidate the persona's own answers exclude is
+    # rejected before a script is paid for. Only declared fields gate.
+    for code in channel_fit(candidate, creator)["gates"]:
+        if code not in gates:
+            gates.append(code)
     from . import creative, playbook
 
     for code in creative.entertainment_block_codes(candidate):
@@ -498,6 +618,7 @@ def score(candidate: dict, records: list[dict], signals: list[dict],
         },
         "opportunity_lens": creative_quality["primary_lens"],
         "creative_quality": creative_quality,
+        "channel_fit": channel_fit(candidate, creator),
     }
     editorial["qualification"] = qualification
     return editorial, qualification

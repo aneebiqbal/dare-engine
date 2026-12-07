@@ -2901,6 +2901,13 @@ def rank_premises(candidates: list[dict], evidence: list[dict] | None = None,
             orig_value -= 3 if direction["closest"][0]["similarity"] >= 0.6 else 2
             orig_reasons.append(direction["reasons"][0])
         verdict = triage(candidate, records)["verdict"]
+        # Channel relevance gates before development: a premise outside the
+        # persona's declared interests sinks below every on-channel one.
+        from . import qualification as _qualification
+
+        channel = _qualification.channel_fit(candidate, creator)
+        if channel["gates"]:
+            verdict = "REJECT"
         picked = {
             "audience_relevance": scores["audience_relevance"],
             "curiosity": scores["curiosity"],
@@ -2919,6 +2926,7 @@ def rank_premises(candidates: list[dict], evidence: list[dict] | None = None,
             "score": total,
             "scores": picked,
             "verdict": verdict,
+            "channel_fit": channel,
             "primary_lens": lenses[0]["lens"] if lenses else None,
             "duplicate_of": None,
         })
