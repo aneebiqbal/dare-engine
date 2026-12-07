@@ -267,24 +267,36 @@ export function ScriptSession({
   const [saved, setSaved] = useState(false);
   const finished = useRef(false);
   const seeded = useRef<string | null>(null);
+  const onFinishedRef = useRef(onFinished);
+  onFinishedRef.current = onFinished;
 
   const generating = status?.script_state === "generating";
 
   /* Sections already persisted across a park or a failed attempt. */
   const progress = status?.script_progress ?? null;
+  const progressKey =
+    progress == null
+      ? null
+      : `${Boolean(progress.outline)}:${Array.isArray(progress.beats) ? progress.beats.length : 0}`;
   useEffect(() => {
-    if (!progress || seeded.current === JSON.stringify(progress)) return;
-    seeded.current = JSON.stringify(progress);
+    if (!progress || seeded.current === progressKey) return;
+    seeded.current = progressKey;
     setCreative((prev) => mergeProgress({ ...prev, beats: [...prev.beats], scenes: [...prev.scenes] }, progress));
     setSaved(true);
-  }, [progress]);
+  }, [progress, progressKey]);
 
   /* Completion belongs to the parent mission, never to one child finishing. */
   useEffect(() => {
     if (!status || status.script_state === "generating" || finished.current) return;
     finished.current = true;
-    onFinished?.(status);
-  }, [status, onFinished]);
+    onFinishedRef.current?.(status);
+  }, [status]);
+
+  /* Reset the finish latch when a new generation starts so a later completion
+     can announce again without remounting this component. */
+  useEffect(() => {
+    if (generating) finished.current = false;
+  }, [generating]);
 
   /* The active child's live text. The accumulated content is never cleared, so
      a child change or a reconnect never blanks what is already generated. */
@@ -293,9 +305,10 @@ export function ScriptSession({
     if (!childId || !generating) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    const ctrl = new AbortController();
     const tick = async () => {
       try {
-        const next = await fetchLive(childId, new AbortController().signal);
+        const next = await fetchLive(childId, ctrl.signal);
         if (!live) return;
         if (next) {
           setChild(next);
@@ -316,6 +329,7 @@ export function ScriptSession({
     void tick();
     return () => {
       live = false;
+      ctrl.abort();
       if (timer) clearTimeout(timer);
     };
   }, [childId, generating]);

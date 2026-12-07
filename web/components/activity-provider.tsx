@@ -15,14 +15,13 @@ import {
   dashboardApi,
   mergeIdeas,
   researchOutcome,
-  type ActionItem,
-  type ActivityItem,
   type DashboardData,
-  type IdeaSummary,
-  type RecentItem,
-  type WorkerSummary,
 } from "@/lib/dashboard-api";
 import { useToast } from "./ui";
+import { snapshotKey, withLinger, type ActivitySnapshot } from "./activity-stability";
+
+export type { ActivitySnapshot } from "./activity-stability";
+export { snapshotKey, withLinger } from "./activity-stability";
 
 /**
  * One shared view of "what the AI is doing", for the context rail on every
@@ -35,17 +34,6 @@ import { useToast } from "./ui";
  * exact loop, so it attaches as the poller and publishes its data here; the
  * provider's own loop stays idle and nothing is fetched twice.
  */
-
-export type ActivitySnapshot = {
-  active: ActivityItem[];
-  worker: WorkerSummary | null;
-  recent: RecentItem[];
-  ideas: IdeaSummary[];
-  actions: ActionItem[];
-  /** Number of channels the user has; `null` = not known. */
-  channels: number | null;
-  cursor: string | null;
-};
 
 type FeedState = {
   snap: ActivitySnapshot | null;
@@ -95,27 +83,6 @@ const store: {
   announced: new Set(),
 };
 
-/**
- * A model-call row that drops out of one poll and is back in the next was the
- * "indicator appears and vanishes" flicker: between two calls of a run (7-8 s
- * apart) a call is briefly neither the run's child nor a standalone job. Such
- * a row is kept for LINGER_MS after it was last seen; a run (`research_run`)
- * is never kept, it is reported in `finished` when it ends.
- */
-const LINGER_MS = 6_000;
-const lastSeen = new Map<string, number>();
-export function withLinger(prev: ActivityItem[], next: ActivityItem[], now = Date.now()): ActivityItem[] {
-  const ids = new Set(next.map((a) => a.id));
-  for (const a of next) lastSeen.set(a.id, now);
-  const kept = prev.filter((a) => {
-    if (ids.has(a.id) || a.source !== "job") return false;
-    const seen = lastSeen.get(a.id);
-    return seen != null && now - seen < LINGER_MS;
-  });
-  for (const [id, at] of lastSeen) if (now - at > 10 * LINGER_MS) lastSeen.delete(id);
-  return kept.length ? [...next, ...kept] : next;
-}
-
 function fromDashboard(d: DashboardData): ActivitySnapshot {
   return {
     active: d.active,
@@ -157,6 +124,16 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
   const mounted = useRef(true);
 
   const commit = useCallback((snap: ActivitySnapshot, stale = false) => {
+    const prev = store.snap;
+    if (prev && snapshotKey(prev) === snapshotKey(snap)) {
+      // Keep the previous object identity so Activity Remote and Today do not
+      // re-render when a poll returned the same work.
+      if (stale) {
+        if (mounted.current) setState((s) => (s.stale === stale && !s.error ? s : { ...s, stale, error: null }));
+      }
+      store.updatedAt = Date.now();
+      return;
+    }
     store.snap = snap;
     store.updatedAt = Date.now();
     if (mounted.current) setState({ snap, error: null, stale, updatedAt: store.updatedAt });

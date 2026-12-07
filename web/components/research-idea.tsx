@@ -483,7 +483,7 @@ function WritingNow({ status, onFinished }: { status: ScriptSessionStatus; onFin
   return (
     <section
       aria-label="The Brain is writing"
-      className="flex flex-col gap-4 rounded-[20px] border-[1.5px] border-text bg-surface p-6 animate-pop"
+      className="flex flex-col gap-4 rounded-[20px] border-[1.5px] border-text bg-surface p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -641,8 +641,9 @@ export function ResearchIdea({ id }: { id: string }) {
             <WritingNow
               status={session}
               onFinished={() => {
+                // Clear the live banner without remounting ScriptStudio. A studio
+                // key bump restarted the status poll and re-animated the page.
                 setSession(null);
-                setStudioKey((k) => k + 1);
                 void load();
               }}
             />

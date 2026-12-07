@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
+import { AppChrome } from "@/components/app-chrome";
 import { ToastProvider } from "@/components/ui";
 import { ThemeScript } from "@/components/theme-script";
 import { ErrorReporter } from "@/components/error-reporter";
+import { getMe } from "@/lib/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -32,17 +34,20 @@ const instrument = localFont({
   adjustFontFallback: "Times New Roman",
 });
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const user = await getMe();
   return (
     <html lang="en" className={`dark ${bricolage.variable} ${instrument.variable}`}>
       <body className={`${GeistSans.className} ${GeistMono.variable} bg-bg text-text antialiased`}>
         <ThemeScript />
         <ErrorReporter />
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <AppChrome user={user}>{children}</AppChrome>
+        </ToastProvider>
       </body>
     </html>
   );

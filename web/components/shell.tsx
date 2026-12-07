@@ -13,6 +13,8 @@ import { Sidebar } from "./chrome/sidebar";
 import { Topbar } from "./chrome/topbar";
 import { sectionLabel } from "./chrome/sections";
 
+/** Entry animation only for the page body, keyed by route — never the chrome. */
+
 export function AppShell({ user, children }: { user: Me; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -183,9 +185,11 @@ export function AppShell({ user, children }: { user: Me; children: ReactNode }) 
 
           <main
             id="main-content"
-            className="min-w-0 flex-1 animate-entry px-[clamp(1.25rem,4vw,3rem)] py-8 pb-20 md:pb-8"
+            className="min-w-0 flex-1 px-[clamp(1.25rem,4vw,3rem)] py-8 pb-20 md:pb-8"
           >
-            {children}
+            <div key={pathname} className="animate-entry">
+              {children}
+            </div>
           </main>
         </div>
 
