@@ -520,10 +520,10 @@ cd web && ./node_modules/.bin/tsc --noEmit
 
 **Hardware**
 ```
-vm.swapusage: total = 29696.00M  used = 28276.81M  free = 1419.19M
+vm.swapusage: total ≈ 29.7 GB, used ≈ 28.3 GB (95–96%)
 ollama ps: qwen3.6:35b-mlx  23 GB  100% GPU  ctx 16384
 launchctl: com.clipdesk.worker (pid 21058)
-worker.log: CREATIVE_INFERENCE done at 50–78 tok/s; repeated mem_pressure_elevated
+worker.log: CREATIVE_INFERENCE done at 77–91 tok/s; 2764 mem_pressure_elevated deferrals
 ```
 
 **Commands to reproduce the audit**
