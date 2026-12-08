@@ -23,6 +23,13 @@ LOCK_PATH = pathlib.Path(
                    pathlib.Path.home() / ".clipdesk" / "heavy.lock")
 )
 
+# A direct call waits at most this long for the machine's model lock. The
+# paired worker takes the lock only for the model call itself (never while it
+# is idle), so a wait this long means a genuine heavy job is running; failing
+# fast lets the run retry instead of stalling for the whole inference budget.
+MAX_WAIT_SECONDS = float(
+    os.environ.get("CLIPDESK_MACHINE_LOCK_WAIT", "120") or 120)
+
 
 class MachineBusy(RuntimeError):
     """Another process on this computer is running a model call."""
@@ -32,13 +39,15 @@ class MachineBusy(RuntimeError):
 def held(wait_seconds: float, path: pathlib.Path | None = None, poll: float = 0.5):
     """Hold the computer's model lock for the duration of the block.
 
-    Waits at most ``wait_seconds``; raises :class:`MachineBusy` after that.
-    A lock file that cannot be opened (read-only home, a container without the
-    host's home) does not block the call: the lock is a courtesy between
-    processes that share it, never a reason a call fails.
+    Waits at most ``min(wait_seconds, MAX_WAIT_SECONDS)``; raises
+    :class:`MachineBusy` after that. A lock file that cannot be opened
+    (read-only home, a container without the host's home) does not block the
+    call: the lock is a courtesy between processes that share it, never a
+    reason a call fails.
     """
     import fcntl
 
+    wait_seconds = min(max(0.0, float(wait_seconds)), MAX_WAIT_SECONDS)
     target = pathlib.Path(path or LOCK_PATH)
     try:
         target.parent.mkdir(parents=True, exist_ok=True)

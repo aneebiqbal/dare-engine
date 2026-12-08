@@ -1645,6 +1645,32 @@ def _release_heavy_lock(handle) -> None:
         handle.close()
 
 
+# How long a claimed job waits for the machine's model lock before it is failed
+# and left for another device. A real heavy job can run for minutes, so this is
+# a bound on waiting, not on the job: the worker never holds the lock while it
+# is idle, so an idle machine is never the reason this expires.
+HEAVY_LOCK_WAIT_SECONDS = float(
+    os.environ.get("CLIPDESK_HEAVY_LOCK_WAIT", "120") or 120)
+
+
+def _wait_heavy_lock(seconds: float | None = None, poll: float = 0.25):
+    """Wait up to ``seconds`` for the machine's model lock. None on timeout.
+
+    The lock is taken only when a job is actually about to run, never across a
+    claim or an idle sleep (measured 2026-12-08: the production worker held it
+    continuously while idle, so a co-located LOCAL_DIRECT call waited ~667 s).
+    """
+    deadline = time.monotonic() + max(0.0, float(
+        HEAVY_LOCK_WAIT_SECONDS if seconds is None else seconds))
+    while True:
+        lock = _try_heavy_lock()
+        if lock is not None:
+            return lock
+        if time.monotonic() >= deadline:
+            return None
+        time.sleep(min(poll, max(0.0, deadline - time.monotonic())))
+
+
 # A paired Mac that idle-sleeps cannot take work: measured on 2026-12-03 the
 # owner's Mac (system sleep after 1 min) slept for ~15 min at a time and woke
 # for ~45 s, so queued research waited, runs hit their deadlines and the
@@ -1739,7 +1765,6 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
         print(f"worker online: polling {api} every {interval:g}s, "
               f"heartbeat every {HEARTBEAT_SECONDS}s", flush=True)
     last_job_at: float | None = None
-    last_lock_note = 0.0
     while True:
         if drain:
             # Only reached between jobs: a claimed request always runs to
@@ -1754,98 +1779,103 @@ def run(api: str, token: str, model: str | None, loop: bool = False,
                   "python local/worker_client.py connect --api <url> --code <code>",
                   flush=True)
             raise SystemExit(78)
-        lock = _try_heavy_lock()
-        if lock is None:
+        # Claim and idle WITHOUT the machine's model lock. Holding it across a
+        # network call or a sleep starves a co-located LOCAL_DIRECT caller (the
+        # measured ~667 s wait): the lock protects one model call, not the loop.
+        if local_defer_heavy_admission():
             if not loop:
-                print("another local worker holds the heavy execution lock")
+                print(MEM_PRESSURE_DEFER_REASON)
                 return
-            now = time.monotonic()
-            if LOCAL_LOG and now - last_lock_note >= 30:
-                print("waiting: another local worker holds the heavy lock "
-                      f"({HEAVY_LOCK_PATH})", flush=True)
-                last_lock_note = now
+            if LOCAL_LOG:
+                p, _, _ = local_memory_admission_signals()
+                print(f"deferring claim: memory pressure {p or 'swap-saturated'}", flush=True)
             time.sleep(interval)
             continue
         try:
-            if local_defer_heavy_admission():
-                if not loop:
-                    print(MEM_PRESSURE_DEFER_REASON)
-                    return
-                if LOCAL_LOG:
-                    p, _, _ = local_memory_admission_signals()
-                    print(f"deferring claim: memory pressure {p or 'swap-saturated'}", flush=True)
-                time.sleep(interval)
-                continue
-            try:
-                claimed = claim(api, token)
-            except WorkerHTTPError as exc:
-                if exc.code == 401:
-                    print("the worker token was rejected (expired or revoked); "
-                          "pair again via Settings → Devices", flush=True)
-                    raise SystemExit(78)
-                print(exc, flush=True)
-                if not loop:
-                    return
-                # 426: this client is too old for the server. Only an update
-                # fixes it, so ask again rarely instead of every interval.
-                # 403 after repeated auth failures: back off hard.
-                if exc.code == 426:
-                    time.sleep(max(interval, 300))
-                elif exc.code in (403, 429):
-                    time.sleep(max(interval, 60))
-                else:
-                    time.sleep(interval)
-                continue
-            except Exception as exc:  # noqa: BLE001 - a restart must not kill the loop
-                print(f"{type(exc).__name__}: {exc}", flush=True)
-                if not loop:
-                    return
-                time.sleep(interval)
-                continue
-            # claim() historically returned a list; the API now returns a dict.
-            if isinstance(claimed, dict):
-                if claimed.get("deferred"):
-                    reason = claimed.get("reason") or "device busy"
-                    if not loop:
-                        print(reason)
-                        return
-                    if LOCAL_LOG:
-                        print(reason, flush=True)
-                    time.sleep(interval)
-                    continue
-                jobs = claimed.get("items") or []
-            else:
-                jobs = claimed or []
-            if not jobs:
-                if not loop:
-                    print("no jobs")
-                    return
-                if (IDLE_UNLOAD_SECONDS > 0 and last_job_at is not None
-                        and time.monotonic() - last_job_at >= IDLE_UNLOAD_SECONDS):
-                    released = unload_idle_models()
-                    if released and LOCAL_LOG:
-                        print(f"idle {IDLE_UNLOAD_SECONDS:.0f}s: "
-                              f"unloaded {released} resident model(s)", flush=True)
-                time.sleep(idle_delay(interval, last_job_at))
-                continue
-            for job in jobs:
-                if LOCAL_LOG:
-                    payload = job.get("payload") if isinstance(job.get("payload"), dict) else {}
-                    print(
-                        f"claimed {job.get('id')} "
-                        f"kind={job.get('capability') or payload.get('kind') or '?'} "
-                        f"model={payload.get('model') or model or 'auto'}",
-                        flush=True,
-                    )
-                try:
-                    _run_job(api, token, job, model)
-                except Exception as exc:  # noqa: BLE001 - report and keep polling
-                    print(f"job {job.get('id')} failed: {exc}", flush=True)
-                last_job_at = time.monotonic()
+            claimed = claim(api, token)
+        except WorkerHTTPError as exc:
+            if exc.code == 401:
+                print("the worker token was rejected (expired or revoked); "
+                      "pair again via Settings → Devices", flush=True)
+                raise SystemExit(78)
+            print(exc, flush=True)
             if not loop:
                 return
-        finally:
-            _release_heavy_lock(lock)
+            # 426: this client is too old for the server. Only an update
+            # fixes it, so ask again rarely instead of every interval.
+            # 403 after repeated auth failures: back off hard.
+            if exc.code == 426:
+                time.sleep(max(interval, 300))
+            elif exc.code in (403, 429):
+                time.sleep(max(interval, 60))
+            else:
+                time.sleep(interval)
+            continue
+        except Exception as exc:  # noqa: BLE001 - a restart must not kill the loop
+            print(f"{type(exc).__name__}: {exc}", flush=True)
+            if not loop:
+                return
+            time.sleep(interval)
+            continue
+        # claim() historically returned a list; the API now returns a dict.
+        if isinstance(claimed, dict):
+            if claimed.get("deferred"):
+                reason = claimed.get("reason") or "device busy"
+                if not loop:
+                    print(reason)
+                    return
+                if LOCAL_LOG:
+                    print(reason, flush=True)
+                time.sleep(interval)
+                continue
+            jobs = claimed.get("items") or []
+        else:
+            jobs = claimed or []
+        if not jobs:
+            if not loop:
+                print("no jobs")
+                return
+            if (IDLE_UNLOAD_SECONDS > 0 and last_job_at is not None
+                    and time.monotonic() - last_job_at >= IDLE_UNLOAD_SECONDS):
+                released = unload_idle_models()
+                if released and LOCAL_LOG:
+                    print(f"idle {IDLE_UNLOAD_SECONDS:.0f}s: "
+                          f"unloaded {released} resident model(s)", flush=True)
+            time.sleep(idle_delay(interval, last_job_at))
+            continue
+        for job in jobs:
+            if LOCAL_LOG:
+                payload = job.get("payload") if isinstance(job.get("payload"), dict) else {}
+                print(
+                    f"claimed {job.get('id')} "
+                    f"kind={job.get('capability') or payload.get('kind') or '?'} "
+                    f"model={payload.get('model') or model or 'auto'}",
+                    flush=True,
+                )
+            # The lock is taken only for the model call itself and released the
+            # moment it finishes. A job that cannot get the machine within the
+            # bound is failed so another device can run it; the worker never
+            # holds the lock while waiting for its own next claim.
+            lock = _wait_heavy_lock()
+            if lock is None:
+                message = (f"the machine's model lock was busy for "
+                           f"{HEAVY_LOCK_WAIT_SECONDS:.0f}s; another device "
+                           f"can run this job")
+                print(f"job {job.get('id')} failed: {message}", flush=True)
+                try:
+                    fail(api, token, job["id"], job.get("attempt_id") or "", message)
+                except Exception:  # noqa: BLE001 - an older server has no /fail route
+                    pass
+                continue
+            try:
+                _run_job(api, token, job, model)
+            except Exception as exc:  # noqa: BLE001 - report and keep polling
+                print(f"job {job.get('id')} failed: {exc}", flush=True)
+            finally:
+                _release_heavy_lock(lock)
+            last_job_at = time.monotonic()
+        if not loop:
+            return
 
 
 def main() -> None:
