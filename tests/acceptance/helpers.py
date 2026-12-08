@@ -67,6 +67,12 @@ class Client:
     def get(self, path: str):
         return self.call("GET", path)
 
+    def raw_get(self, path: str) -> bytes:
+        """A GET that returns the response body unchanged (a PDF export)."""
+        req = urllib.request.Request(f"{API}{path}", method="GET")
+        with self.opener.open(req, timeout=180) as resp:
+            return resp.read()
+
     def post(self, path: str, body=None):
         return self.call("POST", path, body)
 

@@ -379,7 +379,8 @@ _OUTCOME_OK = ("CREATOR_SUPPLIED_EXPERIENCE", "VERIFIED_COMPLETED_EXPERIMENT",
                "OBSERVED_EXTERNAL_RESULT")
 
 _SPLIT = _re.compile(r"(?<=[.!?])[\"”’)]?\s+(?=[\"“'(]?[A-Z0-9¿¡])")
-_EIDS = _re.compile(r"\s*\((?:e\d+(?:,\s*|\s+and\s+)?)+\)|\be\d+\b")
+_EIDS = _re.compile(
+    r"\s*\((?:e\d+(?:,\s*|\s+and\s+)?)+\)|\be\d+\b|\[(?:e|f)\d+\]", _re.I)
 _LEAD = _re.compile(
     r"^(?:(?:so|and|but|now|then|next|first|second|third|finally|also|plus|"
     r"well|okay|ok|remember|in fact|in short|in conclusion|in summary|to sum up|"
