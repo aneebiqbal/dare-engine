@@ -727,3 +727,96 @@ channel with fewer stored ideas, is the remaining path to a certified script.
   mobile pass remain.
 - **P1:** media/Shorts certification needs authorised sample footage; `clips`
   is empty (nine planned briefs are now visible with an honest "planned" state).
+
+## N. Mission 002 — the originality failure, diagnosed and repaired
+
+### N.1 The measured cause (not the reported one)
+
+The prior report blamed "channel saturation": 80 stored ideas, so the
+near-duplicate gate refused everything. Measured against the **real** Breakthrough
+Pulse history (all 80 rows exported read-only), that is only half true.
+
+The four failed runs' rejected premises were checked against the 80 stored
+ideas with the engine's own `creative.near_duplicates`:
+
+| Rejected premise | Nearest historical match |
+| --- | --- |
+| "The Code That Eats Its Own Output" | **none above threshold** |
+| "I Vibe-Coded A Biological Enzyme Into My Computer" | **none above threshold** |
+| "What A 1987 Word Processor Predicted About AI" | **none above threshold** |
+
+The real mechanism, from `creative_candidates` of run `ffcc2a64`:
+
+1. The premise tournament **did** generate uncovered territory — "The Ghost
+   Protocol That Still Runs The Internet", "The Language Where 0.1 Plus 0.2
+   Equals 0.3", "The Secret Life Of A Personal GitHub Page", "The Unusual
+   Chemistry Of Code Errors", "Vought Rising: Turning Tools Into Symbols".
+2. The develop call then ignored the ranked winner and returned its usual
+   AI-experiment pack (round 1: "I Let AI Build A Programming Language…",
+   "I Made My Computer Fall In Love With Me").
+3. Round 2 and round 3 re-proposed the **same** pack. Each repeat was refused as
+   `near_duplicate` against this run's own earlier row, and the run ended with
+   `qualified=0`, `ideas_count=0`.
+
+So the blocker was **repetition inside one run**, not the subject being
+exhausted. The channel's stored mechanism mix (80 ideas) is heavily
+`hidden_discovery` (5), `simple_invention` (4), `unexpected_combination` (4),
+`technology_behaving_unexpectedly` (3) — and six mechanisms are **never** used:
+`role_reversal`, `before_after_transformation`, `funny_misunderstanding`,
+`playful_challenge`, `unexpected_ending`, `free_vs_paid_showdown`. The model was
+never told that.
+
+A data-quality note: many stored rows carry a **mechanism id in the `archetype`
+column** (`MYTH_TESTING`, `INTERNET_INVESTIGATION`, `PLAYFUL_CHALLENGE`,
+`TECHNOLOGY_BEHAVING_UNEXPECTLY`). `coverage_brief` only reads archetypes that
+exist in `playbook.ARCHETYPES`, so those rows are counted by their real
+mechanism and never misreported as an archetype.
+
+### N.2 The repair (commit `a5defd8`, branch `fix/creative-territory`)
+
+Three deterministic changes, no model call, no threshold lowered:
+
+1. **`creative.coverage_brief(prior, topic)`** — one compact block naming the
+   mechanisms and archetypes already used (with counts), the subject words worn
+   across the stored titles, and the mechanisms/archetypes **never** used. It is
+   fed to both the premise tournament and the develop call. It never dumps old
+   titles and never calls a model. Real output on the 80-idea channel:
+
+   ```
+   Coverage: 80 idea(s) already stored for this channel.
+   Mechanisms already used: hidden_discovery (5), simple_invention (4),
+     unexpected_combination (4), technology_behaving_unexpectedly (3), …
+   Subject words worn across those titles: screen, tool, record, genera, simpl,
+     ask, intern, comple, fail, feed.
+   Mechanisms NEVER used by this channel: role_reversal,
+     before_after_transformation, funny_misunderstanding, playful_challenge,
+     unexpected_ending, free_vs_paid_showdown.
+   Archetypes NEVER used: USEFUL_EXPERIMENT.
+   A familiar subject is allowed; a spent execution is not.
+   ```
+
+2. **Territory-aware rejection.** Each retry row now carries the territory the
+   rejected candidate occupied (`creative.territory_of` → "mechanism on
+   subject"). `steer_prompt` renders "Territory already spent this run: … Each
+   new candidate must occupy a DIFFERENT territory: change the creative mechanism
+   and the subject, not the wording." The used-mechanism list is now the union of
+   the **whole channel history** and this run's spending, so a retry cannot reach
+   for a mechanism the channel has already spent.
+
+3. **Refinement cannot resubmit a declined title.** `refine_candidates` takes
+   `avoid_titles` (the titles this run refused for coverage) and both renders
+   them in its prompt and assesses its output against them, so a repair fixes the
+   premise under a new headline instead of re-proposing the title that was just
+   declined — the exact loop that ended `ffcc2a64`.
+
+`tests/unit/test_creative_coverage.py` (9 hermetic tests) pins the brief's
+compactness, the absence of title dumps, the worn-subject list, the territory
+line, and that `ideate` passes the refused titles to refinement.
+
+### N.3 Verification
+
+- `pytest tests/unit tests/security` → **2014 passed, 7 skipped, 0 failed**.
+- The pre-existing safety net is intact:
+  `test_soft_gated_ideation_is_not_an_empty_success` still passes (a filmable
+  soft-gated concept is still rescued; only coverage repeats are refused).
+- CI for `a5defd8` ran on GitHub Actions; production deploys on green.
