@@ -853,3 +853,83 @@ both swap heuristics. Every pre-existing policy assertion still passes; the
 Deployment: CI green on `441664e`, Deploy to VPS green, production
 `/api/health` → `release 441664e`, `in_sync: true`.
 
+
+### N.5 Live mission evidence after both fixes
+
+A fresh `complete` mission (`7c24f955`) was started on the 80-idea Breakthrough
+Pulse channel with `a5defd8` + `441664e` live. It **retrieved 55 sources and
+reached the ideate stage** — the first time in five attempts that heavy inference
+actually ran. The premise tournament produced ten genuinely varied premises,
+which is the originality fix working on the real channel:
+
+```
+I Played GTA's Headshots With A Webcam
+The Anti-AI Cheat Code That Actually Works
+Can AI See A Legal Dispute Or Just A Rock Star?
+Why Nintendo Games Are Losing Their Physical Cards
+The Hollow Feeling Of The Zelda Remake Boss
+UK Gov Wants To Save Indie Devs: Here's The Plan
+AI Security: Are You Using Low-Tech Alternatives?
+Beta Decay: Is This Sci-Fi FPS Actually Playable?
+The Ghost Protocol That Still Runs The Internet
+Ubisoft's Hidden Message: Devs Are People
+```
+
+The old failure mode was ten wordings of one AI-experiment question. These are
+ten different subjects, mechanisms and viewer questions, and none is a repeat of
+the stored pack. Two concepts were developed before the run driver failed at
+`qualify` (`no progress after 2 automatic resumes`) — the API was restarted
+mid-run by a deployment, which is an operator-caused interruption, not an engine
+defect. The run's `rejected` list is empty: nothing was refused as a duplicate.
+
+**Honest status:** the originality bottleneck is measurably broken open and the
+inference starvation is fixed, but **no fresh mission has yet completed end to
+end**, so no fresh automatic script is certified. The remaining work is a clean
+end-to-end run with no deployment during it.
+
+### N.6 The remaining blocker, measured
+
+A clean mission (`2bdf07a7`, no deployment during it) ran the whole pipeline in
+**528 s** with **93 sources** and no parking:
+
+| Stage | Result |
+| --- | --- |
+| premise tournament | 10 premises, 1 winner |
+| developed | 6 concepts over 3 rounds |
+| rejected | 1 near-duplicate, 5 repairable |
+| **qualified** | **2** |
+| saved ideas | **0** |
+
+The two qualified concepts were *"I will trick A Game Security AI With A
+Government Document"* (editorial **58.75**) and *"I will glitch A Retro Game To
+Find Hidden Music (It Sang Back)"* (**66.25**). Both are future-tense and both
+passed every hard and repairable gate. The visibility rule
+(`_visible_indexes`) only promotes a concept at the development threshold (85),
+with an honest fallback at **70**; neither reached 70, so nothing was shown.
+
+The score breakdown of the stronger candidate is instructive:
+
+| Dimension | Rating | Weight | Evidenced |
+| --- | --- | --- | --- |
+| originality / differentiation | 4 | 15 | yes |
+| timeliness | 4 | 5 | yes |
+| hook / packaging potential | 3 | 15 | no |
+| evidence quality | 3 | 5 | yes |
+| audience relevance | 2 | 20 | no |
+| viewer value / payoff | 2 | 15 | no |
+| verified current demand | 1 | 15 | no |
+| creator production fit | 1 | 10 | yes |
+
+The originality fix did exactly what it was built to do — `originality` is 4/4
+and the ten premises are genuinely different subjects. The remaining deficit is
+**audience relevance, viewer payoff, production fit and evidenced demand**, which
+come from a thin channel persona and weak (news-only, no official) evidence on
+this topic. That is a creative-quality and research-depth problem, not a gate
+bug, and it is **not** fixed by this mission.
+
+**What is certified:** the originality bottleneck is broken (10 varied premises
+on an 80-idea channel, versus ten wordings of one question before), and heavy
+inference runs instead of parking to the budget.
+
+**What is not certified:** a complete fresh opportunity-to-script mission. No
+fresh automatic script is claimed.
