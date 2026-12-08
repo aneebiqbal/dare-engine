@@ -1,0 +1,2425 @@
+{
+  "journey": "documentary",
+  "channel_id": "4bd2a294-477c-4c70-9e72-879298122771",
+  "topic_id": "af42825a-f25f-4def-8583-389358b9a2b6",
+  "run_id": "f0aaf337-962c-4b89-b973-7520b859f8bf",
+  "status": "done",
+  "stage": "save",
+  "counters": {
+    "brief": true,
+    "ideas": 2,
+    "angles": 4,
+    "stored": 35,
+    "queries": 4,
+    "rescued": 0,
+    "scripts": 0,
+    "skipped": {},
+    "clusters": 12,
+    "coverage": {
+      "news": 10,
+      "total": 37,
+      "video": 27,
+      "official": 0,
+      "authoritative": 0,
+      "social_discussion": 0
+    },
+    "evidence": 37,
+    "failures": {
+      "gdelt": {
+        "count": 1,
+        "detail": "ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out",
+        "reason": "network"
+      },
+      "tavily": {
+        "count": 2,
+        "detail": "HTTPError: HTTP Error 401: Unauthorized",
+        "reason": "unauthorized"
+      },
+      "searxng": {
+        "count": 1,
+        "detail": "SearxngError: SearXNG host does not resolve: host.docker.internal",
+        "reason": "unknown"
+      }
+    },
+    "rejected": 3,
+    "requests": 12,
+    "freshness": {
+      "label": "INSUFFICIENT_EVIDENCE",
+      "current_version": null,
+      "outdated_records": 0,
+      "versioned_records": 0
+    },
+    "gap_added": 0,
+    "generated": 4,
+    "providers": {
+      "exa": 9,
+      "rss": 1,
+      "youtube": 27
+    },
+    "qualified": 2,
+    "retrieved": 38,
+    "candidates": 2,
+    "gap_rounds": 0,
+    "developable": 0,
+    "gap_skipped": "the evidence already holds 27 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
+    "source_plan": [
+      {
+        "role": "audience",
+        "reason": "what viewers already watch and ask about this subject (audience questions, not facts)",
+        "source": "youtube"
+      },
+      {
+        "role": "news",
+        "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+        "source": "gdelt"
+      },
+      {
+        "role": "facts",
+        "feeds": 2,
+        "reason": "0 official and research feed(s) and 2 news feed(s) for education",
+        "source": "rss",
+        "categories": [
+          "education"
+        ],
+        "feed_classes": {
+          "news": 2
+        }
+      },
+      {
+        "role": "audience",
+        "reason": "public GitHub issues naming this subject (audience problems; keyless, rate limited)",
+        "source": "github_issues"
+      },
+      {
+        "role": "audience",
+        "reason": "Stack Exchange questions on this subject (audience problems; keyless, rate limited)",
+        "source": "stackexchange"
+      },
+      {
+        "role": "audience",
+        "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+        "source": "hackernews"
+      },
+      {
+        "role": "facts",
+        "reason": "keyless web discovery via the private SearXNG instance (12 approved engines)",
+        "source": "searxng",
+        "provider": "searxng"
+      },
+      {
+        "role": "facts",
+        "reason": "recent web coverage of the subject (Tavily, at most 2 searches per run)",
+        "source": "tavily",
+        "provider": "tavily"
+      },
+      {
+        "role": "facts",
+        "reason": "semantic discovery of overlooked and adjacent angles (Exa, at most 2 searches per run)",
+        "source": "exa",
+        "provider": "exa"
+      },
+      {
+        "role": "facts",
+        "reason": "reads the top 1-2 authoritative pages to enrich their summaries (Firecrawl, at most 2 pages per run)",
+        "source": "firecrawl",
+        "provider": "firecrawl"
+      }
+    ],
+    "unavailable": [],
+    "video_counts": {
+      "units": 500,
+      "budget": 5,
+      "unique": 27,
+      "queries": 5,
+      "results": 32,
+      "failures": {},
+      "relevant": 27,
+      "per_query": [
+        {
+          "error": null,
+          "order": "viewCount",
+          "query": "How is an ordinary pencil made from start to finish",
+          "units": 100,
+          "family": "subject",
+          "unique": 3,
+          "relevant": 3,
+          "returned": 3,
+          "strategy": "evergreen",
+          "duplicates": 0,
+          "latency_ms": 1959,
+          "window_days": null,
+          "matched_terms": [
+            "made",
+            "ordinary",
+            "pencil"
+          ],
+          "information_gain": 3
+        },
+        {
+          "error": null,
+          "order": "viewCount",
+          "query": "ordinary pencil made start finish",
+          "units": 100,
+          "family": "keyword",
+          "unique": 6,
+          "relevant": 6,
+          "returned": 9,
+          "strategy": "evergreen",
+          "duplicates": 3,
+          "latency_ms": 777,
+          "window_days": null,
+          "matched_terms": [
+            "made",
+            "ordinary",
+            "pencil"
+          ],
+          "information_gain": 6
+        },
+        {
+          "error": null,
+          "order": "viewCount",
+          "query": "How is an ordinary pencil made from start to finish challenge",
+          "units": 100,
+          "family": "challenge",
+          "unique": 0,
+          "relevant": 0,
+          "returned": 0,
+          "strategy": "evergreen",
+          "duplicates": 0,
+          "latency_ms": 725,
+          "window_days": null,
+          "matched_terms": [],
+          "information_gain": 0
+        },
+        {
+          "error": null,
+          "order": "relevance",
+          "query": "ordinary pencil made",
+          "units": 100,
+          "family": "keyword",
+          "unique": 10,
+          "relevant": 10,
+          "returned": 10,
+          "strategy": "relevance",
+          "duplicates": 0,
+          "latency_ms": 893,
+          "window_days": null,
+          "matched_terms": [
+            "made",
+            "pencil"
+          ],
+          "information_gain": 10
+        },
+        {
+          "error": null,
+          "order": "relevance",
+          "query": "How is an ordinary pencil made from start to finish before and after",
+          "units": 100,
+          "family": "transformation",
+          "unique": 8,
+          "relevant": 8,
+          "returned": 10,
+          "strategy": "relevance",
+          "duplicates": 2,
+          "latency_ms": 889,
+          "window_days": null,
+          "matched_terms": [
+            "made",
+            "ordinary",
+            "pencil"
+          ],
+          "information_gain": 8
+        }
+      ],
+      "duplicates": 5,
+      "strategies": {
+        "evergreen": 9,
+        "relevance": 18
+      },
+      "remaining_units": 4979
+    },
+    "wall_seconds": 117.92,
+    "angles_source": "deterministic",
+    "fallback_used": 0,
+    "idea_progress": [
+      {
+        "error": null,
+        "title": "The Ferrule Trap: Why Erasers Pop Out",
+        "words": 0,
+        "idea_id": "21902dd3-5032-47ac-8805-4995be373618",
+        "script_state": "none"
+      },
+      {
+        "error": null,
+        "title": "The Ten-Coat Pencil Challenge",
+        "words": 0,
+        "idea_id": "91c0c8b4-efa3-4cb2-b255-7a5998283b57",
+        "script_state": "none"
+      }
+    ],
+    "stage_seconds": {
+      "gap": 0.01,
+      "gate": 0.02,
+      "plan": 0.0,
+      "save": 0.01,
+      "angle": 0.0,
+      "demand": 1.57,
+      "ideate": 96.16,
+      "cluster": 0.0,
+      "qualify": 0.0,
+      "critique": 0.0,
+      "retrieve": 19.89,
+      "validate": 0.0,
+      "ideate_context": 0.01
+    },
+    "started_epoch": 1796745443.528829,
+    "active_seconds": 117.74,
+    "budget_seconds": 900,
+    "deadline_epoch": 1796746343.7081752,
+    "demand_sources": [
+      {
+        "found": 37,
+        "label": "Retrieved titles",
+        "detail": "question-shaped titles among retrieved records",
+        "source": "titles",
+        "outcome": "ok"
+      },
+      {
+        "label": "Reddit (official API)",
+        "detail": "no Reddit app credentials configured",
+        "source": "reddit",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Quora (indexed via Brave; not an official Quora API)",
+        "detail": "needs a Brave Search key (Quora has no official API)",
+        "source": "quora_indexed",
+        "outcome": "skipped"
+      },
+      {
+        "label": "GitHub issue (public search)",
+        "detail": "not a software or tool topic",
+        "source": "github_issues",
+        "outcome": "skipped"
+      },
+      {
+        "found": 0,
+        "label": "YouTube comment under a top video",
+        "source": "youtube_comments",
+        "outcome": "empty"
+      }
+    ],
+    "flagged_claims": 0,
+    "queued_seconds": 0.18,
+    "rejected_gates": 3,
+    "scripts_failed": 0,
+    "time_breakdown": {
+      "queue": 0.0,
+      "parked": null,
+      "admission": 0.18,
+      "inference": 96.2,
+      "retrieval": 21.5
+    },
+    "video_channels": 27,
+    "angles_modelled": 0,
+    "demand_indirect": 0,
+    "demand_observed": 4,
+    "extracted_pages": 2,
+    "ideation_rounds": 2,
+    "recovery_rounds": 0,
+    "sources_queried": [
+      {
+        "failed": 0,
+        "source": "youtube",
+        "evidence": 27,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 1,
+        "source": "gdelt",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 0
+      },
+      {
+        "failed": 0,
+        "source": "rss",
+        "evidence": 1,
+        "requests": 2,
+        "successful": 2
+      },
+      {
+        "failed": 0,
+        "source": "github_issues",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 0,
+        "source": "stackexchange",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 0,
+        "source": "hackernews",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 1
+      },
+      {
+        "failed": 1,
+        "source": "searxng",
+        "evidence": 0,
+        "requests": 1,
+        "successful": 0
+      },
+      {
+        "failed": 2,
+        "source": "tavily",
+        "evidence": 0,
+        "requests": 2,
+        "successful": 0
+      },
+      {
+        "failed": 0,
+        "source": "exa",
+        "evidence": 9,
+        "requests": 2,
+        "successful": 2
+      },
+      {
+        "failed": 0,
+        "source": "firecrawl",
+        "evidence": 0,
+        "requests": 0,
+        "successful": 0
+      }
+    ],
+    "sources_skipped": [
+      {
+        "reason": "key configured but SocialCrawl disabled in admin",
+        "source": "socialcrawl"
+      },
+      {
+        "reason": "no credentials",
+        "source": "reddit"
+      },
+      {
+        "reason": "no credentials",
+        "source": "web_search"
+      },
+      {
+        "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+        "source": "quora"
+      },
+      {
+        "reason": "not a software / developer topic",
+        "source": "github_releases"
+      },
+      {
+        "reason": "not integrated",
+        "source": "x"
+      },
+      {
+        "reason": "not integrated",
+        "source": "instagram"
+      },
+      {
+        "reason": "not integrated",
+        "source": "tiktok"
+      },
+      {
+        "reason": "no documented public RSS or export; scraping is not used",
+        "source": "google_trends"
+      }
+    ],
+    "private_concepts": 0,
+    "recovery_pending": 4,
+    "rejected_generic": 0,
+    "admission_seconds": 0.18,
+    "critique_fallback": true,
+    "passages_attached": 2,
+    "videos_discovered": 27,
+    "duplicates_removed": 1,
+    "evidence_by_source": {
+      "exa": 10,
+      "youtube": 27,
+      "rss:www.theguardian.com/education/rss": 1
+    },
+    "first_idea_seconds": 117.7,
+    "rejected_duplicate": 0,
+    "scripts_generating": 0,
+    "tournament_winners": 3,
+    "deadline_base_epoch": 1796746343.7081752,
+    "missing_credentials": [
+      {
+        "reason": "key configured but SocialCrawl disabled in admin",
+        "source": "socialcrawl"
+      },
+      {
+        "reason": "no credentials",
+        "source": "reddit"
+      },
+      {
+        "reason": "no credentials",
+        "source": "web_search"
+      },
+      {
+        "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+        "source": "quora"
+      }
+    ],
+    "successful_requests": 8,
+    "tournament_premises": 8,
+    "rejected_sensational": 0,
+    "requests_by_provider": {
+      "exa": 2,
+      "rss": 2,
+      "gdelt": 1,
+      "tavily": 2,
+      "searxng": 1,
+      "youtube": 1,
+      "hackernews": 1,
+      "github_issues": 1,
+      "stackexchange": 1
+    },
+    "demand_search_skipped": null,
+    "development_threshold": 85,
+    "enriched_by_firecrawl": 0,
+    "batch_complete_seconds": 117.7,
+    "skipped_for_sufficiency": 0,
+    "budget_remaining_seconds": 782.26,
+    "rejected_already_covered": 0,
+    "scripts_complete_seconds": 117.71,
+    "first_visible_idea_seconds": 117.7
+  },
+  "stage_seconds": {
+    "gap": 0.01,
+    "gate": 0.02,
+    "plan": 0.0,
+    "save": 0.01,
+    "angle": 0.0,
+    "demand": 1.57,
+    "ideate": 96.16,
+    "cluster": 0.0,
+    "qualify": 0.0,
+    "critique": 0.0,
+    "retrieve": 19.89,
+    "validate": 0.0,
+    "ideate_context": 0.01
+  },
+  "demand_counts": null,
+  "demand_signals": null,
+  "coverage": {
+    "news": 10,
+    "total": 37,
+    "video": 27,
+    "official": 0,
+    "authoritative": 0,
+    "social_discussion": 0
+  },
+  "source_plan": [
+    {
+      "role": "audience",
+      "reason": "what viewers already watch and ask about this subject (audience questions, not facts)",
+      "source": "youtube"
+    },
+    {
+      "role": "news",
+      "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+      "source": "gdelt"
+    },
+    {
+      "role": "facts",
+      "feeds": 2,
+      "reason": "0 official and research feed(s) and 2 news feed(s) for education",
+      "source": "rss",
+      "categories": [
+        "education"
+      ],
+      "feed_classes": {
+        "news": 2
+      }
+    },
+    {
+      "role": "audience",
+      "reason": "public GitHub issues naming this subject (audience problems; keyless, rate limited)",
+      "source": "github_issues"
+    },
+    {
+      "role": "audience",
+      "reason": "Stack Exchange questions on this subject (audience problems; keyless, rate limited)",
+      "source": "stackexchange"
+    },
+    {
+      "role": "audience",
+      "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+      "source": "hackernews"
+    },
+    {
+      "role": "facts",
+      "reason": "keyless web discovery via the private SearXNG instance (12 approved engines)",
+      "source": "searxng",
+      "provider": "searxng"
+    },
+    {
+      "role": "facts",
+      "reason": "recent web coverage of the subject (Tavily, at most 2 searches per run)",
+      "source": "tavily",
+      "provider": "tavily"
+    },
+    {
+      "role": "facts",
+      "reason": "semantic discovery of overlooked and adjacent angles (Exa, at most 2 searches per run)",
+      "source": "exa",
+      "provider": "exa"
+    },
+    {
+      "role": "facts",
+      "reason": "reads the top 1-2 authoritative pages to enrich their summaries (Firecrawl, at most 2 pages per run)",
+      "source": "firecrawl",
+      "provider": "firecrawl"
+    }
+  ],
+  "sources_skipped": [
+    {
+      "reason": "key configured but SocialCrawl disabled in admin",
+      "source": "socialcrawl"
+    },
+    {
+      "reason": "no credentials",
+      "source": "reddit"
+    },
+    {
+      "reason": "no credentials",
+      "source": "web_search"
+    },
+    {
+      "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+      "source": "quora"
+    },
+    {
+      "reason": "not a software / developer topic",
+      "source": "github_releases"
+    },
+    {
+      "reason": "not integrated",
+      "source": "x"
+    },
+    {
+      "reason": "not integrated",
+      "source": "instagram"
+    },
+    {
+      "reason": "not integrated",
+      "source": "tiktok"
+    },
+    {
+      "reason": "no documented public RSS or export; scraping is not used",
+      "source": "google_trends"
+    }
+  ],
+  "ideas": [
+    {
+      "id": "21902dd3-5032-47ac-8805-4995be373618",
+      "title": "The Ferrule Trap: Why Erasers Pop Out",
+      "score": 66.25,
+      "script_state": null,
+      "readiness": "NEEDS_FACT_CHECK",
+      "package_state": null,
+      "script": null,
+      "claims": [],
+      "plan": null,
+      "package": null,
+      "shorts": null
+    },
+    {
+      "id": "91c0c8b4-efa3-4cb2-b255-7a5998283b57",
+      "title": "The Ten-Coat Pencil Challenge",
+      "score": 62.5,
+      "script_state": null,
+      "readiness": "NEEDS_FACT_CHECK",
+      "package_state": null,
+      "script": null,
+      "claims": [],
+      "plan": null,
+      "package": null,
+      "shorts": null
+    }
+  ],
+  "result": {
+    "steer": {
+      "more": false,
+      "note": null,
+      "feedback": [],
+      "prior_titles": 0,
+      "rejected_concepts": 0
+    },
+    "outcome": "PARTIAL",
+    "clusters": [
+      {
+        "key": "c3",
+        "score": 32,
+        "title": "How Blackwing Pencils Are Made",
+        "newest": "2026-12-07T19:08:37Z",
+        "members": 16,
+        "age_days": 0.87,
+        "freshness": 5,
+        "providers": [
+          "exa",
+          "youtube"
+        ],
+        "corroboration": 9,
+        "authority_signals": 0
+      },
+      {
+        "key": "c2",
+        "score": 26,
+        "title": "The Most INSANE Pencil On Earth\u270f\ufe0f#shorts",
+        "newest": "2026-12-08T11:01:27Z",
+        "members": 6,
+        "age_days": 0.21,
+        "freshness": 5,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 7,
+        "authority_signals": 0
+      },
+      {
+        "key": "c8",
+        "score": 24,
+        "title": "Pencil Manufacturing Process",
+        "newest": "2026-08-23T16:00:00+00:00",
+        "members": 4,
+        "age_days": 107.0,
+        "freshness": 0,
+        "providers": [
+          "exa",
+          "youtube"
+        ],
+        "corroboration": 8,
+        "authority_signals": 0
+      },
+      {
+        "key": "c6",
+        "score": 21,
+        "title": "I Made a Toothpick Pencil",
+        "newest": "2026-10-27T02:26:24Z",
+        "members": 3,
+        "age_days": 42.56,
+        "freshness": 0,
+        "providers": [
+          "exa",
+          "youtube"
+        ],
+        "corroboration": 7,
+        "authority_signals": 0
+      },
+      {
+        "key": "c12",
+        "score": 11,
+        "title": "How primary schools could teach pupils to spot online conspiracy theories",
+        "newest": "2026-12-01T19:28:45+00:00",
+        "members": 1,
+        "age_days": 6.85,
+        "freshness": 2,
+        "providers": [
+          "rss"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c1",
+        "score": 9,
+        "title": "Glitter Mechanical Pencils Tutorial   How to Make Resin Glitter Pencils (Condensed)",
+        "newest": "2022-07-01T22:55:49Z",
+        "members": 1,
+        "age_days": 1620.71,
+        "freshness": 0,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c4",
+        "score": 9,
+        "title": "Easy Origami Pencil DIY || Paper Pencil Bookmark DIY || Craftboat",
+        "newest": "2025-02-03T00:30:11Z",
+        "members": 1,
+        "age_days": 673.64,
+        "freshness": 0,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c5",
+        "score": 9,
+        "title": "OMG! Cutest Mini pencil\u2728ASMR",
+        "newest": "2025-10-08T14:44:19Z",
+        "members": 1,
+        "age_days": 426.05,
+        "freshness": 0,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c7",
+        "score": 9,
+        "title": "The Infinite Writing Pencil \u2013 No Sharpening, No Refills",
+        "newest": "2025-11-19T14:45:03Z",
+        "members": 1,
+        "age_days": 384.05,
+        "freshness": 0,
+        "providers": [
+          "youtube"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c9",
+        "score": 9,
+        "title": "Graphitizable pitch from pine resin enables bulk graphite from terpenes",
+        "newest": "2026-07-01T00:00:00+00:00",
+        "members": 1,
+        "age_days": 160.67,
+        "freshness": 0,
+        "providers": [
+          "exa"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c10",
+        "score": 9,
+        "title": "Pencil Slats: The Hidden Wooden Component Between Forest and Pencil - Point Zero",
+        "newest": "2026-07-20T03:38:49+00:00",
+        "members": 1,
+        "age_days": 141.51,
+        "freshness": 0,
+        "providers": [
+          "exa"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      },
+      {
+        "key": "c11",
+        "score": 9,
+        "title": "The physics of pencil drawing",
+        "newest": "2026-07-29T00:00:00+00:00",
+        "members": 1,
+        "age_days": 132.67,
+        "freshness": 0,
+        "providers": [
+          "exa"
+        ],
+        "corroboration": 3,
+        "authority_signals": 0
+      }
+    ],
+    "counters": {
+      "brief": true,
+      "ideas": 2,
+      "angles": 4,
+      "stored": 35,
+      "queries": 4,
+      "rescued": 0,
+      "scripts": 0,
+      "skipped": {},
+      "clusters": 12,
+      "coverage": {
+        "news": 10,
+        "total": 37,
+        "video": 27,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 0
+      },
+      "evidence": 37,
+      "failures": {
+        "gdelt": {
+          "count": 1,
+          "detail": "ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out",
+          "reason": "network"
+        },
+        "tavily": {
+          "count": 2,
+          "detail": "HTTPError: HTTP Error 401: Unauthorized",
+          "reason": "unauthorized"
+        },
+        "searxng": {
+          "count": 1,
+          "detail": "SearxngError: SearXNG host does not resolve: host.docker.internal",
+          "reason": "unknown"
+        }
+      },
+      "rejected": 3,
+      "requests": 12,
+      "freshness": {
+        "label": "INSUFFICIENT_EVIDENCE",
+        "current_version": null,
+        "outdated_records": 0,
+        "versioned_records": 0
+      },
+      "gap_added": 0,
+      "generated": 4,
+      "providers": {
+        "exa": 9,
+        "rss": 1,
+        "youtube": 27
+      },
+      "qualified": 2,
+      "retrieved": 38,
+      "candidates": 2,
+      "gap_rounds": 0,
+      "developable": 0,
+      "gap_skipped": "the evidence already holds 27 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
+      "source_plan": [
+        {
+          "role": "audience",
+          "reason": "what viewers already watch and ask about this subject (audience questions, not facts)",
+          "source": "youtube"
+        },
+        {
+          "role": "news",
+          "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+          "source": "gdelt"
+        },
+        {
+          "role": "facts",
+          "feeds": 2,
+          "reason": "0 official and research feed(s) and 2 news feed(s) for education",
+          "source": "rss",
+          "categories": [
+            "education"
+          ],
+          "feed_classes": {
+            "news": 2
+          }
+        },
+        {
+          "role": "audience",
+          "reason": "public GitHub issues naming this subject (audience problems; keyless, rate limited)",
+          "source": "github_issues"
+        },
+        {
+          "role": "audience",
+          "reason": "Stack Exchange questions on this subject (audience problems; keyless, rate limited)",
+          "source": "stackexchange"
+        },
+        {
+          "role": "audience",
+          "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+          "source": "hackernews"
+        },
+        {
+          "role": "facts",
+          "reason": "keyless web discovery via the private SearXNG instance (12 approved engines)",
+          "source": "searxng",
+          "provider": "searxng"
+        },
+        {
+          "role": "facts",
+          "reason": "recent web coverage of the subject (Tavily, at most 2 searches per run)",
+          "source": "tavily",
+          "provider": "tavily"
+        },
+        {
+          "role": "facts",
+          "reason": "semantic discovery of overlooked and adjacent angles (Exa, at most 2 searches per run)",
+          "source": "exa",
+          "provider": "exa"
+        },
+        {
+          "role": "facts",
+          "reason": "reads the top 1-2 authoritative pages to enrich their summaries (Firecrawl, at most 2 pages per run)",
+          "source": "firecrawl",
+          "provider": "firecrawl"
+        }
+      ],
+      "unavailable": [],
+      "video_counts": {
+        "units": 500,
+        "budget": 5,
+        "unique": 27,
+        "queries": 5,
+        "results": 32,
+        "failures": {},
+        "relevant": 27,
+        "per_query": [
+          {
+            "error": null,
+            "order": "viewCount",
+            "query": "How is an ordinary pencil made from start to finish",
+            "units": 100,
+            "family": "subject",
+            "unique": 3,
+            "relevant": 3,
+            "returned": 3,
+            "strategy": "evergreen",
+            "duplicates": 0,
+            "latency_ms": 1959,
+            "window_days": null,
+            "matched_terms": [
+              "made",
+              "ordinary",
+              "pencil"
+            ],
+            "information_gain": 3
+          },
+          {
+            "error": null,
+            "order": "viewCount",
+            "query": "ordinary pencil made start finish",
+            "units": 100,
+            "family": "keyword",
+            "unique": 6,
+            "relevant": 6,
+            "returned": 9,
+            "strategy": "evergreen",
+            "duplicates": 3,
+            "latency_ms": 777,
+            "window_days": null,
+            "matched_terms": [
+              "made",
+              "ordinary",
+              "pencil"
+            ],
+            "information_gain": 6
+          },
+          {
+            "error": null,
+            "order": "viewCount",
+            "query": "How is an ordinary pencil made from start to finish challenge",
+            "units": 100,
+            "family": "challenge",
+            "unique": 0,
+            "relevant": 0,
+            "returned": 0,
+            "strategy": "evergreen",
+            "duplicates": 0,
+            "latency_ms": 725,
+            "window_days": null,
+            "matched_terms": [],
+            "information_gain": 0
+          },
+          {
+            "error": null,
+            "order": "relevance",
+            "query": "ordinary pencil made",
+            "units": 100,
+            "family": "keyword",
+            "unique": 10,
+            "relevant": 10,
+            "returned": 10,
+            "strategy": "relevance",
+            "duplicates": 0,
+            "latency_ms": 893,
+            "window_days": null,
+            "matched_terms": [
+              "made",
+              "pencil"
+            ],
+            "information_gain": 10
+          },
+          {
+            "error": null,
+            "order": "relevance",
+            "query": "How is an ordinary pencil made from start to finish before and after",
+            "units": 100,
+            "family": "transformation",
+            "unique": 8,
+            "relevant": 8,
+            "returned": 10,
+            "strategy": "relevance",
+            "duplicates": 2,
+            "latency_ms": 889,
+            "window_days": null,
+            "matched_terms": [
+              "made",
+              "ordinary",
+              "pencil"
+            ],
+            "information_gain": 8
+          }
+        ],
+        "duplicates": 5,
+        "strategies": {
+          "evergreen": 9,
+          "relevance": 18
+        },
+        "remaining_units": 4979
+      },
+      "wall_seconds": 117.92,
+      "angles_source": "deterministic",
+      "fallback_used": 0,
+      "idea_progress": [
+        {
+          "error": null,
+          "title": "The Ferrule Trap: Why Erasers Pop Out",
+          "words": 0,
+          "idea_id": "21902dd3-5032-47ac-8805-4995be373618",
+          "script_state": "none"
+        },
+        {
+          "error": null,
+          "title": "The Ten-Coat Pencil Challenge",
+          "words": 0,
+          "idea_id": "91c0c8b4-efa3-4cb2-b255-7a5998283b57",
+          "script_state": "none"
+        }
+      ],
+      "stage_seconds": {
+        "gap": 0.01,
+        "gate": 0.02,
+        "plan": 0.0,
+        "angle": 0.0,
+        "demand": 1.57,
+        "ideate": 96.16,
+        "cluster": 0.0,
+        "qualify": 0.0,
+        "critique": 0.0,
+        "retrieve": 19.89,
+        "validate": 0.0,
+        "ideate_context": 0.01
+      },
+      "started_epoch": 1796745443.528829,
+      "active_seconds": 117.74,
+      "budget_seconds": 900,
+      "deadline_epoch": 1796746343.7081752,
+      "demand_sources": [
+        {
+          "found": 37,
+          "label": "Retrieved titles",
+          "detail": "question-shaped titles among retrieved records",
+          "source": "titles",
+          "outcome": "ok"
+        },
+        {
+          "label": "Reddit (official API)",
+          "detail": "no Reddit app credentials configured",
+          "source": "reddit",
+          "outcome": "skipped"
+        },
+        {
+          "label": "Quora (indexed via Brave; not an official Quora API)",
+          "detail": "needs a Brave Search key (Quora has no official API)",
+          "source": "quora_indexed",
+          "outcome": "skipped"
+        },
+        {
+          "label": "GitHub issue (public search)",
+          "detail": "not a software or tool topic",
+          "source": "github_issues",
+          "outcome": "skipped"
+        },
+        {
+          "found": 0,
+          "label": "YouTube comment under a top video",
+          "source": "youtube_comments",
+          "outcome": "empty"
+        }
+      ],
+      "flagged_claims": 0,
+      "queued_seconds": 0.18,
+      "rejected_gates": 3,
+      "scripts_failed": 0,
+      "time_breakdown": {
+        "queue": 0.0,
+        "parked": null,
+        "admission": 0.18,
+        "inference": 96.2,
+        "retrieval": 21.5
+      },
+      "video_channels": 27,
+      "angles_modelled": 0,
+      "demand_indirect": 0,
+      "demand_observed": 4,
+      "extracted_pages": 2,
+      "ideation_rounds": 2,
+      "recovery_rounds": 0,
+      "sources_queried": [
+        {
+          "failed": 0,
+          "source": "youtube",
+          "evidence": 27,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 1,
+          "source": "gdelt",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 0
+        },
+        {
+          "failed": 0,
+          "source": "rss",
+          "evidence": 1,
+          "requests": 2,
+          "successful": 2
+        },
+        {
+          "failed": 0,
+          "source": "github_issues",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 0,
+          "source": "stackexchange",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 0,
+          "source": "hackernews",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 1
+        },
+        {
+          "failed": 1,
+          "source": "searxng",
+          "evidence": 0,
+          "requests": 1,
+          "successful": 0
+        },
+        {
+          "failed": 2,
+          "source": "tavily",
+          "evidence": 0,
+          "requests": 2,
+          "successful": 0
+        },
+        {
+          "failed": 0,
+          "source": "exa",
+          "evidence": 9,
+          "requests": 2,
+          "successful": 2
+        },
+        {
+          "failed": 0,
+          "source": "firecrawl",
+          "evidence": 0,
+          "requests": 0,
+          "successful": 0
+        }
+      ],
+      "sources_skipped": [
+        {
+          "reason": "key configured but SocialCrawl disabled in admin",
+          "source": "socialcrawl"
+        },
+        {
+          "reason": "no credentials",
+          "source": "reddit"
+        },
+        {
+          "reason": "no credentials",
+          "source": "web_search"
+        },
+        {
+          "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+          "source": "quora"
+        },
+        {
+          "reason": "not a software / developer topic",
+          "source": "github_releases"
+        },
+        {
+          "reason": "not integrated",
+          "source": "x"
+        },
+        {
+          "reason": "not integrated",
+          "source": "instagram"
+        },
+        {
+          "reason": "not integrated",
+          "source": "tiktok"
+        },
+        {
+          "reason": "no documented public RSS or export; scraping is not used",
+          "source": "google_trends"
+        }
+      ],
+      "private_concepts": 0,
+      "recovery_pending": 4,
+      "rejected_generic": 0,
+      "admission_seconds": 0.18,
+      "critique_fallback": true,
+      "passages_attached": 2,
+      "videos_discovered": 27,
+      "duplicates_removed": 1,
+      "evidence_by_source": {
+        "exa": 10,
+        "youtube": 27,
+        "rss:www.theguardian.com/education/rss": 1
+      },
+      "first_idea_seconds": 117.7,
+      "rejected_duplicate": 0,
+      "scripts_generating": 0,
+      "tournament_winners": 3,
+      "deadline_base_epoch": 1796746343.7081752,
+      "missing_credentials": [
+        {
+          "reason": "key configured but SocialCrawl disabled in admin",
+          "source": "socialcrawl"
+        },
+        {
+          "reason": "no credentials",
+          "source": "reddit"
+        },
+        {
+          "reason": "no credentials",
+          "source": "web_search"
+        },
+        {
+          "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+          "source": "quora"
+        }
+      ],
+      "successful_requests": 8,
+      "tournament_premises": 8,
+      "rejected_sensational": 0,
+      "requests_by_provider": {
+        "exa": 2,
+        "rss": 2,
+        "gdelt": 1,
+        "tavily": 2,
+        "searxng": 1,
+        "youtube": 1,
+        "hackernews": 1,
+        "github_issues": 1,
+        "stackexchange": 1
+      },
+      "demand_search_skipped": null,
+      "development_threshold": 85,
+      "enriched_by_firecrawl": 0,
+      "batch_complete_seconds": 117.7,
+      "skipped_for_sufficiency": 0,
+      "budget_remaining_seconds": 782.26,
+      "rejected_already_covered": 0,
+      "scripts_complete_seconds": 117.71,
+      "first_visible_idea_seconds": 117.7
+    },
+    "idea_ids": [
+      "21902dd3-5032-47ac-8805-4995be373618",
+      "91c0c8b4-efa3-4cb2-b255-7a5998283b57"
+    ],
+    "rejected": [
+      {
+        "gates": [],
+        "round": 1,
+        "stage": "repairable",
+        "title": "Inside the Lacquer Layers of a Blackwing Pencil",
+        "classification": "EVERGREEN_OPPORTUNITY",
+        "creative_defects": [
+          "EMPTY_HUMOR",
+          "empty_humor",
+          "low_curiosity"
+        ]
+      },
+      {
+        "gates": [],
+        "round": 2,
+        "stage": "repairable",
+        "title": "Ten Coats Of Lacquer On One Pencil",
+        "classification": "EVERGREEN_OPPORTUNITY",
+        "creative_defects": [
+          "EMPTY_HUMOR",
+          "RESTATED_SOURCE",
+          "empty_humor",
+          "generic_entertainment_packaging",
+          "low_curiosity"
+        ]
+      },
+      {
+        "gates": [],
+        "round": 2,
+        "stage": "repairable",
+        "title": "The Physics Of Graphite Transfer",
+        "classification": "EVERGREEN_OPPORTUNITY",
+        "creative_defects": [
+          "RESTATED_SOURCE",
+          "generic_entertainment_packaging"
+        ]
+      }
+    ],
+    "topic_id": "af42825a-f25f-4def-8583-389358b9a2b6",
+    "gap_trace": [
+      {
+        "gaps": [],
+        "added": 0,
+        "round": 1,
+        "skipped": "the evidence already holds 27 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
+        "sources": [
+          "youtube"
+        ]
+      }
+    ],
+    "lifecycle": {
+      "note": "fewer than two comparable observations",
+      "lifecycle": "INSUFFICIENT_EVIDENCE",
+      "observations": 0,
+      "fresh_evidence": 37,
+      "fresh_providers": 3,
+      "relative_growth": null,
+      "velocity_per_day": null,
+      "algorithm_version": "ccie-editorial-1",
+      "missing_observations": 0
+    },
+    "candidates": [
+      {
+        "hook": "That little metal ring on your pencil is not decorative; it is a structural trap designed to hold back force.",
+        "angle": "The hidden engineering of a tiny metal ring",
+        "title": "The Ferrule Trap: Why Erasers Pop Out",
+        "angles": [
+          {
+            "angle": "Open on this frustration: Viewers constantly deal with erasers that slip out or fall off, ruining the drawing experience.. Show one fix a stranger can follow in one sitting",
+            "source": "deterministic_fallback",
+            "approach": "audience_frustration",
+            "why_original": "the video starts from a problem a person hit, not a spec sheet"
+          },
+          {
+            "angle": "Make The Ferrule Trap: Why Erasers Pop Out visible and entertaining in one sitting, with one payoff a stranger understands",
+            "source": "deterministic_fallback",
+            "approach": "accessible_demonstration",
+            "why_original": "accessible and filmable, not a technical comparison"
+          }
+        ],
+        "signal": {
+          "score": 10,
+          "records": 1,
+          "age_days": 113.24,
+          "freshness": 1,
+          "providers": 1,
+          "authority_signals": 0
+        },
+        "concept": {
+          "effort": "quick",
+          "premise": "A small metal ferrule is mechanically crimped so tightly that it prevents the eraser from detaching under pressure [e7].",
+          "archetype": "everyday_frustration",
+          "mechanism": "everyday_frustration",
+          "demonstration": "Close-up macro footage of a ferrule being rolled and compressed around an eraser, followed by a stress test where weight is applied to show structural integrity.",
+          "visible_result": "A secure, seamless junction where the metal and rubber move as a single unit under pressure.",
+          "humor_mechanism": "misunderstanding",
+          "audience_problem": "Viewers constantly deal with erasers that slip out or fall off, ruining the drawing experience.",
+          "existing_coverage": [],
+          "experiment_status": "OBSERVED_EXTERNAL_RESULT",
+          "why_keep_watching": "To see if the metal can actually hold up against the force of a heavy hand leaning on the tip.",
+          "unique_contribution": "Focuses exclusively on the mechanical failure point of the eraser rather than the whole pencil manufacturing process.",
+          "viewer_transformation": "From seeing a trivial accessory to recognizing it as a critical load-bearing component."
+        },
+        "promise": "See why that crimped seam is the difference between a permanent eraser and a loose one.",
+        "sources": [
+          "https://sciencedesk.blog/how-is-pencil-manufactured"
+        ],
+        "why_now": "Recent manufacturing news highlights the specific durability requirements of ferrule attachments [e7]",
+        "audience": "Frustrated stationery users who hate losing erasers",
+        "creative": {
+          "defects": [],
+          "concept_score": 3,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "editorial": {
+          "score": 66.25,
+          "verdict": "VIABLE",
+          "coverage": 0.5,
+          "rejected": false,
+          "breakdown": {
+            "timeliness": {
+              "rating": 4.0,
+              "weight": 5,
+              "anchor_4": "it matters this week, not last year",
+              "weighted": 5.0,
+              "evidenced": true
+            },
+            "evidence_quality": {
+              "rating": 3.0,
+              "weight": 5,
+              "anchor_4": "claims trace to legitimate sources",
+              "weighted": 3.75,
+              "evidenced": true
+            },
+            "audience_relevance": {
+              "rating": 2.0,
+              "weight": 20,
+              "anchor_4": "the intended audience clearly wants this",
+              "weighted": 10.0,
+              "evidenced": false
+            },
+            "viewer_value_payoff": {
+              "rating": 2.0,
+              "weight": 15,
+              "anchor_4": "the promised value is delivered inside",
+              "weighted": 7.5,
+              "evidenced": false
+            },
+            "creator_production_fit": {
+              "rating": 1.0,
+              "weight": 10,
+              "anchor_4": "the creator can actually make it",
+              "weighted": 2.5,
+              "evidenced": true
+            },
+            "verified_current_demand": {
+              "rating": 4.0,
+              "weight": 15,
+              "anchor_4": "permitted current evidence shows demand",
+              "weighted": 15.0,
+              "evidenced": true
+            },
+            "hook_packaging_potential": {
+              "rating": 2.0,
+              "weight": 15,
+              "anchor_4": "a strong opening and an honest title",
+              "weighted": 7.5,
+              "evidenced": false
+            },
+            "originality_differentiation": {
+              "rating": 4.0,
+              "weight": 15,
+              "anchor_4": "a distinguishable take, not a copy",
+              "weighted": 15.0,
+              "evidenced": true
+            }
+          },
+          "score_max": 100,
+          "uncertainty": 0.5,
+          "qualification": {
+            "gates": [],
+            "demand": {
+              "indirect": 0,
+              "observed": 4,
+              "demand_match": false
+            },
+            "signals": [
+              "6fe992eb-8169-4656-8759-adf17344b5c8",
+              "edc0bcdc-a8f7-4c47-abab-72a7a959b980",
+              "2e579dc1-d834-4e84-8a4b-c89e198ecdcc",
+              "7a148da8-daca-44a2-a873-5f3d8bd80db1"
+            ],
+            "creative": {
+              "defects": [],
+              "concept_score": 3,
+              "critique_source": "deterministic",
+              "critique_fallback": true
+            },
+            "repairable": [],
+            "channel_fit": {
+              "gates": [],
+              "matched": [
+                "back",
+                "design",
+                "manufacture",
+                "proces",
+                "viewer"
+              ],
+              "format_match": true,
+              "production_match": true
+            },
+            "specificity": {
+              "hook": 2,
+              "title": 2,
+              "payoff": 2
+            },
+            "uncertainty": [],
+            "evidence_refs": [
+              {
+                "id": "e7",
+                "url": "https://sciencedesk.blog/how-is-pencil-manufactured",
+                "title": "How is a Pencil Manufactured? [The 9-Step Industrial Process] - ScienceDesk.blog",
+                "summary": "A specialized milling machine cuts ... The ferrule attachment must be secure to prevent the eraser from popping out during use. Once the eraser is seated, the pencil is sharpened o",
+                "provider": "exa",
+                "authority": "news",
+                "published_at": "2026-08-17T10:13:06+00:00"
+              }
+            ],
+            "classification": "EVERGREEN_OPPORTUNITY",
+            "outcome_pending": false,
+            "creative_quality": {
+              "lenses": [
+                {
+                  "lens": "AUDIENCE_QUESTION",
+                  "fields": [
+                    "sources"
+                  ],
+                  "reason": "cites a viewer question: e7 'How is a Pencil Manufactured? [The 9-Step Industrial Process] - Scienc'",
+                  "evidence_ids": [
+                    "e7"
+                  ]
+                },
+                {
+                  "lens": "PRACTICAL_EXPERIMENT",
+                  "fields": [
+                    "demonstration"
+                  ],
+                  "reason": "the demonstration is a test: 'stress test'",
+                  "evidence_ids": []
+                }
+              ],
+              "scores": {
+                "payoff": {
+                  "score": 2,
+                  "reasons": [
+                    "the payoff happens on camera (test)",
+                    "no vague-promise or walkthrough defect"
+                  ],
+                  "evidence_ids": []
+                },
+                "curiosity": {
+                  "score": 2,
+                  "reasons": [
+                    "rests on an open question: AUDIENCE_QUESTION",
+                    "names the unknown the video resolves"
+                  ],
+                  "evidence_ids": [
+                    "e7"
+                  ]
+                },
+                "feasibility": {
+                  "score": 4,
+                  "reasons": [
+                    "a single-session screen or camera recording"
+                  ],
+                  "evidence_ids": []
+                },
+                "originality": {
+                  "score": 4,
+                  "reasons": [
+                    "no copy, near-duplicate or generic format found"
+                  ],
+                  "evidence_ids": []
+                },
+                "reach_potential": {
+                  "score": 2,
+                  "reasons": [
+                    "curiosity 2/4: a real open question",
+                    "a payoff that travels without a trade audience"
+                  ],
+                  "evidence_ids": []
+                },
+                "audience_relevance": {
+                  "score": 2,
+                  "reasons": [
+                    "shares no term with the channel's niche, audience or pillars",
+                    "cites a viewer question: e7 'How is a Pencil Manufactured? [The 9-Step Industrial Process] - Scienc'"
+                  ],
+                  "evidence_ids": [
+                    "e7"
+                  ]
+                }
+              },
+              "defects": [],
+              "version": "creative-quality-2",
+              "defect_codes": [],
+              "primary_lens": "AUDIENCE_QUESTION",
+              "near_duplicates": []
+            },
+            "deferred_reasons": [],
+            "opportunity_lens": "AUDIENCE_QUESTION",
+            "algorithm_version": "ccie-qualification-2",
+            "evidence_authority": {
+              "news": 1,
+              "total": 1,
+              "video": 0,
+              "official": 0,
+              "authoritative": 0,
+              "social_discussion": 0
+            }
+          },
+          "rules_applied": [
+            "audience_relevance",
+            "creator_production_fit",
+            "evidence_quality",
+            "hook_packaging_potential",
+            "originality_differentiation",
+            "timeliness",
+            "verified_current_demand",
+            "viewer_value_payoff"
+          ],
+          "rejection_gates": [],
+          "algorithm_version": "ccie-editorial-1"
+        },
+        "premise_rank": {
+          "rank": 1,
+          "score": 18,
+          "reasons": {
+            "payoff": [
+              "the payoff happens on camera (test)",
+              "no vague-promise or walkthrough defect"
+            ],
+            "evidence": [
+              "strongest cited source is news"
+            ],
+            "curiosity": [
+              "rests on an open question: AUDIENCE_QUESTION",
+              "names the unknown the video resolves"
+            ],
+            "feasibility": [
+              "a single-session screen or camera recording"
+            ],
+            "originality": [
+              "no copy, near-duplicate or generic format found"
+            ],
+            "reach_potential": [
+              "curiosity 2/4: a real open question",
+              "a payoff that travels without a trade audience"
+            ],
+            "audience_relevance": [
+              "shares no term with the channel's niche, audience or pillars",
+              "cites a viewer question: e7 'How is a Pencil Manufactured? [The 9-Step Industrial Process] - Scienc'"
+            ]
+          },
+          "verdict": "ACCEPT",
+          "duplicate_of": null
+        },
+        "evidence_refs": [
+          {
+            "id": "e7",
+            "url": "https://sciencedesk.blog/how-is-pencil-manufactured",
+            "title": "How is a Pencil Manufactured? [The 9-Step Industrial Process] - ScienceDesk.blog",
+            "summary": "A specialized milling machine cuts ... The ferrule attachment must be secure to prevent the eraser from popping out during use. Once the eraser is seated, the pencil is sharpened o",
+            "provider": "exa",
+            "authority": "news",
+            "published_at": "2026-08-17T10:13:06+00:00"
+          }
+        ],
+        "qualification": {
+          "gates": [],
+          "demand": {
+            "indirect": 0,
+            "observed": 4,
+            "demand_match": false
+          },
+          "signals": [
+            "6fe992eb-8169-4656-8759-adf17344b5c8",
+            "edc0bcdc-a8f7-4c47-abab-72a7a959b980",
+            "2e579dc1-d834-4e84-8a4b-c89e198ecdcc",
+            "7a148da8-daca-44a2-a873-5f3d8bd80db1"
+          ],
+          "creative": {
+            "defects": [],
+            "concept_score": 3,
+            "critique_source": "deterministic",
+            "critique_fallback": true
+          },
+          "repairable": [],
+          "channel_fit": {
+            "gates": [],
+            "matched": [
+              "back",
+              "design",
+              "manufacture",
+              "proces",
+              "viewer"
+            ],
+            "format_match": true,
+            "production_match": true
+          },
+          "specificity": {
+            "hook": 2,
+            "title": 2,
+            "payoff": 2
+          },
+          "uncertainty": [],
+          "evidence_refs": [
+            {
+              "id": "e7",
+              "url": "https://sciencedesk.blog/how-is-pencil-manufactured",
+              "title": "How is a Pencil Manufactured? [The 9-Step Industrial Process] - ScienceDesk.blog",
+              "summary": "A specialized milling machine cuts ... The ferrule attachment must be secure to prevent the eraser from popping out during use. Once the eraser is seated, the pencil is sharpened o",
+              "provider": "exa",
+              "authority": "news",
+              "published_at": "2026-08-17T10:13:06+00:00"
+            }
+          ],
+          "classification": "EVERGREEN_OPPORTUNITY",
+          "outcome_pending": false,
+          "creative_quality": {
+            "lenses": [
+              {
+                "lens": "AUDIENCE_QUESTION",
+                "fields": [
+                  "sources"
+                ],
+                "reason": "cites a viewer question: e7 'How is a Pencil Manufactured? [The 9-Step Industrial Process] - Scienc'",
+                "evidence_ids": [
+                  "e7"
+                ]
+              },
+              {
+                "lens": "PRACTICAL_EXPERIMENT",
+                "fields": [
+                  "demonstration"
+                ],
+                "reason": "the demonstration is a test: 'stress test'",
+                "evidence_ids": []
+              }
+            ],
+            "scores": {
+              "payoff": {
+                "score": 2,
+                "reasons": [
+                  "the payoff happens on camera (test)",
+                  "no vague-promise or walkthrough defect"
+                ],
+                "evidence_ids": []
+              },
+              "curiosity": {
+                "score": 2,
+                "reasons": [
+                  "rests on an open question: AUDIENCE_QUESTION",
+                  "names the unknown the video resolves"
+                ],
+                "evidence_ids": [
+                  "e7"
+                ]
+              },
+              "feasibility": {
+                "score": 4,
+                "reasons": [
+                  "a single-session screen or camera recording"
+                ],
+                "evidence_ids": []
+              },
+              "originality": {
+                "score": 4,
+                "reasons": [
+                  "no copy, near-duplicate or generic format found"
+                ],
+                "evidence_ids": []
+              },
+              "reach_potential": {
+                "score": 2,
+                "reasons": [
+                  "curiosity 2/4: a real open question",
+                  "a payoff that travels without a trade audience"
+                ],
+                "evidence_ids": []
+              },
+              "audience_relevance": {
+                "score": 2,
+                "reasons": [
+                  "shares no term with the channel's niche, audience or pillars",
+                  "cites a viewer question: e7 'How is a Pencil Manufactured? [The 9-Step Industrial Process] - Scienc'"
+                ],
+                "evidence_ids": [
+                  "e7"
+                ]
+              }
+            },
+            "defects": [],
+            "version": "creative-quality-2",
+            "defect_codes": [],
+            "primary_lens": "AUDIENCE_QUESTION",
+            "near_duplicates": []
+          },
+          "deferred_reasons": [],
+          "opportunity_lens": "AUDIENCE_QUESTION",
+          "algorithm_version": "ccie-qualification-2",
+          "evidence_authority": {
+            "news": 1,
+            "total": 1,
+            "video": 0,
+            "official": 0,
+            "authoritative": 0,
+            "social_discussion": 0
+          }
+        },
+        "rules_applied": [
+          {
+            "slug": "platform_access_policy",
+            "version": 1
+          },
+          {
+            "slug": "instagram_native_presentation",
+            "version": 1
+          },
+          {
+            "slug": "tiktok_viewer_relevance",
+            "version": 1
+          },
+          {
+            "slug": "yt_derived_metrics_approval",
+            "version": 1
+          },
+          {
+            "slug": "yt_synthetic_content_disclosure",
+            "version": 1
+          },
+          {
+            "slug": "yt_live_discovery",
+            "version": 1
+          },
+          {
+            "slug": "yt_longform_audience_relevance",
+            "version": 1
+          },
+          {
+            "slug": "yt_longform_originality",
+            "version": 1
+          },
+          {
+            "slug": "yt_shorts_comprehension",
+            "version": 1
+          },
+          {
+            "slug": "yt_shorts_self_contained_payoff",
+            "version": 1
+          }
+        ],
+        "personalization": {
+          "learning_enabled": true,
+          "ranking_adjustment": 0.0
+        },
+        "creative_defects": []
+      },
+      {
+        "hook": "I will build a pencil from scratch using only ten coats of lacquer, then test if skipping one breaks it.",
+        "angle": "The excessive coating process revealed in slow motion",
+        "title": "The Ten-Coat Pencil Challenge",
+        "angles": [
+          {
+            "angle": "Open on this frustration: Viewers see beautiful, smooth pencils and wonder how they achieve such a flawless, non-glossy finish.. Show one fix a stranger can follow in one sitting",
+            "source": "deterministic_fallback",
+            "approach": "audience_frustration",
+            "why_original": "the video starts from a problem a person hit, not a spec sheet"
+          },
+          {
+            "angle": "Make The Ten-Coat Pencil Challenge visible and entertaining in one sitting, with one payoff a stranger understands",
+            "source": "deterministic_fallback",
+            "approach": "accessible_demonstration",
+            "why_original": "accessible and filmable, not a technical comparison"
+          }
+        ],
+        "signal": {
+          "score": 10,
+          "records": 1,
+          "age_days": 139.37,
+          "freshness": 1,
+          "providers": 1,
+          "authority_signals": 0
+        },
+        "concept": {
+          "effort": "moderate",
+          "premise": "Blackwing pencils use up to ten coats of lacquer for both aesthetics and structural integrity; I will demonstrate this by building two pencils side-by-side, one with the full ten coats and one with only five, then stress-testing them.",
+          "archetype": "hidden_discovery",
+          "mechanism": "hidden_discovery",
+          "demonstration": "I will show the assembly line for a standard pencil, focusing on the lacquer station. I will then create two test subjects: Pencil A (5 coats) and Pencil B (10 coats). I will subject both to identical tests: dropping them from hip height and drawing heavy lines. The humor comes from my serious analysis of the 'failure mode' of Pencil A, treating the broken tip as a tragic engineering flaw.",
+          "visible_result": "A pencil body that transitions from raw wood to a sophisticated, uniform matte finish.",
+          "humor_mechanism": "misunderstanding_of_stakes",
+          "audience_problem": "Viewers see beautiful, smooth pencils and wonder how they achieve such a flawless, non-glossy finish.",
+          "existing_coverage": [],
+          "experiment_status": "OBSERVED_EXTERNAL_RESULT",
+          "why_keep_watching": "Because the layers are invisible until you see how many times the pencil passes through the spray booth.",
+          "unique_contribution": "Visualizes the 'ten coats' statistic by showing the drying gaps and layer accumulation, which text sources cannot show.",
+          "viewer_transformation": "From viewing a pencil as a simple tool to seeing it as a finished design object requiring patience."
+        },
+        "promise": "You will see the structural difference between an unfinished core and a fully sealed one during a durability stress test.",
+        "refined": true,
+        "sources": [
+          "https://blackwing602.com/blogs/blackwing-blog/how-blackwing-pencils-are-made"
+        ],
+        "why_now": "New detailed reports expose the multi-stage lacquering required for high-end pencil finishes [e1]",
+        "audience": "Craft enthusiasts and collectors who care about finish quality",
+        "creative": {
+          "defects": [],
+          "concept_score": 3,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "editorial": {
+          "score": 62.5,
+          "verdict": "VIABLE",
+          "coverage": 0.35,
+          "rejected": false,
+          "breakdown": {
+            "timeliness": {
+              "rating": 4.0,
+              "weight": 5,
+              "anchor_4": "it matters this week, not last year",
+              "weighted": 5.0,
+              "evidenced": true
+            },
+            "evidence_quality": {
+              "rating": 3.0,
+              "weight": 5,
+              "anchor_4": "claims trace to legitimate sources",
+              "weighted": 3.75,
+              "evidenced": true
+            },
+            "audience_relevance": {
+              "rating": 2.0,
+              "weight": 20,
+              "anchor_4": "the intended audience clearly wants this",
+              "weighted": 10.0,
+              "evidenced": false
+            },
+            "viewer_value_payoff": {
+              "rating": 3.0,
+              "weight": 15,
+              "anchor_4": "the promised value is delivered inside",
+              "weighted": 11.25,
+              "evidenced": false
+            },
+            "creator_production_fit": {
+              "rating": 1.0,
+              "weight": 10,
+              "anchor_4": "the creator can actually make it",
+              "weighted": 2.5,
+              "evidenced": true
+            },
+            "verified_current_demand": {
+              "rating": 1.0,
+              "weight": 15,
+              "anchor_4": "permitted current evidence shows demand",
+              "weighted": 3.75,
+              "evidenced": false
+            },
+            "hook_packaging_potential": {
+              "rating": 3.0,
+              "weight": 15,
+              "anchor_4": "a strong opening and an honest title",
+              "weighted": 11.25,
+              "evidenced": false
+            },
+            "originality_differentiation": {
+              "rating": 4.0,
+              "weight": 15,
+              "anchor_4": "a distinguishable take, not a copy",
+              "weighted": 15.0,
+              "evidenced": true
+            }
+          },
+          "score_max": 100,
+          "uncertainty": 0.65,
+          "qualification": {
+            "gates": [],
+            "demand": {
+              "indirect": 0,
+              "observed": 0,
+              "demand_match": false
+            },
+            "signals": [],
+            "creative": {
+              "defects": [],
+              "concept_score": 3,
+              "critique_source": "deterministic",
+              "critique_fallback": true
+            },
+            "repairable": [],
+            "channel_fit": {
+              "gates": [],
+              "matched": [
+                "proces",
+                "viewer"
+              ],
+              "format_match": true,
+              "production_match": false
+            },
+            "specificity": {
+              "hook": 3,
+              "title": 2,
+              "payoff": 3
+            },
+            "uncertainty": [],
+            "evidence_refs": [
+              {
+                "id": "e1",
+                "url": "https://blackwing602.com/blogs/blackwing-blog/how-blackwing-pencils-are-made",
+                "title": "How Blackwing Pencils Are Made",
+                "summary": "Every pencil requires multiple coats of lacquer, and some designs require more than ten. A final matte or pearlescent topcoat is then applied to achieve the pencil's finished appea",
+                "provider": "exa",
+                "authority": "news",
+                "published_at": "2026-07-22T07:00:00+00:00"
+              }
+            ],
+            "classification": "EVERGREEN_OPPORTUNITY",
+            "outcome_pending": false,
+            "creative_quality": {
+              "lenses": [],
+              "scores": {
+                "payoff": {
+                  "score": 1,
+                  "reasons": [
+                    "no vague-promise or walkthrough defect"
+                  ],
+                  "evidence_ids": []
+                },
+                "curiosity": {
+                  "score": 1,
+                  "reasons": [
+                    "names the unknown the video resolves"
+                  ],
+                  "evidence_ids": []
+                },
+                "feasibility": {
+                  "score": 4,
+                  "reasons": [
+                    "a single-session screen or camera recording"
+                  ],
+                  "evidence_ids": []
+                },
+                "originality": {
+                  "score": 3,
+                  "reasons": [
+                    "no opportunity lens"
+                  ],
+                  "evidence_ids": []
+                },
+                "reach_potential": {
+                  "score": 0,
+                  "reasons": [
+                    "no mass-appeal signal found; it may still be a good niche video"
+                  ],
+                  "evidence_ids": []
+                },
+                "audience_relevance": {
+                  "score": 1,
+                  "reasons": [
+                    "shares no term with the channel's niche, audience or pillars"
+                  ],
+                  "evidence_ids": []
+                }
+              },
+              "defects": [],
+              "version": "creative-quality-2",
+              "defect_codes": [],
+              "primary_lens": null,
+              "near_duplicates": []
+            },
+            "deferred_reasons": [],
+            "opportunity_lens": null,
+            "algorithm_version": "ccie-qualification-2",
+            "evidence_authority": {
+              "news": 1,
+              "total": 1,
+              "video": 0,
+              "official": 0,
+              "authoritative": 0,
+              "social_discussion": 0
+            }
+          },
+          "rules_applied": [
+            "audience_relevance",
+            "creator_production_fit",
+            "evidence_quality",
+            "hook_packaging_potential",
+            "originality_differentiation",
+            "timeliness",
+            "verified_current_demand",
+            "viewer_value_payoff"
+          ],
+          "rejection_gates": [],
+          "algorithm_version": "ccie-editorial-1"
+        },
+        "premise_rank": {
+          "rank": 2,
+          "score": 12,
+          "reasons": {
+            "payoff": [
+              "no vague-promise or walkthrough defect"
+            ],
+            "evidence": [
+              "strongest cited source is news"
+            ],
+            "curiosity": [
+              "names the unknown the video resolves"
+            ],
+            "feasibility": [
+              "a single-session screen or camera recording"
+            ],
+            "originality": [
+              "no opportunity lens"
+            ],
+            "reach_potential": [
+              "no mass-appeal signal found; it may still be a good niche video"
+            ],
+            "audience_relevance": [
+              "shares no term with the channel's niche, audience or pillars"
+            ]
+          },
+          "verdict": "ACCEPT",
+          "duplicate_of": null
+        },
+        "_source_title": "Inside the Lacquer Layers of a Blackwing Pencil",
+        "evidence_refs": [
+          {
+            "id": "e1",
+            "url": "https://blackwing602.com/blogs/blackwing-blog/how-blackwing-pencils-are-made",
+            "title": "How Blackwing Pencils Are Made",
+            "summary": "Every pencil requires multiple coats of lacquer, and some designs require more than ten. A final matte or pearlescent topcoat is then applied to achieve the pencil's finished appea",
+            "provider": "exa",
+            "authority": "news",
+            "published_at": "2026-07-22T07:00:00+00:00"
+          }
+        ],
+        "qualification": {
+          "gates": [],
+          "demand": {
+            "indirect": 0,
+            "observed": 0,
+            "demand_match": false
+          },
+          "signals": [],
+          "creative": {
+            "defects": [],
+            "concept_score": 3,
+            "critique_source": "deterministic",
+            "critique_fallback": true
+          },
+          "repairable": [],
+          "channel_fit": {
+            "gates": [],
+            "matched": [
+              "proces",
+              "viewer"
+            ],
+            "format_match": true,
+            "production_match": false
+          },
+          "specificity": {
+            "hook": 3,
+            "title": 2,
+            "payoff": 3
+          },
+          "uncertainty": [],
+          "evidence_refs": [
+            {
+              "id": "e1",
+              "url": "https://blackwing602.com/blogs/blackwing-blog/how-blackwing-pencils-are-made",
+              "title": "How Blackwing Pencils Are Made",
+              "summary": "Every pencil requires multiple coats of lacquer, and some designs require more than ten. A final matte or pearlescent topcoat is then applied to achieve the pencil's finished appea",
+              "provider": "exa",
+              "authority": "news",
+              "published_at": "2026-07-22T07:00:00+00:00"
+            }
+          ],
+          "classification": "EVERGREEN_OPPORTUNITY",
+          "outcome_pending": false,
+          "creative_quality": {
+            "lenses": [],
+            "scores": {
+              "payoff": {
+                "score": 1,
+                "reasons": [
+                  "no vague-promise or walkthrough defect"
+                ],
+                "evidence_ids": []
+              },
+              "curiosity": {
+                "score": 1,
+                "reasons": [
+                  "names the unknown the video resolves"
+                ],
+                "evidence_ids": []
+              },
+              "feasibility": {
+                "score": 4,
+                "reasons": [
+                  "a single-session screen or camera recording"
+                ],
+                "evidence_ids": []
+              },
+              "originality": {
+                "score": 3,
+                "reasons": [
+                  "no opportunity lens"
+                ],
+                "evidence_ids": []
+              },
+              "reach_potential": {
+                "score": 0,
+                "reasons": [
+                  "no mass-appeal signal found; it may still be a good niche video"
+                ],
+                "evidence_ids": []
+              },
+              "audience_relevance": {
+                "score": 1,
+                "reasons": [
+                  "shares no term with the channel's niche, audience or pillars"
+                ],
+                "evidence_ids": []
+              }
+            },
+            "defects": [],
+            "version": "creative-quality-2",
+            "defect_codes": [],
+            "primary_lens": null,
+            "near_duplicates": []
+          },
+          "deferred_reasons": [],
+          "opportunity_lens": null,
+          "algorithm_version": "ccie-qualification-2",
+          "evidence_authority": {
+            "news": 1,
+            "total": 1,
+            "video": 0,
+            "official": 0,
+            "authoritative": 0,
+            "social_discussion": 0
+          }
+        },
+        "rules_applied": [],
+        "personalization": {
+          "learning_enabled": true,
+          "ranking_adjustment": 0.0
+        },
+        "refinement_plan": [
+          "the humor line is a random joke or 'be funny'; name the comic logic (misunderstanding, reversal, constraint, or the tool behaving unexpectedly)",
+          "empty humor",
+          "the premise holds no tension and names no open question, so it reads as a topic rather than a curious video; frame it as a question whose answer is not obvious, and name the specific thing the viewer will see happen",
+          "humor_mechanism: humor has no mechanism ('understated_detail') \u2014 the humor line is a random joke or 'be funny'; name the comic logic (misunderstanding, reversal, constraint, or the tool behaving unexpectedly)"
+        ],
+        "creative_defects": []
+      }
+    ],
+    "latency_ms": 117739,
+    "topic_name": "How is an ordinary pencil made from start to finish?",
+    "ai_fallback": false,
+    "source_plan": [
+      {
+        "role": "audience",
+        "reason": "what viewers already watch and ask about this subject (audience questions, not facts)",
+        "source": "youtube"
+      },
+      {
+        "role": "news",
+        "reason": "recent news coverage of the subject (at most 2 queries per run; it is rate limited)",
+        "source": "gdelt"
+      },
+      {
+        "role": "facts",
+        "feeds": 2,
+        "reason": "0 official and research feed(s) and 2 news feed(s) for education",
+        "source": "rss",
+        "categories": [
+          "education"
+        ],
+        "feed_classes": {
+          "news": 2
+        }
+      },
+      {
+        "role": "audience",
+        "reason": "public GitHub issues naming this subject (audience problems; keyless, rate limited)",
+        "source": "github_issues"
+      },
+      {
+        "role": "audience",
+        "reason": "Stack Exchange questions on this subject (audience problems; keyless, rate limited)",
+        "source": "stackexchange"
+      },
+      {
+        "role": "audience",
+        "reason": "Hacker News stories and comments on this subject (audience reaction; keyless, rate limited)",
+        "source": "hackernews"
+      },
+      {
+        "role": "facts",
+        "reason": "keyless web discovery via the private SearXNG instance (12 approved engines)",
+        "source": "searxng",
+        "provider": "searxng"
+      },
+      {
+        "role": "facts",
+        "reason": "recent web coverage of the subject (Tavily, at most 2 searches per run)",
+        "source": "tavily",
+        "provider": "tavily"
+      },
+      {
+        "role": "facts",
+        "reason": "semantic discovery of overlooked and adjacent angles (Exa, at most 2 searches per run)",
+        "source": "exa",
+        "provider": "exa"
+      },
+      {
+        "role": "facts",
+        "reason": "reads the top 1-2 authoritative pages to enrich their summaries (Firecrawl, at most 2 pages per run)",
+        "source": "firecrawl",
+        "provider": "firecrawl"
+      }
+    ],
+    "wall_seconds": 117.92,
+    "demand_counts": {
+      "OBSERVED_DEMAND": 4
+    },
+    "active_seconds": 117.74,
+    "budget_seconds": 900,
+    "demand_signals": [
+      "6fe992eb-8169-4656-8759-adf17344b5c8",
+      "edc0bcdc-a8f7-4c47-abab-72a7a959b980",
+      "2e579dc1-d834-4e84-8a4b-c89e198ecdcc",
+      "7a148da8-daca-44a2-a873-5f3d8bd80db1"
+    ],
+    "queued_seconds": 0.18,
+    "source_fallback": false,
+    "sources_skipped": [
+      {
+        "reason": "key configured but SocialCrawl disabled in admin",
+        "source": "socialcrawl"
+      },
+      {
+        "reason": "no credentials",
+        "source": "reddit"
+      },
+      {
+        "reason": "no credentials",
+        "source": "web_search"
+      },
+      {
+        "reason": "no credentials (Quora has no official search API; this needs a Brave Search key)",
+        "source": "quora"
+      },
+      {
+        "reason": "not a software / developer topic",
+        "source": "github_releases"
+      },
+      {
+        "reason": "not integrated",
+        "source": "x"
+      },
+      {
+        "reason": "not integrated",
+        "source": "instagram"
+      },
+      {
+        "reason": "not integrated",
+        "source": "tiktok"
+      },
+      {
+        "reason": "no documented public RSS or export; scraping is not used",
+        "source": "google_trends"
+      }
+    ],
+    "budget_exhausted": false,
+    "recovery_pending": 4,
+    "algorithm_version": "ccie-editorial-1",
+    "no_new_opportunities": false
+  }
+}

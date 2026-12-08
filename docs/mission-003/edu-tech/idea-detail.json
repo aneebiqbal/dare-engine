@@ -1,0 +1,1299 @@
+{
+  "id": "a7953099-791a-4d55-bd87-cd4786c4299d",
+  "topic_id": "946639bf-f2ef-497d-8f60-cefbddde2e2e",
+  "run_id": "dd9d39e0-0a6d-42fc-98c1-b7ce813181e2",
+  "fingerprint": "f7d45ab729a390a428aaf71f8f3494a781aedf18a18dfb6b1639f8120b5b21ba",
+  "title": "Fix The Loop Bug: Why Your Closures Share Data",
+  "angle": "CONTRADICTORY_ADVICE_TEST",
+  "audience": "Self-taught coders failing interview questions about loop closures",
+  "why_now": "Interview prep videos often simplify this into 'use let' without explaining why var fails, leaving beginners fragile (e4).",
+  "hook": "Your loop logs the same number six times.\nHere is exactly why.",
+  "promise": "The fix for the most common closure bug in under three minutes.",
+  "platform": "youtube_long",
+  "duration_seconds": 6,
+  "language": "English",
+  "production_effort": "medium",
+  "thumbnail_concept": "Split screen showing a code editor with var looping to six versus let looping sequentially, contrasting the output logs.",
+  "alternative_titles": [
+    "Why Variable Loops Share Data In JavaScript",
+    "Fixing The Loop Bug With Let Scoping",
+    "Understanding Closure Environment Records Visually"
+  ],
+  "sources": [
+    "https://start.dev/blog/javascript-closures"
+  ],
+  "editorial": {
+    "score": 70.0,
+    "verdict": "VIABLE",
+    "coverage": 0.5,
+    "rejected": false,
+    "breakdown": {
+      "timeliness": {
+        "rating": 4.0,
+        "weight": 5,
+        "anchor_4": "it matters this week, not last year",
+        "weighted": 5.0,
+        "evidenced": true
+      },
+      "evidence_quality": {
+        "rating": 3.0,
+        "weight": 5,
+        "anchor_4": "claims trace to legitimate sources",
+        "weighted": 3.75,
+        "evidenced": true
+      },
+      "audience_relevance": {
+        "rating": 2.0,
+        "weight": 20,
+        "anchor_4": "the intended audience clearly wants this",
+        "weighted": 10.0,
+        "evidenced": false
+      },
+      "viewer_value_payoff": {
+        "rating": 3.0,
+        "weight": 15,
+        "anchor_4": "the promised value is delivered inside",
+        "weighted": 11.25,
+        "evidenced": false
+      },
+      "creator_production_fit": {
+        "rating": 1.0,
+        "weight": 10,
+        "anchor_4": "the creator can actually make it",
+        "weighted": 2.5,
+        "evidenced": true
+      },
+      "verified_current_demand": {
+        "rating": 2.0,
+        "weight": 15,
+        "anchor_4": "permitted current evidence shows demand",
+        "weighted": 7.5,
+        "evidenced": true
+      },
+      "hook_packaging_potential": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "a strong opening and an honest title",
+        "weighted": 15.0,
+        "evidenced": false
+      },
+      "originality_differentiation": {
+        "rating": 4.0,
+        "weight": 15,
+        "anchor_4": "a distinguishable take, not a copy",
+        "weighted": 15.0,
+        "evidenced": true
+      }
+    },
+    "score_max": 100,
+    "uncertainty": 0.5,
+    "qualification": {
+      "gates": [],
+      "demand": {
+        "indirect": 1,
+        "observed": 0,
+        "demand_match": false
+      },
+      "signals": [
+        "f2ce57c7-05b7-4250-b686-aa3a4ed7149a"
+      ],
+      "creative": {
+        "defects": [],
+        "concept_score": 4,
+        "critique_source": "deterministic",
+        "critique_fallback": true
+      },
+      "repairable": [],
+      "channel_fit": {
+        "gates": [],
+        "matched": [
+          "coder",
+          "developer",
+          "engineer",
+          "test"
+        ],
+        "format_match": true,
+        "production_match": false
+      },
+      "specificity": {
+        "hook": 4,
+        "title": 3,
+        "payoff": 3
+      },
+      "uncertainty": [],
+      "evidence_refs": [
+        {
+          "id": "e10",
+          "url": "https://start.dev/blog/javascript-closures",
+          "title": "JavaScript closures explained with everyday code | Start.dev",
+          "summary": "## Closures capture variables, not values This is the rule that explains almost every closure question. A closure holds a live reference to a variable, not a snapshot of the value ",
+          "provider": "exa",
+          "authority": "news",
+          "published_at": "2026-09-02T00:00:00+00:00"
+        }
+      ],
+      "classification": "PRACTICAL_PROBLEM",
+      "outcome_pending": false,
+      "creative_quality": {
+        "lenses": [
+          {
+            "lens": "PRACTICAL_EXPERIMENT",
+            "fields": [
+              "demonstration"
+            ],
+            "reason": "the demonstration is a test: 'side-by-side'",
+            "evidence_ids": []
+          },
+          {
+            "lens": "UNEXPLORED_COMPARISON",
+            "fields": [
+              "demonstration"
+            ],
+            "reason": "compares two named things ('side-by-side') and no cited video already makes that comparison",
+            "evidence_ids": []
+          }
+        ],
+        "scores": {
+          "payoff": {
+            "score": 3,
+            "reasons": [
+              "promise names a reusable takeaway ('fix')",
+              "the payoff happens on camera (test)",
+              "no vague-promise or walkthrough defect"
+            ],
+            "evidence_ids": []
+          },
+          "curiosity": {
+            "score": 2,
+            "reasons": [
+              "title names a concrete subject and act",
+              "names the unknown the video resolves"
+            ],
+            "evidence_ids": []
+          },
+          "feasibility": {
+            "score": 4,
+            "reasons": [
+              "quick to produce: practical solution baseline: quick"
+            ],
+            "evidence_ids": []
+          },
+          "originality": {
+            "score": 4,
+            "reasons": [
+              "no copy, near-duplicate or generic format found"
+            ],
+            "evidence_ids": []
+          },
+          "reach_potential": {
+            "score": 2,
+            "reasons": [
+              "curiosity 2/4: a real open question",
+              "a payoff that travels without a trade audience"
+            ],
+            "evidence_ids": []
+          },
+          "audience_relevance": {
+            "score": 2,
+            "reasons": [
+              "matches the channel's niche/audience/pillars on: develo"
+            ],
+            "evidence_ids": []
+          }
+        },
+        "defects": [],
+        "version": "creative-quality-2",
+        "defect_codes": [],
+        "primary_lens": "PRACTICAL_EXPERIMENT",
+        "near_duplicates": []
+      },
+      "deferred_reasons": [],
+      "opportunity_lens": "PRACTICAL_EXPERIMENT",
+      "algorithm_version": "ccie-qualification-2",
+      "evidence_authority": {
+        "news": 1,
+        "total": 1,
+        "video": 0,
+        "official": 0,
+        "authoritative": 0,
+        "social_discussion": 0
+      }
+    },
+    "rules_applied": [
+      "audience_relevance",
+      "creator_production_fit",
+      "evidence_quality",
+      "hook_packaging_potential",
+      "originality_differentiation",
+      "timeliness",
+      "verified_current_demand",
+      "viewer_value_payoff"
+    ],
+    "rejection_gates": [],
+    "algorithm_version": "ccie-editorial-1"
+  },
+  "rules_applied": [
+    {
+      "slug": "platform_access_policy",
+      "version": 1
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "version": 1
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "version": 1
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "version": 1
+    },
+    {
+      "slug": "yt_live_discovery",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "version": 1
+    },
+    {
+      "slug": "yt_longform_originality",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "version": 1
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "version": 1
+    }
+  ],
+  "claims": [
+    {
+      "id": "c86800d1ef7",
+      "kind": "factual",
+      "text": "You wrote a simple loop.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:0",
+      "sentence": "You wrote a simple loop.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "You wrote a simple loop.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    },
+    {
+      "id": "cfb95810f9c",
+      "kind": "factual",
+      "text": "You added a timeout.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:0",
+      "sentence": "You added a timeout.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "You added a timeout.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    },
+    {
+      "id": "cf8c2003824",
+      "kind": "factual",
+      "text": "Most tutorials tell you to just swap var for let.",
+      "reason": "no stored source supports this comparison",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:1",
+      "sentence": "Most tutorials tell you to just swap var for let.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "Most tutorials tell you to just swap var for let.",
+      "source_ids": [],
+      "explanation": "no stored source supports this comparison",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    },
+    {
+      "id": "c27b766cb47",
+      "kind": "factual",
+      "text": "The inner function captures that single reference, not the value at that moment.",
+      "reason": "the source states this (71% of its terms)",
+      "source": {
+        "id": "e8",
+        "url": "https://start.dev/blog/javascript-closures",
+        "title": "JavaScript closures explained with everyday code | Start.dev",
+        "relation": "supports",
+        "authority": "news",
+        "published_at": "2026-09-02T05:00:00+05:00"
+      },
+      "status": "SUPPORTED",
+      "excerpt": "A closure holds a live reference to a variable, not a snapshot of the value it had when the function was created. ``` let message = \"first\" function show() { console.log(message) } message = \"second\" show() // second ``` `show` was created while `message` was \"first\", but it prints \"second\" because ",
+      "location": "beat:3",
+      "sentence": "The inner function captures that single reference, not the value at that moment.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "",
+      "normalized": "The inner function captures that single reference, not the value at that moment.",
+      "source_ids": [
+        "e8",
+        "e4"
+      ],
+      "explanation": "the source states this (71% of its terms)",
+      "script_version": 1,
+      "evidence_overlap": 0.571,
+      "source_authority": "news",
+      "related_source_ids": [
+        "e4"
+      ],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    },
+    {
+      "id": "c5397fdaf6c",
+      "kind": "factual",
+      "text": "For var, there is only one slot in that backpack.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:4",
+      "sentence": "For var, there is only one slot in that backpack.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "For var, there is only one slot in that backpack.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    },
+    {
+      "id": "c6af4f08891",
+      "kind": "factual",
+      "text": "This maps variable names to their locations in memory. f2 defines this as an internal object for mapping names. f4 explains that captured variables are stored on the heap to outlive the call.",
+      "reason": "no source names f2",
+      "source": {
+        "id": "e30",
+        "url": "https://www.youtube.com/watch?v=vKJpN5FAeF4",
+        "title": "Closures Explained in 100 Seconds // Tricky JavaScript Interview Prep",
+        "relation": "supports",
+        "authority": "video",
+        "published_at": "2021-06-17T21:02:19+05:00"
+      },
+      "status": "UNSUPPORTED",
+      "excerpt": "Closures Explained in 100 Seconds // Tricky JavaScript Interview Prep.",
+      "location": "beat:5",
+      "sentence": "This maps variable names to their locations in memory. f2 defines this as an internal object for mapping names. f4 explains that captured variables are stored on the heap to outlive the call.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "This maps variable names to their locations in memory. f2 defines this as an internal object for mapping names. f4 explains that captured variables are stored on the heap to outlive the call.",
+      "source_ids": [
+        "e30",
+        "e4",
+        "e2"
+      ],
+      "explanation": "no source names f2",
+      "script_version": 1,
+      "evidence_overlap": 0.067,
+      "source_authority": "video",
+      "related_source_ids": [
+        "e4",
+        "e2"
+      ],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    },
+    {
+      "id": "c13d5fb3465",
+      "kind": "factual",
+      "text": "This prevents the overwriting problem we saw with var. [RESULT: The console logs 0, 1, 2, 3, 4, 5 sequentially.]",
+      "reason": "no stored source states this figure",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:7",
+      "sentence": "This prevents the overwriting problem we saw with var. [RESULT: The console logs 0, 1, 2, 3, 4, 5 sequentially.]",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "This prevents the overwriting problem we saw with var. [RESULT: The console logs 0, 1, 2, 3, 4, 5 sequentially.].",
+      "source_ids": [],
+      "explanation": "no stored source states this figure",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    },
+    {
+      "id": "c975241d630",
+      "kind": "factual",
+      "text": "The fix for the most common closure bug in under three minutes.",
+      "reason": "no stored source supports this comparison",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "payoff",
+      "sentence": "The fix for the most common closure bug in under three minutes.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "The fix for the most common closure bug in under three minutes.",
+      "source_ids": [],
+      "explanation": "no stored source supports this comparison",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    }
+  ],
+  "script": {
+    "hook": "Your loop logs the same number six times.\nHere is exactly why.",
+    "angle": "CONTRADICTORY_ADVICE_TEST",
+    "title": "Fix The Loop Bug: Why Your Closures Share Data",
+    "payoff": "The fix for the most common closure bug in under three minutes.",
+    "shorts": [
+      {
+        "hook": "Most tutorials tell you to just swap var for let.",
+        "title": "The Common Advice",
+        "script": "Most tutorials tell you to just swap var for let. They say it fixes the scope. But that advice is fragile. If you don't understand why, you will fail the interview. You need to know what the engine is actually holding in memory. So we are going to test the rule of live references.",
+        "source": "script_excerpt",
+        "from_beat": "The Common Advice"
+      },
+      {
+        "hook": "Every time a function runs, the engine creates an Environment Record.",
+        "title": "Engine Mechanics",
+        "script": "Every time a function runs, the engine creates an Environment Record. This maps variable names to their locations in memory. f2 defines this as an internal object for mapping names. f4 explains that captured variables are stored on the heap to outlive the call. The engine does not move variables from stack to heap literally as f3 notes.",
+        "source": "script_excerpt",
+        "from_beat": "Engine Mechanics"
+      }
+    ],
+    "why_now": "Interview prep videos often simplify this into 'use let' without explaining why var fails, leaving beginners fragile (e4).",
+    "audience": "Self-taught coders failing interview questions about loop closures",
+    "narrative": [
+      {
+        "beat": "Hook",
+        "role": "curiosity",
+        "show": "Screen share of a code editor with a for loop and console.log output showing '6, 6, 6, 6, 6, 6'.",
+        "broll": "Capture this. Screen share of a code editor with a for loop and console.log output showing '6, 6, 6, 6, 6, 6'.",
+        "sound": "Room tone. No music under the question.",
+        "action": "Ask the question to the lens and stop.",
+        "camera": "Close-up. Eyes to the lens, then the object.",
+        "visual": "Screen share of a code editor with a for loop and console.log output showing '6, 6, 6, 6, 6, 6'.",
+        "editing": "Cut before the answer.",
+        "purpose": "Show the bug instantly to validate their pain.",
+        "narration": "You wrote a simple loop.\nYou added a timeout.\nYou expected numbers one through six.\nInstead, you see six sixes.\nIt looks like your brain broke, but it didn't.\nThe JavaScript engine is just doing something very specific with memory.\nI will show you exactly why this happens in under three minutes.\nAnd I will show you the fix that doesn't feel like a trick.\nLet's look at the code causing the failure right now.",
+        "transition": "Hard cut to the setup.",
+        "duration_seconds": 15
+      },
+      {
+        "beat": "The Common Advice",
+        "role": "setup",
+        "show": "Text overlay: 'Common Advice: Use Let.' Then switch to a clean code editor.",
+        "broll": "Capture this. Text overlay: 'Common Advice: Use Let.' Then switch to a clean code editor.",
+        "sound": "Light room tone.",
+        "action": "Show the setup you will use. Name it in one line.",
+        "camera": "Medium shot, then the setup filling the frame.",
+        "visual": "Text overlay: 'Common Advice: Use Let.' Then switch to a clean code editor.",
+        "editing": "One setup shot. No montage.",
+        "purpose": "Show why 'use let' is insufficient understanding.",
+        "narration": "Most tutorials tell you to just swap var for let.\nThey say it fixes the scope.\nBut that advice is fragile.\nIf you don't understand why, you will fail the interview.\nYou need to know what the engine is actually holding in memory.\nSo we are going to test the rule of live references.\nI am going to set up two identical loops side by side.\nOne with var.\nOne with let.\nWe will see them crash and fly.",
+        "on_screen": "'Common Advice: Use Let.' Then switch to a clean code editor.",
+        "transition": "Cut to the first discovery.",
+        "duration_seconds": 30
+      },
+      {
+        "beat": "Setup Var Loop",
+        "role": "discovery",
+        "show": "Code editor showing: for (var i = 0; i < 6; i++) { setTimeout(() => console.log(i), 100); }",
+        "broll": "Capture this. Code editor showing: for (var i = 0; i < 6; i++) { setTimeout(() => console.log(i), 100); }",
+        "sound": "Keep the room. No whoosh.",
+        "action": "Do the step on camera. Let the result appear on screen.",
+        "camera": "Screen or hands, large enough to read.",
+        "visual": "Code editor showing: for (var i = 0; i < 6; i++) { setTimeout(() => console.log(i), 100); }",
+        "editing": "Cut on the action. Hold on what appears.",
+        "purpose": "Establish the baseline failure mode.",
+        "narration": "Here is the classic setup.\nA standard for loop using var.\nThe variable i increments from zero to five.\nThen it hits six.\nWe wrap a console.log in a setTimeout.\nThat delay is crucial.\nIt pushes the execution outside the current loop cycle.\nThis gives me time to see exactly what i references later.\nWatch closely as I run this first version.",
+        "transition": "Cut to the next step.",
+        "duration_seconds": 25
+      },
+      {
+        "beat": "Observation Var Failure",
+        "role": "escalation",
+        "show": "Console output appears. All logs are '6'. Zoom in on the number six repeatedly.",
+        "broll": "Capture this. Console output appears. All logs are '6'. Zoom in on the number six repeatedly.",
+        "sound": "Drop any music under this step.",
+        "action": "Do the harder step. Stay with the difficulty.",
+        "camera": "Tighter on the problem, then the attempt.",
+        "visual": "Console output appears. All logs are '6'. Zoom in on the number six repeatedly.",
+        "editing": "Shorter cuts. Hold when something almost fails.",
+        "purpose": "Highlight the live reference issue visually.",
+        "narration": "Look at the console.\nSix sixes.\nNot one through six.\nJust six.\nWhy?\nBecause var does not create a new binding for each iteration.\nIt creates one single variable in the outer scope.\nThe inner function captures that single reference, not the value at that moment.\nBy the time the timeouts fire, i is already six.",
+        "transition": "Cut into the turn.",
+        "duration_seconds": 25
+      },
+      {
+        "beat": "The Mental Model",
+        "role": "discovery",
+        "show": "Graphic of a Backpack. Arrows point to items inside being replaced.",
+        "broll": "Capture this. Graphic of a Backpack. Arrows point to items inside being replaced.",
+        "sound": "Keep the room. No whoosh.",
+        "action": "Do the step on camera. Let the result appear on screen.",
+        "camera": "Screen or hands, large enough to read.",
+        "visual": "Graphic of a Backpack. Arrows point to items inside being replaced.",
+        "editing": "Cut on the action. Hold on what appears.",
+        "purpose": "Introduce the backpack analogy for clarity.",
+        "narration": "Think of the closure like a backpack you carry with you.\nFor var, there is only one slot in that backpack.\nEvery iteration puts a new item in that same slot.\nWhen you finally open the bag, you see the last item you put in.\nThis is what f8 calls capturing variables, not values.\nThe variable lives on, but its value changes until it stops.",
+        "transition": "Cut to the next step.",
+        "duration_seconds": 30
+      },
+      {
+        "beat": "Engine Mechanics",
+        "role": "escalation",
+        "show": "Diagram showing Function Call Stack and Heap. An arrow from Stack to Heap labeled 'Closure'.",
+        "broll": "Capture this. Diagram showing Function Call Stack and Heap. An arrow from Stack to Heap labeled 'Closure'.",
+        "sound": "Drop any music under this step.",
+        "action": "Do the harder step. Stay with the difficulty.",
+        "camera": "Tighter on the problem, then the attempt.",
+        "visual": "Diagram showing Function Call Stack and Heap. An arrow from Stack to Heap labeled 'Closure'.",
+        "editing": "Shorter cuts. Hold when something almost fails.",
+        "purpose": "Explain Environment Records and heap storage.",
+        "narration": "Every time a function runs, the engine creates an Environment Record.\nThis maps variable names to their locations in memory.\nf2 defines this as an internal object for mapping names.\nf4 explains that captured variables are stored on the heap to outlive the call.\nThe engine does not move variables from stack to heap literally as f3 notes.\nIt keeps a reference to that heap environment alive.",
+        "transition": "Cut into the turn.",
+        "duration_seconds": 35
+      },
+      {
+        "beat": "Setup Let Loop",
+        "role": "humor",
+        "show": "Code editor showing: for (let i = 0; i < 6; i++) { setTimeout(() => console.log(i), 100); }",
+        "broll": "Capture this. Code editor showing: for (let i = 0; i < 6; i++) { setTimeout(() => console.log(i), 100); }",
+        "sound": "Humor cue. One dry aside, then silence.",
+        "action": "One dry aside, then back to the point.",
+        "camera": "Same frame as the previous shot.",
+        "visual": "Code editor showing: for (let i = 0; i < 6; i++) { setTimeout(() => console.log(i), 100); }",
+        "editing": "Leave the pause. Cut any explanation of the joke.",
+        "purpose": "Introduce the fix with proper scoping.",
+        "narration": "Now we switch to let.\nThis changes the scope rules entirely.\nWith let, a new binding is created for each loop iteration.\nThis means each closure gets its own isolated variable slot.\nThe engine allocates distinct heap storage for each iteration's i.\nI am going to run this modified code now.\nWatch the console output closely.",
+        "transition": "Cut back to the point.",
+        "duration_seconds": 25
+      },
+      {
+        "beat": "Observation Let Success",
+        "role": "twist",
+        "show": "Placeholder for console output. Text: 'WATCH FOR SEQUENTIAL OUTPUT'.",
+        "broll": "Capture this. Placeholder for console output. Text: 'WATCH FOR SEQUENTIAL OUTPUT'.",
+        "sound": "Quiet under the turn.",
+        "action": "Say the turn in one line. Show the thing that changes it.",
+        "camera": "The reveal fills the frame.",
+        "visual": "Placeholder for console output. Text: 'WATCH FOR SEQUENTIAL OUTPUT'.",
+        "editing": "Hold the reveal. No cutaway during the line.",
+        "purpose": "Demonstrate the fix visually (Future Tense).",
+        "narration": "As each timeout fires, we should see a different number.\nBecause each closure holds a reference to its own unique binding.\nThe variable i from iteration zero is separate from iteration one.\nThis prevents the overwriting problem we saw with var.\n[RESULT: The console logs 0, 1, 2, 3, 4, 5 sequentially.]",
+        "transition": "Cut to the payoff.",
+        "duration_seconds": 25
+      },
+      {
+        "beat": "Payoff",
+        "role": "payoff",
+        "show": "Split screen. Left: Var Loop (Fail). Right: Let Loop (Success). Text: 'Capture Reference vs Capture Value'.",
+        "broll": "Capture this. Split screen. Left: Var Loop (Fail). Right: Let Loop (Success). Text: 'Capture Reference vs Capture Value'.",
+        "sound": "Let the last line sit. No button sting.",
+        "action": "State what the viewer can do now. Show it once.",
+        "camera": "You and the result in one frame.",
+        "visual": "Split screen. Left: Var Loop (Fail). Right: Let Loop (Success). Text: 'Capture Reference vs Capture Value'.",
+        "editing": "End on the result, not on a goodbye.",
+        "purpose": "Summarize the lesson for interview readiness.",
+        "narration": "The fix is not just syntax.\nIt is about scope isolation.\nVar shares one reference.\nLet creates many distinct ones.\nThis visual contrast proves why let solves the bug.\nYou now understand the mechanism, not just the rule.\nThis prepares you for the deeper questions in any technical interview.\nThe bug is fixed because the memory model changes.",
+        "transition": "End.",
+        "duration_seconds": 20
+      }
+    ],
+    "shot_list": [
+      "Hook: Screen share of a code editor with a for loop and console.log output showing '6, 6, 6, 6, 6, 6'.",
+      "The Common Advice: Text overlay: 'Common Advice: Use Let.' Then switch to a clean code editor.",
+      "Setup Var Loop: Code editor showing: for (var i = 0; i < 6; i++) { setTimeout(() => console.log(i), 100); }",
+      "Observation Var Failure: Console output appears. All logs are '6'. Zoom in on the number six repeatedly.",
+      "The Mental Model: Graphic of a Backpack. Arrows point to items inside being replaced.",
+      "Engine Mechanics: Diagram showing Function Call Stack and Heap. An arrow from Stack to Heap labeled 'Closure'.",
+      "Setup Let Loop: Code editor showing: for (let i = 0; i < 6; i++) { setTimeout(() => console.log(i), 100); }",
+      "Observation Let Success: Placeholder for console output. Text: 'WATCH FOR SEQUENTIAL OUTPUT'.",
+      "Payoff: Split screen. Left: Var Loop (Fail). Right: Let Loop (Success). Text: 'Capture Reference vs Capture Value'."
+    ],
+    "structure": [
+      {
+        "beat": "Hook",
+        "point": "Show the bug instantly to validate their pain.",
+        "fact_ids": []
+      },
+      {
+        "beat": "The Common Advice",
+        "point": "Show why 'use let' is insufficient understanding.",
+        "fact_ids": []
+      },
+      {
+        "beat": "Setup Var Loop",
+        "point": "Establish the baseline failure mode.",
+        "fact_ids": []
+      },
+      {
+        "beat": "Observation Var Failure",
+        "point": "Highlight the live reference issue visually.",
+        "fact_ids": [
+          "f8"
+        ]
+      },
+      {
+        "beat": "The Mental Model",
+        "point": "Introduce the backpack analogy for clarity.",
+        "fact_ids": [
+          "f9"
+        ]
+      },
+      {
+        "beat": "Engine Mechanics",
+        "point": "Explain Environment Records and heap storage.",
+        "fact_ids": [
+          "f2",
+          "f3",
+          "f4"
+        ]
+      },
+      {
+        "beat": "Setup Let Loop",
+        "point": "Introduce the fix with proper scoping.",
+        "fact_ids": []
+      },
+      {
+        "beat": "Observation Let Success",
+        "point": "Demonstrate the fix visually (Future Tense).",
+        "fact_ids": [
+          "f8"
+        ]
+      },
+      {
+        "beat": "Payoff",
+        "point": "Summarize the lesson for interview readiness.",
+        "fact_ids": []
+      }
+    ],
+    "topped_up": false,
+    "plan_bound": true,
+    "word_count": 570,
+    "model_calls": 1,
+    "next_action": "Fact-check 7 flagged claim(s): correct, re-source or remove each one before approval.",
+    "claim_review": {
+      "version": "clipdesk-claim-review-1",
+      "excluded": {
+        "framing": 49,
+        "opinion": 3,
+        "question": 1,
+        "creative_direction": 2,
+        "proposed_experiment": 7
+      }
+    },
+    "package_error": null,
+    "used_fact_ids": [
+      "f2",
+      "f3",
+      "f4",
+      "f8",
+      "f9"
+    ],
+    "package_source": "deterministic+model",
+    "recording_prep": [
+      "Set up and rehearse the demonstration: I write a `var i` loop with a setTimeout. I run it and watch all timeouts log `6`. Then I switch to `let i` and run it again, watching each timeout log its own number, visually contrasting the two behaviors side-by-side.",
+      "Make sure the end result is captured on camera: The before/after code change directly causing the output shift from identical numbers to sequential numbers.",
+      "Prepare the on-screen visuals in order: Screen share of a code editor with a for loop and console.log output showing '6, 6, 6, 6, 6, 6'.; Text overlay: 'Common Advice: Use Let.' Then switch to a clean code editor.; Code editor showing: for (var i = 0; i < 6; i++) { setTimeout(() => console.log(i), 100); }; Console output appears. All logs are '6'. Zoom in on the number six repeatedly.",
+      "Rehearse the opening line: Your loop logs the same number six times.\nHere is exactly why."
+    ],
+    "repaired_beats": [],
+    "package_missing": [],
+    "package_pending": [],
+    "alternative_hooks": [
+      "Your loop logs the same number six times.\nHere is exactly why.",
+      "Your loop logs the same number six times. Here is exactly why."
+    ],
+    "demo_requirements": [
+      "I write a `var i` loop with a setTimeout. I run it and watch all timeouts log `6`. Then I switch to `let i` and run it again, watching each timeout log its own number, visually contrasting the two behaviors side-by-side."
+    ],
+    "estimated_minutes": 6,
+    "experiment_status": "PROPOSED_EXPERIMENT",
+    "production_effort": "medium",
+    "repaired_sections": [],
+    "thumbnail_concept": "Split screen showing a code editor with var looping to six versus let looping sequentially, contrasting the output logs.",
+    "alternative_titles": [
+      "Why Variable Loops Share Data In JavaScript",
+      "Fixing The Loop Bug With Let Scoping",
+      "Understanding Closure Environment Records Visually"
+    ],
+    "broll_requirements": [
+      "Screen share of a code editor with a for loop and console.log output showing '6, 6, 6, 6, 6, 6'.",
+      "Text overlay: 'Common Advice: Use Let.' Then switch to a clean code editor.",
+      "Code editor showing: for (var i = 0; i < 6; i++) { setTimeout(() => console.log(i), 100); }",
+      "Console output appears. All logs are '6'. Zoom in on the number six repeatedly.",
+      "Graphic of a Backpack. Arrows point to items inside being replaced.",
+      "Diagram showing Function Call Stack and Heap. An arrow from Stack to Heap labeled 'Closure'.",
+      "Code editor showing: for (let i = 0; i < 6; i++) { setTimeout(() => console.log(i), 100); }",
+      "Placeholder for console output. Text: 'WATCH FOR SEQUENTIAL OUTPUT'."
+    ],
+    "publishing_description": "This video demonstrates why a standard variable loop in JavaScript logs the same number repeatedly. It contrasts this behavior with using let to achieve sequential logging. The explanation covers environment records and heap storage mechanics."
+  },
+  "status": "candidate",
+  "current_version": 1,
+  "edited_fields": [],
+  "created_at": "2026-12-08T20:54:09.318252+05:00",
+  "updated_at": "2026-12-08T20:56:00.226410+05:00",
+  "production_status": "idea",
+  "production_notes": null,
+  "checklist": {},
+  "platform_drafts": {},
+  "recording_id": null,
+  "owner_id": "dac17a9b-615b-40e9-b7a0-52c7d942bb7d",
+  "editorial_review": null,
+  "claim_resolutions": [],
+  "rejection_reason": null,
+  "channel_id": "cdc8efbe-3fe9-48f9-8f2b-8154a5c7ede2",
+  "approved_version": null,
+  "approval_fingerprint": null,
+  "opportunity_type": "PRACTICAL_PROBLEM",
+  "demand_signal_ids": [
+    "d693f8d1-2b03-435d-942a-4bf194caec9c",
+    "aef990e8-589a-44ce-83fa-db9afe7198b4",
+    "e2ab26de-4edd-4771-bba5-42bc630f192a",
+    "f2ce57c7-05b7-4250-b686-aa3a4ed7149a",
+    "2b33f5ea-e6aa-47fb-9440-3c9a60a3b7c6"
+  ],
+  "angles": [
+    {
+      "angle": "Open on this frustration: Developers struggle with the 'live reference' trap where `var` variables are shared across all iterations of a loop, causing incorrect outputs.. Show one fix a stranger can follow in one sitting",
+      "source": "deterministic_fallback",
+      "approach": "audience_frustration",
+      "why_original": "the video starts from a problem a person hit, not a spec sheet"
+    },
+    {
+      "angle": "Make Fix The Loop Bug: Why Your Closures Share Data visible and entertaining in one sitting, with one payoff a stranger understands",
+      "source": "deterministic_fallback",
+      "approach": "accessible_demonstration",
+      "why_original": "accessible and filmable, not a technical comparison"
+    }
+  ],
+  "gaps": [
+    {
+      "gaps": [],
+      "added": 0,
+      "round": 1,
+      "skipped": "the evidence already holds 27 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
+      "sources": [
+        "youtube"
+      ]
+    }
+  ],
+  "qualification": {
+    "gates": [],
+    "demand": {
+      "indirect": 1,
+      "observed": 0,
+      "demand_match": false
+    },
+    "signals": [
+      "f2ce57c7-05b7-4250-b686-aa3a4ed7149a"
+    ],
+    "creative": {
+      "defects": [],
+      "concept_score": 4,
+      "critique_source": "deterministic",
+      "critique_fallback": true
+    },
+    "repairable": [],
+    "channel_fit": {
+      "gates": [],
+      "matched": [
+        "coder",
+        "developer",
+        "engineer",
+        "test"
+      ],
+      "format_match": true,
+      "production_match": false
+    },
+    "specificity": {
+      "hook": 4,
+      "title": 3,
+      "payoff": 3
+    },
+    "uncertainty": [],
+    "evidence_refs": [
+      {
+        "id": "e10",
+        "url": "https://start.dev/blog/javascript-closures",
+        "title": "JavaScript closures explained with everyday code | Start.dev",
+        "summary": "## Closures capture variables, not values This is the rule that explains almost every closure question. A closure holds a live reference to a variable, not a snapshot of the value ",
+        "provider": "exa",
+        "authority": "news",
+        "published_at": "2026-09-02T00:00:00+00:00"
+      }
+    ],
+    "classification": "PRACTICAL_PROBLEM",
+    "outcome_pending": false,
+    "creative_quality": {
+      "lenses": [
+        {
+          "lens": "PRACTICAL_EXPERIMENT",
+          "fields": [
+            "demonstration"
+          ],
+          "reason": "the demonstration is a test: 'side-by-side'",
+          "evidence_ids": []
+        },
+        {
+          "lens": "UNEXPLORED_COMPARISON",
+          "fields": [
+            "demonstration"
+          ],
+          "reason": "compares two named things ('side-by-side') and no cited video already makes that comparison",
+          "evidence_ids": []
+        }
+      ],
+      "scores": {
+        "payoff": {
+          "score": 3,
+          "reasons": [
+            "promise names a reusable takeaway ('fix')",
+            "the payoff happens on camera (test)",
+            "no vague-promise or walkthrough defect"
+          ],
+          "evidence_ids": []
+        },
+        "curiosity": {
+          "score": 2,
+          "reasons": [
+            "title names a concrete subject and act",
+            "names the unknown the video resolves"
+          ],
+          "evidence_ids": []
+        },
+        "feasibility": {
+          "score": 4,
+          "reasons": [
+            "quick to produce: practical solution baseline: quick"
+          ],
+          "evidence_ids": []
+        },
+        "originality": {
+          "score": 4,
+          "reasons": [
+            "no copy, near-duplicate or generic format found"
+          ],
+          "evidence_ids": []
+        },
+        "reach_potential": {
+          "score": 2,
+          "reasons": [
+            "curiosity 2/4: a real open question",
+            "a payoff that travels without a trade audience"
+          ],
+          "evidence_ids": []
+        },
+        "audience_relevance": {
+          "score": 2,
+          "reasons": [
+            "matches the channel's niche/audience/pillars on: develo"
+          ],
+          "evidence_ids": []
+        }
+      },
+      "defects": [],
+      "version": "creative-quality-2",
+      "defect_codes": [],
+      "primary_lens": "PRACTICAL_EXPERIMENT",
+      "near_duplicates": []
+    },
+    "deferred_reasons": [],
+    "opportunity_lens": "PRACTICAL_EXPERIMENT",
+    "algorithm_version": "ccie-qualification-2",
+    "evidence_authority": {
+      "news": 1,
+      "total": 1,
+      "video": 0,
+      "official": 0,
+      "authoritative": 0,
+      "social_discussion": 0
+    }
+  },
+  "concept": {
+    "effort": "quick",
+    "premise": "Test the advice from e10 about live references against the common bug in for loops to show why var captures the variable, not the value.",
+    "archetype": "MYTH_TESTING",
+    "mechanism": "e10",
+    "demonstration": "I write a `var i` loop with a setTimeout. I run it and watch all timeouts log `6`. Then I switch to `let i` and run it again, watching each timeout log its own number, visually contrasting the two behaviors side-by-side.",
+    "visible_result": "The before/after code change directly causing the output shift from identical numbers to sequential numbers.",
+    "humor_mechanism": "Role reversal of the variable itself, treating it as a shared object rather than an independent value.",
+    "audience_problem": "Developers struggle with the 'live reference' trap where `var` variables are shared across all iterations of a loop, causing incorrect outputs.",
+    "existing_coverage": [],
+    "experiment_status": "PROPOSED_EXPERIMENT",
+    "why_keep_watching": "Because you need to see the code execute twice to understand why the fix works, not just hear about it.",
+    "unique_contribution": "Contrasts var vs let specifically around the 'live reference' rule, whereas e4 only notes engines don't move variables but doesn't show the visual failure.",
+    "viewer_transformation": "From debugging mysterious identical outputs to diagnosing scope chains instantly."
+  },
+  "assignee_id": null,
+  "assigned_by": null,
+  "assigned_at": null,
+  "due_date": null,
+  "priority": "high",
+  "channel_name": "Code Craft Explained",
+  "versions": [
+    {
+      "id": "8224803c-e911-4dad-b65c-5d77eade681c",
+      "version": 1,
+      "edit_note": "generated",
+      "created_at": "2026-12-08T20:55:56.167272+05:00"
+    }
+  ],
+  "blocking_claims": [
+    {
+      "id": "c86800d1ef7",
+      "kind": "factual",
+      "text": "You wrote a simple loop.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:0",
+      "sentence": "You wrote a simple loop.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "You wrote a simple loop.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    },
+    {
+      "id": "cfb95810f9c",
+      "kind": "factual",
+      "text": "You added a timeout.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:0",
+      "sentence": "You added a timeout.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "You added a timeout.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    },
+    {
+      "id": "cf8c2003824",
+      "kind": "factual",
+      "text": "Most tutorials tell you to just swap var for let.",
+      "reason": "no stored source supports this comparison",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:1",
+      "sentence": "Most tutorials tell you to just swap var for let.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "Most tutorials tell you to just swap var for let.",
+      "source_ids": [],
+      "explanation": "no stored source supports this comparison",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    },
+    {
+      "id": "c5397fdaf6c",
+      "kind": "factual",
+      "text": "For var, there is only one slot in that backpack.",
+      "reason": "no stored source states this",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:4",
+      "sentence": "For var, there is only one slot in that backpack.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "For var, there is only one slot in that backpack.",
+      "source_ids": [],
+      "explanation": "no stored source states this",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    },
+    {
+      "id": "c6af4f08891",
+      "kind": "factual",
+      "text": "This maps variable names to their locations in memory. f2 defines this as an internal object for mapping names. f4 explains that captured variables are stored on the heap to outlive the call.",
+      "reason": "no source names f2",
+      "source": {
+        "id": "e30",
+        "url": "https://www.youtube.com/watch?v=vKJpN5FAeF4",
+        "title": "Closures Explained in 100 Seconds // Tricky JavaScript Interview Prep",
+        "relation": "supports",
+        "authority": "video",
+        "published_at": "2021-06-17T21:02:19+05:00"
+      },
+      "status": "UNSUPPORTED",
+      "excerpt": "Closures Explained in 100 Seconds // Tricky JavaScript Interview Prep.",
+      "location": "beat:5",
+      "sentence": "This maps variable names to their locations in memory. f2 defines this as an internal object for mapping names. f4 explains that captured variables are stored on the heap to outlive the call.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "This maps variable names to their locations in memory. f2 defines this as an internal object for mapping names. f4 explains that captured variables are stored on the heap to outlive the call.",
+      "source_ids": [
+        "e30",
+        "e4",
+        "e2"
+      ],
+      "explanation": "no source names f2",
+      "script_version": 1,
+      "evidence_overlap": 0.067,
+      "source_authority": "video",
+      "related_source_ids": [
+        "e4",
+        "e2"
+      ],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    },
+    {
+      "id": "c13d5fb3465",
+      "kind": "factual",
+      "text": "This prevents the overwriting problem we saw with var. [RESULT: The console logs 0, 1, 2, 3, 4, 5 sequentially.]",
+      "reason": "no stored source states this figure",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "beat:7",
+      "sentence": "This prevents the overwriting problem we saw with var. [RESULT: The console logs 0, 1, 2, 3, 4, 5 sequentially.]",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "This prevents the overwriting problem we saw with var. [RESULT: The console logs 0, 1, 2, 3, 4, 5 sequentially.].",
+      "source_ids": [],
+      "explanation": "no stored source states this figure",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    },
+    {
+      "id": "c975241d630",
+      "kind": "factual",
+      "text": "The fix for the most common closure bug in under three minutes.",
+      "reason": "no stored source supports this comparison",
+      "source": null,
+      "status": "UNSUPPORTED",
+      "excerpt": "",
+      "location": "payoff",
+      "sentence": "The fix for the most common closure bug in under three minutes.",
+      "validator": "clipdesk-claim-review-1",
+      "correction": "Attach a source that states this, say it as your own view (\"In my experience\u2026\"), or remove it.",
+      "normalized": "The fix for the most common closure bug in under three minutes.",
+      "source_ids": [],
+      "explanation": "no stored source supports this comparison",
+      "script_version": 1,
+      "evidence_overlap": 0.0,
+      "source_authority": null,
+      "related_source_ids": [],
+      "script_fingerprint": "e8f25dab2731d0b271c49a125d3dd7020ea68ac7732c6c7198cadc6fd4724f1d"
+    }
+  ],
+  "readiness": "NEEDS_FACT_CHECK",
+  "delivery": {
+    "narration": "ready",
+    "package": "complete",
+    "recordable": true,
+    "pending_fields": []
+  },
+  "recommendation": {
+    "state": "complete",
+    "missing": [],
+    "checks": {
+      "title": true,
+      "premise": true,
+      "audience": true,
+      "evidence": true,
+      "hook": true,
+      "spoken_script": true,
+      "narrative": true,
+      "scenes": true,
+      "examples": true,
+      "visual_instructions": true,
+      "shot_list": true,
+      "recording_prep": true,
+      "thumbnail_concepts": true,
+      "publishing_description": true,
+      "shorts": true
+    }
+  },
+  "viewer": {
+    "role": "creator"
+  },
+  "rules": [
+    {
+      "slug": "platform_access_policy",
+      "format": "all",
+      "version": 1,
+      "platform": "all",
+      "statement": "Use official APIs within their terms and quotas; do not circumvent restrictions or scrape in place of a restricted API.",
+      "limitations": "Applies to every platform adapter, including future ones.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/developer-policies"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "instagram_native_presentation",
+      "format": "reels",
+      "version": 1,
+      "platform": "instagram",
+      "statement": "Publish Reels as vertical, natively presented video; watermarked re-uploads from other apps are treated as lower quality.",
+      "limitations": "General platform guidance; specifics change, re-verify at review date.",
+      "source_urls": [
+        "https://developers.facebook.com/docs/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "tiktok_viewer_relevance",
+      "format": "short_video",
+      "version": 1,
+      "platform": "tiktok",
+      "statement": "TikTok documents interest-based delivery; the opening must signal who the video is for.",
+      "limitations": "Creator-support documentation is general; no algorithmic detail.",
+      "source_urls": [
+        "https://support.tiktok.com/"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_derived_metrics_approval",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Creating additional derived metrics or retaining data beyond ordinary conditions requires the applicable approval; standard mode shows authorised native statistics only.",
+      "limitations": "Mandatory gate; cannot be disabled by an editorial preference.",
+      "source_urls": [
+        "https://developers.google.com/youtube/terms/derived-metrics-policy"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_synthetic_content_disclosure",
+      "format": "all",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Synthetic or AI-generated content that could be mistaken for real may require a disclosure label.",
+      "limitations": "Mandatory gate; disclosure requirements evolve, re-verify at review date.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/14328491"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_live_discovery",
+      "format": "live",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Live streams appear in dedicated live surfaces as well as in recommendations; state clearly what a live session will cover before it starts.",
+      "limitations": "Same source as long-form discovery; live-specific detail is limited.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_audience_relevance",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Match the video to the viewers it is meant for: YouTube documents that recommendations and search results are personalised from watch and search history.",
+      "limitations": "Platform description, not a published weight or formula.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/141805"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_longform_originality",
+      "format": "long_form",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Do not rebroadcast or lightly repackage existing content; monetisation policies distinguish original work with added value from repeats.",
+      "limitations": "Policy text is high level; case-by-case decisions belong to the platform.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/1311392"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "POLICY_GATE"
+    },
+    {
+      "slug": "yt_shorts_comprehension",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Shorts are discovered in a separate feed; make the subject understandable in the first moments without external context.",
+      "limitations": "Documentation describes discovery surfaces, not ranking weights.",
+      "source_urls": [
+        "https://support.google.com/youtube/answer/11914225"
+      ],
+      "evidence_level": "A",
+      "enforcement_type": "EDITORIAL_GUIDELINE"
+    },
+    {
+      "slug": "yt_shorts_self_contained_payoff",
+      "format": "shorts",
+      "version": 1,
+      "platform": "youtube",
+      "statement": "Clipdesk editorial hypothesis: a Short that resolves its promise inside itself is more useful than one that points at another video.",
+      "limitations": "Hypothesis awaiting human-labelled validation; no official confirmation.",
+      "source_urls": [],
+      "evidence_level": "E",
+      "enforcement_type": "EXPERIMENTAL_HYPOTHESIS"
+    }
+  ]
+}

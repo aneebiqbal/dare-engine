@@ -1,17 +1,17 @@
 {
   "journey": "edu-tech",
-  "channel_id": "861e4561-0de4-4638-ae51-72b22a4cb86f",
-  "topic_id": "5b34ab6c-bdec-4b1f-828a-4bddafb18eff",
-  "run_id": "1fb3e941-8d9f-47e6-8351-8e07a62ed047",
-  "status": "partially_completed",
+  "channel_id": "cdc8efbe-3fe9-48f9-8f2b-8154a5c7ede2",
+  "topic_id": "946639bf-f2ef-497d-8f60-cefbddde2e2e",
+  "run_id": "dd9d39e0-0a6d-42fc-98c1-b7ce813181e2",
+  "status": "done",
   "stage": "save",
   "counters": {
     "brief": true,
-    "ideas": 0,
-    "angles": 0,
-    "stored": 35,
+    "ideas": 3,
+    "angles": 6,
+    "stored": 38,
     "queries": 4,
-    "rescued": 1,
+    "rescued": 0,
     "scripts": 0,
     "skipped": {},
     "clusters": 11,
@@ -26,9 +26,11 @@
     "evidence": 38,
     "failures": {
       "gdelt": {
+        "kind": "network",
         "count": 1,
-        "detail": "ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out",
-        "reason": "network"
+        "detail": "unavailable: ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out, resets 2026-12-08 15:57 UTC",
+        "reason": "unavailable",
+        "resets_at": "2026-12-08T15:57:00.710471+00:00"
       },
       "tavily": {
         "count": 2,
@@ -41,8 +43,8 @@
         "reason": "unknown"
       }
     },
-    "rejected": 7,
-    "requests": 19,
+    "rejected": 2,
+    "requests": 18,
     "freshness": {
       "label": "INSUFFICIENT_EVIDENCE",
       "current_version": null,
@@ -50,15 +52,15 @@
       "versioned_records": 0
     },
     "gap_added": 0,
-    "generated": 6,
+    "generated": 4,
     "providers": {
       "exa": 10,
       "rss": 1,
       "youtube": 27
     },
-    "qualified": 0,
+    "qualified": 3,
     "retrieved": 38,
-    "candidates": 1,
+    "candidates": 3,
     "gap_rounds": 0,
     "developable": 0,
     "gap_skipped": "the evidence already holds 27 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
@@ -126,7 +128,15 @@
         "provider": "firecrawl"
       }
     ],
-    "unavailable": [],
+    "unavailable": [
+      {
+        "kind": "network",
+        "detail": "unavailable: ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out, resets 2026-12-08 15:57 UTC",
+        "reason": "ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out",
+        "provider": "gdelt",
+        "resets_at": "2026-12-08T15:57:00.710471+00:00"
+      }
+    ],
     "video_counts": {
       "units": 500,
       "budget": 5,
@@ -147,7 +157,7 @@
           "returned": 10,
           "strategy": "evergreen",
           "duplicates": 0,
-          "latency_ms": 676,
+          "latency_ms": 663,
           "window_days": null,
           "matched_terms": [
             "beginners",
@@ -169,7 +179,7 @@
           "returned": 10,
           "strategy": "evergreen",
           "duplicates": 3,
-          "latency_ms": 683,
+          "latency_ms": 659,
           "window_days": null,
           "matched_terms": [
             "beginners",
@@ -191,7 +201,7 @@
           "returned": 0,
           "strategy": "evergreen",
           "duplicates": 0,
-          "latency_ms": 616,
+          "latency_ms": 664,
           "window_days": null,
           "matched_terms": [],
           "information_gain": 0
@@ -207,7 +217,7 @@
           "returned": 10,
           "strategy": "relevance",
           "duplicates": 5,
-          "latency_ms": 712,
+          "latency_ms": 645,
           "window_days": null,
           "matched_terms": [
             "beginners",
@@ -229,7 +239,7 @@
           "returned": 10,
           "strategy": "relevance",
           "duplicates": 5,
-          "latency_ms": 673,
+          "latency_ms": 671,
           "window_days": null,
           "matched_terms": [
             "beginners",
@@ -245,29 +255,53 @@
         "evergreen": 17,
         "relevance": 10
       },
-      "remaining_units": 6789
+      "remaining_units": 5884
     },
-    "wall_seconds": 153.44,
+    "wall_seconds": 108.45,
+    "angles_source": "deterministic",
     "fallback_used": 0,
-    "idea_progress": [],
+    "idea_progress": [
+      {
+        "error": null,
+        "title": "The Closure Backpack That Never Loses Its Contents",
+        "words": 0,
+        "idea_id": "4a46ff6e-27f5-46fe-9077-bb6c40315c57",
+        "script_state": "none"
+      },
+      {
+        "error": null,
+        "title": "The Shared Variable Heist",
+        "words": 0,
+        "idea_id": "08901850-a657-4377-9120-8b74b740d92e",
+        "script_state": "none"
+      },
+      {
+        "error": null,
+        "title": "Fix The Loop Bug: Why Your Closures Share Data",
+        "words": 0,
+        "idea_id": "a7953099-791a-4d55-bd87-cd4786c4299d",
+        "script_state": "none"
+      }
+    ],
     "stage_seconds": {
-      "gap": 0.0,
-      "gate": 0.0,
+      "gap": 0.01,
+      "gate": 0.03,
       "plan": 0.0,
-      "save": 0.04,
-      "demand": 1.63,
-      "ideate": 133.3,
+      "save": 0.01,
+      "angle": 0.0,
+      "demand": 1.11,
+      "ideate": 100.23,
       "cluster": 0.0,
       "qualify": 0.0,
       "critique": 0.0,
-      "retrieve": 17.47,
+      "retrieve": 6.76,
       "validate": 0.0,
       "ideate_context": 0.01
     },
-    "started_epoch": 1796744815.049777,
-    "active_seconds": 152.6,
+    "started_epoch": 1796745140.91425,
+    "active_seconds": 108.25,
     "budget_seconds": 900,
-    "deadline_epoch": 1796745715.884104,
+    "deadline_epoch": 1796746041.112767,
     "demand_sources": [
       {
         "found": 38,
@@ -302,21 +336,22 @@
       }
     ],
     "flagged_claims": 0,
-    "queued_seconds": 0.84,
-    "rejected_gates": 7,
+    "queued_seconds": 0.2,
+    "rejected_gates": 0,
     "scripts_failed": 0,
     "time_breakdown": {
       "queue": 0.0,
       "parked": null,
-      "admission": 0.83,
-      "inference": 133.3,
-      "retrieval": 19.1
+      "admission": 0.2,
+      "inference": 100.3,
+      "retrieval": 7.9
     },
     "video_channels": 24,
+    "angles_modelled": 0,
     "demand_indirect": 3,
     "demand_observed": 2,
-    "extracted_pages": 3,
-    "ideation_rounds": 3,
+    "extracted_pages": 0,
+    "ideation_rounds": 2,
     "recovery_rounds": 0,
     "sources_queried": [
       {
@@ -330,7 +365,7 @@
         "failed": 1,
         "source": "gdelt",
         "evidence": 0,
-        "requests": 1,
+        "requests": 0,
         "successful": 0
       },
       {
@@ -428,13 +463,12 @@
         "source": "google_trends"
       }
     ],
-    "concepts_pending": 6,
     "private_concepts": 0,
-    "recovery_pending": 6,
+    "recovery_pending": 4,
     "rejected_generic": 0,
-    "admission_seconds": 0.83,
+    "admission_seconds": 0.2,
     "critique_fallback": true,
-    "passages_attached": 3,
+    "passages_attached": 0,
     "videos_discovered": 27,
     "duplicates_removed": 0,
     "evidence_by_source": {
@@ -442,10 +476,11 @@
       "youtube": 27,
       "rss:stackoverflow.blog/feed": 1
     },
-    "rejected_duplicate": 0,
+    "first_idea_seconds": 108.22,
+    "rejected_duplicate": 2,
     "scripts_generating": 0,
     "tournament_winners": 3,
-    "deadline_base_epoch": 1796745715.884104,
+    "deadline_base_epoch": 1796746041.112767,
     "missing_credentials": [
       {
         "reason": "key configured but SocialCrawl disabled in admin",
@@ -470,7 +505,6 @@
     "requests_by_provider": {
       "exa": 2,
       "rss": 8,
-      "gdelt": 1,
       "tavily": 2,
       "searxng": 1,
       "youtube": 1,
@@ -482,21 +516,25 @@
     "demand_search_skipped": null,
     "development_threshold": 85,
     "enriched_by_firecrawl": 1,
+    "batch_complete_seconds": 108.22,
     "skipped_for_sufficiency": 0,
-    "budget_remaining_seconds": 747.4,
-    "rejected_already_covered": 0
+    "budget_remaining_seconds": 791.75,
+    "rejected_already_covered": 0,
+    "scripts_complete_seconds": 108.23,
+    "first_visible_idea_seconds": 108.22
   },
   "stage_seconds": {
-    "gap": 0.0,
-    "gate": 0.0,
+    "gap": 0.01,
+    "gate": 0.03,
     "plan": 0.0,
-    "save": 0.04,
-    "demand": 1.63,
-    "ideate": 133.3,
+    "save": 0.01,
+    "angle": 0.0,
+    "demand": 1.11,
+    "ideate": 100.23,
     "cluster": 0.0,
     "qualify": 0.0,
     "critique": 0.0,
-    "retrieve": 17.47,
+    "retrieve": 6.76,
     "validate": 0.0,
     "ideate_context": 0.01
   },
@@ -612,7 +650,47 @@
       "source": "google_trends"
     }
   ],
-  "ideas": [],
+  "ideas": [
+    {
+      "id": "a7953099-791a-4d55-bd87-cd4786c4299d",
+      "title": "Fix The Loop Bug: Why Your Closures Share Data",
+      "score": 70.0,
+      "script_state": null,
+      "readiness": "NEEDS_FACT_CHECK",
+      "package_state": null,
+      "script": null,
+      "claims": [],
+      "plan": null,
+      "package": null,
+      "shorts": null
+    },
+    {
+      "id": "4a46ff6e-27f5-46fe-9077-bb6c40315c57",
+      "title": "The Closure Backpack That Never Loses Its Contents",
+      "score": 62.5,
+      "script_state": null,
+      "readiness": "NEEDS_FACT_CHECK",
+      "package_state": null,
+      "script": null,
+      "claims": [],
+      "plan": null,
+      "package": null,
+      "shorts": null
+    },
+    {
+      "id": "08901850-a657-4377-9120-8b74b740d92e",
+      "title": "The Shared Variable Heist",
+      "score": 62.5,
+      "script_state": null,
+      "readiness": "NEEDS_FACT_CHECK",
+      "package_state": null,
+      "script": null,
+      "claims": [],
+      "plan": null,
+      "package": null,
+      "shorts": null
+    }
+  ],
   "result": {
     "steer": {
       "more": false,
@@ -621,15 +699,15 @@
       "prior_titles": 0,
       "rejected_concepts": 0
     },
-    "outcome": "NO_QUALIFIED_OPPORTUNITY",
+    "outcome": "PARTIAL",
     "clusters": [
       {
         "key": "c2",
         "score": 27,
         "title": "Closure in Javascript",
-        "newest": "2026-10-08T18:40:03Z",
+        "newest": "2026-11-15T13:55:41Z",
         "members": 26,
-        "age_days": 60.88,
+        "age_days": 23.08,
         "freshness": 0,
         "providers": [
           "exa",
@@ -672,7 +750,7 @@
         "title": "Do you really know what is a closure? #javascript",
         "newest": "2026-07-13T11:07:50Z",
         "members": 2,
-        "age_days": 148.19,
+        "age_days": 148.2,
         "freshness": 0,
         "providers": [
           "youtube"
@@ -714,7 +792,7 @@
         "title": "Medium",
         "newest": "2026-06-15T06:18:59+00:00",
         "members": 1,
-        "age_days": 176.39,
+        "age_days": 176.4,
         "freshness": 0,
         "providers": [
           "exa"
@@ -781,11 +859,11 @@
     ],
     "counters": {
       "brief": true,
-      "ideas": 0,
-      "angles": 0,
-      "stored": 35,
+      "ideas": 3,
+      "angles": 6,
+      "stored": 38,
       "queries": 4,
-      "rescued": 1,
+      "rescued": 0,
       "scripts": 0,
       "skipped": {},
       "clusters": 11,
@@ -800,9 +878,11 @@
       "evidence": 38,
       "failures": {
         "gdelt": {
+          "kind": "network",
           "count": 1,
-          "detail": "ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out",
-          "reason": "network"
+          "detail": "unavailable: ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out, resets 2026-12-08 15:57 UTC",
+          "reason": "unavailable",
+          "resets_at": "2026-12-08T15:57:00.710471+00:00"
         },
         "tavily": {
           "count": 2,
@@ -815,8 +895,8 @@
           "reason": "unknown"
         }
       },
-      "rejected": 7,
-      "requests": 19,
+      "rejected": 2,
+      "requests": 18,
       "freshness": {
         "label": "INSUFFICIENT_EVIDENCE",
         "current_version": null,
@@ -824,15 +904,15 @@
         "versioned_records": 0
       },
       "gap_added": 0,
-      "generated": 6,
+      "generated": 4,
       "providers": {
         "exa": 10,
         "rss": 1,
         "youtube": 27
       },
-      "qualified": 0,
+      "qualified": 3,
       "retrieved": 38,
-      "candidates": 1,
+      "candidates": 3,
       "gap_rounds": 0,
       "developable": 0,
       "gap_skipped": "the evidence already holds 27 audience videos and ideas read 5; a YouTube follow-up only adds more videos",
@@ -900,7 +980,15 @@
           "provider": "firecrawl"
         }
       ],
-      "unavailable": [],
+      "unavailable": [
+        {
+          "kind": "network",
+          "detail": "unavailable: ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out, resets 2026-12-08 15:57 UTC",
+          "reason": "ConnectFailed: could not connect to api.gdeltproject.org: _ssl.c:1064: The handshake operation timed out",
+          "provider": "gdelt",
+          "resets_at": "2026-12-08T15:57:00.710471+00:00"
+        }
+      ],
       "video_counts": {
         "units": 500,
         "budget": 5,
@@ -921,7 +1009,7 @@
             "returned": 10,
             "strategy": "evergreen",
             "duplicates": 0,
-            "latency_ms": 676,
+            "latency_ms": 663,
             "window_days": null,
             "matched_terms": [
               "beginners",
@@ -943,7 +1031,7 @@
             "returned": 10,
             "strategy": "evergreen",
             "duplicates": 3,
-            "latency_ms": 683,
+            "latency_ms": 659,
             "window_days": null,
             "matched_terms": [
               "beginners",
@@ -965,7 +1053,7 @@
             "returned": 0,
             "strategy": "evergreen",
             "duplicates": 0,
-            "latency_ms": 616,
+            "latency_ms": 664,
             "window_days": null,
             "matched_terms": [],
             "information_gain": 0
@@ -981,7 +1069,7 @@
             "returned": 10,
             "strategy": "relevance",
             "duplicates": 5,
-            "latency_ms": 712,
+            "latency_ms": 645,
             "window_days": null,
             "matched_terms": [
               "beginners",
@@ -1003,7 +1091,7 @@
             "returned": 10,
             "strategy": "relevance",
             "duplicates": 5,
-            "latency_ms": 673,
+            "latency_ms": 671,
             "window_days": null,
             "matched_terms": [
               "beginners",
@@ -1019,28 +1107,52 @@
           "evergreen": 17,
           "relevance": 10
         },
-        "remaining_units": 6789
+        "remaining_units": 5884
       },
-      "wall_seconds": 153.44,
+      "wall_seconds": 108.45,
+      "angles_source": "deterministic",
       "fallback_used": 0,
-      "idea_progress": [],
+      "idea_progress": [
+        {
+          "error": null,
+          "title": "The Closure Backpack That Never Loses Its Contents",
+          "words": 0,
+          "idea_id": "4a46ff6e-27f5-46fe-9077-bb6c40315c57",
+          "script_state": "none"
+        },
+        {
+          "error": null,
+          "title": "The Shared Variable Heist",
+          "words": 0,
+          "idea_id": "08901850-a657-4377-9120-8b74b740d92e",
+          "script_state": "none"
+        },
+        {
+          "error": null,
+          "title": "Fix The Loop Bug: Why Your Closures Share Data",
+          "words": 0,
+          "idea_id": "a7953099-791a-4d55-bd87-cd4786c4299d",
+          "script_state": "none"
+        }
+      ],
       "stage_seconds": {
-        "gap": 0.0,
-        "gate": 0.0,
+        "gap": 0.01,
+        "gate": 0.03,
         "plan": 0.0,
-        "demand": 1.63,
-        "ideate": 133.3,
+        "angle": 0.0,
+        "demand": 1.11,
+        "ideate": 100.23,
         "cluster": 0.0,
         "qualify": 0.0,
         "critique": 0.0,
-        "retrieve": 17.47,
+        "retrieve": 6.76,
         "validate": 0.0,
         "ideate_context": 0.01
       },
-      "started_epoch": 1796744815.049777,
-      "active_seconds": 152.6,
+      "started_epoch": 1796745140.91425,
+      "active_seconds": 108.25,
       "budget_seconds": 900,
-      "deadline_epoch": 1796745715.884104,
+      "deadline_epoch": 1796746041.112767,
       "demand_sources": [
         {
           "found": 38,
@@ -1075,21 +1187,22 @@
         }
       ],
       "flagged_claims": 0,
-      "queued_seconds": 0.84,
-      "rejected_gates": 7,
+      "queued_seconds": 0.2,
+      "rejected_gates": 0,
       "scripts_failed": 0,
       "time_breakdown": {
         "queue": 0.0,
         "parked": null,
-        "admission": 0.83,
-        "inference": 133.3,
-        "retrieval": 19.1
+        "admission": 0.2,
+        "inference": 100.3,
+        "retrieval": 7.9
       },
       "video_channels": 24,
+      "angles_modelled": 0,
       "demand_indirect": 3,
       "demand_observed": 2,
-      "extracted_pages": 3,
-      "ideation_rounds": 3,
+      "extracted_pages": 0,
+      "ideation_rounds": 2,
       "recovery_rounds": 0,
       "sources_queried": [
         {
@@ -1103,7 +1216,7 @@
           "failed": 1,
           "source": "gdelt",
           "evidence": 0,
-          "requests": 1,
+          "requests": 0,
           "successful": 0
         },
         {
@@ -1201,13 +1314,12 @@
           "source": "google_trends"
         }
       ],
-      "concepts_pending": 6,
       "private_concepts": 0,
-      "recovery_pending": 6,
+      "recovery_pending": 4,
       "rejected_generic": 0,
-      "admission_seconds": 0.83,
+      "admission_seconds": 0.2,
       "critique_fallback": true,
-      "passages_attached": 3,
+      "passages_attached": 0,
       "videos_discovered": 27,
       "duplicates_removed": 0,
       "evidence_by_source": {
@@ -1215,10 +1327,11 @@
         "youtube": 27,
         "rss:stackoverflow.blog/feed": 1
       },
-      "rejected_duplicate": 0,
+      "first_idea_seconds": 108.22,
+      "rejected_duplicate": 2,
       "scripts_generating": 0,
       "tournament_winners": 3,
-      "deadline_base_epoch": 1796745715.884104,
+      "deadline_base_epoch": 1796746041.112767,
       "missing_credentials": [
         {
           "reason": "key configured but SocialCrawl disabled in admin",
@@ -1243,7 +1356,6 @@
       "requests_by_provider": {
         "exa": 2,
         "rss": 8,
-        "gdelt": 1,
         "tavily": 2,
         "searxng": 1,
         "youtube": 1,
@@ -1255,93 +1367,39 @@
       "demand_search_skipped": null,
       "development_threshold": 85,
       "enriched_by_firecrawl": 1,
+      "batch_complete_seconds": 108.22,
       "skipped_for_sufficiency": 0,
-      "budget_remaining_seconds": 747.4,
-      "rejected_already_covered": 0
+      "budget_remaining_seconds": 791.75,
+      "rejected_already_covered": 0,
+      "scripts_complete_seconds": 108.23,
+      "first_visible_idea_seconds": 108.22
     },
-    "idea_ids": [],
+    "idea_ids": [
+      "4a46ff6e-27f5-46fe-9077-bb6c40315c57",
+      "08901850-a657-4377-9120-8b74b740d92e",
+      "a7953099-791a-4d55-bd87-cd4786c4299d"
+    ],
     "rejected": [
       {
-        "gates": [],
-        "round": 1,
-        "stage": "repairable",
-        "title": "Stop Copying Values: Why Your Closure Is Alive",
-        "classification": "EVERGREEN_OPPORTUNITY",
-        "creative_defects": [
-          "EMPTY_HUMOR",
-          "empty_humor"
-        ]
-      },
-      {
-        "gates": [],
-        "round": 1,
-        "stage": "repairable",
-        "title": "The Loop Bug That Interviews Fail to Catch",
-        "classification": "EVERGREEN_OPPORTUNITY",
-        "creative_defects": [
-          "EMPTY_HUMOR",
-          "empty_humor",
-          "low_curiosity"
-        ]
+        "gates": [
+          "near_duplicate"
+        ],
+        "round": 2,
+        "stage": "dedupe",
+        "title": "The Closure Backpack That Never Loses Its Contents",
+        "similar_to": "The Closure Backpack That Never Loses Its Contents"
       },
       {
         "gates": [
-          "unsupported_urgency"
+          "near_duplicate"
         ],
         "round": 2,
-        "stage": "hard_gate",
-        "title": "The Closure That Keeps Living After Its Parent Dies",
-        "classification": "EVERGREEN_OPPORTUNITY",
-        "creative_defects": []
-      },
-      {
-        "gates": [],
-        "round": 2,
-        "stage": "repairable",
-        "title": "Why Your Loop Variable Is Always Wrong Until You Fix It",
-        "classification": "PRACTICAL_PROBLEM",
-        "creative_defects": [
-          "EMPTY_HUMOR",
-          "EVIDENCE_MISMATCH",
-          "empty_humor"
-        ]
-      },
-      {
-        "gates": [],
-        "round": 3,
-        "stage": "repairable",
-        "title": "The Variable That Outlives Its Function",
-        "classification": "EVERGREEN_OPPORTUNITY",
-        "creative_defects": [
-          "EMPTY_HUMOR",
-          "INVENTED_EXPERIENCE",
-          "empty_humor",
-          "low_curiosity"
-        ]
-      },
-      {
-        "gates": [],
-        "round": 3,
-        "stage": "repairable",
-        "title": "Stop Copying Values: The Live Reference Trap",
-        "classification": "EVERGREEN_OPPORTUNITY",
-        "creative_defects": [
-          "EMPTY_HUMOR",
-          "empty_humor",
-          "low_curiosity"
-        ]
-      },
-      {
-        "gates": [],
-        "stage": "repairable",
-        "title": "Why Your Loop Variable Is Always Wrong Until You Fix It",
-        "classification": "PRACTICAL_PROBLEM",
-        "creative_defects": [
-          "empty_humor"
-        ]
+        "stage": "dedupe",
+        "title": "Fix The Loop Bug: Why Your Closures Share Data",
+        "similar_to": "Fix The Loop Bug: Why Your Closures Share Data"
       }
     ],
-    "topic_id": "5b34ab6c-bdec-4b1f-828a-4bddafb18eff",
+    "topic_id": "946639bf-f2ef-497d-8f60-cefbddde2e2e",
     "gap_trace": [
       {
         "gaps": [],
@@ -1364,8 +1422,1334 @@
       "algorithm_version": "ccie-editorial-1",
       "missing_observations": 0
     },
-    "candidates": [],
-    "latency_ms": 152619,
+    "candidates": [
+      {
+        "hook": "Most tutorials tell you a variable is garbage collected. They lie.",
+        "angle": "VISUAL_ANACHRONISM",
+        "title": "The Closure Backpack That Never Loses Its Contents",
+        "angles": [
+          {
+            "angle": "Open on this frustration: Students cannot grasp how an inner function retains access to outer scope variables after the parent function has finished executing.. Show one fix a stranger can follow in one sitting",
+            "source": "deterministic_fallback",
+            "approach": "audience_frustration",
+            "why_original": "the video starts from a problem a person hit, not a spec sheet"
+          },
+          {
+            "angle": "Make The Closure Backpack That Never Loses Its Contents visible and entertaining in one sitting, with one payoff a stranger understands",
+            "source": "deterministic_fallback",
+            "approach": "accessible_demonstration",
+            "why_original": "accessible and filmable, not a technical comparison"
+          }
+        ],
+        "signal": {
+          "score": 10,
+          "records": 1,
+          "age_days": 114.37,
+          "freshness": 1,
+          "providers": 1,
+          "authority_signals": 0
+        },
+        "concept": {
+          "effort": "quick",
+          "premise": "Use the backpack analogy from e12 to visualize exactly what a closure keeps alive when variables should technically be gone.",
+          "archetype": "ACCESSIBLE_DEMONSTRATION",
+          "mechanism": "e12",
+          "demonstration": "I draw a simple function boundary on screen. As the inner function returns, I physically attach a 'backpack' icon to it containing the captured variable, showing that the variable remains reachable via the backpack even though the parent scope is closed.",
+          "visible_result": "A clear visual distinction between a standard return value and a closure-wrapped reference, proving the variable is not lost.",
+          "humor_mechanism": "Funny misunderstanding of the term 'leaking' as a physical spill rather than a persistent reference.",
+          "audience_problem": "Students cannot grasp how an inner function retains access to outer scope variables after the parent function has finished executing.",
+          "existing_coverage": [],
+          "experiment_status": "CREATOR_SUPPLIED_EXPERIENCE",
+          "why_keep_watching": "Because you will see exactly where the data lives in the diagram, answering the 'where does it go?' question visually.",
+          "unique_contribution": "Existing videos explain the syntax but miss the mental model of 'holding onto' resources, which e12 identifies as the core confusion point.",
+          "viewer_transformation": "From confused by 'leaking memory' to recognizing closures as intentional data carriers."
+        },
+        "promise": "A visual model that explains why data persists without memory jargon.",
+        "sources": [
+          "https://dev.to/abanoubkerols/javascript-closures-the-complete-guide-from-beginner-to-advanced-1jce"
+        ],
+        "why_now": "Tutorials continue to confuse learners with abstract 'memory' claims instead of concrete mental models (e12).",
+        "audience": "Beginners who think variables disappear after functions return",
+        "creative": {
+          "defects": [],
+          "concept_score": 3,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "editorial": {
+          "score": 62.5,
+          "verdict": "VIABLE",
+          "coverage": 0.5,
+          "rejected": false,
+          "breakdown": {
+            "timeliness": {
+              "rating": 4.0,
+              "weight": 5,
+              "anchor_4": "it matters this week, not last year",
+              "weighted": 5.0,
+              "evidenced": true
+            },
+            "evidence_quality": {
+              "rating": 3.0,
+              "weight": 5,
+              "anchor_4": "claims trace to legitimate sources",
+              "weighted": 3.75,
+              "evidenced": true
+            },
+            "audience_relevance": {
+              "rating": 2.0,
+              "weight": 20,
+              "anchor_4": "the intended audience clearly wants this",
+              "weighted": 10.0,
+              "evidenced": false
+            },
+            "viewer_value_payoff": {
+              "rating": 2.0,
+              "weight": 15,
+              "anchor_4": "the promised value is delivered inside",
+              "weighted": 7.5,
+              "evidenced": false
+            },
+            "creator_production_fit": {
+              "rating": 1.0,
+              "weight": 10,
+              "anchor_4": "the creator can actually make it",
+              "weighted": 2.5,
+              "evidenced": true
+            },
+            "verified_current_demand": {
+              "rating": 2.0,
+              "weight": 15,
+              "anchor_4": "permitted current evidence shows demand",
+              "weighted": 7.5,
+              "evidenced": true
+            },
+            "hook_packaging_potential": {
+              "rating": 3.0,
+              "weight": 15,
+              "anchor_4": "a strong opening and an honest title",
+              "weighted": 11.25,
+              "evidenced": false
+            },
+            "originality_differentiation": {
+              "rating": 4.0,
+              "weight": 15,
+              "anchor_4": "a distinguishable take, not a copy",
+              "weighted": 15.0,
+              "evidenced": true
+            }
+          },
+          "score_max": 100,
+          "uncertainty": 0.5,
+          "qualification": {
+            "gates": [],
+            "demand": {
+              "indirect": 1,
+              "observed": 0,
+              "demand_match": false
+            },
+            "signals": [
+              "f2ce57c7-05b7-4250-b686-aa3a4ed7149a"
+            ],
+            "creative": {
+              "defects": [],
+              "concept_score": 3,
+              "critique_source": "deterministic",
+              "critique_fallback": true
+            },
+            "repairable": [],
+            "channel_fit": {
+              "gates": [],
+              "matched": [
+                "student"
+              ],
+              "format_match": true,
+              "production_match": true
+            },
+            "specificity": {
+              "hook": 3,
+              "title": 2,
+              "payoff": 2
+            },
+            "uncertainty": [],
+            "evidence_refs": [
+              {
+                "id": "e12",
+                "url": "https://dev.to/abanoubkerols/javascript-closures-the-complete-guide-from-beginner-to-advanced-1jce",
+                "title": "JavaScript Closures \u2014 The Complete Guide (From Beginner to Advanced) - DEV Community",
+                "summary": "# The Backpack Analogy One of the best mental models for closures is the Backpack. Imagine every function carries a backpack. Inside the backpack... JavaScript stores every variabl",
+                "provider": "exa",
+                "authority": "news",
+                "published_at": "2026-08-16T06:53:54+00:00"
+              }
+            ],
+            "classification": "EVERGREEN_OPPORTUNITY",
+            "outcome_pending": false,
+            "creative_quality": {
+              "lenses": [],
+              "scores": {
+                "payoff": {
+                  "score": 1,
+                  "reasons": [
+                    "no vague-promise or walkthrough defect"
+                  ],
+                  "evidence_ids": []
+                },
+                "curiosity": {
+                  "score": 1,
+                  "reasons": [
+                    "names the unknown the video resolves"
+                  ],
+                  "evidence_ids": []
+                },
+                "feasibility": {
+                  "score": 4,
+                  "reasons": [
+                    "a single-session screen or camera recording"
+                  ],
+                  "evidence_ids": []
+                },
+                "originality": {
+                  "score": 3,
+                  "reasons": [
+                    "no opportunity lens"
+                  ],
+                  "evidence_ids": []
+                },
+                "reach_potential": {
+                  "score": 2,
+                  "reasons": [
+                    "names a scale or a first/last a stranger can feel",
+                    "rests on something everyday, not one tool version"
+                  ],
+                  "evidence_ids": []
+                },
+                "audience_relevance": {
+                  "score": 2,
+                  "reasons": [
+                    "matches the channel's niche/audience/pillars on: studen"
+                  ],
+                  "evidence_ids": []
+                }
+              },
+              "defects": [],
+              "version": "creative-quality-2",
+              "defect_codes": [],
+              "primary_lens": null,
+              "near_duplicates": []
+            },
+            "deferred_reasons": [],
+            "opportunity_lens": null,
+            "algorithm_version": "ccie-qualification-2",
+            "evidence_authority": {
+              "news": 1,
+              "total": 1,
+              "video": 0,
+              "official": 0,
+              "authoritative": 0,
+              "social_discussion": 0
+            }
+          },
+          "rules_applied": [
+            "audience_relevance",
+            "creator_production_fit",
+            "evidence_quality",
+            "hook_packaging_potential",
+            "originality_differentiation",
+            "timeliness",
+            "verified_current_demand",
+            "viewer_value_payoff"
+          ],
+          "rejection_gates": [],
+          "algorithm_version": "ccie-editorial-1"
+        },
+        "premise_rank": {
+          "rank": 1,
+          "score": 15,
+          "reasons": {
+            "payoff": [
+              "no vague-promise or walkthrough defect"
+            ],
+            "evidence": [
+              "strongest cited source is news"
+            ],
+            "curiosity": [
+              "names the unknown the video resolves"
+            ],
+            "feasibility": [
+              "a single-session screen or camera recording"
+            ],
+            "originality": [
+              "no opportunity lens"
+            ],
+            "reach_potential": [
+              "names a scale or a first/last a stranger can feel",
+              "rests on something everyday, not one tool version"
+            ],
+            "audience_relevance": [
+              "matches the channel's niche/audience/pillars on: studen"
+            ]
+          },
+          "verdict": "ACCEPT",
+          "duplicate_of": null
+        },
+        "evidence_refs": [
+          {
+            "id": "e12",
+            "url": "https://dev.to/abanoubkerols/javascript-closures-the-complete-guide-from-beginner-to-advanced-1jce",
+            "title": "JavaScript Closures \u2014 The Complete Guide (From Beginner to Advanced) - DEV Community",
+            "summary": "# The Backpack Analogy One of the best mental models for closures is the Backpack. Imagine every function carries a backpack. Inside the backpack... JavaScript stores every variabl",
+            "provider": "exa",
+            "authority": "news",
+            "published_at": "2026-08-16T06:53:54+00:00"
+          }
+        ],
+        "qualification": {
+          "gates": [],
+          "demand": {
+            "indirect": 1,
+            "observed": 0,
+            "demand_match": false
+          },
+          "signals": [
+            "f2ce57c7-05b7-4250-b686-aa3a4ed7149a"
+          ],
+          "creative": {
+            "defects": [],
+            "concept_score": 3,
+            "critique_source": "deterministic",
+            "critique_fallback": true
+          },
+          "repairable": [],
+          "channel_fit": {
+            "gates": [],
+            "matched": [
+              "student"
+            ],
+            "format_match": true,
+            "production_match": true
+          },
+          "specificity": {
+            "hook": 3,
+            "title": 2,
+            "payoff": 2
+          },
+          "uncertainty": [],
+          "evidence_refs": [
+            {
+              "id": "e12",
+              "url": "https://dev.to/abanoubkerols/javascript-closures-the-complete-guide-from-beginner-to-advanced-1jce",
+              "title": "JavaScript Closures \u2014 The Complete Guide (From Beginner to Advanced) - DEV Community",
+              "summary": "# The Backpack Analogy One of the best mental models for closures is the Backpack. Imagine every function carries a backpack. Inside the backpack... JavaScript stores every variabl",
+              "provider": "exa",
+              "authority": "news",
+              "published_at": "2026-08-16T06:53:54+00:00"
+            }
+          ],
+          "classification": "EVERGREEN_OPPORTUNITY",
+          "outcome_pending": false,
+          "creative_quality": {
+            "lenses": [],
+            "scores": {
+              "payoff": {
+                "score": 1,
+                "reasons": [
+                  "no vague-promise or walkthrough defect"
+                ],
+                "evidence_ids": []
+              },
+              "curiosity": {
+                "score": 1,
+                "reasons": [
+                  "names the unknown the video resolves"
+                ],
+                "evidence_ids": []
+              },
+              "feasibility": {
+                "score": 4,
+                "reasons": [
+                  "a single-session screen or camera recording"
+                ],
+                "evidence_ids": []
+              },
+              "originality": {
+                "score": 3,
+                "reasons": [
+                  "no opportunity lens"
+                ],
+                "evidence_ids": []
+              },
+              "reach_potential": {
+                "score": 2,
+                "reasons": [
+                  "names a scale or a first/last a stranger can feel",
+                  "rests on something everyday, not one tool version"
+                ],
+                "evidence_ids": []
+              },
+              "audience_relevance": {
+                "score": 2,
+                "reasons": [
+                  "matches the channel's niche/audience/pillars on: studen"
+                ],
+                "evidence_ids": []
+              }
+            },
+            "defects": [],
+            "version": "creative-quality-2",
+            "defect_codes": [],
+            "primary_lens": null,
+            "near_duplicates": []
+          },
+          "deferred_reasons": [],
+          "opportunity_lens": null,
+          "algorithm_version": "ccie-qualification-2",
+          "evidence_authority": {
+            "news": 1,
+            "total": 1,
+            "video": 0,
+            "official": 0,
+            "authoritative": 0,
+            "social_discussion": 0
+          }
+        },
+        "rules_applied": [
+          {
+            "slug": "platform_access_policy",
+            "version": 1
+          },
+          {
+            "slug": "instagram_native_presentation",
+            "version": 1
+          },
+          {
+            "slug": "tiktok_viewer_relevance",
+            "version": 1
+          },
+          {
+            "slug": "yt_derived_metrics_approval",
+            "version": 1
+          },
+          {
+            "slug": "yt_synthetic_content_disclosure",
+            "version": 1
+          },
+          {
+            "slug": "yt_live_discovery",
+            "version": 1
+          },
+          {
+            "slug": "yt_longform_audience_relevance",
+            "version": 1
+          },
+          {
+            "slug": "yt_longform_originality",
+            "version": 1
+          },
+          {
+            "slug": "yt_shorts_comprehension",
+            "version": 1
+          },
+          {
+            "slug": "yt_shorts_self_contained_payoff",
+            "version": 1
+          }
+        ],
+        "personalization": {
+          "learning_enabled": true,
+          "ranking_adjustment": 0.0
+        },
+        "creative_defects": []
+      },
+      {
+        "hook": "I will make a loop log the same number six times, and I will fix it without using 'const' or arrow functions.",
+        "angle": "CONTRADICTORY_ADVICE_TEST",
+        "title": "The Shared Variable Heist",
+        "angles": [
+          {
+            "angle": "Open on this frustration: Developers struggle with the 'live reference' trap where `var` variables are shared across all iterations of a loop, causing incorrect outputs.. Show one fix a stranger can follow in one sitting",
+            "source": "deterministic_fallback",
+            "approach": "audience_frustration",
+            "why_original": "the video starts from a problem a person hit, not a spec sheet"
+          },
+          {
+            "angle": "Make The Shared Variable Heist visible and entertaining in one sitting, with one payoff a stranger understands",
+            "source": "deterministic_fallback",
+            "approach": "accessible_demonstration",
+            "why_original": "accessible and filmable, not a technical comparison"
+          }
+        ],
+        "signal": {
+          "score": 10,
+          "records": 1,
+          "age_days": 97.66,
+          "freshness": 1,
+          "providers": 1,
+          "authority_signals": 0
+        },
+        "concept": {
+          "effort": "quick",
+          "premise": "Test the advice from e10 about live references against the common bug in for loops. I will demonstrate that closures capture variables, not values, by creating a scenario where a variable is 'stolen' from one loop iteration by another.",
+          "archetype": "MYTH_TESTING",
+          "mechanism": "e10",
+          "demonstration": "I will write a `var i` loop with a `setTimeout`. I will run it and watch all timeouts log `6`. Then I will introduce a 'Heist Constraint': I will add a hidden function inside the loop that reads the variable's value *before* the timeout fires, effectively stealing the current value. I will then refactor to use an Immediately Invoked Function Expression (IIFE) to create a new scope for each iteration, watching the heist fail because each closure now has its own isolated vault.",
+          "visible_result": "The before/after code change directly causing the output shift from identical numbers to sequential numbers.",
+          "humor_mechanism": "A concrete misunderstanding where the variable is treated as a physical object being stolen by a rival thief (another loop iteration's closure), turning an abstract reference error into a playful crime scene investigation.",
+          "audience_problem": "Developers struggle with the 'live reference' trap where `var` variables are shared across all iterations of a loop, causing incorrect outputs.",
+          "existing_coverage": [],
+          "experiment_status": "PROPOSED_EXPERIMENT",
+          "why_keep_watching": "Because you need to see the code execute twice to understand why the fix works, not just hear about it.",
+          "unique_contribution": "Contrasts var vs let specifically around the 'live reference' rule, whereas e4 only notes engines don't move variables but doesn't show the visual failure.",
+          "viewer_transformation": "From debugging mysterious identical outputs to diagnosing scope chains instantly."
+        },
+        "promise": "I will show you exactly why `var` shares one variable and how to force each iteration to keep its own private copy.",
+        "refined": true,
+        "sources": [
+          "https://start.dev/blog/javascript-closures"
+        ],
+        "why_now": "Interview prep videos often simplify this into 'use let' without explaining why var fails, leaving beginners fragile (e4).",
+        "audience": "Self-taught coders failing interview questions about loop closures",
+        "creative": {
+          "defects": [],
+          "concept_score": 3,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "editorial": {
+          "score": 62.5,
+          "verdict": "VIABLE",
+          "coverage": 0.35,
+          "rejected": false,
+          "breakdown": {
+            "timeliness": {
+              "rating": 4.0,
+              "weight": 5,
+              "anchor_4": "it matters this week, not last year",
+              "weighted": 5.0,
+              "evidenced": true
+            },
+            "evidence_quality": {
+              "rating": 3.0,
+              "weight": 5,
+              "anchor_4": "claims trace to legitimate sources",
+              "weighted": 3.75,
+              "evidenced": true
+            },
+            "audience_relevance": {
+              "rating": 2.0,
+              "weight": 20,
+              "anchor_4": "the intended audience clearly wants this",
+              "weighted": 10.0,
+              "evidenced": false
+            },
+            "viewer_value_payoff": {
+              "rating": 2.0,
+              "weight": 15,
+              "anchor_4": "the promised value is delivered inside",
+              "weighted": 7.5,
+              "evidenced": false
+            },
+            "creator_production_fit": {
+              "rating": 1.0,
+              "weight": 10,
+              "anchor_4": "the creator can actually make it",
+              "weighted": 2.5,
+              "evidenced": true
+            },
+            "verified_current_demand": {
+              "rating": 1.0,
+              "weight": 15,
+              "anchor_4": "permitted current evidence shows demand",
+              "weighted": 3.75,
+              "evidenced": false
+            },
+            "hook_packaging_potential": {
+              "rating": 4.0,
+              "weight": 15,
+              "anchor_4": "a strong opening and an honest title",
+              "weighted": 15.0,
+              "evidenced": false
+            },
+            "originality_differentiation": {
+              "rating": 4.0,
+              "weight": 15,
+              "anchor_4": "a distinguishable take, not a copy",
+              "weighted": 15.0,
+              "evidenced": true
+            }
+          },
+          "score_max": 100,
+          "uncertainty": 0.65,
+          "qualification": {
+            "gates": [],
+            "demand": {
+              "indirect": 0,
+              "observed": 0,
+              "demand_match": false
+            },
+            "signals": [],
+            "creative": {
+              "defects": [],
+              "concept_score": 3,
+              "critique_source": "deterministic",
+              "critique_fallback": true
+            },
+            "repairable": [],
+            "channel_fit": {
+              "gates": [],
+              "matched": [
+                "coder",
+                "developer",
+                "engineer",
+                "test"
+              ],
+              "format_match": true,
+              "production_match": false
+            },
+            "specificity": {
+              "hook": 4,
+              "title": 2,
+              "payoff": 2
+            },
+            "uncertainty": [],
+            "evidence_refs": [
+              {
+                "id": "e10",
+                "url": "https://start.dev/blog/javascript-closures",
+                "title": "JavaScript closures explained with everyday code | Start.dev",
+                "summary": "## Closures capture variables, not values This is the rule that explains almost every closure question. A closure holds a live reference to a variable, not a snapshot of the value ",
+                "provider": "exa",
+                "authority": "news",
+                "published_at": "2026-09-02T00:00:00+00:00"
+              }
+            ],
+            "classification": "EVERGREEN_OPPORTUNITY",
+            "outcome_pending": false,
+            "creative_quality": {
+              "lenses": [],
+              "scores": {
+                "payoff": {
+                  "score": 1,
+                  "reasons": [
+                    "no vague-promise or walkthrough defect"
+                  ],
+                  "evidence_ids": []
+                },
+                "curiosity": {
+                  "score": 1,
+                  "reasons": [
+                    "premise or hook holds a tension ('without')"
+                  ],
+                  "evidence_ids": []
+                },
+                "feasibility": {
+                  "score": 4,
+                  "reasons": [
+                    "a single-session screen or camera recording"
+                  ],
+                  "evidence_ids": []
+                },
+                "originality": {
+                  "score": 3,
+                  "reasons": [
+                    "no opportunity lens"
+                  ],
+                  "evidence_ids": []
+                },
+                "reach_potential": {
+                  "score": 0,
+                  "reasons": [
+                    "no mass-appeal signal found; it may still be a good niche video"
+                  ],
+                  "evidence_ids": []
+                },
+                "audience_relevance": {
+                  "score": 2,
+                  "reasons": [
+                    "matches the channel's niche/audience/pillars on: develo"
+                  ],
+                  "evidence_ids": []
+                }
+              },
+              "defects": [],
+              "version": "creative-quality-2",
+              "defect_codes": [],
+              "primary_lens": null,
+              "near_duplicates": []
+            },
+            "deferred_reasons": [],
+            "opportunity_lens": null,
+            "algorithm_version": "ccie-qualification-2",
+            "evidence_authority": {
+              "news": 1,
+              "total": 1,
+              "video": 0,
+              "official": 0,
+              "authoritative": 0,
+              "social_discussion": 0
+            }
+          },
+          "rules_applied": [
+            "audience_relevance",
+            "creator_production_fit",
+            "evidence_quality",
+            "hook_packaging_potential",
+            "originality_differentiation",
+            "timeliness",
+            "verified_current_demand",
+            "viewer_value_payoff"
+          ],
+          "rejection_gates": [],
+          "algorithm_version": "ccie-editorial-1"
+        },
+        "premise_rank": {
+          "rank": 2,
+          "score": 13,
+          "reasons": {
+            "payoff": [
+              "no vague-promise or walkthrough defect"
+            ],
+            "evidence": [
+              "strongest cited source is news"
+            ],
+            "curiosity": [
+              "premise or hook holds a tension ('without')"
+            ],
+            "feasibility": [
+              "a single-session screen or camera recording"
+            ],
+            "originality": [
+              "no opportunity lens"
+            ],
+            "reach_potential": [
+              "no mass-appeal signal found; it may still be a good niche video"
+            ],
+            "audience_relevance": [
+              "matches the channel's niche/audience/pillars on: develo"
+            ]
+          },
+          "verdict": "ACCEPT",
+          "duplicate_of": null
+        },
+        "_source_title": "Fix The Loop Bug: Why Your Closures Share Data",
+        "evidence_refs": [
+          {
+            "id": "e10",
+            "url": "https://start.dev/blog/javascript-closures",
+            "title": "JavaScript closures explained with everyday code | Start.dev",
+            "summary": "## Closures capture variables, not values This is the rule that explains almost every closure question. A closure holds a live reference to a variable, not a snapshot of the value ",
+            "provider": "exa",
+            "authority": "news",
+            "published_at": "2026-09-02T00:00:00+00:00"
+          }
+        ],
+        "qualification": {
+          "gates": [],
+          "demand": {
+            "indirect": 0,
+            "observed": 0,
+            "demand_match": false
+          },
+          "signals": [],
+          "creative": {
+            "defects": [],
+            "concept_score": 3,
+            "critique_source": "deterministic",
+            "critique_fallback": true
+          },
+          "repairable": [],
+          "channel_fit": {
+            "gates": [],
+            "matched": [
+              "coder",
+              "developer",
+              "engineer",
+              "test"
+            ],
+            "format_match": true,
+            "production_match": false
+          },
+          "specificity": {
+            "hook": 4,
+            "title": 2,
+            "payoff": 2
+          },
+          "uncertainty": [],
+          "evidence_refs": [
+            {
+              "id": "e10",
+              "url": "https://start.dev/blog/javascript-closures",
+              "title": "JavaScript closures explained with everyday code | Start.dev",
+              "summary": "## Closures capture variables, not values This is the rule that explains almost every closure question. A closure holds a live reference to a variable, not a snapshot of the value ",
+              "provider": "exa",
+              "authority": "news",
+              "published_at": "2026-09-02T00:00:00+00:00"
+            }
+          ],
+          "classification": "EVERGREEN_OPPORTUNITY",
+          "outcome_pending": false,
+          "creative_quality": {
+            "lenses": [],
+            "scores": {
+              "payoff": {
+                "score": 1,
+                "reasons": [
+                  "no vague-promise or walkthrough defect"
+                ],
+                "evidence_ids": []
+              },
+              "curiosity": {
+                "score": 1,
+                "reasons": [
+                  "premise or hook holds a tension ('without')"
+                ],
+                "evidence_ids": []
+              },
+              "feasibility": {
+                "score": 4,
+                "reasons": [
+                  "a single-session screen or camera recording"
+                ],
+                "evidence_ids": []
+              },
+              "originality": {
+                "score": 3,
+                "reasons": [
+                  "no opportunity lens"
+                ],
+                "evidence_ids": []
+              },
+              "reach_potential": {
+                "score": 0,
+                "reasons": [
+                  "no mass-appeal signal found; it may still be a good niche video"
+                ],
+                "evidence_ids": []
+              },
+              "audience_relevance": {
+                "score": 2,
+                "reasons": [
+                  "matches the channel's niche/audience/pillars on: develo"
+                ],
+                "evidence_ids": []
+              }
+            },
+            "defects": [],
+            "version": "creative-quality-2",
+            "defect_codes": [],
+            "primary_lens": null,
+            "near_duplicates": []
+          },
+          "deferred_reasons": [],
+          "opportunity_lens": null,
+          "algorithm_version": "ccie-qualification-2",
+          "evidence_authority": {
+            "news": 1,
+            "total": 1,
+            "video": 0,
+            "official": 0,
+            "authoritative": 0,
+            "social_discussion": 0
+          }
+        },
+        "rules_applied": [],
+        "personalization": {
+          "learning_enabled": true,
+          "ranking_adjustment": 0.0
+        },
+        "refinement_plan": [],
+        "creative_defects": []
+      },
+      {
+        "hook": "Your loop logs the same number six times. Here is exactly why.",
+        "angle": "CONTRADICTORY_ADVICE_TEST",
+        "title": "Fix The Loop Bug: Why Your Closures Share Data",
+        "angles": [
+          {
+            "angle": "Open on this frustration: Developers struggle with the 'live reference' trap where `var` variables are shared across all iterations of a loop, causing incorrect outputs.. Show one fix a stranger can follow in one sitting",
+            "source": "deterministic_fallback",
+            "approach": "audience_frustration",
+            "why_original": "the video starts from a problem a person hit, not a spec sheet"
+          },
+          {
+            "angle": "Make Fix The Loop Bug: Why Your Closures Share Data visible and entertaining in one sitting, with one payoff a stranger understands",
+            "source": "deterministic_fallback",
+            "approach": "accessible_demonstration",
+            "why_original": "accessible and filmable, not a technical comparison"
+          }
+        ],
+        "signal": {
+          "score": 10,
+          "records": 1,
+          "age_days": 97.66,
+          "freshness": 1,
+          "providers": 1,
+          "authority_signals": 0
+        },
+        "concept": {
+          "effort": "quick",
+          "premise": "Test the advice from e10 about live references against the common bug in for loops to show why var captures the variable, not the value.",
+          "archetype": "MYTH_TESTING",
+          "mechanism": "e10",
+          "demonstration": "I write a `var i` loop with a setTimeout. I run it and watch all timeouts log `6`. Then I switch to `let i` and run it again, watching each timeout log its own number, visually contrasting the two behaviors side-by-side.",
+          "visible_result": "The before/after code change directly causing the output shift from identical numbers to sequential numbers.",
+          "humor_mechanism": "Role reversal of the variable itself, treating it as a shared object rather than an independent value.",
+          "audience_problem": "Developers struggle with the 'live reference' trap where `var` variables are shared across all iterations of a loop, causing incorrect outputs.",
+          "existing_coverage": [],
+          "experiment_status": "PROPOSED_EXPERIMENT",
+          "why_keep_watching": "Because you need to see the code execute twice to understand why the fix works, not just hear about it.",
+          "unique_contribution": "Contrasts var vs let specifically around the 'live reference' rule, whereas e4 only notes engines don't move variables but doesn't show the visual failure.",
+          "viewer_transformation": "From debugging mysterious identical outputs to diagnosing scope chains instantly."
+        },
+        "promise": "The fix for the most common closure bug in under three minutes.",
+        "sources": [
+          "https://start.dev/blog/javascript-closures"
+        ],
+        "why_now": "Interview prep videos often simplify this into 'use let' without explaining why var fails, leaving beginners fragile (e4).",
+        "audience": "Self-taught coders failing interview questions about loop closures",
+        "creative": {
+          "defects": [],
+          "concept_score": 4,
+          "critique_source": "deterministic",
+          "critique_fallback": true
+        },
+        "editorial": {
+          "score": 70.0,
+          "verdict": "VIABLE",
+          "coverage": 0.5,
+          "rejected": false,
+          "breakdown": {
+            "timeliness": {
+              "rating": 4.0,
+              "weight": 5,
+              "anchor_4": "it matters this week, not last year",
+              "weighted": 5.0,
+              "evidenced": true
+            },
+            "evidence_quality": {
+              "rating": 3.0,
+              "weight": 5,
+              "anchor_4": "claims trace to legitimate sources",
+              "weighted": 3.75,
+              "evidenced": true
+            },
+            "audience_relevance": {
+              "rating": 2.0,
+              "weight": 20,
+              "anchor_4": "the intended audience clearly wants this",
+              "weighted": 10.0,
+              "evidenced": false
+            },
+            "viewer_value_payoff": {
+              "rating": 3.0,
+              "weight": 15,
+              "anchor_4": "the promised value is delivered inside",
+              "weighted": 11.25,
+              "evidenced": false
+            },
+            "creator_production_fit": {
+              "rating": 1.0,
+              "weight": 10,
+              "anchor_4": "the creator can actually make it",
+              "weighted": 2.5,
+              "evidenced": true
+            },
+            "verified_current_demand": {
+              "rating": 2.0,
+              "weight": 15,
+              "anchor_4": "permitted current evidence shows demand",
+              "weighted": 7.5,
+              "evidenced": true
+            },
+            "hook_packaging_potential": {
+              "rating": 4.0,
+              "weight": 15,
+              "anchor_4": "a strong opening and an honest title",
+              "weighted": 15.0,
+              "evidenced": false
+            },
+            "originality_differentiation": {
+              "rating": 4.0,
+              "weight": 15,
+              "anchor_4": "a distinguishable take, not a copy",
+              "weighted": 15.0,
+              "evidenced": true
+            }
+          },
+          "score_max": 100,
+          "uncertainty": 0.5,
+          "qualification": {
+            "gates": [],
+            "demand": {
+              "indirect": 1,
+              "observed": 0,
+              "demand_match": false
+            },
+            "signals": [
+              "f2ce57c7-05b7-4250-b686-aa3a4ed7149a"
+            ],
+            "creative": {
+              "defects": [],
+              "concept_score": 4,
+              "critique_source": "deterministic",
+              "critique_fallback": true
+            },
+            "repairable": [],
+            "channel_fit": {
+              "gates": [],
+              "matched": [
+                "coder",
+                "developer",
+                "engineer",
+                "test"
+              ],
+              "format_match": true,
+              "production_match": false
+            },
+            "specificity": {
+              "hook": 4,
+              "title": 3,
+              "payoff": 3
+            },
+            "uncertainty": [],
+            "evidence_refs": [
+              {
+                "id": "e10",
+                "url": "https://start.dev/blog/javascript-closures",
+                "title": "JavaScript closures explained with everyday code | Start.dev",
+                "summary": "## Closures capture variables, not values This is the rule that explains almost every closure question. A closure holds a live reference to a variable, not a snapshot of the value ",
+                "provider": "exa",
+                "authority": "news",
+                "published_at": "2026-09-02T00:00:00+00:00"
+              }
+            ],
+            "classification": "PRACTICAL_PROBLEM",
+            "outcome_pending": false,
+            "creative_quality": {
+              "lenses": [
+                {
+                  "lens": "PRACTICAL_EXPERIMENT",
+                  "fields": [
+                    "demonstration"
+                  ],
+                  "reason": "the demonstration is a test: 'side-by-side'",
+                  "evidence_ids": []
+                },
+                {
+                  "lens": "UNEXPLORED_COMPARISON",
+                  "fields": [
+                    "demonstration"
+                  ],
+                  "reason": "compares two named things ('side-by-side') and no cited video already makes that comparison",
+                  "evidence_ids": []
+                }
+              ],
+              "scores": {
+                "payoff": {
+                  "score": 3,
+                  "reasons": [
+                    "promise names a reusable takeaway ('fix')",
+                    "the payoff happens on camera (test)",
+                    "no vague-promise or walkthrough defect"
+                  ],
+                  "evidence_ids": []
+                },
+                "curiosity": {
+                  "score": 2,
+                  "reasons": [
+                    "title names a concrete subject and act",
+                    "names the unknown the video resolves"
+                  ],
+                  "evidence_ids": []
+                },
+                "feasibility": {
+                  "score": 4,
+                  "reasons": [
+                    "quick to produce: practical solution baseline: quick"
+                  ],
+                  "evidence_ids": []
+                },
+                "originality": {
+                  "score": 4,
+                  "reasons": [
+                    "no copy, near-duplicate or generic format found"
+                  ],
+                  "evidence_ids": []
+                },
+                "reach_potential": {
+                  "score": 2,
+                  "reasons": [
+                    "curiosity 2/4: a real open question",
+                    "a payoff that travels without a trade audience"
+                  ],
+                  "evidence_ids": []
+                },
+                "audience_relevance": {
+                  "score": 2,
+                  "reasons": [
+                    "matches the channel's niche/audience/pillars on: develo"
+                  ],
+                  "evidence_ids": []
+                }
+              },
+              "defects": [],
+              "version": "creative-quality-2",
+              "defect_codes": [],
+              "primary_lens": "PRACTICAL_EXPERIMENT",
+              "near_duplicates": []
+            },
+            "deferred_reasons": [],
+            "opportunity_lens": "PRACTICAL_EXPERIMENT",
+            "algorithm_version": "ccie-qualification-2",
+            "evidence_authority": {
+              "news": 1,
+              "total": 1,
+              "video": 0,
+              "official": 0,
+              "authoritative": 0,
+              "social_discussion": 0
+            }
+          },
+          "rules_applied": [
+            "audience_relevance",
+            "creator_production_fit",
+            "evidence_quality",
+            "hook_packaging_potential",
+            "originality_differentiation",
+            "timeliness",
+            "verified_current_demand",
+            "viewer_value_payoff"
+          ],
+          "rejection_gates": [],
+          "algorithm_version": "ccie-editorial-1"
+        },
+        "premise_rank": {
+          "rank": 3,
+          "score": 15,
+          "reasons": {
+            "payoff": [
+              "promise names a reusable takeaway ('fix')",
+              "the payoff happens on camera (test)"
+            ],
+            "evidence": [
+              "the concept does not match the evidence it cites"
+            ],
+            "curiosity": [
+              "title names a concrete subject and act",
+              "names the unknown the video resolves"
+            ],
+            "feasibility": [
+              "quick to produce: practical solution baseline: quick"
+            ],
+            "originality": [
+              "no copy, near-duplicate or generic format found",
+              "repeats the stronger premise 'The Shared Variable Heist' (similarity 0.59)"
+            ],
+            "reach_potential": [
+              "curiosity 2/4: a real open question",
+              "a payoff that travels without a trade audience"
+            ],
+            "audience_relevance": [
+              "matches the channel's niche/audience/pillars on: develo",
+              "the concept does not match the evidence it cites"
+            ]
+          },
+          "verdict": "REJECT",
+          "duplicate_of": 1
+        },
+        "evidence_refs": [
+          {
+            "id": "e10",
+            "url": "https://start.dev/blog/javascript-closures",
+            "title": "JavaScript closures explained with everyday code | Start.dev",
+            "summary": "## Closures capture variables, not values This is the rule that explains almost every closure question. A closure holds a live reference to a variable, not a snapshot of the value ",
+            "provider": "exa",
+            "authority": "news",
+            "published_at": "2026-09-02T00:00:00+00:00"
+          }
+        ],
+        "qualification": {
+          "gates": [],
+          "demand": {
+            "indirect": 1,
+            "observed": 0,
+            "demand_match": false
+          },
+          "signals": [
+            "f2ce57c7-05b7-4250-b686-aa3a4ed7149a"
+          ],
+          "creative": {
+            "defects": [],
+            "concept_score": 4,
+            "critique_source": "deterministic",
+            "critique_fallback": true
+          },
+          "repairable": [],
+          "channel_fit": {
+            "gates": [],
+            "matched": [
+              "coder",
+              "developer",
+              "engineer",
+              "test"
+            ],
+            "format_match": true,
+            "production_match": false
+          },
+          "specificity": {
+            "hook": 4,
+            "title": 3,
+            "payoff": 3
+          },
+          "uncertainty": [],
+          "evidence_refs": [
+            {
+              "id": "e10",
+              "url": "https://start.dev/blog/javascript-closures",
+              "title": "JavaScript closures explained with everyday code | Start.dev",
+              "summary": "## Closures capture variables, not values This is the rule that explains almost every closure question. A closure holds a live reference to a variable, not a snapshot of the value ",
+              "provider": "exa",
+              "authority": "news",
+              "published_at": "2026-09-02T00:00:00+00:00"
+            }
+          ],
+          "classification": "PRACTICAL_PROBLEM",
+          "outcome_pending": false,
+          "creative_quality": {
+            "lenses": [
+              {
+                "lens": "PRACTICAL_EXPERIMENT",
+                "fields": [
+                  "demonstration"
+                ],
+                "reason": "the demonstration is a test: 'side-by-side'",
+                "evidence_ids": []
+              },
+              {
+                "lens": "UNEXPLORED_COMPARISON",
+                "fields": [
+                  "demonstration"
+                ],
+                "reason": "compares two named things ('side-by-side') and no cited video already makes that comparison",
+                "evidence_ids": []
+              }
+            ],
+            "scores": {
+              "payoff": {
+                "score": 3,
+                "reasons": [
+                  "promise names a reusable takeaway ('fix')",
+                  "the payoff happens on camera (test)",
+                  "no vague-promise or walkthrough defect"
+                ],
+                "evidence_ids": []
+              },
+              "curiosity": {
+                "score": 2,
+                "reasons": [
+                  "title names a concrete subject and act",
+                  "names the unknown the video resolves"
+                ],
+                "evidence_ids": []
+              },
+              "feasibility": {
+                "score": 4,
+                "reasons": [
+                  "quick to produce: practical solution baseline: quick"
+                ],
+                "evidence_ids": []
+              },
+              "originality": {
+                "score": 4,
+                "reasons": [
+                  "no copy, near-duplicate or generic format found"
+                ],
+                "evidence_ids": []
+              },
+              "reach_potential": {
+                "score": 2,
+                "reasons": [
+                  "curiosity 2/4: a real open question",
+                  "a payoff that travels without a trade audience"
+                ],
+                "evidence_ids": []
+              },
+              "audience_relevance": {
+                "score": 2,
+                "reasons": [
+                  "matches the channel's niche/audience/pillars on: develo"
+                ],
+                "evidence_ids": []
+              }
+            },
+            "defects": [],
+            "version": "creative-quality-2",
+            "defect_codes": [],
+            "primary_lens": "PRACTICAL_EXPERIMENT",
+            "near_duplicates": []
+          },
+          "deferred_reasons": [],
+          "opportunity_lens": "PRACTICAL_EXPERIMENT",
+          "algorithm_version": "ccie-qualification-2",
+          "evidence_authority": {
+            "news": 1,
+            "total": 1,
+            "video": 0,
+            "official": 0,
+            "authoritative": 0,
+            "social_discussion": 0
+          }
+        },
+        "rules_applied": [
+          {
+            "slug": "platform_access_policy",
+            "version": 1
+          },
+          {
+            "slug": "instagram_native_presentation",
+            "version": 1
+          },
+          {
+            "slug": "tiktok_viewer_relevance",
+            "version": 1
+          },
+          {
+            "slug": "yt_derived_metrics_approval",
+            "version": 1
+          },
+          {
+            "slug": "yt_synthetic_content_disclosure",
+            "version": 1
+          },
+          {
+            "slug": "yt_live_discovery",
+            "version": 1
+          },
+          {
+            "slug": "yt_longform_audience_relevance",
+            "version": 1
+          },
+          {
+            "slug": "yt_longform_originality",
+            "version": 1
+          },
+          {
+            "slug": "yt_shorts_comprehension",
+            "version": 1
+          },
+          {
+            "slug": "yt_shorts_self_contained_payoff",
+            "version": 1
+          }
+        ],
+        "personalization": {
+          "learning_enabled": true,
+          "ranking_adjustment": 0.0
+        },
+        "creative_defects": []
+      }
+    ],
+    "latency_ms": 108252,
     "topic_name": "How do beginners actually understand JavaScript closures?",
     "ai_fallback": false,
     "source_plan": [
@@ -1432,22 +2816,20 @@
         "provider": "firecrawl"
       }
     ],
-    "wall_seconds": 153.44,
+    "wall_seconds": 108.45,
     "demand_counts": {
-      "OBSERVED_DEMAND": 2,
-      "INDIRECT_DEMAND_SIGNAL": 3
+      "INDIRECT_DEMAND_SIGNAL": 1
     },
-    "no_new_reason": "nothing_qualified",
-    "active_seconds": 152.6,
+    "active_seconds": 108.25,
     "budget_seconds": 900,
     "demand_signals": [
-      "8f0343d9-b301-4eea-bdd2-67f6361eeaad",
+      "d693f8d1-2b03-435d-942a-4bf194caec9c",
       "aef990e8-589a-44ce-83fa-db9afe7198b4",
       "e2ab26de-4edd-4771-bba5-42bc630f192a",
-      "2b33f5ea-e6aa-47fb-9440-3c9a60a3b7c6",
-      "d693f8d1-2b03-435d-942a-4bf194caec9c"
+      "f2ce57c7-05b7-4250-b686-aa3a4ed7149a",
+      "2b33f5ea-e6aa-47fb-9440-3c9a60a3b7c6"
     ],
-    "queued_seconds": 0.84,
+    "queued_seconds": 0.2,
     "source_fallback": false,
     "sources_skipped": [
       {
@@ -1488,8 +2870,8 @@
       }
     ],
     "budget_exhausted": false,
-    "recovery_pending": 6,
+    "recovery_pending": 4,
     "algorithm_version": "ccie-editorial-1",
-    "no_new_opportunities": true
+    "no_new_opportunities": false
   }
 }
