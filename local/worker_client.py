@@ -518,28 +518,25 @@ def defer_heavy_for_memory(
     swap_used_bytes: int | None = None,
     swap_total_bytes: int | None = None,
 ) -> bool:
-    # Emergency tier first: a ~full swap file thrashes regardless of the label
-    # (this Mac says "warning" at 96.9% swap; measured 2026-12-06).
+    ratio = None
     if (
         swap_used_bytes is not None
         and swap_total_bytes is not None
         and swap_total_bytes > 0
-        and swap_used_bytes / swap_total_bytes >= _SWAP_EMERGENCY_RATIO
     ):
-        return True
+        ratio = swap_used_bytes / swap_total_bytes
     if mem_pressure in _ELEVATED_MEM_PRESSURE:
         return True
-    # Known non-critical pressure (normal/warning) must not fall through to the
-    # swap heuristic — a resident local model keeps swap high and would starve
-    # claims forever.
+    # The OS label outranks the swap counter except near a genuinely full swap
+    # file. macOS swap is sticky (it reports historical paging, not current
+    # need), so a fixed 0.95 tier starved every heavy claim on a Mac reporting
+    # `normal` at 96% swap. Mirrors api.app.telemetry.defer_heavy_for_memory.
     if mem_pressure in ("normal", "warning"):
-        return False
-    if (
-        swap_used_bytes is not None
-        and swap_total_bytes is not None
-        and swap_total_bytes > 0
-        and swap_used_bytes / swap_total_bytes >= _SWAP_SATURATED_RATIO
-    ):
+        limit = 0.99 if mem_pressure == "normal" else _SWAP_EMERGENCY_RATIO
+        return ratio is not None and ratio >= limit
+    if ratio is not None and ratio >= _SWAP_EMERGENCY_RATIO:
+        return True
+    if ratio is not None and ratio >= _SWAP_SATURATED_RATIO:
         return True
     return False
 

@@ -41,6 +41,13 @@ def test_defer_policy_respects_pressure_and_swap_thresholds():
     assert telemetry.defer_heavy_for_memory(
         mem_pressure="normal", swap_used_bytes=total, swap_total_bytes=total,
     ) is True
+    # 2026-12-08: this Mac reports `normal` while sticky swap sits at 96.1%.
+    # The fixed 0.95 emergency tier deferred every heavy claim forever — a run
+    # parked to its 900 s budget with four creative jobs still queued.
+    assert telemetry.defer_heavy_for_memory(
+        mem_pressure="normal", swap_used_bytes=int(0.961 * total),
+        swap_total_bytes=total,
+    ) is False
 
 
 def test_client_policy_matches_api():
@@ -50,6 +57,8 @@ def test_client_policy_matches_api():
         ({"mem_pressure": "warning"}, False),
         ({"mem_pressure": "critical"}, True),
         ({"mem_pressure": None, "swap_used_bytes": total, "swap_total_bytes": total}, True),
+        ({"mem_pressure": "normal", "swap_used_bytes": int(0.961 * total),
+          "swap_total_bytes": total}, False),
     ]
     for kwargs, expected in cases:
         assert telemetry.defer_heavy_for_memory(**kwargs) is expected

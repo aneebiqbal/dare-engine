@@ -163,29 +163,29 @@ def defer_heavy_for_memory(
     swap_total_bytes: int | float | None = None,
 ) -> bool:
     """True when new heavy inference admission should wait for memory to ease."""
-    # Emergency tier: a swap file ~full is decisive even when the pressure label
-    # says "warning" (this Mac reports warning while 96.9% of swap is in use, and
-    # a heavy call then thrashes: measured 2026-12-06, a 6k-token ideation call
-    # ran 554 s). Below the emergency tier the documented rule stands:
-    # normal/warning win over the ordinary 0.90 saturation heuristic.
+    ratio = None
     if (
         swap_used_bytes is not None
         and swap_total_bytes is not None
         and swap_total_bytes > 0
-        and swap_used_bytes / swap_total_bytes >= SWAP_EMERGENCY_RATIO
     ):
-        return True
+        ratio = swap_used_bytes / swap_total_bytes
     if mem_pressure in ELEVATED_MEM_PRESSURE:
         return True
-    # Known non-critical pressure must not fall through to the swap heuristic.
+    # The OS pressure label outranks the swap counter, except when swap is
+    # genuinely near full. macOS swap is sticky — it reports what was once paged
+    # out, not what is needed now — so a fixed 0.95 emergency tier starved every
+    # heavy claim forever: measured 2026-12-08, the Mac reported `normal` at
+    # 96.1% swap and a run parked until its 900 s budget expired with four
+    # creative jobs still queued. `warning` keeps the 0.95 tier, because that is
+    # the measured thrash case (2026-12-06: a 6k-token ideation call ran 554 s).
     if mem_pressure in ("normal", "warning"):
-        return False
-    if (
-        swap_used_bytes is not None
-        and swap_total_bytes is not None
-        and swap_total_bytes > 0
-        and swap_used_bytes / swap_total_bytes >= SWAP_SATURATED_RATIO
-    ):
+        limit = 0.99 if mem_pressure == "normal" else SWAP_EMERGENCY_RATIO
+        return ratio is not None and ratio >= limit
+    # Pressure unknown: the swap heuristics stand on their own.
+    if ratio is not None and ratio >= SWAP_EMERGENCY_RATIO:
+        return True
+    if ratio is not None and ratio >= SWAP_SATURATED_RATIO:
         return True
     return False
 
