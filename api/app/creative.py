@@ -1632,6 +1632,93 @@ def near_duplicates(candidate: dict, prior: list, topic: str | None = None,
     return out
 
 
+# --- creative territory coverage ---------------------------------------------
+
+def _coverage_terms(item) -> set[str]:
+    """The content words of a stored idea: title plus its premise and demo."""
+    concept = _concept(item)
+    return (_terms(" ".join([item.get("title") or "",
+                             concept.get("premise") or "",
+                             concept.get("demonstration") or ""]),
+                   frame=True) - _GENERIC_VERBS)
+
+
+def territory_of(candidate: dict) -> str:
+    """The creative territory one candidate occupies, for a rejection steer.
+
+    ``mechanism on subject``: the two axes a retry must change. A title alone
+    says nothing about the execution, so this reads the stored mechanism and
+    the content words of the title and premise.
+    """
+    from . import playbook as pb
+
+    concept = _concept(candidate)
+    mechanism = pb.mechanism_id(
+        concept.get("mechanism") or candidate.get("mechanism") or "") or "unstated mechanism"
+    terms = sorted(_coverage_terms(candidate))[:4]
+    subject = ", ".join(terms) if terms else "an unstated subject"
+    return f"{mechanism} on {subject}"
+
+
+def coverage_brief(prior: list[dict], topic: str | None = None,
+                   limit: int = 8) -> str:
+    """Compact map of the creative territory this channel already covered.
+
+    A saturated channel fails by re-proposing the same *execution*, not by
+    returning to the same subject. This names the mechanisms and archetypes
+    already spent, the ones never used, and the subject words that recur across
+    the stored titles, so generation can move to an uncovered territory instead
+    of rewording a spent one. Deterministic and bounded: no title list, no
+    script text, no model call. Empty when the channel has no history.
+    """
+    from . import playbook as pb
+
+    items = [p for p in prior or []
+             if isinstance(p, dict) and (p.get("title") or "").strip()]
+    if not items:
+        return ""
+    topic_common = _terms(topic or "") if topic else set()
+    mechanisms: dict[str, int] = {}
+    archetypes: dict[str, int] = {}
+    subjects: dict[str, int] = {}
+    for item in items:
+        concept = _concept(item)
+        mid = pb.mechanism_id(concept.get("mechanism") or item.get("mechanism") or "")
+        if mid:
+            mechanisms[mid] = mechanisms.get(mid, 0) + 1
+        arch = str(concept.get("archetype") or item.get("archetype") or "").strip().upper()
+        if arch in pb.ARCHETYPES:
+            archetypes[arch] = archetypes.get(arch, 0) + 1
+        for term in _coverage_terms(item) - topic_common:
+            subjects[term] = subjects.get(term, 0) + 1
+    used_m = sorted(mechanisms, key=lambda k: (-mechanisms[k], k))
+    used_a = sorted(archetypes, key=lambda k: (-archetypes[k], k))
+    unused_m = [m for m, *_rest in pb.CREATIVE_MECHANISMS if m not in mechanisms]
+    unused_a = [a for a in pb.ARCHETYPE_CODES if a not in archetypes]
+    worn = sorted((t for t, n in subjects.items() if n >= 3),
+                  key=lambda t: (-subjects[t], t))
+    lines = [f"Coverage: {len(items)} idea(s) already stored for this channel."]
+    if used_m:
+        lines.append("Mechanisms already used: " + ", ".join(
+            f"{m} ({mechanisms[m]})" for m in used_m[:limit]) + ".")
+    if used_a:
+        lines.append("Archetypes already used: " + ", ".join(
+            f"{a} ({archetypes[a]})" for a in used_a[:limit]) + ".")
+    if worn:
+        lines.append("Subject words worn across those titles: "
+                     + ", ".join(worn[:10]) + ".")
+    if unused_m:
+        lines.append("Mechanisms NEVER used by this channel: "
+                     + ", ".join(unused_m[:6]) + ".")
+    if unused_a:
+        lines.append("Archetypes NEVER used: " + ", ".join(unused_a[:4]) + ".")
+    if unused_m or unused_a:
+        lines.append(
+            "A familiar subject is allowed; a spent execution is not. Prefer an "
+            "unused mechanism or archetype, or a subject outside the worn list.")
+    return "\n".join(lines)
+
+
 # --- opportunity lenses ------------------------------------------------------
 
 LENSES = (

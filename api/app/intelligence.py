@@ -2571,6 +2571,8 @@ def steer_prompt(steer: dict | None) -> str:
             "vary any of these:\n"
             + "\n".join(f"- {t}" for t in steer["existing_titles"])
         )
+    if isinstance(steer.get("coverage"), str) and steer["coverage"].strip():
+        parts.append(steer["coverage"].strip())
     if steer.get("rejected"):
         parts.append(
             "The creator rejected these. Avoid the same direction:\n"
@@ -2628,6 +2630,14 @@ def steer_prompt(steer: dict | None) -> str:
             "Creative mechanisms already used this run: "
             + ", ".join(steer["used_mechanisms"])
             + ". Each new candidate must use a DIFFERENT mechanism from that list."
+        )
+    territories = [r.get("territory") for r in (steer.get("retry") or [])
+                   if r.get("territory")]
+    if territories:
+        parts.append(
+            "Territory already spent this run: " + "; ".join(territories[:6])
+            + ". Each new candidate must occupy a DIFFERENT territory: change "
+            "the creative mechanism and the subject, not the wording."
         )
     if steer.get("accepted"):
         parts.append(
@@ -4971,6 +4981,22 @@ def improvement_plan(candidate: dict, records: list[dict] | None = None) -> list
     return plan
 
 
+def _avoid_titles_prompt(avoid_titles: list[str] | None) -> str:
+    """Steer line naming the titles this run already turned down, bounded."""
+    titles = []
+    for title in avoid_titles or []:
+        text = " ".join(str(title or "").split())[:120]
+        if text and text not in titles:
+            titles.append(text)
+    if not titles:
+        return ""
+    return (
+        "\n\nDo NOT resubmit or reword these titles — this run already turned "
+        "them down. Repair the premise and give it a new headline:\n"
+        + "\n".join(f"- {t}" for t in titles[-6:])
+    )
+
+
 REFINE_MAX_TOKENS = 6000
 REFINE_SCHEMA = {
     "type": "object",
@@ -5062,7 +5088,8 @@ def _refined_candidate(original: dict, raw: dict, plan: list[str]) -> dict:
 def refine_candidates(user: dict, topic: dict, candidates: list[dict],
                       records: list[dict], *, creator: dict | None = None,
                       limit: int = 3, steer: dict | None = None,
-                      existing_titles: list[str] | None = None) -> dict:
+                      existing_titles: list[str] | None = None,
+                      avoid_titles: list[str] | None = None) -> dict:
     """One bounded creative pass over the strongest repairable concepts.
 
     Concepts with a fundamental problem (a hard blocker) are never sent here: a
@@ -5070,6 +5097,11 @@ def refine_candidates(user: dict, topic: dict, candidates: list[dict],
     production. The strongest repairable mechanisms are rewritten once, with the
     exact fixes the deterministic critic named, then reassessed. Nothing is
     regenerated in bulk and no concept is approved without a fresh assessment.
+
+    ``avoid_titles`` are titles this run already turned down. Without them the
+    rewrite kept the rejected headline and the next pass refused it as a
+    near-duplicate of itself (run ffcc2a64: one premise, three rounds, zero
+    ideas), so a repair may fix a premise but it may not resubmit its title.
     """
     pool = [c for c in candidates if not calibration.hard_blockers(c)["gates"]
             and not calibration.hard_blockers(c)["defects"]]
@@ -5105,6 +5137,7 @@ def refine_candidates(user: dict, topic: dict, candidates: list[dict],
           "(experiment_status PROPOSED_EXPERIMENT); never claim a result.\n\n"
         + json.dumps(briefs, ensure_ascii=False)
         + "\n\nReturn the same number of concepts, in the same order."
+        + _avoid_titles_prompt(avoid_titles)
     )
     model = settings.creative_model or settings.script_model or None
     result, fallback = run_ai(
@@ -5124,7 +5157,8 @@ def refine_candidates(user: dict, topic: dict, candidates: list[dict],
         refined.append(_refined_candidate(original, raw, plan))
     stats["refined"] = len(refined)
     assessed = assess_candidates(
-        refined, records, [], creator, list(existing_titles or []),
+        refined, records, [], creator,
+        list(existing_titles or []) + list(avoid_titles or []),
         record_rules=False, topic=topic,
     )
     selectable = [c for c in assessed if calibration.selectable(c)]
@@ -5243,6 +5277,10 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     prior_titles = [p.get("title") or "" for p in prior]
     qualified: list[dict] = []
     rejected: list[dict] = []
+    # Titles refused for coverage (already made, or a repeat of one made this
+    # run). These are the ones a later pass must not resubmit: a soft-gated
+    # concept is different — it is exactly what refinement is for.
+    avoided: list[str] = []
     assessed_pool: list[dict] = []
     limit = developed_limit(remaining_seconds)
     stats = {"generated": 0, "rounds": 0, "rejected_generic": 0,
@@ -5254,6 +5292,18 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
     recovery_calls = 0
     recovery_steer_sent = False
     tournament_winners: list[dict] = []
+    # The channel's creative territory, computed once: generation and every
+    # retry read the same compact map instead of a wall of old titles. A
+    # saturated channel fails by re-proposing a spent execution, so the model is
+    # told which mechanisms/archetypes are used and which are untouched.
+    coverage = creative.coverage_brief(prior, (topic or {}).get("name"))
+    history_mechanisms = sorted({
+        m for m in (
+            playbook.mechanism_id((p.get("concept") or {}).get("mechanism")
+                                 or p.get("mechanism"))
+            for p in prior or [] if isinstance(p, dict)
+        ) if m
+    })
     # No evidence: one generation, no recovery passes. A retry without
     # anything to judge against just rewords the same premise (measured:
     # three rounds, one candidate, 11 calls). Weak evidence (no
@@ -5281,6 +5331,8 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
                 break
             recovery_calls += 1
         round_steer = _with_broad_topic_steer(steer, topic)
+        if coverage:
+            round_steer["coverage"] = coverage
         need = max(0, limit - len(qualified))
         # The reply schema requires at least two candidates. Asking for the
         # one remaining slot still accepts two and the slice below keeps
@@ -5306,20 +5358,24 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
                  # repeats another concept", so the different-question steer
                  # below stayed silent while one question came back ten times.
                  "codes": list((r.get("gates") or [])
-                               + (r.get("creative_defects") or []))}
+                               + (r.get("creative_defects") or [])),
+                 # The territory the rejected candidate occupied, so a retry
+                 # changes the mechanism AND the subject, not just the title.
+                 "territory": creative.territory_of(r)}
                 for r in rejected if r.get("title")
             ][-8:]
             round_steer["accepted"] = [c.get("title") for c in qualified]
             # The devices already spent this run, from accepted and rejected
             # candidates alike. A run that keeps one mechanism is not exploring.
-            round_steer["used_mechanisms"] = sorted({
-                m for m in (
-                    [playbook.mechanism_id((c.get("concept") or {}).get("mechanism")
-                                          or c.get("mechanism"))
-                     for c in qualified]
-                    + [playbook.mechanism_id(r.get("mechanism")) for r in rejected]
-                ) if m
-            })
+            round_steer["used_mechanisms"] = sorted(
+                set(history_mechanisms) | {
+                    m for m in (
+                        [playbook.mechanism_id((c.get("concept") or {}).get("mechanism")
+                                               or c.get("mechanism"))
+                         for c in qualified]
+                        + [playbook.mechanism_id(r.get("mechanism")) for r in rejected]
+                    ) if m
+                })
             # One stronger steer. It fires when rescue would return nothing, or
             # when every rejection is a duplicate: that is exactly the
             # "one question, ten wordings" lock, and a filmable soft-gated pool
@@ -5403,6 +5459,8 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
             for c in kept if c not in survivors
         ]
         survivors, repeats = dedupe_concepts(survivors, prior, qualified, rejected)
+        avoided.extend(
+            r["title"] for r in covered_rows + repeats if r.get("title"))
         stats["rejected_already_covered"] += covered + sum(
             1 for r in repeats if r["gates"] == ["already_covered"])
         stats["rejected_duplicate"] += sum(
@@ -5433,7 +5491,8 @@ def ideate(user: dict, topic: dict, records: list[dict], *,
         try:
             refined = refine_candidates(
                 user, topic, assessed_pool, records, creator=creator, limit=3,
-                steer=steer, existing_titles=prior_titles)
+                steer=steer, existing_titles=prior_titles,
+                avoid_titles=list(avoided))
         except (RemotePending, RunBudgetSpent, RunCancelled):
             raise
         except Exception:  # noqa: BLE001 - a failed refinement is not a failed run
