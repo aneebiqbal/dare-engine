@@ -5301,7 +5301,12 @@ def _rescueable(candidate: dict) -> dict | None:
     if not title or not hook or not angle:
         return None
     if not (candidate.get("evidence_refs") or candidate.get("sources")):
-        return None
+        # An original experiment asserts no fact a source must carry, so a
+        # filmable declared experiment is still rescueable without a citation
+        # (the same rule ``shape_candidates`` applies). Anything else needs a
+        # source to be visible.
+        if not calibration.is_declared_experiment(candidate):
+            return None
     gates = list((candidate.get("qualification") or {}).get("gates") or [])
     defects = list(candidate.get("creative_defects") or [])
     if any(g in RESCUE_BLOCKERS for g in gates):

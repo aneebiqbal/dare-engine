@@ -1997,3 +1997,23 @@ def test_condense_overlong_keeps_short_teleprompter_lines():
         for line in beat["narration"].splitlines():
             assert len(line.split()) <= scripts.MAX_LINE_WORDS
     assert scripts.word_count(out) <= 100
+
+
+def test_a_filmable_declared_experiment_is_rescuable_without_a_citation():
+    cand = _candidate("I test whether an old phone can be a doorbell", "a" * 30)
+    concept = dict(cand["concept"])
+    concept["archetype"] = "USEFUL_EXPERIMENT"
+    concept["experiment_status"] = "PROPOSED_EXPERIMENT"
+    cand["concept"] = concept
+    cand["sources"] = []
+    cand["evidence_refs"] = []
+    cand["qualification"] = {"gates": ["low_curiosity"], "deferred_reasons": []}
+    cand["creative_defects"] = ["EMPTY_HUMOR"]
+    rescued = intelligence.rescue_best_candidates([cand])
+    assert len(rescued) == 1 and rescued[0]["rescued"] is True
+    # A non-experiment with no source is still refused.
+    other = dict(cand)
+    other_concept = dict(concept)
+    other_concept["experiment_status"] = "OBSERVED_EXTERNAL_RESULT"
+    other["concept"] = other_concept
+    assert intelligence.rescue_best_candidates([other]) == []
